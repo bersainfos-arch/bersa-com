@@ -22,6 +22,13 @@ export const Route = createFileRoute("/redaction")({
 function RedactionRouteComponent() {
   const [view, setView] = useState<"hub" | "editor" | "graphic">("hub");
   const [selectedGraphicModel, setSelectedGraphicModel] = useState<ModelItem | null>(null);
+  const handleStartGeneration = (data: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) => {
+  // Stockage temporaire pour injection dans l'éditeur et lancement assisté
+  try {
+    sessionStorage.setItem("bersa_pending_generation", JSON.stringify(data));
+  } catch {}
+  setView("editor");
+};
 
   // 1. Ouverture de la page blanche dans l'éditeur Word A4
   const handleOpenBlank = () => {
