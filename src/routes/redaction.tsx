@@ -64,7 +64,7 @@ function RedactionRouteComponent() {
     setView("graphic");
   };
 
-   if (view === "graphic" && selectedGraphicModel) {
+  if (view === "graphic" && selectedGraphicModel) {
     return (
       <VisualGraphicEditor
         model={selectedGraphicModel}
@@ -90,15 +90,6 @@ function RedactionRouteComponent() {
       </div>
     );
   }
-
-  return (
-    <RedactionHub
-      onOpenBlank={handleOpenBlank}
-      onStartGeneration={handleStartGeneration}
-      onOpenGraphicEditor={handleOpenGraphicEditor}
-    />
-  );
-}
 
   return (
     <RedactionHub
