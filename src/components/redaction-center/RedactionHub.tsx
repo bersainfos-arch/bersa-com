@@ -31,6 +31,8 @@ import { RDC_LETTERS } from "@/lib/letter-catalog-rdc";
 import { LETTER_TEMPLATES, letterSheet } from "@/lib/letter-templates";
 import { CvPreview } from "@/components/CvPreview";
 import { DocumentGenerationModal } from "./DocumentGenerationModal";
+import { DocumentGenerationModal } from "./DocumentGenerationModal";
+import { AcademicThesisModal } from "./AcademicThesisModal";
 
 interface RedactionHubProps {
   onOpenBlank: () => void;
