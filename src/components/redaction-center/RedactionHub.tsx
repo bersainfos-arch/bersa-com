@@ -449,6 +449,21 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   </div>
                   <ArrowRight className="w-3.5 h-3.5 text-blue-600" />
                 </div>
+  {ACADEMIC_TYPES.slice(0, 5).map((item) => (
+  <div
+    key={item.id}
+    onClick={(e) => {
+      e.stopPropagation();
+      handleOpenModelById(item.id, "personnalises");
+    }}
+    className="flex items-center justify-between px-2 py-1 rounded-md text-[10px] font-medium text-slate-700 bg-slate-50/80 hover:bg-blue-100/70 cursor-pointer transition-colors"
+  >
+    <div className="flex items-center gap-1.5 truncate">
+      <item.icon className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+      <span className="truncate">{item.title}</span>
+    </div>
+  </div>
+))}
 
                 {/* Les 4 premiers types affichés directement dans le panneau */}
                 <div className="space-y-1 mt-2">
@@ -792,18 +807,31 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
 
       </div>
 
-      {/* Modal de génération de document */}
-      {selectedModelForModal && (
-        <DocumentGenerationModal
-          model={selectedModelForModal}
-          isOpen={true}
-          onClose={() => setSelectedModelForModal(null)}
-          onStartGeneration={(formData) => {
-            setSelectedModelForModal(null);
-            onStartGeneration(formData);
-          }}
-        />
-      )}
-    </div>
-  );
-};
+{/* Modals de génération : formulaire 5 étapes pour Mémoire et Thèse, standard pour les autres */}
+{selectedModelForModal && (
+  selectedModelForModal.id === "memoire_fin_etudes" ||
+  selectedModelForModal.id === "these_doctorat" ||
+  selectedModelForModal.id.includes("memoire") ||
+  selectedModelForModal.id.includes("these") ? (
+    <AcademicThesisModal
+      model={selectedModelForModal}
+      isOpen={true}
+      onClose={() => setSelectedModelForModal(null)}
+      onStartGeneration={(formData) => {
+        setSelectedModelForModal(null);
+        onStartGeneration(formData);
+      }}
+    />
+  ) : (
+    <DocumentGenerationModal
+      model={selectedModelForModal}
+      isOpen={true}
+      onClose={() => setSelectedModelForModal(null)}
+      onStartGeneration={(formData) => {
+        setSelectedModelForModal(null);
+        onStartGeneration(formData);
+      }}
+    />
+  )
+)}
+
