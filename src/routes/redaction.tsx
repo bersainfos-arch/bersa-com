@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { HomeEditor } from "@/components/HomeEditor";
 import { RedactionHub } from "@/components/redaction-center/RedactionHub";
 import { VisualGraphicEditor } from "@/components/redaction-center/VisualGraphicEditor";
+import { AcademicProgressiveWriter } from "@/components/redaction-center/AcademicProgressiveWriter";
 import type { ModelItem, GenerationFormData } from "@/lib/redaction-center/redaction-types";
 
 export const Route = createFileRoute("/redaction")({
@@ -20,37 +21,64 @@ export const Route = createFileRoute("/redaction")({
 });
 
 function RedactionRouteComponent() {
-  const [view, setView] = useState<"hub" | "editor" | "graphic">("hub");
+  const [view, setView] = useState<"hub" | "generating" | "editor" | "graphic">("hub");
   const [selectedGraphicModel, setSelectedGraphicModel] = useState<ModelItem | null>(null);
-  const handleStartGeneration = (data: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) => {
-  // Stockage temporaire pour injection dans l'éditeur et lancement assisté
-  try {
-    sessionStorage.setItem("bersa_pending_generation", JSON.stringify(data));
-  } catch {}
-  setView("editor");
-};
+  const [activeGenerationData, setActiveGenerationData] = useState<(GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) | null>(null);
 
-  // 1. Ouverture de la page blanche dans l'éditeur Word A4
+  // 1. Ouverture de la page blanche dans l'atelier Word A4 existant
   const handleOpenBlank = () => {
     setView("editor");
   };
 
-  // 2. Génération assistée : ouvre l'atelier Word A4 avec le prompt structuré
-  const handleStartGeneration = (data: GenerationFormData) => {
+  // 2. Génération : lance le rédacteur progressif pour les mémoires et thèses
+  const handleStartGeneration = (data: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) => {
+    const isThesisOrMemoire =
+      data.modelId?.includes("memoire") ||
+      data.modelId?.includes("these") ||
+      Boolean(data.academicPlanMode);
+
+    if (isThesisOrMemoire) {
+      setActiveGenerationData(data);
+      setView("generating");
+    } else {
+      // Pour les autres formats (lettres, contrats, etc.), injection directe dans l'atelier existant
+      try {
+        sessionStorage.setItem("bersa_pending_generation", JSON.stringify(data));
+      } catch {}
+      setView("editor");
+    }
+  };
+
+  // 3. Transfert automatique vers l'atelier Word existant (HomeEditor)
+  const handleTransferToEditor = (title: string, fullHtml: string) => {
+    try {
+      sessionStorage.setItem("bersa-document-title", title);
+      sessionStorage.setItem("bersa-document-html", fullHtml);
+    } catch {}
     setView("editor");
   };
 
-  // 3. Modèles graphiques : ouvre le Studio Visuel
+  // 4. Modèles graphiques : ouvre le Studio Visuel
   const handleOpenGraphicEditor = (model: ModelItem) => {
     setSelectedGraphicModel(model);
     setView("graphic");
   };
 
-  if (view === "graphic" && selectedGraphicModel) {
+   if (view === "graphic" && selectedGraphicModel) {
     return (
       <VisualGraphicEditor
         model={selectedGraphicModel}
         onBack={() => setView("hub")}
+      />
+    );
+  }
+
+  if (view === "generating" && activeGenerationData) {
+    return (
+      <AcademicProgressiveWriter
+        data={activeGenerationData}
+        onTransferToEditor={handleTransferToEditor}
+        onBackToHub={() => setView("hub")}
       />
     );
   }
@@ -62,6 +90,15 @@ function RedactionRouteComponent() {
       </div>
     );
   }
+
+  return (
+    <RedactionHub
+      onOpenBlank={handleOpenBlank}
+      onStartGeneration={handleStartGeneration}
+      onOpenGraphicEditor={handleOpenGraphicEditor}
+    />
+  );
+}
 
   return (
     <RedactionHub
