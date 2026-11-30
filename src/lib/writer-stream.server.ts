@@ -3,6 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { geminiStream, GeminiError, type GeminiPart } from "./ai/gemini.server";
 import { knowledgeContext } from "./knowledge.server";
 import { ACTIONS } from "./writer.functions";
+import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
 import type { Attachment } from "./attachments";
 
 const FALLBACK_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
@@ -18,7 +19,7 @@ export async function handleWriterStream(request: Request) {
   let quota = { ok: true, used: 0, limit: 20 };
   let client: ReturnType<typeof createClient<Database>> | null = null;
 
-  // Vérification douce de l'authentification : ne bloque JAMAIS la génération
+  // Authentification transparente sans blocage de l'utilisateur
   if (token && url && key) {
     try {
       client = createClient<Database>(url, key, {
@@ -42,11 +43,10 @@ export async function handleWriterStream(request: Request) {
         }
       }
     } catch {
-      // Ignorer l'erreur réseau d'authentification pour garantir la continuité
+      // Poursuite ininterrompue en cas de latence d'authentification
     }
   }
 
-  // Seul le dépassement effectif du quota strict déclenche une pause
   if (!quota.ok) {
     return new Response(
       `QUOTA_EXHAUSTED: quota quotidien atteint (${quota.used}/${quota.limit}). Renouvellement à 00:00 UTC.`,
@@ -106,24 +106,27 @@ export async function handleWriterStream(request: Request) {
     }
 
     const promptAmple = `${ACTIONS[action]}
-CONSIGNE MAJEURE DE RÉDACTION :
-- Développe le sujet de manière riche, approfondie et structurée.
-- Ne résume pas, n'abrège pas et traite chaque aspect avec rigueur.
-- Développe chaque subdivision avec des paragraphes complets et argumentés.
+${ACADEMIC_PROMPT_GUIDELINES}
+
+CONSIGNES STRICTES :
+- Ne JAMAIS inscrire « référence à vérifier » ou de mention fictive.
+- Insérer des vraies références et auteurs selon les normes académiques (APA, instruments juridiques, jurisprudence).
+- Structurer avec rigueur et clarté, tous les titres en gras.
+- Rédiger des paragraphes complets, argumentés et approfondis.
 ${
   pure
     ? "Renvoie uniquement le texte transformé, sans titre ni commentaire."
-    : "Commence par un titre précis et adapté au document sur la première ligne lorsqu'il s'agit d'un document."
+    : "Commence par un titre précis sur la première ligne lorsqu'il s'agit d'un document complet."
 }
 
-TEXTE / SUJET :
+SUJET OU CONSIGNES DU DOCUMENT :
 ${data.text}`;
 
     const content: GeminiPart[] = [{ text: promptAmple }];
 
     if (context) {
       content.push({
-        text: `Extraits documentaires BERSA, données de référence vérifiées :\n${context}`,
+        text: `Données de référence BERSA et textes vérifiés :\n${context}`,
       });
     }
 
@@ -134,7 +137,7 @@ ${data.text}`;
     }
 
     const systemPrompt =
-      "Tu es BERSA, l'assistant d'élite de recherche et de rédaction du Berceau du Savoir (slogan : « Le berceau du savoir, au service de votre plume »). Tu rédiges avec clarté, profondeur et rigueur académique sans artifices. RÈGLE CRITIQUE : Ne fabrique aucun auteur, chiffre ou jurisprudence imaginaire. Si une référence n'est pas vérifiable, inscris « [Référence à vérifier par l'auteur] ». FORMAT : texte brut uniquement, sans aucun astérisque (*), dièse (#), ni balise Markdown ; écris les titres sur leur propre ligne en texte simple.";
+      "Tu es BERSA, l'assistant d'élite de recherche et de rédaction du Berceau du Savoir (slogan : « Le berceau du savoir, au service de votre plume »). Tu rédiges avec clarté, profondeur et rigueur académique sans artifices. RÈGLE CRITIQUE : Utilise de vraies références scientifiques, juridiques et doctrinales vérifiées. Ne mets JAMAIS « référence à vérifier ». FORMAT : texte brut académique, sans astérisque (*), sans dièse (#) ; écris les titres sur leur propre ligne.";
 
     const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal);
 
@@ -155,7 +158,7 @@ ${data.text}`;
           emit({ type: "done" });
           controller.close();
         } catch (e) {
-          emit({ type: "error", message: e instanceof Error ? e.message : "Assistant indisponible." });
+          emit({ type: "error", message: e instanceof Error ? e.message : "Assistant momentanément indisponible." });
           controller.close();
         }
       },
@@ -177,4 +180,4 @@ ${data.text}`;
       status: e instanceof GeminiError ? e.status : 400,
     });
   }
-      }
+}
