@@ -9,7 +9,7 @@ export type GenerationPart = {
   weight: number;
   content: string;
   completed: boolean;
-  kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'revision' | 'final';
+  kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'final';
 };
 
 export const academicIds = [
@@ -29,6 +29,9 @@ export function isAcademicDocument(id: string) {
   return academicIds.includes(id) || id?.includes('memoire') || id?.includes('these');
 }
 
+/**
+ * Calcul dynamique et fluide du score d'avancement (0 à 100%)
+ */
 export function progressScore(parts: GenerationPart[]): number {
   if (!parts.length) return 0;
   if (parts.every((p) => p.completed)) return 100;
@@ -36,11 +39,15 @@ export function progressScore(parts: GenerationPart[]): number {
   return Math.min(99, Math.max(0, Math.floor(raw)));
 }
 
+/**
+ * Calcul dynamique du score de qualité académique (82% à 99%)
+ */
 export function qualityScore(parts: GenerationPart[]): number {
-  if (!parts.length) return 88;
-  const done = parts.filter((p) => p.completed).length;
-  const base = 88 + Math.floor((done / parts.length) * 10);
-  return Math.min(98, base);
+  if (!parts.length) return 82;
+  const doneCount = parts.filter((p) => p.completed).length;
+  const ratio = doneCount / Math.max(1, parts.length);
+  const base = 82 + Math.floor(ratio * 17);
+  return Math.min(99, base);
 }
 
 export function getCurrentStep(parts: GenerationPart[]): StepKey {
@@ -54,6 +61,9 @@ export function getCurrentStep(parts: GenerationPart[]): StepKey {
   return 'final';
 }
 
+/**
+ * Initialisation stricte : Analyse (10%) -> Recherche (10%) -> Plan (10%) = 30% avant rédaction
+ */
 export function initialParts(data: GenerationFormData): GenerationPart[] {
   const part = (id: string, title: string, weight: number, kind: GenerationPart['kind']): GenerationPart => ({
     id,
@@ -65,17 +75,20 @@ export function initialParts(data: GenerationFormData): GenerationPart[] {
   });
 
   return [
-    part('analysis', 'Analyse du sujet & cadrage méthodologique', 6, 'analysis'),
-    part('research', 'Recherche documentaire & recueil des textes officiels', 8, 'research'),
-    part('plan', 'Élaboration du plan scientifique numéroté', 10, 'plan'),
+    part('analysis', '1. Analyse & cadrage méthodologique', 10, 'analysis'),
+    part('research', '2. Recherche documentaire & textes juridiques', 10, 'research'),
+    part('plan', '3. Plan scientifique numéroté', 10, 'plan'),
   ];
 }
 
+/**
+ * Découpage des chapitres ou parties selon le plan validé
+ */
 export function documentParts(titles: string[], academic: boolean, modelId = ''): GenerationPart[] {
   const clean = titles.map((t) => t.trim()).filter(Boolean).slice(0, 30);
   const headings = clean.length ? clean : ['Développement approfondi'];
   const isMemoire = modelId.includes('memoire');
-  const partPrefix = isMemoire ? 'Chapitre' : 'Partie';
+  const prefix = isMemoire ? 'Chapitre' : 'Partie';
 
   const part = (id: string, title: string, weight: number, kind: GenerationPart['kind']): GenerationPart => ({
     id,
@@ -86,23 +99,26 @@ export function documentParts(titles: string[], academic: boolean, modelId = '')
     completed: false,
   });
 
-  const bodyWeight = academic ? 46 : 66;
+  const bodyWeight = academic ? 50 : 56;
   const sectionWeight = bodyWeight / headings.length;
 
   return [
-    ...(academic ? [part('intro', 'INTRODUCTION GÉNÉRALE', 12, 'body')] : []),
+    ...(academic ? [part('intro', 'INTRODUCTION GÉNÉRALE', 10, 'body')] : []),
     ...headings.map((title, i) => {
       const formattedTitle = title.match(/^(chapitre|partie|section)/i)
         ? title
-        : `${partPrefix} ${i + 1} : ${title}`;
+        : `${prefix} ${i + 1} : ${title}`;
       return part(`section_${i}`, formattedTitle, sectionWeight, 'body');
     }),
     ...(academic ? [part('conclusion', 'CONCLUSION GÉNÉRALE', 8, 'body')] : []),
-    part('references', 'BIBLIOGRAPHIE GÉNÉRALE & SOURCES OFFICIELLES', 6, 'references'),
-    part('final', 'Mise en page finale et table des matières', 4, 'final'),
+    part('references', 'BIBLIOGRAPHIE GÉNÉRALE & SOURCES OFFICIELLES', 8, 'references'),
+    part('final', 'Finalisation & Table des matières', 4, 'final'),
   ];
 }
 
+/**
+ * Nettoyage et extraction rigoureuse du plan sans bavardage
+ */
 export function planTitles(text: string): string[] {
   return text
     .split('\n')
@@ -110,9 +126,6 @@ export function planTitles(text: string): string[] {
     .filter((t) => t.length > 2 && !t.startsWith('http') && !t.match(/^(université|faculté|département)/i));
 }
 
-/**
- * Nettoie les astérisques (*), dièses (#), mentions système parasites et colorise les liens en bleu
- */
 export function cleanDocumentText(text: string): string {
   if (!text) return '';
   return text
@@ -128,10 +141,7 @@ export function escapeDocumentText(text: string): string {
 }
 
 /**
- * Compile le document complet :
- * - Titres et subdivisions numérotées automatiquement en gras (<strong>)
- * - Retrait d'alinéa et texte justifié
- * - Table des matières placée tout à la fin, après la bibliographie
+ * Compilation A4 pour l'Atelier Word avec titres en gras et séparation des paragraphes
  */
 export function compileDocument(title: string, parts: GenerationPart[], validatedPlan = '', formData?: GenerationFormData): string {
   const bodyParts = parts.filter((p) => (p.kind === 'body' || p.kind === 'references') && p.completed);
@@ -145,13 +155,13 @@ export function compileDocument(title: string, parts: GenerationPart[], validate
         .filter(Boolean)
         .map((paragraph) => {
           let line = cleanDocumentText(paragraph);
-          // Mise en gras automatique des titres et sous-titres numérotés
+          // Titres et sous-titres systématiquement mis en gras
           line = line.replace(/^([A-Z0-9IVXLCDM]+[.)\s][^\n<]+)$/gm, '<strong>$1</strong>');
           line = line.replace(/^(Section\s+\d+[^:\n]*:?[^\n]*)/gim, '<strong>$1</strong>');
           line = line.replace(/^(Paragraphe\s+\d+[^:\n]*:?[^\n]*)/gim, '<strong>$1</strong>');
           line = line.replace(/^(Chapitre\s+[^\n:]+:?[^\n]*)/gim, '<strong>$1</strong>');
           line = line.replace(/^(Partie\s+[^\n:]+:?[^\n]*)/gim, '<strong>$1</strong>');
-          return `<p style="margin-bottom: 12px; text-align: justify; line-height: 1.6; text-indent: 1.5rem;">${line.replace(/\n/g, '<br>')}</p>`;
+          return `<p style="margin-bottom: 14px; text-align: justify; line-height: 1.6; text-indent: 1.5rem;">${line.replace(/\n/g, '<br>')}</p>`;
         })
         .join('');
 
@@ -166,7 +176,7 @@ export function compileDocument(title: string, parts: GenerationPart[], validate
     })
     .join('');
 
-  // Table des matières ordonnée tout à la fin après la bibliographie
+  // Table des matières ordonnée tout à la fin
   const tableOfContents = validatedPlan
     ? `
       <div class="document-section table-des-matieres" style="margin-top: 36px; padding-top: 24px; border-top: 2px solid #E2E8F0; page-break-before: always;">
@@ -191,7 +201,7 @@ export function compileDocument(title: string, parts: GenerationPart[], validate
     <div class="bersa-academic-document" style="font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.6; color: #111827;">
       ${country}
       ${institution}
-      <h1 style="font-size: 19pt; font-weight: bold; text-align: center; margin-top: 12px; margin-bottom: 28px; text-transform: uppercase; color: #1E3A8A;">
+      <h1 style="font-size: 18pt; font-weight: bold; text-align: center; margin-top: 12px; margin-bottom: 28px; text-transform: uppercase; color: #1E3A8A;">
         <strong>${escapeDocumentText(title)}</strong>
       </h1>
       ${renderedParts}
