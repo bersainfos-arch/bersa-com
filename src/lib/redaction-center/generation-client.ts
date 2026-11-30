@@ -24,35 +24,35 @@ export async function streamGeneration(
   signal: AbortSignal,
   onText: (text: string) => void
 ): Promise<string> {
-  // 1. Récupération de la session et rafraîchissement proactif si expiration proche (< 60s)
-  const current = await supabase.auth.getSession();
-  let session = current.data.session;
-
-  if (!session || (session.expires_at ?? 0) * 1000 < Date.now() + 60000) {
-    const refreshed = await supabase.auth.refreshSession();
-    if (refreshed.data.session) session = refreshed.data.session;
+  // 1. Récupération transparente du jeton ou mode libre (guest)
+  let token = 'guest';
+  try {
+    const current = await supabase.auth.getSession();
+    let session = current.data.session;
+    if (session) {
+      if ((session.expires_at ?? 0) * 1000 < Date.now() + 60000) {
+        const refreshed = await supabase.auth.refreshSession();
+        if (refreshed.data.session) session = refreshed.data.session;
+      }
+      if (session?.access_token) token = session.access_token;
+    }
+  } catch {
+    token = 'guest';
   }
 
-  if (!session) {
-    throw new Error('Veuillez vous connecter pour lancer la rédaction. Votre brouillon est conservé.');
-  }
-
-  const send = (token: string) =>
+  const send = (bearer: string) =>
     fetch('/api/writer', {
       method: 'POST',
       signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
       body: JSON.stringify({ action: 'generate', text: text.slice(0, 25000), attachments }),
     });
 
-  let response = await send(session.access_token);
+  let response = await send(token);
 
-  // 2. Si le serveur renvoie 401 ("Connexion à renouveler"), re-tentative transparente immédiate
+  // 2. Re-tentative immédiate en mode libre si le jeton n'est plus reconnu
   if (response.status === 401) {
-    const retryAuth = await supabase.auth.refreshSession();
-    if (retryAuth.data.session) {
-      response = await send(retryAuth.data.session.access_token);
-    }
+    response = await send('guest');
   }
 
   if (!response.ok) {
