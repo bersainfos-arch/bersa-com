@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, ChevronLeft, Loader2, Pause, Play, ArrowRight, BookOpen, Sparkles, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, Check, ChevronLeft, Loader2, Pause, Play, ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import type { Attachment } from '@/lib/attachments';
@@ -58,6 +58,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       const uid = auth.user?.id ?? 'guest_libre';
       userRef.current = uid;
       keyRef.current = `bersa_generation_v2_${uid}_${data.modelId}_${encodeURIComponent(title)}`;
+
       let draft: Draft = {
         parts: initialParts(data),
         approved: false,
@@ -170,11 +171,11 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
           const instruction =
             part.kind === 'analysis'
-              ? 'Analyse le sujet en identifiant la problématique centrale, les objectifs et les hypothèses. Rédige un texte académique fluide et direct.'
+              ? 'Analyse le sujet en identifiant la problématique centrale, les objectifs et les hypothèses. Rédige un texte académique rigoureux.'
               : part.kind === 'plan'
-              ? 'Propose uniquement les titres des grands chapitres et sections du document, un titre clair par ligne, sans numérotation artificielle ni dièses.'
+              ? 'Propose uniquement les titres des grands chapitres et sections, un titre clair par ligne, sans numérotation artificielle.'
               : part.kind === 'revision'
-              ? 'Vérifie la rigueur scientifique, la cohérence des transitions conceptuelles et le respect des normes académiques.'
+              ? 'Vérifie la rigueur scientifique, la cohérence des transitions conceptuelles et les normes académiques.'
               : `Rédige de façon approfondie la partie « ${part.title} ». Vise environ ${Math.ceil(targetWords / sectionCount)} mots sans raccourcir. Développe avec rigueur scientifique, clarté et précision des concepts.`;
 
           const prompt = [
@@ -225,8 +226,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   useEffect(() => {
     if (ready) void run();
   }, [ready]);
-
-  const validatePlan = () => {
+              const validatePlan = () => {
     const headings = planTitles(plan);
     if (!headings.length) return;
     const filtered = academic
@@ -289,7 +289,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           </div>
 
           <div className="flex items-center gap-3 sm:gap-4 self-end sm:self-auto">
-            {/* Score visuel animé */}
+            {/* Score visuel dynamique */}
             <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-full px-3 py-1">
               <span className="text-xs text-slate-600 font-medium">Progression :</span>
               <span className="text-sm font-bold text-[#1E3A8A]">{score}%</span>
@@ -338,7 +338,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           </div>
         </div>
 
-        {/* Message d'état ou reprise transparente */}
+        {/* Message d'état avec bouton de relance immédiate */}
         {error && (
           <div className="max-w-6xl mx-auto mt-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between text-xs text-amber-800">
             <span className="flex items-center gap-1.5 font-medium">
@@ -362,7 +362,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
       {/* Contenu principal : Feuille A4 rigide et progression des sections */}
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-6 flex flex-col items-center">
-        {/* Étape de validation du plan si le plan a été généré automatiquement */}
+        {/* Étape de validation du plan */}
         {!approved && parts.some((p) => p.id === 'plan' && p.completed) ? (
           <div className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
             <div className="flex items-center gap-2 mb-3">
@@ -403,7 +403,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           </div>
         )}
 
-        {/* Feuille A4 officielle BERSA (794px, fond blanc, typographie Times New Roman) */}
+        {/* Feuille A4 officielle BERSA (794px, fond blanc, typographie Times New Roman 13pt) */}
         <article
           className="w-full max-w-[794px] bg-white border border-slate-200 shadow-lg rounded-sm p-8 sm:p-14 min-h-[1050px]"
           style={{ fontFamily: '"Times New Roman", Times, serif', fontSize: '13pt', lineHeight: 1.6 }}
@@ -412,7 +412,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
             {title}
           </h1>
 
-          {/* Affichage ordonné des sections déjà rédigées */}
+          {/* Affichage des sections complétées */}
           {parts
             .filter((p) => p.completed && p.content && p.kind !== 'final')
             .map((p) => (
@@ -426,7 +426,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               </section>
             ))}
 
-          {/* Section en cours de diffusion directe */}
+          {/* Diffusion en temps réel */}
           {stream && (
             <section className="mb-8 border-l-2 border-[#1E3A8A] pl-4">
               <h2 className="font-bold text-lg mb-3 text-[#1E3A8A]">{currentTitle}</h2>
@@ -445,4 +445,4 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
     </div>
   );
       }
-          
+        
