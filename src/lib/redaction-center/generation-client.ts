@@ -24,7 +24,7 @@ export async function streamGeneration(
   signal: AbortSignal,
   onText: (text: string) => void
 ): Promise<string> {
-  // 1. Récupération transparente du jeton ou mode libre (guest)
+  // 1. Récupération douce du jeton d'authentification
   let token = 'guest';
   try {
     const current = await supabase.auth.getSession();
@@ -50,7 +50,7 @@ export async function streamGeneration(
 
   let response = await send(token);
 
-  // 2. Re-tentative immédiate en mode libre si le jeton n'est plus reconnu
+  // 2. Repli instantané en mode libre si le jeton est expiré
   if (response.status === 401) {
     response = await send('guest');
   }
