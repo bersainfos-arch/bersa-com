@@ -18,6 +18,9 @@ import {
   FileCheck2,
   FolderOpen,
   Calendar,
+  Share2,
+  Check,
+  Copy,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import type {
@@ -40,7 +43,7 @@ interface RedactionHubProps {
 }
 
 // 1. Les 13 types de documents ordonnés rigoureusement
-const ACADEMIC_TYPES = [
+export const ACADEMIC_TYPES = [
   {
     id: "memoire_fin_etudes",
     title: "Mémoire",
@@ -289,8 +292,9 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedModelForModal, setSelectedModelForModal] = useState<ModelItem | null>(null);
   const [showAcademicPicker, setShowAcademicPicker] = useState(false);
+  const [copiedTypeId, setCopiedTypeId] = useState<string | null>(null);
 
-  // Vrais modèles pré-rendus de CV Studio
+  // Modèles pré-rendus de CV Studio
   const realCvSlides = useMemo(() => {
     return CV_TEMPLATES.map((tmpl) => ({
       tmpl,
@@ -298,7 +302,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
     }));
   }, []);
 
-  // Modèles réels de contrats et correspondances
+  // Modèles de contrats, business plans et correspondances
   const legalContracts = useMemo(
     () => DOC_TEMPLATES.filter((t) => t.cat === "juridique"),
     []
@@ -309,7 +313,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
   );
   const realLetters = useMemo(() => RDC_LETTERS, []);
 
-  // Recherche
+  // Filtrage de la recherche
   const isSearching = searchQuery.trim().length > 0;
   const filteredModels = useMemo(() => {
     if (!isSearching) return ALL_MODELS;
@@ -329,6 +333,16 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
       (fallbackCategory ? ALL_MODELS.find((m) => m.category === fallbackCategory) : null) ||
       ALL_MODELS[0];
     if (match) setSelectedModelForModal(match);
+  };
+
+  const handleShareType = (typeId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const shareUrl = `https://bersa-com.lovable.app/redaction?type=${typeId}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(shareUrl);
+      setCopiedTypeId(typeId);
+      setTimeout(() => setCopiedTypeId(null), 2500);
+    }
   };
 
   return (
@@ -365,7 +379,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
           </div>
         </div>
 
-        {/* MODALE COMPLETE DES 13 TYPES DE RÉDACTION ORDONNÉS */}
+        {/* MODALE COMPLÈTE DES 13 TYPES AVEC BOUTON DE PARTAGE EXTERNE */}
         {showAcademicPicker && (
           <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2.5 animate-in fade-in duration-200">
             <div className="bg-white rounded-2xl w-full max-w-xl max-h-[88vh] overflow-y-auto p-4 sm:p-5 shadow-2xl space-y-3">
@@ -376,7 +390,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">Documents à rédiger</h3>
-                    <p className="text-[11px] text-slate-500">Choisissez le document à rédiger</p>
+                    <p className="text-[11px] text-slate-500">Choisissez votre document ou partagez le lien</p>
                   </div>
                 </div>
                 <button
@@ -389,110 +403,135 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {ACADEMIC_TYPES.map((t) => (
-                  <button
+                  <div
                     key={t.id}
                     onClick={() => {
                       setShowAcademicPicker(false);
                       handleOpenModelById(t.id, "personnalises");
                     }}
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border ${t.border} bg-white hover:bg-slate-50 hover:border-blue-500 transition-all text-left shadow-sm group`}
+                    className={`flex items-start justify-between gap-2 p-2.5 rounded-xl border ${t.border} bg-white hover:bg-slate-50 hover:border-blue-500 transition-all text-left shadow-sm group cursor-pointer`}
                   >
-                    <div className={`w-9 h-9 rounded-lg ${t.color} flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform`}>
-                      <t.icon className="w-5 h-5" />
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <div className={`w-9 h-9 rounded-lg ${t.color} flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform`}>
+                        <t.icon className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="block text-xs font-bold text-slate-900 truncate">{t.title}</span>
+                        <div className="text-[10px] text-slate-500 leading-tight mt-0.5 line-clamp-2">{t.desc}</div>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <span className="block text-xs font-bold text-slate-900 truncate">{t.title}</span>
-                      <div className="text-[10px] text-slate-500 leading-tight mt-0.5 line-clamp-2">{t.desc}</div>
-                    </div>
-                  </button>
+
+                    <button
+                      onClick={(e) => handleShareType(t.id, e)}
+                      title="Partager le lien d'accès"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors flex-shrink-0"
+                    >
+                      {copiedTypeId === t.id ? (
+                        <Check className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Share2 className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
           </div>
         )}
 
-        {/* PREMIER RANG : DEUX GRANDS PANNEAUX ALLONGÉS (PAPIER TOUT BLANC & RÉDIGER) */}
+        {/* PREMIER RANG : DEUX GRANDS PANNEAUX (PAPIER PLEIN ET RÉDIGER BLEU SANS DOUBLONS) */}
         {!isSearching && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             
-            {/* Panneau 1 : Nouveau document avec papier tout blanc A4 complet */}
+            {/* Panneau 1 : Plein papier blanc A4 sans espace gris */}
             <div
               onClick={onOpenBlank}
-              className="group bg-white rounded-2xl border border-slate-200/90 p-3 shadow-sm hover:shadow-md hover:border-blue-500/60 cursor-pointer flex flex-col justify-between transition-all min-h-[220px]"
+              className="group relative bg-white rounded-2xl border border-slate-300 shadow-md hover:shadow-xl hover:border-blue-500/80 cursor-pointer flex flex-col justify-between transition-all min-h-[230px] p-3 overflow-hidden"
+              style={{
+                backgroundImage:
+                  "linear-gradient(to bottom, #FFFFFF 0%, #FAFAFA 100%)",
+              }}
             >
-              <div className="flex items-center gap-1.5 pb-1">
-                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors flex-shrink-0">
-                  <Plus className="w-3.5 h-3.5 stroke-[3]" />
+              <div className="flex items-center gap-1.5 pb-1 z-10">
+                <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-white shadow-sm flex-shrink-0">
+                  <Plus className="w-4 h-4 stroke-[3]" />
                 </div>
-                <h2 className="text-xs font-bold text-slate-900 leading-tight truncate">
-                  + Créer un nouveau document
+                <h2 className="text-xs font-black text-slate-900 leading-tight truncate">
+                  Nouveau document
                 </h2>
               </div>
 
-              {/* Feuille A4 entièrement blanche, sans aucun écrit */}
-              <div className="flex-1 mt-1 bg-slate-100/70 rounded-lg p-2 flex items-center justify-center overflow-hidden">
-                <div className="h-full max-h-[200px] aspect-[210/297] bg-white rounded-[2px] border border-slate-200 shadow-[0_4px_14px_rgba(15,23,42,0.12)] transition-transform group-hover:scale-[1.03]" />
+              {/* Corps du panneau : feuille blanche A4 occupant l'intégralité du panneau */}
+              <div className="flex-1 w-full my-2 bg-white rounded-md border border-slate-200/90 shadow-inner flex flex-col justify-center items-center text-center p-3 relative group-hover:border-blue-300 transition-colors">
+                <div className="space-y-1 w-full">
+                  <div className="h-1.5 w-1/3 bg-slate-200 rounded mx-auto" />
+                  <div className="h-1.5 w-2/3 bg-slate-100 rounded mx-auto" />
+                  <div className="h-1.5 w-1/2 bg-slate-100 rounded mx-auto" />
+                </div>
+                <span className="text-[10px] font-bold text-slate-400 mt-3 group-hover:text-blue-600 transition-colors">
+                  Feuille A4 vierge
+                </span>
+              </div>
+
+              <div className="text-[10px] font-bold text-blue-700 flex items-center justify-between pt-1 border-t border-slate-100 z-10">
+                <span>Atelier Word BERSA</span>
+                <ArrowRight className="w-3.5 h-3.5 text-blue-600" />
               </div>
             </div>
 
-            {/* Panneau 2 : Rédiger — Ouvre les 13 formats ordonnés */}
+            {/* Panneau 2 : Rédiger — Habillage Bleu Royal BERSA, formats phares uniques */}
             <div
               onClick={() => setShowAcademicPicker(true)}
-              className="group bg-white rounded-2xl border border-slate-200/90 p-3 shadow-sm hover:shadow-md hover:border-blue-500/60 cursor-pointer flex flex-col justify-between transition-all min-h-[220px]"
+              className="group bg-gradient-to-br from-[#1E3A8A] via-[#1E40AF] to-[#0A192F] text-white rounded-2xl border border-blue-900 shadow-md hover:shadow-xl cursor-pointer flex flex-col justify-between transition-all min-h-[230px] p-3"
             >
               <div>
-                <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                <div className="flex items-center justify-between pb-2 border-b border-white/15">
                   <div className="flex items-center gap-1.5">
-                    <PenSquare className="w-4 h-4 text-blue-600" />
-                    <h2 className="text-xs font-bold text-slate-900">Rédiger</h2>
+                    <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-amber-300">
+                      <PenSquare className="w-3.5 h-3.5" />
+                    </div>
+                    <h2 className="text-xs font-black tracking-wide text-white">Rédiger</h2>
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-blue-600" />
+                  <ArrowRight className="w-3.5 h-3.5 text-amber-300 group-hover:translate-x-0.5 transition-transform" />
                 </div>
-  {ACADEMIC_TYPES.slice(0, 5).map((item) => (
-  <div
-    key={item.id}
-    onClick={(e) => {
-      e.stopPropagation();
-      handleOpenModelById(item.id, "personnalises");
-    }}
-    className="flex items-center justify-between px-2 py-1 rounded-md text-[10px] font-medium text-slate-700 bg-slate-50/80 hover:bg-blue-100/70 cursor-pointer transition-colors"
-  >
-    <div className="flex items-center gap-1.5 truncate">
-      <item.icon className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-      <span className="truncate">{item.title}</span>
-    </div>
-  </div>
-))}
 
-                {/* Les 4 premiers types affichés directement dans le panneau */}
-                <div className="space-y-1 mt-2">
-                  {ACADEMIC_TYPES.slice(0, 5).map((item) => (
+                {/* Formats phares présentés une seule fois sans doublon */}
+                <div className="space-y-1 mt-2.5">
+                  {ACADEMIC_TYPES.slice(0, 4).map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between px-2 py-1 rounded-md text-[10px] font-medium text-slate-700 bg-slate-50/80 group-hover:bg-blue-50/50 transition-colors"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenModelById(item.id, "personnalises");
+                      }}
+                      className="flex items-center justify-between px-2 py-1.5 rounded-lg text-[10px] font-semibold text-white/90 bg-white/10 hover:bg-white/20 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center gap-1.5 truncate">
-                        <item.icon className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                        <item.icon className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />
                         <span className="truncate">{item.title}</span>
                       </div>
+                      <span className="text-[8px] uppercase tracking-wider text-amber-200/80 font-mono">
+                        {item.badge}
+                      </span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="pt-1.5 border-t border-slate-100 text-[10px] font-semibold text-blue-600 truncate">
-                Voir tous les documents
+              <div className="pt-2 border-t border-white/15 text-[10px] font-bold text-amber-300 flex items-center justify-between">
+                <span>Tous les documents (13)</span>
+                <span className="text-xs">➔</span>
               </div>
             </div>
 
           </div>
         )}
 
-        {/* RANGÉES SUIVANTES : PANNEAUX AGRANDIS ET ESPACEMENTS RESSERRÉS (GAP-2) */}
+                {/* RANGÉES SUIVANTES : LES 7 GALERIES THÉMATIQUES HORIZONTALES */}
         {!isSearching && (
           <div className="space-y-3.5 pt-1">
 
-            {/* 1. RANGÉE CV PROFESSIONNELS (L'intégralité du modèle est visible comme sur l'accueil) */}
+            {/* 1. RANGÉE CV PROFESSIONNELS */}
             <div>
               <div className="flex items-center justify-between mb-1 px-0.5">
                 <h3 className="text-xs sm:text-sm font-bold text-slate-900">CV Professionnels</h3>
@@ -511,7 +550,6 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                     onClick={() => navigate({ to: "/cv-studio" })}
                     className="flex-shrink-0 w-48 sm:w-52 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-sm hover:shadow-md cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[220px]"
                   >
-                    {/* Miniature entière de la feuille A4 du CV */}
                     <div className="w-full bg-white rounded-lg overflow-hidden border border-slate-200/70 pointer-events-none">
                       <CvPreview html={html} />
                     </div>
@@ -538,7 +576,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
               </div>
             </div>
 
-            {/* 2. RANGÉE AFFICHES & COMMUNICATION VISUELLE (Vient juste après les CV) */}
+            {/* 2. RANGÉE AFFICHES & COMMUNICATION VISUELLE */}
             <div>
               <div className="flex items-center justify-between mb-1 px-0.5">
                 <h3 className="text-xs sm:text-sm font-bold text-slate-900">Affiches & Communication Visuelle</h3>
@@ -582,7 +620,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
               </div>
             </div>
 
-            {/* 3. RANGÉE INVITATIONS ÉVÉNEMENTS (Vient juste après les Affiches) */}
+            {/* 3. RANGÉE INVITATIONS ÉVÉNEMENTS */}
             <div>
               <div className="flex items-center justify-between mb-1 px-0.5">
                 <h3 className="text-xs sm:text-sm font-bold text-slate-900">Invitations Événements</h3>
@@ -806,34 +844,35 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
 
       </div>
 
-{/* Modals de génération : formulaire 5 étapes pour Mémoire et Thèse, standard pour les autres */}
-{selectedModelForModal && (
-  selectedModelForModal.id === "memoire_fin_etudes" ||
-  selectedModelForModal.id === "these_doctorat" ||
-  selectedModelForModal.id.includes("memoire") ||
-  selectedModelForModal.id.includes("these") ? (
-    <AcademicThesisModal
-      model={selectedModelForModal}
-      isOpen={true}
-      onClose={() => setSelectedModelForModal(null)}
-      onStartGeneration={(formData) => {
-        setSelectedModelForModal(null);
-        onStartGeneration(formData);
-      }}
-    />
-  ) : (
-    <DocumentGenerationModal
-      model={selectedModelForModal}
-      isOpen={true}
-      onClose={() => setSelectedModelForModal(null)}
-      onStartGeneration={(formData) => {
-        setSelectedModelForModal(null);
-        onStartGeneration(formData);
-      }}
-    />
-  )
-)}
+      {/* RACCORDEMENT MODALES DE GÉNÉRATION ACADÉMIQUE ET STANDARD */}
+      {selectedModelForModal && (
+        selectedModelForModal.id === "memoire_fin_etudes" ||
+        selectedModelForModal.id === "these_doctorat" ||
+        selectedModelForModal.id.includes("memoire") ||
+        selectedModelForModal.id.includes("these") ? (
+          <AcademicThesisModal
+            model={selectedModelForModal}
+            isOpen={true}
+            onClose={() => setSelectedModelForModal(null)}
+            onStartGeneration={(formData) => {
+              setSelectedModelForModal(null);
+              onStartGeneration(formData);
+            }}
+          />
+        ) : (
+          <DocumentGenerationModal
+            model={selectedModelForModal}
+            isOpen={true}
+            onClose={() => setSelectedModelForModal(null)}
+            onStartGeneration={(formData) => {
+              setSelectedModelForModal(null);
+              onStartGeneration(formData);
+            }}
+          />
+        )
+      )}
 
     </div>
   );
-}
+};
+                
