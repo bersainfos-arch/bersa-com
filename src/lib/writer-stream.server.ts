@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { geminiStream, GeminiError, type GeminiPart } from "./ai/gemini.server";
+import { geminiStream, type GeminiPart } from "./ai/gemini.server";
 import { knowledgeContext } from "./knowledge.server";
 import { ACTIONS } from "./writer.functions";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
@@ -19,7 +19,7 @@ export async function handleWriterStream(request: Request) {
   let quota = { ok: true, used: 0, limit: 20 };
   let client: ReturnType<typeof createClient<Database>> | null = null;
 
-  // Authentification transparente sans blocage de l'utilisateur
+  // Authentification fluide sans blocage utilisateur
   if (token && url && key) {
     try {
       client = createClient<Database>(url, key, {
@@ -43,7 +43,7 @@ export async function handleWriterStream(request: Request) {
         }
       }
     } catch {
-      // Poursuite ininterrompue en cas de latence d'authentification
+      // Poursuite ininterrompue
     }
   }
 
@@ -95,9 +95,8 @@ export async function handleWriterStream(request: Request) {
       return new Response("Pièce jointe invalide.", { status: 400 });
     }
 
-    const pure = data.action === "translate" || data.action === "correct";
     let context = "";
-    if (!pure && client) {
+    if (client) {
       try {
         context = await knowledgeContext(client, data.text);
       } catch {
@@ -108,41 +107,37 @@ export async function handleWriterStream(request: Request) {
     const promptAmple = `${ACTIONS[action]}
 ${ACADEMIC_PROMPT_GUIDELINES}
 
-CONSIGNES STRICTES :
-- Ne JAMAIS inscrire « référence à vérifier » ou de mention fictive.
-- Insérer des vraies références et auteurs selon les normes académiques (APA, instruments juridiques, jurisprudence).
-- Structurer avec rigueur et clarté, tous les titres en gras.
-- Rédiger des paragraphes complets, argumentés et approfondis.
-${
-  pure
-    ? "Renvoie uniquement le texte transformé, sans titre ni commentaire."
-    : "Commence par un titre précis sur la première ligne lorsqu'il s'agit d'un document complet."
-}
+CONSIGNES STRICTES POUR CETTE REQUÊTE :
+- Ne JAMAIS inscrire « référence à vérifier » ou « texte à vérifier ».
+- Utiliser de véritables sources, lois officielles, arrêts et doctrine académique.
+- Développer abondamment le propos selon la longueur attendue, avec des analyses détaillées et des commentaires rigoureux.
+- Pas d'astérisques (*), pas de dièses (#), pas de balises HTML brutes.
+- Écris chaque titre de section ou de paragraphe sur sa propre ligne.
 
-SUJET OU CONSIGNES DU DOCUMENT :
+CONTENU OU CONSIGNES DU TRAVAIL :
 ${data.text}`;
 
     const content: GeminiPart[] = [{ text: promptAmple }];
 
     if (context) {
       content.push({
-        text: `Données de référence BERSA et textes vérifiés :\n${context}`,
+        text: `Corpus documentaire officiel et données vérifiées :\n${context}`,
       });
     }
 
     for (const f of files) {
-      if (f.type === "text") content.push({ text: `Fichier ${f.name} :\n${f.content.slice(0, 50000)}` });
+      if (f.type === "text") content.push({ text: `Pièce jointe ${f.name} :\n${f.content.slice(0, 50000)}` });
       if (f.type === "pdf") content.push({ inline_data: { mime_type: "application/pdf", data: f.content } });
       if (f.type === "image") content.push({ inline_data: { mime_type: f.mediaType, data: f.content } });
     }
 
     const systemPrompt =
-      "Tu es BERSA, l'assistant d'élite de recherche et de rédaction du Berceau du Savoir (slogan : « Le berceau du savoir, au service de votre plume »). Tu rédiges avec clarté, profondeur et rigueur académique sans artifices. RÈGLE CRITIQUE : Utilise de vraies références scientifiques, juridiques et doctrinales vérifiées. Ne mets JAMAIS « référence à vérifier ». FORMAT : texte brut académique, sans astérisque (*), sans dièse (#) ; écris les titres sur leur propre ligne.";
+      "Tu es BERSA, l'assistant d'élite du Berceau du Savoir (« Le berceau du savoir, au service de votre plume »). Tu effectues des analyses scientifiques de très haut niveau, denses et approfondies. Tu n'utilises JAMAIS d'astérisques (*) ni de dièses (#). Tu utilises de vraies références scientifiques, juridiques et doctrinales vérifiées (RDC, OHADA, international). Tu n'insères aucun message système ou code informatique dans le texte.";
 
     const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal);
 
     const first = await iterator.next();
-    if (first.done) return new Response("L’Assistant n’a pas produit de texte. La demande est terminée.", { status: 422 });
+    if (first.done) return new Response("L’Assistant n’a pas produit de texte.", { status: 422 });
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
@@ -158,7 +153,7 @@ ${data.text}`;
           emit({ type: "done" });
           controller.close();
         } catch (e) {
-          emit({ type: "error", message: e instanceof Error ? e.message : "Assistant momentanément indisponible." });
+          emit({ type: "error", message: e instanceof Error ? e.message : "Interruption momentanée." });
           controller.close();
         }
       },
@@ -175,9 +170,6 @@ ${data.text}`;
       },
     });
   } catch (e) {
-    if (request.signal.aborted) return new Response(null, { status: 499 });
-    return new Response(e instanceof GeminiError ? e.message : "La demande n’a pas pu aboutir. Réessayez.", {
-      status: e instanceof GeminiError ? e.status : 400,
-    });
+    return new Response(e instanceof Error ? e.message : "Erreur interne", { status: 500 });
   }
 }
