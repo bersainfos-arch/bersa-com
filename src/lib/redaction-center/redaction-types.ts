@@ -61,6 +61,8 @@ export interface GenerationFormData {
   scope: "complet" | "sections";
   selectedSections: string[];
   jurisdiction?: JurisdictionCode;
+  existingPlan?: string;
+  academicPlanMode?: "generate_plan" | "start_writing";
 }
 
 export interface SavedCreation {

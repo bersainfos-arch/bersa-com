@@ -1,4 +1,8 @@
 # BERSA roadmap (reconstruction)
+## Génération documentaire — demande actuelle
+- [ ] Reconnecter tous les formats au flux authentifié, corriger la progression et sauvegarder chaque partie
+- [ ] Agrandir les formulaires, importer les plans et rétablir les deux panneaux sans doublon
+- [ ] Vérifier génération connectée, reprise, transfert et affichage mobile ; corriger les erreurs de compilation
 ## Finalisation demandée maintenant
 - [ ] Corriger sauvegarde Writer réelle, bouton mobile visible et notes/zoom stables
 - [ ] Vérifier CV guidé, formats rapides et barrière du deuxième CV sans contournement direct

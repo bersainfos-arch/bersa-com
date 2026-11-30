@@ -15,8 +15,8 @@ export async function handleWriterStream(request: Request) {
   const raw = request.headers.get("Authorization")?.replace(/^Bearer /, "").trim();
   const token = raw && raw !== "null" && raw !== "undefined" ? raw : "";
 
-  // Quota gratuit permanent de 20 requêtes par jour : aucun blocage de session
-  let quota = { ok: true, used: 1, limit: 20 };
+  if (!token) return new Response("Connectez-vous pour utiliser l’Assistant.", { status: 401 });
+  let quota = { ok: false, used: 0, limit: 20 };
   let client: ReturnType<typeof createClient<Database>> | null = null;
 
   if (token && url && key) {
@@ -35,14 +35,16 @@ export async function handleWriterStream(request: Request) {
       });
 
       const auth = await client.auth.getUser(token);
-      if (auth.data?.user) {
+      if (auth.error || !auth.data?.user) return new Response("Connexion à renouveler. Votre document est conservé.", { status: 401 });
+      if (auth.data.user) {
         const qRes = await client.rpc("consume_ai_quota");
+        if (qRes.error || !qRes.data) return new Response("Vérification du quota indisponible. Réessayez.", { status: 503 });
         if (!qRes.error && qRes.data) {
           quota = qRes.data as { ok: boolean; used: number; limit: number };
         }
       }
     } catch {
-      // En cas de lenteur réseau ou de session expirée, l'accès reste ouvert sans bloquer
+      return new Response("Connexion temporairement indisponible. Réessayez.", { status: 503 });
     }
   }
 

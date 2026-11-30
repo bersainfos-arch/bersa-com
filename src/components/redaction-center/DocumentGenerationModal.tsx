@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { X, Sparkles, Upload, FileText, Check, ChevronRight, ChevronLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { importGenerationFile } from "@/lib/redaction-center/generation-client";
 import type { ModelItem, GenerationFormData, AcademicLevel, DocumentLength, JurisdictionCode } from "@/lib/redaction-center/redaction-types";
 
 interface Props {
@@ -24,18 +26,31 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
   const [jurisdiction, setJurisdiction] = useState<JurisdictionCode>("RDC");
   const [attachedFiles, setAttachedFiles] = useState<{ name: string; type: string; content: string }[]>([]);
 
+  const [uploading, setUploading] = useState(false);
+  const [existingPlan, setExistingPlan] = useState("");
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`bersa_document_form_${model.id}`);
+      if (raw) { const d = JSON.parse(raw); setSubject(d.subject ?? ""); setInstructions(d.instructions ?? ""); setLanguage(d.language ?? "Français"); setLength(d.length ?? "court"); setExistingPlan(d.existingPlan ?? ""); }
+    } catch {}
+    setRestored(true);
+  }, [model.id]);
+  useEffect(() => {
+    if (!restored) return;
+    try { localStorage.setItem(`bersa_document_form_${model.id}`, JSON.stringify({ subject, instructions, language, length, existingPlan })); } catch {}
+  }, [restored, model.id, subject, instructions, language, length, existingPlan]);
   if (!isOpen) return null;
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    const file = files[0];
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = typeof reader.result === "string" ? reader.result : "";
-      setAttachedFiles((prev) => [...prev, { name: file.name, type: file.type, content }]);
-    };
-    reader.readAsText(file);
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, asPlan = false) => {
+    const file = e.target.files?.item(0); if (!file) return;
+    setUploading(true);
+    try {
+      const attachment = await importGenerationFile(file);
+      if (asPlan && attachment.type === "text") setExistingPlan(attachment.content);
+      else setAttachedFiles(prev => [...prev.filter(f => f.name !== attachment.name), attachment].slice(-3));
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Import impossible."); }
+    finally { setUploading(false); e.target.value = ""; }
   };
 
   const handleLaunch = () => {
@@ -45,14 +60,15 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
       category: model.category,
       title: model.title,
       subject,
-      academicLevel: model.category === "personnalises" ? academicLevel : undefined,
+      ...(model.category === "personnalises" ? { academicLevel } : {}),
       language,
       length,
       instructions,
       attachments: attachedFiles,
       scope,
       selectedSections: scope === "complet" ? [] : selectedSections,
-      jurisdiction: model.jurisdictionAware ? jurisdiction : undefined,
+      ...(model.jurisdictionAware ? { jurisdiction } : {}),
+      ...(existingPlan.trim() ? { existingPlan: existingPlan.trim() } : {}),
     });
   };
 
@@ -63,45 +79,45 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-card w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 dark:border-border overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="generation-form fixed inset-0 z-50 bg-background flex flex-col" role="dialog" aria-modal="true" aria-label={model.title}>
+      <div className="bg-background w-full h-full flex flex-col">
         {/* En-tête */}
-        <div className="px-6 py-5 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white flex items-center justify-between">
+        <div className="px-6 py-5 bg-primary text-primary-foreground flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full text-base font-bold bg-background uppercase tracking-wider">
                 {model.badge || "Modèle BERSA"}
               </span>
-              <span className="text-xs text-blue-100">Étape {step} sur 2</span>
+              <span className="text-base text-foreground">Étape {step} sur 2</span>
             </div>
             <h2 className="text-xl font-bold mt-1 font-serif">{model.title}</h2>
-            <p className="text-xs text-blue-100/90 mt-0.5">Plus vous êtes précis, meilleur sera le résultat.</p>
+            
           </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-white/20 transition-colors text-white">
+          <Button onClick={onClose} className="p-2 rounded-full hover:bg-background transition-colors text-primary-foreground">
             <X className="w-5 h-5" />
-          </button>
+          </Button>
         </div>
 
         {/* Corps du formulaire */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-5">
+        <div className="generation-form-body overflow-y-auto flex-1 space-y-6">
           {step === 1 && (
             <>
               <div>
-                <label className="block text-sm font-bold text-slate-800 dark:text-foreground mb-1.5">
-                  Quel est le sujet ou l'objet de votre document ? <span className="text-red-500">*</span>
+                <label className="block text-lg font-bold text-foreground dark:text-foreground mb-1.5">
+                  Quel est le sujet ou l'objet de votre document ? <span className="text-foreground">*</span>
                 </label>
                 <textarea
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Ex : L'impact de la numérisation sur les procédures d'enregistrement des entreprises en RDC."
                   rows={3}
-                  className="w-full rounded-xl border border-slate-300 dark:border-border p-3 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none dark:bg-background"
+                  className="w-full rounded-md border border-input dark:border-border p-3 text-lg focus:ring-2 ring-ring focus:outline-none dark:bg-background"
                 />
               </div>
 
               {model.category === "personnalises" && (
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 dark:text-foreground mb-1.5">
+                  <label className="block text-lg font-semibold text-foreground dark:text-foreground mb-1.5">
                     Niveau académique
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -112,18 +128,18 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
                       { id: "doctorat", label: "Doctorat" },
                       { id: "professionnel", label: "Professionnel" },
                     ].map((lvl) => (
-                      <button
+                      <Button
                         key={lvl.id}
                         type="button"
                         onClick={() => setAcademicLevel(lvl.id as AcademicLevel)}
-                        className={`py-2 px-3 text-xs rounded-xl border font-medium transition-all ${
+                        className={`py-2 px-3 text-base rounded-md border font-medium transition-all ${
                           academicLevel === lvl.id
-                            ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-                            : "bg-slate-50 dark:bg-muted text-slate-700 dark:text-foreground border-slate-200 dark:border-border hover:bg-slate-100"
+                            ? "bg-background text-primary-foreground border-input shadow-sm"
+                            : "bg-background dark:bg-muted text-foreground dark:text-foreground border-input dark:border-border hover:bg-background"
                         }`}
                       >
                         {lvl.label}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -131,7 +147,7 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
 
               {model.jurisdictionAware && (
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 dark:text-foreground mb-1.5">
+                  <label className="block text-lg font-semibold text-foreground dark:text-foreground mb-1.5">
                     Pays / Juridiction applicable
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -140,18 +156,18 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
                       { id: "FR", label: "France" },
                       { id: "BE", label: "Belgique" },
                     ].map((jur) => (
-                      <button
+                      <Button
                         key={jur.id}
                         type="button"
                         onClick={() => setJurisdiction(jur.id as JurisdictionCode)}
-                        className={`py-2 px-3 text-xs rounded-xl border font-medium transition-all ${
+                        className={`py-2 px-3 text-base rounded-md border font-medium transition-all ${
                           jurisdiction === jur.id
-                            ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-                            : "bg-slate-50 dark:bg-muted text-slate-700 dark:text-foreground border-slate-200 dark:border-border hover:bg-slate-100"
+                            ? "bg-background text-primary-foreground border-input shadow-sm"
+                            : "bg-background dark:bg-muted text-foreground dark:text-foreground border-input dark:border-border hover:bg-background"
                         }`}
                       >
                         {jur.label}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -159,13 +175,13 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 dark:text-foreground mb-1.5">
+                  <label className="block text-lg font-semibold text-foreground dark:text-foreground mb-1.5">
                     Langue de rédaction
                   </label>
                   <select
                     value={language}
                     onChange={(e) => setLanguage(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-border p-2.5 text-sm dark:bg-background"
+                    className="w-full rounded-md border border-input dark:border-border p-2.5 text-lg dark:bg-background"
                   >
                     <option value="Français">Français</option>
                     <option value="Anglais">Anglais</option>
@@ -174,13 +190,13 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 dark:text-foreground mb-1.5">
+                  <label className="block text-lg font-semibold text-foreground dark:text-foreground mb-1.5">
                     Longueur souhaitée
                   </label>
                   <select
                     value={length}
                     onChange={(e) => setLength(e.target.value as DocumentLength)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-border p-2.5 text-sm dark:bg-background"
+                    className="w-full rounded-md border border-input dark:border-border p-2.5 text-lg dark:bg-background"
                   >
                     <option value="court">Court (~3 000 mots)</option>
                     <option value="moyen">Moyen (~7 000 mots)</option>
@@ -195,7 +211,7 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
           {step === 2 && (
             <>
               <div>
-                <label className="block text-sm font-semibold text-slate-800 dark:text-foreground mb-1.5">
+                <label className="block text-lg font-semibold text-foreground dark:text-foreground mb-1.5">
                   Consignes spécifiques & exigences de l'encadreur
                 </label>
                 <textarea
@@ -203,22 +219,26 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
                   onChange={(e) => setInstructions(e.target.value)}
                   placeholder="Ajoutez vos consignes spécifiques, l'angle d'analyse, auteurs à inclure ou éléments particuliers à respecter."
                   rows={4}
-                  className="w-full rounded-xl border border-slate-300 dark:border-border p-3 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none dark:bg-background"
+                  className="w-full rounded-md border border-input dark:border-border p-3 text-lg focus:ring-2 ring-ring focus:outline-none dark:bg-background"
                 />
               </div>
 
+              <div><label className="block text-lg font-semibold mb-2">Plan existant</label>
+                <textarea aria-label="Plan existant" value={existingPlan} onChange={e => setExistingPlan(e.target.value)} rows={4} className="w-full border border-input bg-background rounded-md p-3 text-lg" />
+                <label className="flex gap-2 items-center py-3 text-primary cursor-pointer"><Upload />Importer mon plan<input aria-label="Importer mon plan" type="file" accept=".pdf,.doc,.docx,.txt" className="hidden" disabled={uploading} onChange={e => void handleFileUpload(e, true)} /></label>
+              </div>
               {model.sections && model.sections.length > 0 && (
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 dark:text-foreground mb-1.5">
+                  <label className="block text-lg font-semibold text-foreground dark:text-foreground mb-1.5">
                     Périmètre de rédaction
                   </label>
-                  <div className="flex gap-4 mb-3 text-sm">
+                  <div className="flex gap-4 mb-3 text-lg">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="radio"
                         checked={scope === "complet"}
                         onChange={() => setScope("complet")}
-                        className="text-blue-600"
+                        className="text-foreground"
                       />
                       <span>Document complet</span>
                     </label>
@@ -227,34 +247,34 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
                         type="radio"
                         checked={scope === "sections"}
                         onChange={() => setScope("sections")}
-                        className="text-blue-600"
+                        className="text-foreground"
                       />
                       <span>Sections choisies</span>
                     </label>
                   </div>
 
                   {scope === "sections" && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 dark:bg-muted p-3 rounded-xl border border-slate-200 dark:border-border">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-background dark:bg-muted p-3 rounded-md border border-input dark:border-border">
                       {model.sections.map((sec) => (
-                        <button
+                        <Button
                           key={sec.id}
                           type="button"
                           onClick={() => toggleSection(sec.id)}
-                          className={`flex items-center gap-2 p-2 rounded-lg text-xs font-medium text-left transition-colors ${
+                          className={`flex items-center gap-2 p-2 rounded-lg text-base font-medium text-left transition-colors ${
                             selectedSections.includes(sec.id)
-                              ? "bg-blue-600 text-white"
-                              : "bg-white dark:bg-background text-slate-700 dark:text-foreground border border-slate-200 dark:border-border"
+                              ? "bg-background text-primary-foreground"
+                              : "bg-background dark:bg-background text-foreground dark:text-foreground border border-input dark:border-border"
                           }`}
                         >
                           <div
                             className={`w-4 h-4 rounded flex items-center justify-center border ${
-                              selectedSections.includes(sec.id) ? "border-white bg-white/20" : "border-slate-300"
+                              selectedSections.includes(sec.id) ? "border-input bg-background" : "border-input"
                             }`}
                           >
-                            {selectedSections.includes(sec.id) && <Check className="w-3 h-3 text-white" />}
+                            {selectedSections.includes(sec.id) && <Check className="w-3 h-3 text-primary-foreground" />}
                           </div>
                           <span>{sec.title}</span>
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   )}
@@ -262,18 +282,18 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
               )}
 
               <div>
-                <label className="block text-sm font-semibold text-slate-800 dark:text-foreground mb-1.5">
+                <label className="block text-lg font-semibold text-foreground dark:text-foreground mb-1.5">
                   Fichiers de référence (plan, guide, instructions DOCX/PDF/TXT)
                 </label>
                 <div className="flex items-center gap-3">
-                  <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-blue-400 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold hover:bg-blue-100 transition-colors">
+                  <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-md border border-dashed border-input bg-background dark:bg-background text-foreground dark:text-foreground text-base font-bold hover:bg-background transition-colors">
                     <Upload className="w-4 h-4" />
                     <span>Ajouter un fichier</span>
-                    <input type="file" accept=".docx,.pdf,.txt" onChange={handleFileUpload} className="hidden" />
+                    <input type="file" accept=".docx,.pdf,.txt" onChange={e => void handleFileUpload(e)} className="hidden" />
                   </label>
                   {attachedFiles.length > 0 && (
-                    <span className="text-xs text-slate-600 dark:text-muted-foreground flex items-center gap-1">
-                      <FileText className="w-4 h-4 text-blue-600" />
+                    <span className="text-base text-foreground dark:text-muted-foreground flex items-center gap-1">
+                      <FileText className="w-4 h-4 text-foreground" />
                       {attachedFiles.length} fichier(s) joint(s)
                     </span>
                   )}
@@ -284,14 +304,14 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
         </div>
 
         {/* Pied d'action */}
-        <div className="px-6 py-4 bg-slate-50 dark:bg-muted/50 border-t border-slate-200 dark:border-border flex items-center justify-between">
+        <div className="px-6 py-4 bg-background dark:bg-muted/50 border-t border-input dark:border-border flex items-center justify-between">
           {step === 2 ? (
-            <Button variant="outline" onClick={() => setStep(1)} className="rounded-xl flex items-center gap-1.5">
+            <Button variant="outline" onClick={() => setStep(1)} className="rounded-md flex items-center gap-1.5">
               <ChevronLeft className="w-4 h-4" />
               <span>Précédent</span>
             </Button>
           ) : (
-            <Button variant="ghost" onClick={onClose} className="rounded-xl text-slate-500">
+            <Button variant="ghost" onClick={onClose} className="rounded-md text-foreground">
               Annuler
             </Button>
           )}
@@ -300,18 +320,18 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
             <Button
               onClick={() => setStep(2)}
               disabled={!subject.trim()}
-              className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 flex items-center gap-1.5 shadow-md shadow-blue-500/20"
+              className="rounded-md bg-background hover:bg-background text-primary-foreground font-bold px-5 flex items-center gap-1.5 shadow-md shadow-blue-500/20"
             >
               <span>Suivant</span>
               <ChevronRight className="w-4 h-4" />
             </Button>
           ) : (
             <Button
-              onClick={handleLaunch}
-              className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold px-6 py-2.5 flex items-center gap-2 shadow-lg shadow-blue-600/30"
+              disabled={uploading || !subject.trim()} onClick={handleLaunch}
+              className="rounded-md bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold px-6 py-2.5 flex items-center gap-2 shadow-lg shadow-blue-600/30"
             >
-              <Sparkles className="w-4 h-4 text-amber-300" />
-              <span>Générer mon document avec BERSA AI</span>
+              <Sparkles className="w-4 h-4 text-foreground" />
+              <span>Générer mon document</span>
               <ArrowRight className="w-4 h-4" />
             </Button>
           )}
