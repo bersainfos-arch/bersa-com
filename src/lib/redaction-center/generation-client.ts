@@ -5,7 +5,9 @@ import { readAttachment, type Attachment } from '@/lib/attachments';
 export async function importGenerationFile(file: File): Promise<Attachment> {
   if (/\.doc$/i.test(file.name)) {
     const text = await file.text();
-    if (!/<(?:html|p|div|body)[\s>]/i.test(text)) throw new Error('Ce fichier DOC ancien doit être converti en DOCX ou PDF.');
+    if (!/<(?:html|p|div|body)[\s>]/i.test(text)) {
+      throw new Error('Ce fichier DOC ancien doit être converti en DOCX ou PDF.');
+    }
     const { importDocumentFile } = await import('@/lib/document-import');
     const result = await importDocumentFile(file);
     const doc = new DOMParser().parseFromString(result.html, 'text/html');
@@ -16,38 +18,83 @@ export async function importGenerationFile(file: File): Promise<Attachment> {
   return attachment;
 }
 
-export async function streamGeneration(text: string, attachments: Attachment[], signal: AbortSignal, onText: (text: string) => void) {
+export async function streamGeneration(
+  text: string,
+  attachments: Attachment[],
+  signal: AbortSignal,
+  onText: (text: string) => void
+): Promise<string> {
+  // 1. Récupération de la session et rafraîchissement proactif si expiration proche (< 60s)
   const current = await supabase.auth.getSession();
   let session = current.data.session;
-  if (!session) throw new Error('Connectez-vous pour rédiger votre document.');
-  if ((session.expires_at ?? 0) * 1000 < Date.now() + 60000) {
-    session = (await supabase.auth.refreshSession()).data.session;
+
+  if (!session || (session.expires_at ?? 0) * 1000 < Date.now() + 60000) {
+    const refreshed = await supabase.auth.refreshSession();
+    if (refreshed.data.session) session = refreshed.data.session;
   }
-  if (!session) throw new Error('Connexion indisponible. Votre brouillon est conservé.');
-  const send = (token: string) => fetch('/api/writer', {
-    method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ action: 'generate', text: text.slice(0, 25000), attachments }),
-  });
+
+  if (!session) {
+    throw new Error('Veuillez vous connecter pour lancer la rédaction. Votre brouillon est conservé.');
+  }
+
+  const send = (token: string) =>
+    fetch('/api/writer', {
+      method: 'POST',
+      signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'generate', text: text.slice(0, 25000), attachments }),
+    });
+
   let response = await send(session.access_token);
+
+  // 2. Si le serveur renvoie 401 ("Connexion à renouveler"), re-tentative transparente immédiate
   if (response.status === 401) {
-    const refreshed = (await supabase.auth.refreshSession()).data.session;
-    if (refreshed) response = await send(refreshed.access_token);
+    const retryAuth = await supabase.auth.refreshSession();
+    if (retryAuth.data.session) {
+      response = await send(retryAuth.data.session.access_token);
+    }
   }
-  if (!response.ok) throw new Error(await response.text());
-  if (!response.body) throw new Error('Réponse vide. Réessayez.');
-  let result = '', failure = '', finished = false;
-  const parser = createParser({ onEvent(event) {
-    const item = JSON.parse(event.data) as { type: string; text?: string; message?: string };
-    if (item.type === 'delta') { result += item.text ?? ''; onText(result); }
-    if (item.type === 'error') failure = item.message ?? 'Rédaction interrompue.';
-    if (item.type === 'done') finished = true;
-  } });
-  const reader = response.body.getReader(), decoder = new TextDecoder();
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(errText || 'Le serveur de rédaction est momentanément indisponible.');
+  }
+  if (!response.body) throw new Error('Réponse vide. Veuillez relancer.');
+
+  let result = '';
+  let failure = '';
+  let finished = false;
+
+  const parser = createParser({
+    onEvent(event) {
+      try {
+        const item = JSON.parse(event.data) as { type: string; text?: string; message?: string };
+        if (item.type === 'delta') {
+          result += item.text ?? '';
+          onText(result);
+        }
+        if (item.type === 'error') failure = item.message ?? 'Rédaction interrompue.';
+        if (item.type === 'done') finished = true;
+      } catch {}
+    },
+  });
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
   try {
-    for (;;) { const chunk = await reader.read(); if (chunk.done) break; parser.feed(decoder.decode(chunk.value, { stream: true })); }
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      parser.feed(decoder.decode(chunk.value, { stream: true }));
+    }
     parser.feed(decoder.decode());
-  } finally { reader.releaseLock(); }
+  } finally {
+    reader.releaseLock();
+  }
+
   if (failure) throw new Error(failure);
-  if (!finished || !result.trim()) throw new Error('Rédaction interrompue : la partie reste à terminer.');
+  if (!finished || !result.trim()) {
+    throw new Error('Rédaction momentanément interrompue. Cliquez sur Reprendre.');
+  }
   return result.trim();
 }
