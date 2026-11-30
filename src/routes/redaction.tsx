@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { HomeEditor } from "@/components/HomeEditor";
-import { RedactionHub } from "@/components/redaction-center/RedactionHub";
+import { RedactionHub, ACADEMIC_TYPES } from "@/components/redaction-center/RedactionHub";
 import { VisualGraphicEditor } from "@/components/redaction-center/VisualGraphicEditor";
 import { AcademicProgressiveWriter } from "@/components/redaction-center/AcademicProgressiveWriter";
 import type { ModelItem, GenerationFormData } from "@/lib/redaction-center/redaction-types";
@@ -10,11 +10,13 @@ export const Route = createFileRoute("/redaction")({
   head: () => ({
     meta: [
       { title: "Centre Intelligent de Rédaction — BERSA" },
-      { name: "description", content: "Création documentaire et visuelle assistée par BERSA." },
+      { name: "description", content: "Rédaction scientifique et universitaire assistée : mémoires, thèses, articles et ouvrages." },
       { property: "og:title", content: "Centre Intelligent de Rédaction — BERSA" },
-      { property: "og:description", content: "Espace complet de rédaction et communication BERSA." },
+      { property: "og:description", content: "Rédigez mémoires, thèses, articles et ouvrages avec structure scientifique rigoureuse." },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://bersa-com.lovable.app/og-image.png" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://bersa-com.lovable.app/og-image.png" },
     ],
   }),
   component: RedactionRouteComponent,
@@ -25,12 +27,24 @@ function RedactionRouteComponent() {
   const [selectedGraphicModel, setSelectedGraphicModel] = useState<ModelItem | null>(null);
   const [activeGenerationData, setActiveGenerationData] = useState<(GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) | null>(null);
 
-  // 1. Ouverture de la page blanche dans l'atelier Word A4 existant
+  // Détection du paramètre URL direct issu du partage externe (?type=memoire_fin_etudes)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const targetType = params.get("type");
+    if (targetType) {
+      const match = ACADEMIC_TYPES.find((t) => t.id === targetType);
+      if (match) {
+        // Préparation du type sélectionné par le lien partagé
+        console.log("Document sélectionné par lien externe :", match.title);
+      }
+    }
+  }, []);
+
   const handleOpenBlank = () => {
     setView("editor");
   };
 
-  // 2. Génération : lance le rédacteur progressif pour les mémoires et thèses
   const handleStartGeneration = (data: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) => {
     const isThesisOrMemoire =
       data.modelId?.includes("memoire") ||
@@ -41,7 +55,6 @@ function RedactionRouteComponent() {
       setActiveGenerationData(data);
       setView("generating");
     } else {
-      // Pour les autres formats (lettres, contrats, etc.), injection directe dans l'atelier existant
       try {
         sessionStorage.setItem("bersa_pending_generation", JSON.stringify(data));
       } catch {}
@@ -49,7 +62,6 @@ function RedactionRouteComponent() {
     }
   };
 
-  // 3. Transfert automatique vers l'atelier Word existant (HomeEditor)
   const handleTransferToEditor = (title: string, fullHtml: string) => {
     try {
       sessionStorage.setItem("bersa-document-title", title);
@@ -58,7 +70,6 @@ function RedactionRouteComponent() {
     setView("editor");
   };
 
-  // 4. Modèles graphiques : ouvre le Studio Visuel
   const handleOpenGraphicEditor = (model: ModelItem) => {
     setSelectedGraphicModel(model);
     setView("graphic");
@@ -98,4 +109,4 @@ function RedactionRouteComponent() {
       onOpenGraphicEditor={handleOpenGraphicEditor}
     />
   );
-}
+            }
