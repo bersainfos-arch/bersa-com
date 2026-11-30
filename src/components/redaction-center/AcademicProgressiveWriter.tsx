@@ -1,3 +1,4 @@
+// src/components/redaction-center/AcademicProgressiveWriter.tsx — Partie 1/2
 import { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
@@ -9,6 +10,7 @@ import {
   FileDown,
   X,
   BookOpen,
+  ArrowRight,
   Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -72,6 +74,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const running = useRef(false);
   const cancelled = useRef(false);
   const transferred = useRef(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const paperEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -82,12 +85,12 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       if (!alive) return;
       const uid = auth.user?.id ?? 'guest_libre';
       userRef.current = uid;
-      keyRef.current = `bersa_generation_v3_${uid}_${data.modelId}_${encodeURIComponent(title)}`;
+      keyRef.current = `bersa_generation_v4_${uid}_${data.modelId}_${encodeURIComponent(title)}`;
 
       let draft: Draft = {
         parts: initialParts(data),
         approved: false,
-        plan: data.existingPlan ?? '',
+        plan: data.existingPlan?.trim() ?? '',
         documentId: crypto.randomUUID(),
       };
       try {
@@ -105,11 +108,11 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
     })().catch(() => {
       if (alive) {
         userRef.current = 'guest_libre';
-        keyRef.current = `bersa_generation_v3_guest_${data.modelId}_${encodeURIComponent(title)}`;
+        keyRef.current = `bersa_generation_v4_guest_${data.modelId}_${encodeURIComponent(title)}`;
         const draft: Draft = {
           parts: initialParts(data),
           approved: false,
-          plan: data.existingPlan ?? '',
+          plan: data.existingPlan?.trim() ?? '',
           documentId: crypto.randomUUID(),
         };
         draftRef.current = draft;
@@ -176,6 +179,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           break;
         }
 
+        // Arrêt automatique dès que le plan est prêt pour validation utilisateur
         if (part.id === 'plan' && part.completed) break;
         if (!draft.approved && draft.parts.some((p) => p.id === 'plan' && p.completed)) break;
 
@@ -184,8 +188,9 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
         if (part.kind === 'final') {
           await saveDocument(draft);
-          content = 'Mise en page A4 achevée avec table des matières ordonnée.';
+          content = 'Mise en page finale conforme et table des matières intégrée.';
         } else if (part.kind === 'plan' && data.existingPlan?.trim()) {
+          // Conserver fidèlement le plan soumis sans inventer de littérature
           content = data.existingPlan.trim();
         } else {
           const analysis = draft.parts.find((p) => p.kind === 'analysis')?.content ?? '';
@@ -195,23 +200,23 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
           const instruction =
             part.kind === 'analysis'
-              ? 'Analyse le sujet avec rigueur : contexte précis, problématique scientifique, hypothèses de départ et choix méthodologique.'
+              ? 'Étape 1 - Analyse & cadrage : analyse rigoureusement le sujet, pose la problématique, les hypothèses et le choix méthodologique.'
               : part.kind === 'research'
-              ? 'Mène des recherches précises : cite des lois officielles (notamment RDC, OHADA et international), doctrine vérifiée et jurisprudence.'
+              ? 'Étape 2 - Recherche : recense les textes juridiques applicables (RDC, OHADA, International), jurisprudence et doctrine vérifiée.'
               : part.kind === 'plan'
-              ? 'Élabore le plan scientifique détaillé sans texte explicatif : uniquement les titres numérotés en chapitres ou parties, sections et paragraphes.'
+              ? 'Étape 3 - Plan : structure purement scientifique et numérotée en chapitres ou parties, sections et paragraphes. AUCUN texte littéraire.'
               : part.kind === 'references'
-              ? 'Rédige la bibliographie intégrale catégorisée et numérotée : I. Instruments juridiques, II. Jurisprudence, III. Doctrine (Ouvrages, Articles, Thèses/Mémoires), IV. Documents officiels, V. Webographie avec date et heure.'
-              : `Rédige de façon approfondie la section « ${part.title} ». Vise environ ${Math.ceil(targetWords / sectionCount)} mots sans raccourcir. Titres en gras, citations parentétiques authentiques (Auteur, Année, p. X) et argumentation scientifique dense.`;
+              ? 'Étape 5 - Références : bibliographie intégrale catégorisée (I. Instruments juridiques, II. Jurisprudence, III. Doctrine, IV. Documents officiels, V. Webographie avec date et heure).'
+              : `Étape 4 - Rédaction : rédige la section « ${part.title} » avec densité scientifique (~${Math.ceil(targetWords / sectionCount)} mots). Sépare chaque idée par un paragraphe aéré. Tous les titres numérotés en gras.`;
 
           const prompt = [
-            `Document : ${data.title}. Sujet : ${title}. Langue : ${data.language}.`,
+            `Titre : ${data.title}. Sujet : ${title}. Langue : ${data.language}.`,
             instruction,
             `Instructions utilisateur : ${data.instructions.slice(0, 7000)}`,
             `Cadrage initial : ${analysis.slice(0, 1500)}`,
-            `Plan validé : ${draft.plan.slice(0, 5000)}`,
+            `Plan officiel validé : ${draft.plan.slice(0, 5000)}`,
             `Extraits précédents : ${body.map((p) => `${p.title}\n${p.content.slice(-400)}`).join('\n').slice(-4000)}`,
-            'Règles strictes : texte académique pur, sans astérisques (*), sans dièses (#), sans mentions "Partie 1" parasites.',
+            'Règle stricte : style académique impeccable, titres en gras, aucun astérisque (*), aucun dièse (#).',
           ].join('\n');
 
           const attachments = data.attachments
@@ -222,6 +227,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           content = await streamGeneration(prompt, attachments, abort.signal, (text) => {
             if (!cancelled.current) {
               setStream(text);
+              // Défilement automatique fluide de la feuille pour suivre le texte
               paperEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
           });
@@ -280,20 +286,23 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
     controller.current?.abort();
     setPaused(true);
   };
+
   const score = progressScore(parts);
   const quality = qualityScore(parts);
   const currentStep = getCurrentStep(parts);
   const activeStepIndex = STEP_LABELS.findIndex((s) => s.key === currentStep);
+  const isPlanReadyForValidation = !approved && parts.some((p) => p.id === 'plan' && p.completed);
 
   const handleOpenDocument = () => {
     const html = compileDocument(title, parts, plan, data);
     onTransferToEditor(title, html);
   };
+// src/components/redaction-center/AcademicProgressiveWriter.tsx — Partie 2/2 (Rendu JSX fixe)
 
   return (
-    <div className="min-h-screen bg-[#F0F4F8] flex flex-col font-sans select-none sm:select-auto">
-      {/* 1. En-tête compact BERSA AI */}
-      <header className="sticky top-0 z-30 bg-gradient-to-r from-[#0A192F] via-[#102A4C] to-[#1E3A8A] text-white px-3 sm:px-6 py-2.5 shadow-md flex items-center justify-between">
+    <div className="h-screen max-h-screen flex flex-col overflow-hidden bg-[#F0F4F8] font-sans select-none sm:select-auto">
+      {/* 1. EN-TÊTE FIXE SUPÉRIEUR AVEC VRAI LOGO BERSA */}
+      <header className="shrink-0 z-30 bg-gradient-to-r from-[#0A192F] via-[#102A4C] to-[#1E3A8A] text-white px-3 sm:px-6 py-2.5 shadow-md flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <button
             onClick={onBackToHub}
@@ -302,31 +311,35 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-md bg-white/10 flex items-center justify-center border border-white/20">
-              <BookOpen className="w-4 h-4 text-amber-300" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/logo.png"
+              alt="Logo BERSA"
+              className="w-8 h-8 rounded-lg object-contain bg-white/10 p-0.5 border border-white/20 shadow-xs"
+            />
             <div className="leading-tight">
-              <div className="text-sm sm:text-base font-bold tracking-wide flex items-center gap-1.5">
-                BERSA AI
+              <div className="text-sm sm:text-base font-bold tracking-wide text-white">
+                BERSA IA
               </div>
-              <div className="text-[11px] text-blue-200/80 font-normal">
-                Mon atelier de rédaction
+              <div className="text-[11px] text-amber-300 font-medium tracking-wide">
+                Berceau du Savoir
               </div>
             </div>
           </div>
         </div>
 
-        {/* Statut En cours vert forêt */}
+        {/* Badge d'état fixe */}
         <div className="bg-[#0B4D26] border border-emerald-500/40 rounded-full px-3 py-1 flex items-center gap-2 shadow-xs">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-xs font-bold text-white tracking-wide">En cours</span>
+          <span className="text-xs font-bold text-white tracking-wide">
+            {score === 100 ? 'Terminé' : 'En cours'}
+          </span>
         </div>
       </header>
 
-      {/* 2. Ruban des deux scores circulaires */}
-      <section className="bg-white border-b border-slate-200 px-4 py-2.5 shadow-xs flex items-center justify-around sm:justify-center sm:gap-16">
-        {/* Avancement (Bleu) */}
+      {/* 2. RUBAN DES DEUX SCORES CIRCULAIRES DYNAMIQUES (FIXE) */}
+      <section className="shrink-0 z-20 bg-white border-b border-slate-200 px-4 py-2.5 shadow-xs flex items-center justify-around sm:justify-center sm:gap-16">
+        {/* Score Avancement dynamique */}
         <div className="flex items-center gap-3">
           <div className="relative w-11 h-11 flex items-center justify-center">
             <svg className="w-11 h-11 -rotate-90" viewBox="0 0 36 36">
@@ -354,7 +367,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
         <div className="h-8 w-px bg-slate-200" />
 
-        {/* Qualité (Vert) */}
+        {/* Score Qualité dynamique */}
         <div className="flex items-center gap-3">
           <div className="relative w-11 h-11 flex items-center justify-center">
             <svg className="w-11 h-11 -rotate-90" viewBox="0 0 36 36">
@@ -384,8 +397,8 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         </div>
       </section>
 
-      {/* 3. Pipeline des 6 étapes horizontales */}
-      <section className="bg-white border-b border-slate-200 px-2 sm:px-6 py-2 overflow-x-auto">
+      {/* 3. BARRE DES 6 ÉTAPES HORIZONTALES (FIXE) */}
+      <section className="shrink-0 z-20 bg-white border-b border-slate-200 px-2 sm:px-6 py-2 overflow-x-auto">
         <div className="max-w-2xl mx-auto flex items-center justify-between min-w-[340px] relative">
           <div className="absolute top-3 left-4 right-4 h-0.5 bg-slate-200 -z-0" />
           {STEP_LABELS.map((step, idx) => {
@@ -418,39 +431,49 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         </div>
       </section>
 
-      {/* 4. Feuille A4 rigide au premier plan */}
-      <main className="flex-1 w-full max-w-4xl mx-auto px-2 sm:px-6 py-3 sm:py-5 flex flex-col items-center">
-        {/* Modale ou zone de validation de plan */}
-        {!approved && parts.some((p) => p.id === 'plan' && p.completed) && (
-          <div className="w-full bg-white border-2 border-blue-200 rounded-xl p-4 sm:p-6 shadow-md mb-4 animate-in fade-in">
-            <div className="flex items-center gap-2 mb-2">
-              <BookOpen className="w-5 h-5 text-[#1E3A8A]" />
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">Plan scientifique validé</h2>
+      {/* 4. SEULE LA FEUILLE DÉFILE AU CENTRE AVEC DÉFILEMENT AUTOMATIQUE */}
+      <main
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto overscroll-contain px-2 sm:px-6 py-4 flex flex-col items-center"
+      >
+        {/* Modale de validation ou retouche du plan */}
+        {isPlanReadyForValidation && (
+          <div className="w-full max-w-[820px] bg-white border-2 border-[#1E3A8A] rounded-xl p-4 sm:p-5 shadow-lg mb-4 animate-in fade-in">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[#1E3A8A]" />
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                  Plan scientifique à valider
+                </h2>
+              </div>
+              <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                Étape 3 / 6
+              </span>
             </div>
-            <p className="text-xs text-slate-500 mb-3">
-              Le plan sera automatiquement placé en fin de document comme table des matières après la bibliographie.
+            <p className="text-xs text-slate-500 mb-2">
+              Vous pouvez ajuster les intitulés ci-dessous avant le lancement de la rédaction intégrale :
             </p>
             <textarea
               value={plan}
               onChange={(e) => setPlan(e.target.value)}
-              rows={7}
+              rows={8}
               className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-3 font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
             />
-            <div className="flex justify-end gap-2 mt-3">
+            <div className="flex justify-end mt-3">
               <Button
                 onClick={validatePlan}
-                size="sm"
-                className="bg-[#1E3A8A] hover:bg-[#1E3A8A]/90 text-white font-semibold text-xs"
+                className="bg-[#1E3A8A] hover:bg-[#1D4ED8] text-white font-bold text-xs sm:text-sm px-5 py-2 rounded-lg gap-2 shadow-md"
               >
-                Valider et commencer la rédaction
+                <span>Valider le plan et lancer la rédaction</span>
+                <ArrowRight className="w-4 h-4" />
               </Button>
             </div>
           </div>
         )}
 
-        {/* Véritable feuille A4 blanche rigide */}
-        <article className="w-full max-w-[794px] min-h-[750px] sm:min-h-[920px] bg-white border border-slate-200 shadow-xl rounded-t-sm p-5 sm:p-12 text-[#111827] flex flex-col transition-all">
-          {/* En-tête académique officiel */}
+        {/* Véritable feuille A4 agrandie (max-w-[820px]) comme dans l'Atelier Word */}
+        <article className="w-full max-w-[820px] min-h-[850px] bg-white border border-slate-200 shadow-xl rounded-sm p-4 sm:p-10 text-[#111827] flex flex-col transition-all">
+          {/* En-tête académique */}
           {data.country && (
             <div className="text-center font-bold text-xs sm:text-sm uppercase tracking-wide text-[#0A192F] mb-1">
               <strong>{data.country}</strong>
@@ -462,28 +485,28 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
             </div>
           )}
 
-          <h1 className="text-center text-sm sm:text-lg font-black uppercase text-[#1E3A8A] tracking-wider mb-6 pb-2 border-b border-slate-100">
+          <h1 className="text-center text-sm sm:text-base font-black uppercase text-[#1E3A8A] tracking-wide mb-6 pb-2 border-b border-slate-100">
             <strong>{title}</strong>
           </h1>
 
-          {/* Corps du texte rédigé */}
-          <div className="space-y-4 text-justify font-serif text-[12pt] sm:text-[13pt] leading-[1.6]">
+          {/* Corps rédigé : texte en police normale, aéré et titres séparés en gras */}
+          <div className="space-y-4 text-justify font-serif text-[11.5pt] sm:text-[12.5pt] leading-[1.6]">
             {parts
               .filter((p) => (p.kind === 'body' || p.kind === 'references') && p.completed)
               .map((p) => (
                 <section key={p.id} className="pt-2">
-                  <h2 className="font-sans font-bold text-xs sm:text-sm text-[#0F172A] uppercase tracking-wide mb-2">
+                  <h2 className="font-sans font-bold text-xs sm:text-sm text-[#0F172A] uppercase tracking-wide mb-2.5">
                     <strong>{cleanDocumentText(p.title)}</strong>
                   </h2>
                   {p.content.split(/\n\s*\n/).map((para, i) => (
-                    <p key={i} className="mb-3 text-justify indent-6">
+                    <p key={i} className="mb-3.5 text-justify indent-6">
                       {cleanDocumentText(para)}
                     </p>
                   ))}
                 </section>
               ))}
 
-            {/* Partie en cours de streaming avec curseur bleu clignotant */}
+            {/* Partie en cours de rédaction en streaming */}
             {stream && (
               <section className="pt-2 text-justify">
                 <p className="mb-2 text-justify indent-6">
@@ -497,62 +520,120 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         </article>
       </main>
 
-      {/* 5. Commandes inférieures compactes : Pause, Étapes, Document, Annuler */}
-      <footer className="sticky bottom-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-3 sm:px-6 py-2.5 shadow-lg flex items-center justify-between gap-2 max-w-4xl mx-auto w-full">
-        {/* Pause / Reprendre */}
-        {paused ? (
+      {/* 5. LES 4 COMMANDES INFÉRIEURES STATIQUES ET FIXES SUR MOBILE */}
+      <footer className="shrink-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-3 sm:px-6 py-2.5 shadow-lg max-w-4xl mx-auto w-full">
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+          {/* 1. Pause / Reprendre */}
+          {paused ? (
+            <Button
+              onClick={() => {
+                setPaused(false);
+                void run();
+              }}
+              variant="outline"
+              className="border-blue-200 bg-white hover:bg-blue-50 text-[#1E3A8A] font-semibold text-[11px] sm:text-xs h-10 px-1 sm:px-3 rounded-xl gap-1 shadow-2xs"
+            >
+              <Play className="w-3.5 h-3.5 text-[#1E3A8A] fill-[#1E3A8A]" />
+              <span>Reprendre</span>
+            </Button>
+          ) : (
+            <Button
+              onClick={pause}
+              variant="outline"
+              disabled={!busy}
+              className="border-blue-200 bg-white hover:bg-blue-50 text-[#1E3A8A] font-semibold text-[11px] sm:text-xs h-10 px-1 sm:px-3 rounded-xl gap-1 shadow-2xs"
+            >
+              <Pause className="w-3.5 h-3.5 text-[#1E3A8A] fill-[#1E3A8A]" />
+              <span>Pause</span>
+            </Button>
+          )}
+
+          {/* 2. Étapes */}
           <Button
-            onClick={() => {
-              setPaused(false);
-              void run();
-            }}
+            onClick={() => setShowStepsModal(true)}
             variant="outline"
-            className="flex-1 sm:flex-initial border-blue-200 bg-white hover:bg-blue-50 text-[#1E3A8A] font-semibold text-xs sm:text-sm h-10 px-3 sm:px-5 rounded-2xl gap-1.5 shadow-2xs"
+            className="border-blue-200 bg-white hover:bg-blue-50 text-[#1E3A8A] font-semibold text-[11px] sm:text-xs h-10 px-1 sm:px-3 rounded-xl gap-1 shadow-2xs"
           >
-            <Play className="w-4 h-4 text-[#1E3A8A] fill-[#1E3A8A]" />
-            Reprendre
+            <ListOrdered className="w-3.5 h-3.5 text-[#1E3A8A]" />
+            <span>Étapes</span>
           </Button>
-        ) : (
+
+          {/* 3. Document / Ouvrir */}
+          {score === 100 ? (
+            <Button
+              onClick={handleOpenDocument}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] sm:text-xs h-10 px-1 sm:px-3 rounded-xl gap-1 shadow-xs animate-bounce"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>Ouvrir</span>
+            </Button>
+          ) : (
+            <Button
+              onClick={handleOpenDocument}
+              variant="outline"
+              className="border-blue-200 bg-white hover:bg-blue-50 text-[#1E3A8A] font-semibold text-[11px] sm:text-xs h-10 px-1 sm:px-3 rounded-xl gap-1 shadow-2xs"
+            >
+              <FileDown className="w-3.5 h-3.5 text-[#1E3A8A]" />
+              <span>Document</span>
+            </Button>
+          )}
+
+          {/* 4. Annuler */}
           <Button
-            onClick={pause}
-            variant="outline"
-            disabled={!busy}
-            className="flex-1 sm:flex-initial border-blue-200 bg-white hover:bg-blue-50 text-[#1E3A8A] font-semibold text-xs sm:text-sm h-10 px-3 sm:px-5 rounded-2xl gap-1.5 shadow-2xs"
+            onClick={onBackToHub}
+            className="bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-[11px] sm:text-xs h-10 px-1 sm:px-3 rounded-xl gap-1 shadow-xs"
           >
-            <Pause className="w-4 h-4 text-[#1E3A8A] fill-[#1E3A8A]" />
-            Pause
+            <X className="w-3.5 h-3.5 stroke-[3]" />
+            <span>Annuler</span>
           </Button>
-        )}
-
-        {/* Étapes */}
-        <Button
-          onClick={() => setShowStepsModal(!showStepsModal)}
-          variant="outline"
-          className="flex-1 sm:flex-initial border-blue-200 bg-white hover:bg-blue-50 text-[#1E3A8A] font-semibold text-xs sm:text-sm h-10 px-3 sm:px-5 rounded-2xl gap-1.5 shadow-2xs"
-        >
-          <ListOrdered className="w-4 h-4 text-[#1E3A8A]" />
-          Étapes
-        </Button>
-
-        {/* Document (Ouvre dans l'Atelier Word) */}
-        <Button
-          onClick={handleOpenDocument}
-          variant="outline"
-          className="flex-1 sm:flex-initial border-blue-200 bg-white hover:bg-blue-50 text-[#1E3A8A] font-semibold text-xs sm:text-sm h-10 px-3 sm:px-5 rounded-2xl gap-1.5 shadow-2xs"
-        >
-          <FileDown className="w-4 h-4 text-[#1E3A8A]" />
-          Document
-        </Button>
-
-        {/* Annuler (Rouge vif) */}
-        <Button
-          onClick={onBackToHub}
-          className="flex-1 sm:flex-initial bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-xs sm:text-sm h-10 px-3 sm:px-5 rounded-2xl gap-1.5 shadow-xs"
-        >
-          <X className="w-4 h-4 stroke-[3]" />
-          Annuler
-        </Button>
+        </div>
       </footer>
+
+      {/* MODALE DÉTAILLÉE DU BOUTON ÉTAPES */}
+      {showStepsModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 animate-in fade-in">
+          <div className="bg-white rounded-2xl w-full max-w-md p-4 sm:p-5 shadow-2xl flex flex-col max-h-[85vh]">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <ListOrdered className="w-5 h-5 text-[#1E3A8A]" />
+                <h3 className="font-bold text-sm sm:text-base text-slate-900">Progression par étape</h3>
+              </div>
+              <button
+                onClick={() => setShowStepsModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto py-3 space-y-2">
+              {parts.map((p, i) => (
+                <div
+                  key={p.id}
+                  className={`p-2.5 rounded-lg border text-xs flex items-center justify-between ${
+                    p.completed
+                      ? 'bg-blue-50/60 border-blue-200 text-blue-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-600'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 truncate pr-2">
+                    <span className="w-5 h-5 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0 bg-white border">
+                      {p.completed ? <Check className="w-3 h-3 text-emerald-600" /> : i + 1}
+                    </span>
+                    <span className="font-medium truncate">{p.title}</span>
+                  </div>
+                  <span className="font-bold shrink-0">{p.completed ? 'Terminé' : `${Math.round(p.weight)}%`}</span>
+                </div>
+              ))}
+            </div>
+            <Button
+              onClick={() => setShowStepsModal(false)}
+              className="w-full bg-[#1E3A8A] text-white text-xs py-2 rounded-xl"
+            >
+              Fermer
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
