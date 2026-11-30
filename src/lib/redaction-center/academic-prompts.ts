@@ -12,7 +12,7 @@ DIRECTIVES STRICTES DE RÉDACTION ACADÉMIQUE BERSA :
    - AUCUNE littérature superflue ou bavardage dans le plan : uniquement les titres numérotés exacts.
    - Ne mentionnez JAMAIS le nom de l'université, faculté ou département dans le corps du plan.
    - Pour les Mémoires : division en CHAPITRES (Chapitre I, Chapitre II, etc.).
-   - Pour les Thèses, Livres, Ebooks et Romans : division en PARTIES (Première Partie, Deuxième Partie, etc.).
+   - Pour les Thèses, Livres, Ebooks et Romans : division en PARTIES (Première Partie, premier titre, premier chpitre, etc.).
    - Introduction obligatoire pour chaque chapitre présentant les sections à développer.
    - Hiérarchie obligatoire : Section 1 -> Paragraphe 1 -> A. B. C.
 
