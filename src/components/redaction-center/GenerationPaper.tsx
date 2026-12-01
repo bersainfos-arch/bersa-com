@@ -46,10 +46,10 @@ export function GenerationPaper({
   }, [blocks, stream]);
 
   return (
-    <div ref={root} className="w-full bg-white text-black min-h-screen py-8 px-4 sm:px-12 md:px-20 transition-all">
+    <div ref={root} className="w-full bg-white text-black min-h-screen py-8 px-4 sm:px-12 md:px-20 transition-all shadow-sm">
       <article className="max-w-[850px] mx-auto" aria-label="Feuille de rédaction continue">
         {blocks.length > 0 && (
-          <header className="mb-10 pb-4 border-b border-gray-200 text-center">
+          <header className="mb-8 pb-4 border-b border-gray-200 text-center">
             <h1 className="font-['Times_New_Roman',Times,serif] font-bold text-2xl sm:text-3xl text-black">
               {title}
             </h1>
@@ -58,11 +58,11 @@ export function GenerationPaper({
         <div className="font-['Times_New_Roman',Times,serif] text-[12.5pt] sm:text-[13pt] leading-[1.75] text-gray-900">
           {blocks.map((b: DocumentBlock, i: number) =>
             b.heading ? (
-              <h2 key={i} className="font-bold text-lg sm:text-xl mt-8 mb-4 text-black">
+              <h2 key={i} className="font-bold text-lg sm:text-xl mt-6 mb-3 text-black">
                 <strong><Text text={b.text} /></strong>
               </h2>
             ) : (
-              <p key={i} className="mb-5 text-justify leading-relaxed">
+              <p key={i} className="mb-4 text-justify leading-relaxed">
                 <Text text={b.text} />
               </p>
             )
@@ -78,5 +78,4 @@ export function GenerationPaper({
       </article>
     </div>
   );
-                      }
-              
+}
