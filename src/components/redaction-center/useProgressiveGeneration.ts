@@ -15,6 +15,20 @@ const wait = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, re
   signal.addEventListener('abort', abort, { once: true });
 });
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+const getDeviceSessionId = () => {
+  try {
+    let id = localStorage.getItem('bersa_guest_device_id');
+    if (!id) {
+      id = 'local_' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('bersa_guest_device_id', id);
+    }
+    return id;
+  } catch {
+    return 'local_active';
+  }
+};
+
 export function useProgressiveGeneration(data: GenerationFormData) {
   const title = data.subject || data.title;
   const [parts, setParts] = useState<GenerationPart[]>([]);
@@ -34,19 +48,27 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const controller = useRef<AbortController | null>(null);
   const running = useRef(false);
   const mounted = useRef(false);
+
   const persist = (draft: Draft) => {
     draftRef.current = draft;
     try { localStorage.setItem(key.current, JSON.stringify(draft)); }
     catch { setError('Stockage de cet appareil plein : gardez cette page ouverte pour conserver le texte.'); }
     if (mounted.current) { setParts([...draft.parts]); setApproved(draft.approved); setSources(draft.sources); }
   };
+
   useEffect(() => {
     mounted.current = true;
     void (async () => {
-      const { data: auth } = await supabase.auth.getSession();
+      let activeUserId = getDeviceSessionId();
+      try {
+        const { data: auth } = await supabase.auth.getSession();
+        if (auth?.session?.user?.id) {
+          activeUserId = auth.session.user.id;
+        }
+      } catch {}
+
       if (!mounted.current) return;
-      if (!auth.session) { setError('Connectez-vous pour reprendre votre document conservé.'); return; }
-      uid.current = auth.session.user.id;
+      uid.current = activeUserId;
       key.current = `bersa_generation_v5_${uid.current}_${data.modelId}_${encodeURIComponent(title)}`;
       let draft: Draft = { parts: initialParts(data), approved: false, plan: data.existingPlan?.trim() ?? '', documentId: crypto.randomUUID(), sources: [] };
       try {
@@ -55,14 +77,19 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         rememberGeneration(uid.current, data);
       } catch { setError('La sauvegarde sur cet appareil est indisponible.'); }
       persist(draft); setPlan(draft.plan); setReady(true);
-    })().catch(() => setError('La session est momentanément indisponible. Votre document est conservé.'));
+    })().catch(() => setError('Interruption momentanée. Votre document est conservé sur cet appareil.'));
     return () => { mounted.current = false; controller.current?.abort(); };
   }, [data, title]);
+
   const save = async (draft: Draft) => {
-    const result = await supabase.from('user_docs').upsert({ id: draft.documentId, user_id: uid.current, title: title.slice(0, 200), category: data.category,
-      content: compileDocument(title, draft.parts, draft.plan, data), word_count: wordCount(draft.parts.filter(p => p.kind === 'body').map(p => p.content).join(' ')) });
-    if (result.error) setStatus('Sauvegarde sur cet appareil ; synchronisation à reprendre.');
+    if (!uid.current || uid.current.startsWith('local_')) return;
+    try {
+      const result = await supabase.from('user_docs').upsert({ id: draft.documentId, user_id: uid.current, title: title.slice(0, 200), category: data.category,
+        content: compileDocument(title, draft.parts, draft.plan, data), word_count: wordCount(draft.parts.filter(p => p.kind === 'body').map(p => p.content).join(' ')) });
+      if (result.error) setStatus('Sauvegarde sur cet appareil ; synchronisation à reprendre.');
+    } catch {}
   };
+
   const run = async () => {
     if (running.current || !mounted.current) return;
     running.current = true; setBusy(true); setPaused(false); setError('');
@@ -113,7 +140,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           } else if (part.kind === 'final') {
             setStatus('Révision du texte et finalisation…');
             for (const section of draftRef.current.parts.filter(p => (p.kind === 'body' || p.kind === 'references') && !p.revised)) {
-              // Review in bounded blocks to avoid truncating a long document.
               const chunks = section.content.match(/[\s\S]{1,7000}(?:\s|$)/g) ?? [section.content];
               const revised: string[] = [];
               for (const chunk of chunks) revised.push(await generate(`${base}\nCorrige uniquement orthographe, grammaire et ponctuation de cet extrait. Conserve absolument tous les paragraphes, titres, faits et références. Ni résumé, ni ajout, ni commentaire.\n${chunk}`));
@@ -148,14 +174,19 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       if (!abort.signal.aborted && mounted.current) { setError(issue instanceof Error ? issue.message : 'Interruption momentanée. Votre texte est conservé.'); setPaused(true); }
     } finally { clearInterval(interval); running.current = false; if (mounted.current) setBusy(false); }
   };
+
   useEffect(() => { if (ready) void run(); }, [ready]);
+
   const validatePlan = () => {
     if (running.current || !planTitles(plan).length) return;
     const updated = { ...draftRef.current, approved: true, plan, parts: [...draftRef.current.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)), ...documentParts(planTitles(plan), true, data.modelId)] };
     persist(updated); void run();
   };
+
   const editPlan = (text: string) => { setPlan(text); persist({ ...draftRef.current, plan: text }); };
   const pause = () => { controller.current?.abort(); setPaused(true); };
   const cancel = () => { pause(); clearActiveGeneration(); try { localStorage.removeItem(key.current); } catch {} };
+
   return { parts, plan, approved, busy, paused, error, status, elapsed, stream, sources, validatePlan, editPlan, pause, resume: run, cancel };
 }
+  
