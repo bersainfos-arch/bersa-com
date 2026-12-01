@@ -114,7 +114,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           const found = await searchGenerationSources(title, abort.signal);
           const updated = { ...draftRef.current, sources: found };
           persist(updated);
-          setStatus(found.length ? 'Notices bibliographiques reçues de Crossref' : 'Aucune notice requise reçue.');
+          setStatus(found.length ? 'Notices bibliographiques reçues' : 'Recherche terminée.');
           await wait(Math.max(0, PHASE_SECONDS.research * 1000 - (Date.now() - start)), abort.signal);
           content = JSON.stringify(found);
         } else {
@@ -136,16 +136,16 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             }, phase);
 
           if (part.kind === 'plan') {
-            setStatus('Préparation des intitulés du plan…');
+            setStatus('Élaboration du plan par l’assistant…');
             content = data.existingPlan?.trim()
-              ? await generate(`${base}\nConserve exactement ce plan fourni. Corrige seulement ses fautes d'orthographe. Aucun développement, aucun paragraphe.\n${data.existingPlan}`, '', 'plan')
+              ? await generate(`${base}\nConserve exactement ce plan fourni. Corrige les fautes d'orthographe.\n${data.existingPlan}`, '', 'plan')
               : await generate(`${base}\n${getDocumentStructurePrompt(data.modelId, title)}`, '', 'plan');
             content = planTitles(content).join('\n');
             await wait(Math.max(0, PHASE_SECONDS.plan * 1000 - (Date.now() - start)), abort.signal);
           } else if (part.kind === 'references') {
             setStatus('Classement des références citées…');
             const excerpts = draft.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
-            content = await generate(`${base}\nProduis les entrées bibliographiques citées dans le texte ci-dessous selon la norme demandée. Pas de titre BIBLIOGRAPHIE, pas de table des matières.\n${excerpts.slice(-12500)}`);
+            content = await generate(`${base}\nProduis les entrées bibliographiques citées selon la norme demandée. Pas de titre BIBLIOGRAPHIE, pas de table des matières.\n${excerpts.slice(-12500)}`);
           } else if (part.kind === 'final') {
             setStatus('Révision du texte et finalisation…');
             content = 'Révision terminée.';
@@ -157,10 +157,10 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             while (wordCount(content) < desired) {
               const remaining = desired - wordCount(content);
               const amount = Math.min(1200, remaining);
-              const prompt = `${base}\nRédige seulement « ${part.title} ». Plan de cette section :\n${part.outline ?? part.title}\nVise ${amount} mots. Plusieurs paragraphes denses et argumentés. Aucun titre répété, aucune bibliographie.\n${content ? `Continue exactement après cet extrait :\n${content.slice(-2200)}` : 'Commence la section avec un chapeau introductif adapté.'}`;
+              const prompt = `${base}\nRédige en profondeur la section « ${part.title} ». Plan de cette section :\n${part.outline ?? part.title}\nVise ${amount} mots d'analyse dense, sans titre répété, sans bibliographie.\n${content ? `Poursuis directement après cet extrait :\n${content.slice(-2200)}` : 'Commence par une transition introductive soignée.'}`;
               const prefix = content ? content + '\n\n' : '';
               const next = await generate(prompt, prefix);
-              if (wordCount(next) < 15) throw new Error('Interruption momentanée. Votre texte est conservé ; reprenez pour continuer.');
+              if (wordCount(next) < 15) throw new Error('Interruption momentanée. Reprenez pour poursuivre.');
               content = prefix + next;
               persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content } : p) });
               if (remaining <= 100) break;
@@ -189,11 +189,36 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
   useEffect(() => { if (ready) void run(); }, [ready]);
 
+  const reformulatePlan = async () => {
+    if (busy) return;
+    setBusy(true);
+    setStatus('Reformulation du plan par l’assistant…');
+    setError(null);
+    try {
+      const title = data.subject || data.title;
+      const base = `Sujet : ${title}. Type : ${data.modelId}. Langue : ${data.language}.\nInstructions : ${data.instructions.slice(0, 5000)}`;
+      const prompt = `${base}\n${getDocumentStructurePrompt(data.modelId, title)}\nPropose une nouvelle perspective structurée et originale, avec un agencement thématique enrichi.`;
+      const fresh = await streamGeneration(prompt, [], new AbortController().signal, () => {}, 'plan');
+      const formatted = planTitles(fresh).join('\n');
+      editPlan(formatted);
+      setStatus('Nouveau plan formulé.');
+    } catch (e) {
+      setError('Impossible de reformuler le plan pour l’instant.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const validatePlan = () => {
     const titles = planTitles(plan);
     if (!titles.length) return;
     const bodyParts = documentParts(titles, true, data.modelId);
-    const updated: GenerationDraft = { ...draftRef.current, plan, approved: true, parts: [...draftRef.current.parts.filter(p => p.kind !== 'body' && p.kind !== 'references' && p.kind !== 'final'), ...bodyParts] };
+    const updated: GenerationDraft = {
+      ...draftRef.current,
+      plan,
+      approved: true,
+      parts: [...draftRef.current.parts.filter(p => p.kind !== 'body' && p.kind !== 'references' && p.kind !== 'final'), ...bodyParts]
+    };
     persist(updated);
     void run();
   };
@@ -203,6 +228,5 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const cancel = () => { controller.current?.abort(); clearActiveGeneration(); };
   const editPlan = (text: string) => { setPlan(text); draftRef.current.plan = text; rememberGeneration(draftRef.current); };
 
-  return { parts, plan, approved, sources, stream, status, error, paused, busy, elapsed, pause, resume, cancel, validatePlan, editPlan };
-          }
-            
+  return { parts, plan, approved, sources, stream, status, error, paused, busy, elapsed, pause, resume, cancel, validatePlan, reformulatePlan, editPlan };
+}
