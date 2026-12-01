@@ -78,24 +78,20 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 
     const isPlanPhase = data.phase === "plan";
     const promptDirectives = isPlanPhase
-      ? `CONSIGNES STRICTES POUR LE PLAN AVEC RECHERCHE GOOGLE :
-- Effectue une recherche Google sur les thèses, mémoires universitaires et articles scientifiques publiés sur ce sujet.
-- GÉNÈRE UNIQUEMENT LES TITRES NUMÉROTÉS DU PLAN (AUCUN DÉVELOPPEMENT, AUCUN PARAGRAPHE D'EXPLICATION).
-- Le plan d'un mémoire doit comporter au moins 3 à 4 chapitres thématiques complets et équilibrés.
-- L'introduction utilise obligatoirement les chiffres romains (I, II, III, IV, V, VI, VII, VIII).
-- STRICTEMENT AUCUNE BIBLIOGRAPHIE AVANT LA DERNIÈRE LIGNE DU PLAN.`
-      : `CONSIGNES STRICTES POUR LA RÉDACTION :
-- Entrer immédiatement dans le vif du sujet sans salutation, sans message introductif, sans mention de 'Berceau du Savoir'.
-- Rédiger abondamment avec une grande richesse littéraire et conceptuelle, en développant chaque sous-partie.
-- STRICTEMENT AUCUNE SECTION 'BIBLIOGRAPHIE' OU 'RÉFÉRENCES' dans cette partie. La bibliographie complète sera rédigée séparément à la fin.
-- Citer les auteurs au fil du texte entre parenthèses selon la norme (ex. Dupont, 2021).
-- Pas d'astérisques (*), pas de dièses (#). Chaque titre sur sa propre ligne.`;
+      ? `DIRECTIVES POUR LE PLAN :
+- Effectue si nécessaire une recherche Google sur les publications universitaires de référence.
+- GÉNÈRE STRICTEMENT LES TITRES NUMÉROTÉS DU PLAN (aucun paragraphe, aucun résumé).
+- Détermine librement le nombre de chapitres idéal (2, 3, 4 ou plus) selon le sujet et détaille-les tous rigoureusement.
+- Chiffres romains I à VIII obligatoires pour l'introduction.
+- Bibliographie placée uniquement en toute fin de plan.`
+      : `DIRECTIVES POUR LA RÉDACTION :
+- Entrer directement dans la matière sans salutation ni mention 'Berceau du Savoir'.
+- Rédiger des textes longs, denses, hautement argumentés et enrichis de littérature scientifique.
+- Citer les auteurs au fil du texte selon la norme (ex. Dupont, 2021). Ne jamais écrire 'référence à vérifier'.
+- Pas d'astérisques (*), pas de dièses (#). Une ligne distincte par titre.
+- STRICTEMENT AUCUNE SECTION BIBLIOGRAPHIE dans cette partie.`;
 
-    const promptAmple = `${ACADEMIC_PROMPT_GUIDELINES}
-${promptDirectives}
-
-TRAVAIL À TRAITER :
-${data.text}`;
+    const promptAmple = `${ACADEMIC_PROMPT_GUIDELINES}\n${promptDirectives}\n\nTRAVAIL À TRAITER :\n${data.text}`;
 
     const content: GeminiPart[] = [{ text: promptAmple }];
     for (const f of files) {
@@ -105,8 +101,8 @@ ${data.text}`;
     }
 
     const systemPrompt = isPlanPhase
-      ? "Tu es un architecte universitaire d'élite. Tu utilises Google Search pour identifier les travaux académiques publiés et tu produis UNIQUEMENT l'arborescence des titres numérotés d'un plan complet, équilibré et adapté au sujet, sans jamais rédiger de paragraphe ni donner d'explication. Chiffres romains obligatoires pour l'introduction."
-      : "Tu es un chercheur et rédacteur académique chevronné. Tu ne dois JAMAIS mentionner ton identité, ni écrire 'Berceau du Savoir', ni introduire de salutations. Tu développes les concepts avec une haute rigueur scientifique, beaucoup de littérature et un style soutenu. Aucun astérisque (*) ni dièse (#).";
+      ? "Tu es un architecte universitaire d'élite. Tu produis UNIQUEMENT les titres numérotés d'un plan complet et adapté (2, 3, 4 chapitres ou plus), sans jamais rédiger de paragraphe explicatif. Chiffres romains I à VIII pour l'introduction."
+      : "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans aucune formule creuse ni salutation. Aucun astérisque (*) ni dièse (#).";
 
     const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal, {
       grounding: isPlanPhase,
