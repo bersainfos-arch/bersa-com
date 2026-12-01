@@ -17,27 +17,8 @@ interface RequestPayload {
   phase?: string;
 }
 
-const ACTIONS: Record<string, string> = {
-  write: "Rédige le texte demandé avec rigueur, profondeur et précision scientifique.",
-  generate: "Génère le texte demandé avec rigueur, profondeur et précision scientifique.",
-  correct: "Corrige attentivement l’orthographe, la grammaire et la syntaxe sans modifier le sens profond.",
-  reformulate: "Reformule avec élégance, clarté et un vocabulaire soutenu en préservant toutes les idées.",
-  continue: "Poursuis le texte avec fluidité, cohérence stylistique et pertinence doctrinale.",
-  shorten: "Résume et condense en gardant l’essentiel, les thèses majeures et la précision.",
-  expand: "Enrichis et développe avec des arguments solides, des détails vérifiés et des exemples concrets.",
-};
-
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_ATTACHMENTS_BYTES = 25 * 1024 * 1024;
-
-async function knowledgeContext(client: any, query: string): Promise<string> {
-  const { data: rows } = await client
-    .from("knowledge_embeddings")
-    .select("content")
-    .eq("is_published", true)
-    .limit(3);
-  return (rows ?? []).map((r: { content: string }) => r.content).filter(Boolean).join("\n\n");
-}
 
 export async function handleWriterStream(request: Request): Promise<Response> {
   if (request.method !== "POST") {
@@ -56,7 +37,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
   }
 
   let quota = { allowed: true, used: 0, limit: 20 };
-  if (userId) {
+  if (userId && client) {
     try {
       quota = await consumeAiQuota(client, userId);
       if (!quota.allowed) {
@@ -72,8 +53,6 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 
   try {
     const data: RequestPayload = await request.json();
-    const action = data.action ?? "write";
-
     if (!data.text?.trim()) {
       return new Response("Veuillez fournir un sujet ou des consignes.", { status: 400 });
     }
@@ -97,42 +76,28 @@ export async function handleWriterStream(request: Request): Promise<Response> {
       return new Response("Volume total des pièces jointes excessif (max 25 Mo).", { status: 413 });
     }
 
-    let context = "";
-    if (client) {
-      try {
-        context = await knowledgeContext(client, data.text);
-      } catch {
-        context = "";
-      }
-    }
-
     const isPlanPhase = data.phase === "plan";
     const promptDirectives = isPlanPhase
       ? `CONSIGNES STRICTES POUR LE PLAN :
-- GÉNÈRE STRICTEMENT ET UNIQUEMENT LA LISTE DES TITRES NUMÉROTÉS DU PLAN.
-- AUCUN DÉVELOPPEMENT, AUCUNE EXPLICATION, AUCUN DÉTAIL, AUCUN PARAGRAPHE DE TEXTE. NE RÉDIGE PAS LE TRAVAIL.
-- NE PAS INCLURE DE TABLE DES MATIÈRES DANS LE PLAN.
-- L'INTRODUCTION DOIT ÊTRE OBLIGATOIREMENT NUMÉROTÉE EN CHIFFRES ROMAINS (I. Contexte et état de la question, II. Problématique et question de départ, III. Hypothèses du sujet, IV. Choix et intérêts, V. Délimitation du sujet, VI. Méthodes et techniques, VII. Difficultés rencontrées, VIII. Annonce du plan). AUCUNE NUMÉROTATION 1.1, 1.2, 1.3...
-- LES CHAPITRES / PARTIES DOIVENT CONTENIR UNIQUEMENT LES TITRES, SECTIONS, PARAGRAPHES ET POINTS A, B, C.
-- Pas d'astérisques (*), pas de dièses (#). Une seule ligne par titre.`
+- GÉNÈRE UNIQUEMENT LES TITRES NUMÉROTÉS DU PLAN.
+- AUCUN DÉVELOPPEMENT, AUCUNE EXPLICATION, AUCUN PARAGRAPHE DE TEXTE.
+- Le plan d'un mémoire doit comporter au moins 3 à 4 chapitres équilibrés et thématiques.
+- L'introduction utilise obligatoirement les chiffres romains (I, II, III, IV, V, VI, VII, VIII).
+- AUCUNE BIBLIOGRAPHIE AVANT LA FIN DU PLAN.`
       : `CONSIGNES STRICTES POUR LA RÉDACTION :
-- Ne JAMAIS inscrire « référence à vérifier » ou « texte à vérifier ».
-- Utiliser de véritables sources, lois officielles, arrêts et doctrine académique.
-- Développer abondamment le propos selon la longueur attendue, avec des analyses détaillées et des commentaires rigoureux.
-- Pas d'astérisques (*), pas de dièses (#), pas de balises HTML brutes.
-- Écris chaque titre de section ou de paragraphe sur sa propre ligne.`;
+- Entrer immédiatement dans le vif du sujet sans message de bienvenue, de salutation ni formule 'Berceau du Savoir'.
+- Développer abondamment le propos avec rigueur, profondeur scientifique et abondance d'arguments.
+- STRICTEMENT AUCUNE SECTION 'BIBLIOGRAPHIE' OU 'RÉFÉRENCES' dans cette partie. La bibliographie finale sera rédigée séparément.
+- Insérer les références entre parenthèses dans le texte (ex. Dupont, 2021).
+- Pas d'astérisques (*), pas de dièses (#). Chaque titre sur sa propre ligne.`;
 
-    const promptAmple = `${ACTIONS[action]}
-${data.phase ? ACADEMIC_PROMPT_GUIDELINES : ""}
-
+    const promptAmple = `${ACADEMIC_PROMPT_GUIDELINES}
 ${promptDirectives}
 
-CONTENU OU CONSIGNES DU TRAVAIL :
+TRAVAIL À RÉDIGER :
 ${data.text}`;
 
     const content: GeminiPart[] = [{ text: promptAmple }];
-    if (context) content.push({ text: `Corpus documentaire officiel et données vérifiées :\n${context}` });
-
     for (const f of files) {
       if (f.type === "text") content.push({ text: `Pièce jointe ${f.name} :\n${f.content.slice(0, 50000)}` });
       if (f.type === "pdf") content.push({ inline_data: { mime_type: "application/pdf", data: f.content } });
@@ -140,8 +105,8 @@ ${data.text}`;
     }
 
     const systemPrompt = isPlanPhase
-      ? "Tu es BERSA Planificateur. Tu retournes UNIQUEMENT la hiérarchie des titres du plan, sans jamais rédiger aucun paragraphe ni donner la moindre explication. Chiffres romains I, II, III... pour l'introduction."
-      : "Tu es BERSA, l'assistant d'élite du Berceau du Savoir (« Le berceau du savoir, au service de votre plume »). Tu effectues des analyses scientifiques de très haut niveau, denses et approfondies. Tu n'utilises JAMAIS d'astérisques (*) ni de dièses (#).";
+      ? "Tu es un architecte universitaire d'élite. Tu produis UNIQUEMENT l'arborescence des titres numérotés d'un plan complet, équilibré et adapté au sujet, sans jamais rédiger de paragraphe ni donner d'explication. Chiffres romains obligatoires pour l'introduction."
+      : "Tu es un chercheur et rédacteur académique de haut niveau scientifique. Tu ne dois JAMAIS mentionner ton identité, ni écrire 'Berceau du Savoir', ni introduire de salutations ou phrases creuses. Tu entres immédiatement dans la matière avec une haute densité intellectuelle et un style soutenu. Aucun astérisque (*) ni dièse (#).";
 
     const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal);
     const first = await iterator.next();
@@ -181,4 +146,4 @@ ${data.text}`;
   } catch (err) {
     return new Response(err instanceof Error ? err.message : "Erreur interne", { status: 500 });
   }
-        }
+}
