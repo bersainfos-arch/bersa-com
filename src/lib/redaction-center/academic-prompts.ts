@@ -10,18 +10,96 @@ N'applique pas une structure juridique à une œuvre littéraire ou à un autre 
 
 export function getDocumentStructurePrompt(typeId: string, title: string): string {
   let structure = 'Structure adaptée au type et au sujet.';
-  if (/memoire|protocole|rapport/.test(typeId)) structure = `INTRODUCTION avec I. Contexte, II. Problématique, III. Hypothèses,
-IV. Choix et intérêts (A. Choix, B. Intérêt : 1. Théorique, 2. Pratique, 3. Social),
-V. Délimitations (A. Spatiale, B. Temporelle, C. Matérielle), VI. Méthodes et techniques (A. Méthodes, B. Techniques),
-VII. Difficultés, VIII. Annonce du plan. Puis CHAPITRES > Sections > Paragraphes > A. B. C.
-CONCLUSION, BIBLIOGRAPHIE, TABLE DES MATIÈRES.`;
-  else if (/these|livre|ebook|roman/.test(typeId)) structure = `INTRODUCTION puis PARTIES > Titres > Chapitres > Sections > Paragraphes > A. B. C.
-CONCLUSION, BIBLIOGRAPHIE, TABLE DES MATIÈRES. Adapte les intitulés au genre, notamment à la fiction.`;
-  else if (/dissertation/.test(typeId)) structure = 'Uniquement INTRODUCTION, DÉVELOPPEMENT, CONCLUSION.';
-  else if (/article/.test(typeId)) structure = 'Uniquement INTRODUCTION, DISCUSSION, CONCLUSION.';
-  else if (/revue_litterature/.test(typeId)) structure = 'Une synthèse continue longue confrontant les avis sourcés des auteurs sur la question, sans chapitres artificiels.';
-  else if (/travail_pratique|travaux_pratiques|^tp/.test(typeId)) structure = 'INTRODUCTION, CHAPITRES > Sections > Paragraphes, CONCLUSION.';
-  return `Document : ${title}. Type : ${typeId}.\n${structure}\nPLAN SEUL : uniquement intitulés numérotés, jamais développement ni explication.
-Aucune université, faculté ou département dans le plan. Conserve un plan fourni, corrige seulement ses fautes.
-Adapte les intitulés au sujet : n'invente pas de résultats ni de faits personnels.`;
+  if (/memoire|protocole|rapport|etude_cas/.test(typeId)) {
+    structure = `INTRODUCTION :
+I. Contexte et état de la question
+II. Problématique et question de départ
+III. Hypothèses du sujet
+IV. Choix et intérêts du sujet
+A. Choix du sujet
+B. Intérêts du sujet
+1. Intérêt théorique
+2. Intérêt pratique
+3. Intérêt social
+V. Délimitation du sujet
+A. Délimitation spatiale
+B. Délimitation temporelle
+C. Délimitation matérielle
+VI. Méthodes et techniques de recherche
+A. Méthodes de recherche
+B. Techniques de recherche
+VII. Difficultés rencontrées
+VIII. Annonce du plan
+
+CHAPITRES DU DÉVELOPPEMENT :
+Chapitre premier : [Intitulé adapté au sujet]
+Section 1 : [Intitulé]
+Paragraphe 1 : [Intitulé]
+A. [Intitulé]
+B. [Intitulé]
+C. [Intitulé]
+Section 2 : [Intitulé]
+Chapitre deuxième : [Intitulé adapté au sujet]
+Section 1 : [Intitulé]
+Section 2 : [Intitulé]
+
+CONCLUSION
+BIBLIOGRAPHIE`;
+  } else if (/these|livre|ebook|roman/.test(typeId)) {
+    structure = `INTRODUCTION
+PREMIÈRE PARTIE : [Intitulé de la première partie]
+Titre I : [Intitulé]
+Chapitre premier : [Intitulé]
+Section 1 : [Intitulé]
+Paragraphe 1 : [Intitulé]
+A. [Intitulé]
+B. [Intitulé]
+DEUXIÈME PARTIE : [Intitulé de la deuxième partie]
+Titre I : [Intitulé]
+Chapitre premier : [Intitulé]
+CONCLUSION
+BIBLIOGRAPHIE`;
+  } else if (/dissertation/.test(typeId)) {
+    structure = `INTRODUCTION
+DÉVELOPPEMENT :
+I. [Première partie]
+A. [Sous-partie]
+B. [Sous-partie]
+II. [Deuxième partie]
+A. [Sous-partie]
+B. [Sous-partie]
+CONCLUSION`;
+  } else if (/article/.test(typeId)) {
+    structure = `INTRODUCTION
+I. Matériel et méthodes
+II. Résultats
+DISCUSSION
+CONCLUSION
+BIBLIOGRAPHIE`;
+  } else if (/revue_litterature/.test(typeId)) {
+    structure = `INTRODUCTION
+I. Cadre conceptuel et théorique
+II. Synthèse critique des avis des auteurs
+III. Perspectives et controverses
+CONCLUSION
+BIBLIOGRAPHIE`;
+  } else if (/travail_pratique|travaux_pratiques|^tp/.test(typeId)) {
+    structure = `INTRODUCTION
+Chapitre premier : [Intitulé]
+Section 1 : [Intitulé]
+Section 2 : [Intitulé]
+Chapitre deuxième : [Intitulé]
+CONCLUSION`;
+  }
+
+  return `Document : ${title}. Type : ${typeId}.
+${structure}
+
+RÈGLES STRICTES DU PLAN :
+- Uniquement les intitulés numérotés, un par ligne.
+- STRICTEMENT AUCUN DÉVELOPPEMENT, AUCUNE EXPLICATION, AUCUN DÉTAIL, AUCUN PARAGRAPHE.
+- JAMAIS DE NUMÉROTATION 1.1, 1.2 DANS L'INTRODUCTION. L'introduction doit OBLIGATOIREMENT porter les chiffres romains I, II, III, IV, V, VI, VII, VIII.
+- NE PAS GÉNÉRER LE TRAVAIL AU MOMENT DU PLAN.
+- AUCUNE TABLE DES MATIÈRES DANS LE PLAN.
+- Aucune mention d'université, de faculté ou de département dans le plan.`;
 }
