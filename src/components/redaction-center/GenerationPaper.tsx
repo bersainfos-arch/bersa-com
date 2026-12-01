@@ -6,7 +6,7 @@ function Text({ text }: { text: string }) {
     <>
       {text.split(/(https?:\/\/[^\s]+)/).map((piece, i) =>
         /^https?:\/\//.test(piece) ? (
-          <a key={i} className="text-primary underline break-all" href={piece} target="_blank" rel="noopener noreferrer">
+          <a key={i} className="text-blue-700 underline break-all" href={piece} target="_blank" rel="noopener noreferrer">
             {piece}
           </a>
         ) : (
@@ -33,42 +33,53 @@ export function GenerationPaper({
   const current = parts.find(p => !p.completed);
 
   const blocks = useMemo(() => {
-    return documentBlocks(parts, current?.kind === 'body' || current?.kind === 'references' ? stream : '', current?.title ?? '', plan);
+    return documentBlocks(
+      parts,
+      current?.kind === 'body' || current?.kind === 'references' ? stream : '',
+      current?.title ?? '',
+      plan
+    );
   }, [parts, stream, plan, current?.kind, current?.title]);
 
   useLayoutEffect(() => {
-    end.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [blocks, stream]);
 
-  const renderBlock = (b: DocumentBlock, i: number) =>
-    b.heading ? (
-      <h2 key={i} className="generation-heading font-bold text-base sm:text-lg mt-6 mb-3 text-black">
-        <strong><Text text={b.text} /></strong>
-      </h2>
-    ) : (
-      <p key={i} className="generation-paragraph mb-3 text-justify leading-relaxed text-black/90">
-        <Text text={b.text} />
-      </p>
-    );
-
   return (
-    <div ref={root} className="w-full max-w-[794px] mx-auto pb-12">
+    <div ref={root} className="w-full max-w-[850px] mx-auto pb-16 px-2 sm:px-4">
+      {/* Papier continu tout blanc, sans cassures de pages, façon ChatGPT */}
       <article
-        className="generation-continuous-sheet bg-white text-black shadow-xl rounded-sm p-6 sm:p-14 min-h-[1123px] transition-all"
+        className="w-full bg-white text-black shadow-md rounded-lg p-6 sm:p-12 min-h-[80vh] transition-all"
         aria-label="Feuille de rédaction continue"
       >
         {blocks.length > 0 && (
-          <h1 className="generation-main-title text-center font-bold text-lg sm:text-2xl mb-8 pb-4 border-b border-gray-200 text-black">
-            <strong>{title}</strong>
-          </h1>
+          <header className="mb-8 pb-4 border-b border-gray-200 text-center">
+            <h1 className="font-['Times_New_Roman',Times,serif] font-bold text-xl sm:text-2xl text-black">
+              {title}
+            </h1>
+          </header>
         )}
-        <div className="generation-body font-['Times_New_Roman',Times,serif] text-[12pt] sm:text-[13pt] leading-[1.6]">
-          {blocks.map(renderBlock)}
+        <div className="font-['Times_New_Roman',Times,serif] text-[12pt] sm:text-[13pt] leading-[1.7] text-gray-900">
+          {blocks.map((b: DocumentBlock, i: number) =>
+            b.heading ? (
+              <h2 key={i} className="font-bold text-base sm:text-lg mt-7 mb-3 text-black">
+                <strong><Text text={b.text} /></strong>
+              </h2>
+            ) : (
+              <p key={i} className="mb-4 text-justify leading-relaxed">
+                <Text text={b.text} />
+              </p>
+            )
+          )}
           {Boolean(stream && (current?.kind === 'body' || current?.kind === 'references')) && (
-            <span ref={end} className="generation-cursor inline-block w-[2px] h-[1.1em] bg-blue-700 ml-1 animate-pulse" />
+            <span
+              ref={end}
+              className="inline-block w-[2px] h-[1.1em] bg-blue-700 ml-1 align-baseline animate-pulse"
+              aria-hidden="true"
+            />
           )}
         </div>
       </article>
     </div>
   );
-}
+      }
