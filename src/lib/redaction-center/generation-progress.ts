@@ -7,7 +7,6 @@ export type GenerationPart = {
   outline?: string; revised?: boolean;
   kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'final';
 };
-
 export const PHASE_SECONDS = { analysis: 4, research: 7, plan: 5 } as const;
 
 export const academicIds = [
