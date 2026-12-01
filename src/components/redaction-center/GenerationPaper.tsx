@@ -46,27 +46,23 @@ export function GenerationPaper({
   }, [blocks, stream]);
 
   return (
-    <div ref={root} className="w-full max-w-[850px] mx-auto pb-16 px-2 sm:px-4">
-      {/* Papier continu tout blanc, sans cassures de pages, façon ChatGPT */}
-      <article
-        className="w-full bg-white text-black shadow-md rounded-lg p-6 sm:p-12 min-h-[80vh] transition-all"
-        aria-label="Feuille de rédaction continue"
-      >
+    <div ref={root} className="w-full bg-white text-black min-h-screen py-8 px-4 sm:px-12 md:px-20 transition-all">
+      <article className="max-w-[850px] mx-auto" aria-label="Feuille de rédaction continue">
         {blocks.length > 0 && (
-          <header className="mb-8 pb-4 border-b border-gray-200 text-center">
-            <h1 className="font-['Times_New_Roman',Times,serif] font-bold text-xl sm:text-2xl text-black">
+          <header className="mb-10 pb-4 border-b border-gray-200 text-center">
+            <h1 className="font-['Times_New_Roman',Times,serif] font-bold text-2xl sm:text-3xl text-black">
               {title}
             </h1>
           </header>
         )}
-        <div className="font-['Times_New_Roman',Times,serif] text-[12pt] sm:text-[13pt] leading-[1.7] text-gray-900">
+        <div className="font-['Times_New_Roman',Times,serif] text-[12.5pt] sm:text-[13pt] leading-[1.75] text-gray-900">
           {blocks.map((b: DocumentBlock, i: number) =>
             b.heading ? (
-              <h2 key={i} className="font-bold text-base sm:text-lg mt-7 mb-3 text-black">
+              <h2 key={i} className="font-bold text-lg sm:text-xl mt-8 mb-4 text-black">
                 <strong><Text text={b.text} /></strong>
               </h2>
             ) : (
-              <p key={i} className="mb-4 text-justify leading-relaxed">
+              <p key={i} className="mb-5 text-justify leading-relaxed">
                 <Text text={b.text} />
               </p>
             )
@@ -74,7 +70,7 @@ export function GenerationPaper({
           {Boolean(stream && (current?.kind === 'body' || current?.kind === 'references')) && (
             <span
               ref={end}
-              className="inline-block w-[2px] h-[1.1em] bg-blue-700 ml-1 align-baseline animate-pulse"
+              className="inline-block w-[2.5px] h-[1.2em] bg-blue-700 ml-1 align-baseline animate-pulse"
               aria-hidden="true"
             />
           )}
@@ -82,4 +78,5 @@ export function GenerationPaper({
       </article>
     </div>
   );
-      }
+                      }
+              
