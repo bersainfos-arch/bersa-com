@@ -5,14 +5,16 @@ RÈGLES SCIENTIFIQUES ET ACADÉMIQUES :
 - Rédige des paragraphes abondants, argumentés et riches en littérature scientifique.
 - Aucun astérisque (*), aucun dièse (#), aucune balise HTML brute.
 - Citer les auteurs au fil du texte selon la norme demandée (ex. Dupont, 2021). Ne jamais insérer « référence à vérifier ».
-- STRICTEMENT AUCUNE SECTION « BIBLIOGRAPHIE » dans le corps de l'introduction ou des chapitres. La bibliographie complète vient exclusivement au terme du mémoire.
+- STRICTEMENT AUCUNE SECTION « BIBLIOGRAPHIE » dans le corps de l'introduction ou des chapitres. La bibliographie complète vient exclusivement au terme du travail.
 `;
 
 export function getDocumentStructurePrompt(typeId: string, title: string): string {
-  let structureExemple = '';
-
   if (/memoire|protocole|rapport|etude_cas/.test(typeId)) {
-    structureExemple = `STRUCTURE SCIENTIFIQUE D'UN MÉMOIRE UNIVERSITAIRE COMPLET (AU MOINS 3 À 4 CHAPITRES THÉMATIQUES APPROFONDIS) :
+    return `Sujet : "${title}". Type : ${typeId}.
+Conçois un plan universitaire exhaustif et équilibré, parfaitement adapté à la problématique.
+Tu as toute liberté pour déterminer le nombre idéal de chapitres (2, 3, 4 chapitres ou davantage) selon la discipline et le sujet.
+
+EXIGENCE D'ARCHITECTURE :
 INTRODUCTION (numérotation romaine obligatoire) :
 I. Contexte et état de la question
 II. Problématique et question de départ
@@ -33,81 +35,49 @@ B. Techniques de recherche
 VII. Difficultés rencontrées
 VIII. Annonce du plan
 
-DÉVELOPPEMENT EN 3 À 4 CHAPITRES THÉMATIQUES APPROFONDIS :
-Chapitre premier : [Cadre conceptuel, fondements théoriques et état de l'art doctrinal]
-Section 1 : [Premier axe théorique majeur]
-Paragraphe 1 : [Approfondissement notionnel et définitions clés]
-A. [Élément conceptuel A]
-B. [Élément conceptuel B]
-C. [Élément conceptuel C]
-Paragraphe 2 : [Typologies, catégories et approches doctrinales]
-A. [Typologie A]
-B. [Typologie B]
-C. [Typologie C]
-Section 2 : [Confrontation des théories et débats d'auteurs]
-Paragraphe 1 : [Analyse comparative des doctrines]
-A. [Théorie A]
-B. [Théorie B]
-C. [Théorie C]
-
-Chapitre deuxième : [Cadre contextuel, institutionnel ou méthodologique]
-Section 1 : [Champ d'investigation et environnement empirique]
-Paragraphe 1 : [Caractérisation du terrain d'enquête]
-A. [Aspect A]
-B. [Aspect B]
-Paragraphe 2 : [Cadre réglementaire ou contextuel]
-A. [Composante A]
-B. [Composante B]
-Section 2 : [Protocole d'investigation et collecte des données]
-Paragraphe 1 : [Échantillonnage, instruments et variables]
-A. [Méthode de collecte]
-B. [Outils d'enquête]
-Paragraphe 2 : [Traitement et fiabilisation des informations]
-A. [Critères de validité]
-B. [Limites inhérentes]
-
-Chapitre troisième : [Présentation, analyse critique et discussion des résultats]
-Section 1 : [Analyse descriptive des données observées]
-Paragraphe 1 : [Données empiriques quantitatives ou qualitatives]
-A. [Constat A]
-B. [Constat B]
-Paragraphe 2 : [Interprétation des résultats de terrain]
-A. [Déduction A]
-B. [Déduction B]
-Section 2 : [Discussion doctrinale et confrontation aux hypothèses]
-Paragraphe 1 : [Validation ou infirmation des hypothèses initiales]
-A. [Confirmation de l'hypothèse 1]
-B. [Nuance de l'hypothèse 2]
-Paragraphe 2 : [Apports scientifiques et confrontation aux auteurs]
-A. [Concordance avec les travaux antérieurs]
-B. [Divergences constatées]
-
-Chapitre quatrième : [Perspectives critiques, limites et recommandations opérationnelles]
-Section 1 : [Implications pratiques et limites du modèle]
-Paragraphe 1 : [Limites méthodologiques et biais observés]
-Paragraphe 2 : [Portée pratique pour le secteur étudié]
-Section 2 : [Recommandations stratégiques et axes prospectifs]
-Paragraphe 1 : [Actions concrètes à court et moyen termes]
-A. [Recommandation prioritaire A]
-B. [Recommandation prioritaire B]
-Paragraphe 2 : [Pistes d'investigations futures]
+DÉVELOPPEMENT :
+Détaille TOUS les chapitres retenus avec la même précision méthodologique :
+Pour chaque chapitre :
+- Titre du Chapitre (Chapitre premier, Chapitre deuxième, Chapitre troisième, etc.)
+- Section 1 : [Intitulé thématique précis]
+  - Paragraphe 1 : [Notion ou axe d'analyse]
+    - A. [Sous-point d'analyse]
+    - B. [Sous-point d'analyse]
+    - C. [Sous-point d'analyse]
+  - Paragraphe 2 : [Notion ou axe d'analyse]
+    - A. [Sous-point d'analyse]
+    - B. [Sous-point d'analyse]
+- Section 2 : [Intitulé thématique précis]
+  - Paragraphe 1 : [Axe d'analyse]
+    - A. [Sous-point]
+    - B. [Sous-point]
+  - Paragraphe 2 : [Axe d'analyse]
+    - A. [Sous-point]
+    - B. [Sous-point]
 
 CONCLUSION GÉNÉRALE
-BIBLIOGRAPHIE`;
-  } else if (/these|livre|ebook|roman/.test(typeId)) {
-    structureExemple = `STRUCTURE EN GRANDES PARTIES :
+BIBLIOGRAPHIE
+
+CONSIGNES STRICTES :
+- Uniquement les intitulés numérotés, ligne par ligne.
+- Aucun paragraphe d'explication ni développement pendant la phase de plan.
+- Pas d'astérisques (*), pas de dièses (#).
+- La bibliographie figure impérativement à la toute dernière ligne.`;
+  }
+
+  if (/these|livre|ebook|roman/.test(typeId)) {
+    return `Sujet : "${title}". Type : ${typeId}.
+Conçois un plan magistral en GRANDES PARTIES (Première Partie, Deuxième Partie, Troisième Partie le cas échéant), composées de Titres, Chapitres, Sections et Paragraphes.
 INTRODUCTION
-PREMIÈRE PARTIE : [Cadre fondamental et doctrinal]
-Titre I : [Titre fondamental I]
-Chapitre premier : [Développement conceptuel]
-Section 1 : [Section thématique]
-DEUXIÈME PARTIE : [Cadre empirique et analytique]
-Titre I : [Titre analytique I]
-Chapitre premier : [Développement des données]
+PREMIÈRE PARTIE : [Titre majeur]
+DEUXIÈME PARTIE : [Titre majeur]
 CONCLUSION GÉNÉRALE
-BIBLIOGRAPHIE`;
-  } else if (/dissertation/.test(typeId)) {
-    structureExemple = `STRUCTURE DE DISSERTATION :
+BIBLIOGRAPHIE
+Uniquement les intitulés numérotés sans développement.`;
+  }
+
+  if (/dissertation/.test(typeId)) {
+    return `Sujet : "${title}". Type : Dissertation.
 INTRODUCTION
 DÉVELOPPEMENT :
 I. [Thèse principale étayée]
@@ -117,40 +87,28 @@ II. [Antithèse ou nuance critique]
 A. [Sous-axe A]
 B. [Sous-axe B]
 CONCLUSION`;
-  } else if (/article/.test(typeId)) {
-    structureExemple = `STRUCTURE D'ARTICLE SCIENTIFIQUE :
+  }
+
+  if (/article/.test(typeId)) {
+    return `Sujet : "${title}". Type : Article scientifique.
 INTRODUCTION
 I. Matériel et méthodes
 II. Résultats empiriques
 DISCUSSION
 CONCLUSION
 BIBLIOGRAPHIE`;
-  } else if (/revue_litterature/.test(typeId)) {
-    structureExemple = `STRUCTURE DE REVUE DE LITTÉRATURE :
+  }
+
+  if (/revue_litterature/.test(typeId)) {
+    return `Sujet : "${title}". Type : Revue de la littérature.
 INTRODUCTION
-I. Cadre conceptuel et fondements théoriques
-II. Synthèse critique des avis et controverses des auteurs
-III. Nouvelles perspectives doctrinales
-CONCLUSION
-BIBLIOGRAPHIE`;
-  } else {
-    structureExemple = `STRUCTURE ACADÉMIQUE :
-INTRODUCTION
-DÉVELOPPEMENT APPROFONDI
+I. Fondements théoriques et corpus étudié
+II. Confrontation critique des courants doctrinaux
+III. Limites et nouvelles perspectives
 CONCLUSION
 BIBLIOGRAPHIE`;
   }
 
-  return `Document : "${title}". Type : ${typeId}.
-Conçois un plan universitaire exhaustif, hautement réfléchi, parfaitement conforme aux meilleurs mémoires scientifiques publiés.
-
-${structureExemple}
-
-CONSIGNES ABSOLUES :
-- Interdiction formelle de proposer un plan limité à un seul chapitre. Rédige au moins 3 à 4 chapitres consistants.
-- Uniquement les intitulés numérotés, ligne par ligne.
-- STRICTEMENT AUCUN DÉVELOPPEMENT ni explication pendant l'étape du plan.
-- L'introduction commence obligatoirement par les chiffres romains I à VIII.
-- Aucune mention d'université, de faculté ni de salutation.
-- LA BIBLIOGRAPHIE SE SITUE EXCLUSIVEMENT TOUT À LA FIN DU TRAVAIL, JAMAIS DANS L'INTRODUCTION.`;
+  return `Sujet : "${title}". Type : ${typeId}.
+Conçois un plan logique, exhaustif et adapté avec Introduction, Développement structuré, Conclusion et Bibliographie finale.`;
 }
