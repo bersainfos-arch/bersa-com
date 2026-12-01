@@ -7,70 +7,163 @@ import { canOpenDocument, compileDocument, getCurrentStep, planTitles, progressS
 import { clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 import { useProgressiveGeneration } from './useProgressiveGeneration';
 import { GenerationPaper } from './GenerationPaper';
-const STEPS = [{ key: 'analysis', label: 'Analyse' }, { key: 'research', label: 'Recherche' }, { key: 'plan', label: 'Plan' }, { key: 'writing', label: 'Rédaction' }, { key: 'references', label: 'Références' }, { key: 'final', label: 'Finalisation' }];
+
+const STEPS = [
+  { key: 'analysis', label: 'Analyse' },
+  { key: 'research', label: 'Recherche' },
+  { key: 'plan', label: 'Plan' },
+  { key: 'writing', label: 'Rédaction' },
+  { key: 'references', label: 'Références' },
+  { key: 'final', label: 'Finalisation' }
+];
+
 function Ring({ value, label, success = false }: { value: number; label: string; success?: boolean }) {
-  return <div className="flex items-center gap-2"><div className={`relative h-10 w-10 ${success ? 'text-success' : 'text-primary'}`}>
-    <svg viewBox="0 0 36 36" className="h-10 w-10 -rotate-90" aria-hidden="true">
-      <circle cx="18" cy="18" r="15.9" stroke="currentColor" strokeWidth="3" fill="none" className="opacity-15" />
-      <circle cx="18" cy="18" r="15.9" stroke="currentColor" strokeWidth="3" fill="none" strokeDasharray={`${value} 100`} className="transition-all duration-500" />
-    </svg><span className="absolute inset-0 grid place-items-center text-[10px] font-bold">{value}%</span>
-  </div><span className="text-xs font-semibold">{label}</span></div>;
+  return (
+    <div className="flex items-center gap-2">
+      <div className={`relative h-10 w-10 ${success ? 'text-success' : 'text-primary'}`}>
+        <svg viewBox="0 0 36 36" className="h-10 w-10 -rotate-90" aria-hidden="true">
+          <circle cx="18" cy="18" r="15.9" stroke="currentColor" strokeWidth="3" fill="none" className="opacity-15" />
+          <circle cx="18" cy="18" r="15.9" stroke="currentColor" strokeWidth="3" fill="none" strokeDasharray={`${value} 100`} className="transition-all duration-500" />
+        </svg>
+        <span className="absolute inset-0 grid place-items-center text-[10px] font-bold">{value}%</span>
+      </div>
+      <span className="text-xs font-semibold">{label}</span>
+    </div>
+  );
 }
-interface Props { data: GenerationFormData; onTransferToEditor: (title: string, html: string) => void; onBackToHub: () => void }
+
+interface Props {
+  data: GenerationFormData;
+  onTransferToEditor: (title: string, html: string) => void;
+  onBackToHub: () => void;
+}
+
 export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHub }: Props) {
   const g = useProgressiveGeneration(data);
   const [showPlan, setShowPlan] = useState(false);
   const score = progressScore(g.parts);
   const current = getCurrentStep(g.parts);
   const active = STEPS.findIndex(s => s.key === current);
+  const currentPart = g.parts.find(p => !p.completed);
   const planReady = !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
+
   const open = () => {
     if (!canOpenDocument(g.parts)) return;
-    clearActiveGeneration(); onTransferToEditor(title, compileDocument(title, g.parts, g.plan, data));
+    clearActiveGeneration();
+    onTransferToEditor(title, compileDocument(title, g.parts, g.plan, data));
   };
-  return <div className="generation-screen">
-    <header className="shrink-0 bg-royal text-royal-foreground px-3 py-2 flex items-center justify-between">
-      <div className="flex items-center gap-2"><img src="/logo.png" alt="BERSA" className="h-8 w-8 object-contain" />
-        <div><div className="text-sm font-bold">BERSA</div><div className="text-[11px] text-gold">Berceau du savoir</div></div>
-      </div><span className="text-[11px] flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-success" />{score === 100 ? 'Terminé' : planReady ? 'Validation' : g.paused ? 'En pause' : 'En cours'}</span>
-    </header>
-    <section className="shrink-0 bg-card border-b border-border py-2 flex justify-around" aria-label="Scores de génération">
-      <Ring value={score} label="Avancement" /><Ring value={qualityScore(g.parts)} label="Contrôles" success />
-    </section>
-    <nav className="shrink-0 bg-card border-b border-border px-1 py-2 flex justify-between" aria-label="Progression">
-      {STEPS.map((s, i) => <div key={s.key} className={`flex-1 min-w-0 flex flex-col items-center gap-1 ${i === active ? 'text-primary' : 'text-muted-foreground'}`}>
-        <span className={`h-5 w-5 grid place-items-center rounded-full text-[10px] ${i <= active ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>{i < active || score === 100 ? <Check className="h-3 w-3" /> : i + 1}</span>
-        <span className="text-[9px] sm:text-[11px]">{s.label}</span>
-      </div>)}
-    </nav>
-    <div className="shrink-0 min-h-7 bg-card px-3 py-1 text-[11px] text-muted-foreground flex justify-between gap-2" role="status">
-      <span className="truncate">{planReady ? 'Plan prêt à valider' : g.status}</span>{minimum > 0 && g.busy && <span className="shrink-0">{Math.min(g.elapsed, minimum)} / {minimum} s{g.elapsed > minimum ? ' · en cours' : ''}</span>}
+
+  return (
+    <div className="generation-screen">
+      <header className="shrink-0 bg-royal text-royal-foreground px-3 py-2 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <img src="/logo.png" alt="BERSA" className="h-8 w-8 object-contain" />
+          <div>
+            <div className="text-sm font-bold">BERSA</div>
+            <div className="text-[11px] text-gold">Berceau du savoir</div>
+          </div>
+        </div>
+        <span className="text-[11px] flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full bg-success" />
+          {score === 100 ? 'Terminé' : planReady ? 'Validation' : g.paused ? 'En pause' : 'En cours'}
+        </span>
+      </header>
+
+      <section className="shrink-0 bg-card border-b border-border py-2 flex justify-around" aria-label="Scores de génération">
+        <Ring value={score} label="Avancement" />
+        <Ring value={qualityScore(g.parts)} label="Contrôles" success />
+      </section>
+
+      <nav className="shrink-0 bg-card border-b border-border px-1 py-2 flex justify-between" aria-label="Progression">
+        {STEPS.map((s, i) => (
+          <div key={s.key} className={`flex-1 min-w-0 flex flex-col items-center gap-1 ${i === active ? 'text-primary' : 'text-muted-foreground'}`}>
+            <span className={`h-5 w-5 grid place-items-center rounded-full text-[10px] ${i <= active ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+              {i < active || score === 100 ? <Check className="h-3 w-3" /> : i + 1}
+            </span>
+            <span className="text-[9px] sm:text-[11px] truncate max-w-full">{s.label}</span>
+          </div>
+        ))}
+      </nav>
+
+      {/* Titre du plan qui bouge et s'anime en direct lors de la rédaction */}
+      <div className="shrink-0 min-h-8 bg-card border-b border-border px-3 py-1.5 text-xs text-muted-foreground flex items-center justify-between gap-2" role="status">
+        <div className="flex items-center gap-2 truncate flex-1 min-w-0">
+          {g.busy && <span className="h-2 w-2 rounded-full bg-blue-600 animate-ping shrink-0" />}
+          <span className="font-semibold text-foreground truncate">
+            {planReady
+              ? 'Plan prêt à valider'
+              : currentPart?.kind === 'body'
+              ? `Rédaction : ${currentPart.title}`
+              : currentPart?.kind === 'references'
+              ? 'Rédaction : BIBLIOGRAPHIE FINALE'
+              : g.status}
+          </span>
+        </div>
+        {minimum > 0 && g.busy && (
+          <span className="shrink-0 font-mono text-[11px]">
+            {Math.min(g.elapsed, minimum)} / {minimum} s
+          </span>
+        )}
+      </div>
+
+      {g.error && <div role="alert" className="shrink-0 bg-card text-destructive px-3 py-2 text-xs">{g.error}</div>}
+
+      <main className="generation-scroll">
+        {current === 'research' && (
+          <div className="w-full max-w-[850px] text-xs bg-card p-3 mb-2 rounded border" role="log" aria-label="Recherche bibliographique">
+            <strong>Crossref · notices réellement reçues</strong>
+            {g.sources.map(s => (
+              <p key={s.url} className="mt-2">
+                <span>{s.authors || 'Auteur non renseigné'} · {s.title}</span><br />
+                <a className="text-primary underline break-all" href={s.url} target="_blank" rel="noopener noreferrer">{s.url}</a>
+              </p>
+            ))}
+          </div>
+        )}
+
+        {planReady && (
+          <section className="w-full max-w-[850px] bg-card p-4 mb-4 border border-primary rounded-lg shadow-sm">
+            <h2 className="font-sans text-sm font-bold mb-2">Plan complet à valider</h2>
+            <textarea
+              aria-label="Plan éditable"
+              value={g.plan}
+              onChange={e => g.editPlan(e.target.value)}
+              rows={14}
+              className="w-full border border-input bg-background p-3 rounded-md text-sm leading-relaxed font-mono"
+            />
+            <Button onClick={g.validatePlan} disabled={g.busy || !planTitles(g.plan).length} className="w-full mt-3 bg-blue-700 hover:bg-blue-800 text-white">
+              Valider le plan et lancer la rédaction
+            </Button>
+          </section>
+        )}
+
+        <GenerationPaper title={title} parts={g.parts} stream={g.stream} plan={g.plan} />
+      </main>
+
+      <footer className="generation-footer">
+        <Button variant="outline" className="generation-command" disabled={score === 100 || (!g.busy && !g.paused)} onClick={g.paused ? () => void g.resume() : g.pause}>
+          {g.paused ? <Play /> : <Pause />}<span>{g.paused ? 'Reprendre' : 'Pause'}</span>
+        </Button>
+        <Button variant="outline" className="generation-command" onClick={() => setShowPlan(true)}>
+          <ListOrdered /><span>Étapes</span>
+        </Button>
+        <Button variant={score === 100 ? 'default' : 'outline'} className="generation-command" disabled={!canOpenDocument(g.parts)} onClick={open}>
+          <FileDown /><span>{score === 100 ? 'Ouvrir' : 'Document'}</span>
+        </Button>
+        <Button variant="destructive" className="generation-command" onClick={() => { if (window.confirm('Annuler cette génération ? Le texte déjà sauvegardé reste dans vos documents.')) { g.cancel(); onBackToHub(); } }}>
+          <X /><span>Annuler</span>
+        </Button>
+      </footer>
+
+      <Dialog open={showPlan} onOpenChange={setShowPlan}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogTitle>Plan du document</DialogTitle>
+          <div className="text-sm leading-relaxed whitespace-pre-wrap">{g.plan || 'Le plan apparaîtra après la recherche.'}</div>
+        </DialogContent>
+      </Dialog>
     </div>
-    {g.error && <div role="alert" className="shrink-0 bg-card text-destructive px-3 py-2 text-xs">{g.error}</div>}
-    <main className="generation-scroll">
-      {current === 'research' && <div className="w-full max-w-[794px] text-xs bg-card p-3 mb-2" role="log" aria-label="Recherche bibliographique">
-        <strong>Crossref · notices réellement reçues</strong>
-        {g.sources.map(s => <p key={s.url} className="mt-2"><span>{s.authors || 'Auteur non renseigné'} · {s.title}</span><br /><a className="text-primary underline break-all" href={s.url} target="_blank" rel="noopener noreferrer">{s.url}</a></p>)}
-      </div>}
-      {planReady && <section className="w-full max-w-[794px] bg-card p-3 mb-2 border border-primary rounded-md">
-        <h2 className="font-sans text-sm font-bold mb-2">Plan à valider</h2>
-        <textarea aria-label="Plan éditable" value={g.plan} onChange={e => g.editPlan(e.target.value)} rows={12} className="w-full border border-input bg-background p-3 rounded-md text-sm leading-relaxed" />
-        <Button onClick={g.validatePlan} disabled={g.busy || !planTitles(g.plan).length} className="w-full mt-2">Valider le plan</Button>
-      </section>}
-      <GenerationPaper title={title} parts={g.parts} stream={g.stream} plan={g.plan} />
-    </main>
-    <footer className="generation-footer">
-      <Button variant="outline" className="generation-command" disabled={score === 100 || (!g.busy && !g.paused)} onClick={g.paused ? () => void g.resume() : g.pause}>
-        {g.paused ? <Play /> : <Pause />}<span>{g.paused ? 'Reprendre' : 'Pause'}</span>
-      </Button>
-      <Button variant="outline" className="generation-command" onClick={() => setShowPlan(true)}><ListOrdered /><span>Étapes</span></Button>
-      <Button variant={score === 100 ? 'default' : 'outline'} className="generation-command" disabled={!canOpenDocument(g.parts)} onClick={open}><FileDown /><span>{score === 100 ? 'Ouvrir' : 'Document'}</span></Button>
-      <Button variant="destructive" className="generation-command" onClick={() => { if (window.confirm('Annuler cette génération ? Le texte déjà sauvegardé reste dans vos documents.')) { g.cancel(); onBackToHub(); } }}><X /><span>Annuler</span></Button>
-    </footer>
-    <Dialog open={showPlan} onOpenChange={setShowPlan}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogTitle>Plan du document</DialogTitle>
-      <div className="text-sm leading-relaxed whitespace-pre-wrap">{g.plan || 'Le plan apparaîtra après la recherche.'}</div>
-    </DialogContent></Dialog>
-  </div>;
-}
+  );
+      }
+      
