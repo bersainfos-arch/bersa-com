@@ -1,101 +1,100 @@
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-import { geminiStream, type GeminiPart } from "./ai/gemini.server";
-import { knowledgeContext } from "./knowledge.server";
-import { ACTIONS } from "./writer.functions";
-import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
-import type { Attachment } from "./attachments";
+import { geminiStream, type GeminiPart } from "./gemini.server";
+import { consumeAiQuota, requireSupabaseAuth } from "./auth-middleware";
 import { researchSources } from "./redaction-center/research.server";
+import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
 
-const FALLBACK_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
-const FALLBACK_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
+interface Attachment {
+  name: string;
+  type: "text" | "pdf" | "image" | "other";
+  content: string;
+  mediaType?: string;
+}
 
-export async function handleWriterStream(request: Request) {
-  const env = import.meta.env as Record<string, string | undefined>;
-  const url = process.env["SUPABASE_URL"] || env["VITE_SUPABASE_URL"] || FALLBACK_URL;
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] || env["VITE_SUPABASE_PUBLISHABLE_KEY"] || FALLBACK_KEY;
-  const raw = request.headers.get("Authorization")?.replace(/^Bearer /, "").trim();
-  const token = raw && raw !== "null" && raw !== "undefined" && raw !== "guest" ? raw : "";
+interface RequestPayload {
+  action?: "write" | "correct" | "reformulate" | "continue" | "shorten" | "expand" | "generate";
+  text?: string;
+  attachments?: Attachment[];
+  phase?: string;
+}
 
-  let quota = { ok: true, used: 1, limit: 20 };
-  let client: ReturnType<typeof createClient<Database>> | null = null;
+const ACTIONS: Record<string, string> = {
+  write: "Rédige le texte demandé avec rigueur, profondeur et précision scientifique.",
+  generate: "Génère le texte demandé avec rigueur, profondeur et précision scientifique.",
+  correct: "Corrige attentivement l’orthographe, la grammaire et la syntaxe sans modifier le sens profond.",
+  reformulate: "Reformule avec élégance, clarté et un vocabulaire soutenu en préservant toutes les idées.",
+  continue: "Poursuis le texte avec fluidité, cohérence stylistique et pertinence doctrinale.",
+  shorten: "Résume et condense en gardant l’essentiel, les thèses majeures et la précision.",
+  expand: "Enrichis et développe avec des arguments solides, des détails vérifiés et des exemples concrets.",
+};
 
-  if (url && key && token) {
-    try {
-      client = createClient<Database>(url, key, {
-        auth: { persistSession: false, autoRefreshToken: false },
-        global: {
-          headers: { Authorization: `Bearer ${token}` },
-          fetch: (input, init) => {
-            const headers = new Headers(init?.headers);
-            headers.set("apikey", key);
-            if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
-            return fetch(input, { ...init, headers });
-          },
-        },
-      });
-      const auth = await client.auth.getUser(token).catch(() => null);
-      if (auth?.data?.user) {
-        const qRes = await client.rpc("consume_ai_quota");
-        if (!qRes.error && qRes.data) {
-          quota = qRes.data as { ok: boolean; used: number; limit: number };
-        }
-      }
-    } catch {
-      // Poursuite fluide en cas de renouvellement ou d'instabilité réseau
-    }
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const MAX_TOTAL_ATTACHMENTS_BYTES = 25 * 1024 * 1024;
+
+async function knowledgeContext(client: any, query: string): Promise<string> {
+  const { data: rows } = await client
+    .from("knowledge_embeddings")
+    .select("content")
+    .eq("is_published", true)
+    .limit(3);
+  return (rows ?? []).map((r: { content: string }) => r.content).filter(Boolean).join("\n\n");
+}
+
+export async function handleWriterStream(request: Request): Promise<Response> {
+  if (request.method !== "POST") {
+    return new Response("Méthode non autorisée", { status: 405 });
   }
 
-  if (!quota.ok) {
-    return new Response(
-      `QUOTA_EXHAUSTED: quota quotidien atteint (${quota.used}/${quota.limit}). Renouvellement à 00:00 UTC.`,
-      { status: 429 }
-    );
+  let client: any = null;
+  let userId: string | null = null;
+  try {
+    const auth = await requireSupabaseAuth(request);
+    client = auth.supabase;
+    userId = auth.userId;
+  } catch {
+    client = null;
+    userId = null;
+  }
+
+  let quota = { allowed: true, used: 0, limit: 20 };
+  if (userId) {
+    try {
+      quota = await consumeAiQuota(client, userId);
+      if (!quota.allowed) {
+        return new Response("Quota journalier atteint (20/20). Réinitialisation à minuit UTC.", {
+          status: 429,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }
+    } catch {
+      quota = { allowed: true, used: 0, limit: 20 };
+    }
   }
 
   try {
-    if (!request.body) return new Response("Texte vide.", { status: 400 });
+    const data: RequestPayload = await request.json();
+    const action = data.action ?? "write";
 
-    const reader = request.body.getReader();
-    let body = "";
-    const decoder = new TextDecoder();
-    let size = 0;
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      size += part.value.byteLength;
-      if (size > 10 * 1024 * 1024) {
-        await reader.cancel();
-        return new Response("Pièces jointes trop volumineuses.", { status: 413 });
-      }
-      body += decoder.decode(part.value, { stream: true });
-    }
-    body += decoder.decode();
-
-    const data = JSON.parse(body) as { action: string; text: string; attachments?: Attachment[]; phase?: string };
-    if (typeof data.text !== "string" || !data.text.trim() || data.text.length > 25000) {
-      return new Response("Texte vide ou supérieur à 25 000 caractères.", { status: 400 });
+    if (!data.text?.trim()) {
+      return new Response("Veuillez fournir un sujet ou des consignes.", { status: 400 });
     }
 
     if (data.phase === "research") {
       const sources = await researchSources(data.text, request.signal);
-      return Response.json({ sources, provider: "Crossref" });
+      return new Response(JSON.stringify(sources), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
     }
-    const action = Object.prototype.hasOwnProperty.call(ACTIONS, data.action) ? data.action : "generate";
-    const files = data.attachments ?? [];
-    if (
-      files.length > 3 ||
-      files.some(
-        (f) =>
-          typeof f.content !== "string" ||
-          f.content.length > 7 * 1024 * 1024 ||
-          typeof f.name !== "string" ||
-          f.name.length > 250 ||
-          !["text", "pdf", "image"].includes(f.type) ||
-          (f.type === "image" && !["image/png", "image/jpeg", "image/webp"].includes(f.mediaType))
-      )
-    ) {
-      return new Response("Pièce jointe invalide.", { status: 400 });
+
+    const files = (data.attachments ?? []).filter((f) => ["text", "pdf", "image"].includes(f.type));
+    let totalBytes = 0;
+    for (const f of files) {
+      const size = f.content?.length ?? 0;
+      if (size > MAX_ATTACHMENT_BYTES) return new Response(`Pièce jointe trop volumineuse : ${f.name}`, { status: 413 });
+      totalBytes += size;
+    }
+    if (totalBytes > MAX_TOTAL_ATTACHMENTS_BYTES) {
+      return new Response("Volume total des pièces jointes excessif (max 25 Mo).", { status: 413 });
     }
 
     let context = "";
@@ -107,26 +106,32 @@ export async function handleWriterStream(request: Request) {
       }
     }
 
-    const promptAmple = `${ACTIONS[action]}
-${data.phase ? ACADEMIC_PROMPT_GUIDELINES : ""}
-
-CONSIGNES STRICTES POUR CETTE REQUÊTE :
+    const isPlanPhase = data.phase === "plan";
+    const promptDirectives = isPlanPhase
+      ? `CONSIGNES STRICTES POUR LE PLAN :
+- GÉNÈRE STRICTEMENT ET UNIQUEMENT LA LISTE DES TITRES NUMÉROTÉS DU PLAN.
+- AUCUN DÉVELOPPEMENT, AUCUNE EXPLICATION, AUCUN DÉTAIL, AUCUN PARAGRAPHE DE TEXTE. NE RÉDIGE PAS LE TRAVAIL.
+- NE PAS INCLURE DE TABLE DES MATIÈRES DANS LE PLAN.
+- L'INTRODUCTION DOIT ÊTRE OBLIGATOIREMENT NUMÉROTÉE EN CHIFFRES ROMAINS (I. Contexte et état de la question, II. Problématique et question de départ, III. Hypothèses du sujet, IV. Choix et intérêts, V. Délimitation du sujet, VI. Méthodes et techniques, VII. Difficultés rencontrées, VIII. Annonce du plan). AUCUNE NUMÉROTATION 1.1, 1.2, 1.3...
+- LES CHAPITRES / PARTIES DOIVENT CONTENIR UNIQUEMENT LES TITRES, SECTIONS, PARAGRAPHES ET POINTS A, B, C.
+- Pas d'astérisques (*), pas de dièses (#). Une seule ligne par titre.`
+      : `CONSIGNES STRICTES POUR LA RÉDACTION :
 - Ne JAMAIS inscrire « référence à vérifier » ou « texte à vérifier ».
 - Utiliser de véritables sources, lois officielles, arrêts et doctrine académique.
 - Développer abondamment le propos selon la longueur attendue, avec des analyses détaillées et des commentaires rigoureux.
 - Pas d'astérisques (*), pas de dièses (#), pas de balises HTML brutes.
-- Écris chaque titre de section ou de paragraphe sur sa propre ligne.
+- Écris chaque titre de section ou de paragraphe sur sa propre ligne.`;
+
+    const promptAmple = `${ACTIONS[action]}
+${data.phase ? ACADEMIC_PROMPT_GUIDELINES : ""}
+
+${promptDirectives}
 
 CONTENU OU CONSIGNES DU TRAVAIL :
 ${data.text}`;
 
     const content: GeminiPart[] = [{ text: promptAmple }];
-
-    if (context) {
-      content.push({
-        text: `Corpus documentaire officiel et données vérifiées :\n${context}`,
-      });
-    }
+    if (context) content.push({ text: `Corpus documentaire officiel et données vérifiées :\n${context}` });
 
     for (const f of files) {
       if (f.type === "text") content.push({ text: `Pièce jointe ${f.name} :\n${f.content.slice(0, 50000)}` });
@@ -134,11 +139,11 @@ ${data.text}`;
       if (f.type === "image") content.push({ inline_data: { mime_type: f.mediaType, data: f.content } });
     }
 
-    const systemPrompt =
-      "Tu es BERSA, l'assistant d'élite du Berceau du Savoir (« Le berceau du savoir, au service de votre plume »). Tu effectues des analyses scientifiques de très haut niveau, denses et approfondies. Tu n'utilises JAMAIS d'astérisques (*) ni de dièses (#). Tu utilises de vraies références scientifiques, juridiques et doctrinales vérifiées (RDC, OHADA, international). Tu n'insères aucun message système ou code informatique dans le texte.";
+    const systemPrompt = isPlanPhase
+      ? "Tu es BERSA Planificateur. Tu retournes UNIQUEMENT la hiérarchie des titres du plan, sans jamais rédiger aucun paragraphe ni donner la moindre explication. Chiffres romains I, II, III... pour l'introduction."
+      : "Tu es BERSA, l'assistant d'élite du Berceau du Savoir (« Le berceau du savoir, au service de votre plume »). Tu effectues des analyses scientifiques de très haut niveau, denses et approfondies. Tu n'utilises JAMAIS d'astérisques (*) ni de dièses (#).";
 
     const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal);
-
     const first = await iterator.next();
     if (first.done) return new Response("L’Assistant n’a pas produit de texte.", { status: 422 });
 
@@ -166,14 +171,14 @@ ${data.text}`;
     });
 
     return new Response(stream, {
+      status: 200,
       headers: {
         "Content-Type": "text/event-stream; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
-        "Connection": "keep-alive",
+        Connection: "keep-alive",
       },
     });
-  } catch (e) {
-    return new Response(e instanceof Error ? e.message : "Erreur interne", { status: 500 });
+  } catch (err) {
+    return new Response(err instanceof Error ? err.message : "Erreur interne", { status: 500 });
   }
-          }
-    
+        }
