@@ -1,5 +1,5 @@
-import { geminiStream, type GeminiPart } from "./gemini.server";
-import { consumeAiQuota, requireSupabaseAuth } from "./auth-middleware";
+import { geminiStream, type GeminiPart } from "@/lib/ai/gemini.server";
+import { consumeAiQuota, requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
 
@@ -78,10 +78,10 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 
     const isPlanPhase = data.phase === "plan";
     const promptDirectives = isPlanPhase
-      ? `CONSIGNES STRICTES POUR LE PLAN :
-- GÉNÈRE UNIQUEMENT LES TITRES NUMÉROTÉS DU PLAN.
-- AUCUN DÉVELOPPEMENT, AUCUNE EXPLICATION, AUCUN PARAGRAPHE DE TEXTE.
-- Le plan d'un mémoire doit comporter au moins 3 à 4 chapitres équilibrés et thématiques.
+      ? `CONSIGNES STRICTES POUR LE PLAN AVEC RECHERCHE GOOGLE :
+- Effectue une recherche Google sur les thèses, mémoires universitaires et articles scientifiques publiés sur ce sujet.
+- GÉNÈRE UNIQUEMENT LES TITRES NUMÉROTÉS DU PLAN (AUCUN DÉVELOPPEMENT, AUCUN PARAGRAPHE D'EXPLICATION).
+- Le plan d'un mémoire doit comporter au moins 3 à 4 chapitres thématiques complets et équilibrés.
 - L'introduction utilise obligatoirement les chiffres romains (I, II, III, IV, V, VI, VII, VIII).
 - STRICTEMENT AUCUNE BIBLIOGRAPHIE AVANT LA DERNIÈRE LIGNE DU PLAN.`
       : `CONSIGNES STRICTES POUR LA RÉDACTION :
@@ -105,10 +105,12 @@ ${data.text}`;
     }
 
     const systemPrompt = isPlanPhase
-      ? "Tu es un architecte universitaire d'élite. Tu produis UNIQUEMENT l'arborescence des titres numérotés d'un plan complet, équilibré et adapté au sujet, sans jamais rédiger de paragraphe ni donner d'explication. Chiffres romains obligatoires pour l'introduction."
+      ? "Tu es un architecte universitaire d'élite. Tu utilises Google Search pour identifier les travaux académiques publiés et tu produis UNIQUEMENT l'arborescence des titres numérotés d'un plan complet, équilibré et adapté au sujet, sans jamais rédiger de paragraphe ni donner d'explication. Chiffres romains obligatoires pour l'introduction."
       : "Tu es un chercheur et rédacteur académique chevronné. Tu ne dois JAMAIS mentionner ton identité, ni écrire 'Berceau du Savoir', ni introduire de salutations. Tu développes les concepts avec une haute rigueur scientifique, beaucoup de littérature et un style soutenu. Aucun astérisque (*) ni dièse (#).";
 
-    const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal);
+    const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal, {
+      grounding: isPlanPhase,
+    });
     const first = await iterator.next();
     if (first.done) return new Response("L’Assistant n’a pas produit de texte.", { status: 422 });
 
