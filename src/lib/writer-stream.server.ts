@@ -83,18 +83,18 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 - AUCUN DÉVELOPPEMENT, AUCUNE EXPLICATION, AUCUN PARAGRAPHE DE TEXTE.
 - Le plan d'un mémoire doit comporter au moins 3 à 4 chapitres équilibrés et thématiques.
 - L'introduction utilise obligatoirement les chiffres romains (I, II, III, IV, V, VI, VII, VIII).
-- AUCUNE BIBLIOGRAPHIE AVANT LA FIN DU PLAN.`
+- STRICTEMENT AUCUNE BIBLIOGRAPHIE AVANT LA DERNIÈRE LIGNE DU PLAN.`
       : `CONSIGNES STRICTES POUR LA RÉDACTION :
-- Entrer immédiatement dans le vif du sujet sans message de bienvenue, de salutation ni formule 'Berceau du Savoir'.
-- Développer abondamment le propos avec rigueur, profondeur scientifique et abondance d'arguments.
-- STRICTEMENT AUCUNE SECTION 'BIBLIOGRAPHIE' OU 'RÉFÉRENCES' dans cette partie. La bibliographie finale sera rédigée séparément.
-- Insérer les références entre parenthèses dans le texte (ex. Dupont, 2021).
+- Entrer immédiatement dans le vif du sujet sans salutation, sans message introductif, sans mention de 'Berceau du Savoir'.
+- Rédiger abondamment avec une grande richesse littéraire et conceptuelle, en développant chaque sous-partie.
+- STRICTEMENT AUCUNE SECTION 'BIBLIOGRAPHIE' OU 'RÉFÉRENCES' dans cette partie. La bibliographie complète sera rédigée séparément à la fin.
+- Citer les auteurs au fil du texte entre parenthèses selon la norme (ex. Dupont, 2021).
 - Pas d'astérisques (*), pas de dièses (#). Chaque titre sur sa propre ligne.`;
 
     const promptAmple = `${ACADEMIC_PROMPT_GUIDELINES}
 ${promptDirectives}
 
-TRAVAIL À RÉDIGER :
+TRAVAIL À TRAITER :
 ${data.text}`;
 
     const content: GeminiPart[] = [{ text: promptAmple }];
@@ -106,7 +106,7 @@ ${data.text}`;
 
     const systemPrompt = isPlanPhase
       ? "Tu es un architecte universitaire d'élite. Tu produis UNIQUEMENT l'arborescence des titres numérotés d'un plan complet, équilibré et adapté au sujet, sans jamais rédiger de paragraphe ni donner d'explication. Chiffres romains obligatoires pour l'introduction."
-      : "Tu es un chercheur et rédacteur académique de haut niveau scientifique. Tu ne dois JAMAIS mentionner ton identité, ni écrire 'Berceau du Savoir', ni introduire de salutations ou phrases creuses. Tu entres immédiatement dans la matière avec une haute densité intellectuelle et un style soutenu. Aucun astérisque (*) ni dièse (#).";
+      : "Tu es un chercheur et rédacteur académique chevronné. Tu ne dois JAMAIS mentionner ton identité, ni écrire 'Berceau du Savoir', ni introduire de salutations. Tu développes les concepts avec une haute rigueur scientifique, beaucoup de littérature et un style soutenu. Aucun astérisque (*) ni dièse (#).";
 
     const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal);
     const first = await iterator.next();
