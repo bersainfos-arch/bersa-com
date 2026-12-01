@@ -65,17 +65,21 @@ export function planTitles(text: string): string[] {
 const normalize = (text: string) => cleanDocumentText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 export function documentParts(titles: string[], _academic: boolean, modelId = ''): GenerationPart[] {
-  const lines = titles.filter(t => !/^(bibliographie|références|table des mati[eè]res)\b/i.test(t));
+  // Exclure formellement la bibliographie des titres du corps pour éviter qu'elle s'écrive au début
+  const lines = titles.filter(t => !/^(bibliographie|références\s*bibliographiques|références|table des mati[eè]res)\b/i.test(t));
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
   const major = hasParts ? /^(introduction|conclusion|(?:\w+\s+)?partie|développement)\b/i : /^(introduction|conclusion|chapitre|discussion|développement)\b/i;
+  
   for (const line of lines) {
     if (major.test(line) || !groups.length) groups.push({ title: line, lines: [] });
     else groups[groups.length - 1]?.lines.push(line);
   }
   if (!groups.length) groups.push({ title: 'Synthèse', lines: [] });
+  
   const seen = new Set<string>();
   const unique = groups.filter(g => { const key = normalize(g.title); if (seen.has(key)) return false; seen.add(key); return true; });
+  
   return [
     ...unique.map((g, i) => part(`section_${i}`, g.title, 55 / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
     part('references', 'BIBLIOGRAPHIE', 10, 'references'),
@@ -99,10 +103,15 @@ export type DocumentBlock = { text: string; heading: boolean };
 
 export function documentBlocks(parts: GenerationPart[], activeText = '', activeTitle = '', validatedPlan = ''): DocumentBlock[] {
   const blocks: DocumentBlock[] = [];
-  const append = (title: string, content: string) => {
+  const append = (title: string, content: string, isBody = false) => {
     blocks.push({ text: cleanDocumentText(title), heading: true });
+    let textToProcess = content;
+    // Supprimer tout paragraphe accidentel de bibliographie au milieu d'un chapitre
+    if (isBody) {
+      textToProcess = textToProcess.replace(/\n\s*(?:BIBLIOGRAPHIE|RÉFÉRENCES\s*BIBLIOGRAPHIQUES)[\s\S]*$/i, '');
+    }
     let first = true;
-    for (const raw of content.split(/\n\s*\n|\n(?=\s*(?:[A-ZIVX]+[.)]|Chapitre|Section|Paragraphe|Partie|Titre)\s)/)) {
+    for (const raw of textToProcess.split(/\n\s*\n|\n(?=\s*(?:[A-ZIVX]+[.)]|Chapitre|Section|Paragraphe|Partie|Titre)\s)/)) {
       const text = cleanDocumentText(raw);
       if (!text) continue;
       if (first && normalize(text.split('\n')[0] ?? '') === normalize(title)) {
@@ -115,10 +124,18 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
     }
   };
 
-  for (const p of parts.filter(p => (p.kind === 'body' || p.kind === 'references') && p.completed)) append(p.title, p.content);
-  if (activeText) append(activeTitle, activeText);
+  // 1. D'abord les chapitres du corps
+  for (const p of parts.filter(p => p.kind === 'body' && p.completed)) append(p.title, p.content, true);
+  
+  // 2. Texte actif en cours d'écriture
+  if (activeText && activeTitle) append(activeTitle, activeText, activeTitle !== 'BIBLIOGRAPHIE');
+
+  // 3. Uniquement ensuite la bibliographie à la fin
+  for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
+
+  // 4. Et enfin la table des matières tout à la fin
   if (validatedPlan && parts.some(p => p.kind === 'references' && p.completed)) {
-    append('TABLE DES MATIÈRES', planTitles(validatedPlan).filter(t => !/^table des mati[eè]res/i.test(t)).join('\n\n'));
+    append('TABLE DES MATIÈRES', planTitles(validatedPlan).filter(t => !/^table des mati[eè]res/i.test(t)).join('\n\n'), false);
   }
   return blocks;
 }
@@ -135,3 +152,4 @@ export function compileDocument(title: string, parts: GenerationPart[], validate
 }
 
 export function canOpenDocument(parts: GenerationPart[]) { return progressScore(parts) === 100; }
+          
