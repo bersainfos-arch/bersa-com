@@ -24,36 +24,7 @@ export async function streamGeneration(
   signal: AbortSignal,
   onText: (text: string) => void
 ): Promise<string> {
-  // 1. Récupération douce du jeton d'authentification
-  let token = 'guest';
-  try {
-    const current = await supabase.auth.getSession();
-    let session = current.data.session;
-    if (session) {
-      if ((session.expires_at ?? 0) * 1000 < Date.now() + 60000) {
-        const refreshed = await supabase.auth.refreshSession();
-        if (refreshed.data.session) session = refreshed.data.session;
-      }
-      if (session?.access_token) token = session.access_token;
-    }
-  } catch {
-    token = 'guest';
-  }
-
-  const send = (bearer: string) =>
-    fetch('/api/writer', {
-      method: 'POST',
-      signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
-      body: JSON.stringify({ action: 'generate', text: text.slice(0, 25000), attachments }),
-    });
-
-  let response = await send(token);
-
-  // 2. Repli instantané en mode libre si le jeton est expiré
-  if (response.status === 401) {
-    response = await send('guest');
-  }
+  const response = await generationRequest({ action: 'generate', text: text.slice(0, 25000), attachments, phase: 'generation' }, signal);
 
   if (!response.ok) {
     const errText = await response.text();
@@ -97,4 +68,30 @@ export async function streamGeneration(
     throw new Error('Rédaction momentanément interrompue. Cliquez sur Reprendre.');
   }
   return result.trim();
+}
+
+export async function generationRequest(payload: unknown, signal: AbortSignal): Promise<Response> {
+  const current = await supabase.auth.getSession();
+  let session = current.data.session;
+  if (session && (session.expires_at ?? 0) * 1000 < Date.now() + 60000) {
+    const refreshed = await supabase.auth.refreshSession();
+    session = refreshed.data.session ?? session;
+  }
+  if (!session) throw new Error('Connectez-vous pour reprendre votre document conservé.');
+  const send = (token: string) => fetch('/api/writer', { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) });
+  let response = await send(session.access_token);
+  if (response.status === 401) {
+    const refreshed = await supabase.auth.refreshSession();
+    if (!refreshed.data.session) throw new Error('Connectez-vous pour reprendre votre document conservé.');
+    response = await send(refreshed.data.session.access_token);
+  }
+  return response;
+}
+export interface ResearchSource { title: string; authors: string; year: string; url: string; publisher: string }
+export async function searchGenerationSources(query: string, signal: AbortSignal): Promise<ResearchSource[]> {
+  const response = await generationRequest({ action: 'generate', phase: 'research', text: query }, signal);
+  if (!response.ok) throw new Error(await response.text());
+  const data = await response.json() as { sources: ResearchSource[] };
+  return data.sources;
 }

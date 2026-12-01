@@ -5,6 +5,7 @@ import { knowledgeContext } from "./knowledge.server";
 import { ACTIONS } from "./writer.functions";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
 import type { Attachment } from "./attachments";
+import { researchSources } from "./redaction-center/research.server";
 
 const FALLBACK_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
 const FALLBACK_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
@@ -16,36 +17,21 @@ export async function handleWriterStream(request: Request) {
   const raw = request.headers.get("Authorization")?.replace(/^Bearer /, "").trim();
   const token = raw && raw !== "null" && raw !== "undefined" && raw !== "guest" ? raw : "";
 
-  let quota = { ok: true, used: 0, limit: 20 };
-  let client: ReturnType<typeof createClient<Database>> | null = null;
-
-  // Authentification fluide sans blocage utilisateur
-  if (token && url && key) {
-    try {
-      client = createClient<Database>(url, key, {
-        auth: { persistSession: false, autoRefreshToken: false },
-        global: {
-          headers: { Authorization: `Bearer ${token}` },
-          fetch: (input, init) => {
-            const headers = new Headers(init?.headers);
-            headers.set("apikey", key);
-            if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
-            return fetch(input, { ...init, headers });
-          },
-        },
-      });
-
-      const auth = await client.auth.getUser(token);
-      if (auth.data?.user) {
-        const qRes = await client.rpc("consume_ai_quota");
-        if (!qRes.error && qRes.data) {
-          quota = qRes.data as { ok: boolean; used: number; limit: number };
-        }
-      }
-    } catch {
-      // Poursuite ininterrompue
-    }
-  }
+  if (!token) return new Response("Votre session doit être renouvelée. Votre document est conservé.", { status: 401 });
+  const client = createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` }, fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      headers.set("apikey", key);
+      if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+      return fetch(input, { ...init, headers });
+    } },
+  });
+  const auth = await client.auth.getUser(token).catch(() => null);
+  if (!auth?.data.user) return new Response("Votre session doit être renouvelée. Votre document est conservé.", { status: 401 });
+  const qRes = await client.rpc("consume_ai_quota");
+  if (qRes.error || !qRes.data) return new Response("Impossible de vérifier le quota. Votre document est conservé.", { status: 503 });
+  const quota = qRes.data as { ok: boolean; used: number; limit: number };
 
   if (!quota.ok) {
     return new Response(
@@ -73,11 +59,15 @@ export async function handleWriterStream(request: Request) {
     }
     body += decoder.decode();
 
-    const data = JSON.parse(body) as { action: string; text: string; attachments?: Attachment[] };
+    const data = JSON.parse(body) as { action: string; text: string; attachments?: Attachment[]; phase?: string };
     if (typeof data.text !== "string" || !data.text.trim() || data.text.length > 25000) {
       return new Response("Texte vide ou supérieur à 25 000 caractères.", { status: 400 });
     }
 
+    if (data.phase === "research") {
+      const sources = await researchSources(data.text, request.signal);
+      return Response.json({ sources, provider: "Crossref" });
+    }
     const action = Object.prototype.hasOwnProperty.call(ACTIONS, data.action) ? data.action : "generate";
     const files = data.attachments ?? [];
     if (
@@ -105,7 +95,7 @@ export async function handleWriterStream(request: Request) {
     }
 
     const promptAmple = `${ACTIONS[action]}
-${ACADEMIC_PROMPT_GUIDELINES}
+${data.phase ? ACADEMIC_PROMPT_GUIDELINES : ""}
 
 CONSIGNES STRICTES POUR CETTE REQUÊTE :
 - Ne JAMAIS inscrire « référence à vérifier » ou « texte à vérifier ».

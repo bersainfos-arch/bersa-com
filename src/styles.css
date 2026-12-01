@@ -1119,3 +1119,20 @@ img, video, canvas, iframe, table { max-width: 100%; }
 :root { --google-button-bg: #FFFFFF; --google-button-border: #747775; --google-button-text: #1F1F1F; }
 .dark { --google-button-bg: #131314; --google-button-border: #8E918F; --google-button-text: #E3E3E3; }
 .google-sign-in { background: var(--google-button-bg); color: var(--google-button-text); border: 1px solid var(--google-button-border); }
+
+/* Generation viewport: only the paper area scrolls; geometry never alters saved content. */
+.generation-screen { position: fixed; inset: 0; z-index: 45; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--editor-desk); color: var(--foreground); }
+.generation-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px; display: flex; flex-direction: column; align-items: center; }
+.generation-footer { flex-shrink: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; padding: 8px 8px max(8px,env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
+.generation-command { min-width: 0; padding: 4px; gap: 4px; font-size: 11px; height: 40px; }
+.generation-command svg { width: 14px; height: 14px; flex-shrink: 0; }
+.generation-pages { width: 100%; max-width: 794px; position: relative; display: flex; flex-direction: column; gap: 12px; }
+.generation-sheet { width: 100%; aspect-ratio: 794 / 1123; flex-shrink: 0; position: relative; padding: 18px 18px 34px; background: var(--paper); color: var(--paper-ink); box-shadow: var(--shadow-paper); font-family: 'Times New Roman',Times,serif; font-size: 11.5pt; line-height: 1.6; overflow-wrap: anywhere; }
+.generation-heading { font-family: inherit; font-size: inherit; font-weight: bold; margin: 0 0 12px; }
+.generation-paragraph { margin: 0 0 12px; text-align: justify; white-space: pre-line; }
+.generation-page-number { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 10px; }
+.generation-measure { position: absolute; visibility: hidden; pointer-events: none; height: auto; aspect-ratio: auto; top: 0; }
+.generation-cursor { display: inline-block; width: 2px; height: 1em; background: var(--primary); animation: generation-blink 1s steps(2) infinite; }
+@keyframes generation-blink { to { opacity: 0; } }
+@media (min-width: 640px) { .generation-sheet { padding: 48px 56px; } .generation-footer { padding-left: max(12px,calc((100% - 794px)/2)); padding-right: max(12px,calc((100% - 794px)/2)); } }
+@media (prefers-reduced-motion: reduce) { .generation-cursor { animation: none; } }

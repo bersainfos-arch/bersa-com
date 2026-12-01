@@ -43,3 +43,6 @@
 - Prepare export blobs before the final save tap and share device-save across Writer and CV; native pickers require user activation and unsupported browsers must download honestly.
 - Check CV subscription through an authenticated server function and apply the same per-device free-version check to every download path, including direct downloads.
 - Forward standalone-host /~oauth/initiate to the fixed published project broker; keep managed OAuth responsible for sessions and require external return addresses in the auth allowlist.
+- Keep progressive generation in a browser-safe hook with user-scoped draft checkpoints and an active-session pointer; reopening restores the score without bypassing authentication or quota.
+- Use live Crossref metadata for generation research and identify it honestly; minimum phase display durations must never simulate source consultations or declare inference complete early.
+- Derive writing sections from validated plan roots, measure reading pages separately from saved content, and require final completion before editor transfer.

@@ -4,6 +4,8 @@ import { HomeEditor } from "@/components/HomeEditor";
 import { RedactionHub, ACADEMIC_TYPES } from "@/components/redaction-center/RedactionHub";
 import { VisualGraphicEditor } from "@/components/redaction-center/VisualGraphicEditor";
 import { AcademicProgressiveWriter } from "@/components/redaction-center/AcademicProgressiveWriter";
+import { supabase } from "@/integrations/supabase/client";
+import { readActiveGeneration, rememberGeneration } from "@/lib/redaction-center/generation-session";
 import type { ModelItem, GenerationFormData } from "@/lib/redaction-center/redaction-types";
 
 export const Route = createFileRoute("/redaction")({
@@ -27,6 +29,14 @@ function RedactionRouteComponent() {
   const [selectedGraphicModel, setSelectedGraphicModel] = useState<ModelItem | null>(null);
   const [activeGenerationData, setActiveGenerationData] = useState<(GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) | null>(null);
 
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data: auth }) => {
+      if (!auth.session) return;
+      const pending = readActiveGeneration(auth.session.user.id);
+      if (pending) { setActiveGenerationData(pending); setView("generating"); }
+    });
+  }, []);
+
   // Détection du paramètre URL direct issu du partage externe (?type=memoire_fin_etudes)
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -46,20 +56,9 @@ function RedactionRouteComponent() {
   };
 
   const handleStartGeneration = (data: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) => {
-    const isThesisOrMemoire =
-      data.modelId?.includes("memoire") ||
-      data.modelId?.includes("these") ||
-      Boolean(data.academicPlanMode);
-
-    if (isThesisOrMemoire) {
-      setActiveGenerationData(data);
-      setView("generating");
-    } else {
-      try {
-        sessionStorage.setItem("bersa_pending_generation", JSON.stringify(data));
-      } catch {}
-      setView("editor");
-    }
+    setActiveGenerationData(data);
+    setView("generating");
+    void supabase.auth.getSession().then(({ data: auth }) => { if (auth.session) rememberGeneration(auth.session.user.id, data); });
   };
 
   const handleTransferToEditor = (title: string, fullHtml: string) => {

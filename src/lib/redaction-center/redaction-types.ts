@@ -62,6 +62,11 @@ export interface GenerationFormData {
   selectedSections: string[];
   jurisdiction?: JurisdictionCode;
   existingPlan?: string;
+  country?: string;
+  institution?: string;
+  wordCount?: number;
+  citationStyle?: string;
+  tone?: string;
   academicPlanMode?: "generate_plan" | "start_writing";
 }
 

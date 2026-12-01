@@ -107,3 +107,9 @@
 - [x] Atelier Word remis comme avant le changement de pagination d'hier
 - [x] CV : écran d'enregistrement avec choix du format puis du dossier — vérifié à 360px (téléchargement Word)
 - [x] Bouton retour « ❮ » partout où il y a un retour
+
+## Demande actuelle : génération guidée et reprise
+- [ ] Analyse sans texte 4 s ; recherche réelle minimum 7 s ; plan seul minimum 5 s et validation
+- [ ] Plans par format, rédaction sans titres doublés, bibliographie sourcée et finalisation
+- [ ] Papier multipage, commandes fixes, Étapes = plan, Document verrouillé, reprise après retour
+- [ ] Restaurer contrôle authentifié/quota, tester flux réel et enregistrer les changements

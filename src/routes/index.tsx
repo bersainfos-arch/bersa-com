@@ -1,3 +1,7 @@
+import { useEffect } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { readActiveGeneration } from "@/lib/redaction-center/generation-session";
 import { createFileRoute } from "@tanstack/react-router";
 import { Home } from "@/components/Home";
 import { AuthGate } from "@/components/AuthGate";
@@ -13,9 +17,19 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => (
+  component: HomeRoute,
+});
+
+function HomeRoute() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data: auth }) => {
+      if (auth.session && readActiveGeneration(auth.session.user.id)) void navigate({ to: "/redaction" });
+    });
+  }, [navigate]);
+  return (
     <AuthGate>
       <Home />
     </AuthGate>
-  ),
-});
+  );
+}
