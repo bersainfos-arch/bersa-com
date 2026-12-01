@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Pause, Play, ListOrdered, FileDown, X } from 'lucide-react';
+import { Check, Pause, Play, ListOrdered, FileDown, X, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
@@ -87,7 +87,6 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         ))}
       </nav>
 
-      {/* Titre du plan qui bouge et s'anime en direct lors de la rédaction */}
       <div className="shrink-0 min-h-8 bg-card border-b border-border px-3 py-1.5 text-xs text-muted-foreground flex items-center justify-between gap-2" role="status">
         <div className="flex items-center gap-2 truncate flex-1 min-w-0">
           {g.busy && <span className="h-2 w-2 rounded-full bg-blue-600 animate-ping shrink-0" />}
@@ -124,7 +123,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         )}
 
         {planReady && (
-          <section className="w-full max-w-[850px] bg-card p-4 mb-4 border border-primary rounded-lg shadow-sm">
+          <section className="w-full max-w-[850px] bg-card p-4 mb-4 border border-primary/40 rounded-lg shadow-sm">
             <h2 className="font-sans text-sm font-bold mb-2">Plan complet à valider</h2>
             <textarea
               aria-label="Plan éditable"
@@ -133,9 +132,25 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               rows={14}
               className="w-full border border-input bg-background p-3 rounded-md text-sm leading-relaxed font-mono"
             />
-            <Button onClick={g.validatePlan} disabled={g.busy || !planTitles(g.plan).length} className="w-full mt-3 bg-blue-700 hover:bg-blue-800 text-white">
-              Valider le plan et lancer la rédaction
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-2 mt-3">
+              <Button
+                type="button"
+                onClick={g.reformulatePlan}
+                disabled={g.busy}
+                className="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-medium gap-2"
+              >
+                <RefreshCw className={`h-4 w-4 ${g.busy ? 'animate-spin' : ''}`} />
+                <span>Reformuler le plan</span>
+              </Button>
+              <Button
+                type="button"
+                onClick={g.validatePlan}
+                disabled={g.busy || !planTitles(g.plan).length}
+                className="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-medium"
+              >
+                Valider le plan et lancer la rédaction
+              </Button>
+            </div>
           </section>
         )}
 
@@ -165,5 +180,5 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       </Dialog>
     </div>
   );
-      }
+                                        }
       
