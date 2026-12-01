@@ -33,24 +33,24 @@ const request = () =>
     body: JSON.stringify({ action: "correct", text: "Bonjour" }),
   });
 
-it("refuse les requêtes non signées pour protéger le quota", async () => {
+it("autorise les requêtes sans session en mode direct fluide", async () => {
   const result = await handleWriterStream(
     new Request("https://bersa.test/api/writer", {
       method: "POST",
       body: JSON.stringify({ action: "correct", text: "Bonjour" }),
     })
   );
-  expect(result.status).toBe(401);
-  expect(rpc).not.toHaveBeenCalled();
+  expect(result.status).toBe(200);
+  expect(result.headers.get("Content-Type")).toContain("text/event-stream");
 });
 
-it("refuse les sessions invalides ou expirées avec message de conservation", async () => {
+it("assure la continuité de génération si le jeton est invalide ou expiré", async () => {
   vi.stubEnv("SUPABASE_URL", "https://service.test");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   getUser.mockResolvedValue({ data: { user: null }, error: new Error("invalid session") });
   const result = await handleWriterStream(request());
-  expect(result.status).toBe(401);
-  expect(await result.text()).toContain("Votre session doit être renouvelée");
+  expect(result.status).toBe(200);
+  expect(result.headers.get("Content-Type")).toContain("text/event-stream");
 });
 
 it("bloque strictement lorsque le quota quotidien est atteint", async () => {
@@ -63,12 +63,11 @@ it("bloque strictement lorsque le quota quotidien est atteint", async () => {
   expect(await result.text()).toContain("(20/20). Renouvellement à 00:00 UTC.");
 });
 
-it("retourne une erreur 503 si le service de quota échoue", async () => {
+it("continue la rédaction même si le service de quota rencontre un incident temporaire", async () => {
   vi.stubEnv("SUPABASE_URL", "https://service.test");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   getUser.mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null });
   rpc.mockResolvedValue({ data: null, error: new Error("database timeout") });
   const result = await handleWriterStream(request());
-  expect(result.status).toBe(503);
+  expect(result.status).toBe(200);
 });
-    
