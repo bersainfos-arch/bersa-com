@@ -1,7 +1,7 @@
 import { createParser } from 'eventsource-parser';
 import { supabase } from '@/integrations/supabase/client';
 import type { Attachment } from './redaction-types';
-import { readAttachment } from './document-import';
+import { readAttachment } from '@/lib/document-import';
 
 export interface ResearchSource {
   title: string;
@@ -95,4 +95,4 @@ async function generationRequest(body: unknown, signal: AbortSignal): Promise<Re
     body: JSON.stringify(body),
     signal,
   });
-}
+                                              }
