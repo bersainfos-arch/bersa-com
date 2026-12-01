@@ -71,23 +71,44 @@ export async function streamGeneration(
 }
 
 export async function generationRequest(payload: unknown, signal: AbortSignal): Promise<Response> {
-  const current = await supabase.auth.getSession();
-  let session = current.data.session;
+  const current = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+  let session = current?.data?.session;
   if (session && (session.expires_at ?? 0) * 1000 < Date.now() + 60000) {
-    const refreshed = await supabase.auth.refreshSession();
-    session = refreshed.data.session ?? session;
+    try {
+      const refreshed = await supabase.auth.refreshSession();
+      session = refreshed?.data?.session ?? session;
+    } catch {}
   }
-  if (!session) throw new Error('Connectez-vous pour reprendre votre document conservé.');
-  const send = (token: string) => fetch('/api/writer', { method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) });
-  let response = await send(session.access_token);
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (session?.access_token) {
+    headers['Authorization'] = `Bearer ${session.access_token}`;
+  }
+
+  const send = (h: Record<string, string>) =>
+    fetch('/api/writer', { method: 'POST', signal, headers: h, body: JSON.stringify(payload) });
+
+  let response = await send(headers);
+
   if (response.status === 401) {
-    const refreshed = await supabase.auth.refreshSession();
-    if (!refreshed.data.session) throw new Error('Connectez-vous pour reprendre votre document conservé.');
-    response = await send(refreshed.data.session.access_token);
+    try {
+      const refreshed = await supabase.auth.refreshSession();
+      if (refreshed?.data?.session?.access_token) {
+        headers['Authorization'] = `Bearer ${refreshed.data.session.access_token}`;
+        response = await send(headers);
+      } else {
+        delete headers['Authorization'];
+        response = await send(headers);
+      }
+    } catch {
+      delete headers['Authorization'];
+      response = await send(headers);
+    }
   }
+
   return response;
 }
+
 export interface ResearchSource { title: string; authors: string; year: string; url: string; publisher: string }
 export async function searchGenerationSources(query: string, signal: AbortSignal): Promise<ResearchSource[]> {
   const response = await generationRequest({ action: 'generate', phase: 'research', text: query }, signal);
