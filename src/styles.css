@@ -1121,8 +1121,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .google-sign-in { background: var(--google-button-bg); color: var(--google-button-text); border: 1px solid var(--google-button-border); }
 
 /* Generation viewport: only the paper area scrolls; geometry never alters saved content. */
-.generation-screen { position: fixed; inset: 0; z-index: 45; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--editor-desk); color: var(--foreground); }
-.generation-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px; display: flex; flex-direction: column; align-items: center; }
+.generation-screen { position: fixed; inset: 0; z-index: 45; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #ffffff; color: var(--foreground); }
+.generation-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0; display: flex; flex-direction: column; align-items: stretch; background: #ffffff; }
 .generation-footer { flex-shrink: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; padding: 8px 8px max(8px,env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
 .generation-command { min-width: 0; padding: 4px; gap: 4px; font-size: 11px; height: 40px; }
 .generation-command svg { width: 14px; height: 14px; flex-shrink: 0; }
