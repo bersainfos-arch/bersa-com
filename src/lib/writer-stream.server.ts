@@ -1,5 +1,5 @@
+import { createClient } from "@supabase/supabase-js";
 import { geminiStream, type GeminiPart } from "@/lib/ai/gemini.server";
-import { consumeAiQuota, requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
 
@@ -17,6 +17,9 @@ interface RequestPayload {
   phase?: string;
 }
 
+const FALLBACK_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
+const FALLBACK_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
+
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_ATTACHMENTS_BYTES = 25 * 1024 * 1024;
 
@@ -25,30 +28,45 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     return new Response("Méthode non autorisée", { status: 405 });
   }
 
-  let client: any = null;
-  let userId: string | null = null;
-  try {
-    const auth = await requireSupabaseAuth(request);
-    client = auth.supabase;
-    userId = auth.userId;
-  } catch {
-    client = null;
-    userId = null;
-  }
+  const env = (import.meta as any).env as Record<string, string | undefined> | undefined;
+  const url = process.env["SUPABASE_URL"] || env?.["VITE_SUPABASE_URL"] || FALLBACK_URL;
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] || env?.["VITE_SUPABASE_PUBLISHABLE_KEY"] || FALLBACK_KEY;
+  const rawAuth = request.headers.get("Authorization")?.replace(/^Bearer /, "").trim();
+  const token = rawAuth && rawAuth !== "null" && rawAuth !== "undefined" && rawAuth !== "guest" ? rawAuth : "";
 
-  let quota = { allowed: true, used: 0, limit: 20 };
-  if (userId && client) {
+  let quota = { ok: true, used: 0, limit: 20 };
+
+  if (url && key && token) {
     try {
-      quota = await consumeAiQuota(client, userId);
-      if (!quota.allowed) {
-        return new Response("Quota journalier atteint (20/20). Réinitialisation à minuit UTC.", {
-          status: 429,
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        });
+      const client = createClient(url, key, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: {
+          headers: { Authorization: `Bearer ${token}` },
+          fetch: (input, init) => {
+            const headers = new Headers(init?.headers);
+            headers.set("apikey", key);
+            if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+            return fetch(input, { ...init, headers });
+          },
+        },
+      });
+      const auth = await client.auth.getUser(token).catch(() => null);
+      if (auth?.data?.user) {
+        const qRes = await client.rpc("consume_ai_quota");
+        if (!qRes.error && qRes.data) {
+          quota = qRes.data as { ok: boolean; used: number; limit: number };
+        }
       }
     } catch {
-      quota = { allowed: true, used: 0, limit: 20 };
+      // Poursuite fluide en cas d'instabilité réseau temporaire
     }
+  }
+
+  if (!quota.ok) {
+    return new Response(`Quota journalier atteint (${quota.used}/${quota.limit}). Renouvellement à 00:00 UTC.`, {
+      status: 429,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
   }
 
   try {
@@ -144,4 +162,5 @@ export async function handleWriterStream(request: Request): Promise<Response> {
   } catch (err) {
     return new Response(err instanceof Error ? err.message : "Erreur interne", { status: 500 });
   }
-}
+               }
+      
