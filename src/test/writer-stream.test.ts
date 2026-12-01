@@ -29,35 +29,46 @@ afterEach(() => {
 const request = () =>
   new Request("https://bersa.test/api/writer", {
     method: "POST",
-    headers: { Authorization: "Bearer test" },
+    headers: { Authorization: "Bearer test-valid-token" },
     body: JSON.stringify({ action: "correct", text: "Bonjour" }),
   });
 
-it("autorise l'accès fluide sans blocage de session", async () => {
+it("refuse les requêtes non signées pour protéger le quota", async () => {
   const result = await handleWriterStream(
     new Request("https://bersa.test/api/writer", {
       method: "POST",
       body: JSON.stringify({ action: "correct", text: "Bonjour" }),
     })
   );
-  expect(result.status).toBe(200);
+  expect(result.status).toBe(401);
+  expect(rpc).not.toHaveBeenCalled();
 });
 
-it("fonctionne même si la session utilisateur est expirée", async () => {
+it("refuse les sessions invalides ou expirées avec message de conservation", async () => {
   vi.stubEnv("SUPABASE_URL", "https://service.test");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-  getUser.mockResolvedValue({ data: { user: null }, error: new Error("invalid") });
+  getUser.mockResolvedValue({ data: { user: null }, error: new Error("invalid session") });
   const result = await handleWriterStream(request());
-  expect(result.status).toBe(200);
+  expect(result.status).toBe(401);
+  expect(await result.text()).toContain("Votre session doit être renouvelée");
 });
 
-it("bloque uniquement lorsque le quota quotidien est atteint", async () => {
+it("bloque strictement lorsque le quota quotidien est atteint", async () => {
   vi.stubEnv("SUPABASE_URL", "https://service.test");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-  getUser.mockResolvedValue({ data: { user: { id: "test" } }, error: null });
+  getUser.mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null });
   rpc.mockResolvedValue({ data: { ok: false, used: 20, limit: 20 }, error: null });
   const result = await handleWriterStream(request());
   expect(result.status).toBe(429);
   expect(await result.text()).toContain("(20/20). Renouvellement à 00:00 UTC.");
 });
-   
+
+it("retourne une erreur 503 si le service de quota échoue", async () => {
+  vi.stubEnv("SUPABASE_URL", "https://service.test");
+  vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+  getUser.mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null });
+  rpc.mockResolvedValue({ data: null, error: new Error("database timeout") });
+  const result = await handleWriterStream(request());
+  expect(result.status).toBe(503);
+});
+    
