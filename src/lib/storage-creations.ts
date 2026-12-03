@@ -47,7 +47,7 @@ export function saveCreation(creation: Omit<SavedCreation, "id" | "createdAt" | 
     const index = existing.findIndex(c => c.id === creation.id);
     if (index >= 0) {
       const updated: SavedCreation = {
-        ...existing[index],
+        ...(existing[index] as SavedCreation),
         ...creation,
         id: creation.id,
         updatedAt: now,

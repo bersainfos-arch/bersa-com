@@ -111,7 +111,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
       <main className="generation-scroll">
         {current === 'research' && (
-          <div className="w-full max-w-[850px] text-xs bg-card p-3 mb-2 rounded border" role="log" aria-label="Recherche bibliographique">
+          <div className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4" role="log" aria-label="Recherche bibliographique">
             <strong>Crossref · notices réellement reçues</strong>
             {g.sources.map(s => (
               <p key={s.url} className="mt-2">
@@ -123,14 +123,14 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         )}
 
         {planReady && (
-          <section className="w-full max-w-[850px] bg-card p-4 mb-4 border border-primary/40 rounded-lg shadow-sm">
+          <section className="w-full max-w-[850px] mx-auto bg-white text-black px-4 sm:px-12 pt-4">
             <h2 className="font-sans text-sm font-bold mb-2">Plan complet à valider</h2>
             <textarea
               aria-label="Plan éditable"
               value={g.plan}
               onChange={e => g.editPlan(e.target.value)}
               rows={14}
-              className="w-full border border-input bg-background p-3 rounded-md text-sm leading-relaxed font-mono"
+              className="w-full border border-gray-200 bg-white p-3 rounded-md text-sm leading-relaxed font-['Times_New_Roman',Times,serif]"
             />
             <div className="flex flex-col sm:flex-row gap-2 mt-3">
               <Button

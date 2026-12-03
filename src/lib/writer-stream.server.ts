@@ -115,7 +115,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     for (const f of files) {
       if (f.type === "text") content.push({ text: `Pièce jointe ${f.name} :\n${f.content.slice(0, 50000)}` });
       if (f.type === "pdf") content.push({ inline_data: { mime_type: "application/pdf", data: f.content } });
-      if (f.type === "image") content.push({ inline_data: { mime_type: f.mediaType, data: f.content } });
+      if (f.type === "image") content.push({ inline_data: { mime_type: f.mediaType ?? "image/png", data: f.content } });
     }
 
     const systemPrompt = isPlanPhase

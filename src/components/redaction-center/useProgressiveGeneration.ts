@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Attachment, GenerationFormData } from '@/lib/redaction-center/redaction-types';
-import { initialParts, documentParts, planTitles, type GenerationPart, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
+import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
+import type { Attachment } from '@/lib/attachments';
+import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
-import { rememberGeneration, readActiveGeneration, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
+import { rememberDraft, readDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 import { getDocumentStructurePrompt } from '@/lib/redaction-center/academic-prompts';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -43,8 +44,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
   useEffect(() => {
     mounted.current = true;
-    const existing = readActiveGeneration();
-    if (existing && (existing.formData.subject === data.subject || existing.formData.title === data.title)) {
+    const existing = readDraft<GenerationDraft>();
+    if (existing?.formData && Array.isArray(existing.parts) && (existing.formData.subject === data.subject || existing.formData.title === data.title)) {
       draftRef.current = existing;
       setParts(existing.parts);
       setPlan(existing.plan);
@@ -63,7 +64,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     setPlan(d.plan);
     setApproved(d.approved);
     setSources(d.sources);
-    rememberGeneration(d);
+    rememberDraft(d);
   };
 
   const save = async (draft: GenerationDraft) => {
@@ -76,7 +77,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       if (draft.savedDocId) {
         await supabase.from('user_docs').update({ content, updated_at: new Date().toISOString() }).eq('id', draft.savedDocId);
       } else {
-        const { data: created } = await supabase.from('user_docs').insert({ user_id: userId, title, content, type: data.modelId }).select('id').single();
+        const { data: created } = await supabase.from('user_docs').insert({ user_id: userId, title, content, category: data.modelId }).select('id').single();
         if (created?.id) persist({ ...draftRef.current, savedDocId: created.id });
       }
     } catch {}
@@ -157,10 +158,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             while (wordCount(content) < desired) {
               const remaining = desired - wordCount(content);
               const amount = Math.min(1200, remaining);
-              const prompt = `${base}\nRédige en profondeur la section « ${part.title} ». Plan de cette section :\n${part.outline ?? part.title}\nVise ${amount} mots d'analyse dense, sans titre répété, sans bibliographie.\n${content ? `Poursuis directement après cet extrait :\n${content.slice(-2200)}` : 'Commence par une transition introductive soignée.'}`;
+              const prompt = `${base}\nRédige en profondeur la section « ${part.title} ». Plan de cette section :\n${part.outline ?? part.title}\nVise ${amount} mots d'analyse dense, Commence directement par le texte, sans réécrire le titre, sans bibliographie ni liste de références en fin de section ; cite les auteurs entre parenthèses dans le texte.\n${content ? `Poursuis directement après cet extrait :\n${content.slice(-2200)}` : 'Commence par une transition introductive soignée.'}`;
               const prefix = content ? content + '\n\n' : '';
-              const next = await generate(prompt, prefix);
-              if (wordCount(next) < 15) throw new Error('Interruption momentanée. Reprenez pour poursuivre.');
+              const raw = await generate(prompt, prefix);
+              const next = stripAccidentalBibliography(`${part.title}\n${stripDuplicateTitle(raw, part.title)}`).split('\n').slice(1).join('\n').trim();
+              if (wordCount(raw) < 15) throw new Error('Interruption momentanée. Reprenez pour poursuivre.');
               content = prefix + next;
               persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content } : p) });
               if (remaining <= 100) break;
@@ -226,7 +228,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const pause = () => { controller.current?.abort(); setPaused(true); };
   const resume = () => { setPaused(false); void run(); };
   const cancel = () => { controller.current?.abort(); clearActiveGeneration(); };
-  const editPlan = (text: string) => { setPlan(text); draftRef.current.plan = text; rememberGeneration(draftRef.current); };
+  const editPlan = (text: string) => { setPlan(text); draftRef.current.plan = text; rememberDraft(draftRef.current); };
 
   return { parts, plan, approved, sources, stream, status, error, paused, busy, elapsed, pause, resume, cancel, validatePlan, reformulatePlan, editPlan };
 }

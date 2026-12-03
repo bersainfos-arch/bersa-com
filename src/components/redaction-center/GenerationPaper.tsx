@@ -46,10 +46,10 @@ export function GenerationPaper({
   }, [blocks, stream]);
 
   return (
-    <div ref={root} className="w-full bg-white text-black min-h-screen py-8 px-4 sm:px-12 md:px-20 transition-all shadow-sm">
+    <div ref={root} className="w-full flex-1 bg-white text-black py-6 px-4 sm:px-12 md:px-20">
       <article className="max-w-[850px] mx-auto" aria-label="Feuille de rédaction continue">
         {blocks.length > 0 && (
-          <header className="mb-8 pb-4 border-b border-gray-200 text-center">
+          <header className="mb-6 text-center">
             <h1 className="font-['Times_New_Roman',Times,serif] font-bold text-2xl sm:text-3xl text-black">
               {title}
             </h1>

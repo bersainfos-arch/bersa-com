@@ -96,7 +96,7 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
         scope,
         selectedSections: scope === "complet" ? (model.sections?.map(s => s.id) ?? []) : selectedSections,
         jurisdiction,
-        existingPlan: existingPlan.trim() || undefined,
+        ...(existingPlan.trim() ? { existingPlan: existingPlan.trim() } : {}),
       });
     }
     onClose();

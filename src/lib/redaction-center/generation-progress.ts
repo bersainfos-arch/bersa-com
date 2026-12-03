@@ -49,26 +49,62 @@ export function initialParts(_data: GenerationFormData): GenerationPart[] {
   return [part('analysis', 'Analyse', 10, 'analysis'), part('research', 'Recherche', 10, 'research'), part('plan', 'Plan', 10, 'plan')];
 }
 
+const BIBLIO_LINE = /^(?:[IVXLCDM]+|\d+|[A-Z])?[.)\-:\s]*(bibliographie|r[ée]f[ée]rences(?:\s+bibliographiques)?|sources\s+consult[ée]es|webographie|table\s+des\s+mati[eè]res|annexes?)\b/i;
+
+/** Retire puces, tirets, numéros parasites et marques Markdown devant un titre de plan. */
+export function cleanPlanLine(line: string): string {
+  let t = line.replace(/[*#_`>]+/g, ' ').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^[-–—•·▪●◦]+\s*/, '');
+  // « 1. Chapitre premier » / « 2) Partie » → mot-clé en tête
+  t = t.replace(/^(?:\d+(?:\.\d+)*|[IVXLCDM]+)[.)]\s+(?=(?:introduction|conclusion|chapitre|partie|titre|premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me|discussion|d[ée]veloppement)\b)/i, '');
+  // Introduction : « 1.1 Contexte » → « I. Contexte » n'est pas déductible ; on garde le texte sans numéro décimal
+  t = t.replace(/^\d+\.\d+(?:\.\d+)*\.?\s+/, '');
+  return t.replace(/\s*:\s*$/, '').trim();
+}
+
+export function isBibliographyLine(line: string): boolean { return BIBLIO_LINE.test(cleanPlanLine(line)); }
+
 export function planTitles(text: string): string[] {
+  const seen = new Set<string>();
   return text.split('\n')
-    .map(t => t.replace(/^\s*[#*]+\s*/, '').trim())
+    .map(cleanPlanLine)
     .filter(t => {
-      if (t.length < 2 || t.length > 160) return false;
-      if (/^https?:|^(université|faculté|département)\b/i.test(t)) return false;
-      if (/^table des mati[eè]res\b/i.test(t)) return false;
-      if (/\b(nous allons|ce chapitre aborde|dans cette section|il s'agira de|cette étude présente)\b/i.test(t)) return false;
+      if (t.length < 2 || t.length > 180) return false;
+      if (/^https?:|^(universit[ée]|facult[ée]|d[ée]partement)\b/i.test(t)) return false;
+      if (/^(plan|plan d[ée]taill[ée]|proposition de plan|voici)\b/i.test(t)) return false;
+      if (/\b(nous allons|ce chapitre (aborde|traite|pr[ée]sente)|dans cette section|il s'agira|cette [ée]tude|permet de|vise [àa]|consiste [àa])\b/i.test(t)) return false;
+      // Une phrase explicative longue terminée par un point n'est pas un titre
+      if (t.length > 110 && /[.;]$/.test(t) && !isDocumentHeading(t)) return false;
+      const key = t.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
     });
+}
+
+/** Supprime la première ligne du texte rédigé si elle répète le titre déjà affiché. */
+export function stripDuplicateTitle(content: string, title: string): string {
+  const lines = content.replace(/^\s+/, '').split('\n');
+  const target = normalize(cleanPlanLine(title));
+  while (lines.length && (normalize(cleanPlanLine(lines[0] ?? '')) === target || !lines[0]?.trim())) lines.shift();
+  return lines.join('\n').trim();
+}
+
+/** Coupe toute bibliographie ou table des matières glissée dans le corps du texte. */
+export function stripAccidentalBibliography(content: string): string {
+  const lines = content.split('\n');
+  const idx = lines.findIndex((l, i) => i > 0 && l.trim().length < 60 && isBibliographyLine(l));
+  return (idx >= 0 ? lines.slice(0, idx) : lines).join('\n').trim();
 }
 
 const normalize = (text: string) => cleanDocumentText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 export function documentParts(titles: string[], _academic: boolean, modelId = ''): GenerationPart[] {
   // Exclure formellement la bibliographie des titres du corps pour éviter qu'elle s'écrive au début
-  const lines = titles.filter(t => !/^(bibliographie|références\s*bibliographiques|références|table des mati[eè]res)\b/i.test(t));
+  const lines = titles.map(cleanPlanLine).filter(t => t && !isBibliographyLine(t));
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
-  const major = hasParts ? /^(introduction|conclusion|(?:\w+\s+)?partie|développement)\b/i : /^(introduction|conclusion|chapitre|discussion|développement)\b/i;
+  const major = hasParts ? /^(introduction|conclusion|(?:[\wéè]+\s+)?partie\b|partie|d[ée]veloppement)/i : /^(introduction|conclusion|chapitre|discussion|d[ée]veloppement)\b/i;
   
   for (const line of lines) {
     if (major.test(line) || !groups.length) groups.push({ title: line, lines: [] });
@@ -104,11 +140,9 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
   const blocks: DocumentBlock[] = [];
   const append = (title: string, content: string, isBody = false) => {
     blocks.push({ text: cleanDocumentText(title), heading: true });
-    let textToProcess = content;
-    // Supprimer tout paragraphe accidentel de bibliographie au milieu d'un chapitre
-    if (isBody) {
-      textToProcess = textToProcess.replace(/\n\s*(?:BIBLIOGRAPHIE|RÉFÉRENCES\s*BIBLIOGRAPHIQUES)[\s\S]*$/i, '');
-    }
+    let textToProcess = stripDuplicateTitle(content, title);
+    // Supprimer toute bibliographie accidentelle au milieu d'un chapitre
+    if (isBody) textToProcess = stripAccidentalBibliography(`${title}\n${textToProcess}`).split('\n').slice(1).join('\n');
     let first = true;
     for (const raw of textToProcess.split(/\n\s*\n|\n(?=\s*(?:[A-ZIVX]+[.)]|Chapitre|Section|Paragraphe|Partie|Titre)\s)/)) {
       const text = cleanDocumentText(raw);

@@ -46,3 +46,4 @@
 - Keep progressive generation in a browser-safe hook with user-scoped draft checkpoints and an active-session pointer; reopening restores the score without bypassing authentication or quota.
 - Use live Crossref metadata for generation research and identify it honestly; minimum phase display durations must never simulate source consultations or declare inference complete early.
 - Derive writing sections from validated plan roots, measure reading pages separately from saved content, and require final completion before editor transfer.
+- Clean generated plan lines and section text through generation-progress helpers (cleanPlanLine, stripDuplicateTitle, stripAccidentalBibliography) so chapters are recognised, titles never repeat and bibliography stays at the end.

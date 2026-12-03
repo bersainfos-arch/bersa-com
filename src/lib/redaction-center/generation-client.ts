@@ -1,7 +1,6 @@
 import { createParser } from 'eventsource-parser';
 import { supabase } from '@/integrations/supabase/client';
-import type { Attachment } from './redaction-types';
-import { readAttachment } from '@/lib/document-import';
+import { readAttachment, type Attachment } from '@/lib/attachments';
 
 export interface ResearchSource {
   title: string;
@@ -87,7 +86,7 @@ async function generationRequest(body: unknown, signal: AbortSignal): Promise<Re
   } catch {}
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token) headers['Authorization'] = `Bearer ${token}`;
 
   return fetch('/api/writer', {
     method: 'POST',
