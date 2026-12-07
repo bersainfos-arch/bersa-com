@@ -28,7 +28,7 @@ function Page() {
     window.open(waLink(WHATSAPP, text.slice(0, 3000)), "_blank", "noopener");
   }
   return (
-    <AppShell>
+    <AppShell publicPage>
       <PageHeader title="Contact" subtitle="Votre message arrive directement sur notre WhatsApp." />
       <div className="mx-auto max-w-xl px-4 pt-6"><Button asChild variant="outline"><a href="mailto:bersainfos@gmail.com">Support : bersainfos@gmail.com</a></Button></div>
       <form onSubmit={submit} className="mx-auto max-w-xl space-y-3 px-4 py-10">

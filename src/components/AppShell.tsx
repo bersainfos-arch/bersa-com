@@ -79,12 +79,15 @@ export interface DocumentMenuActions {
 export function AppShell({
   children,
   minimal = false,
+  publicPage = false,
   title,
   onTitleChange,
   documentActions,
 }: {
   children: ReactNode;
   minimal?: boolean;
+  /** Page visible sans authentification (ex. contact). */
+  publicPage?: boolean;
   title?: string;
   onTitleChange?: (val: string) => void;
   documentActions?: DocumentMenuActions;
@@ -110,7 +113,7 @@ export function AppShell({
   const visibleTabs = menuItems.filter((m) => !m.adminOnly || isAdmin);
 
   return (
-    <AuthGate>
+    <AuthGate disabled={publicPage}>
       <div className="min-h-screen">
         {/* En-tête épuré plein écran : Sur Rédaction, Retour + Titre du document | Normal ailleurs */}
         <header className={`sticky top-0 z-30 bg-[#0a192f] text-white shadow-sm ${minimal ? "h-10" : ""}`}>

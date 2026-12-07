@@ -658,8 +658,11 @@ function SignForm() {
   );
 }
 
-export function AuthGate({ children }: { children: ReactNode }) {
+export function AuthGate({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
   const { user, loading } = useAuth();
+
+  // Pages publiques (contact, etc.) : accessibles sans compte.
+  if (disabled) return <>{children}</>;
 
   if (loading && !user) {
     return (
