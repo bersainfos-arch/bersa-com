@@ -6,11 +6,11 @@ export interface GeminiOptions {
   grounding?: boolean;
 }
 
-// Modèles officiels actifs sur Google Gemini v1beta
+// Modèles officiels actifs avec secours immédiat sur gemini-3-flash-preview
 const MODELS = [
   "gemini-flash-lite-latest",
-  "gemini-flash-latest",
   "gemini-3-flash-preview",
+  "gemini-flash-latest",
 ];
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -36,7 +36,8 @@ function apiKey() {
 
 async function failure(res: Response) {
   let message = `Assistant indisponible (${res.status}).`;
-  if (res.status === 429) message = "L’assistant est très sollicité, réessayez dans une minute.";
+  if (res.status === 429) message = "L’assistant est très sollicité, réessai en cours…";
+  if (res.status === 503) message = "Assistant momentanément saturé, réessai automatique…";
   return new GeminiError(message, res.status);
 }
 
@@ -63,11 +64,11 @@ export async function* geminiStream(
   let lastError: GeminiError | null = null;
   let useGrounding = Boolean(options?.grounding && !connection.gateway);
 
-  // Two passes: per-minute limits clear after pause; automatic fallback if grounding hits quota
+  // Deux passes avec basculement automatique sur les modèles stables
   outer: for (let pass = 0; pass < 2; pass++) {
     if (pass > 0) {
-      if (lastError?.status !== 429) break;
-      await wait(2500);
+      if (!RETRYABLE.has(lastError?.status ?? 0)) break;
+      await wait(1500);
       useGrounding = false;
     }
     for (const model of MODELS) {
@@ -117,7 +118,11 @@ export async function* geminiStream(
         useGrounding = false;
         continue;
       }
-      if (!RETRYABLE.has(lastError.status)) throw lastError;
+      if (RETRYABLE.has(lastError.status)) {
+        await wait(500);
+        continue;
+      }
+      throw lastError;
     }
   }
   if (!res || !res.body) throw lastError ?? new GeminiError("Assistant indisponible.", 503);
@@ -138,7 +143,7 @@ export async function* geminiStream(
           ? ev?.choices?.[0]?.delta?.content ?? ""
           : (ev?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
         if (text) yield text;
-      } catch { /* ignore partial */ }
+      } catch { /* ignorer fragment partiel */ }
     }
   }
 }
@@ -152,4 +157,5 @@ export async function geminiText(
   let out = "";
   for await (const t of geminiStream(contents, system, signal, options)) out += t;
   return out;
-    }
+      }
+      
