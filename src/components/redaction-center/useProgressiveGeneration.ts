@@ -182,7 +182,12 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       }
     } catch (issue) {
       if (!abort.signal.aborted && mounted.current) {
-        setError(issue instanceof Error ? issue.message : 'Interruption momentanée. Votre texte est conservé.');
+        const raw = issue instanceof Error ? issue.message : '';
+        const isNetwork = /Failed to fetch|NetworkError|Load failed|aborted/i.test(raw);
+        const friendlyMessage = isNetwork
+          ? 'Connexion temporairement instable. Votre document est conservé intact.'
+          : (raw || 'Interruption momentanée. Votre texte est conservé.');
+        setError(friendlyMessage);
         setPaused(true);
       }
     } finally {
@@ -229,9 +234,10 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   };
 
   const pause = () => { controller.current?.abort(); setPaused(true); };
-  const resume = () => { setPaused(false); void run(); };
+  const resume = () => { setError(null); setPaused(false); void run(); };
   const cancel = () => { controller.current?.abort(); clearActiveGeneration(); };
   const editPlan = (text: string) => { setPlan(text); draftRef.current.plan = text; rememberDraft(draftRef.current); };
 
   return { parts, plan, approved, sources, stream, status, error, paused, busy, elapsed, pause, resume, cancel, validatePlan, reformulatePlan, editPlan };
-}
+  }
+                  
