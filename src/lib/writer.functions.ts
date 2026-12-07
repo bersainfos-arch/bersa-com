@@ -71,7 +71,7 @@ Rédige en français académique châtié, clair, neutre et rigoureux. Pas de pu
 
 export const runWriter = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { action: string; messages: Msg[]; attachments?: Attachment[]; docContext?: string }) => {
+  .validator((input: { action: string; messages: Msg[]; attachments?: Attachment[]; docContext?: string }) => {
     const action = ACTIONS[input?.action] !== undefined ? input.action : "chat";
     const messages = (input?.messages ?? [])
       .slice(-12)

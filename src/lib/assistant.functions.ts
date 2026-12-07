@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 type Msg = { role: "user" | "assistant"; content: string };
 
 export const askAssistant = createServerFn({ method: "POST" })
-  .inputValidator((input: { messages: Msg[] }) => {
+  .validator((input: { messages: Msg[] }) => {
     const messages = (input?.messages ?? [])
       .slice(-12)
       .map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content).slice(0, 30000) })) as Msg[];
