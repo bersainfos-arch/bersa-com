@@ -1,21 +1,25 @@
 FROM node:26-alpine AS build
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache && npm install -g bun@1.3.13
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+COPY package.json bun.lock bunfig.toml ./
+RUN bun install --frozen-lockfile
 COPY . .
-# The build needs dev dependencies; they are removed before the copy below.
-RUN npm run build && npm prune --omit=dev
+# L'app Lovable cible Cloudflare Workers par défaut ; le déploiement Node a besoin du preset node-server.
+ENV NITRO_PRESET=node-server
+RUN bun run build
+
 FROM node:26-alpine
 # The date keys the build cache so this layer installs today's OS fixes; AppJet keeps it current on deploy.
 RUN echo "os-refresh 2026-12-07" && apk upgrade --no-cache
 WORKDIR /app
-COPY --from=build /app ./
+COPY --from=build /app/.output ./.output
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV HOST=0.0.0.0
+ENV NITRO_PORT=3000
+ENV NITRO_HOST=0.0.0.0
 EXPOSE 3000
-# IMPORTANT: your server MUST listen on 0.0.0.0 and process.env.PORT.
 RUN mkdir -p /app /home/appjet && chown -R 10001:10001 /app /home/appjet
 ENV HOME=/home/appjet
 USER 10001:10001
-CMD ["node","server.js"]
+CMD ["node", ".output/server/index.mjs"]
