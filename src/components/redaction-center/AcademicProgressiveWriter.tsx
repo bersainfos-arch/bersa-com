@@ -132,23 +132,23 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               rows={14}
               className="w-full border border-gray-200 bg-white p-3 rounded-md text-sm leading-relaxed font-['Times_New_Roman',Times,serif]"
             />
-            <div className="flex flex-col sm:flex-row gap-2 mt-3">
+            <div className="grid grid-cols-2 gap-2 mt-3">
               <Button
                 type="button"
                 onClick={g.reformulatePlan}
                 disabled={g.busy}
-                className="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-medium gap-2"
+                className="h-auto min-h-11 whitespace-normal bg-amber-600 hover:bg-amber-700 text-white font-medium gap-2"
               >
                 <RefreshCw className={`h-4 w-4 ${g.busy ? 'animate-spin' : ''}`} />
-                <span>Reformuler le plan</span>
+                <span>Reformuler</span>
               </Button>
               <Button
                 type="button"
                 onClick={g.validatePlan}
                 disabled={g.busy || !planTitles(g.plan).length}
-                className="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-medium"
+                className="h-auto min-h-11 whitespace-normal bg-blue-700 hover:bg-blue-800 text-white font-medium"
               >
-                Valider le plan et lancer la rédaction
+                Valider le plan
               </Button>
             </div>
           </section>

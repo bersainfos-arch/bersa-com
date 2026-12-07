@@ -14,3 +14,19 @@ describe('nettoyage de la génération', () => {
     expect(stripAccidentalBibliography('Analyse.\nSuite.\nVIII. Bibliographie\nDupont (2020).')).toBe('Analyse.\nSuite.');
   });
 });
+
+import { sectionWordTarget, sectionRole } from '@/lib/redaction-center/academic-prompts';
+
+describe('structure de la rédaction', () => {
+  it("n'écrit jamais Développement ni deux introductions", () => {
+    const plan = 'Introduction\nI. Contexte\nDéveloppement\nChapitre premier : Cadre\nSection 1. Concepts\nIntroduction générale\nConclusion partielle\nChapitre deuxième : Terrain\nConclusion générale';
+    const body = documentParts(planTitles(plan), true, 'memoire_fin_etudes').filter(p => p.kind === 'body');
+    expect(body.map(p => p.title)).toEqual(['Introduction', 'Chapitre premier : Cadre', 'Chapitre deuxième : Terrain', 'Conclusion générale']);
+  });
+  it("retire un titre d'introduction répété au début", () => {
+    expect(stripDuplicateTitle('INTRODUCTION GÉNÉRALE\nLe texte.', 'Introduction')).toBe('Le texte.');
+  });
+  it('limite la conclusion générale à environ une page et demie', () => {
+    expect(sectionWordTarget(sectionRole('Conclusion générale'), 30000, 5)).toBeLessThanOrEqual(600);
+  });
+});

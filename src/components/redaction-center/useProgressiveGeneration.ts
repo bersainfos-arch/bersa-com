@@ -4,7 +4,7 @@ import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { rememberDraft, readDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
-import { getDocumentStructurePrompt } from '@/lib/redaction-center/academic-prompts';
+import { getDocumentStructurePrompt, sectionRole, sectionWordTarget, sectionDirectives, bibliographyDirectives } from '@/lib/redaction-center/academic-prompts';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface GenerationDraft {
@@ -146,26 +146,29 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           } else if (part.kind === 'references') {
             setStatus('Classement des références citées…');
             const excerpts = draft.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
-            content = await generate(`${base}\nProduis les entrées bibliographiques citées selon la norme demandée. Pas de titre BIBLIOGRAPHIE, pas de table des matières.\n${excerpts.slice(-12500)}`);
+            content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${title} ${data.instructions.slice(0, 400)}`)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
           } else if (part.kind === 'final') {
             setStatus('Révision du texte et finalisation…');
             content = 'Révision terminée.';
           } else {
             setStatus(`Rédaction : ${part.title}`);
             const target = data.wordCount ?? ({ court: 6000, moyen: 10000, long: 20000, tres_long: 30000, personnalise: 10000 }[data.length]);
-            const bodyCount = Math.max(1, draft.parts.filter(p => p.kind === 'body').length);
-            const desired = Math.ceil(target / bodyCount);
-            while (wordCount(content) < desired) {
-              const remaining = desired - wordCount(content);
-              const amount = Math.min(1200, remaining);
-              const prompt = `${base}\nRédige en profondeur la section « ${part.title} ». Plan de cette section :\n${part.outline ?? part.title}\nVise ${amount} mots d'analyse dense, Commence directement par le texte, sans réécrire le titre, sans bibliographie ni liste de références en fin de section ; cite les auteurs entre parenthèses dans le texte.\n${content ? `Poursuis directement après cet extrait :\n${content.slice(-2200)}` : 'Commence par une transition introductive soignée.'}`;
+            const bodyParts = draft.parts.filter(p => p.kind === 'body');
+            const role = sectionRole(part.title);
+            const desired = sectionWordTarget(role, target, bodyParts.length);
+            const majors = bodyParts.filter(p => sectionRole(p.title) === 'body').map(p => {
+              const sections = (p.outline ?? '').split('\n').filter(l => /^(section|titre|chapitre)\b/i.test(l.trim()));
+              return [p.title, ...sections].join(' — ');
+            });
+            const already = content ? `\nPoursuis directement après cet extrait, sans rien répéter :\n${content.slice(-1800)}` : '';
+            if (wordCount(content) < desired * 0.8) {
+              const prompt = `${base}\nRédige la partie « ${part.title} » en environ ${desired - wordCount(content)} mots. Commence directement par le texte, sans réécrire le titre « ${part.title} », sans bibliographie ni liste de références ; cite les auteurs entre parenthèses selon la norme.\n${sectionDirectives(role, part.outline ?? part.title, majors)}${already}`;
               const prefix = content ? content + '\n\n' : '';
               const raw = await generate(prompt, prefix);
-              const next = stripAccidentalBibliography(`${part.title}\n${stripDuplicateTitle(raw, part.title)}`).split('\n').slice(1).join('\n').trim();
               if (wordCount(raw) < 15) throw new Error('Interruption momentanée. Reprenez pour poursuivre.');
+              const next = stripAccidentalBibliography(`${part.title}\n${stripDuplicateTitle(raw, part.title)}`).split('\n').slice(1).join('\n').trim();
               content = prefix + next;
               persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content } : p) });
-              if (remaining <= 100) break;
             }
           }
         }

@@ -11,7 +11,7 @@ RÈGLES SCIENTIFIQUES ET ACADÉMIQUES :
 export function getDocumentStructurePrompt(typeId: string, title: string): string {
   if (/memoire|protocole|rapport|etude_cas/.test(typeId)) {
     return `Sujet : "${title}". Type : ${typeId}.
-Conçois un plan universitaire exhaustif et équilibré, parfaitement adapté à la problématique.
+Conçois un plan universitaire exhaustif et équilibré, parfaitement adapté à la problématique, à la discipline et aux usages des mémoires publiés dans ce domaine (droit, économie, sciences sociales, santé, informatique, etc.).
 Tu as toute liberté pour déterminer le nombre idéal de chapitres (2, 3, 4 chapitres ou davantage) selon la discipline et le sujet.
 
 EXIGENCE D'ARCHITECTURE :
@@ -35,7 +35,7 @@ B. Techniques de recherche
 VII. Difficultés rencontrées
 VIII. Annonce du plan
 
-DÉVELOPPEMENT :
+CORPS DU TRAVAIL (n'écris jamais le mot « Développement » : passe directement de l'introduction au Chapitre premier) :
 Détaille TOUS les chapitres retenus avec la même précision méthodologique :
 Pour chaque chapitre :
 - Titre du Chapitre (Chapitre premier, Chapitre deuxième, Chapitre troisième, etc.)
@@ -67,7 +67,7 @@ CONSIGNES STRICTES :
 
   if (/these|livre|ebook|roman/.test(typeId)) {
     return `Sujet : "${title}". Type : ${typeId}.
-Conçois un plan magistral en GRANDES PARTIES (Première Partie, Deuxième Partie, Troisième Partie le cas échéant), composées de Titres, Chapitres, Sections et Paragraphes.
+Conçois un plan magistral adapté à la discipline, en GRANDES PARTIES (Première Partie, Deuxième Partie, Troisième Partie le cas échéant), composées de Titres, Chapitres, Sections et Paragraphes.
 INTRODUCTION
 PREMIÈRE PARTIE : [Titre majeur]
 DEUXIÈME PARTIE : [Titre majeur]
@@ -113,3 +113,60 @@ BIBLIOGRAPHIE`;
 Conçois un plan logique, exhaustif et adapté avec Introduction, Développement structuré, Conclusion et Bibliographie finale.`;
 }
 
+
+export type SectionRole = 'introduction' | 'body' | 'conclusion';
+
+export function sectionRole(title: string): SectionRole {
+  if (/^introduction\b/i.test(title.trim())) return 'introduction';
+  if (/^conclusion\b/i.test(title.trim())) return 'conclusion';
+  return 'body';
+}
+
+/** Mots visés par section pour tenir la génération complète en environ deux minutes. */
+export function sectionWordTarget(role: SectionRole, totalWords: number, bodyCount: number): number {
+  if (role === 'conclusion') return 550;
+  const share = Math.ceil(totalWords / Math.max(1, bodyCount));
+  return role === 'introduction' ? Math.min(1600, Math.max(900, share)) : Math.min(1800, Math.max(900, share));
+}
+
+/** Consignes de rédaction propres à chaque partie du document. */
+export function sectionDirectives(role: SectionRole, outline: string, majorTitles: string[]): string {
+  const common = `RÈGLES DE FOND : niveau de réflexion élevé, analyse critique et argumentée, définitions précises, mise en perspective des auteurs (convergences, divergences), données factuelles et exemples concrets adaptés au domaine, commentaires personnels raisonnés. Paragraphes séparés par une ligne vide. Chaque intitulé du plan sur sa propre ligne, sans le répéter. N'écris jamais le mot « Développement » comme titre.`;
+  if (role === 'introduction') {
+    return `${common}
+STRUCTURE DE L'INTRODUCTION :
+1. Commence directement par un paragraphe de présentation (sans titre) qui annonce les principaux points traités dans cette introduction (contexte, problématique, hypothèses, choix et intérêts, délimitation, méthodes, difficultés, annonce du plan), avant le premier intitulé.
+2. Rédige ensuite chaque intitulé ci-dessous dans l'ordre exact, numéroté en chiffres romains (I, II, III…), sous-points A, B, C puis 1, 2, 3.
+3. Lorsqu'un intitulé contient des sous-points A, B, C, ouvre-le par une courte phrase qui présente ces sous-points.
+4. « Annonce du plan » : présente précisément chacun des chapitres (ou parties) et leurs sections, dans l'ordre : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
+5. N'écris l'introduction qu'une seule fois. Ne commence aucun chapitre.
+Intitulés :
+${outline}`;
+  }
+  if (role === 'conclusion') {
+    return `CONCLUSION GÉNÉRALE (450 à 600 mots, une page à une page et demie maximum) : synthèse des résultats de chaque chapitre, réponse à la problématique, confirmation ou infirmation des hypothèses, limites, recommandations et perspectives de recherche. Aucun sous-titre, aucune nouvelle citation longue, aucune bibliographie.`;
+  }
+  return `${common}
+STRUCTURE DE CETTE PARTIE :
+1. Commence par un court paragraphe introductif qui présente les sections qui seront traitées.
+2. Au début de chaque section, un court paragraphe présente les paragraphes qui la composent.
+3. Au début de chaque paragraphe (ou point) précédant des sous-points A, B, C, une courte phrase présente ces sous-points.
+4. Développe chaque sous-point en profondeur avant de passer au suivant, puis termine la partie par une brève transition.
+Intitulés à suivre dans l'ordre exact :
+${outline}`;
+}
+
+/** Bibliographie classée comme dans un vrai mémoire, adaptée au domaine. */
+export function bibliographyDirectives(style: string, subject: string): string {
+  const law = /droit|juridique|loi|constitution|p[ée]nal|civil|contentieux/i.test(subject);
+  const health = /m[ée]decine|sant[ée]|clinique|infirmi|pharmac|[ée]pid[ée]mi/i.test(subject);
+  const order = law
+    ? 'I. Textes légaux et réglementaires ; II. Jurisprudence ; III. Ouvrages ; IV. Articles et revues ; V. Thèses et mémoires ; VI. Rapports et documents officiels ; VII. Webographie'
+    : health
+      ? 'I. Ouvrages ; II. Articles scientifiques ; III. Rapports et recommandations officielles (OMS, ministères) ; IV. Thèses et mémoires ; V. Webographie'
+      : 'I. Ouvrages ; II. Articles scientifiques et revues ; III. Thèses et mémoires ; IV. Rapports et documents officiels ; V. Webographie';
+  return `Rédige la bibliographie finale selon la norme ${style}${health && /vancouver/i.test(style) ? ' (numérotée dans l\'ordre de citation)' : ', classée par ordre alphabétique des auteurs dans chaque rubrique'}.
+Rubriques dans cet ordre (n'affiche que celles qui contiennent des entrées) : ${order}.
+Chaque rubrique sur sa propre ligne, puis une entrée par ligne : Auteur, Initiale. (année). Titre. Éditeur ou revue, volume(numéro), pages. Lien s'il existe.
+N'inclus que les auteurs réellement cités dans le texte et les notices fournies ; aucune entrée inventée, aucune mention « à vérifier ». Pas de titre BIBLIOGRAPHIE, pas de table des matières.`;
+}

@@ -7,7 +7,7 @@ export type GenerationPart = {
   outline?: string; revised?: boolean;
   kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'final';
 };
-export const PHASE_SECONDS = { analysis: 4, research: 7, plan: 5 } as const;
+export const PHASE_SECONDS = { analysis: 3, research: 4, plan: 3 } as const;
 
 export const academicIds = [
   'memoire_fin_etudes', 'these_doctorat', 'article_scientifique', 'ebook_livre',
@@ -86,7 +86,12 @@ export function planTitles(text: string): string[] {
 export function stripDuplicateTitle(content: string, title: string): string {
   const lines = content.replace(/^\s+/, '').split('\n');
   const target = normalize(cleanPlanLine(title));
-  while (lines.length && (normalize(cleanPlanLine(lines[0] ?? '')) === target || !lines[0]?.trim())) lines.shift();
+  const role = /^(introduction|conclusion)/.exec(target)?.[1];
+  const repeats = (line: string) => {
+    const key = normalize(cleanPlanLine(line));
+    return key === target || (!!role && key.startsWith(role) && line.trim().length < 60);
+  };
+  while (lines.length && (repeats(lines[0] ?? '') || !lines[0]?.trim())) lines.shift();
   return lines.join('\n').trim();
 }
 
@@ -101,13 +106,18 @@ const normalize = (text: string) => cleanDocumentText(text).normalize('NFD').rep
 
 export function documentParts(titles: string[], _academic: boolean, modelId = ''): GenerationPart[] {
   // Exclure formellement la bibliographie des titres du corps pour éviter qu'elle s'écrive au début
-  const lines = titles.map(cleanPlanLine).filter(t => t && !isBibliographyLine(t));
+  const lines = titles.map(cleanPlanLine).filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\b/i.test(t));
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
   const major = hasParts ? /^(introduction|conclusion|(?:[\wéè]+\s+)?partie\b|partie|d[ée]veloppement)/i : /^(introduction|conclusion|chapitre|discussion|d[ée]veloppement)\b/i;
   
   for (const line of lines) {
-    if (major.test(line) || !groups.length) groups.push({ title: line, lines: [] });
+    // Une seule introduction et une seule conclusion : les doublons fusionnent dans le premier groupe
+    const partial = /partiel/i.test(line);
+    const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
+    const existing = role ? groups.find(g => g.title.toLowerCase().startsWith(role)) : undefined;
+    if (existing) continue;
+    if ((major.test(line) && !partial) || !groups.length) groups.push({ title: line, lines: [] });
     else groups[groups.length - 1]?.lines.push(line);
   }
   if (!groups.length) groups.push({ title: 'Synthèse', lines: [] });

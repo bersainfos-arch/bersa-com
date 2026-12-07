@@ -20,15 +20,35 @@ export const AutoPages = Extension.create({
           let timer: ReturnType<typeof setTimeout>;
           let running = false;
 
+          const gapWidget = (pos: number, rest: number, page: number, inline: boolean) => Decoration.widget(
+            pos,
+            () => {
+              const el = document.createElement(inline ? "span" : "div");
+              el.className = "auto-page-gap";
+              el.style.setProperty("height", `${rest + padding * 2 + 16}px`, "important");
+              el.style.setProperty("--gap-rest", `${rest}px`);
+              el.setAttribute("contenteditable", "false");
+              el.dataset["nextPage"] = String(page);
+              return el;
+            },
+            { side: -1, key: `page-break-${pos}-${Math.round(rest)}` }
+          );
+          let padding = 40;
+
           const measure = () => {
             if (running || view.isDestroyed) return;
+            if (view.composing) { schedule(); return; }
             running = true;
 
             const dom = view.dom;
+            const desk = dom.closest<HTMLElement>(".home-paper-desk");
+            const scrollTop = desk?.scrollTop ?? 0;
+            // Mesure sur la mise en page sans séparateurs, pour que les hauteurs restent exactes
+            view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
             const style = getComputedStyle(dom);
-            const padding = parseFloat(style.paddingTop) || 40;
+            padding = parseFloat(style.paddingTop) || 40;
+            const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
             const width = dom.clientWidth || 794;
-            // Hauteur proportionnelle A4 (210 x 297)
             const pageHeight = pageGeometry(width, !!dom.closest(".orientation-Paysage")).height;
             const usable = Math.max(120, pageHeight - padding * 2 - (Number(dom.dataset["noteReserve"]) || 0));
 
@@ -39,9 +59,7 @@ export const AutoPages = Extension.create({
             view.state.doc.forEach((node, pos) => {
               const element = view.nodeDOM(pos);
               if (!(element instanceof HTMLElement)) return;
-              const height =
-                element.offsetHeight +
-                parseFloat(getComputedStyle(element).marginBottom || "0");
+              const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
               if (node.type.name === "pageBreak") {
                 const rest = Math.max(0, pageHeight - padding * 2 - used);
@@ -53,43 +71,50 @@ export const AutoPages = Extension.create({
                 return;
               }
 
-              // Lorsque le texte remplit la page en cours, création de la page suivante à l'infini
-              if (used > 0 && used + height > usable) {
-                number++;
-                const currentPage = number;
-                const rest = Math.max(0, pageHeight - padding * 2 - used);
-                decos.push(
-                  Decoration.widget(
-                    pos,
-                    () => {
-                      const el = document.createElement("div");
-                      el.className = "auto-page-gap";
-                      el.style.setProperty("height", `${rest + padding * 2 + 16}px`, "important");
-                      el.style.setProperty("--gap-rest", `${rest}px`);
-                      el.setAttribute("contenteditable", "false");
-                      el.dataset["nextPage"] = String(currentPage);
-                      return el;
-                    },
-                    { side: -1, key: `page-break-${pos}` }
-                  )
-                );
-                used = 0;
+              const rect = element.getBoundingClientRect();
+              const scale = rect.width / (element.offsetWidth || 1) || 1;
+              let consumed = 0;
+              let guard = 0;
+              // Le texte remplit chaque page jusqu'en bas : un paragraphe trop long continue sur la page suivante
+              while (used + height - consumed > usable && guard++ < 60) {
+                const avail = usable - used;
+                if (node.isTextblock && node.content.size > 0 && (avail >= lineHeight * 1.5 || consumed > 0)) {
+                  const hit = view.posAtCoords({ left: rect.left + 2 * scale, top: rect.top + (consumed + avail) * scale - 1 });
+                  const inside = hit && hit.pos > pos + 1 && hit.pos < pos + node.nodeSize - 1;
+                  if (inside) {
+                    const lineTop = (view.coordsAtPos(hit.pos, 1).top - rect.top) / scale;
+                    const placed = Math.max(0, lineTop - consumed);
+                    if (placed > 0 || consumed > 0) {
+                      number++;
+                      decos.push(gapWidget(hit.pos, Math.max(0, pageHeight - padding * 2 - used - placed), number, true));
+                      consumed += placed;
+                      used = 0;
+                      if (placed === 0) consumed += lineHeight;
+                      continue;
+                    }
+                  }
+                }
+                if (used > 0 && consumed === 0) {
+                  number++;
+                  decos.push(gapWidget(pos, Math.max(0, pageHeight - padding * 2 - used), number, false));
+                  used = 0;
+                  continue;
+                }
+                break;
               }
-              used += height;
+              used += Math.max(0, height - consumed);
             });
 
-            view.dispatch(
-              view.state.tr.setMeta(key, DecorationSet.create(view.state.doc, decos))
-            );
+            view.dispatch(view.state.tr.setMeta(key, DecorationSet.create(view.state.doc, decos)));
+            if (desk) desk.scrollTop = scrollTop;
             dom.dataset["pages"] = String(number);
-            // Chaque page garde exactement la même hauteur A4, y compris la dernière
             dom.style.setProperty("min-height", `${number * pageHeight + (number - 1) * 16}px`, "important");
             running = false;
           };
 
           const schedule = () => {
             clearTimeout(timer);
-            timer = setTimeout(measure, 180);
+            timer = setTimeout(measure, 300);
           };
 
           // Mesure uniquement sur redimensionnement de la fenêtre, sans boucle récursive
