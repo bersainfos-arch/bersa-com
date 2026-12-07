@@ -60,6 +60,12 @@ export async function streamGeneration(
       if (done) break;
       parser.feed(decoder.decode(value, { stream: true }));
     }
+  } catch (readErr) {
+    if (signal.aborted) throw readErr;
+    // Si une partie du texte a déjà été reçue, la conserver plutôt que d'échouer
+    if (!result) {
+      throw new Error('Connexion interrompue en cours de rédaction. Cliquez sur Reprendre.');
+    }
   } finally {
     reader.releaseLock();
   }
@@ -69,16 +75,16 @@ export async function streamGeneration(
 }
 
 export async function searchGenerationSources(subject: string, signal: AbortSignal): Promise<ResearchSource[]> {
-  const response = await generationRequest({ action: 'generate', text: subject, phase: 'research' }, signal);
-  if (!response.ok) return [];
   try {
+    const response = await generationRequest({ action: 'generate', text: subject, phase: 'research' }, signal);
+    if (!response.ok) return [];
     return (await response.json()) as ResearchSource[];
   } catch {
     return [];
   }
 }
 
-async function generationRequest(body: unknown, signal: AbortSignal): Promise<Response> {
+async function generationRequest(body: unknown, signal: AbortSignal, maxRetries = 2): Promise<Response> {
   let token: string | undefined;
   try {
     const sessionRes = await supabase.auth.getSession();
@@ -88,10 +94,25 @@ async function generationRequest(body: unknown, signal: AbortSignal): Promise<Re
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  return fetch('/api/writer', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-    signal,
-  });
-                                              }
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    try {
+      const response = await fetch('/api/writer', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal,
+      });
+      return response;
+    } catch (err) {
+      lastError = err;
+      if (signal.aborted || attempt === maxRetries) break;
+      // Pause progressive automatique avant nouvel essai (800ms, puis 1600ms)
+      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    }
+  }
+
+  throw new Error('Connexion momentanément indisponible. Cliquez sur « Reprendre » pour poursuivre.');
+            }
+    
