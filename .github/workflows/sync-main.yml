@@ -1,0 +1,56 @@
+# Miroir automatique : appjet -> Main
+#
+# Objectif : toute modification livrée sur la branche `appjet` (celle sur
+# laquelle travaille AppJet) devient immédiatement visible sur `Main`, la
+# branche que lisent les autres diffuseurs de l'application.
+#
+# Garde-fous :
+#   - avance rapide uniquement : aucun force-push, aucun écrasement d'historique
+#   - si `Main` contient un commit absent de `appjet`, le job échoue avec un
+#     message explicite au lieu de forcer la publication
+#   - pas de checkout de sous-modules, pas de dépendances installées : le job
+#     ne fait que déplacer une référence Git
+
+name: Miroir appjet vers Main
+
+on:
+  push:
+    branches:
+      - appjet
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: miroir-appjet-main
+  cancel-in-progress: false
+
+jobs:
+  miroir:
+    name: Publier appjet sur Main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Publier en avance rapide
+        run: |
+          set -euo pipefail
+          git config user.name "appjet-sync"
+          git config user.email "appjet-sync@users.noreply.github.com"
+
+          if ! git fetch --no-tags origin Main; then
+            echo "::error::Impossible de récupérer la branche Main."
+            exit 1
+          fi
+
+          if git merge-base --is-ancestor origin/Main HEAD; then
+            git push origin "HEAD:Main"
+            echo "Main publiée sur $(git rev-parse --short HEAD)."
+          else
+            echo "::error::Main contient des commits absents de appjet : fusion manuelle requise, aucun écrasement effectué."
+            exit 1
+          fi
