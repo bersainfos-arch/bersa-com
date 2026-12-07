@@ -5,7 +5,7 @@ COPY package*.json ./
 RUN npm install
 COPY . .
 # The build needs dev dependencies; they are removed before the copy below.
-RUN npm run build && npm prune --omit=dev
+RUN npm run build:node && npm prune --omit=dev
 FROM node:26-alpine
 # The date keys the build cache so this layer installs today's OS fixes; AppJet keeps it current on deploy.
 RUN echo "os-refresh 2026-12-07" && apk upgrade --no-cache
