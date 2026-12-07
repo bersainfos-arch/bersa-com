@@ -13,6 +13,8 @@ FROM node:26-alpine
 RUN echo "os-refresh 2026-12-07" && apk upgrade --no-cache
 WORKDIR /app
 COPY --from=build /app/.output ./.output
+# Valeurs publiques Supabase (URL + clé publishable) utilisées par le middleware SSR via process.env.
+COPY --from=build /app/.env ./.env
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOST=0.0.0.0
@@ -22,4 +24,4 @@ EXPOSE 3000
 RUN mkdir -p /app /home/appjet && chown -R 10001:10001 /app /home/appjet
 ENV HOME=/home/appjet
 USER 10001:10001
-CMD ["node", ".output/server/index.mjs"]
+CMD ["node", "--env-file-if-exists=.env", ".output/server/index.mjs"]
