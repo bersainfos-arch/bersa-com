@@ -18,8 +18,8 @@ jobs:
       - name: Installer les dépendances
         run: bun install --frozen-lockfile
 
-      - name: Vérification TypeScript (tsgo)
-        run: bunx tsgo
+      - name: Vérification TypeScript
+        run: bunx tsc --noEmit
 
       - name: Tests automatisés
         run: bunx vitest run
