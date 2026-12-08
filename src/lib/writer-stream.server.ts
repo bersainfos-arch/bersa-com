@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { geminiStream, type GeminiPart } from "@/lib/ai/gemini.server";
+import { geminiStream, type GeminiPart, type GeminiContent } from "@/lib/ai/gemini.server";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
 
@@ -53,8 +53,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     });
   }
 
-  // La génération académique (mémoires, thèses, plans et rédactions) n'est pas bloquée
-  // par la limite quotidienne de requêtes afin de garantir une génération complète et gratuite.
+  // La génération académique n'est pas bloquée par la limite quotidienne pour garantir la complétion totale
   const isDocumentGeneration = Boolean(data.phase) || data.action === "generate";
 
   let quota = { ok: true, used: 0, limit: 20 };
@@ -81,7 +80,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
         }
       }
     } catch {
-      // Poursuite fluide en cas d'instabilité réseau temporaire
+      // Poursuite fluide
     }
   }
 
@@ -118,6 +117,10 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 - Citer les auteurs au fil du texte selon la norme (ex. Dupont, 2021). Ne jamais écrire 'référence à vérifier'.
 - Les listes bibliographiques complètes se placent exclusivement dans la rubrique bibliographique finale.`;
 
+    const systemPrompt = isPlanPhase
+      ? "Tu es un architecte universitaire d'élite. Tu produis UNIQUEMENT les titres numérotés d'un plan complet et adapté (2, 3, 4 chapitres ou plus), sans jamais rédiger de paragraphe explicatif. Chiffres romains I à VIII pour l'introduction."
+      : "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans aucune formule creuse ni salutation. Aucun astérisque (*) ni dièse (#).";
+
     const userPrompt = `${ACADEMIC_PROMPT_GUIDELINES}
 
 ${promptDirectives}
@@ -132,32 +135,48 @@ ${data.text}`;
         parts.push({ text: `\n--- Document joint (${f.name}) ---\n${f.content}` });
       } else if (f.mediaType) {
         parts.push({
-          inlineData: {
-            mimeType: f.mediaType,
+          inline_data: {
+            mime_type: f.mediaType,
             data: f.content,
           },
         });
       }
     }
 
+    const contents: GeminiContent[] = [{ role: "user", parts }];
+
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
       async start(controller) {
         const emit = (obj: Record<string, unknown>) => {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+          try {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+          } catch {}
         };
+
+        // Ping de maintien de connexion toutes les 10 secondes contre les coupures prématurées
+        const keepAlive = setInterval(() => {
+          try {
+            controller.enqueue(encoder.encode(`: ping\n\n`));
+          } catch {}
+        }, 10000);
+
         try {
           emit({ type: "quota", used: quota.used, limit: quota.limit });
 
-          for await (const chunk of geminiStream(parts, { signal: request.signal, enableSearch: isPlanPhase })) {
+          for await (const chunk of geminiStream(contents, systemPrompt, request.signal, { grounding: isPlanPhase })) {
+            emit({ type: "delta", text: chunk });
             emit({ type: "chunk", text: chunk });
           }
           emit({ type: "done" });
-          controller.close();
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : "Erreur pendant la génération.";
           emit({ type: "error", message: msg });
-          controller.close();
+        } finally {
+          clearInterval(keepAlive);
+          try {
+            controller.close();
+          } catch {}
         }
       },
     });
@@ -174,5 +193,5 @@ ${data.text}`;
     const message = err instanceof Error ? err.message : "Erreur inattendue.";
     return new Response(message, { status: 500 });
   }
-  }
-  
+              }
+          
