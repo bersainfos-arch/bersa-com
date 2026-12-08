@@ -106,7 +106,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
-    const [showAssistantBar, setShowAssistantBar] = useState(false);
+  const [showAssistantBar, setShowAssistantBar] = useState(false);
   const [generatedResponse, setGeneratedResponse] = useState("");
   const [showResultCard, setShowResultCard] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -120,18 +120,60 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [cloudId, setCloudId] = useState<string | null>(null);
   const [cloudState, setCloudState] = useState("");
   const [versions, setVersions] = useState<Array<{ id: string; title: string; created_at: string }> | null>(null);
-    const Frame = (embedded ? (({ children }: any) => <>{children}</>) : AppShell) as React.ComponentType<{
+    const Frame = (embedded ? (({ children }: any) => <>{children}</>) : AppShell) as React.ComponentType<{  
     children: ReactNode;
     minimal?: boolean;
     title?: string;
     onTitleChange?: (val: string) => void;
     documentActions?: DocumentMenuActions;
+    // Protection abonnement Standard pour les documents académiques
+  const [isAcademicGenerated, setIsAcademicGenerated] = useState(false);
+  const [hasStandardPlan, setHasStandardPlan] = useState<boolean | null>(null);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [subscriptionActionName, setSubscriptionActionName] = useState("enregistrer");
+
+  const checkStandardSubscription = async (): Promise<boolean> => {
+    if (hasStandardPlan !== null) return hasStandardPlan;
+    try {
+      const { data: userRes } = await supabase.auth.getUser();
+      if (!userRes?.user) return false;
+      const { data: sub } = await supabase
+        .from("subscriptions")
+        .select("id")
+        .eq("user_id", userRes.user.id)
+        .eq("status", "active")
+        .gt("expires_at", new Date().toISOString())
+        .limit(1);
+      const active = Boolean(sub && sub.length > 0);
+      setHasStandardPlan(active);
+      return active;
+    } catch {
+      return false;
+    }
+  };
+
+  const verifyStandardAccess = async (action: "copier" | "couper" | "enregistrer" | "exporter"): Promise<boolean> => {
+    if (!isAcademicGenerated) return true;
+    const ok = await checkStandardSubscription();
+    if (!ok) {
+      setSubscriptionActionName(action);
+      setShowSubscriptionModal(true);
+      return false;
+    }
+    return true;
+  };
   }>;
   useEffect(() => {
     const updateOffset = () => {
       const vv = window.visualViewport;
       if (!vv) return;
-
+          try {
+      const origin = sessionStorage.getItem("bersa-document-origin") || localStorage.getItem("bersa_current_draft_origin");
+      if (origin === "academic_generation") {
+        setIsAcademicGenerated(true);
+      }
+    } catch {}
+      
       // Calcul universel : écart entre la hauteur totale et la zone visible actuelle
       const layoutHeight = window.innerHeight;
       const visibleBottom = vv.height + vv.offsetTop;
@@ -151,6 +193,30 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       vv.addEventListener("scroll", updateOffset);
     }
     window.addEventListener("scroll", updateOffset);
+
+    useEffect(() => {
+    if (!isAcademicGenerated) return;
+    const handleClipboard = (e: ClipboardEvent) => {
+      const isCopy = e.type === "copy";
+      const isCut = e.type === "cut";
+      if (!isCopy && !isCut) return;
+      void checkStandardSubscription().then((hasSub) => {
+        if (!hasSub) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          setSubscriptionActionName(isCut ? "couper" : "copier");
+          setShowSubscriptionModal(true);
+        }
+      });
+    };
+    document.addEventListener("copy", handleClipboard, true);
+    document.addEventListener("cut", handleClipboard, true);
+    return () => {
+      document.removeEventListener("copy", handleClipboard, true);
+      document.removeEventListener("cut", handleClipboard, true);
+    };
+  }, [isAcademicGenerated, hasStandardPlan]);
+    
 
    // Approche WPS Word : accompagnement doux du focus centré sur le curseur
     const onFocusIn = (e: FocusEvent) => {
