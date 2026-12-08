@@ -1,11 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { HomeEditor } from "@/components/HomeEditor";
-import { RedactionHub } from "@/components/redaction-center/RedactionHub";
+import { RedactionHub, ACADEMIC_TYPES } from "@/components/redaction-center/RedactionHub";
 import { VisualGraphicEditor } from "@/components/redaction-center/VisualGraphicEditor";
 import { AcademicProgressiveWriter } from "@/components/redaction-center/AcademicProgressiveWriter";
-import { ModelItem, GenerationFormData } from "@/components/redaction-center/redaction-types";
-import { ACADEMIC_TYPES } from "@/components/redaction-center/models-data";
+import type { ModelItem, GenerationFormData } from "@/lib/redaction-center/redaction-types";
 import { supabase } from "@/integrations/supabase/client";
 import { readActiveGeneration, rememberGeneration } from "@/lib/redaction-center/generation-session";
 
@@ -111,5 +110,4 @@ function RedactionPage() {
       onOpenGraphicEditor={handleOpenGraphicEditor}
     />
   );
-      }
-    
+            }
