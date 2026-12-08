@@ -1581,9 +1581,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </div>
         </div>
       </section>
-    </Frame>
-  );
-}
       {showSubscriptionModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-card border border-border rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 text-center">
@@ -1614,3 +1611,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </div>
         </div>
       )}
+    </Frame>
+  );
+}
