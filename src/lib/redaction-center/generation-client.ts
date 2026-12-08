@@ -24,7 +24,7 @@ export async function streamGeneration(
   phase: 'plan' | 'generation' = 'generation'
 ): Promise<string> {
   const response = await generationRequest(
-    { action: 'generate', text: text.slice(0, 25000), attachments, phase },
+    { action: 'generate', text: text.slice(0, 30000), attachments, phase },
     signal
   );
 
@@ -42,7 +42,7 @@ export async function streamGeneration(
     onEvent(event) {
       try {
         const item = JSON.parse(event.data) as { type: string; text?: string; message?: string };
-        if (item.type === 'delta') {
+        if (item.type === 'delta' || item.type === 'chunk') {
           result += item.text ?? '';
           onText(result);
         }
@@ -62,7 +62,6 @@ export async function streamGeneration(
     }
   } catch (readErr) {
     if (signal.aborted) throw readErr;
-    // Si une partie du texte a déjà été reçue, la conserver plutôt que d'échouer
     if (!result) {
       throw new Error('Connexion interrompue en cours de rédaction. Cliquez sur Reprendre.');
     }
@@ -94,7 +93,6 @@ async function generationRequest(body: unknown, signal: AbortSignal, maxRetries 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  let lastError: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     try {
@@ -105,14 +103,11 @@ async function generationRequest(body: unknown, signal: AbortSignal, maxRetries 
         signal,
       });
       return response;
-    } catch (err) {
-      lastError = err;
+    } catch {
       if (signal.aborted || attempt === maxRetries) break;
-      // Pause progressive automatique avant nouvel essai (800ms, puis 1600ms)
       await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
     }
   }
 
   throw new Error('Connexion momentanément indisponible. Cliquez sur « Reprendre » pour poursuivre.');
-            }
-    
+    }
