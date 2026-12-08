@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { X, Sparkles, Upload, FileText, Check, ChevronRight, ChevronLeft, ArrowRight } from "lucide-react";
+import { X, Sparkles, Upload, FileText, Check, ChevronRight, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { importGenerationFile } from "@/lib/redaction-center/generation-client";
@@ -19,6 +19,7 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
   const [academicLevel, setAcademicLevel] = useState<AcademicLevel>("graduat_licence");
   const [language, setLanguage] = useState("Français");
   const [length, setLength] = useState<DocumentLength>("court");
+  const [wordCount, setWordCount] = useState<number>(3000);
   const [instructions, setInstructions] = useState("");
   const [scope, setScope] = useState<"complet" | "sections">("complet");
   const [selectedSections, setSelectedSections] = useState<string[]>(
@@ -40,6 +41,7 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
         setInstructions(d.instructions ?? "");
         setLanguage(d.language ?? "Français");
         setLength(d.length ?? "court");
+        setWordCount(d.wordCount ?? 3000);
         setExistingPlan(d.existingPlan ?? "");
       }
     } catch {}
@@ -49,9 +51,9 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
   useEffect(() => {
     if (!restored) return;
     try {
-      localStorage.setItem(`bersa_document_form_${model.id}`, JSON.stringify({ subject, instructions, language, length, existingPlan }));
+      localStorage.setItem(`bersa_document_form_${model.id}`, JSON.stringify({ subject, instructions, language, length, wordCount, existingPlan }));
     } catch {}
-  }, [restored, model.id, subject, instructions, language, length, existingPlan]);
+  }, [restored, model.id, subject, instructions, language, length, wordCount, existingPlan]);
 
   if (!isOpen) return null;
 
@@ -76,6 +78,15 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
     }
   };
 
+  const handleLengthChange = (val: string) => {
+    const count = parseInt(val, 10);
+    setWordCount(count);
+    if (count <= 3000) setLength("court");
+    else if (count <= 7000) setLength("moyen");
+    else if (count <= 15000) setLength("long");
+    else setLength("tres_long");
+  };
+
   const handleGenerate = () => {
     if (!subject.trim()) {
       toast.error("Veuillez renseigner le titre ou sujet principal");
@@ -91,6 +102,7 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
         academicLevel,
         language,
         length,
+        wordCount,
         instructions,
         attachments: attachedFiles,
         scope,
@@ -142,16 +154,18 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1 text-foreground">Volume estimé</label>
+                  <label className="block text-xs font-semibold mb-1 text-foreground">Volume minimum (peut être dépassé)</label>
                   <select
-                    value={length}
-                    onChange={e => setLength(e.target.value as DocumentLength)}
+                    value={wordCount.toString()}
+                    onChange={e => handleLengthChange(e.target.value)}
                     className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm"
                   >
-                    <option value="court">Court (~3 000 mots)</option>
-                    <option value="moyen">Moyen (~7 000 mots)</option>
-                    <option value="long">Approfondi (~15 000 mots)</option>
-                    <option value="tres_long">Complet (~30 000 mots)</option>
+                    <option value="3000">Court (~3 000 mots)</option>
+                    <option value="7000">Moyen (~7 000 mots)</option>
+                    <option value="15000">Approfondi (~15 000 mots)</option>
+                    <option value="30000">Complet (~30 000 mots)</option>
+                    <option value="50000">Thèse / Grand volume (50 000 mots min)</option>
+                    <option value="80000">Mémoire exhaustif / Ouvrage (80 000 mots min)</option>
                   </select>
                 </div>
               </div>
@@ -232,4 +246,4 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
     </div>
   );
 };
-              
+                        
