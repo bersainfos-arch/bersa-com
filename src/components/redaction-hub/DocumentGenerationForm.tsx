@@ -37,7 +37,7 @@ export type AcademicLevel =
   | "professionnel"
   | "autre";
 
-export type WordLengthOption = "3000" | "7000" | "15000" | "30000" | "custom";
+export type WordLengthOption = "3000" | "7000" | "15000" | "30000" | "50000" | "80000" | "custom";
 
 export interface FormState {
   subject: string;
@@ -394,7 +394,9 @@ export const DocumentGenerationForm: React.FC<DocumentGenerationFormProps> = ({
                     { id: "3000", label: "Format Synthétique", words: "Environ 3 000 mots", desc: "Idéal pour article court, travail pratique ou synthèse." },
                     { id: "7000", label: "Format Moyen", words: "Environ 7 000 mots", desc: "Recommandé pour rapport de stage, TFC ou projet de recherche." },
                     { id: "15000", label: "Format Approfondi", words: "Environ 15 000 mots", desc: "Idéal pour mémoire complet de fin d'études ou monographie." },
-                    { id: "30000", label: "Format Magistral", words: "Environ 30 000 mots ou plus", desc: "Thèse doctorale, traité ou livre complet." },
+                    { id: "30000", label: "Format Magistral", words: "Au moins 30 000 mots", desc: "Thèse doctorale, traité ou livre complet." },
+                    { id: "50000", label: "Format Doctoral", words: "Au moins 50 000 mots", desc: "Thèse de doctorat approfondie ou ouvrage." },
+                    { id: "80000", label: "Format Ouvrage", words: "Au moins 80 000 mots", desc: "Livre complet ou thèse très développée." },
                   ].map((opt) => (
                     <button
                       key={opt.id}

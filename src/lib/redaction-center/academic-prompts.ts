@@ -122,23 +122,39 @@ export function sectionRole(title: string): SectionRole {
   return 'body';
 }
 
-/** Mots visés par section pour tenir la génération complète en environ deux minutes. */
-export function sectionWordTarget(role: SectionRole, totalWords: number, bodyCount: number): number {
-  if (role === 'conclusion') return 550;
-  const share = Math.ceil(totalWords / Math.max(1, bodyCount + 1));
-  return role === 'introduction' ? Math.min(2400, Math.max(1200, share)) : Math.min(3200, Math.max(1600, share));
+/** Mots minimum visés par partie : la somme de toutes les parties atteint au moins le volume choisi. */
+export function sectionWordTarget(role: SectionRole, totalWords: number, chapterCount: number): number {
+  const conclusion = 550;
+  const introduction = Math.max(1200, Math.round(totalWords * 0.12));
+  if (role === 'conclusion') return conclusion;
+  if (role === 'introduction') return introduction;
+  return Math.max(1500, Math.ceil((totalWords - introduction - conclusion) / Math.max(1, chapterCount)));
+}
+
+/** Nombre d'intitulés (titres, sections, paragraphes, sous-points) dans un extrait de plan. */
+export function outlineHeadingCount(outline: string): number {
+  return Math.max(1, outline.split('\n').map(l => l.trim()).filter(Boolean).length);
+}
+
+/** Paragraphes d'idée par intitulé : 2 à 5 selon la longueur disponible. */
+export function paragraphsPerHeading(sectionWords: number, headingCount: number): number {
+  const perHeading = sectionWords / Math.max(1, headingCount);
+  return Math.min(5, Math.max(2, Math.round(perHeading / 220)));
 }
 
 /** Consignes de rédaction propres à chaque partie du document. */
-export function sectionDirectives(role: SectionRole, outline: string, majorTitles: string[]): string {
-  const common = `RÈGLES DE FOND : niveau de réflexion élevé, analyse critique et argumentée, définitions précises, mise en perspective des auteurs (convergences, divergences), données factuelles et exemples concrets adaptés au domaine, citations entre parenthèses strictement conformes à la norme choisie (APA, Chicago, Harvard, Vancouver…) avec de vrais auteurs reconnus du domaine, une idée par paragraphe, commentaires personnels raisonnés. Paragraphes séparés par une ligne vide. Chaque intitulé du plan sur sa propre ligne, sans le répéter. N'écris jamais le mot « Développement » comme titre.`;
+export function sectionDirectives(role: SectionRole, outline: string, majorTitles: string[], paragraphs = 3, citationStyle = 'APA'): string {
+  const common = `RÈGLES DE FOND : niveau de réflexion élevé, analyse critique et argumentée, définitions précises, mise en perspective des auteurs (convergences, divergences), données factuelles et exemples concrets adaptés au domaine, commentaires personnels raisonnés.
+PARAGRAPHES : sous chaque intitulé, rédige ${paragraphs} paragraphes d'idée distincts (une idée développée par paragraphe, 150 à 260 mots chacun), séparés par une ligne vide.
+CITATIONS : chaque paragraphe contient au moins une référence d'un vrai auteur reconnu du domaine, entre parenthèses, strictement conforme à la norme ${citationStyle} (APA : (Auteur, année, p. x) ; Chicago auteur-date : (Auteur année, page) ; Harvard : (Auteur année) ; Vancouver : [n]). Aucune référence inventée ; privilégie les notices fournies.
+Chaque intitulé du plan sur sa propre ligne, sans le répéter, sans symbole * ni #. N'écris jamais le mot « Développement » comme titre.`;
   if (role === 'introduction') {
     return `${common}
 STRUCTURE DE L'INTRODUCTION :
-1. Commence directement par un paragraphe de présentation (sans titre) qui annonce les principaux points traités dans cette introduction (contexte, problématique, hypothèses, choix et intérêts, délimitation, méthodes, difficultés, annonce du plan), avant le premier intitulé.
-2. Rédige ensuite chaque intitulé ci-dessous dans l'ordre exact, numéroté en chiffres romains (I, II, III…), sous-points A, B, C puis 1, 2, 3.
+1. Commence directement par un paragraphe de présentation (sans titre) qui annonce les principaux points traités dans cette introduction, avant le premier intitulé.
+2. Rédige ensuite chaque intitulé ci-dessous dans l'ordre exact, sans en sauter aucun, numéroté en chiffres romains (I, II, III…), sous-points A, B, C puis 1, 2, 3.
 3. Lorsqu'un intitulé contient des sous-points A, B, C, ouvre-le par une courte phrase qui présente ces sous-points.
-4. « Annonce du plan » : rédige un court texte argumenté (pas une liste de titres) qui présente précisément chacun des chapitres (ou parties) et leurs sections, dans l'ordre : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
+4. « Annonce du plan » : un à deux paragraphes en texte courant, sans aucun intitulé, liste, tiret ni numérotation. Présente chaque chapitre (ou partie) et ses sections avec des enchaînements élégants (« Dans un premier temps… », « Il s'agira ensuite de… », « Ce cheminement conduira enfin à… »), dans l'ordre : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
 5. N'écris l'introduction qu'une seule fois. Ne commence aucun chapitre.
 Intitulés :
 ${outline}`;
@@ -151,7 +167,7 @@ STRUCTURE DE CETTE PARTIE :
 1. Commence par un court paragraphe introductif qui présente les sections qui seront traitées.
 2. Au début de chaque section, un court paragraphe présente les paragraphes qui la composent.
 3. Au début de chaque paragraphe (ou point) précédant des sous-points A, B, C, une courte phrase présente ces sous-points.
-4. Développe chaque sous-point en profondeur avant de passer au suivant, puis termine la partie par une brève transition.
+4. Traite chaque intitulé dans l'ordre, sans en sauter aucun, et développe chaque sous-point en profondeur avant de passer au suivant ; termine la partie par une brève transition.
 Intitulés à suivre dans l'ordre exact :
 ${outline}`;
 }

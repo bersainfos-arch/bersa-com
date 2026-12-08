@@ -46,7 +46,7 @@ export const AcademicThesisModal: React.FC<Props> = ({
   const [attachedFiles, setAttachedFiles] = useState<{ name: string; type: string; content: string }[]>([]);
 
   // Étape 4 : Paramètres
-  const [wordCount, setWordCount] = useState<"6000" | "10000" | "20000" | "30000">("20000");
+  const [wordCount, setWordCount] = useState<"6000" | "10000" | "20000" | "30000" | "50000" | "80000">("20000");
   const [tone, setTone] = useState("Académique formelle & fluide");
   const [language, setLanguage] = useState("Français");
   const [citationStyle, setCitationStyle] = useState("APA (7e édition)");
@@ -144,7 +144,7 @@ export const AcademicThesisModal: React.FC<Props> = ({
 - Institution : ${university || "Non précisée"} (${faculty || "Non précisée"}), ${country}
 - Norme de citation : ${citationStyle}
 - Tonalité : ${tone}
-- Volume estimé : ~${wordCount} mots
+- Volume minimum : ${wordCount} mots (peut être dépassé)
 
 [CONSIGNES PARTICULIÈRES]
 ${instructions || "Aucune consigne spécifique"}
@@ -159,6 +159,7 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
       subject,
       language,
       length: wordCount === "6000" ? "court" : wordCount === "10000" ? "moyen" : wordCount === "20000" ? "long" : "tres_long",
+      wordCount: Number(wordCount),
       instructions: compiledInstructions,
       attachments: attachedFiles,
       scope: "complet",
@@ -417,7 +418,9 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
                     { val: "6000", label: "6 000 mots", desc: "~20-25 pages" },
                     { val: "10000", label: "10 000 mots", desc: "~35-40 pages" },
                     { val: "20000", label: "20 000 mots", desc: "~60-80 pages (défaut)" },
-                    { val: "30000", label: "30 000+ mots", desc: "Thèse & Doctorat" },
+                    { val: "30000", label: "30 000 mots", desc: "~100-120 pages" },
+                    { val: "50000", label: "50 000 mots", desc: "~170-200 pages · Thèse" },
+                    { val: "80000", label: "80 000 mots", desc: "~270-320 pages · Livre, thèse" },
                   ].map((item) => (
                     <button
                       key={item.val}

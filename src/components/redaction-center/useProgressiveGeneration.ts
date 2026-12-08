@@ -4,7 +4,7 @@ import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { rememberDraft, readDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
-import { getDocumentStructurePrompt, sectionRole, sectionWordTarget, sectionDirectives, bibliographyDirectives } from '@/lib/redaction-center/academic-prompts';
+import { getDocumentStructurePrompt, sectionRole, sectionWordTarget, sectionDirectives, bibliographyDirectives, outlineHeadingCount, paragraphsPerHeading } from '@/lib/redaction-center/academic-prompts';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface GenerationDraft {
@@ -155,20 +155,32 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             const target = data.wordCount ?? ({ court: 6000, moyen: 10000, long: 20000, tres_long: 30000, personnalise: 10000 }[data.length]);
             const bodyParts = draft.parts.filter(p => p.kind === 'body');
             const role = sectionRole(part.title);
-            const desired = sectionWordTarget(role, target, bodyParts.length);
-            const majors = bodyParts.filter(p => sectionRole(p.title) === 'body').map(p => {
+            const chapters = bodyParts.filter(p => sectionRole(p.title) === 'body');
+            const desired = sectionWordTarget(role, target, chapters.length);
+            const outline = part.outline ?? part.title;
+            const paragraphs = paragraphsPerHeading(desired, outlineHeadingCount(outline));
+            const style = data.citationStyle ?? 'APA';
+            const majors = chapters.map(p => {
               const sections = (p.outline ?? '').split('\n').filter(l => /^(section|titre|chapitre)\b/i.test(l.trim()));
               return [p.title, ...sections].join(' — ');
             });
-            const already = content ? `\nPoursuis directement après cet extrait, sans rien répéter :\n${content.slice(-1800)}` : '';
-            if (wordCount(content) < desired * 0.8) {
-              const prompt = `${base}\nRédige la partie « ${part.title} » en environ ${desired - wordCount(content)} mots. Commence directement par le texte, sans réécrire le titre « ${part.title} », sans bibliographie ni liste de références ; cite les auteurs entre parenthèses selon la norme.\n${sectionDirectives(role, part.outline ?? part.title, majors)}${already}`;
+            // Plusieurs passages jusqu'à atteindre au minimum la cible de mots (chaque passage compte dans le quota journalier).
+            const maxPasses = Math.ceil(desired / 3000) + 2;
+            for (let pass = 0; wordCount(content) < desired && pass < maxPasses; pass++) {
+              const missing = desired - wordCount(content);
+              const chunk = Math.min(4500, missing);
+              const already = content ? `\nPoursuis directement après cet extrait, sans rien répéter, en reprenant au prochain intitulé ou au prochain paragraphe non encore traité :\n${content.slice(-2500)}` : '';
+              const prompt = `${base}\nRédige la partie « ${part.title} » : au moins ${chunk} mots dans cette réponse (il reste au minimum ${missing} mots pour cette partie ; tu peux dépasser). Commence directement par le texte, sans réécrire le titre « ${part.title} », sans bibliographie ni liste de références ; ne conclus pas prématurément la partie si des intitulés restent à traiter.\n${sectionDirectives(role, outline, majors, paragraphs, style)}${already}`;
               const prefix = content ? content + '\n\n' : '';
               const raw = await generate(prompt, prefix);
-              if (wordCount(raw) < 15) throw new Error('Interruption momentanée. Reprenez pour poursuivre.');
+              if (wordCount(raw) < 15) {
+                if (pass === 0 && !content) throw new Error('Interruption momentanée. Reprenez pour poursuivre.');
+                break;
+              }
               const next = stripAccidentalBibliography(`${part.title}\n${stripDuplicateTitle(raw, part.title)}`).split('\n').slice(1).join('\n').trim();
               content = prefix + next;
               persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content } : p) });
+              if (role === 'conclusion') break;
             }
           }
         }
