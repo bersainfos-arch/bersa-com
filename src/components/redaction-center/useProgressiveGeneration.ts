@@ -152,7 +152,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             content = 'Révision terminée.';
           } else {
             setStatus(`Rédaction : ${part.title}`);
-            const target = data.wordCount ?? ({ court: 6000, moyen: 10000, long: 20000, tres_long: 30000, personnalise: 10000 }[data.length]);
+            const target = data.wordCount ?? ({ court: 3000, moyen: 7000, long: 15000, tres_long: 30000, personnalise: 10000 }[data.length] || 10000);
             const bodyParts = draft.parts.filter(p => p.kind === 'body');
             const role = sectionRole(part.title);
             const chapters = bodyParts.filter(p => sectionRole(p.title) === 'body');
@@ -164,13 +164,12 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               const sections = (p.outline ?? '').split('\n').filter(l => /^(section|titre|chapitre)\b/i.test(l.trim()));
               return [p.title, ...sections].join(' — ');
             });
-            // Plusieurs passages jusqu'à atteindre au minimum la cible de mots (chaque passage compte dans le quota journalier).
-            const maxPasses = Math.ceil(desired / 3000) + 2;
+            const maxPasses = Math.ceil(desired / 2500) + 3;
             for (let pass = 0; wordCount(content) < desired && pass < maxPasses; pass++) {
               const missing = desired - wordCount(content);
-              const chunk = Math.min(4500, missing);
-              const already = content ? `\nPoursuis directement après cet extrait, sans rien répéter, en reprenant au prochain intitulé ou au prochain paragraphe non encore traité :\n${content.slice(-2500)}` : '';
-              const prompt = `${base}\nRédige la partie « ${part.title} » : au moins ${chunk} mots dans cette réponse (il reste au minimum ${missing} mots pour cette partie ; tu peux dépasser). Commence directement par le texte, sans réécrire le titre « ${part.title} », sans bibliographie ni liste de références ; ne conclus pas prématurément la partie si des intitulés restent à traiter.\n${sectionDirectives(role, outline, majors, paragraphs, style)}${already}`;
+              const chunk = Math.min(4000, missing);
+              const already = content ? `\nPoursuis directement après cet extrait, sans rien répéter, en traitant les points suivants du plan :\n${content.slice(-2500)}` : '';
+              const prompt = `${base}\nRédige la partie « ${part.title} » : au moins ${chunk} mots dans cette réponse (objectif minimum : ${desired} mots pour cette partie ; tu peux dépasser). Développe chaque sous-point avec argumentation approfondie et citations d'auteurs selon la norme ${style}.\n${sectionDirectives(role, outline, majors, paragraphs, style)}${already}`;
               const prefix = content ? content + '\n\n' : '';
               const raw = await generate(prompt, prefix);
               if (wordCount(raw) < 15) {
@@ -197,8 +196,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         const raw = issue instanceof Error ? issue.message : '';
         const isNetwork = /Failed to fetch|NetworkError|Load failed|aborted/i.test(raw);
         const friendlyMessage = isNetwork
-          ? 'Connexion temporairement instable. Votre document est conservé intact.'
-          : (raw || 'Interruption momentanée. Votre texte est conservé.');
+          ? 'Connexion momentanément instable. Votre document est conservé, cliquez sur « Reprendre ».'
+          : (raw || 'Interruption momentanée. Votre texte est conservé intact.');
         setError(friendlyMessage);
         setPaused(true);
       }
@@ -224,7 +223,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       const formatted = planTitles(fresh).join('\n');
       editPlan(formatted);
       setStatus('Nouveau plan formulé.');
-    } catch (e) {
+    } catch {
       setError('Impossible de reformuler le plan pour l’instant.');
     } finally {
       setBusy(false);
@@ -251,5 +250,5 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const editPlan = (text: string) => { setPlan(text); draftRef.current.plan = text; rememberDraft(draftRef.current); };
 
   return { parts, plan, approved, sources, stream, status, error, paused, busy, elapsed, pause, resume, cancel, validatePlan, reformulatePlan, editPlan };
-  }
-                  
+}
+  
