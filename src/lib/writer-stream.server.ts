@@ -34,9 +34,32 @@ export async function handleWriterStream(request: Request): Promise<Response> {
   const rawAuth = request.headers.get("Authorization")?.replace(/^Bearer /, "").trim();
   const token = rawAuth && rawAuth !== "null" && rawAuth !== "undefined" && rawAuth !== "guest" ? rawAuth : "";
 
+  let data: RequestPayload;
+  try {
+    data = await request.json();
+  } catch {
+    return new Response("Corps JSON invalide.", { status: 400 });
+  }
+
+  if (!data.text?.trim()) {
+    return new Response("Veuillez fournir un sujet ou des consignes.", { status: 400 });
+  }
+
+  if (data.phase === "research") {
+    const sources = await researchSources(data.text, request.signal);
+    return new Response(JSON.stringify(sources), {
+      status: 200,
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+    });
+  }
+
+  // La génération académique (mémoires, thèses, plans et rédactions) n'est pas bloquée
+  // par la limite quotidienne de requêtes afin de garantir une génération complète et gratuite.
+  const isDocumentGeneration = Boolean(data.phase) || data.action === "generate";
+
   let quota = { ok: true, used: 0, limit: 20 };
 
-  if (url && key && token) {
+  if (url && key && token && !isDocumentGeneration) {
     try {
       const client = createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false },
@@ -62,7 +85,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     }
   }
 
-  if (!quota.ok) {
+  if (!quota.ok && !isDocumentGeneration) {
     return new Response(`Quota journalier atteint (${quota.used}/${quota.limit}). Renouvellement à 00:00 UTC.`, {
       status: 429,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
@@ -70,19 +93,6 @@ export async function handleWriterStream(request: Request): Promise<Response> {
   }
 
   try {
-    const data: RequestPayload = await request.json();
-    if (!data.text?.trim()) {
-      return new Response("Veuillez fournir un sujet ou des consignes.", { status: 400 });
-    }
-
-    if (data.phase === "research") {
-      const sources = await researchSources(data.text, request.signal);
-      return new Response(JSON.stringify(sources), {
-        status: 200,
-        headers: { "Content-Type": "application/json; charset=utf-8" },
-      });
-    }
-
     const files = (data.attachments ?? []).filter((f) => ["text", "pdf", "image"].includes(f.type));
     let totalBytes = 0;
     for (const f of files) {
@@ -98,56 +108,57 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     const promptDirectives = isPlanPhase
       ? `DIRECTIVES POUR LE PLAN :
 - Effectue si nécessaire une recherche Google sur les publications universitaires de référence.
-- GÉNÈRE STRICTEMENT LES TITRES NUMÉROTÉS DU PLAN (aucun paragraphe, aucun résumé).
-- Détermine librement le nombre de chapitres idéal (2, 3, 4 ou plus) selon le sujet et détaille-les tous rigoureusement.
-- Chiffres romains I à VIII obligatoires pour l'introduction.
-- Bibliographie placée uniquement en toute fin de plan.`
-      : `DIRECTIVES POUR LA RÉDACTION :
-- Entrer directement dans la matière sans salutation ni mention 'Berceau du Savoir'.
-- Rédiger des textes longs, denses, hautement argumentés et enrichis de littérature scientifique.
+- Propose un plan académique équilibré, structuré et rigoureux en conformité avec les mémoires publiés.
+- Détailler chaque partie avec ses chapitres, sections et sous-points.
+- N'inclus aucune bibliographie ni liste de références dans le plan.`
+      : `DIRECTIVES GÉNÉRALES :
+- Style académique soutenu, rigoureux, sans emphase publicitaire.
+- Ne jamais insérer « Berceau du Savoir » ni de mention de plateforme dans le corps du texte.
+- Répondre directement sans formule introductive d'assistant.
 - Citer les auteurs au fil du texte selon la norme (ex. Dupont, 2021). Ne jamais écrire 'référence à vérifier'.
-- Pas d'astérisques (*), pas de dièses (#). Une ligne distincte par titre.
-- STRICTEMENT AUCUNE SECTION BIBLIOGRAPHIE dans cette partie.`;
+- Les listes bibliographiques complètes se placent exclusivement dans la rubrique bibliographique finale.`;
 
-    const promptAmple = `${ACADEMIC_PROMPT_GUIDELINES}\n${promptDirectives}\n\nTRAVAIL À TRAITER :\n${data.text}`;
+    const userPrompt = `${ACADEMIC_PROMPT_GUIDELINES}
 
-    const content: GeminiPart[] = [{ text: promptAmple }];
+${promptDirectives}
+
+Demande :
+${data.text}`;
+
+    const parts: GeminiPart[] = [{ text: userPrompt }];
+
     for (const f of files) {
-      if (f.type === "text") content.push({ text: `Pièce jointe ${f.name} :\n${f.content.slice(0, 50000)}` });
-      if (f.type === "pdf") content.push({ inline_data: { mime_type: "application/pdf", data: f.content } });
-      if (f.type === "image") content.push({ inline_data: { mime_type: f.mediaType ?? "image/png", data: f.content } });
+      if (f.type === "text") {
+        parts.push({ text: `\n--- Document joint (${f.name}) ---\n${f.content}` });
+      } else if (f.mediaType) {
+        parts.push({
+          inlineData: {
+            mimeType: f.mediaType,
+            data: f.content,
+          },
+        });
+      }
     }
 
-    const systemPrompt = isPlanPhase
-      ? "Tu es un architecte universitaire d'élite. Tu produis UNIQUEMENT les titres numérotés d'un plan complet et adapté (2, 3, 4 chapitres ou plus), sans jamais rédiger de paragraphe explicatif. Chiffres romains I à VIII pour l'introduction."
-      : "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans aucune formule creuse ni salutation. Aucun astérisque (*) ni dièse (#).";
-
-    const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal, {
-      grounding: isPlanPhase,
-    });
-    const first = await iterator.next();
-    if (first.done) return new Response("L’Assistant n’a pas produit de texte.", { status: 422 });
-
     const encoder = new TextEncoder();
-    const stream = new ReadableStream<Uint8Array>({
+    const stream = new ReadableStream({
       async start(controller) {
-        const emit = (x: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(x)}\n\n`));
+        const emit = (obj: Record<string, unknown>) => {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+        };
         try {
           emit({ type: "quota", used: quota.used, limit: quota.limit });
-          let item: IteratorResult<string, void> = first;
-          while (!item.done) {
-            emit({ type: "delta", text: item.value });
-            item = await iterator.next();
+
+          for await (const chunk of geminiStream(parts, { signal: request.signal, enableSearch: isPlanPhase })) {
+            emit({ type: "chunk", text: chunk });
           }
           emit({ type: "done" });
           controller.close();
-        } catch (e) {
-          emit({ type: "error", message: e instanceof Error ? e.message : "Interruption momentanée." });
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : "Erreur pendant la génération.";
+          emit({ type: "error", message: msg });
           controller.close();
         }
-      },
-      cancel: async () => {
-        await iterator.return?.(undefined);
       },
     });
 
@@ -159,8 +170,9 @@ export async function handleWriterStream(request: Request): Promise<Response> {
         Connection: "keep-alive",
       },
     });
-  } catch (err) {
-    return new Response(err instanceof Error ? err.message : "Erreur interne", { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Erreur inattendue.";
+    return new Response(message, { status: 500 });
   }
-               }
-      
+  }
+  
