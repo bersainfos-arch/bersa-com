@@ -398,7 +398,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) { setCloudState("Hors ligne : non connecté"); return; }
       setCloudState("Enregistrement en ligne…");
-      const row = { title: (docFileName || "Document BERSA").slice(0, 200), content: html, category: "general", word_count: editor.getText().trim().split(/\s+/).length };
+      const row = { title: (docFileName || " Nouveau document bersa").slice(0, 200), content: html, category: "general", word_count: editor.getText().trim().split(/\s+/).length };
       const res = cloudId
         ? await supabase.from("user_docs").update(row).eq("id", cloudId).select("id").single()
         : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
@@ -428,6 +428,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (data) { loadWithLayout(data.content); toast.success("Version restaurée"); setVersions(null); }
   };
   const exportPdf = async () => {
+    if (!(await verifyStandardAccess("exporter"))) return;
     if (!editor) return;
     try {
       toast.info("Création du PDF…");
@@ -441,6 +442,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const handleOpenLocalFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+      if (!(await verifyStandardAccess("enregistrer"))) return;
     if (!file || !editor) return;
     try {
       const result = await importDocumentFile(file);
@@ -1510,3 +1512,33 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     </Frame>
   );
 }
+      {showSubscriptionModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-card border border-border rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-foreground">Abonnement Standard BERSA requis</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              La première génération de votre mémoire ou thèse est offerte. Pour {subscriptionActionName} ce document complet, veuillez souscrire à l'abonnement Standard.
+            </p>
+            <div className="pt-2 flex flex-col sm:flex-row gap-2">
+              <button
+                onClick={() => setShowSubscriptionModal(false)}
+                className="flex-1 px-3 py-2 rounded-lg border border-input text-xs font-semibold hover:bg-muted transition-colors"
+              >
+                Continuer la lecture
+              </button>
+              <button
+                onClick={() => {
+                  setShowSubscriptionModal(false);
+                  window.location.href = "/abonnements";
+                }}
+                className="flex-1 px-3 py-2 rounded-lg bg-royal hover:bg-royal/90 text-royal-foreground text-xs font-bold transition-colors shadow-sm"
+              >
+                Prendre l'abonnement
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
