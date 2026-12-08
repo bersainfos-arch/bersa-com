@@ -120,13 +120,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [cloudId, setCloudId] = useState<string | null>(null);
   const [cloudState, setCloudState] = useState("");
   const [versions, setVersions] = useState<Array<{ id: string; title: string; created_at: string }> | null>(null);
-    const Frame = (embedded ? (({ children }: any) => <>{children}</>) : AppShell) as React.ComponentType<{  
+  const Frame = (embedded ? (({ children }: any) => <>{children}</>) : AppShell) as React.ComponentType<{
     children: ReactNode;
     minimal?: boolean;
     title?: string;
     onTitleChange?: (val: string) => void;
     documentActions?: DocumentMenuActions;
-    // Protection abonnement Standard pour les documents académiques
+  }>;
+
+  // Protection abonnement Standard pour les documents académiques
   const [isAcademicGenerated, setIsAcademicGenerated] = useState(false);
   const [hasStandardPlan, setHasStandardPlan] = useState<boolean | null>(null);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
@@ -162,18 +164,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     }
     return true;
   };
-  }>;
+
   useEffect(() => {
     const updateOffset = () => {
       const vv = window.visualViewport;
       if (!vv) return;
-          try {
-      const origin = sessionStorage.getItem("bersa-document-origin") || localStorage.getItem("bersa_current_draft_origin");
-      if (origin === "academic_generation") {
-        setIsAcademicGenerated(true);
-      }
-    } catch {}
-      
+
       // Calcul universel : écart entre la hauteur totale et la zone visible actuelle
       const layoutHeight = window.innerHeight;
       const visibleBottom = vv.height + vv.offsetTop;
@@ -193,29 +189,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       vv.addEventListener("scroll", updateOffset);
     }
     window.addEventListener("scroll", updateOffset);
-
-    useEffect(() => {
-    if (!isAcademicGenerated) return;
-    const handleClipboard = (e: ClipboardEvent) => {
-      const isCopy = e.type === "copy";
-      const isCut = e.type === "cut";
-      if (!isCopy && !isCut) return;
-      void checkStandardSubscription().then((hasSub) => {
-        if (!hasSub) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          setSubscriptionActionName(isCut ? "couper" : "copier");
-          setShowSubscriptionModal(true);
-        }
-      });
-    };
-    document.addEventListener("copy", handleClipboard, true);
-    document.addEventListener("cut", handleClipboard, true);
-    return () => {
-      document.removeEventListener("copy", handleClipboard, true);
-      document.removeEventListener("cut", handleClipboard, true);
-    };
-  }, [isAcademicGenerated, hasStandardPlan]);
     
 
    // Approche WPS Word : accompagnement doux du focus centré sur le curseur
@@ -254,6 +227,39 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       document.removeEventListener("focusout", onFocusOut);
     };
   }, []);
+
+  // Origine du document (génération académique) : détectée une seule fois au montage.
+  useEffect(() => {
+    try {
+      const origin = sessionStorage.getItem("bersa-document-origin") || localStorage.getItem("bersa_current_draft_origin");
+      if (origin === "academic_generation") setIsAcademicGenerated(true);
+    } catch {}
+  }, []);
+
+  // Protection abonnement Standard : bloque copier/couper sur un document académique sans abonnement actif.
+  useEffect(() => {
+    if (!isAcademicGenerated) return;
+    const handleClipboard = (e: ClipboardEvent) => {
+      const isCopy = e.type === "copy";
+      const isCut = e.type === "cut";
+      if (!isCopy && !isCut) return;
+      void checkStandardSubscription().then((hasSub) => {
+        if (!hasSub) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          setSubscriptionActionName(isCut ? "couper" : "copier");
+          setShowSubscriptionModal(true);
+        }
+      });
+    };
+    document.addEventListener("copy", handleClipboard, true);
+    document.addEventListener("cut", handleClipboard, true);
+    return () => {
+      document.removeEventListener("copy", handleClipboard, true);
+      document.removeEventListener("cut", handleClipboard, true);
+    };
+  }, [isAcademicGenerated, hasStandardPlan]);
+
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [StarterKit, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph"] }), Image.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, TableCell, TableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
