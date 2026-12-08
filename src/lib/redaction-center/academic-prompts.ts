@@ -125,20 +125,20 @@ export function sectionRole(title: string): SectionRole {
 /** Mots visés par section pour tenir la génération complète en environ deux minutes. */
 export function sectionWordTarget(role: SectionRole, totalWords: number, bodyCount: number): number {
   if (role === 'conclusion') return 550;
-  const share = Math.ceil(totalWords / Math.max(1, bodyCount));
-  return role === 'introduction' ? Math.min(1600, Math.max(900, share)) : Math.min(1800, Math.max(900, share));
+  const share = Math.ceil(totalWords / Math.max(1, bodyCount + 1));
+  return role === 'introduction' ? Math.min(2400, Math.max(1200, share)) : Math.min(3200, Math.max(1600, share));
 }
 
 /** Consignes de rédaction propres à chaque partie du document. */
 export function sectionDirectives(role: SectionRole, outline: string, majorTitles: string[]): string {
-  const common = `RÈGLES DE FOND : niveau de réflexion élevé, analyse critique et argumentée, définitions précises, mise en perspective des auteurs (convergences, divergences), données factuelles et exemples concrets adaptés au domaine, commentaires personnels raisonnés. Paragraphes séparés par une ligne vide. Chaque intitulé du plan sur sa propre ligne, sans le répéter. N'écris jamais le mot « Développement » comme titre.`;
+  const common = `RÈGLES DE FOND : niveau de réflexion élevé, analyse critique et argumentée, définitions précises, mise en perspective des auteurs (convergences, divergences), données factuelles et exemples concrets adaptés au domaine, citations entre parenthèses strictement conformes à la norme choisie (APA, Chicago, Harvard, Vancouver…) avec de vrais auteurs reconnus du domaine, une idée par paragraphe, commentaires personnels raisonnés. Paragraphes séparés par une ligne vide. Chaque intitulé du plan sur sa propre ligne, sans le répéter. N'écris jamais le mot « Développement » comme titre.`;
   if (role === 'introduction') {
     return `${common}
 STRUCTURE DE L'INTRODUCTION :
 1. Commence directement par un paragraphe de présentation (sans titre) qui annonce les principaux points traités dans cette introduction (contexte, problématique, hypothèses, choix et intérêts, délimitation, méthodes, difficultés, annonce du plan), avant le premier intitulé.
 2. Rédige ensuite chaque intitulé ci-dessous dans l'ordre exact, numéroté en chiffres romains (I, II, III…), sous-points A, B, C puis 1, 2, 3.
 3. Lorsqu'un intitulé contient des sous-points A, B, C, ouvre-le par une courte phrase qui présente ces sous-points.
-4. « Annonce du plan » : présente précisément chacun des chapitres (ou parties) et leurs sections, dans l'ordre : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
+4. « Annonce du plan » : rédige un court texte argumenté (pas une liste de titres) qui présente précisément chacun des chapitres (ou parties) et leurs sections, dans l'ordre : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
 5. N'écris l'introduction qu'une seule fois. Ne commence aucun chapitre.
 Intitulés :
 ${outline}`;

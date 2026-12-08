@@ -800,9 +800,8 @@ export function renderCvHtml(t0: CvTemplate, d: CvData): string {
   const safeRight = /^#[0-9a-f]{6}$/i.test(d.rightColor || "") ? d.rightColor : undefined;
   const t: CvTemplate = { ...t0, primary: safeColor || t0.primary, accent: safeRight || safeColor || t0.accent, font: safeFont || t0.font };
   let html = renderBase(t, d.titleAsHeading === false ? { ...d, title: "" } : d);
-  const bodySize = d.fontSize === "compact" ? 11 : d.fontSize === "large" ? 13 : d.fontSize === "xlarge" ? 14 : 12;
-  html = html.replace(/font-size:(\d+(?:\.\d+)?)pt/g, (match, value: string) => Number(value) < 12 ? `font-size:${bodySize}pt` : match);
-  html = html.replace(/letter-spacing:[^;"]+/g, "letter-spacing:0");
+  const scale = d.fontSize === "compact" ? 0.92 : d.fontSize === "large" ? 1.08 : d.fontSize === "xlarge" ? 1.15 : 1;
+  if (scale !== 1) html = html.replace(/font-size:(\d+(?:\.\d+)?)pt/g, (_m, v: string) => `font-size:${(Number(v) * scale).toFixed(2)}pt`);
   if (d.photoShape) {
     html = html.replace(/(<img [^>]*?style="[^"]*?)border-radius:[^;]*;/g, (_, prefix: string) => `${prefix}border-radius:${SHAPE_RADIUS[d.photoShape ?? "circle"]};`);
   }
