@@ -4,7 +4,7 @@ export type StepKey = 'analysis' | 'research' | 'plan' | 'writing' | 'references
 
 export type GenerationPart = {
   id: string; title: string; weight: number; content: string; completed: boolean;
-  outline?: string; revised?: boolean;
+  outline?: string; revised?: boolean; cursor?: number;
   kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'final';
 };
 export const PHASE_SECONDS = { analysis: 3, research: 4, plan: 3 } as const;

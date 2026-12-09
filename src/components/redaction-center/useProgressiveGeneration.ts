@@ -164,22 +164,34 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               const sections = (p.outline ?? '').split('\n').filter(l => /^(section|titre|chapitre)\b/i.test(l.trim()));
               return [p.title, ...sections].join(' — ');
             });
-            const maxPasses = Math.ceil(desired / 2500) + 3;
-            for (let pass = 0; wordCount(content) < desired && pass < maxPasses; pass++) {
-              const missing = desired - wordCount(content);
-              const chunk = Math.min(4000, missing);
-              const already = content ? `\nPoursuis directement après cet extrait, sans rien répéter, en traitant les points suivants du plan :\n${content.slice(-2500)}` : '';
-              const prompt = `${base}\nRédige la partie « ${part.title} » : au moins ${chunk} mots dans cette réponse (objectif minimum : ${desired} mots pour cette partie ; tu peux dépasser). Développe chaque sous-point avec argumentation approfondie et citations d'auteurs selon la norme ${style}.\n${sectionDirectives(role, outline, majors, paragraphs, style)}${already}`;
+            const groups = role === 'conclusion' ? [outline.split('\n')] : outlineGroups(outline, desired);
+            const perGroup = Math.ceil((desired * 1.15) / groups.length);
+            let cursor = part.cursor ?? (content ? groups.length : 0);
+            const keep = (c: number) => persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor: c } : p) });
+            const writeChunk = async (instruction: string) => {
               const prefix = content ? content + '\n\n' : '';
-              const raw = await generate(prompt, prefix);
-              if (wordCount(raw) < 15) {
-                if (pass === 0 && !content) throw new Error('Interruption momentanée. Reprenez pour poursuivre.');
-                break;
-              }
+              const already = content ? `\nDernières lignes déjà rédigées (ne les répète pas, poursuis directement) :\n${content.slice(-1800)}` : '';
+              const raw = await generate(`${base}\n${instruction}${already}`, prefix);
+              if (wordCount(raw) < 15) return false;
               const next = stripAccidentalBibliography(`${part.title}\n${stripDuplicateTitle(raw, part.title)}`).split('\n').slice(1).join('\n').trim();
               content = prefix + next;
-              persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content } : p) });
-              if (role === 'conclusion') break;
+              return true;
+            };
+            for (; cursor < groups.length; cursor++) {
+              const group = (groups[cursor] ?? []).join('\n');
+              const first = cursor === 0;
+              const last = cursor === groups.length - 1;
+              const step = groups.length > 1 ? ` (étape ${cursor + 1} sur ${groups.length})` : '';
+              const flow = last ? 'Termine cette partie par une brève transition.' : "Ne conclus pas : d'autres intitulés de cette partie suivront.";
+              const ok = await writeChunk(`Rédige la partie « ${part.title} »${step} : au moins ${role === 'conclusion' ? desired : perGroup} mots dans cette réponse (tu peux dépasser). Traite tous les intitulés ci-dessous, sans en sauter aucun. ${flow}\n${sectionDirectives(role, group, majors, paragraphs, style, first)}`);
+              if (!ok) throw new Error('Interruption momentanée. Votre texte est conservé, cliquez sur « Reprendre ».');
+              keep(cursor + 1);
+            }
+            for (let extra = 0; role === 'body' && wordCount(content) < desired && extra < 4; extra++) {
+              const missing = Math.min(2500, desired - wordCount(content));
+              const ok = await writeChunk(`Le volume minimum de la partie « ${part.title} » (${desired} mots) n'est pas encore atteint. Ajoute au moins ${missing} mots de nouveaux paragraphes d'analyse qui prolongent le dernier intitulé traité : exemples concrets, débats entre auteurs, données, commentaires critiques, avec citations selon la norme ${style}. Paragraphes séparés par une ligne vide, aucun nouveau titre, aucune répétition, aucune conclusion du document.`);
+              if (!ok) break;
+              keep(groups.length);
             }
           }
         }
