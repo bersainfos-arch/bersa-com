@@ -1,22 +1,54 @@
 import type { GenerationFormData } from './redaction-types';
-export const ACTIVE_GENERATION_KEY = 'bersa_active_generation_session';
-export function rememberGeneration(userId: string, data: GenerationFormData) {
-  localStorage.setItem(ACTIVE_GENERATION_KEY, JSON.stringify({ userId, data }));
-}
-export function readActiveGeneration(userId: string): GenerationFormData | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(ACTIVE_GENERATION_KEY) ?? 'null') as { userId?: string; data?: GenerationFormData } | null;
-    return saved?.userId === userId && saved.data?.modelId && saved.data.subject ? saved.data : null;
-  } catch { return null; }
-}
-export function clearActiveGeneration() { localStorage.removeItem(ACTIVE_GENERATION_KEY); localStorage.removeItem('bersa_generation_draft'); }
 
-const DRAFT_KEY = 'bersa_generation_draft';
-/** Brouillon progressif (plan, parties, sources) conservé sur l'appareil pour la reprise. */
-export function rememberDraft<T>(draft: T) {
-  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* stockage plein : la sauvegarde distante reste active */ }
+export const ACTIVE_GENERATION_PREFIX = 'bersa_active_generation_session';
+export const DRAFT_PREFIX = 'bersa_generation_draft';
+
+export function rememberGeneration(userId: string, data: GenerationFormData) {
+  if (!userId) return;
+  try {
+    localStorage.setItem(`${ACTIVE_GENERATION_PREFIX}_${userId}`, JSON.stringify({ userId, data }));
+  } catch {}
 }
-export function readDraft<T>(): T | null {
-  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null') as T | null; } catch { return null; }
+
+export function readActiveGeneration(userId: string): GenerationFormData | null {
+  if (!userId) return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(`${ACTIVE_GENERATION_PREFIX}_${userId}`) ?? 'null') as { userId?: string; data?: GenerationFormData } | null;
+    return saved?.userId === userId && saved.data?.modelId && saved.data.subject ? saved.data : null;
+  } catch {
+    return null;
+  }
 }
-export function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignoré */ } }
+
+export function clearActiveGeneration(userId?: string) {
+  if (userId) {
+    localStorage.removeItem(`${ACTIVE_GENERATION_PREFIX}_${userId}`);
+    localStorage.removeItem(`${DRAFT_PREFIX}_${userId}`);
+  }
+  // Nettoie aussi tout reliquat obsolète non cloisonné
+  localStorage.removeItem(ACTIVE_GENERATION_PREFIX);
+  localStorage.removeItem(DRAFT_PREFIX);
+}
+
+export function rememberDraft<T>(userId: string, draft: T) {
+  if (!userId) return;
+  try {
+    localStorage.setItem(`${DRAFT_PREFIX}_${userId}`, JSON.stringify(draft));
+  } catch {
+    /* stockage plein : la sauvegarde distante reste prioritaire */
+  }
+}
+
+export function readDraft<T>(userId: string): T | null {
+  if (!userId) return null;
+  try {
+    return JSON.parse(localStorage.getItem(`${DRAFT_PREFIX}_${userId}`) ?? 'null') as T | null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearDraft(userId?: string) {
+  if (userId) localStorage.removeItem(`${DRAFT_PREFIX}_${userId}`);
+  localStorage.removeItem(DRAFT_PREFIX);
+}
