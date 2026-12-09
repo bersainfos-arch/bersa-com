@@ -187,7 +187,6 @@ Conçois librement un plan logique et exhaustif adapté à ce type de document :
 Uniquement les intitulés, un par ligne, sans rédaction, sans * ni #.`;
 }
 
-
 export type SectionRole = 'introduction' | 'body' | 'conclusion';
 
 export function sectionRole(title: string): SectionRole {
