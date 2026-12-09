@@ -168,15 +168,21 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             const perGroup = Math.ceil((desired * 1.15) / groups.length);
             let cursor = part.cursor ?? (content ? groups.length : 0);
             const keep = (c: number) => persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor: c } : p) });
+            
             const writeChunk = async (instruction: string) => {
               const prefix = content ? content + '\n\n' : '';
               const already = content ? `\nDernières lignes déjà rédigées (ne les répète pas, poursuis directement) :\n${content.slice(-1800)}` : '';
-              const raw = await generate(`${base}\n${instruction}${already}`, prefix);
-              if (wordCount(raw) < 15) return false;
+              let raw = await generate(`${base}\n${instruction}${already}`, prefix);
+              if (wordCount(raw) < 15) {
+                await wait(1000, abort.signal);
+                raw = await generate(`${base}\nPoursuis directement le développement académique :\n${instruction}`, prefix);
+              }
+              if (wordCount(raw) < 10) return false;
               const next = stripAccidentalBibliography(`${part.title}\n${stripDuplicateTitle(raw, part.title)}`).split('\n').slice(1).join('\n').trim();
-              content = prefix + next;
+              content = prefix + (next || raw.trim());
               return true;
             };
+
             for (; cursor < groups.length; cursor++) {
               const group = (groups[cursor] ?? []).join('\n');
               const first = cursor === 0;
@@ -187,6 +193,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               if (!ok) throw new Error('Interruption momentanée. Votre texte est conservé, cliquez sur « Reprendre ».');
               keep(cursor + 1);
             }
+
             const maxExtraPasses = Math.min(12, Math.ceil((desired - wordCount(content)) / 2000) + 2);
             for (let extra = 0; role === 'body' && wordCount(content) < desired && extra < maxExtraPasses; extra++) {
               const missing = Math.min(3000, desired - wordCount(content));
@@ -196,6 +203,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             }
           }
         }
+
         if (abort.signal.aborted || !mounted.current) break;
         const updated = { ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, completed: true } : p) };
         if (part.kind === 'plan') { updated.plan = content; setPlan(content); }
@@ -254,7 +262,18 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       parts: [...draftRef.current.parts.filter(p => p.kind !== 'body' && p.kind !== 'references' && p.kind !== 'final'), ...bodyParts]
     };
     persist(updated);
-    void run();
+    setPaused(false);
+    setError(null);
+
+    // Déblocage automatique : si une sauvegarde précédente tourne encore, on relance dès libération
+    const trigger = () => {
+      if (!running.current) {
+        void run();
+      } else {
+        setTimeout(trigger, 150);
+      }
+    };
+    trigger();
   };
 
   const pause = () => { controller.current?.abort(); setPaused(true); };
@@ -263,4 +282,5 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const editPlan = (text: string) => { setPlan(text); draftRef.current.plan = text; rememberDraft(draftRef.current); };
 
   return { parts, plan, approved, sources, stream, status, error, paused, busy, elapsed, pause, resume, cancel, validatePlan, reformulatePlan, editPlan };
-}
+    }
+                                                                                                
