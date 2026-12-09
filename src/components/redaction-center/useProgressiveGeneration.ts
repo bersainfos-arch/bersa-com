@@ -183,13 +183,14 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               const last = cursor === groups.length - 1;
               const step = groups.length > 1 ? ` (étape ${cursor + 1} sur ${groups.length})` : '';
               const flow = last ? 'Termine cette partie par une brève transition.' : "Ne conclus pas : d'autres intitulés de cette partie suivront.";
-              const ok = await writeChunk(`Rédige la partie « ${part.title} »${step} : au moins ${role === 'conclusion' ? desired : perGroup} mots dans cette réponse (tu peux dépasser). Traite tous les intitulés ci-dessous, sans en sauter aucun. ${flow}\n${sectionDirectives(role, group, majors, paragraphs, style, first)}`);
+              const ok = await writeChunk(`Rédige la partie « ${part.title} »${step} : au moins ${role === 'conclusion' ? desired : perGroup} mots dans cette réponse (tu peux dépasser sans restriction). Traite tous les intitulés ci-dessous, sans en sauter aucun. ${flow}\n${sectionDirectives(role, group, majors, paragraphs, style, first)}`);
               if (!ok) throw new Error('Interruption momentanée. Votre texte est conservé, cliquez sur « Reprendre ».');
               keep(cursor + 1);
             }
-            for (let extra = 0; role === 'body' && wordCount(content) < desired && extra < 4; extra++) {
-              const missing = Math.min(2500, desired - wordCount(content));
-              const ok = await writeChunk(`Le volume minimum de la partie « ${part.title} » (${desired} mots) n'est pas encore atteint. Ajoute au moins ${missing} mots de nouveaux paragraphes d'analyse qui prolongent le dernier intitulé traité : exemples concrets, débats entre auteurs, données, commentaires critiques, avec citations selon la norme ${style}. Paragraphes séparés par une ligne vide, aucun nouveau titre, aucune répétition, aucune conclusion du document.`);
+            const maxExtraPasses = Math.min(12, Math.ceil((desired - wordCount(content)) / 2000) + 2);
+            for (let extra = 0; role === 'body' && wordCount(content) < desired && extra < maxExtraPasses; extra++) {
+              const missing = Math.min(3000, desired - wordCount(content));
+              const ok = await writeChunk(`Le volume minimum de la partie « ${part.title} » (${desired} mots) n'est pas encore atteint. Ajoute au moins ${missing} mots de nouveaux paragraphes d'analyse qui prolongent le dernier intitulé traité : exemples concrets, débats doctrinaux entre auteurs, données factuelles, commentaires critiques, avec citations conformes à la norme ${style}. Paragraphes bien distincts séparés par une ligne vide, aucun nouveau titre, aucune répétition, aucune conclusion anticipée du travail.`);
               if (!ok) break;
               keep(groups.length);
             }
@@ -263,4 +264,3 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
   return { parts, plan, approved, sources, stream, status, error, paused, busy, elapsed, pause, resume, cancel, validatePlan, reformulatePlan, editPlan };
 }
-  
