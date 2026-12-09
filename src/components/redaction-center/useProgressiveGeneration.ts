@@ -4,7 +4,7 @@ import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { rememberDraft, readDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
-import { getDocumentStructurePrompt, sectionRole, sectionWordTarget, sectionDirectives, bibliographyDirectives, outlineHeadingCount, paragraphsPerHeading } from '@/lib/redaction-center/academic-prompts';
+import { getDocumentStructurePrompt, sectionRole, sectionWordTarget, sectionDirectives, bibliographyDirectives, outlineHeadingCount, paragraphsPerHeading, outlineGroups } from '@/lib/redaction-center/academic-prompts';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface GenerationDraft {
