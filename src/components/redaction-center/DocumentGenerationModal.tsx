@@ -18,16 +18,20 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
   const [subject, setSubject] = useState("");
   const [academicLevel, setAcademicLevel] = useState<AcademicLevel>("graduat_licence");
   const [language, setLanguage] = useState("Français");
-  const [length, setLength] = useState<DocumentLength>("court");
-  const [wordCount, setWordCount] = useState<number>(3000);
+  const [length, setLength] = useState<DocumentLength>("moyen");
+  const [wordCount, setWordCount] = useState<number>(20000);
   const [instructions, setInstructions] = useState("");
+  const [citationStyle, setCitationStyle] = useState("APA (7e édition)");
+  const [methodology, setMethodology] = useState("Mixte (quantitative & qualitative)");
+  const [targetAudience, setTargetAudience] = useState("");
+  const [institution, setInstitution] = useState("");
+  const [literaryGenre, setLiteraryGenre] = useState("Essai / Réflexion");
   const [scope, setScope] = useState<"complet" | "sections">("complet");
   const [selectedSections, setSelectedSections] = useState<string[]>(
     model.sections ? model.sections.map((s) => s.id) : []
   );
   const [jurisdiction, setJurisdiction] = useState<JurisdictionCode>("RDC");
   const [attachedFiles, setAttachedFiles] = useState<{ name: string; type: string; content: string }[]>([]);
-
   const [uploading, setUploading] = useState(false);
   const [existingPlan, setExistingPlan] = useState("");
   const [restored, setRestored] = useState(false);
@@ -40,8 +44,13 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
         setSubject(d.subject ?? "");
         setInstructions(d.instructions ?? "");
         setLanguage(d.language ?? "Français");
-        setLength(d.length ?? "court");
-        setWordCount(d.wordCount ?? 3000);
+        setLength(d.length ?? "moyen");
+        setWordCount(d.wordCount ?? 20000);
+        setCitationStyle(d.citationStyle ?? "APA (7e édition)");
+        setMethodology(d.methodology ?? "Mixte (quantitative & qualitative)");
+        setTargetAudience(d.targetAudience ?? "");
+        setInstitution(d.institution ?? "");
+        setLiteraryGenre(d.literaryGenre ?? "Essai / Réflexion");
         setExistingPlan(d.existingPlan ?? "");
       }
     } catch {}
@@ -51,9 +60,12 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
   useEffect(() => {
     if (!restored) return;
     try {
-      localStorage.setItem(`bersa_document_form_${model.id}`, JSON.stringify({ subject, instructions, language, length, wordCount, existingPlan }));
+      localStorage.setItem(`bersa_document_form_${model.id}`, JSON.stringify({
+        subject, instructions, language, length, wordCount,
+        citationStyle, methodology, targetAudience, institution, literaryGenre, existingPlan
+      }));
     } catch {}
-  }, [restored, model.id, subject, instructions, language, length, wordCount, existingPlan]);
+  }, [restored, model.id, subject, instructions, language, length, wordCount, citationStyle, methodology, targetAudience, institution, literaryGenre, existingPlan]);
 
   if (!isOpen) return null;
 
@@ -81,9 +93,9 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
   const handleLengthChange = (val: string) => {
     const count = parseInt(val, 10);
     setWordCount(count);
-    if (count <= 3000) setLength("court");
-    else if (count <= 7000) setLength("moyen");
-    else if (count <= 15000) setLength("long");
+    if (count <= 6000) setLength("court");
+    else if (count <= 10000) setLength("moyen");
+    else if (count <= 20000) setLength("long");
     else setLength("tres_long");
   };
 
@@ -92,6 +104,16 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
       toast.error("Veuillez renseigner le titre ou sujet principal");
       return;
     }
+    const extraInstructions = [
+      instructions.trim(),
+      `Norme de citation requise : ${citationStyle}`,
+      methodology ? `Démarche méthodologique : ${methodology}` : "",
+      targetAudience ? `Public cible / auditoire : ${targetAudience}` : "",
+      institution ? `Institution / Faculté : ${institution}` : "",
+      literaryGenre ? `Genre littéraire : ${literaryGenre}` : "",
+      `Volume minimum garanti : au moins ${wordCount} mots développés (peut être dépassé sans limite supérieure)`
+    ].filter(Boolean).join("\n");
+
     const callback = onStartGeneration || onGenerate;
     if (callback) {
       callback({
@@ -103,7 +125,9 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
         language,
         length,
         wordCount,
-        instructions,
+        instructions: extraInstructions,
+        citationStyle,
+        institution,
         attachments: attachedFiles,
         scope,
         selectedSections: scope === "complet" ? (model.sections?.map(s => s.id) ?? []) : selectedSections,
@@ -136,7 +160,7 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
                   type="text"
                   value={subject}
                   onChange={e => setSubject(e.target.value)}
-                  placeholder="Ex : Analyse de l'impact économique du numérique en RDC"
+                  placeholder="Ex : Analyse de l'impact économique du numérique en Afrique centrale"
                   className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm focus:ring-2 focus:ring-primary outline-none"
                 />
               </div>
@@ -144,28 +168,47 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold mb-1 text-foreground">Langue</label>
-                  <select
-                    value={language}
-                    onChange={e => setLanguage(e.target.value)}
-                    className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm"
-                  >
+                  <select value={language} onChange={e => setLanguage(e.target.value)} className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm">
                     <option value="Français">Français</option>
                     <option value="Anglais">Anglais</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1 text-foreground">Volume minimum (peut être dépassé)</label>
-                  <select
-                    value={wordCount.toString()}
-                    onChange={e => handleLengthChange(e.target.value)}
-                    className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm"
-                  >
-                    <option value="3000">Court (~3 000 mots)</option>
-                    <option value="7000">Moyen (~7 000 mots)</option>
-                    <option value="15000">Approfondi (~15 000 mots)</option>
-                    <option value="30000">Complet (~30 000 mots)</option>
-                    <option value="50000">Thèse / Grand volume (50 000 mots min)</option>
-                    <option value="80000">Mémoire exhaustif / Ouvrage (80 000 mots min)</option>
+                  <select value={wordCount.toString()} onChange={e => handleLengthChange(e.target.value)} className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm">
+                    <option value="3000">Synthèse (~3 000 mots · ~10-12 p.)</option>
+                    <option value="6000">Court (~6 000 mots · ~20-25 p.)</option>
+                    <option value="10000">Moyen (~10 000 mots · ~35-40 p.)</option>
+                    <option value="20000">Mémoire classique (~20 000 mots · ~60-80 p.)</option>
+                    <option value="30000">Mémoire complet (~30 000 mots · ~100-120 p.)</option>
+                    <option value="50000">Thèse / Grand volume (50 000 mots · ~170-200 p.)</option>
+                    <option value="80000">Mémoire exhaustif / Ouvrage (80 000 mots · ~270-320 p.)</option>
+                    <option value="100000">Traité magistral (100 000 mots · ~350-400 p.)</option>
+                    <option value="120000">Ouvrage de référence (120 000 mots · ~420-480 p.)</option>
+                    <option value="150000">Somme encyclopédique (150 000 mots · ~500+ p.)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1 text-foreground">Norme de citation</label>
+                  <select value={citationStyle} onChange={e => setCitationStyle(e.target.value)} className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm">
+                    <option value="APA (7e édition)">APA (7e édition)</option>
+                    <option value="Chicago">Chicago</option>
+                    <option value="Harvard">Harvard</option>
+                    <option value="Vancouver">Vancouver</option>
+                    <option value="MLA">MLA</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1 text-foreground">Démarche / Méthodologie</label>
+                  <select value={methodology} onChange={e => setMethodology(e.target.value)} className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm">
+                    <option value="Mixte (quantitative & qualitative)">Mixte (quantitative & qualitative)</option>
+                    <option value="Qualitative approfondie">Qualitative approfondie</option>
+                    <option value="Quantitative et statistique">Quantitative et statistique</option>
+                    <option value="Analytique et doctrinale">Analytique et doctrinale</option>
+                    <option value="Littéraire et descriptive">Littéraire et descriptive</option>
                   </select>
                 </div>
               </div>
@@ -176,7 +219,7 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
                   value={instructions}
                   onChange={e => setInstructions(e.target.value)}
                   rows={3}
-                  placeholder="Objectifs, méthodologie souhaitée, auteurs clés..."
+                  placeholder="Objectifs, auteurs clés à mobiliser, questions de recherche prioritaires..."
                   className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm"
                 />
               </div>
@@ -228,9 +271,7 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
             <Button variant="outline" size="sm" onClick={() => setStep(1)} className="gap-1">
               <ChevronLeft className="h-4 w-4" /> Précédent
             </Button>
-          ) : (
-            <div />
-          )}
+          ) : <div />}
 
           {step === 1 ? (
             <Button size="sm" onClick={() => setStep(2)} disabled={!subject.trim()} className="bg-royal hover:bg-royal/90 text-royal-foreground gap-1">
@@ -246,4 +287,4 @@ export const DocumentGenerationModal: React.FC<Props> = ({ model, isOpen, onClos
     </div>
   );
 };
-                        
+        
