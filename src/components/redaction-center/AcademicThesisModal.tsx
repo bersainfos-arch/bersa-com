@@ -46,7 +46,7 @@ export const AcademicThesisModal: React.FC<Props> = ({
   const [attachedFiles, setAttachedFiles] = useState<{ name: string; type: string; content: string }[]>([]);
 
   // Étape 4 : Paramètres
-  const [wordCount, setWordCount] = useState<"6000" | "10000" | "20000" | "30000" | "50000" | "80000">("20000");
+  const [wordCount, setWordCount] = useState<"6000" | "10000" | "20000" | "30000" | "50000" | "80000" | "100000" | "120000" | "150000">("20000");
   const [tone, setTone] = useState("Académique formelle & fluide");
   const [language, setLanguage] = useState("Français");
   const [citationStyle, setCitationStyle] = useState("APA (7e édition)");
@@ -144,7 +144,7 @@ export const AcademicThesisModal: React.FC<Props> = ({
 - Institution : ${university || "Non précisée"} (${faculty || "Non précisée"}), ${country}
 - Norme de citation : ${citationStyle}
 - Tonalité : ${tone}
-- Volume minimum : ${wordCount} mots (peut être dépassé)
+- Volume minimum : ${wordCount} mots (peut être dépassé sans limite supérieure)
 
 [CONSIGNES PARTICULIÈRES]
 ${instructions || "Aucune consigne spécifique"}
@@ -158,9 +158,11 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
       title: `${model.title} : ${subject}`,
       subject,
       language,
-      length: wordCount === "6000" ? "court" : wordCount === "10000" ? "moyen" : wordCount === "20000" ? "long" : "tres_long",
+      length: Number(wordCount) <= 6000 ? "court" : Number(wordCount) <= 10000 ? "moyen" : Number(wordCount) <= 20000 ? "long" : "tres_long",
       wordCount: Number(wordCount),
       instructions: compiledInstructions,
+      citationStyle,
+      institution: university,
       attachments: attachedFiles,
       scope: "complet",
       selectedSections: [],
@@ -317,7 +319,7 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
               </div>
             </div>
           )}
-            {/* ÉTAPE 3 : Consignes & Choix du Plan */}
+              {/* ÉTAPE 3 : Consignes & Choix du Plan */}
           {step === 3 && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div>
@@ -379,7 +381,6 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
                   </button>
                 </div>
 
-                {/* Import de plan ou fichier d'appui */}
                 <div className="mt-2.5 flex items-center gap-3">
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-[#1E3A8A] dark:text-blue-400 hover:bg-blue-50/50 cursor-pointer transition-colors">
                     <Upload className="w-3.5 h-3.5" />
@@ -406,14 +407,14 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
             </div>
           )}
 
-          {/* ÉTAPE 4 : Volume sans superposition & Paramètres */}
+          {/* ÉTAPE 4 : Volumes étendus jusqu'à 150 000 mots */}
           {step === 4 && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-                  Volume de rédaction souhaité
+                  Volume de rédaction souhaité (minimum garanti, peut être dépassé)
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {[
                     { val: "6000", label: "6 000 mots", desc: "~20-25 pages" },
                     { val: "10000", label: "10 000 mots", desc: "~35-40 pages" },
@@ -421,6 +422,9 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
                     { val: "30000", label: "30 000 mots", desc: "~100-120 pages" },
                     { val: "50000", label: "50 000 mots", desc: "~170-200 pages · Thèse" },
                     { val: "80000", label: "80 000 mots", desc: "~270-320 pages · Livre, thèse" },
+                    { val: "100000", label: "100 000 mots", desc: "~350-400 pages · Grande thèse" },
+                    { val: "120000", label: "120 000 mots", desc: "~420-480 pages · Traité complet" },
+                    { val: "150000", label: "150 000 mots", desc: "~500+ pages · Somme doctorale" },
                   ].map((item) => (
                     <button
                       key={item.val}
@@ -539,7 +543,7 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
 
         </div>
 
-        {/* Pied de navigation avec les vraies couleurs BERSA */}
+        {/* Pied de navigation avec les couleurs officielles BERSA */}
         <div className="px-5 py-3 bg-slate-50 dark:bg-slate-850 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <Button
             type="button"
