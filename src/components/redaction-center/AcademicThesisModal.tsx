@@ -49,37 +49,42 @@ export const AcademicThesisModal: React.FC<Props> = ({
   const [wordCount, setWordCount] = useState<"6000" | "10000" | "20000" | "30000" | "50000" | "80000" | "100000" | "120000" | "150000">("20000");
   const [tone, setTone] = useState("Académique formelle & fluide");
   const [language, setLanguage] = useState("Français");
-  const [citationStyle, setCitationStyle] = useState("APA (7e édition)");
+  const [currentUid, setCurrentUid] = useState<string>("");
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY}_${model.id}`);
-      if (saved) {
-        const d = JSON.parse(saved);
-        if (d.subject) setSubject(d.subject);
-        if (d.domain) setDomain(d.domain);
-        if (d.level) setLevel(d.level);
-        if (d.country) setCountry(d.country);
-        if (d.university) setUniversity(d.university);
-        if (d.faculty) setFaculty(d.faculty);
-        if (d.docType) setDocType(d.docType);
-        if (d.instructions) setInstructions(d.instructions);
-        if (d.planOption) setPlanOption(d.planOption);
-        if (d.existingPlanText) setExistingPlanText(d.existingPlanText);
-        if (d.wordCount) setWordCount(d.wordCount);
-        if (d.tone) setTone(d.tone);
-        if (d.language) setLanguage(d.language);
-        if (d.citationStyle) setCitationStyle(d.citationStyle);
-      }
-    } catch {}
-    setRestored(true);
+    void supabase.auth.getUser().then(({ data: u }) => {
+      const uid = u.user?.id ?? "";
+      setCurrentUid(uid);
+      if (!uid) { setRestored(true); return; }
+      try {
+        const saved = localStorage.getItem(`${STORAGE_KEY}_${uid}_${model.id}`);
+        if (saved) {
+          const d = JSON.parse(saved);
+          if (d.subject) setSubject(d.subject);
+          if (d.domain) setDomain(d.domain);
+          if (d.level) setLevel(d.level);
+          if (d.country) setCountry(d.country);
+          if (d.university) setUniversity(d.university);
+          if (d.faculty) setFaculty(d.faculty);
+          if (d.docType) setDocType(d.docType);
+          if (d.instructions) setInstructions(d.instructions);
+          if (d.planOption) setPlanOption(d.planOption);
+          if (d.existingPlanText) setExistingPlanText(d.existingPlanText);
+          if (d.wordCount) setWordCount(d.wordCount);
+          if (d.tone) setTone(d.tone);
+          if (d.language) setLanguage(d.language);
+          if (d.citationStyle) setCitationStyle(d.citationStyle);
+        }
+      } catch {}
+      setRestored(true);
+    });
   }, [model.id]);
 
   useEffect(() => {
-    if (!restored) return;
+    if (!restored || !currentUid) return;
     try {
       localStorage.setItem(
-        `${STORAGE_KEY}_${model.id}`,
+        `${STORAGE_KEY}_${currentUid}_${model.id}`,
         JSON.stringify({
           subject, domain, level, country, university, faculty,
           docType, instructions, planOption, existingPlanText,
@@ -88,14 +93,13 @@ export const AcademicThesisModal: React.FC<Props> = ({
       );
     } catch {}
   }, [
-    restored, model.id, subject, domain, level, country, university, faculty,
+    restored, currentUid, model.id, subject, domain, level, country, university, faculty,
     docType, instructions, planOption, existingPlanText,
     wordCount, tone, language, citationStyle,
   ]);
 
-  if (!isOpen) return null;
-
   const handleReset = () => {
+    if (currentUid) localStorage.removeItem(`${STORAGE_KEY}_${currentUid}_${model.id}`);
     localStorage.removeItem(`${STORAGE_KEY}_${model.id}`);
     setSubject("");
     setUniversity("");
@@ -105,7 +109,7 @@ export const AcademicThesisModal: React.FC<Props> = ({
     setAttachedFiles([]);
     setStep(1);
   };
-
+  
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, asPlan = false) => {
     const file = e.target.files?.item(0);
     if (!file) return;
