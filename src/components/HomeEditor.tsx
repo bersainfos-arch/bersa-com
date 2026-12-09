@@ -348,31 +348,32 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setAudioUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [audio]);
+   const currentEditorUserId = useRef<string>("");
 
-  useEffect(() => () => { void recorder.current?.stop().catch(() => {}); }, []);
-
-  // Restauration automatique du brouillon précédent au démarrage
   useEffect(() => {
-    if (!editor) return;
-    const savedDraft = localStorage.getItem("bersa_current_draft");
-    if (savedDraft && !editor.getText().trim()) {
-      try {
-        editor.commands.setContent(JSON.parse(savedDraft));
-      } catch {
-        /* ignorer si format invalide */
+    void supabase.auth.getUser().then(({ data }) => {
+      const uid = data.user?.id ?? "";
+      currentEditorUserId.current = uid;
+      if (!editor || !uid) return;
+      const savedDraft = localStorage.getItem(`bersa_current_draft_${uid}`);
+      if (savedDraft && !editor.getText().trim()) {
+        try {
+          editor.commands.setContent(JSON.parse(savedDraft));
+        } catch {}
       }
-    }
+    });
   }, [editor]);
 
-  // Sauvegarde automatique du document en cours
+  // Sauvegarde automatique du document en cours isolée par utilisateur
   useEffect(() => {
     if (!editor) return;
     const saveTimer = setInterval(() => {
-      if (editor.getText().trim()) {
+      const uid = currentEditorUserId.current;
+      if (editor.getText().trim() && uid) {
         const json = JSON.stringify(editor.getJSON());
-        if (json !== localStorage.getItem("bersa_current_draft")) {
+        if (json !== localStorage.getItem(`bersa_current_draft_${uid}`)) {
           setSaveState("saving");
-          localStorage.setItem("bersa_current_draft", json);
+          localStorage.setItem(`bersa_current_draft_${uid}`, json);
           setSaveState("saved");
         }
       }
@@ -381,6 +382,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     editor.on("update", onUpdate);
     return () => { clearInterval(saveTimer); editor.off("update", onUpdate); };
   }, [editor]);
+  
   // Zoom à deux doigts (et Ctrl + molette) sur le papier : le texte se ré-agence proportionnellement, sans flou.
   useEffect(() => {
     const desk = deskRef.current;
