@@ -20,6 +20,8 @@ export function isAcademicDocument(id: string) { return academicIds.includes(id)
 export function progressScore(parts: GenerationPart[]): number {
   if (!parts.length) return 0;
   if (parts.some(p => p.kind === 'final') && parts.every(p => p.completed)) return 100;
+  const bodyAndRefs = parts.filter(p => p.kind === 'body' || p.kind === 'references');
+  if (bodyAndRefs.length > 0 && bodyAndRefs.every(p => p.completed)) return 100;
   return Math.min(99, Math.floor(parts.reduce((s, p) => s + (p.completed ? p.weight : 0), 0)));
 }
 
@@ -109,22 +111,28 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const lines = titles.map(cleanPlanLine).filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\b/i.test(t));
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
-  const major = hasParts ? /^(introduction|conclusion|(?:[\wéè]+\s+)?partie\b|partie|d[ée]veloppement)/i : /^(introduction|conclusion|chapitre|discussion|d[ée]veloppement)\b/i;
-  
+  const major = hasParts
+    ? /^(introduction|conclusion|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
+    : /^(introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
+  const isRomanMajor = (line: string) => /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-Z]\.)/i.test(line);
+
   for (const line of lines) {
     // Une seule introduction et une seule conclusion : les doublons fusionnent dans le premier groupe
     const partial = /partiel/i.test(line);
     const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
     const existing = role ? groups.find(g => g.title.toLowerCase().startsWith(role)) : undefined;
     if (existing) continue;
-    if ((major.test(line) && !partial) || !groups.length) groups.push({ title: line, lines: [] });
-    else groups[groups.length - 1]?.lines.push(line);
+    if (((major.test(line) || isRomanMajor(line)) && !partial) || !groups.length) {
+      groups.push({ title: line, lines: [] });
+    } else {
+      groups[groups.length - 1]?.lines.push(line);
+    }
   }
   if (!groups.length) groups.push({ title: 'Synthèse', lines: [] });
-  
+
   const seen = new Set<string>();
   const unique = groups.filter(g => { const key = normalize(g.title); if (seen.has(key)) return false; seen.add(key); return true; });
-  
+
   return [
     ...unique.map((g, i) => part(`section_${i}`, g.title, 55 / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
     part('references', 'BIBLIOGRAPHIE', 10, 'references'),
@@ -169,7 +177,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
 
   // 1. D'abord les chapitres du corps
   for (const p of parts.filter(p => p.kind === 'body' && p.completed)) append(p.title, p.content, true);
-  
+
   // 2. Texte actif en cours d'écriture
   if (activeText && activeTitle) append(activeTitle, activeText, activeTitle !== 'BIBLIOGRAPHIE');
 
@@ -194,5 +202,11 @@ export function compileDocument(title: string, parts: GenerationPart[], validate
   return `<div class="bersa-academic-document" style="font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.6;">${header}<h1><strong>${escapeDocumentText(title)}</strong></h1>${body}</div>`;
 }
 
-export function canOpenDocument(parts: GenerationPart[]) { return progressScore(parts) === 100; }
-          
+export function canOpenDocument(parts: GenerationPart[]): boolean {
+  if (!parts.length) return false;
+  const body = parts.filter(p => p.kind === 'body');
+  const hasBody = body.length > 0 && body.every(p => p.completed);
+  const hasRefs = parts.some(p => p.kind === 'references' && p.completed);
+  return progressScore(parts) === 100 || (hasBody && hasRefs);
+        }
+      
