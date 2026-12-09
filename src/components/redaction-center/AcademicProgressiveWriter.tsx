@@ -48,9 +48,10 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const planReady = !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
+  const readyToOpen = canOpenDocument(g.parts);
 
   const open = () => {
-    if (!canOpenDocument(g.parts)) return;
+    if (!readyToOpen) return;
     clearActiveGeneration();
     onTransferToEditor(title, compileDocument(title, g.parts, g.plan, data));
   };
@@ -67,20 +68,20 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         </div>
         <span className="text-[11px] flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-success" />
-          {score === 100 ? 'Terminé' : planReady ? 'Validation' : g.paused ? 'En pause' : 'En cours'}
+          {readyToOpen ? 'Terminé' : planReady ? 'Validation' : g.paused ? 'En pause' : 'En cours'}
         </span>
       </header>
 
       <section className="shrink-0 bg-card border-b border-border py-2 flex justify-around" aria-label="Scores de génération">
-        <Ring value={score} label="Avancement" />
+        <Ring value={readyToOpen ? 100 : score} label="Avancement" />
         <Ring value={qualityScore(g.parts)} label="Contrôles" success />
       </section>
 
       <nav className="shrink-0 bg-card border-b border-border px-1 py-2 flex justify-between" aria-label="Progression">
         {STEPS.map((s, i) => (
           <div key={s.key} className={`flex-1 min-w-0 flex flex-col items-center gap-1 ${i === active ? 'text-primary' : 'text-muted-foreground'}`}>
-            <span className={`h-5 w-5 grid place-items-center rounded-full text-[10px] ${i <= active ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-              {i < active || score === 100 ? <Check className="h-3 w-3" /> : i + 1}
+            <span className={`h-5 w-5 grid place-items-center rounded-full text-[10px] ${i <= active || readyToOpen ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+              {i < active || readyToOpen ? <Check className="h-3 w-3" /> : i + 1}
             </span>
             <span className="text-[9px] sm:text-[11px] truncate max-w-full">{s.label}</span>
           </div>
@@ -91,7 +92,9 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         <div className="flex items-center gap-2 truncate flex-1 min-w-0">
           {g.busy && <span className="h-2 w-2 rounded-full bg-blue-600 animate-ping shrink-0" />}
           <span className="font-semibold text-foreground truncate">
-            {planReady
+            {readyToOpen
+              ? 'Document prêt à être ouvert dans l’Atelier Word'
+              : planReady
               ? 'Plan prêt à valider'
               : currentPart?.kind === 'body'
               ? `Rédaction : ${currentPart.title}`
@@ -158,14 +161,14 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       </main>
 
       <footer className="generation-footer">
-        <Button variant="outline" className="generation-command" disabled={score === 100 || (!g.busy && !g.paused)} onClick={g.paused ? () => void g.resume() : g.pause}>
+        <Button variant="outline" className="generation-command" disabled={readyToOpen || (!g.busy && !g.paused)} onClick={g.paused ? () => void g.resume() : g.pause}>
           {g.paused ? <Play /> : <Pause />}<span>{g.paused ? 'Reprendre' : 'Pause'}</span>
         </Button>
         <Button variant="outline" className="generation-command" onClick={() => setShowPlan(true)}>
           <ListOrdered /><span>Étapes</span>
         </Button>
-        <Button variant={score === 100 ? 'default' : 'outline'} className="generation-command" disabled={!canOpenDocument(g.parts)} onClick={open}>
-          <FileDown /><span>{score === 100 ? 'Ouvrir' : 'Document'}</span>
+        <Button variant={readyToOpen ? 'default' : 'outline'} className="generation-command" disabled={!readyToOpen} onClick={open}>
+          <FileDown /><span>{readyToOpen ? 'Ouvrir' : 'Document'}</span>
         </Button>
         <Button variant="destructive" className="generation-command" onClick={() => { if (window.confirm('Annuler cette génération ? Le texte déjà sauvegardé reste dans vos documents.')) { g.cancel(); onBackToHub(); } }}>
           <X /><span>Annuler</span>
@@ -180,5 +183,4 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       </Dialog>
     </div>
   );
-                                        }
-      
+}
