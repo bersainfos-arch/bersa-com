@@ -11,8 +11,12 @@ RÈGLES SCIENTIFIQUES ET ACADÉMIQUES :
 export function getDocumentStructurePrompt(typeId: string, title: string): string {
   if (/memoire|protocole|rapport|etude_cas/.test(typeId)) {
     return `Sujet : "${title}". Type : ${typeId}.
-Conçois un plan universitaire exhaustif et équilibré, parfaitement adapté à la problématique, à la discipline et aux usages des mémoires publiés dans ce domaine (droit, économie, sciences sociales, santé, informatique, etc.).
-Tu as toute liberté pour déterminer le nombre idéal de chapitres (2, 3, 4 chapitres ou davantage) selon la discipline et le sujet.
+Conçois un plan universitaire exhaustif et équilibré, parfaitement adapté à la problématique, à la discipline et aux usages des mémoires de fin d'études.
+RÈGLE STRICTE SUR LE NOMBRE DE CHAPITRES :
+- Structure obligatoirement le corps du travail en 2 ou 3 chapitres au maximum :
+  * Soit une architecture binaire en deux grands chapitres (Chapitre premier : Cadre théorique et conceptuel ; Chapitre deuxième : Cadre empirique et analyse pratique).
+  * Soit une architecture ternaire en trois chapitres si le sujet l'impose (Chapitre premier : Revue doctrinale ; Chapitre deuxième : Méthodologie et diagnostic de terrain ; Chapitre troisième : Résultats, discussions et perspectives stratégiques).
+- Ne génère jamais de quatrième chapitre pour un mémoire de fin d'études.
 
 EXIGENCE D'ARCHITECTURE :
 INTRODUCTION (numérotation romaine obligatoire) :
