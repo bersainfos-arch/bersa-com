@@ -462,6 +462,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     editor.commands.setContent(sanitizeDocumentHtml(body));
     if (layout) setSettings(s => ({ ...s, ...layout } as PageSettings));
   };
+    // Vérification de l'abonnement pour les documents issus de la génération progressive
+  const verifyStandardAccess = (action: string) => {
+    if (!isAcademicGenerated) return true;
+    if (hasStandardPlan) return true;
+
+    toast.error(`Abonnement Standard BERSA requis pour ${action} ce document généré.`);
+    setShowSubscriptionModal(true);
+    return false;
+  };
   // Enregistrement automatique en ligne (compte connecté), toutes les 20 secondes si le texte a changé
   const lastCloud = useRef("");
   useEffect(() => {
@@ -612,17 +621,51 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     return () => { active = false; };
   }, [showSaveModal, exportFormat, docFileName, editor, documentRevision, settings]);
 
-  const handleSaveDocument = async () => {
+    const handleSaveDocument = async () => {
+    if (!editor) return;
+    if (!verifyStandardAccess("enregistrer")) return;
+
     try {
       const file = preparedDocument || await prepareDocument();
       if (!file) return;
+
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) {
+        toast.error("Veuillez vous connecter pour sauvegarder votre document.");
+        return;
+      }
+
+      // 1. Sauvegarde vers la base de données sécurisée de l'utilisateur
+      const html = attachLayout(editor.getHTML(), layoutOf());
+      const words = editor.getText().trim().split(/\s+/).filter(Boolean).length;
+      const title = (docFileName || "Document_BERSA").slice(0, 200);
+
+      await supabase.from("user_docs").insert({
+        user_id: u.user.id,
+        title,
+        content: html,
+        category: isAcademicGenerated ? "academic" : "general",
+        word_count: words,
+      });
+
+      // 2. Téléchargement ou enregistrement sur l'appareil
       const result = await saveDeviceFile(file.blob, file.name);
       if (result === "cancelled") return;
-      toast.success(result === "saved" ? "Document enregistré dans le dossier choisi." : result === "shared" ? "Document transmis à votre appareil." : "Document téléchargé.");
-      setShowSaveModal(false);
-    } catch { toast.error("Enregistrement impossible. Réessayez."); }
-  };
 
+      // 3. Réinitialisation complète de l'atelier sur un papier A4 blanc vierge
+      localStorage.removeItem(`bersa_current_draft_${u.user.id}`);
+      sessionStorage.removeItem("bersa-document-origin");
+      editor.commands.setContent("<p></p>");
+      setDocFileName("Nouveau_Document_BERSA");
+      setCloudId(null);
+      setShowSaveModal(false);
+
+      toast.success("Document enregistré avec succès ! L'atelier est réinitialisé avec un papier vierge.");
+    } catch {
+      toast.error("Enregistrement impossible. Veuillez réessayer.");
+    }
+  };
+  
   const shareGeneratedText = async () => {
     if (!generatedResponse) return;
     try {
