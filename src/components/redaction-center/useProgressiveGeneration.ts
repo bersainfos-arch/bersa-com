@@ -4,7 +4,7 @@ import type { GenerationFormData } from '@/lib/redaction-center/redaction-types'
 import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
-import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives } from '@/lib/redaction-center/academic-prompts';
+import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 
 export type ProgressiveDraft = {
@@ -133,11 +133,13 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             setStatus('Interrogation du catalogue Crossref…');
             // Limité à 1,8 s maximum pour ne jamais bloquer la phase
             let found: ResearchSource[] = [];
-            try {
-              const timeoutSignal = AbortSignal.timeout ? AbortSignal.timeout(1800) : abort.signal;
-              found = await searchGenerationSources(title, timeoutSignal);
-            } catch {
-              found = [];
+            if (!/roman/.test(data.modelId)) {
+              try {
+                const timeoutSignal = AbortSignal.timeout ? AbortSignal.timeout(1800) : abort.signal;
+                found = await searchGenerationSources(title, timeoutSignal);
+              } catch {
+                found = [];
+              }
             }
             const updated = { ...draftRef.current, sources: found };
             persist(updated);
@@ -150,7 +152,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               name: f.name, content: f.content, type: f.type === 'pdf' ? 'pdf' : f.type === 'image' ? 'image' : 'text',
               mediaType: f.type === 'pdf' ? 'application/pdf' : f.type === 'image' ? ((f as { mediaType?: string }).mediaType ?? 'image/png') : 'text/plain',
             }));
-            const base = `Sujet : ${title}. Type : ${data.modelId}. Langue : ${data.language}.\nInstructions : ${data.instructions.slice(0, 6500)}\nNorme : ${data.citationStyle ?? 'APA'}. Ton : ${data.tone ?? 'Académique'}.\n${sourceContext.slice(0, 4000)}`;
+            const base = `Sujet : ${title}. Type : ${data.modelId}. Langue : ${data.language}.\nInstructions : ${data.instructions.slice(0, 6500)}\nNorme : ${data.citationStyle ?? 'APA'}. Ton : ${data.tone ?? 'Académique'}.\n${getDocumentWritingGuidelines(data.modelId)}\n${sourceContext.slice(0, 4000)}`;
 
             const generate = (prompt: string, prefix = '', phase: 'plan' | 'generation' = 'generation') =>
               streamGeneration(prompt, attachments, abort.signal, text => {
