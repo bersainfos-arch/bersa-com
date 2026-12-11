@@ -1,4 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { geminiStream, type GeminiPart, type GeminiContent } from "@/lib/ai/gemini.server";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
@@ -38,9 +39,9 @@ export async function handleWriterStream(request: Request): Promise<Response> {
   if (!token) return new Response("Authentification requise. Connectez-vous à BERSA.", { status: 401 });
   if (!url || !key) return new Response("Service d’authentification indisponible.", { status: 503 });
 
-  let client: ReturnType<typeof createClient>;
+  let client: SupabaseClient<Database>;
   try {
-    client = createClient(url, key, {
+    client = createClient<Database>(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: { Authorization: `Bearer ${token}` } },
     });
