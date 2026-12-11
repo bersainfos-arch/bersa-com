@@ -186,7 +186,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
               let cursor = part.cursor ?? 0;
               while (cursor < groups.length && !abort.signal.aborted) {
-                const grp = groups[cursor] ?? '';
+                const grp = groups[cursor] ?? [];
                 const isOpening = cursor === 0;
                 const isFinal = cursor === groups.length - 1;
                 const perGroup = Math.ceil((desired * 1.15) / groups.length);
