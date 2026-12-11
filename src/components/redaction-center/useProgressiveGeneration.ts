@@ -16,6 +16,7 @@ export type ProgressiveDraft = {
   modelId: string;
   subject: string;
   userId?: string;
+  generationId: string;
 };
 
 const wait = (ms: number, signal?: AbortSignal) =>
@@ -35,6 +36,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     approved: false,
     modelId: data.modelId,
     subject: data.subject || data.title,
+    generationId: crypto.randomUUID(),
   }));
   const [stream, setStream] = useState('');
   const [status, setStatus] = useState('Analyse du sujet en cours');
@@ -59,8 +61,9 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       if (!uid) return;
       const saved = readDraft<ProgressiveDraft>(uid);
       if (saved && saved.modelId === data.modelId && saved.subject === (data.subject || data.title)) {
-        setDraft(saved);
-        draftRef.current = saved;
+        const restored = { ...saved, generationId: saved.generationId || crypto.randomUUID() };
+        setDraft(restored);
+        draftRef.current = restored;
       }
     });
     return () => {
@@ -157,7 +160,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 if (part.kind === 'body' || part.kind === 'references') {
                   persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content: currentText } : p) });
                 }
-              }, phase);
+              }, phase, draftRef.current.generationId);
 
             if (part.kind === 'plan') {
               setStatus('Élaboration du plan par l’assistant…');
@@ -258,7 +261,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         [],
         abort.signal,
         text => { if (mounted.current) editPlan(text); },
-        'plan'
+        'plan',
+        draftRef.current.generationId
       );
       if (!abort.signal.aborted) editPlan(result);
       setStatus('Plan reformulé. Vous pouvez le modifier ou le valider.');

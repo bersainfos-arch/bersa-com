@@ -15,6 +15,7 @@ interface RequestPayload {
   text?: string;
   attachments?: Attachment[];
   phase?: string;
+  generationId?: string;
 }
 
 const FALLBACK_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
@@ -31,8 +32,25 @@ export async function handleWriterStream(request: Request): Promise<Response> {
   const env = (import.meta as any).env as Record<string, string | undefined> | undefined;
   const url = process.env["SUPABASE_URL"] || env?.["VITE_SUPABASE_URL"] || FALLBACK_URL;
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"] || env?.["VITE_SUPABASE_PUBLISHABLE_KEY"] || FALLBACK_KEY;
-  const rawAuth = request.headers.get("Authorization")?.replace(/^Bearer /, "").trim();
+  const rawAuth = request.headers.get("Authorization")?.replace(/^Bearer /i, "").trim();
   const token = rawAuth && rawAuth !== "null" && rawAuth !== "undefined" && rawAuth !== "guest" ? rawAuth : "";
+
+  if (!token) return new Response("Authentification requise. Connectez-vous à BERSA.", { status: 401 });
+  if (!url || !key) return new Response("Service d’authentification indisponible.", { status: 503 });
+
+  let client: ReturnType<typeof createClient>;
+  try {
+    client = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const auth = await client.auth.getUser(token);
+    if (auth.error || !auth.data.user) {
+      return new Response("Session invalide ou expirée. Reconnectez-vous.", { status: 401 });
+    }
+  } catch {
+    return new Response("Impossible de vérifier votre session.", { status: 503 });
+  }
 
   let data: RequestPayload;
   try {
@@ -44,47 +62,38 @@ export async function handleWriterStream(request: Request): Promise<Response> {
   if (!data.text?.trim()) {
     return new Response("Veuillez fournir un sujet ou des consignes.", { status: 400 });
   }
-
-  if (data.phase === "research") {
-    const sources = await researchSources(data.text, request.signal);
-    return new Response(JSON.stringify(sources), {
-      status: 200,
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-    });
+  if (data.text.length > 30000) {
+    return new Response("La demande dépasse la taille maximale autorisée.", { status: 413 });
   }
 
-  // La génération académique n'est pas bloquée par la limite quotidienne pour garantir la complétion totale
-  const isDocumentGeneration = Boolean(data.phase) || data.action === "generate";
-
-  let quota = { ok: true, used: 0, limit: 20 };
-
-  if (url && key && token && !isDocumentGeneration) {
+  if (data.phase === "research") {
     try {
-      const client = createClient(url, key, {
-        auth: { persistSession: false, autoRefreshToken: false },
-        global: {
-          headers: { Authorization: `Bearer ${token}` },
-          fetch: (input, init) => {
-            const headers = new Headers(init?.headers);
-            headers.set("apikey", key);
-            if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
-            return fetch(input, { ...init, headers });
-          },
-        },
+      const sources = await researchSources(data.text, request.signal);
+      return new Response(JSON.stringify(sources), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
       });
-      const auth = await client.auth.getUser(token).catch(() => null);
-      if (auth?.data?.user) {
-        const qRes = await client.rpc("consume_ai_quota");
-        if (!qRes.error && qRes.data) {
-          quota = qRes.data as { ok: boolean; used: number; limit: number };
-        }
-      }
     } catch {
-      // Poursuite fluide
+      return new Response("La recherche documentaire est momentanément indisponible.", { status: 502 });
     }
   }
 
-  if (!quota.ok && !isDocumentGeneration) {
+  const isDocumentGeneration = data.phase === "plan" || data.phase === "generation" || data.action === "generate";
+  let quotaResult;
+  if (isDocumentGeneration) {
+    if (!data.generationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.generationId)) {
+      return new Response("Identifiant de génération invalide. Relancez la rédaction.", { status: 400 });
+    }
+    quotaResult = await client.rpc("consume_ai_generation", { _generation_id: data.generationId });
+  } else {
+    quotaResult = await client.rpc("consume_ai_quota");
+  }
+
+  if (quotaResult.error || !quotaResult.data) {
+    return new Response("Le contrôle de quota est momentanément indisponible. Réessayez dans quelques instants.", { status: 503 });
+  }
+  const quota = quotaResult.data as { ok: boolean; used: number; limit: number; reused?: boolean };
+  if (!quota.ok) {
     return new Response(`Quota journalier atteint (${quota.used}/${quota.limit}). Renouvellement à 00:00 UTC.`, {
       status: 429,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
@@ -162,7 +171,7 @@ ${data.text}`;
         }, 10000);
 
         try {
-          emit({ type: "quota", used: quota.used, limit: quota.limit });
+          emit({ type: "quota", used: quota.used, limit: quota.limit, reused: quota.reused ?? false });
 
           for await (const chunk of geminiStream(contents, systemPrompt, request.signal, { grounding: isPlanPhase })) {
             emit({ type: "delta", text: chunk });

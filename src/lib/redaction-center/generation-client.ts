@@ -21,10 +21,11 @@ export async function streamGeneration(
   attachments: Attachment[],
   signal: AbortSignal,
   onText: (text: string) => void,
-  phase: 'plan' | 'generation' = 'generation'
+  phase: 'plan' | 'generation' = 'generation',
+  generationId?: string
 ): Promise<string> {
   const response = await generationRequest(
-    { action: 'generate', text: text.slice(0, 30000), attachments, phase },
+    { action: 'generate', text: text.slice(0, 30000), attachments, phase, generationId },
     signal
   );
 

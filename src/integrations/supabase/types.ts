@@ -900,6 +900,7 @@ export type Database = {
       can_access_book: { Args: { _book: string }; Returns: boolean }
       can_access_course: { Args: { cid: string }; Returns: boolean }
       consume_ai_quota: { Args: never; Returns: Json }
+      consume_ai_generation: { Args: { _generation_id: string }; Returns: Json }
       current_daily_limit: { Args: { _user: string }; Returns: number }
       has_role: {
         Args: {

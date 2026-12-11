@@ -120,6 +120,13 @@
       "when": 1794569775939,
       "tag": "0016_bind_storage_reads_to_caller",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797033600000,
+      "tag": "0017_idempotent_document_generation_quota",
+      "breakpoints": true
     }
   ]
 }
