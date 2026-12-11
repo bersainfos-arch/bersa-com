@@ -155,21 +155,26 @@ export function DocumentGenerationModal({ isOpen, onClose, model, onStartGenerat
             <Input id="subject" placeholder="Ex: L'impact de l'intelligence artificielle sur l'économie circulaire…" value={subject} onChange={e => setSubject(e.target.value)} />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="font-semibold text-foreground">Volume de rédaction visé</Label>
-              <select value={wordCount} onChange={e => setWordCount(Number(e.target.value))} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
-                <option value={6000}>Court (6 000 mots min · ~20 p.)</option>
-                <option value={10000}>Standard (10 000 mots min · ~35 p.)</option>
-                <option value={20000}>Approfondi (20 000 mots min · ~70 p.)</option>
-                <option value={30000}>Mémoire complet (30 000 mots min · ~100 p.)</option>
-                <option value={50000}>Thèse standard (50 000 mots min · ~170 p.)</option>
-                <option value={80000}>Grande thèse (80 000 mots min · ~270 p.)</option>
-                <option value={100000}>Majeur (100 000 mots min · ~330 p.)</option>
-                <option value={120000}>Monumental (120 000 mots min · ~400 p.)</option>
-                <option value={150000}>Encyclopédique (150 000 mots min · ~500+ p.)</option>
-              </select>
-            </div>
+     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div>
+  <label className="text-xs font-semibold text-foreground mb-1.5 block">Volume minimum souhaité :</label>
+  <select
+    value={wordCount}
+    onChange={e => setWordCount(Number(e.target.value))}
+    className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs shadow-xs focus:outline-hidden focus:ring-1 focus:ring-ring"
+  >
+    <option value={3000}>Court · ~3 000 mots (~10-12 p.)</option>
+    <option value={6000}>Standard court · ~6 000 mots (~20 p.)</option>
+    <option value={10000}>Mémoire intermédiaire · ~10 000 mots (~30-35 p.)</option>
+    <option value={20000}>Mémoire complet · ~20 000 mots (~65-70 p.)</option>
+    <option value={30000}>Mémoire approfondi · ~30 000 mots (~100 p.)</option>
+    <option value={50000}>Thèse standard · ~50 000 mots (~170 p.)</option>
+    <option value={80000}>Grande thèse / Ouvrage · ~80 000 mots (~270 p.)</option>
+    <option value={100000}>Majeur doctoral · ~100 000 mots (~330 p.)</option>
+    <option value={120000}>Grand traité doctoral · ~120 000 mots (~400 p.)</option>
+    <option value={150000}>Encyclopédique universitaire · ~150 000 mots (~500+ p.)</option>
+  </select>
+</div> 
             <div className="space-y-1.5">
               <Label className="font-semibold text-foreground">Langue de rédaction</Label>
               <select value={language} onChange={e => setLanguage(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
