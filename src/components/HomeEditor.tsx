@@ -462,15 +462,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     editor.commands.setContent(sanitizeDocumentHtml(body));
     if (layout) setSettings(s => ({ ...s, ...layout } as PageSettings));
   };
-    // Vérification de l'abonnement pour les documents issus de la génération progressive
-  const verifyStandardAccess = (action: string) => {
-    if (!isAcademicGenerated) return true;
-    if (hasStandardPlan) return true;
-
-    toast.error(`Abonnement Standard BERSA requis pour ${action} ce document généré.`);
-    setShowSubscriptionModal(true);
-    return false;
-  };
+    
   // Enregistrement automatique en ligne (compte connecté), toutes les 20 secondes si le texte a changé
   const lastCloud = useRef("");
   useEffect(() => {
