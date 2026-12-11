@@ -17,22 +17,19 @@ export type GenerationPart = {
 // 1s analyse + 2s recherche + 2s plan = 5 secondes nettes avant affichage du plan
 export const PHASE_SECONDS = { analysis: 1, research: 2, plan: 2 } as const;
 
-export const academicIds = [
-  'memoire_fin_etudes', 'these_doctorat', 'article_scientifique', 'ebook_livre',
-  'roman_fiction', 'revue_litterature', 'protocole_recherche', 'rapport_stage',
-  'etude_cas', 'dissertation_acad', 'travail_pratique', 'expose_academique', 'autres_documents'
-];
-
-export function isAcademicDocument(id: string) {
-  return academicIds.includes(id) || /memoire|these/.test(id);
-}
-
 export function progressScore(parts: GenerationPart[]): number {
   if (!parts.length) return 0;
   if (parts.some(p => p.kind === 'final') && parts.every(p => p.completed)) return 100;
   const bodyAndRefs = parts.filter(p => p.kind === 'body' || p.kind === 'references');
   if (bodyAndRefs.length > 0 && bodyAndRefs.every(p => p.completed)) return 100;
   return Math.min(99, Math.floor(parts.reduce((s, p) => s + (p.completed ? p.weight : 0), 0)));
+}
+
+export function canOpenDocument(parts: GenerationPart[]): boolean {
+  if (!parts.length) return false;
+  const hasBody = parts.some(p => p.kind === 'body' && p.completed);
+  const hasRefs = parts.some(p => p.kind === 'references' && p.completed);
+  return hasBody && hasRefs;
 }
 
 export function qualityScore(parts: GenerationPart[]): number {
