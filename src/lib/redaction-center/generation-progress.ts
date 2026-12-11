@@ -141,7 +141,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
 
   return [
     ...unique.map((g, i) => part(`section_${i}`, g.title, 55 / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
-    part('references', 'BIBLIOGRAPHIE', 10, 'references'),
+    ...(/roman/.test(modelId) ? [] : [part('references', 'BIBLIOGRAPHIE', 10, 'references')]),
     part('final', 'Finalisation', 5, 'final')
   ];
 }
