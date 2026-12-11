@@ -9,6 +9,47 @@ RÈGLES SCIENTIFIQUES ET ACADÉMIQUES :
 `;
 
 export function getDocumentStructurePrompt(typeId: string, title: string): string {
+  if (/rapport_stage/.test(typeId)) {
+    return `Sujet : "${title}". Type : Rapport de stage.
+INTRODUCTION GÉNÉRALE
+I. Présentation de l'organisme d'accueil
+II. Présentation du service et du cadre du stage
+III. Objectifs et méthodologie du stage
+IV. Activités et missions réalisées
+V. Analyse des acquis, difficultés et compétences développées
+VI. Recommandations et perspectives
+CONCLUSION GÉNÉRALE
+ANNEXES
+Construis des sous-titres adaptés aux informations communiquées. N'invente ni dates, ni missions, ni résultats.`;
+  }
+
+  if (/etude_cas/.test(typeId)) {
+    return `Sujet : "${title}". Type : Étude de cas.
+INTRODUCTION
+I. Présentation et délimitation du cas
+II. Cadre conceptuel et critères d'analyse
+III. Exposé des faits et données disponibles
+IV. Diagnostic et analyse critique
+V. Options de résolution et recommandations
+CONCLUSION
+ANNEXES ET SOURCES (si nécessaires)
+Détaille les sous-titres adaptés au cas. Distingue les faits fournis des hypothèses d'analyse.`;
+  }
+
+  if (/protocole_recherche/.test(typeId)) {
+    return `Sujet : "${title}". Type : Protocole de recherche.
+I. Titre et résumé du projet
+II. Contexte, justification et état de la question
+III. Problématique, questions et hypothèses
+IV. Objectifs général et spécifiques
+V. Cadre conceptuel et revue ciblée
+VI. Méthodologie (type d'étude, population, échantillonnage, variables, collecte et analyse)
+VII. Considérations éthiques et limites
+VIII. Chronogramme et ressources
+IX. Résultats attendus et valorisation
+BIBLIOGRAPHIE
+Développe les sous-titres méthodologiques sans inventer de données déjà collectées.`;
+  }
   if (/memoire|protocole|rapport|etude_cas/.test(typeId)) {
     return `Sujet : "${title}". Type : ${typeId}.
 Conçois un plan universitaire exhaustif et équilibré, parfaitement adapté à la problématique, à la discipline et aux usages des mémoires de fin d'études.
