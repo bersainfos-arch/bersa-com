@@ -43,7 +43,8 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const [showPlan, setShowPlan] = useState(false);
   const score = progressScore(g.parts);
   const current = getCurrentStep(g.parts);
-  const active = STEPS.findIndex(s => s.key === current);
+  const visibleSteps = /roman/.test(data.modelId) ? STEPS.filter(s => s.key !== 'references') : STEPS;
+  const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
   const planReady = !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
@@ -78,7 +79,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       </section>
 
       <nav className="shrink-0 bg-card border-b border-border px-1 py-2 flex justify-between" aria-label="Progression">
-        {STEPS.map((s, i) => (
+        {visibleSteps.map((s, i) => (
           <div key={s.key} className={`flex-1 min-w-0 flex flex-col items-center gap-1 ${i === active ? 'text-primary' : 'text-muted-foreground'}`}>
             <span className={`h-5 w-5 grid place-items-center rounded-full text-[10px] ${i <= active || readyToOpen ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
               {i < active || readyToOpen ? <Check className="h-3 w-3" /> : i + 1}
