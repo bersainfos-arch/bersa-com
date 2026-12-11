@@ -293,3 +293,85 @@ export function bibliographyDirectives(style: string, subject: string): string {
 - Rubriques à ordonner : ${rubriques}.
 - Uniquement les références citées dans le travail ; aucune mention « à vérifier ». La bibliographie se situe exclusivement à la fin du document.`;
 }
+
+
+/** Directives rédactionnelles spécialisées selon la nature réelle du document. */
+export function getDocumentWritingGuidelines(typeId: string): string {
+  if (/roman/.test(typeId)) return `
+GENRE : FICTION / ROMAN.
+- Rédige une véritable œuvre narrative, jamais un mémoire ni un article scientifique.
+- Respecte le point de vue narratif, les temps verbaux, la chronologie, les lieux et la psychologie des personnages.
+- Développe scènes, actions, dialogues naturels, descriptions et conflits avec une progression dramatique cohérente.
+- Ne fabrique pas de citations universitaires et ne produis pas de bibliographie.
+- Ne résume pas les scènes : écris le récit lui-même, avec une voix littéraire constante.
+`;
+  if (/livre|ebook/.test(typeId)) return `
+GENRE : OUVRAGE / EBOOK.
+- Adopte une structure éditoriale lisible : ouverture, chapitres progressifs, exemples, synthèses et conclusion.
+- Adapte la profondeur au public visé et au genre précisé (essai, manuel, guide, ouvrage scientifique).
+- Évite les répétitions, annonce les transitions et définis les notions importantes.
+- N'invente ni statistiques, ni citations, ni références bibliographiques.
+`;
+  if (/article_scientifique/.test(typeId)) return `
+GENRE : ARTICLE SCIENTIFIQUE.
+- Respecte une structure IMRAD adaptée à la discipline : résumé, mots-clés, introduction, méthode, résultats, discussion, conclusion.
+- Distingue clairement résultats observés, interprétations et limites.
+- N'invente aucune donnée empirique, aucun échantillon, résultat ou source.
+- Si des données manquent, indique explicitement les éléments à compléter au lieu de les présenter comme des faits.
+`;
+  if (/revue_litterature/.test(typeId)) return `
+GENRE : REVUE CRITIQUE DE LA LITTÉRATURE.
+- Présente la méthode de constitution du corpus, les courants, les convergences, divergences et lacunes.
+- Compare les auteurs et résultats de façon thématique et critique, pas sous forme d'une succession de résumés.
+- N'attribue jamais une thèse à un auteur sans source identifiable et n'invente pas de références.
+`;
+  if (/protocole_recherche/.test(typeId)) return `
+GENRE : PROTOCOLE DE RECHERCHE.
+- Définis question, objectifs, hypothèses, cadre conceptuel, design, population, échantillonnage, variables, instruments, analyse, calendrier, budget éventuel et considérations éthiques.
+- Distingue les procédures prévues des résultats qui ne sont pas encore obtenus.
+- Ne présente jamais des résultats futurs comme déjà constatés.
+`;
+  if (/rapport_stage/.test(typeId)) return `
+GENRE : RAPPORT DE STAGE.
+- Organise le document autour de la présentation de l'organisme, du service, des objectifs, missions réellement décrites, activités, compétences acquises, difficultés, analyse et recommandations.
+- Ne crée pas de tâches, dates, données ou expériences non communiquées par l'utilisateur.
+- Garde un ton professionnel, concret et réflexif.
+`;
+  if (/etude_cas/.test(typeId)) return `
+GENRE : ÉTUDE DE CAS.
+- Distingue faits établis, informations manquantes, diagnostic, critères d'analyse, options et recommandations.
+- Présente les éléments du cas sans inventer de faits ni de données confidentielles.
+- Justifie chaque conclusion à partir des éléments fournis.
+`;
+  if (/dissertation/.test(typeId)) return `
+GENRE : DISSERTATION ARGUMENTATIVE.
+- Construis une introduction avec accroche pertinente, définition des termes, délimitation, problématique et annonce du plan.
+- Développe une démonstration progressive avec arguments, objections, nuances et exemples précis.
+- Termine par une conclusion qui répond explicitement à la problématique.
+- Évite le découpage artificiel en rubriques scientifiques ou en bibliographie si le devoir ne l'exige pas.
+`;
+  if (/expose/.test(typeId)) return `
+GENRE : EXPOSÉ ORAL.
+- Rédige pour être présenté à voix haute : phrases fluides, transitions explicites, idées hiérarchisées et exemples mémorisables.
+- Prévois une introduction qui annonce les axes, un développement équilibré et une conclusion synthétique.
+- Adapte la densité à la durée et à l'auditoire précisés.
+`;
+  if (/travail_pratique/.test(typeId)) return `
+GENRE : TRAVAIL PRATIQUE / TRAVAUX DIRIGÉS.
+- Réponds précisément aux questions ou consignes fournies.
+- Présente objectifs, notions utiles, démarche ou calculs, résultats, interprétation et conclusion.
+- N'invente pas de mesures, observations ou résultats expérimentaux absents des pièces fournies.
+`;
+  if (/memoire|these/.test(typeId)) return `
+GENRE : MÉMOIRE / THÈSE.
+- Respecte les exigences universitaires, la problématique, les hypothèses, la méthode, l'analyse critique et la structure du plan validé.
+- Distingue doctrine, textes, jurisprudence, données et appréciation personnelle.
+- N'invente aucune source, décision, disposition légale ou donnée empirique.
+`;
+  return `
+GENRE : DOCUMENT SUR MESURE.
+- Identifie la finalité, le destinataire et le contexte du document.
+- Organise le contenu en sections utiles, cohérentes et directement exploitables.
+- Respecte les consignes et les pièces fournies, sans inventer de faits ou de références.
+`;
+}
