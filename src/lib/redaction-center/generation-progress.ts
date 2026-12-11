@@ -138,7 +138,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const unique = groups.filter(g => { const key = normalize(g.title); if (seen.has(key)) return false; seen.add(key); return true; });
 
   return [
-    ...unique.map((g, i) => part(`section_${i}`, g.title, 55 / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
+    ...unique.map((g, i) => part(`section_${i}`, g.title, (/roman/.test(modelId) ? 65 : 55) / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
     ...(/roman/.test(modelId) ? [] : [part('references', 'BIBLIOGRAPHIE', 10, 'references')]),
     part('final', 'Finalisation', 5, 'final')
   ];
