@@ -20,8 +20,6 @@ export const PHASE_SECONDS = { analysis: 1, research: 2, plan: 2 } as const;
 export function progressScore(parts: GenerationPart[]): number {
   if (!parts.length) return 0;
   if (parts.some(p => p.kind === 'final') && parts.every(p => p.completed)) return 100;
-  const bodyAndRefs = parts.filter(p => p.kind === 'body' || p.kind === 'references');
-  if (bodyAndRefs.length > 0 && bodyAndRefs.every(p => p.completed)) return 100;
   return Math.min(99, Math.floor(parts.reduce((s, p) => s + (p.completed ? p.weight : 0), 0)));
 }
 
