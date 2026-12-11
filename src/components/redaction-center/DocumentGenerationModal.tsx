@@ -110,6 +110,9 @@ export function DocumentGenerationModal({ isOpen, onClose, model, onStartGenerat
 
     const payload: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" } = {
       modelId: model.id,
+      category: model.category,
+      scope: "complet",
+      selectedSections: [],
       title: subject,
       subject,
       instructions: extra.filter(Boolean).join('\n\n'),

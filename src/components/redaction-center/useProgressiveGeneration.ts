@@ -190,7 +190,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 const isOpening = cursor === 0;
                 const isFinal = cursor === groups.length - 1;
                 const perGroup = Math.ceil((desired * 1.15) / groups.length);
-                const directives = sectionDirectives(role, grp, chapters.map(p => p.title), perGroup, data.citationStyle ?? 'APA', isOpening);
+                const directives = sectionDirectives(role, grp.join('\n'), chapters.map(p => p.title), perGroup, data.citationStyle ?? 'APA', isOpening);
                 const chunkPrompt = `${base}\n${directives}\n${isFinal ? 'Conclus cette partie de manière rigoureuse.' : 'NE CONCLUT PAS. Poursuis le développement sans conclusion anticipée.'}\nPoints à rédiger :\n${grp}\n${content ? `Dernières phrases précédentes :\n${content.slice(-800)}` : ''}`;
 
                 const chunk = await generate(chunkPrompt, content ? `${content}\n\n` : '');
