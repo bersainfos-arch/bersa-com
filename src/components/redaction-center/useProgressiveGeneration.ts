@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import type { GenerationFormData, Attachment } from '@/lib/redaction-center/redaction-types';
+import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
+import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives } from '@/lib/redaction-center/academic-prompts';
@@ -189,7 +190,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 const isOpening = cursor === 0;
                 const isFinal = cursor === groups.length - 1;
                 const perGroup = Math.ceil((desired * 1.15) / groups.length);
-                const directives = sectionDirectives(role, perGroup, data.citationStyle ?? 'APA', isOpening);
+                const directives = sectionDirectives(role, grp, chapters.map(p => p.title), perGroup, data.citationStyle ?? 'APA', isOpening);
                 const chunkPrompt = `${base}\n${directives}\n${isFinal ? 'Conclus cette partie de manière rigoureuse.' : 'NE CONCLUT PAS. Poursuis le développement sans conclusion anticipée.'}\nPoints à rédiger :\n${grp}\n${content ? `Dernières phrases précédentes :\n${content.slice(-800)}` : ''}`;
 
                 const chunk = await generate(chunkPrompt, content ? `${content}\n\n` : '');
@@ -238,6 +239,37 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     };
   }, [paused, draft.approved]);
 
+  const editPlan = (plan: string) => {
+    persist({ ...draftRef.current, plan });
+  };
+
+  const reformulatePlan = async () => {
+    const currentPlan = draftRef.current.plan.trim();
+    if (!currentPlan || busy) return;
+    const abort = new AbortController();
+    controller.current?.abort();
+    controller.current = abort;
+    setBusy(true);
+    setError(null);
+    setStatus('Reformulation du plan par l’assistant…');
+    try {
+      const result = await streamGeneration(
+        `Sujet : ${data.subject || data.title}. Type : ${data.modelId}. Langue : ${data.language}.\nReformule et améliore le plan ci-dessous sans en changer le sujet, en conservant une structure universitaire cohérente. Renvoie uniquement le plan.\n\n${currentPlan}`,
+        [],
+        abort.signal,
+        text => { if (mounted.current) editPlan(text); },
+        'plan'
+      );
+      if (!abort.signal.aborted) editPlan(result);
+      setStatus('Plan reformulé. Vous pouvez le modifier ou le valider.');
+    } catch (e: unknown) {
+      if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'Reformulation impossible.');
+    } finally {
+      if (controller.current === abort) controller.current = null;
+      if (mounted.current) setBusy(false);
+    }
+  };
+
   const approvePlan = (customPlan?: string) => {
     const finalPlan = customPlan?.trim() || draft.plan;
     const titles = planTitles(finalPlan);
@@ -273,6 +305,12 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     paused,
     elapsed,
     togglePause: () => setPaused(p => !p),
+    pause: () => setPaused(true),
+    resume: () => { setError(null); setPaused(false); },
+    cancel: () => { controller.current?.abort(); controller.current = null; setPaused(true); setBusy(false); setStatus('Génération annulée'); },
+    editPlan,
+    reformulatePlan,
+    validatePlan: () => approvePlan(draftRef.current.plan),
     approvePlan,
     regeneratePlan,
   };

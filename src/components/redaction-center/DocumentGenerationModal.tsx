@@ -6,8 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { ModelItem } from "@/components/redaction-hub/models-data";
-import type { GenerationFormData, Attachment } from "@/lib/redaction-center/redaction-types";
+import type { GenerationFormData, ModelItem } from "@/lib/redaction-center/redaction-types";
+import type { Attachment } from "@/lib/attachments";
 import { importGenerationFile } from "@/lib/redaction-center/generation-client";
 
 interface Props {
@@ -120,7 +120,7 @@ export function DocumentGenerationModal({ isOpen, onClose, model, onStartGenerat
       citationStyle,
       institution,
       attachments: attachedFiles,
-      existingPlan: existingPlan.trim() || undefined,
+      ...(existingPlan.trim() ? { existingPlan: existingPlan.trim() } : {}),
       academicPlanMode: mode,
     };
 

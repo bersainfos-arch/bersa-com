@@ -6,6 +6,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { importGenerationFile } from "@/lib/redaction-center/generation-client";
+import { supabase } from "@/integrations/supabase/client";
 import type { ModelItem, GenerationFormData } from "@/lib/redaction-center/redaction-types";
 
 interface Props {
@@ -48,6 +49,7 @@ export const AcademicThesisModal: React.FC<Props> = ({
   // Étape 4 : Paramètres
   const [wordCount, setWordCount] = useState<"6000" | "10000" | "20000" | "30000" | "50000" | "80000" | "100000" | "120000" | "150000">("20000");
   const [tone, setTone] = useState("Académique formelle & fluide");
+  const [citationStyle, setCitationStyle] = useState("APA (7e édition)");
   const [language, setLanguage] = useState("Français");
   const [currentUid, setCurrentUid] = useState<string>("");
 
