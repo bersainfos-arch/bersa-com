@@ -426,7 +426,6 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
                     { val: "6000", label: "6 000 mots", desc: "~20-25 pages" },
                     { val: "10000", label: "10 000 mots", desc: "~35-40 pages" },
                     { val: "15000", label: "15 000 mots", desc: "~50-55 pages" },
-                    { val: "10000", label: "10 000 mots", desc: "~35-40 pages" },
                     { val: "20000", label: "20 000 mots", desc: "~60-80 pages (défaut)" },
                     { val: "30000", label: "30 000 mots", desc: "~100-120 pages" },
                     { val: "50000", label: "50 000 mots", desc: "~170-200 pages · Thèse" },
