@@ -28,7 +28,8 @@ export function progressScore(parts: GenerationPart[]): number {
 export function canOpenDocument(parts: GenerationPart[]): boolean {
   if (!parts.length) return false;
   const hasBody = parts.some(p => p.kind === 'body' && p.completed);
-  const hasRefs = parts.some(p => p.kind === 'references' && p.completed);
+  const referenceParts = parts.filter(p => p.kind === 'references');
+  const hasRefs = referenceParts.length === 0 || referenceParts.some(p => p.completed);
   return hasBody && hasRefs;
 }
 
@@ -39,7 +40,7 @@ export function qualityScore(parts: GenerationPart[]): number {
     parts.some(p => p.kind === 'research' && p.completed),
     parts.some(p => p.kind === 'plan' && p.completed),
     body.length > 0 && body.every(p => p.completed),
-    parts.some(p => p.kind === 'references' && p.completed),
+    !parts.some(p => p.kind === 'references') || parts.some(p => p.kind === 'references' && p.completed),
     parts.some(p => p.kind === 'final' && p.completed)
   ];
   return Math.round(checks.filter(Boolean).length / checks.length * 100);
