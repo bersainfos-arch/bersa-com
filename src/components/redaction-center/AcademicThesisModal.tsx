@@ -47,7 +47,7 @@ export const AcademicThesisModal: React.FC<Props> = ({
   const [attachedFiles, setAttachedFiles] = useState<{ name: string; type: string; content: string }[]>([]);
 
   // Étape 4 : Paramètres
-  const [wordCount, setWordCount] = useState<"6000" | "10000" | "20000" | "30000" | "50000" | "80000" | "100000" | "120000" | "150000">("20000");
+  const [wordCount, setWordCount] = useState<"3000" | "6000" | "10000" | "15000" | "20000" | "30000" | "50000" | "80000" | "100000" | "120000" | "150000">("20000");
   const [tone, setTone] = useState("Académique formelle & fluide");
   const [citationStyle, setCitationStyle] = useState("APA (7e édition)");
   const [language, setLanguage] = useState("Français");
@@ -422,7 +422,10 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {[
+                    { val: "3000", label: "3 000 mots", desc: "~10-12 pages" },
                     { val: "6000", label: "6 000 mots", desc: "~20-25 pages" },
+                    { val: "10000", label: "10 000 mots", desc: "~35-40 pages" },
+                    { val: "15000", label: "15 000 mots", desc: "~50-55 pages" },
                     { val: "10000", label: "10 000 mots", desc: "~35-40 pages" },
                     { val: "20000", label: "20 000 mots", desc: "~60-80 pages (défaut)" },
                     { val: "30000", label: "30 000 mots", desc: "~100-120 pages" },
