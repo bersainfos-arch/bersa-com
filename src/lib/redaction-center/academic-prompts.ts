@@ -251,8 +251,8 @@ export function sectionDirectives(
 STRUCTURE OBLIGATOIRE DE L'INTRODUCTION GÉNÉRALE :
 1. ${opening ? "Ouvre par un paragraphe de présentation générale posant le sujet avec solennité." : "Poursuis l'introduction sans répéter les phrases précédentes."}
 2. I. CONTEXTE ET ÉTAT DE LA QUESTION : Développe très largement ce point sur l'équivalent de 2 pages (~800 à 1000 mots) en confrontant les grands auteurs et les données récentes.
-3. II. PROBLÉMATIQUE ET QUESTION DE DÉPART : Développe ce point sur l'équivalent d'une page et demie (~600 à 750 mots), en articulant la question principale et les questions secondaires.
-4. III. HYPOTHÈSES DE RECHERCHE, IV. OBJECTIFS, V. DÉLIMITATIONS, VI. MÉTHODOLOGIE : Traite chacun de ces points de manière exhaustive avec 2 à 3 paragraphes par division.
+3. II. PROBLÉMATIQUE ET QUESTION DE DÉPART : Développe ce point sur l'équivalent deux pages (~800 à 1000 mots), en articulant la question principale et les questions secondaires.
+4. III. HYPOTHÈSES DE RECHERCHE, IV. OBJECTIFS, V. DÉLIMITATIONS, VI. MÉTHODOLOGIE : Traite chacun de ces points de manière exhaustive avec 2 à 3 paragraphes par division et chaque point doit être développé en une page.
 5. ANNONCE DU PLAN : Présente l'enchaînement logique des chapitres sous forme de texte continu fluide et élégant (ne fais pas de liste ni de puces) : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
 Intitulés de l'introduction à traiter :
 ${outline}`;
@@ -270,7 +270,7 @@ ${outline}`;
 DÉVELOPPEMENT DU CORPS DU TRAVAIL :
 1. ${opening ? 'Commence par un court chapeau introductif présentant les sections ou axes abordés.' : 'Poursuis directement le traitement des points suivants.'}
 2. Pour chaque section, présente brièvement les paragraphes et sous-points qui la composent.
-3. Développe chaque sous-point A, B, C en profondeur (au moins 2 paragraphes d'idée par sous-point) avant de passer au suivant.
+3. Développe chaque sous-point A, B, C en profondeur (au moins 3 paragraphes d'idée par sous-point et un peu d'espace entre Paragraphe d'idée) avant de passer au suivant.
 4. Assure des transitions logiques à la fin de chaque chapitre.
 Intitulés à développer intégralement :
 ${outline}`;
