@@ -851,6 +851,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
         selectedModelForModal.id.includes("memoire") ||
         selectedModelForModal.id.includes("these") ? (
           <AcademicThesisModal
+            key={selectedModelForModal.id}
             model={selectedModelForModal}
             isOpen={true}
             onClose={() => setSelectedModelForModal(null)}
@@ -861,6 +862,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
           />
         ) : (
           <DocumentCreationWizard
+            key={selectedModelForModal.id}
             model={selectedModelForModal}
             isOpen={true}
             onClose={() => setSelectedModelForModal(null)}
