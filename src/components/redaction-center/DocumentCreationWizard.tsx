@@ -1,0 +1,239 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { X, ChevronLeft, ChevronRight, Sparkles, Upload, FileText, Check, RotateCcw, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { importGenerationFile } from "@/lib/redaction-center/generation-client";
+import type { Attachment } from "@/lib/attachments";
+import type { GenerationFormData, ModelItem } from "@/lib/redaction-center/redaction-types";
+
+interface Props {
+  model: ModelItem;
+  isOpen: boolean;
+  onClose: () => void;
+  onStartGeneration: (data: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) => void;
+}
+
+const WORD_OPTIONS = [
+  { value: 3000, label: "3 000 mots", pages: "10–12 pages" },
+  { value: 6000, label: "6 000 mots", pages: "20–25 pages" },
+  { value: 10000, label: "10 000 mots", pages: "35–40 pages" },
+  { value: 15000, label: "15 000 mots", pages: "50–55 pages" },
+  { value: 20000, label: "20 000 mots", pages: "60–80 pages" },
+  { value: 30000, label: "30 000 mots", pages: "100–120 pages" },
+  { value: 50000, label: "50 000 mots", pages: "170–200 pages" },
+  { value: 80000, label: "80 000 mots", pages: "270–320 pages" },
+  { value: 100000, label: "100 000 mots", pages: "350–400 pages" },
+  { value: 120000, label: "120 000 mots", pages: "environ 420 pages" },
+  { value: 150000, label: "150 000 mots", pages: "500 pages et plus" },
+];
+
+const stepTitles = ["Sujet & objectifs", "Contexte & public", "Plan & consignes", "Volume & style", "Vérification"];
+
+function profile(modelId: string) {
+  if (/roman/.test(modelId)) return { subject: "Titre ou idée centrale du roman", detail: "Genre littéraire", detailPlaceholder: "Roman historique, policier, social, romance…", audience: "Lecteurs visés", context: "Époque et lieu de l'intrigue", contextPlaceholder: "Ex. Kinshasa, époque contemporaine", plan: "Synopsis, personnages et grandes scènes" };
+  if (/livre|ebook/.test(modelId)) return { subject: "Titre ou thème du livre", detail: "Angle éditorial / genre", detailPlaceholder: "Essai, manuel, guide pratique, ouvrage scientifique…", audience: "Public cible", context: "Contexte éditorial / domaine", contextPlaceholder: "Domaine, collection ou maison d'édition (facultatif)", plan: "Plan éditorial ou sommaire" };
+  if (/rapport_stage/.test(modelId)) return { subject: "Objet du rapport de stage", detail: "Service ou fonction occupée", detailPlaceholder: "Ex. Service juridique, comptabilité, laboratoire…", audience: "Destinataire du rapport", context: "Organisme d'accueil", contextPlaceholder: "Nom de l'entreprise ou institution", plan: "Activités, missions et plan du rapport" };
+  if (/etude_cas/.test(modelId)) return { subject: "Sujet ou situation à analyser", detail: "Domaine du cas", detailPlaceholder: "Gestion, droit, santé, organisation…", audience: "Lecteurs visés", context: "Organisation / terrain concerné", contextPlaceholder: "Institution, entreprise ou lieu d'étude", plan: "Faits, données et axes du diagnostic" };
+  if (/dissertation/.test(modelId)) return { subject: "Sujet de dissertation", detail: "Discipline", detailPlaceholder: "Droit, philosophie, économie, lettres…", audience: "Niveau d'étude", context: "Cadre ou juridiction", contextPlaceholder: "Ex. RDC, droit constitutionnel…", plan: "Plan dialectique ou thématique" };
+  if (/expose/.test(modelId)) return { subject: "Thème de l'exposé", detail: "Discipline / cours", detailPlaceholder: "Intitulé du cours", audience: "Auditoire", context: "Durée de présentation", contextPlaceholder: "Ex. 10, 15 ou 20 minutes", plan: "Axes et messages essentiels" };
+  if (/article|revue_litterature|protocole/.test(modelId)) return { subject: "Titre ou question de recherche", detail: "Discipline scientifique", detailPlaceholder: "Droit, médecine, économie, sciences sociales…", audience: "Revue / lectorat cible", context: "Cadre géographique ou institutionnel", contextPlaceholder: "Pays, institution, période étudiée", plan: "Plan, hypothèses ou corpus documentaire" };
+  if (/travail_pratique/.test(modelId)) return { subject: "Sujet du travail pratique", detail: "Cours / discipline", detailPlaceholder: "Intitulé du cours ou laboratoire", audience: "Niveau d'étude", context: "Établissement / cadre du TP", contextPlaceholder: "Université, faculté, laboratoire…", plan: "Énoncé, exercices ou démarche à suivre" };
+  return { subject: "Sujet ou titre du document", detail: "Domaine / catégorie", detailPlaceholder: "Précisez le domaine", audience: "Public visé", context: "Institution / organisation", contextPlaceholder: "Nom de l'organisation (facultatif)", plan: "Plan ou structure souhaitée" };
+}
+
+export function DocumentCreationWizard({ model, isOpen, onClose, onStartGeneration }: Props) {
+  const [step, setStep] = useState(1);
+  const [subject, setSubject] = useState("");
+  const [detail, setDetail] = useState("");
+  const [audience, setAudience] = useState("");
+  const [context, setContext] = useState("");
+  const [country, setCountry] = useState("RDC");
+  const [level, setLevel] = useState("Universitaire");
+  const [instructions, setInstructions] = useState("");
+  const [planOption, setPlanOption] = useState<"automatic" | "provided">("automatic");
+  const [plan, setPlan] = useState("");
+  const [wordCount, setWordCount] = useState(10000);
+  const [language, setLanguage] = useState("Français");
+  const [tone, setTone] = useState("Clair, structuré et approfondi");
+  const [citationStyle, setCitationStyle] = useState("APA (7e édition)");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [uid, setUid] = useState("");
+  const [restored, setRestored] = useState(false);
+  const p = useMemo(() => profile(model.id), [model.id]);
+  const storageKey = `bersa_document_wizard_${model.id}_${uid}`;
+
+  useEffect(() => {
+    let active = true;
+    setRestored(false);
+    void supabase.auth.getUser().then(({ data }) => {
+      if (!active) return;
+      const userId = data.user?.id ?? "";
+      setUid(userId);
+      if (userId) {
+        try {
+          const raw = localStorage.getItem(`bersa_document_wizard_${model.id}_${userId}`);
+          if (raw) {
+            const d = JSON.parse(raw);
+            setSubject(d.subject ?? ""); setDetail(d.detail ?? ""); setAudience(d.audience ?? "");
+            setContext(d.context ?? ""); setCountry(d.country ?? "RDC"); setLevel(d.level ?? "Universitaire");
+            setInstructions(d.instructions ?? ""); setPlanOption(d.planOption ?? "automatic"); setPlan(d.plan ?? "");
+            setWordCount(d.wordCount ?? 10000); setLanguage(d.language ?? "Français");
+            setTone(d.tone ?? "Clair, structuré et approfondi"); setCitationStyle(d.citationStyle ?? "APA (7e édition)");
+          }
+        } catch { /* Un brouillon illisible ne bloque pas le formulaire. */ }
+      }
+      setRestored(true);
+    });
+    return () => { active = false; };
+  }, [model.id]);
+
+  useEffect(() => {
+    if (!restored || !uid) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ subject, detail, audience, context, country, level, instructions, planOption, plan, wordCount, language, tone, citationStyle }));
+    } catch { /* Le formulaire reste utilisable si le stockage local est plein. */ }
+  }, [restored, storageKey, uid, subject, detail, audience, context, country, level, instructions, planOption, plan, wordCount, language, tone, citationStyle]);
+
+  if (!isOpen) return null;
+
+  const upload = async (event: React.ChangeEvent<HTMLInputElement>, asPlan = false) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const item = await importGenerationFile(file);
+      if (asPlan && item.type === "text") {
+        setPlan(item.content);
+        setPlanOption("provided");
+        toast.success("Plan importé.");
+      } else {
+        setAttachments(current => [...current.filter(x => x.name !== item.name), item].slice(-5));
+        toast.success("Document ajouté au contexte.");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Import du fichier impossible.");
+    } finally {
+      setUploading(false);
+      event.target.value = "";
+    }
+  };
+
+  const reset = () => {
+    if (uid) localStorage.removeItem(`bersa_document_wizard_${model.id}_${uid}`);
+    setSubject(""); setDetail(""); setAudience(""); setContext(""); setInstructions(""); setPlan("");
+    setAttachments([]); setStep(1); setWordCount(10000); setPlanOption("automatic");
+  };
+
+  const next = () => {
+    if (step === 1 && !subject.trim()) { toast.error("Veuillez préciser le sujet ou le titre."); return; }
+    if (step === 3 && planOption === "provided" && !plan.trim()) { toast.error("Saisissez ou importez votre plan, ou choisissez le plan automatique."); return; }
+    setStep(current => Math.min(5, current + 1));
+  };
+
+  const launch = (mode: "generate_plan" | "start_writing") => {
+    if (!subject.trim()) { setStep(1); toast.error("Le sujet est obligatoire."); return; }
+    const isLiterary = /roman/.test(model.id);
+    const extra = [
+      `Type de document : ${model.title} (${model.id})`,
+      `${p.detail} : ${detail || "Non précisé"}`,
+      `${p.audience} : ${audience || "Non précisé"}`,
+      `${p.context} : ${context || "Non précisé"}`,
+      `Pays / cadre : ${country}`,
+      `Niveau : ${level}`,
+      `Volume minimum demandé : ${wordCount} mots`,
+      `Tonalité : ${tone}`,
+      `Langue : ${language}`,
+      isLiterary ? "Respecte la cohérence narrative, les personnages, les lieux, la chronologie et les voix des personnages." : `Norme de citation : ${citationStyle}`,
+      instructions.trim() ? `Consignes particulières :\n${instructions.trim()}` : "",
+      planOption === "provided" ? `PLAN FOURNI À RESPECTER :\n${plan.trim()}` : "Élaborer une structure complète adaptée au type de document.",
+    ].filter(Boolean).join("\n\n");
+
+    onStartGeneration({
+      modelId: model.id, category: model.category, title: subject.trim(), subject: subject.trim(),
+      language, length: wordCount <= 6000 ? "court" : wordCount <= 20000 ? "moyen" : wordCount <= 50000 ? "long" : "tres_long",
+      wordCount, instructions: extra, attachments, scope: "complet", selectedSections: [],
+      citationStyle, tone, institution: context, country,
+      academicPlanMode: mode,
+      ...(planOption === "provided" ? { existingPlan: plan.trim() } : {}),
+    });
+  };
+
+  const renderField = (label: string, value: string, setValue: (v: string) => void, placeholder: string) => (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <Input value={value} onChange={e => setValue(e.target.value)} placeholder={placeholder} />
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="document-wizard-title">
+      <div className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl">
+        <header className="flex items-center justify-between border-b border-border bg-primary px-4 py-3 text-primary-foreground">
+          <div className="min-w-0">
+            <h2 id="document-wizard-title" className="truncate text-base font-bold">{model.title}</h2>
+            <p className="text-xs opacity-90">Étape {step}/5 — {stepTitles[step - 1]}</p>
+          </div>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={reset} aria-label="Réinitialiser le formulaire" className="rounded-lg p-2 hover:bg-white/10"><RotateCcw className="h-4 w-4" /></button>
+            <button type="button" onClick={onClose} aria-label="Fermer" className="rounded-lg p-2 hover:bg-white/10"><X className="h-5 w-5" /></button>
+          </div>
+        </header>
+        <div className="grid grid-cols-5 gap-1 border-b border-border bg-muted/40 px-4 py-3">
+          {stepTitles.map((title, index) => <div key={title} className={`h-1.5 rounded-full ${index < step ? "bg-primary" : "bg-muted"}`} />)}
+        </div>
+        <main className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+          {step === 1 && <section className="space-y-4">
+            <div className="space-y-1.5"><Label>{p.subject} *</Label><Textarea rows={3} value={subject} onChange={e => setSubject(e.target.value)} placeholder="Décrivez précisément le sujet, la question ou l'idée centrale…" /></div>
+            {renderField(p.detail, detail, setDetail, p.detailPlaceholder)}
+            <p className="text-xs text-muted-foreground">Le formulaire et les consignes de génération seront adaptés au type : {model.title}.</p>
+          </section>}
+          {step === 2 && <section className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {renderField(p.audience, audience, setAudience, "Ex. Étudiants, chercheurs, grand public…")}
+              {renderField(p.context, context, setContext, p.contextPlaceholder)}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5"><Label>Pays / cadre juridique ou géographique</Label><select value={country} onChange={e => setCountry(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>RDC</option><option>Congo-Brazzaville</option><option>France</option><option>Belgique</option><option>Canada</option><option>Sénégal</option><option>Autre</option></select></div>
+              <div className="space-y-1.5"><Label>Niveau / degré de technicité</Label><select value={level} onChange={e => setLevel(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Secondaire</option><option>Graduat / Licence</option><option>Universitaire</option><option>Master</option><option>Doctorat</option><option>Professionnel</option><option>Grand public</option></select></div>
+            </div>
+          </section>}
+          {step === 3 && <section className="space-y-4">
+            <div className="space-y-2"><Label>{p.plan}</Label>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button type="button" onClick={() => setPlanOption("automatic")} className={`rounded-lg border p-3 text-left text-sm ${planOption === "automatic" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}><strong>Plan automatique</strong><p className="mt-1 text-xs text-muted-foreground">L’IA propose une structure adaptée à {model.title.toLowerCase()}.</p></button>
+                <button type="button" onClick={() => setPlanOption("provided")} className={`rounded-lg border p-3 text-left text-sm ${planOption === "provided" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}><strong>Mon propre plan</strong><p className="mt-1 text-xs text-muted-foreground">Saisir ou importer votre plan.</p></button>
+              </div>
+              {planOption === "provided" && <Textarea rows={5} value={plan} onChange={e => setPlan(e.target.value)} placeholder="Collez ici les parties, chapitres, sections ou scènes à respecter…" />}
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs font-semibold text-primary"><Upload className="h-4 w-4" />Importer un plan<input type="file" accept=".pdf,.doc,.docx,.txt" className="hidden" disabled={uploading} onChange={e => void upload(e, true)} /></label>
+            </div>
+            <div className="space-y-2"><Label>Consignes, références et contexte complémentaire</Label><Textarea rows={4} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Exigences de forme, documents à exploiter, méthode, données disponibles, personnages, scènes…" /></div>
+            <div className="space-y-2 rounded-lg border border-dashed border-border p-3"><div className="flex items-center gap-2 text-xs font-semibold"><FileText className="h-4 w-4" />Pièces jointes ({attachments.length})</div><label className="inline-flex cursor-pointer items-center gap-2 text-xs text-primary"><Upload className="h-3.5 w-3.5" />{uploading ? "Importation…" : "Joindre PDF, Word, TXT ou image"}<input type="file" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg" className="hidden" disabled={uploading} onChange={e => void upload(e)} /></label>{attachments.map(file => <p key={file.name} className="text-xs text-muted-foreground">{file.name}</p>)}</div>
+          </section>}
+          {step === 4 && <section className="space-y-4">
+            <div className="space-y-2"><Label>Volume minimum souhaité</Label><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {WORD_OPTIONS.map(option => <button key={option.value} type="button" onClick={() => setWordCount(option.value)} className={`rounded-lg border p-3 text-left transition-colors ${wordCount === option.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary"}`}><span className="block text-sm font-bold">{option.label}</span><span className={`mt-1 block text-[11px] ${wordCount === option.value ? "opacity-90" : "text-muted-foreground"}`}>{option.pages}</span></button>)}
+            </div><p className="text-xs text-muted-foreground">Le volume est un objectif minimum réparti entre les différentes parties. La génération peut se poursuivre progressivement.</p></div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5"><Label>Langue</Label><select value={language} onChange={e => setLanguage(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Français</option><option>Anglais</option><option>Espagnol</option></select></div>
+              <div className="space-y-1.5"><Label>Style rédactionnel</Label><select value={tone} onChange={e => setTone(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Clair, structuré et approfondi</option><option>Académique formel</option><option>Analytique et critique</option><option>Professionnel et opérationnel</option><option>Narratif et immersif</option><option>Pédagogique et accessible</option><option>Argumentatif et persuasif</option></select></div>
+            </div>
+            {!/roman/.test(model.id) && <div className="space-y-1.5"><Label>Norme de citation (si applicable)</Label><select value={citationStyle} onChange={e => setCitationStyle(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>APA (7e édition)</option><option>Chicago Notes & Bibliographie</option><option>Harvard</option><option>Vancouver</option><option>ISO 690</option></select></div>}
+          </section>}
+          {step === 5 && <section className="space-y-3">
+            <div className="rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm font-bold"><Check className="h-4 w-4 text-emerald-600" />Vérifiez votre demande</div><dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Type</dt><dd className="font-medium">{model.title}</dd></div><div><dt className="text-xs text-muted-foreground">Volume</dt><dd className="font-medium">{wordCount.toLocaleString("fr-FR")} mots minimum</dd></div><div><dt className="text-xs text-muted-foreground">Langue</dt><dd className="font-medium">{language}</dd></div><div><dt className="text-xs text-muted-foreground">Plan</dt><dd className="font-medium">{planOption === "automatic" ? "À élaborer par l’IA" : "Plan fourni"}</dd></div></dl><p className="mt-3 text-sm font-semibold">{subject}</p></div>
+            <p className="text-xs text-muted-foreground">Après lancement, BERSA analyse le sujet, prépare le plan, attend votre validation, puis rédige progressivement avec suivi du score.</p>
+          </section>}
+        </main>
+        <footer className="flex items-center justify-between gap-2 border-t border-border bg-muted/20 p-3">
+          <Button variant="outline" onClick={() => step === 1 ? onClose() : setStep(current => Math.max(1, current - 1))}><ChevronLeft className="mr-1 h-4 w-4" />{step === 1 ? "Fermer" : "Précédent"}</Button>
+          {step < 5 ? <Button onClick={next}>Suivant <ChevronRight className="ml-1 h-4 w-4" /></Button> : <div className="flex gap-2"><Button variant="outline" onClick={() => launch("start_writing")}><FileText className="mr-1 h-4 w-4" />Rédiger directement</Button><Button onClick={() => launch("generate_plan")}><Sparkles className="mr-1 h-4 w-4" />Générer le plan</Button></div>}
+        </footer>
+      </div>
+    </div>
+  );
+}
