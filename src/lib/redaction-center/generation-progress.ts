@@ -119,8 +119,8 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
   const major = hasParts
-    ? /^(prologue|épilogue|introduction|conclusion|chapitre|(?:[\\wéè]+\\s+)?partie\\b|partie|titre\\s+[ivx\\d]+|d[ée]veloppement)/i
-    : /^(introduction|conclusion|chapitre|(?:[\\wéè]+\\s+)?partie\\b|partie|discussion|d[ée]veloppement)/i;
+    ? /^(prologue|épilogue|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
+    : /^(introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
   const isRomanMajor = (line: string) => /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-Z]\.)/i.test(line);
 
   for (const line of lines) {
