@@ -126,7 +126,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [templates, setTemplates] = useState<TemplateItem[]>(TEMPLATES);
 
-    // Diaporama automatique de l'effigie des Modèles CV
+  // Diaporama automatique de l'effigie des Modèles CV
   const [cvSlideIndex, setCvSlideIndex] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => {
@@ -150,19 +150,20 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
 
   const isAdmin = user?.email?.toLowerCase() === "dieudonnedjoma@gmail.com";
 
-  // Chargement des documents réels de l'utilisateur
+  // Chargement des documents réels de l'utilisateur (mémoires, documents Word, CV)
   useEffect(() => {
     async function loadUserDocs() {
       if (!user) { setFilesList([]); return; }
       const key = `bersa_recent_${user.id}`;
       try { setFilesList(JSON.parse(sessionStorage.getItem(key) || "[]")); } catch {}
+
       try {
         const { data } = await supabase
           .from("user_docs")
-          .select("id, title, updated_at")
+          .select("id, title, category, updated_at")
           .eq("user_id", user.id)
           .order("updated_at", { ascending: false })
-          .limit(8);
+          .limit(12);
 
         if (data) {
           const mapped: RecentDoc[] = data.map((doc) => ({
@@ -172,19 +173,19 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               day: "numeric",
               month: "short",
             }),
-            size: "",
+            size: doc.category === "cv" ? "Curriculum Vitae" : doc.category === "academic" ? "Document académique" : "Document texte",
             type: doc.title?.toLowerCase().endsWith(".pdf") ? "pdf" : "docx",
           }));
           setFilesList(mapped);
           sessionStorage.setItem(key, JSON.stringify(mapped));
         }
       } catch {
-        // En cas de déconnexion, les modèles par défaut restent visibles
+        // En cas d'erreur de réseau, conserve l'affichage local
       }
     }
     void loadUserDocs();
-  }, [user, refresh]);
-
+  }, [user]);
+  
   // Ouverture d'un modèle : transmet l'instruction à l'Atelier
   const handleOpenTemplate = (tmpl: TemplateItem) => {
     if (tmpl.id === "cv") { navigate({ to: "/cv-studio" }); return; }
