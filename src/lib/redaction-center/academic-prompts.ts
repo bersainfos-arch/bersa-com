@@ -227,47 +227,65 @@ export function paragraphsPerHeading(sectionWords: number, headingCount: number)
 }
 
 /** Consignes de rédaction propres à chaque partie du document. */
-export function sectionDirectives(role: SectionRole, outline: string, majorTitles: string[], paragraphs = 3, citationStyle = 'APA', opening = true): string {
-  const common = `RÈGLES DE FOND : niveau de réflexion élevé, analyse critique et argumentée, définitions précises, mise en perspective des auteurs (convergences, divergences), données factuelles et exemples concrets adaptés au domaine, commentaires personnels raisonnés.
-PARAGRAPHES : sous chaque intitulé (titre, section, paragraphe ou sous-point A, B, C), rédige ${paragraphs} paragraphes d'idée distincts (une idée développée par paragraphe, 120 à 220 mots chacun), séparés par une ligne vide. Ne fais jamais de bloc de texte unique.
-INTITULÉS : recopie chaque intitulé seul sur sa ligne, exactement comme dans le plan (ils sont mis en gras automatiquement).
-CITATIONS : chaque paragraphe contient au moins une référence d'un vrai auteur reconnu du domaine, entre parenthèses, strictement conforme à la norme ${citationStyle} (APA : (Auteur, année, p. x) ; Chicago auteur-date : (Auteur année, page) ; Harvard : (Auteur année) ; Vancouver : [n]). Aucune référence inventée ; privilégie les notices fournies.
-Chaque intitulé du plan sur sa propre ligne, sans le répéter, sans symbole * ni #. N'écris jamais le mot « Développement » comme titre.`;
+export function sectionDirectives(
+  role: SectionRole,
+  outline: string,
+  majorTitles: string[],
+  paragraphs = 3,
+  citationStyle = 'APA',
+  opening = true
+): string {
+  const common = `RÈGLES DE FOND ET DE FORME :
+- Rédige avec un niveau d'analyse scientifique et doctrinale très élevé.
+- SOUS CHAQUE INTITULÉ (Titre, Chapitre, Section, Paragraphe ou Sous-point A, B, C) : Rédige obligatoirement 2 à 3 paragraphes distincts et abondants (120 à 220 mots par paragraphe), séparés par une ligne vide.
+- INTITULÉS ET SOUS-POINTS : Recopie chaque intitulé seul sur sa ligne. Tous les sous-points A, B, C doivent être mis en évidence en gras (ex: **A. ...**, **B. ...**, **C. ...**).
+- CITATIONS RÉELLES : Chaque paragraphe doit intégrer au moins une référence scientifique entre parenthèses selon la norme ${citationStyle} (ex: (Auteur, année, p. x)). Aucune référence inventée.
+- Ne saute aucun point du plan et n'écris jamais le mot « Développement » comme titre.`;
+
   if (role === 'introduction') {
     return `${common}
-STRUCTURE DE L'INTRODUCTION :
-1. ${opening ? "Commence directement par un paragraphe de présentation (sans titre) qui annonce les principaux points traités dans cette introduction, avant le premier intitulé." : "L'ouverture de l'introduction est déjà rédigée : commence directement par le premier intitulé ci-dessous."}
-2. Rédige ensuite chaque intitulé ci-dessous dans l'ordre exact, sans en sauter aucun, numéroté en chiffres romains (I, II, III…), sous-points A, B, C puis 1, 2, 3.
-3. Lorsqu'un intitulé contient des sous-points A, B, C, ouvre-le par une courte phrase qui présente ces sous-points.
-4. Si l'intitulé « Annonce du plan » figure ci-dessous : un à deux paragraphes en texte courant, sans aucun intitulé, liste, tiret ni numérotation. Présente chaque chapitre (ou partie) et ses sections avec des enchaînements élégants (« Dans un premier temps… », « Il s'agira ensuite de… », « Ce cheminement conduira enfin à… »), dans l'ordre : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
-5. N'écris l'introduction qu'une seule fois. Ne commence aucun chapitre.
-Intitulés :
+STRUCTURE OBLIGATOIRE DE L'INTRODUCTION GÉNÉRALE :
+1. ${opening ? "Ouvre par un paragraphe de présentation générale posant le sujet avec solennité." : "Poursuis l'introduction sans répéter les phrases précédentes."}
+2. I. CONTEXTE ET ÉTAT DE LA QUESTION : Développe très largement ce point sur l'équivalent de 2 pages (~800 à 1000 mots) en confrontant les grands auteurs et les données récentes.
+3. II. PROBLÉMATIQUE ET QUESTION DE DÉPART : Développe ce point sur l'équivalent d'une page et demie (~600 à 750 mots), en articulant la question principale et les questions secondaires.
+4. III. HYPOTHÈSES DE RECHERCHE, IV. OBJECTIFS, V. DÉLIMITATIONS, VI. MÉTHODOLOGIE : Traite chacun de ces points de manière exhaustive avec 2 à 3 paragraphes par division.
+5. ANNONCE DU PLAN : Présente l'enchaînement logique des chapitres sous forme de texte continu fluide et élégant (ne fais pas de liste ni de puces) : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
+Intitulés de l'introduction à traiter :
 ${outline}`;
   }
+
   if (role === 'conclusion') {
-    return `CONCLUSION GÉNÉRALE (450 à 600 mots, une page à une page et demie maximum) : synthèse des résultats de chaque chapitre, réponse à la problématique, confirmation ou infirmation des hypothèses, limites, recommandations et perspectives de recherche. Aucun sous-titre, aucune nouvelle citation longue, aucune bibliographie.`;
+    return `CONCLUSION GÉNÉRALE (450 à 600 mots, une page à une page et demie) :
+- Synthèse des apports théoriques et pratiques de chaque chapitre.
+- Confirmation ou infirmation nuancée des hypothèses de recherche.
+- Limites méthodologiques et recommandations opérationnelles.
+- Pas de nouveaux sous-titres, pas de nouvelle bibliographie ici.`;
   }
+
   return `${common}
-STRUCTURE DE CETTE PARTIE :
-1. ${opening ? 'Commence par un court paragraphe introductif qui présente les sections qui seront traitées.' : 'Le début de cette partie est déjà rédigé : commence directement par le premier intitulé ci-dessous.'}
-2. Au début de chaque section, un court paragraphe présente les paragraphes qui la composent.
-3. Au début de chaque paragraphe (ou point) précédant des sous-points A, B, C, une courte phrase présente ces sous-points.
-4. Traite chaque intitulé dans l'ordre, sans en sauter aucun, et développe chaque sous-point en profondeur avant de passer au suivant ; termine la partie par une brève transition.
-Intitulés à suivre dans l'ordre exact :
+DÉVELOPPEMENT DU CORPS DU TRAVAIL :
+1. ${opening ? 'Commence par un court chapeau introductif présentant les sections ou axes abordés.' : 'Poursuis directement le traitement des points suivants.'}
+2. Pour chaque section, présente brièvement les paragraphes et sous-points qui la composent.
+3. Développe chaque sous-point A, B, C en profondeur (au moins 2 paragraphes d'idée par sous-point) avant de passer au suivant.
+4. Assure des transitions logiques à la fin de chaque chapitre.
+Intitulés à développer intégralement :
 ${outline}`;
 }
 
-/** Bibliographie classée comme dans un vrai mémoire, adaptée au domaine. */
+/** Bibliographie classée par ordre alphabétique strict et adaptée à la discipline. */
 export function bibliographyDirectives(style: string, subject: string): string {
-  const law = /droit|juridique|loi|constitution|p[ée]nal|civil|contentieux/i.test(subject);
-  const health = /m[ée]decine|sant[ée]|clinique|infirmi|pharmac|[ée]pid[ée]mi/i.test(subject);
-  const order = law
-    ? 'I. Textes légaux et réglementaires ; II. Jurisprudence ; III. Ouvrages ; IV. Articles et revues ; V. Thèses et mémoires ; VI. Rapports et documents officiels ; VII. Webographie'
+  const law = /droit|juridique|loi|constitution|p[ée]nal|civil/i.test(subject);
+  const health = /m[ée]decine|sant[ée]|clinique|infirmi|pharmac/i.test(subject);
+
+  const rubriques = law
+    ? 'I. Textes légaux et réglementaires ; II. Jurisprudence ; III. Ouvrages généraux et spéciaux ; IV. Articles de doctrine et revues ; V. Thèses et mémoires ; VI. Webographie officielle'
     : health
-      ? 'I. Ouvrages ; II. Articles scientifiques ; III. Rapports et recommandations officielles (OMS, ministères) ; IV. Thèses et mémoires ; V. Webographie'
-      : 'I. Ouvrages ; II. Articles scientifiques et revues ; III. Thèses et mémoires ; IV. Rapports et documents officiels ; V. Webographie';
-  return `Rédige la bibliographie finale selon la norme ${style}${health && /vancouver/i.test(style) ? ' (numérotée dans l\'ordre de citation)' : ', classée par ordre alphabétique des auteurs dans chaque rubrique'}.
-Rubriques dans cet ordre (n'affiche que celles qui contiennent des entrées) : ${order}.
-Chaque rubrique sur sa propre ligne, puis une entrée par ligne : Auteur, Initiale. (année). Titre. Éditeur ou revue, volume(numéro), pages. Lien s'il existe.
-N'inclus que les auteurs réellement cités dans le texte et les notices fournies ; aucune entrée inventée, aucune mention « à vérifier ». Pas de titre BIBLIOGRAPHIE, pas de table des matières.`;
+      ? 'I. Ouvrages de référence ; II. Articles scientifiques à comité de lecture ; III. Recommandations et rapports (OMS, Ministères) ; IV. Thèses de doctorat ; V. Webographie médicale'
+      : 'I. Ouvrages de référence ; II. Articles scientifiques et revues spécialisées ; III. Thèses et mémoires universitaires ; IV. Rapports institutionnels ; V. Webographie académique';
+
+  return `Rédige la BIBLIOGRAPHIE générale finale selon la norme ${style} :
+- CLASSEMENT OBLIGATOIRE : Au sein de chaque rubrique, classe toutes les références par ordre alphabétique strict du nom des auteurs (de A à Z).
+- Respecte scrupuleusement la typographie ${style} : Auteur, Initiale. (Année). Titre de l'œuvre. Maison d'édition ou Nom de la revue, volume(numéro), pages.
+- Rubriques à ordonner : ${rubriques}.
+- Uniquement les références citées dans le travail ; aucune mention « à vérifier ». La bibliographie se situe exclusivement à la fin du document.`;
 }
