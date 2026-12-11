@@ -198,12 +198,3 @@ export function compileDocument(title: string, parts: GenerationPart[], validate
     ? `<h2><strong>${linkedText(b.text)}</strong></h2>` : `<p>${linkedText(b.text)}</p>`).join('');
   return `<div class="bersa-academic-document" style="font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.6;">${header}<h1><strong>${escapeDocumentText(title)}</strong></h1>${body}</div>`;
 }
-
-export function canOpenDocument(parts: GenerationPart[]): boolean {
-  if (!parts.length) return false;
-  const body = parts.filter(p => p.kind === 'body');
-  const hasBody = body.length > 0 && body.every(p => p.completed);
-  const hasRefs = parts.some(p => p.kind === 'references' && p.completed);
-  return progressScore(parts) === 100 || (hasBody && hasRefs);
-    }
-          
