@@ -33,7 +33,7 @@ import { DOC_TEMPLATES } from "@/lib/doc-templates";
 import { RDC_LETTERS } from "@/lib/letter-catalog-rdc";
 import { LETTER_TEMPLATES, letterSheet } from "@/lib/letter-templates";
 import { CvPreview } from "@/components/CvPreview";
-import { DocumentGenerationModal } from "./DocumentGenerationModal";
+import { DocumentCreationWizard } from "./DocumentCreationWizard";
 import { AcademicThesisModal } from "./AcademicThesisModal";
 
 interface RedactionHubProps {
@@ -860,7 +860,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
             }}
           />
         ) : (
-          <DocumentGenerationModal
+          <DocumentCreationWizard
             model={selectedModelForModal}
             isOpen={true}
             onClose={() => setSelectedModelForModal(null)}
