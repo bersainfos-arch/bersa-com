@@ -2,7 +2,7 @@ name: CI — TypeScript, tests et build
 
 on:
   push:
-    branches: [main, master]
+    branches: [icon-512.png, main, master]
   pull_request:
 
 jobs:
