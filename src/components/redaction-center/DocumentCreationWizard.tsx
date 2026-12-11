@@ -231,7 +231,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
         </main>
         <footer className="flex items-center justify-between gap-2 border-t border-border bg-muted/20 p-3">
           <Button variant="outline" onClick={() => step === 1 ? onClose() : setStep(current => Math.max(1, current - 1))}><ChevronLeft className="mr-1 h-4 w-4" />{step === 1 ? "Fermer" : "Précédent"}</Button>
-          {step < 5 ? <Button onClick={next}>Suivant <ChevronRight className="ml-1 h-4 w-4" /></Button> : <div className="flex gap-2"><Button variant="outline" onClick={() => launch("start_writing")}><FileText className="mr-1 h-4 w-4" />Rédiger directement</Button><Button onClick={() => launch("generate_plan")}><Sparkles className="mr-1 h-4 w-4" />Générer le plan</Button></div>}
+          {step < 5 ? <Button onClick={next}>Suivant <ChevronRight className="ml-1 h-4 w-4" /></Button> : <Button onClick={() => launch("generate_plan")}><Sparkles className="mr-1 h-4 w-4" />Lancer la préparation IA</Button>}
         </footer>
       </div>
     </div>
