@@ -53,8 +53,15 @@ export default {
       const bindings = env as Record<string, unknown>;
       const normalizedBindings = {
         ...bindings,
+        // Cloudflare/Lovable deployments may expose the same Supabase settings
+        // under VITE_* names. Normalize every supported name for server routes.
+        SUPABASE_URL:
+          bindings["SUPABASE_URL"] ?? bindings["VITE_SUPABASE_URL"],
         SUPABASE_PUBLISHABLE_KEY:
-          bindings["SUPABASE_PUBLISHABLE_KEY"] ?? bindings["SUPABASE_ANON_KEY"],
+          bindings["SUPABASE_PUBLISHABLE_KEY"] ??
+          bindings["SUPABASE_ANON_KEY"] ??
+          bindings["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
+          bindings["VITE_SUPABASE_ANON_KEY"],
       };
       try {
         Object.assign(process.env, normalizedBindings);
