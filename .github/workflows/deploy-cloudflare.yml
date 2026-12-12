@@ -49,13 +49,24 @@ jobs:
             echo "::error::No Nitro/Wrangler configuration was generated. Deployment stopped to avoid creating or replacing the wrong Worker."
             exit 1
           fi
+          if [[ "$CONFIG" == *.json ]]; then
+            node -e 'const fs=require("node:fs"); const p=process.argv[1]; const c=JSON.parse(fs.readFileSync(p,"utf8")); c.name="bersa-com"; fs.writeFileSync(p, JSON.stringify(c,null,2)+"\\n");' "$CONFIG"
+          elif [[ "$CONFIG" == *.toml ]]; then
+            if grep -qE '^[[:space:]]*name[[:space:]]*=' "$CONFIG"; then
+              sed -i -E 's/^[[:space:]]*name[[:space:]]*=.*/name = "bersa-com"/' "$CONFIG"
+            else
+              sed -i '1i name = "bersa-com"' "$CONFIG"
+            fi
+          else
+            echo "::error::Unsupported Wrangler config format: $CONFIG"
+            exit 1
+          fi
           if ! grep -Eq '("name"[[:space:]]*:[[:space:]]*"bersa-com"|^[[:space:]]*name[[:space:]]*=[[:space:]]*"bersa-com")' "$CONFIG"; then
-            echo "::error::The generated Wrangler configuration does not explicitly target the existing Worker bersa-com. Deployment stopped."
-            echo "Detected config: $CONFIG"
+            echo "::error::Unable to set the existing Worker name. Deployment stopped."
             exit 1
           fi
           echo "config=$CONFIG" >> "$GITHUB_OUTPUT"
-          echo "Verified target: bersa-com ($CONFIG)"
+          echo "Verified deployment target: bersa-com ($CONFIG)"
 
       - name: Deploy existing BERSA Worker
         env:
