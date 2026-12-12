@@ -50,7 +50,7 @@ jobs:
             exit 1
           fi
           if [[ "$CONFIG" == *.json ]]; then
-            node -e 'const fs=require("node:fs"); const p=process.argv[1]; const c=JSON.parse(fs.readFileSync(p,"utf8")); c.name="bersa-com"; fs.writeFileSync(p, JSON.stringify(c,null,2)+"\\n");' "$CONFIG"
+            node -e 'const fs=require("node:fs"); const p=process.argv[1]; const c=JSON.parse(fs.readFileSync(p,"utf8")); c.name="bersa-com"; fs.writeFileSync(p, JSON.stringify(c,null,2)+"\n");' "$CONFIG"
           elif [[ "$CONFIG" == *.toml ]]; then
             if grep -qE '^[[:space:]]*name[[:space:]]*=' "$CONFIG"; then
               sed -i -E 's/^[[:space:]]*name[[:space:]]*=.*/name = "bersa-com"/' "$CONFIG"
@@ -71,7 +71,7 @@ jobs:
       - name: Deploy existing BERSA Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
