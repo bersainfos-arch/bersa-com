@@ -48,10 +48,19 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     // Transmet les secrets Cloudflare Workers vers process.env pour l'IA et Supabase
     if (env && typeof env === "object") {
+      // Cloudflare exposes Worker bindings through the fetch env argument.
+      // Normalize the legacy Supabase anon-key name used by existing deployments.
+      const bindings = env as Record<string, unknown>;
+      const normalizedBindings = {
+        ...bindings,
+        SUPABASE_PUBLISHABLE_KEY:
+          bindings["SUPABASE_PUBLISHABLE_KEY"] ?? bindings["SUPABASE_ANON_KEY"],
+      };
       try {
-        Object.assign(process.env, env);
+        Object.assign(process.env, normalizedBindings);
       } catch {
-        for (const [k, v] of Object.entries(env)) {
+        for (const [k, v] of Object.entries(normalizedBindings)) {
+          if (v === undefined || v === null) continue;
           try {
             (process.env as Record<string, unknown>)[k] = v;
           } catch { /* ignorer */ }
