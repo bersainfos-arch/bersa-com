@@ -55,8 +55,9 @@ export function saveCreation(
 
   if (creation.id) {
     const index = existing.findIndex((item) => item.id === creation.id);
-    if (index >= 0) {
-      const updated: SavedCreation = { ...existing[index], ...creation, id: creation.id, updatedAt: now };
+    const current = existing[index];
+    if (current) {
+      const updated: SavedCreation = { ...current, ...creation, id: creation.id, createdAt: current.createdAt, updatedAt: now };
       existing[index] = updated;
       write(userId, existing);
       return updated;
