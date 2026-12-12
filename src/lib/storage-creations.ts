@@ -1,16 +1,15 @@
 /**
- * BERSA - Centre Intelligent de Rédaction
- * Gestionnaire de stockage pour « Mes créations »
- * Conforme à la Partie VIII du prompt maître.
+ * Stockage local des créations BERSA, strictement isolé par compte.
+ * Les anciennes données globales ne sont volontairement pas migrées :
+ * elles ne doivent jamais être attribuées au premier compte connecté.
  */
-
 export interface SavedCreation {
   id: string;
   title: string;
   category: string;
   templateId?: string;
   contentHtml?: string;
-  visualData?: any;
+  visualData?: unknown;
   status: "draft" | "finished";
   isFavorite: boolean;
   createdAt: string;
@@ -19,80 +18,75 @@ export interface SavedCreation {
   wordCount?: number;
 }
 
-const STORAGE_KEY = "bersa_user_creations_v1";
+const STORAGE_PREFIX = "bersa_user_creations_v2";
+const storageKey = (userId: string) => `${STORAGE_PREFIX}:${userId}`;
 
-/**
- * Récupère toutes les créations de l'utilisateur
- */
-export function getCreations(): SavedCreation[] {
-  if (typeof window === "undefined") return [];
+function read(userId: string): SavedCreation[] {
+  if (typeof window === "undefined" || !userId?.trim()) return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey(userId));
     if (!raw) return [];
-    return JSON.parse(raw);
-  } catch (e) {
-    console.error("Erreur lecture créations BERSA :", e);
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed as SavedCreation[] : [];
+  } catch (error) {
+    console.error("Erreur lecture créations BERSA :", error);
     return [];
   }
 }
 
-/**
- * Enregistre ou met à jour une création
- */
-export function saveCreation(creation: Omit<SavedCreation, "id" | "createdAt" | "updatedAt"> & { id?: string }): SavedCreation {
-  const existing = getCreations();
+function write(userId: string, creations: SavedCreation[]): void {
+  if (typeof window === "undefined" || !userId?.trim()) {
+    throw new Error("Connexion requise pour enregistrer vos créations.");
+  }
+  localStorage.setItem(storageKey(userId), JSON.stringify(creations));
+}
+
+export function getCreations(userId: string): SavedCreation[] {
+  return read(userId);
+}
+
+export function saveCreation(
+  userId: string,
+  creation: Omit<SavedCreation, "id" | "createdAt" | "updatedAt"> & { id?: string },
+): SavedCreation {
+  if (!userId?.trim()) throw new Error("Connexion requise pour enregistrer vos créations.");
+  const existing = read(userId);
   const now = new Date().toISOString();
 
   if (creation.id) {
-    const index = existing.findIndex(c => c.id === creation.id);
+    const index = existing.findIndex((item) => item.id === creation.id);
     if (index >= 0) {
-      const updated: SavedCreation = {
-        ...(existing[index] as SavedCreation),
-        ...creation,
-        id: creation.id,
-        updatedAt: now,
-      };
+      const updated: SavedCreation = { ...existing[index], ...creation, id: creation.id, updatedAt: now };
       existing[index] = updated;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+      write(userId, existing);
       return updated;
     }
   }
 
-  const newCreation: SavedCreation = {
+  const created: SavedCreation = {
     ...creation,
-    id: creation.id || `doc_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+    id: creation.id || `doc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     createdAt: now,
     updatedAt: now,
     status: creation.status || "draft",
     isFavorite: creation.isFavorite || false,
   };
-
-  const updatedList = [newCreation, ...existing];
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
-  return newCreation;
+  write(userId, [created, ...existing]);
+  return created;
 }
 
-/**
- * Supprime une création par son identifiant
- */
-export function deleteCreation(id: string): void {
-  const existing = getCreations();
-  const filtered = existing.filter(c => c.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+export function deleteCreation(userId: string, id: string): void {
+  write(userId, read(userId).filter((item) => item.id !== id));
 }
 
-/**
- * Bascule le statut favori d'une création
- */
-export function toggleFavoriteCreation(id: string): boolean {
-  const existing = getCreations();
-  const item = existing.find(c => c.id === id);
+export function toggleFavoriteCreation(userId: string, id: string): boolean {
+  const existing = read(userId);
+  const item = existing.find((creation) => creation.id === id);
   if (!item) return false;
   item.isFavorite = !item.isFavorite;
   item.updatedAt = new Date().toISOString();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+  write(userId, existing);
   return item.isFavorite;
 }
-// Alias de compatibilité pour tous les formulaires
-export const saveUserCreation = saveCreation;
 
+export const saveUserCreation = saveCreation;
