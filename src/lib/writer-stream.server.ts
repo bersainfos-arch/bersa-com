@@ -19,9 +19,6 @@ interface RequestPayload {
   generationId?: string;
 }
 
-const FALLBACK_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
-const FALLBACK_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
-
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_ATTACHMENTS_BYTES = 25 * 1024 * 1024;
 
@@ -31,8 +28,11 @@ export async function handleWriterStream(request: Request): Promise<Response> {
   }
 
   const env = (import.meta as any).env as Record<string, string | undefined> | undefined;
-  const url = process.env["SUPABASE_URL"] || env?.["VITE_SUPABASE_URL"] || FALLBACK_URL;
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] || env?.["VITE_SUPABASE_PUBLISHABLE_KEY"] || FALLBACK_KEY;
+  const url = process.env["SUPABASE_URL"] || env?.["VITE_SUPABASE_URL"];
+  const key =
+    process.env["SUPABASE_PUBLISHABLE_KEY"] ||
+    process.env["SUPABASE_ANON_KEY"] ||
+    env?.["VITE_SUPABASE_PUBLISHABLE_KEY"];
   const rawAuth = request.headers.get("Authorization")?.replace(/^Bearer /i, "").trim();
   const token = rawAuth && rawAuth !== "null" && rawAuth !== "undefined" && rawAuth !== "guest" ? rawAuth : "";
 
