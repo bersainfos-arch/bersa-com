@@ -25,6 +25,10 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  // Les tests utilisent un client Supabase simulé : fournir les variables attendues
+  // évite que le garde-fou de configuration réelle retourne 503 avant les assertions.
+  vi.stubEnv("SUPABASE_URL", "https://test-project.supabase.co");
+  vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "test-publishable-key");
   getUser.mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null });
   rpc.mockResolvedValue({ data: { ok: true, used: 1, limit: 20 }, error: null });
 });
