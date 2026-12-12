@@ -36,11 +36,20 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
     
     // Cloudflare Workers do not always expose runtime bindings through process.env.
     // Vite statically embeds these public Supabase settings during the production build.
-    const SUPABASE_URL = process.env['SUPABASE_URL'] || import.meta.env['VITE_SUPABASE_URL'];
-    const SUPABASE_PUBLISHABLE_KEY =
-      process.env['SUPABASE_PUBLISHABLE_KEY'] ||
-      process.env['SUPABASE_ANON_KEY'] ||
-      import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'];
+    const SUPABASE_URL = [
+      process.env['SUPABASE_URL'],
+      process.env['VITE_SUPABASE_URL'],
+      import.meta.env['VITE_SUPABASE_URL'],
+    ].find((value) => typeof value === 'string' && value.trim())?.trim();
+
+    const SUPABASE_PUBLISHABLE_KEY = [
+      process.env['SUPABASE_PUBLISHABLE_KEY'],
+      process.env['SUPABASE_ANON_KEY'],
+      process.env['VITE_SUPABASE_PUBLISHABLE_KEY'],
+      process.env['VITE_SUPABASE_ANON_KEY'],
+      import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'],
+      import.meta.env['VITE_SUPABASE_ANON_KEY'],
+    ].find((value) => typeof value === 'string' && value.trim())?.trim();
 
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
       const missing = [
