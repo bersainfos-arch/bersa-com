@@ -1,4 +1,5 @@
 // Direct Google Gemini API (free tier key) — no Lovable AI credits consumed.
+import { firstRuntimeString, readRuntimeEnvironment } from "../runtime-env.server";
 export type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
 export type GeminiContent = { role: "user" | "model"; parts: GeminiPart[] };
 
@@ -19,9 +20,10 @@ export class GeminiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-function apiKey() {
-  const connection = process.env["UDC_GEMINI_BERSA_API_KEY"];
-  const gateway = process.env["LOVABLE_API_KEY"];
+async function apiKey() {
+  const runtimeEnvironment = await readRuntimeEnvironment();
+  const connection = firstRuntimeString(runtimeEnvironment, ["UDC_GEMINI_BERSA_API_KEY"]);
+  const gateway = firstRuntimeString(runtimeEnvironment, ["LOVABLE_API_KEY"]);
   if (connection && gateway) {
     return {
       base: "https://connector-gateway.lovable.dev/udc_gemini_bersa/v1beta/openai",
@@ -29,8 +31,8 @@ function apiKey() {
       headers: { Authorization: `Bearer ${gateway}`, "X-Connection-Api-Key": connection },
     };
   }
-  const key = process.env["GEMINI_API_KEY"];
-  if (!key) throw new GeminiError("Assistant non configuré.", 503);
+  const key = firstRuntimeString(runtimeEnvironment, ["GEMINI_API_KEY"]);
+  if (!key) throw new GeminiError("Assistant non configuré : clé du fournisseur IA absente dans les variables du Worker.", 503);
   return { base: BASE, gateway: false, headers: { "x-goog-api-key": key } };
 }
 
@@ -59,7 +61,7 @@ export async function* geminiStream(
   signal?: AbortSignal,
   options?: GeminiOptions
 ) {
-  const connection = apiKey();
+  const connection = await apiKey();
   let res: Response | null = null;
   let lastError: GeminiError | null = null;
   let useGrounding = Boolean(options?.grounding && !connection.gateway);
