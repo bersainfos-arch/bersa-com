@@ -1,9 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { geminiText } from "./ai/gemini.server";
 import { transcribe } from "./ai/transcribe.server";
+import { firstRuntimeString, readRuntimeEnvironment } from "./runtime-env.server";
 const MAX_BODY = 24 * 1024 * 1024;
 export async function handleTranscription(request: Request) {
- const url = process.env["SUPABASE_URL"] || (import.meta as any).env?.VITE_SUPABASE_URL; const key = process.env["SUPABASE_PUBLISHABLE_KEY"] || process.env["SUPABASE_ANON_KEY"] || (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY; const groqKey = process.env["GROQ_API_KEY"]; const aiKey = groqKey || process.env["UDC_GEMINI_BERSA_API_KEY"] || process.env["GEMINI_API_KEY"];
+ const runtimeEnvironment = await readRuntimeEnvironment();
+ const url = firstRuntimeString(runtimeEnvironment, ["SUPABASE_URL", "VITE_SUPABASE_URL"]) || (import.meta as any).env?.VITE_SUPABASE_URL;
+ const key = firstRuntimeString(runtimeEnvironment, ["SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY", "VITE_SUPABASE_ANON_KEY"]) || (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY || (import.meta as any).env?.VITE_SUPABASE_ANON_KEY;
+ const groqKey = firstRuntimeString(runtimeEnvironment, ["GROQ_API_KEY"]);
+ const aiKey = groqKey || firstRuntimeString(runtimeEnvironment, ["UDC_GEMINI_BERSA_API_KEY", "GEMINI_API_KEY"]);
  if (!url || !key || !aiKey) return new Response("Transcription non configurée.", { status: 503 });
  const token = request.headers.get("Authorization")?.replace(/^Bearer /, "");
  if (!token) return new Response("Connexion requise.", { status: 401 });
