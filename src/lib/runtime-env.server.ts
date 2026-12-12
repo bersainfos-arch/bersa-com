@@ -7,17 +7,18 @@ export type RuntimeEnvironment = Record<string, unknown>;
 export async function readRuntimeEnvironment(): Promise<RuntimeEnvironment> {
   const values: RuntimeEnvironment = {};
 
+  if (typeof process !== "undefined" && process.env) {
+    Object.assign(values, process.env);
+  }
+
   try {
     const cloudflare = await import("cloudflare:workers");
     if (cloudflare.env && typeof cloudflare.env === "object") {
+      // The live Worker binding takes precedence over any stale compatibility value.
       Object.assign(values, cloudflare.env);
     }
   } catch {
-    // Outside Cloudflare (tests/local Node), use process.env below.
-  }
-
-  if (typeof process !== "undefined" && process.env) {
-    Object.assign(values, process.env);
+    // Outside Cloudflare (tests/local Node), keep process.env.
   }
 
   return values;
