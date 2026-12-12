@@ -34,7 +34,20 @@ jobs:
         run: bun run test
 
       - name: Build production Worker
-        run: bun run build
+        env:
+          VITE_SUPABASE_URL: https://ccjpusegbsguqczyinuu.supabase.co
+          SUPABASE_URL: https://ccjpusegbsguqczyinuu.supabase.co
+          VITE_SUPABASE_PROJECT_ID: ccjpusegbsguqczyinuu
+          SUPABASE_PROJECT_ID: ccjpusegbsguqczyinuu
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VITE_SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            echo "::error::Add VITE_SUPABASE_PUBLISHABLE_KEY as a GitHub Actions secret before building."
+            exit 1
+          fi
+          bun run build
 
       - name: Locate and verify existing Worker configuration
         id: worker
