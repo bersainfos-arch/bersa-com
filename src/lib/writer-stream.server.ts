@@ -29,11 +29,11 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 
   // Use static import.meta.env references so Vite embeds public settings in the
   // server bundle. Dynamic access through a cast is not reliably replaced in Workers.
-  const url = process.env["SUPABASE_URL"] || import.meta.env.VITE_SUPABASE_URL;
+  const url = process.env["SUPABASE_URL"] || import.meta.env['VITE_SUPABASE_URL'];
   const key =
     process.env["SUPABASE_PUBLISHABLE_KEY"] ||
     process.env["SUPABASE_ANON_KEY"] ||
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'];
   const rawAuth = request.headers.get("Authorization")?.replace(/^Bearer /i, "").trim();
   const token = rawAuth && rawAuth !== "null" && rawAuth !== "undefined" && rawAuth !== "guest" ? rawAuth : "";
 
