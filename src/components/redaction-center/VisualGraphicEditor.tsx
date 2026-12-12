@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import type { ModelItem } from "@/lib/redaction-center/redaction-types";
 import { saveCreation } from "@/lib/storage-creations";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface VisualGraphicEditorProps {
   model: ModelItem;
@@ -44,6 +46,7 @@ export const VisualGraphicEditor: React.FC<VisualGraphicEditorProps> = ({
   const [accentColor, setAccentColor] = useState("#0B2863"); // Bleu royal BERSA
   const [bgColor, setBgColor] = useState("#FFFFFF");
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const [elements, setElements] = useState<GraphicElement[]>([
     {
@@ -111,17 +114,27 @@ export const VisualGraphicEditor: React.FC<VisualGraphicEditorProps> = ({
     setSelectedId(newEl.id);
   };
 
-  const handleSaveToCreations = () => {
-    saveCreation({
+  const handleSaveToCreations = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) throw new Error("Connectez-vous pour enregistrer cette création.");
+      saveCreation(data.user.id, {
       title: model.title,
       category: model.category,
       templateId: model.id,
       status: "finished",
       isFavorite: false,
       visualData: { format, bgColor, accentColor, elements },
-    });
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2500);
+      });
+      setSavedSuccess(true);
+      window.setTimeout(() => setSavedSuccess(false), 2500);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Enregistrement impossible.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -156,10 +169,11 @@ export const VisualGraphicEditor: React.FC<VisualGraphicEditorProps> = ({
           {/* Sauvegarder */}
           <button
             onClick={handleSaveToCreations}
+            disabled={saving}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-all"
           >
             {savedSuccess ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{savedSuccess ? "Enregistré !" : "Enregistrer"}</span>
+            <span>{saving ? "Enregistrement…" : savedSuccess ? "Enregistré !" : "Enregistrer"}</span>
           </button>
         </div>
       </header>
