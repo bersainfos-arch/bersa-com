@@ -99,6 +99,14 @@ export async function handleWriterStream(request: Request): Promise<Response> {
   }
 
   if (quotaResult.error || !quotaResult.data) {
+    // Garder le message public générique, mais conserver le code PostgREST dans
+    // les journaux Worker pour distinguer une migration absente d'un refus SQL.
+    console.error("[BERSA quota RPC]", {
+      operation: isDocumentGeneration ? "consume_ai_generation" : "consume_ai_quota",
+      code: quotaResult.error?.code ?? "NO_DATA",
+      message: quotaResult.error?.message ?? "RPC returned no data",
+      hint: quotaResult.error?.hint ?? null,
+    });
     return new Response("Le contrôle de quota est momentanément indisponible. Réessayez dans quelques instants.", { status: 503 });
   }
   const quota = quotaResult.data as { ok: boolean; used: number; limit: number; reused?: boolean };
