@@ -1,20 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
 export const askAssistant = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input: { messages: Msg[] }) => {
     const messages = (input?.messages ?? [])
       .slice(-12)
       .map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content).slice(0, 30000) })) as Msg[];
-    if (!messages.length || !messages[messages.length - 1]?.content.trim()) throw new Error("Message vide");
+    if (!messages.length) throw new Error("Message vide");
     return { messages };
   })
   .handler(async ({ data }) => {
-    // Authentification conservée ; aucune vérification de quota ne bloque Gemini.
-
     const { geminiText } = await import("@/lib/ai/gemini.server");
     const text = await geminiText(
       data.messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
