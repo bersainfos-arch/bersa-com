@@ -477,6 +477,10 @@ ${completedBody.slice(-10000)}`);
             parts: updatedParts,
             plan: part.kind === 'plan' ? content : draftRef.current.plan,
           };
+          // Le flux courant appartient à la partie qui vient d'être terminée.
+          // Le vider AVANT persist/save empêche son affichage une seconde fois
+          // sous le titre de la partie suivante pendant la sauvegarde asynchrone.
+          setStream('');
           await save(nextDraft);
 
           if (part.kind === 'plan' && !nextDraft.approved) {
