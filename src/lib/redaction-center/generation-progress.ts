@@ -114,18 +114,18 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
   // Dans l'introduction des documents académiques, normalise les rubriques principales
   // en chiffres romains. Les sous-rubriques A./B. et 1./2. restent inchangées.
   if (!/roman/i.test(modelId)) {
-    const introIndex = titles.findIndex(t => /^introduction\\b/i.test(t));
+    const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
     if (introIndex >= 0) {
       let roman = 0;
       let insideIntro = true;
       for (let i = introIndex + 1; i < titles.length && insideIntro; i++) {
         const line = titles[i] ?? '';
-        if (/^(?:chapitre|premi[eè]re\\s+partie|deuxi[eè]me\\s+partie|troisi[eè]me\\s+partie|conclusion)\\b/i.test(line)) {
+        if (/^(?:chapitre|premi[eè]re\s+partie|deuxi[eè]me\s+partie|troisi[eè]me\s+partie|conclusion)\b/i.test(line)) {
           insideIntro = false;
           break;
         }
-        if (/^(?:[A-Z]\\.|\\d+[.)])\\s/.test(line)) continue;
-        const existingRoman = /^(?:[IVXLCDM]+)[.)]\\s+/.test(line);
+        if (/^(?:[A-Z]\.|\d+[.)])\s/.test(line)) continue;
+        const existingRoman = /^(?:[IVXLCDM]+)[.)]\s+/.test(line);
         if (existingRoman) {
           roman++;
           continue;
@@ -145,14 +145,14 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
  */
 export function deduplicateRepeatedParagraphs(content: string): string {
   const seen = new Set<string>();
-  return content.split(/\\n\\s*\\n/).filter(paragraph => {
+  return content.split(/\n\s*\n/).filter(paragraph => {
     const normalized = cleanDocumentText(paragraph).normalize('NFD')
-      .replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     if (normalized.length < 120) return true;
     if (seen.has(normalized)) return false;
     seen.add(normalized);
     return true;
-  }).join('\\n\\n');
+  }).join('\n\n');
 }
 
 export function stripDuplicateTitle(content: string, title: string): string {
