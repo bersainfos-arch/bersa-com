@@ -21,7 +21,7 @@ export type ProgressiveDraft = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const RETRYABLE_GENERATION_ERROR = /failed to fetch|network|timeout|timed out|429|5\\d\\d|temporar|overload|rate.?limit|connection|stream.*closed|unexpected end|gateway/i;
+const RETRYABLE_GENERATION_ERROR = /failed to fetch|network|timeout|timed out|429|5\d\d|temporar|overload|rate.?limit|connection|stream.*closed|unexpected end|gateway/i;
 
 async function retryInterrupted<T>(
   operation: () => Promise<T>,
@@ -451,7 +451,7 @@ ${completedBody.slice(-10000)}`);
       } catch (e: unknown) {
         if (!abort.signal.aborted && !canceled) {
           const msg = e instanceof Error ? e.message : 'Erreur pendant la génération';
-          setError(/Failed to fetch|network|timeout|429|5\\d\\d|temporar|overload|connection/i.test(msg)
+          setError(/Failed to fetch|network|timeout|429|5\d\d|temporar|overload|connection/i.test(msg)
             ? `Le service reste indisponible après plusieurs reprises automatiques. Votre progression est conservée : ${msg}`
             : msg);
           setPaused(true);
