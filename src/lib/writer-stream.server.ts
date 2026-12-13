@@ -1,9 +1,7 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { geminiStream, type GeminiPart, type GeminiContent } from "@/lib/ai/gemini.server";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
-import { firstRuntimeString, readRuntimeEnvironment } from "./runtime-env.server";
 
 interface Attachment {
   name: string;
@@ -28,39 +26,11 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     return new Response("Méthode non autorisée", { status: 405 });
   }
 
-  const runtimeEnvironment = await readRuntimeEnvironment();
-  const url =
-    firstRuntimeString(runtimeEnvironment, ["SUPABASE_URL", "VITE_SUPABASE_URL"]) ??
-    import.meta.env["VITE_SUPABASE_URL"];
-  const key =
-    firstRuntimeString(runtimeEnvironment, [
-      "SUPABASE_PUBLISHABLE_KEY",
-      "SUPABASE_ANON_KEY",
-      "VITE_SUPABASE_PUBLISHABLE_KEY",
-      "VITE_SUPABASE_ANON_KEY",
-    ]) ??
-    import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
-    import.meta.env["VITE_SUPABASE_ANON_KEY"];
-  const rawAuth = request.headers.get("Authorization")?.replace(/^Bearer /i, "").trim();
-  const token = rawAuth && rawAuth !== "null" && rawAuth !== "undefined" && rawAuth !== "guest" ? rawAuth : "";
-
-  if (!token) return new Response("Authentification requise. Connectez-vous à BERSA.", { status: 401 });
-  if (!url || !key) return new Response("Service d’authentification indisponible.", { status: 503 });
-
-  let client: SupabaseClient<Database>;
-  try {
-    client = createClient<Database>(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: { headers: { Authorization: `Bearer ${token}` } },
-    });
-    const auth = await client.auth.getUser(token);
-    if (auth.error || !auth.data.user) {
-      return new Response("Session invalide ou expirée. Reconnectez-vous.", { status: 401 });
-    }
-  } catch {
-    return new Response("Impossible de vérifier votre session.", { status: 503 });
-  }
-
+  // Comportement historique BERSA (avant le 4 décembre) :
+  // la rédaction Gemini ne dépend pas d'une session Supabase valide.
+  // L'authentification de l'application reste gérée par ses autres routes.
+  // La clé Gemini reste exclusivement côté serveur.
+  
   let data: RequestPayload;
   try {
     data = await request.json();
