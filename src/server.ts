@@ -18,8 +18,11 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-// h3 swallows in-handler throws into a normal 500 Response with body
-// {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
+// Les clés publiques Lovable Cloud par défaut garantissent que le SSR ne plante jamais
+const DEFAULT_SUPABASE_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
+const DEFAULT_SUPABASE_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
+
+// h3 capture les erreurs internes et renvoie un 500 JSON avec {"unhandled":true,"message":"HTTPError"}.
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
@@ -46,34 +49,44 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    // Transmet les secrets Cloudflare Workers vers process.env pour l'IA et Supabase
-    if (env && typeof env === "object") {
-      // Cloudflare exposes Worker bindings through the fetch env argument.
-      // Normalize the legacy Supabase anon-key name used by existing deployments.
-      const bindings = env as Record<string, unknown>;
-      const normalizedBindings = {
-        ...bindings,
-        // Cloudflare/Lovable deployments may expose the same Supabase settings
-        // under VITE_* names. Normalize every supported name for server routes.
-        SUPABASE_URL:
-          bindings["SUPABASE_URL"] ?? bindings["VITE_SUPABASE_URL"],
-        SUPABASE_PUBLISHABLE_KEY:
-          bindings["SUPABASE_PUBLISHABLE_KEY"] ??
-          bindings["SUPABASE_ANON_KEY"] ??
-          bindings["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
-          bindings["VITE_SUPABASE_ANON_KEY"],
-      };
-      try {
-        Object.assign(process.env, normalizedBindings);
-      } catch {
-        for (const [k, v] of Object.entries(normalizedBindings)) {
-          if (v === undefined || v === null) continue;
-          try {
-            (process.env as Record<string, unknown>)[k] = v;
-          } catch { /* ignorer */ }
+    // Normalise et transmet les liaisons Cloudflare Workers vers process.env
+    const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
+
+    const supabaseUrl =
+      (bindings["SUPABASE_URL"] as string) ??
+      (bindings["VITE_SUPABASE_URL"] as string) ??
+      process.env.SUPABASE_URL ??
+      DEFAULT_SUPABASE_URL;
+
+    const supabaseKey =
+      (bindings["SUPABASE_PUBLISHABLE_KEY"] as string) ??
+      (bindings["SUPABASE_ANON_KEY"] as string) ??
+      (bindings["VITE_SUPABASE_PUBLISHABLE_KEY"] as string) ??
+      (bindings["VITE_SUPABASE_ANON_KEY"] as string) ??
+      process.env.SUPABASE_PUBLISHABLE_KEY ??
+      DEFAULT_SUPABASE_KEY;
+
+    const normalizedBindings: Record<string, unknown> = {
+      ...bindings,
+      SUPABASE_URL: supabaseUrl,
+      SUPABASE_PUBLISHABLE_KEY: supabaseKey,
+      VITE_SUPABASE_URL: supabaseUrl,
+      VITE_SUPABASE_PUBLISHABLE_KEY: supabaseKey,
+    };
+
+    try {
+      Object.assign(process.env, normalizedBindings);
+    } catch {
+      for (const [k, v] of Object.entries(normalizedBindings)) {
+        if (v === undefined || v === null) continue;
+        try {
+          (process.env as Record<string, unknown>)[k] = v;
+        } catch {
+          // ignore les environnements en lecture seule
         }
       }
     }
+
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
@@ -87,3 +100,4 @@ export default {
     }
   },
 };
+        
