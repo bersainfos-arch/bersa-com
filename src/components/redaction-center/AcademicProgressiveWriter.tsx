@@ -87,7 +87,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
       <section className="shrink-0 bg-card border-b border-border py-2 flex justify-around" aria-label="Scores de génération">
         <Ring value={readyToOpen ? 100 : score} label="Avancement" />
-        <Ring value={qualityScore(g.parts)} label="Contrôles" success />
+        <Ring value={qualityScore(g.parts, requestedWordCount)} label="Conformité" success />
       </section>
 
       <nav className="shrink-0 bg-card border-b border-border px-1 py-2 flex justify-between" aria-label="Progression">
