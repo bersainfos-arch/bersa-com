@@ -11,6 +11,8 @@ export interface ResearchSource {
   pages?: string;
   doi?: string;
   type?: string;
+  origin?: 'crossref' | 'google' | 'google-query';
+  domain?: string;
 }
 
 type CrossrefItem = {
@@ -65,6 +67,7 @@ export async function researchSources(query: string, signal: AbortSignal): Promi
         pages: item.page ?? "",
         doi: item.DOI ?? "",
         type: item.type ?? "",
+        origin: "crossref",
       }));
   } catch {
     // La recherche reste facultative : aucune indisponibilité ne bloque le plan ou la rédaction.

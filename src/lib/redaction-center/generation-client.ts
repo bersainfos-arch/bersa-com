@@ -14,6 +14,9 @@ export interface ResearchSource {
   pages?: string;
   doi?: string;
   type?: string;
+  origin?: 'crossref' | 'google' | 'google-query';
+  domain?: string;
+  searchEntryPointHtml?: string;
 }
 
 export async function importGenerationFile(file: File): Promise<Attachment> {
@@ -85,6 +88,16 @@ export async function streamGeneration(
 export async function searchGenerationSources(subject: string, signal: AbortSignal): Promise<ResearchSource[]> {
   try {
     const response = await generationRequest({ action: 'generate', text: subject, phase: 'research' }, signal);
+    if (!response.ok) return [];
+    return (await response.json()) as ResearchSource[];
+  } catch {
+    return [];
+  }
+}
+
+export async function searchGoogleGenerationSources(subject: string, signal: AbortSignal): Promise<ResearchSource[]> {
+  try {
+    const response = await generationRequest({ action: 'generate', text: subject, phase: 'google-research' }, signal);
     if (!response.ok) return [];
     return (await response.json()) as ResearchSource[];
   } catch {

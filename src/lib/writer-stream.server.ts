@@ -1,4 +1,4 @@
-import { geminiStream, type GeminiPart, type GeminiContent } from "@/lib/ai/gemini.server";
+import { geminiStream, type GeminiPart, type GeminiContent, type GeminiGroundingMetadata } from "@/lib/ai/gemini.server";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
 
@@ -54,6 +54,91 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     } catch {
       return new Response("La recherche documentaire est momentanément indisponible.", { status: 502 });
     }
+  }
+
+  if (data.phase === "google-research") {
+    let metadata: GeminiGroundingMetadata | undefined;
+    let groundedText = '';
+    const legal = /droit|jurid|loi|code pénal|constitution|jurisprudence|tribunal|cour|cpi|ohada/i.test(data.text ?? "");
+    const authorityRules = legal
+      ? "Priorité aux textes officiels et bases juridiques institutionnelles du pays concerné, Journal officiel, juridictions nationales, OHADA, ONU et Cour pénale internationale. Pour chaque auteur doctrinal, vérifie que son nom correspond réellement au titre et à une publication identifiable ; ne propose aucun auteur non confirmé."
+      : "Priorité aux sites officiels des ministères, administrations, universités, organismes publics, organisations internationales et éditeurs scientifiques reconnus. Écarte les blogs non sourcés et les pages commerciales.";
+    const prompt = [
+      "Recherche documentaire web approfondie pour préparer un document.",
+      "Sujet et contexte : " + data.text,
+      authorityRules,
+      "Utilise Google Search. Recherche les sources primaires, textes, décisions, rapports et publications les plus pertinents. Ne fabrique aucun auteur, titre, date, numéro, DOI ou URL. Les liens retournés doivent provenir des métadonnées de pages réellement trouvées.",
+      "Vérifie les auteurs doctrinaux directement dans les pages sources, catalogues universitaires ou notices d'éditeurs. Réponds exclusivement par un tableau JSON : [{\"author\":\"nom confirmé\",\"title\":\"titre exact\",\"year\":\"année si disponible\",\"url\":\"URL exacte d'une source retournée\",\"type\":\"livre|article|rapport|texte officiel|jurisprudence\"}]. N'inclus un auteur que si la page consultée confirme son lien avec le titre. Si aucun auteur n'est confirmé, renvoie []."
+    ].join("\n");
+    try {
+      for await (const _chunk of geminiStream(
+        [{ role: "user", parts: [{ text: prompt }] }],
+        "Tu es documentaliste universitaire. Tu recherches des sources réelles et prioritaires.",
+        request.signal,
+        { grounding: true, groundingFallback: false, onGrounding: value => { metadata = value; } }
+      )) { groundedText += _chunk; }
+    } catch { /* Google Search may be unavailable; Crossref remains usable. */ }
+
+    let verifiedPublications: Array<{ author?: unknown; title?: unknown; year?: unknown; url?: unknown; type?: unknown }> = [];
+    try {
+      const start = groundedText.indexOf('[');
+      const end = groundedText.lastIndexOf(']');
+      if (start >= 0 && end > start) {
+        const parsed: unknown = JSON.parse(groundedText.slice(start, end + 1));
+        if (Array.isArray(parsed)) verifiedPublications = parsed;
+      }
+    } catch { /* Never trust malformed model output as a reference. */ }
+
+    const results = (metadata?.groundingChunks ?? [])
+      .map(chunk => chunk.web)
+      .filter((web): web is { uri: string; title?: string; domain?: string } => Boolean(web?.uri && /^https?:\/\//i.test(web.uri)))
+      .map(web => ({
+        title: web.title || web.domain || web.uri,
+        authors: "",
+        year: "",
+        publisher: web.domain || "",
+        url: web.uri,
+        type: "web",
+        origin: "google" as const,
+        domain: web.domain || ""
+      }));
+    const groundedUrls = new Set(results.map(source => source.url));
+    const authorRecords = verifiedPublications
+      .filter(item => typeof item.author === "string" && item.author.trim() && typeof item.title === "string" && item.title.trim() && typeof item.url === "string" && groundedUrls.has(item.url))
+      .map(item => {
+        const source = results.find(result => result.url === item.url);
+        return {
+          title: item.title as string,
+          authors: item.author as string,
+          year: typeof item.year === "string" ? item.year : "",
+          publisher: source?.publisher ?? "",
+          url: item.url as string,
+          domain: source?.domain ?? "",
+          type: typeof item.type === "string" ? item.type : "web-publication",
+          origin: "google" as const
+        };
+      });
+    for (const authorRecord of authorRecords) {
+      const existingIndex = results.findIndex(source => source.url === authorRecord.url);
+      if (existingIndex >= 0) results[existingIndex] = authorRecord;
+    }
+    const queries = (metadata?.webSearchQueries ?? []).map((query, index) => ({
+      title: "Recherche Google : " + query,
+      authors: "",
+      year: "",
+      publisher: "Google Search",
+      url: "https://www.google.com/search?q=" + encodeURIComponent(query),
+      type: "search-query",
+      origin: "google-query" as const,
+      domain: "google.com",
+      ...(index === 0 && metadata?.searchEntryPoint?.renderedContent
+        ? { searchEntryPointHtml: metadata.searchEntryPoint.renderedContent }
+        : {})
+    }));
+    return new Response(JSON.stringify([...queries, ...results]), {
+      status: 200,
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+    });
   }
 
   // Gemini is independent from the subscription/quota database.

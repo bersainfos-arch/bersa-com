@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart } from '@/lib/redaction-center/generation-progress';
-import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
+import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 
@@ -20,6 +20,19 @@ export type ProgressiveDraft = {
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function waitForPhase(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    if (signal.aborted) return resolve();
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, ms);
+    signal.addEventListener('abort', finish, { once: true });
+  });
+}
 
 function isValidGenerationId(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
@@ -137,8 +150,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     setError(null);
     controller.current = new AbortController();
     const abort = controller.current;
-    const startTick = Date.now();
-    const interval = setInterval(() => setElapsed(Math.floor((Date.now() - startTick) / 1000)), 500);
+    let phaseStartedAt = Date.now();
+    const interval = setInterval(() => setElapsed(Math.floor((Date.now() - phaseStartedAt) / 1000)), 500);
 
     const run = async () => {
       try {
@@ -149,30 +162,53 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           if (!part) { await save(d); break; }
           if (!d.approved && d.parts.some(p => p.kind === 'plan' && p.completed)) break;
 
+          phaseStartedAt = Date.now();
           setElapsed(0);
           setStream(part.kind === 'body' || part.kind === 'references' ? part.content : '');
           let content = part.content;
 
           if (part.kind === 'analysis') {
             setStatus('Analyse du sujet en cours');
-            content = `Sujet : ${title}. Type : ${data.modelId}. Langue : ${data.language}.`;
+            content = [
+              `Sujet analysé : ${title}`,
+              `Catégorie : ${data.category} ; type de document : ${data.modelId}`,
+              `Niveau : ${data.academicLevel ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
+              `Longueur demandée : ${requestedDocumentWordCount(data)} mots ; langue : ${data.language}`,
+              `Norme de citation : ${data.citationStyle ?? 'APA'} ; sections : ${data.selectedSections.join(', ') || 'document complet'}`,
+              `Pièces jointes analysables : ${data.attachments.filter(file => ['text', 'pdf', 'image'].includes(file.type)).length}`,
+              'Opérations : lecture des consignes, identification de la discipline, contrôle des exigences du formulaire et préparation des requêtes documentaires.'
+            ].join('\n');
+            await waitForPhase(3000, abort.signal);
           } else if (part.kind === 'research') {
             // La recherche Crossref démarre en parallèle : elle ne bloque plus
             // l'appel Gemini qui doit afficher le plan dès que possible.
-            setStatus('Recherche documentaire en arrière-plan…');
+            setStatus('Recherche Google et Crossref en parallèle…');
             if (!/roman/.test(data.modelId)) {
-              const pendingResearch = searchGenerationSources(title, abort.signal);
-              researchPromise.current = pendingResearch;
-              void pendingResearch.then(found => {
+              const researchQuery = [
+                title,
+                `Catégorie : ${data.category}`,
+                `Type : ${data.modelId}`,
+                `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
+                `Discipline et consignes : ${data.instructions}`
+              ].join('\n');
+              const pendingCrossref = searchGenerationSources(researchQuery, abort.signal);
+              const pendingGoogle = searchGoogleGenerationSources(researchQuery, abort.signal);
+              researchPromise.current = Promise.all([pendingCrossref, pendingGoogle]).then(([crossref, google]) => [...google, ...crossref]);
+              const mergeSources = (found: ResearchSource[]) => {
                 if (abort.signal.aborted || canceled || !mounted.current) return;
-                // Fusionner avec le brouillon le plus récent : le plan et la progression
-                // restent indépendants de la recherche documentaire.
-                persist({ ...draftRef.current, sources: found });
-              });
+                const merged = new Map<string, ResearchSource>();
+                for (const source of [...draftRef.current.sources, ...found]) {
+                  if (source.url && !merged.has(source.url)) merged.set(source.url, source);
+                }
+                persist({ ...draftRef.current, sources: [...merged.values()] });
+              };
+              void pendingCrossref.then(mergeSources);
+              void pendingGoogle.then(mergeSources);
             }
             content = 'Recherche documentaire lancée en parallèle de la préparation du plan.';
+            await waitForPhase(4000, abort.signal);
           } else {
-            let sourceContext = d.sources.map(s => [
+            let sourceContext = d.sources.filter(s => s.origin !== 'google-query').map(s => [
               s.authors,
               s.year ? `(${s.year})` : "",
               s.title,
@@ -198,7 +234,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               `Mode de plan : ${data.academicPlanMode ?? 'standard'}`,
               `Norme bibliographique : ${data.citationStyle ?? 'APA'} ; tonalité : ${data.tone ?? 'Académique'} ; langue : ${data.language}`,
             ].join('\n');
-            let base = `SUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
+            const isLegalDocument = /jurid|droit|legal/i.test([data.category, data.modelId, data.instructions].join(' '));
+            const legalResearchRules = isLegalDocument
+              ? "\\nEXIGENCES RENFORCÉES EN DROIT : identifie les instruments internationaux, régionaux et nationaux applicables, les lois et règlements en vigueur, la jurisprudence pertinente et une doctrine substantielle. Priorise les textes officiels de la juridiction indiquée et les auteurs congolais ou spécialistes reconnus uniquement lorsque leurs publications sont confirmées par les notices documentaires ou les pages consultées. Cite les dispositions précises après vérification. N'invente jamais un auteur, un ouvrage, une loi, un article, une décision ou une référence de Journal officiel. Si une source ne permet pas de confirmer l'auteur, ne lui attribue aucun nom."
+              : '';
+            let base = `SUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\n${legalResearchRules}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
 
             const generate = (prompt: string, prefix = '', phase: 'plan' | 'generation' = 'generation') =>
               streamGeneration(prompt, attachments, abort.signal, text => {
@@ -229,7 +269,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                   new Promise<ResearchSource[]>(resolve => setTimeout(() => resolve([]), 4500)),
                 ]);
               }
-              sourceContext = draftRef.current.sources.map(s => [
+              sourceContext = draftRef.current.sources.filter(s => s.origin !== 'google-query').map(s => [
                 s.authors,
                 s.year ? `(${s.year})` : "",
                 s.title,
