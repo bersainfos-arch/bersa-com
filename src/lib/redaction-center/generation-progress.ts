@@ -137,10 +137,10 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   }
   if (!groups.length) groups.push({ title: 'Synthèse', lines: [] });
   if (!/roman/.test(modelId)) {
-    if (!groups.some(group => /^introduction\\b/i.test(group.title))) {
+    if (!groups.some(group => /^introduction\b/i.test(group.title))) {
       groups.unshift({ title: 'INTRODUCTION GÉNÉRALE', lines: [] });
     }
-    if (!groups.some(group => /^conclusion\\b/i.test(group.title))) {
+    if (!groups.some(group => /^conclusion\b/i.test(group.title))) {
       groups.push({ title: 'CONCLUSION GÉNÉRALE', lines: [] });
     }
   }
