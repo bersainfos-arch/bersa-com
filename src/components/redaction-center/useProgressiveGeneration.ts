@@ -21,6 +21,19 @@ export type ProgressiveDraft = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function waitForPhase(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    if (signal.aborted) return resolve();
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, ms);
+    signal.addEventListener('abort', finish, { once: true });
+  });
+}
+
 function isValidGenerationId(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
@@ -137,8 +150,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     setError(null);
     controller.current = new AbortController();
     const abort = controller.current;
-    const startTick = Date.now();
-    const interval = setInterval(() => setElapsed(Math.floor((Date.now() - startTick) / 1000)), 500);
+    let phaseStartedAt = Date.now();
+    const interval = setInterval(() => setElapsed(Math.floor((Date.now() - phaseStartedAt) / 1000)), 500);
 
     const run = async () => {
       try {
@@ -149,6 +162,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           if (!part) { await save(d); break; }
           if (!d.approved && d.parts.some(p => p.kind === 'plan' && p.completed)) break;
 
+          phaseStartedAt = Date.now();
           setElapsed(0);
           setStream(part.kind === 'body' || part.kind === 'references' ? part.content : '');
           let content = part.content;
@@ -191,6 +205,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               void pendingGoogle.then(mergeSources);
             }
             content = 'Recherche documentaire lancée en parallèle de la préparation du plan.';
+            await waitForPhase(4000, abort.signal);
           } else {
             let sourceContext = d.sources.map(s => [
               s.authors,
