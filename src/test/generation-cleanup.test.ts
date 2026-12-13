@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planTitles, documentParts, stripDuplicateTitle, stripAccidentalBibliography, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting } from '@/lib/redaction-center/generation-progress';
+import { planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
   it('reconnaît tous les chapitres même précédés de puces ou numéros', () => {
@@ -102,5 +102,16 @@ describe('cohérence académique', () => {
     const result = deduplicateRepeatedParagraphs('Note courte.\n\n' + repeated + '\n\n' + repeated);
     expect(result.match(/Cette recherche examine/g)).toHaveLength(1);
     expect(result).toContain('Note courte.');
+  });
+});
+
+describe('score de conformité du document', () => {
+  it('reconnaît correctement le contenu de l’introduction pour les contrôles méthodologiques', () => {
+    const parts = [
+      { id: 'intro', title: 'INTRODUCTION GÉNÉRALE', weight: 50, kind: 'body' as const, completed: true, content: 'I. Méthodes de recherche\n\nII. Techniques documentaires' },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, kind: 'references' as const, completed: true, content: 'Référence vérifiée' },
+      { id: 'final', title: 'Finalisation', weight: 5, kind: 'final' as const, completed: true, content: 'Relecture terminée' },
+    ];
+    expect(qualityScore(parts, 0, true)).toBe(100);
   });
 });
