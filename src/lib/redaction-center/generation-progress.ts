@@ -14,8 +14,8 @@ export type GenerationPart = {
   kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'final';
 };
 
-// 1s analyse + 2s recherche + 2s plan = 5 secondes nettes avant affichage du plan
-export const PHASE_SECONDS = { analysis: 1, research: 2, plan: 2 } as const;
+// Aucune attente artificielle : l'avancement suit les réponses réelles du serveur.
+export const PHASE_SECONDS = { analysis: 0, research: 0, plan: 0 } as const;
 
 export function progressScore(parts: GenerationPart[]): number {
   if (!parts.length) return 0;
