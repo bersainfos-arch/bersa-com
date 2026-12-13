@@ -61,6 +61,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   draftRef.current = draft;
 
   const currentUserId = useRef<string>('');
+  const permanentlyCanceled = useRef(false);
 
   // 1. Initialisation sécurisée liée à l'utilisateur courant
   useEffect(() => {
@@ -68,7 +69,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     void supabase.auth.getUser().then(({ data: userRes }) => {
       const uid = userRes.user?.id ?? '';
       currentUserId.current = uid;
-      if (!uid) return;
+      if (!uid || permanentlyCanceled.current) return;
       const saved = readDraft<ProgressiveDraft>(uid);
       if (saved && saved.modelId === data.modelId && saved.subject === (data.subject || data.title)) {
         // Les anciens brouillons peuvent contenir un identifiant non-UUID.
@@ -90,6 +91,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   }, [data.modelId, data.subject, data.title]);
   
   const persist = (next: ProgressiveDraft) => {
+    if (permanentlyCanceled.current) return;
     setDraft(next);
     draftRef.current = next;
     if (currentUserId.current) {
@@ -178,7 +180,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               streamGeneration(prompt, attachments, abort.signal, text => {
                 if (!mounted.current) return;
                 const currentText = prefix + text;
-                setStream(part.kind === 'plan' || part.kind === 'final' ? '' : currentText);
+                setStream(part.kind === 'final' ? '' : currentText);
                 // Ne valider le contenu qu'à la fin du groupe : un flux interrompu
                 // ne doit jamais écraser le dernier groupe entièrement enregistré.
               }, phase, getStableGenerationId());
@@ -339,7 +341,16 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     togglePause: () => setPaused(p => !p),
     pause: () => setPaused(true),
     resume: () => { setError(null); setPaused(false); },
-    cancel: () => { controller.current?.abort(); controller.current = null; setPaused(true); setBusy(false); setStatus('Génération annulée'); },
+    cancel: () => {
+      permanentlyCanceled.current = true;
+      controller.current?.abort();
+      controller.current = null;
+      clearActiveGeneration(currentUserId.current || undefined);
+      setPaused(true);
+      setBusy(false);
+      setStream('');
+      setStatus('Génération définitivement annulée');
+    },
     editPlan,
     reformulatePlan,
     validatePlan: () => approvePlan(draftRef.current.plan),
