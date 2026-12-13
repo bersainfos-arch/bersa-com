@@ -51,8 +51,8 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   // Un ancien brouillon peut contenir un plan terminé alors que la recherche est
   // encore inachevée. Ne jamais exposer ce plan avant la clôture de la recherche.
   const researchComplete = /roman/.test(data.modelId) || !g.parts.some(p => p.kind === 'research' && !p.completed);
-  const planReady = researchComplete && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
-  const planGenerating = researchComplete && !g.approved && currentPart?.kind === 'plan' && g.busy;
+  const planReady = researchComplete && data.academicPlanMode !== 'start_writing' && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
+  const planGenerating = researchComplete && data.academicPlanMode !== 'start_writing' && !g.approved && currentPart?.kind === 'plan' && g.busy;
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
