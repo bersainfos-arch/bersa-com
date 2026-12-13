@@ -166,7 +166,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
   useEffect(() => {
     if (!restored || paused || permanentlyCanceled.current) return;
-    const ready = draft.parts.some(p => !p.completed) || (!draft.approved && draft.parts.some(p => p.kind === 'plan' && p.completed));
+    const ready = draft.parts.some(p => !p.completed) || (data.academicPlanMode !== 'start_writing' && !draft.approved && draft.parts.some(p => p.kind === 'plan' && p.completed)) || (data.academicPlanMode === 'start_writing' && draft.parts.some(p => p.kind === 'plan' && p.completed) && !draft.parts.some(p => p.kind === 'body'));
     if (!ready || activeRun.current) return;
 
     const runToken = Symbol('academic-generation-run');
@@ -182,11 +182,20 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     const run = async () => {
       try {
         const title = data.subject || data.title;
+        // Reprise d'un plan déjà généré dans le mode « commencer la rédaction ».
+        const savedPlanPart = draftRef.current.parts.find(p => p.kind === 'plan' && p.completed);
+        if (data.academicPlanMode === 'start_writing' && savedPlanPart && !draftRef.current.parts.some(p => p.kind === 'body')) {
+          const titles = planTitles(draftRef.current.plan || savedPlanPart.content, title, data.modelId);
+          if (!titles.length) throw new Error('Le plan sauvegardé ne peut pas être converti en structure de rédaction. Regénérez le plan.');
+          const completedPreparation = draftRef.current.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
+          const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+          persist({ ...draftRef.current, parts: [...completedPreparation, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
+        }
         while (!abort.signal.aborted && mounted.current && !canceled) {
           const d = draftRef.current;
           const part = d.parts.find(p => !p.completed);
           if (!part) { await save(d); break; }
-          if (!d.approved && d.parts.some(p => p.kind === 'plan' && p.completed)) break;
+          if (!d.approved && data.academicPlanMode !== 'start_writing' && d.parts.some(p => p.kind === 'plan' && p.completed)) break;
 
           phaseStartedAt = Date.now();
           setElapsed(0);
@@ -471,6 +480,16 @@ ${completedBody.slice(-10000)}`);
           await save(nextDraft);
 
           if (part.kind === 'plan' && !nextDraft.approved) {
+            if (data.academicPlanMode === 'start_writing') {
+              const currentDraft = draftRef.current;
+              const titles = planTitles(currentDraft.plan || content, title, data.modelId);
+              if (!titles.length) throw new Error('Le plan généré ne contient aucun intitulé exploitable. La rédaction ne peut pas commencer.');
+              const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
+              const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+              persist({ ...currentDraft, parts: [...initialDone, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
+              setStatus('Plan élaboré. Démarrage automatique de la rédaction progressive…');
+              continue;
+            }
             setStatus('Plan prêt à valider');
             break;
           }
