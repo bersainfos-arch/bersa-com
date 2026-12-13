@@ -169,8 +169,15 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             // l'appel Gemini qui doit afficher le plan dès que possible.
             setStatus('Recherche Google et Crossref en parallèle…');
             if (!/roman/.test(data.modelId)) {
-              const pendingCrossref = searchGenerationSources(title, abort.signal);
-              const pendingGoogle = searchGoogleGenerationSources(title, abort.signal);
+              const researchQuery = [
+                title,
+                `Catégorie : ${data.category}`,
+                `Type : ${data.modelId}`,
+                `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
+                `Discipline et consignes : ${data.instructions}`
+              ].join('\\n');
+              const pendingCrossref = searchGenerationSources(researchQuery, abort.signal);
+              const pendingGoogle = searchGoogleGenerationSources(researchQuery, abort.signal);
               researchPromise.current = Promise.all([pendingCrossref, pendingGoogle]).then(([crossref, google]) => [...google, ...crossref]);
               const mergeSources = (found: ResearchSource[]) => {
                 if (abort.signal.aborted || canceled || !mounted.current) return;
