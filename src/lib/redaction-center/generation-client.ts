@@ -16,6 +16,7 @@ export interface ResearchSource {
   type?: string;
   origin?: 'crossref' | 'google' | 'google-query';
   domain?: string;
+  searchEntryPointHtml?: string;
 }
 
 export async function importGenerationFile(file: File): Promise<Attachment> {
