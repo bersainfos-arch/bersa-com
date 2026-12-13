@@ -324,7 +324,7 @@ ${outline}`;
 
   return `${common}
 DÉVELOPPEMENT DU CORPS DU TRAVAIL :
-- ${opening ? 'Commence par un chapeau qui situe l'objet du chapitre et annonce les axes.' : 'Poursuis directement le raisonnement sans répéter le chapeau précédent.'}
+- ${opening ? 'Commence par un chapeau qui situe l’objet du chapitre et annonce les axes.' : 'Poursuis directement le raisonnement sans répéter le chapeau précédent.'}
 - Pour chaque intitulé, développe les concepts, les fondements, les arguments, les contre-arguments, les exemples propres au sujet et leur portée.
 - Adapte la méthode à la discipline : raisonnement normatif et jurisprudence en droit ; méthode et résultats en sciences expérimentales ; cadres théoriques et données en sciences sociales ; démonstration et analyse critique en lettres et sciences humaines.
 - Distingue clairement faits, interprétations, hypothèses et recommandations. Ne présente jamais des données fictives comme des résultats.
@@ -348,10 +348,10 @@ export function bibliographyDirectives(style: string, subject: string, typeId = 
   let disciplineRules = 'Privilégie les ouvrages académiques, articles évalués par les pairs, travaux universitaires et publications institutionnelles du domaine.';
   if (law) {
     rubriques = 'I. Instruments juridiques internationaux et régionaux ; II. Textes légaux et réglementaires nationaux ; III. Jurisprudence ; IV. Ouvrages généraux et spécialisés ; V. Articles de doctrine ; VI. Thèses, mémoires et travaux universitaires ; VII. Rapports et sources institutionnelles ; VIII. Webographie juridique officielle';
-    disciplineRules = 'Classe séparément les traités, constitutions, lois, règlements et décisions. Pour chaque texte, indique l'intitulé officiel, la date, la juridiction ou autorité et la référence de publication uniquement si ces données sont connues. Pour la jurisprudence, précise juridiction, date, parties ou intitulé et numéro de rôle uniquement s'ils sont fournis ou vérifiables. Ne crée aucun numéro d'arrêt ni numéro de Journal officiel.';
+    disciplineRules = `Classe séparément les traités, constitutions, lois, règlements et décisions. Pour chaque texte, indique l'intitulé officiel, la date, la juridiction ou autorité et la référence de publication uniquement si ces données sont connues. Pour la jurisprudence, précise juridiction, date, parties ou intitulé et numéro de rôle uniquement s'ils sont fournis ou vérifiables. Ne crée aucun numéro d'arrêt ni numéro de Journal officiel.`;
   } else if (health) {
     rubriques = 'I. Recommandations et lignes directrices officielles ; II. Articles scientifiques et essais cliniques ; III. Ouvrages et traités médicaux ; IV. Rapports d'organisations sanitaires ; V. Thèses et mémoires ; VI. Bases de données et ressources médicales';
-    disciplineRules = 'Privilégie OMS, autorités sanitaires nationales, recommandations cliniques et articles évalués par les pairs. Distingue recommandations, études observationnelles, essais et revues systématiques ; indique DOI/PMID seulement s'ils sont connus.';
+    disciplineRules = `Privilégie OMS, autorités sanitaires nationales, recommandations cliniques et articles évalués par les pairs. Distingue recommandations, études observationnelles, essais et revues systématiques ; indique DOI/PMID seulement s'ils sont connus.`;
   } else if (engineering) {
     rubriques = 'I. Normes et standards techniques ; II. Documentation technique officielle ; III. Articles scientifiques et actes de conférences ; IV. Ouvrages spécialisés ; V. Thèses et mémoires ; VI. Rapports techniques et ressources institutionnelles';
     disciplineRules = 'Privilégie les normes applicables, documentations officielles des technologies, articles évalués par les pairs et actes de conférences. Indique version et date des standards ou logiciels uniquement si elles sont établies.';
