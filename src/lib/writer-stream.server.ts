@@ -74,7 +74,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
         [{ role: "user", parts: [{ text: prompt }] }],
         "Tu es documentaliste universitaire. Tu recherches des sources réelles et prioritaires.",
         request.signal,
-        { grounding: true, onGrounding: value => { metadata = value; } }
+        { grounding: true, groundingFallback: false, onGrounding: value => { metadata = value; } }
       )) { /* consume the grounded research response */ }
     } catch { /* Google Search may be unavailable; Crossref remains usable. */ }
 
