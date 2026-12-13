@@ -26,7 +26,18 @@ const wait = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); }, { once: true });
   });
 
-const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+function safeUUID(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    try {
+      return crypto.randomUUID();
+    } catch {}
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 export function useProgressiveGeneration(data: GenerationFormData) {
   const [draft, setDraft] = useState<ProgressiveDraft>(() => ({
@@ -36,7 +47,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     approved: false,
     modelId: data.modelId,
     subject: data.subject || data.title,
-    generationId: crypto.randomUUID(),
+    generationId: safeUUID(),
   }));
   const [stream, setStream] = useState('');
   const [status, setStatus] = useState('Analyse du sujet en cours');
@@ -61,7 +72,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       if (!uid) return;
       const saved = readDraft<ProgressiveDraft>(uid);
       if (saved && saved.modelId === data.modelId && saved.subject === (data.subject || data.title)) {
-        const restored = { ...saved, generationId: saved.generationId || crypto.randomUUID() };
+        const restored = { ...saved, generationId: saved.generationId || safeUUID() };
         setDraft(restored);
         draftRef.current = restored;
       }
@@ -71,7 +82,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       controller.current?.abort();
     };
   }, [data.modelId, data.subject, data.title]);
-
+  
   const persist = (next: ProgressiveDraft) => {
     setDraft(next);
     draftRef.current = next;
