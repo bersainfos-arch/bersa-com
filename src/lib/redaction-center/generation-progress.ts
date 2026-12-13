@@ -213,16 +213,17 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
     }
   };
 
-  if (validatedPlan && (parts.some(p => p.kind === 'references' && p.completed) || parts.some(p => p.kind === 'final' && p.completed))) {
-    blocks.push({ text: 'TABLE DES MATIÈRES', heading: true });
-    for (const entry of planTitles(validatedPlan).filter(t => !/^table des mati[eè]res/i.test(t))) {
-      blocks.push({ text: cleanDocumentText(entry), heading: false });
-    }
-  }
   for (const p of parts.filter(p => p.kind === 'body' && p.completed)) append(p.title, p.content, true);
   if (activeText && activeTitle) append(activeTitle, activeText, activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES');
   for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
   for (const p of parts.filter(p => p.kind === 'annexes' && p.completed)) append(p.title, p.content, false);
+  // La table des matières reprend le plan approuvé et clôt le document, après bibliographie et annexes.
+  if (validatedPlan && (parts.some(p => p.kind === 'references' && p.completed) || parts.some(p => p.kind === 'final' && p.completed))) {
+    blocks.push({ text: 'TABLE DES MATIÈRES', heading: true });
+    for (const entry of planTitles(validatedPlan).filter(t => !/^table des mati[eè]res/i.test(t))) {
+      blocks.push({ text: cleanDocumentText(entry), heading: true });
+    }
+  }
   return blocks;
 }
 
@@ -233,6 +234,7 @@ function linkedText(text: string): string {
 export function compileDocument(title: string, parts: GenerationPart[], validatedPlan = '', formData?: GenerationFormData): string {
   const header = [formData?.country, formData?.institution].filter(Boolean).map(t => `<p><strong>${escapeDocumentText(t ?? '')}</strong></p>`).join('');
   const body = documentBlocks(parts, '', '', validatedPlan).map(b => b.heading
-    ? `<h2><strong>${linkedText(b.text)}</strong></h2>` : `<p>${linkedText(b.text)}</p>`).join('');
-  return `<div class="bersa-academic-document" style="font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.6;">${header}<h1><strong>${escapeDocumentText(title)}</strong></h1>${body}</div>`;
+    ? `<h2 style="font-weight:700; margin:1.1em 0 .55em; page-break-after:avoid;"><strong>${linkedText(b.text)}</strong></h2>`
+    : `<p style="margin:0 0 .9em; text-align:justify; text-indent:1.1cm; line-height:1.6;">${linkedText(b.text)}</p>`).join('');
+  return `<div class="bersa-academic-document" style="font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.6;">${header}<h1 style="font-weight:700; text-align:center; margin:0 0 1.2em;"><strong>${escapeDocumentText(title)}</strong></h1>${body}</div>`;
 }

@@ -3,6 +3,11 @@ RÈGLES SCIENTIFIQUES ET ACADÉMIQUES :
 - Tu es un chercheur et universitaire de haut rang. Tu rédiges avec une très haute tenue intellectuelle et doctrinale.
 - AUCUN message d'introduction conversationnel, aucune salutation, aucun slogan, aucune mention de « Berceau du Savoir ».
 - Rédige des paragraphes abondants, argumentés et riches en littérature scientifique.
+- Après chaque titre ou sous-titre, insère le développement correspondant ; ne laisse jamais un titre isolé sans contenu, sauf si le plan indique explicitement une simple liste.
+- Sépare chaque paragraphe d'idée par une ligne vide ; chaque paragraphe développe une idée principale, son explication, son appui documentaire ou son exemple, puis une transition naturelle.
+- Mets chaque titre, chapitre, section, paragraphe structurant et sous-point sur sa propre ligne ; le rendu du document doit les afficher en gras.
+- Dans les chapitres, ouvre chaque chapitre par un court chapeau qui annonce ses sections ; développe chaque section et sous-point en plusieurs paragraphes substantiels ; termine chaque chapitre par une courte transition vers le suivant.
+- Respecte le volume demandé : augmente ou réduit le nombre et la profondeur des paragraphes en fonction de la longueur sélectionnée, sans remplissage ni répétition.
 - Aucun astérisque (*), aucun dièse (#), aucune balise HTML brute.
 - Citer les auteurs au fil du texte selon la norme demandée (ex. Dupont, 2021). Ne jamais insérer « référence à vérifier ».
 - STRICTEMENT AUCUNE SECTION « BIBLIOGRAPHIE » dans le corps de l'introduction ou des chapitres. La bibliographie complète vient exclusivement au terme du travail.
@@ -319,7 +324,13 @@ export function sectionDirectives(
   if (role === 'introduction') {
     return `${common}
 INTRODUCTION GÉNÉRALE :
-- Construis une entrée en matière directement liée au sujet, puis définis les notions essentielles et situe le débat scientifique, juridique ou professionnel.
+- Après le titre « INTRODUCTION » ou « INTRODUCTION GÉNÉRALE », commence par un court paragraphe d'ouverture qui annonce, en quelques phrases, les principaux points qui seront examinés dans l'introduction (état de la question, problématique, hypothèses, objectifs, délimitations, méthodes et annonce du plan). Ce paragraphe d'annonce précède les sous-titres.
+- Construis ensuite une entrée en matière directement liée au sujet, puis définis les notions essentielles et situe le débat scientifique, juridique ou professionnel.
+- Pour l'état de la question, développe au moins cinq paragraphes d'idées distincts lorsque le volume choisi le permet : travaux antérieurs, auteurs et résultats, convergences, divergences, limites et apport propre du mémoire. Chaque paragraphe doit porter une idée identifiable et être séparé du suivant par une ligne vide.
+- Pour la problématique, développe au moins quatre paragraphes d'idées lorsque le volume le permet : situation problématique, contradiction ou lacune, enjeux, question principale et questions secondaires. La question de recherche doit ressortir clairement.
+- Pour les hypothèses, développe plusieurs paragraphes distincts : annonce de chaque hypothèse, justification théorique ou empirique disponible et lien avec les questions de recherche. Ne présente pas une hypothèse comme un résultat déjà démontré.
+- Pour chacune des autres rubriques de l'introduction (choix et intérêt, objectifs, délimitations, méthodes, techniques, difficultés, annonce du plan), rédige au moins deux paragraphes d'idées lorsque la nature de la rubrique et le volume le permettent ; les listes méthodologiques peuvent être numérotées et expliquées.
+- N'enchaîne jamais deux titres sans texte explicatif entre eux ; conserve un espace d'un paragraphe entre deux idées.
 - Présente un véritable état de la question : identifie les recherches antérieures pertinentes, leurs auteurs et leurs résultats/positions, puis confronte leurs approches, leurs convergences, leurs divergences et les limites auxquelles le présent travail entend répondre. Pour chaque auteur, formule une attribution précise du type « Jean-Louis Esembo, dans son ouvrage …, soutient/estime que… » uniquement si l'ouvrage et l'idée sont confirmés par une source consultée ou une pièce fournie. N'attribue jamais une opinion à un auteur sur la seule base de sa notoriété.
 - Distingue clairement les travaux antérieurs de la présente recherche et fais apparaître l'originalité ou l'apport attendu du sujet.
 - Formule une problématique claire, une question principale et, si utile, des questions secondaires réellement cohérentes.
@@ -329,7 +340,7 @@ INTRODUCTION GÉNÉRALE :
 - ADAPTATION DISCIPLINAIRE OBLIGATOIRE : en droit, privilégie selon le sujet les méthodes exégétique, juridique/dogmatique, systémique, historique, comparative, téléologique ou jurisprudentielle, et les techniques documentaires, d'analyse des textes et décisions, de recherche bibliographique ou d'entretien si réellement utilisé. En sciences sociales, distingue approches qualitative, quantitative ou mixte et techniques d'entretien, questionnaire, observation, analyse documentaire ou statistique selon le terrain. En santé/sciences expérimentales, précise le type d'étude, protocole, population/échantillon, variables, instruments, collecte et analyse sans inventer des données. En économie/gestion, adapte les méthodes comparative, statistique, économétrique ou étude de cas et les techniques d'enquête, analyse financière, documentaire ou traitement de données. En ingénierie/informatique, adapte conception, expérimentation, simulation, mesure, tests et analyse de performance. En lettres/humanités, adapte analyse textuelle, historique, herméneutique, critique ou comparative et constitution du corpus.
 - Explique l'intérêt scientifique et pratique sans généralités creuses.
 - Termine par une annonce fluide du plan, sans développer le contenu des chapitres ou sections : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
-- INTERDICTION ABSOLUE : l'introduction présente seulement le sujet, l'état de la question, la problématique, les hypothèses, les objectifs, les intérêts, les délimitations, les méthodes/techniques et l'annonce du plan. Elle ne rédige aucun chapitre, aucune section du corps, aucun paragraphe de développement et ne commence aucune démonstration réservée au corps du travail.
+- L'introduction développe réellement et successivement toutes les rubriques introductives prévues au plan, mais ne rédige aucun chapitre ni aucune section du corps du travail. Ne supprime jamais l'état de la question, la problématique, les hypothèses, les objectifs, les intérêts, les délimitations, les méthodes/techniques ou l'annonce du plan lorsqu'ils figurent dans le plan validé.
 - Ne force pas une rubrique absente du plan validé ; respecte la discipline et le type de document.
 Intitulés à traiter :
 ${outline}`;
@@ -348,7 +359,8 @@ ${outline}`;
   return `${common}
 DÉVELOPPEMENT DU CORPS DU TRAVAIL :
 - ${opening ? 'Commence par un chapeau qui situe l’objet du chapitre et annonce les axes.' : 'Poursuis directement le raisonnement sans répéter le chapeau précédent.'}
-- Pour chaque intitulé, développe les concepts, les fondements, les arguments, les contre-arguments, les exemples propres au sujet et leur portée.
+- Pour chaque intitulé, développe les concepts, les fondements, les arguments, les contre-arguments, les exemples propres au sujet et leur portée en plusieurs paragraphes d'idées clairement séparés par une ligne vide.
+- Ne te contente jamais de recopier le titre ou d'en donner une définition sommaire : traite chaque sous-point de manière complète, proportionnée au volume demandé.
 - Adapte la méthode à la discipline : raisonnement normatif et jurisprudence en droit ; méthode et résultats en sciences expérimentales ; cadres théoriques et données en sciences sociales ; démonstration et analyse critique en lettres et sciences humaines.
 - Distingue clairement faits, interprétations, hypothèses et recommandations. Ne présente jamais des données fictives comme des résultats.
 - Assure des transitions logiques et une progression propre à ce chapitre.

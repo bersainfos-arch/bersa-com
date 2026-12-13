@@ -21,6 +21,35 @@ export type ProgressiveDraft = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+const RETRYABLE_GENERATION_ERROR = /failed to fetch|network|timeout|timed out|429|5\d\d|temporar|overload|rate.?limit|connection|stream.*closed|unexpected end|gateway/i;
+
+async function retryInterrupted<T>(
+  operation: () => Promise<T>,
+  signal: AbortSignal,
+  onRetry: (attempt: number) => void,
+  maxAttempts = 5
+): Promise<T> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (signal.aborted) throw new DOMException('Generation aborted', 'AbortError');
+    try {
+      return await operation();
+    } catch (error) {
+      if (signal.aborted || attempt === maxAttempts || !RETRYABLE_GENERATION_ERROR.test(error instanceof Error ? error.message : String(error))) {
+        throw error;
+      }
+      onRetry(attempt);
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, Math.min(15000, 1000 * 2 ** (attempt - 1)));
+        signal.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(new DOMException('Generation aborted', 'AbortError'));
+        }, { once: true });
+      });
+    }
+  }
+  throw new Error('La génération n’a pas pu être reprise automatiquement.');
+}
+
 function isValidGenerationId(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
@@ -234,13 +263,17 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             let base = `TITRE EXACT ET IMMUTABLE DU DOCUMENT : « ${title} ». Reproduis ce titre exactement dans le document final ; ne le paraphrase, ne le corrige et ne le remplace jamais.\nSUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\n${legalResearchRules}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
 
             const generate = (prompt: string, prefix = '', phase: 'plan' | 'generation' = 'generation') =>
-              streamGeneration(prompt, attachments, abort.signal, text => {
-                if (!mounted.current) return;
-                const currentText = prefix + text;
-                setStream(part.kind === 'final' ? '' : currentText);
-                // Ne valider le contenu qu'à la fin du groupe : un flux interrompu
-                // ne doit jamais écraser le dernier groupe entièrement enregistré.
-              }, phase, getStableGenerationId());
+              retryInterrupted(
+                () => streamGeneration(prompt, attachments, abort.signal, text => {
+                  if (!mounted.current) return;
+                  const currentText = prefix + text;
+                  setStream(part.kind === 'final' ? '' : currentText);
+                  // Ne valider le contenu qu'à la fin du groupe : un flux interrompu
+                  // ne doit jamais écraser le dernier groupe entièrement enregistré.
+                }, phase, getStableGenerationId()),
+                abort.signal,
+                attempt => setStatus(`Interruption temporaire : reprise automatique (${attempt}/4)…`)
+              );
 
             if (part.kind === 'plan') {
               setStatus('Élaboration du plan par l’assistant…');
@@ -312,7 +345,11 @@ ${completedBody.slice(-10000)}`);
                   setStatus('Relecture stylistique : ' + section.title);
                   const reviewPrompt = base + '\nMISSION DE RÉVISION FINALE : améliore la qualité de langue, la précision du vocabulaire, la fluidité, la cohérence argumentative et les transitions.\nCONSERVATION STRICTE : ne résume pas, ne supprime aucune idée, aucun sous-titre, aucune démonstration, aucun exemple, aucune citation, aucun numéro, aucune date ni aucune référence juridique ou scientifique. Ne réduis pas le volume. N’ajoute aucun fait ni aucune source. Corrige seulement la langue et améliore la formulation.\nPartie : ' + section.title + '\nFragment ' + (index + 1) + '/' + batches.length + '.\n' + (previousContext ? 'Contexte précédent pour assurer la continuité (ne pas répéter) :\n' + previousContext + '\n' : '') + 'Texte à réviser :\n' + batch + '\nRenvoie uniquement le fragment révisé, en conservant ses titres et sa structure.';
                   try {
-                    const revised = await streamGeneration(reviewPrompt, [], abort.signal, () => {}, 'generation', getStableGenerationId());
+                    const revised = await retryInterrupted(
+                      () => streamGeneration(reviewPrompt, [], abort.signal, () => {}, 'generation', getStableGenerationId()),
+                      abort.signal,
+                      attempt => setStatus(`Reprise automatique de la relecture (${attempt}/4)…`)
+                    );
                     const originalWords = countDocumentWords(batch);
                     const revisedWords = countDocumentWords(revised);
                     revisedBatches.push(revised.trim() && revisedWords >= originalWords ? revised.trim() : batch);
@@ -414,7 +451,9 @@ ${completedBody.slice(-10000)}`);
       } catch (e: unknown) {
         if (!abort.signal.aborted && !canceled) {
           const msg = e instanceof Error ? e.message : 'Erreur pendant la génération';
-          setError(/Failed to fetch/i.test(msg) ? 'Connexion réseau instable. Votre progression est conservée.' : msg);
+          setError(/Failed to fetch|network|timeout|429|5\d\d|temporar|overload|connection/i.test(msg)
+            ? `Le service reste indisponible après plusieurs reprises automatiques. Votre progression est conservée : ${msg}`
+            : msg);
           setPaused(true);
         }
       } finally {
@@ -472,7 +511,7 @@ ${completedBody.slice(-10000)}`);
       return;
     }
     const initialDone = draft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-    const includeAnnexes = data.attachments.length > 0 || /\bannexe(s)?\b/i.test(data.instructions);
+    const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
     const generated = documentParts(titles, true, data.modelId, includeAnnexes);
     const updated: ProgressiveDraft = {
       ...draft,
