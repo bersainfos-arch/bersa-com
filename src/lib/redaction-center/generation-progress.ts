@@ -99,8 +99,8 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
   if (!/roman/i.test(modelId)) {
     const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
     if (introIndex > 0) {
-      const [intro] = titles.splice(introIndex, 1);
-      titles.unshift(intro);
+      const intro = titles.splice(introIndex, 1)[0];
+      if (intro) titles.unshift(intro);
     } else if (introIndex < 0) {
       titles.unshift('INTRODUCTION GÉNÉRALE');
     }
