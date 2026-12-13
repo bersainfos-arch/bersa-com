@@ -132,7 +132,7 @@ ${data.text}`;
         try {
           emit({ type: "quota", unlimited: true });
 
-          for await (const chunk of geminiStream(contents, systemPrompt, request.signal)) {
+          for await (const chunk of geminiStream(contents, systemPrompt, request.signal, { grounding: isPlanPhase })) {
             // Un seul événement par fragment : le client accepte delta et chunk,
             // mais les deux événements provoquaient une insertion en double.
             emit({ type: "delta", text: chunk });
