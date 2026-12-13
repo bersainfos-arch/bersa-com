@@ -482,7 +482,7 @@ ${completedBody.slice(-10000)}`);
         }
       } finally {
         clearInterval(interval);
-        if (activeRun.current === runToken) activeRun.current = null;\n        if (mounted.current && !canceled) setBusy(false);
+        if (activeRun.current === runToken) activeRun.current = null;\n        if (activeRun.current === runToken) activeRun.current = null;\n        if (mounted.current && !canceled) setBusy(false);
       }
     };
 
