@@ -80,7 +80,7 @@ export function isBibliographyLine(line: string): boolean {
 
 export function planTitles(text: string, documentTitle = '', modelId = ''): string[] {
   const seen = new Set<string>();
-  return text.split('\n')
+  const titles = text.split('\n')
     .map(cleanPlanLine)
     .filter(t => {
       if (t.length < 2 || t.length > 180) return false;
