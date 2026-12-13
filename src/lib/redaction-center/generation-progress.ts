@@ -40,7 +40,7 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
   const body = parts.filter(p => p.kind === 'body');
   if (!body.length) return 0;
   const allBodyComplete = body.every(p => p.completed && p.content.trim().length > 0);
-  const allSectionsDeveloped = body.filter(p => !/^(?:résumé|abstract)\b/i.test(p.title)).every(p => p.content.split(/\n\s*\n/).filter(x => x.trim().length > 0).length >= 2);
+  const allSectionsDeveloped = body.filter(p => !/^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(p.title)).every(p => p.content.split(/\n\s*\n/).filter(x => x.trim().length > 0).length >= 2);
   const seen = new Set<string>();
   let repeated = 0;
   let substantial = 0;
@@ -115,7 +115,7 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
   // On conserve les intitulés existants et leur ordre ; seule l'introduction manquante est ajoutée.
   if (!/roman/i.test(modelId)) {
     const article = /article_scientifique/i.test(modelId);
-    const abstractIndex = article ? titles.findIndex(t => /^(?:r[ée]sum[ée]|abstract)\b/i.test(t)) : -1;
+    const abstractIndex = article ? titles.findIndex(t => /^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(t)) : -1;
     if (abstractIndex >= 0) {
       const abstract = titles.splice(abstractIndex, 1)[0];
       if (abstract) titles.unshift(abstract);
