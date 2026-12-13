@@ -13,17 +13,17 @@ it("streams Gemini through the linked server connection", async () => {
   expect(fetcher.mock.calls[0]?.[0]).toBe("https://connector-gateway.lovable.dev/udc_gemini_bersa/v1beta/openai/chat/completions");
 });
 
-it("prefers the direct Gemini API key when Lovable credentials are also present", async () => {
+it("restores the historical Lovable Gemini connection priority when both connections exist", async () => {
   vi.stubEnv("GEMINI_API_KEY", "test-direct-gemini");
   vi.stubEnv("UDC_GEMINI_BERSA_API_KEY", "test-connection");
   vi.stubEnv("LOVABLE_API_KEY", "test-gateway");
   const fetcher = vi.fn().mockResolvedValue(
-    new Response('data: {"candidates":[{"content":{"parts":[{"text":"Réponse Gemini directe"}]}}]}\n\n'),
+    new Response('data: {"choices":[{"delta":{"content":"Réponse via la connexion historique"}}]}\n\ndata: [DONE]\n\n'),
   );
   vi.stubGlobal("fetch", fetcher);
-  expect(await geminiText([{ role: "user", parts: [{ text: "Bonjour" }] }])).toBe("Réponse Gemini directe");
-  expect(fetcher.mock.calls[0]?.[0]).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse");
-  expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("x-goog-api-key")).toBe("test-direct-gemini");
+  expect(await geminiText([{ role: "user", parts: [{ text: "Bonjour" }] }])).toBe("Réponse via la connexion historique");
+  expect(fetcher.mock.calls[0]?.[0]).toBe("https://connector-gateway.lovable.dev/udc_gemini_bersa/v1beta/openai/chat/completions");
+  expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("X-Connection-Api-Key")).toBe("test-connection");
 });
 
 it("does not expose provider error bodies to callers", async () => {
