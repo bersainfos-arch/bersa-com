@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting } from '@/lib/redaction-center/generation-progress';
+import { planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
   it('reconnaît tous les chapitres même précédés de puces ou numéros', () => {
@@ -40,6 +40,23 @@ describe('structure de la rédaction', () => {
   it('retire le doublon de titre et le sous-titre d’une conclusion relancée', () => {
     const duplicate = 'CONCLUSION GÉNÉRALE (SUITE ET APPROFONDISSEMENT)\nLes impératifs d’une refondation.\nTexte de conclusion qui poursuit le raisonnement.';
     expect(stripConclusionContinuation(duplicate)).toBe('Texte de conclusion qui poursuit le raisonnement.');
+  });
+  it('sépare les rubriques principales des rapports et protocoles', () => {
+    const plan = planTitles('INTRODUCTION\nI. Présentation de l’organisme\nII. Missions réalisées\nIII. Bilan du stage\nCONCLUSION GÉNÉRALE\nANNEXES', 'Rapport', 'rapport_stage');
+    const parts = documentParts(plan, true, 'rapport_stage', shouldIncludeAnnexes('rapport_stage', plan.join('\n')));
+    expect(parts.filter(p => p.kind === 'body').map(p => p.title)).toEqual(['INTRODUCTION', 'I. Présentation de l’organisme', 'II. Missions réalisées', 'III. Bilan du stage', 'CONCLUSION GÉNÉRALE']);
+    expect(parts.some(p => p.kind === 'annexes')).toBe(true);
+  });
+  it('place le résumé d’un article avant l’introduction et dans un bloc distinct', () => {
+    const plan = planTitles('RÉSUMÉ\nINTRODUCTION\nI. Cadre théorique\nII. Méthodes\nIII. Résultats\nIV. Discussion\nCONCLUSION', 'Article', 'article_scientifique');
+    const parts = documentParts(plan, true, 'article_scientifique');
+    expect(parts.slice(0, 2).map(p => p.title)).toEqual(['RÉSUMÉ', 'INTRODUCTION']);
+    expect(parts.filter(p => p.kind === 'body').map(p => p.title)).toContain('I. Cadre théorique');
+  });
+  it('active les annexes lorsque le plan ou le type de rapport les prévoit', () => {
+    expect(shouldIncludeAnnexes('rapport_stage')).toBe(true);
+    expect(shouldIncludeAnnexes('etude_cas', 'CONCLUSION\nANNEXES ET SOURCES')).toBe(true);
+    expect(shouldIncludeAnnexes('article_scientifique')).toBe(false);
   });
   it('compte correctement les mots accentués et composés', () => {
     expect(countDocumentWords('L’administration publique est-elle efficace ?')).toBe(4);
