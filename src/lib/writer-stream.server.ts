@@ -74,7 +74,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     const isPlanPhase = data.phase === "plan";
     const promptDirectives = isPlanPhase
       ? `DIRECTIVES POUR LE PLAN :
-- Effectue si nécessaire une recherche Google sur les publications universitaires de référence.
+- Exploite en priorité les notices Crossref déjà récupérées pendant l'étape de recherche.
 - Propose un plan académique équilibré, structuré et rigoureux en conformité avec les mémoires publiés.
 - Détailler chaque partie avec ses chapitres, sections et sous-points.
 - N'inclus aucune bibliographie ni liste de références dans le plan.`
@@ -132,7 +132,7 @@ ${data.text}`;
         try {
           emit({ type: "quota", unlimited: true });
 
-          for await (const chunk of geminiStream(contents, systemPrompt, request.signal, { grounding: isPlanPhase })) {
+          for await (const chunk of geminiStream(contents, systemPrompt, request.signal)) {
             // Un seul événement par fragment : le client accepte delta et chunk,
             // mais les deux événements provoquaient une insertion en double.
             emit({ type: "delta", text: chunk });
