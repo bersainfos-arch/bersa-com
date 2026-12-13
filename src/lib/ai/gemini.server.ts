@@ -3,8 +3,15 @@ import { readRuntimeEnvironment, firstRuntimeString } from "@/lib/runtime-env.se
 export type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
 export type GeminiContent = { role: "user" | "model"; parts: GeminiPart[] };
 
+export interface GeminiGroundingMetadata {
+  webSearchQueries?: string[];
+  searchEntryPoint?: { renderedContent?: string };
+  groundingChunks?: Array<{ web?: { uri?: string; title?: string; domain?: string } }>;
+}
+
 export interface GeminiOptions {
   grounding?: boolean;
+  onGrounding?: (metadata: GeminiGroundingMetadata) => void;
 }
 
 // Modèles officiels actifs sur Google Gemini v1beta
@@ -20,10 +27,15 @@ export class GeminiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-async function apiKey() {
+async function apiKey(preferDirect = false) {
   const runtime = await readRuntimeEnvironment();
+  const directKey = firstRuntimeString(runtime, ["GEMINI_API_KEY"]);
   const connection = firstRuntimeString(runtime, ["UDC_GEMINI_BERSA_API_KEY"]);
   const gateway = firstRuntimeString(runtime, ["LOVABLE_API_KEY"]);
+  // Google Search grounding is available on the direct Gemini API, not on the Lovable gateway.
+  if (preferDirect && directKey) {
+    return { base: BASE, gateway: false, headers: { "x-goog-api-key": directKey } };
+  }
   if (connection && gateway) {
     return {
       base: "https://connector-gateway.lovable.dev/udc_gemini_bersa/v1beta/openai",
@@ -31,9 +43,8 @@ async function apiKey() {
       headers: { Authorization: `Bearer ${gateway}`, "X-Connection-Api-Key": connection },
     };
   }
-  const key = firstRuntimeString(runtime, ["GEMINI_API_KEY"]);
-  if (!key) throw new GeminiError("Assistant non configuré.", 503);
-  return { base: BASE, gateway: false, headers: { "x-goog-api-key": key } };
+  if (!directKey) throw new GeminiError("Assistant non configuré.", 503);
+  return { base: BASE, gateway: false, headers: { "x-goog-api-key": directKey } };
 }
 
 async function failure(res: Response) {
@@ -60,7 +71,7 @@ export async function* geminiStream(
   signal?: AbortSignal,
   options?: GeminiOptions
 ): AsyncGenerator<string, void, unknown> {
-  const connection = await apiKey();
+  const connection = await apiKey(Boolean(options?.grounding));
   let res: Response | null = null;
   let lastError: GeminiError | null = null;
   let useGrounding = Boolean(options?.grounding && !connection.gateway);
@@ -175,6 +186,8 @@ export async function* geminiStream(
       if (!line.startsWith("data:")) continue;
       try {
         const ev = JSON.parse(line.slice(5).trim());
+        const metadata = ev?.candidates?.[0]?.groundingMetadata as GeminiGroundingMetadata | undefined;
+        if (metadata) options?.onGrounding?.(metadata);
         const text = connection.gateway
           ? ev?.choices?.[0]?.delta?.content ?? ""
           : (ev?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
