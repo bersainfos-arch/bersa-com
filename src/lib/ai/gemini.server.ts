@@ -31,7 +31,7 @@ export class GeminiError extends Error {
 async function apiKey(preferDirect = false) {
   const runtime = await readRuntimeEnvironment();
   const directKey = firstRuntimeString(runtime, ["GEMINI_API_KEY"]);
-  const connection = firstRuntimeString(runtime, ["UDC_GEMINI_BERSA_API_KEY"]);
+  const connection = firstRuntimeString(runtime, ["UDC_GEMINI_BERSA_API_KEY", "UDC_GEMINI_BERSA"]);
   const gateway = firstRuntimeString(runtime, ["LOVABLE_API_KEY"]);
   // Google Search grounding is available on the direct Gemini API, not on the Lovable gateway.
   if (preferDirect && directKey) {
@@ -50,7 +50,7 @@ async function apiKey(preferDirect = false) {
 
 async function failure(res: Response) {
   let message = `Assistant indisponible (${res.status}).`;
-  if (res.status === 429) message = "L’assistant est très sollicité, réessayez dans une minute.";
+  if (res.status === 429) message = "Erreur 429 : l’assistant est très sollicité, réessayez dans une minute.";
   return new GeminiError(message, res.status);
 }
 
