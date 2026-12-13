@@ -171,7 +171,7 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
       tone,
       academicLevel: isThese ? "doctorat" : "master",
       country,
-      jurisdiction: country === "RDC" || country === "FR" || country === "BE" ? country : "AUTRE",
+      jurisdiction: country === "RDC" ? "RDC" : country === "France" ? "FR" : country === "Belgique" ? "BE" : "AUTRE",
       institution: [university, faculty].filter(Boolean).join(" — "),
       attachments: attachedFiles,
       scope: "complet",
