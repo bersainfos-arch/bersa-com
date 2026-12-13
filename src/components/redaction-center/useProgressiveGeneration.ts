@@ -21,19 +21,6 @@ export type ProgressiveDraft = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function waitForPhase(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise(resolve => {
-    if (signal.aborted) return resolve();
-    const finish = () => {
-      clearTimeout(timer);
-      signal.removeEventListener('abort', finish);
-      resolve();
-    };
-    const timer = setTimeout(finish, ms);
-    signal.addEventListener('abort', finish, { once: true });
-  });
-}
-
 function isValidGenerationId(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
@@ -178,7 +165,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               `Pièces jointes analysables : ${data.attachments.filter(file => ['text', 'pdf', 'image'].includes(file.type)).length}`,
               'Opérations : lecture des consignes, identification de la discipline, contrôle des exigences du formulaire et préparation des requêtes documentaires.'
             ].join('\n');
-            await waitForPhase(3000, abort.signal);
           } else if (part.kind === 'research') {
             // La recherche Crossref démarre en parallèle : elle ne bloque plus
             // l'appel Gemini qui doit afficher le plan dès que possible.
@@ -206,7 +192,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               void pendingGoogle.then(mergeSources);
             }
             content = 'Recherche documentaire lancée en parallèle de la préparation du plan.';
-            await waitForPhase(4000, abort.signal);
           } else {
             let sourceContext = d.sources.filter(s => s.origin !== 'google-query').map(s => [
               s.authors,
