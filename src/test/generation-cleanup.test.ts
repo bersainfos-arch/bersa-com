@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting } from '@/lib/redaction-center/generation-progress';
+import { planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
   it('reconnaît tous les chapitres même précédés de puces ou numéros', () => {
