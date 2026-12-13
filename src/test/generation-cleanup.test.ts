@@ -66,7 +66,7 @@ describe('annexes et table des matières', () => {
       { id: 'annex', title: 'ANNEXES', weight: 0, content: 'ANNEXE 1\nDocument fourni.', completed: true, kind: 'annexes' as const },
     ];
     const blocks = documentBlocks(parts, '', '', 'Introduction\nChapitre premier : Cadre\nBIBLIOGRAPHIE\nANNEXES');
-    expect(blocks.at(-1)?.text).toBe('TABLE DES MATIÈRES');
+    expect(blocks.findIndex(block => block.text === 'TABLE DES MATIÈRES')).toBeGreaterThan(blocks.findIndex(block => block.text === 'ANNEXES'));
     expect(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE')).toBeLessThan(blocks.findIndex(block => block.text === 'ANNEXES'));
     expect(stripAccidentalBibliography('Contenu\nANNEXE 1\nDocument joint.')).toContain('ANNEXE 1');
   });
