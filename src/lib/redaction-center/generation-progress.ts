@@ -38,12 +38,12 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0): number {
   const body = parts.filter(p => p.kind === 'body');
   if (!body.length) return 0;
   const allBodyComplete = body.every(p => p.completed && p.content.trim().length > 0);
-  const allSectionsDeveloped = body.every(p => p.content.split(/\n\\s*\n/).filter(x => x.trim().length > 0).length >= 2);
+  const allSectionsDeveloped = body.every(p => p.content.split(/\n\s*\n/).filter(x => x.trim().length > 0).length >= 2);
   const seen = new Set<string>();
   let repeated = 0;
   let substantial = 0;
   const allText = body.map(p => p.content).join('\n\n');
-  for (const paragraph of allText.split(/\n\\s*\n/)) {
+  for (const paragraph of allText.split(/\n\s*\n/)) {
     const key = cleanDocumentText(paragraph).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     if (key.length < 120) continue;
     substantial++;
