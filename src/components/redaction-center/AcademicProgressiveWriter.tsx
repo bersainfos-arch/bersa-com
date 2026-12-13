@@ -54,7 +54,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
   const countedText = g.parts.filter(p => p.kind === 'body').map(p =>
-    p.id === currentPart?.id && currentPart.kind === 'body' ? (g.stream || p.content) : p.content
+    currentPart?.kind === 'body' && p.id === currentPart.id ? (g.stream || p.content) : p.content
   ).join(' ');
   const actualWordCount = countDocumentWords(countedText);
   const requestedWordCount = data.wordCount ?? 20000;
