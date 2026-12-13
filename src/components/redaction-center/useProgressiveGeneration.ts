@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import type { Attachment } from '@/lib/attachments';
-import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart } from '@/lib/redaction-center/generation-progress';
+import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, deduplicateRepeatedParagraphs, type GenerationPart } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
@@ -388,7 +388,7 @@ ${completedBody.slice(-10000)}`);
                 const grp = groups[cursor] ?? [];
                 const isOpening = cursor === 0;
                 const isFinal = cursor === groups.length - 1;
-                const perGroup = Math.ceil((desired * 1.08 * grp.length) / outlineLineCount);
+                const perGroup = Math.max(1, Math.round((desired * grp.length) / outlineLineCount));
                 const directives = sectionDirectives(
                   role,
                   grp.join('\n'),
@@ -434,7 +434,7 @@ ${completedBody.slice(-10000)}`);
           }
 
           if (abort.signal.aborted || canceled) break;
-          const cleaned = stripDuplicateTitle(stripAccidentalBibliography(content), part.title);
+          const cleaned = stripDuplicateTitle(stripAccidentalBibliography(deduplicateRepeatedParagraphs(content)), part.title);
           const updatedParts = draftRef.current.parts.map(p => p.id === part.id ? { ...p, content: cleaned, completed: true } : p);
           const nextDraft = {
             ...draftRef.current,
@@ -504,7 +504,7 @@ ${completedBody.slice(-10000)}`);
 
   const approvePlan = (customPlan?: string) => {
     const finalPlan = customPlan?.trim() || draft.plan;
-    const titles = planTitles(finalPlan);
+    const titles = planTitles(finalPlan, data.subject || data.title, data.modelId);
     if (!titles.length) {
       setError('Impossible de démarrer la rédaction : le plan validé ne contient aucun intitulé exploitable. Regénérez ou corrigez le plan.');
       setPaused(true);
