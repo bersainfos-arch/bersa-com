@@ -82,9 +82,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [elapsed, setElapsed] = useState(0);\n  const [restored, setRestored] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [restored, setRestored] = useState(false);
 
-  const controller = useRef<AbortController | null>(null);\n  const activeRun = useRef<symbol | null>(null);
+  const controller = useRef<AbortController | null>(null);
+  const activeRun = useRef<symbol | null>(null);
   const mounted = useRef(true);
   const draftRef = useRef(draft);
   draftRef.current = draft;
