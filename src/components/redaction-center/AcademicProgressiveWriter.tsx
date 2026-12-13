@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import { canOpenDocument, compileDocument, getCurrentStep, planTitles, progressScore, qualityScore, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
-import { clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 import { useProgressiveGeneration } from './useProgressiveGeneration';
 import { countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { GenerationPaper } from './GenerationPaper';
@@ -65,7 +64,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
   const open = () => {
     if (!readyToOpen) return;
-    clearActiveGeneration();
+    g.clearActive();
     onTransferToEditor(title, compileDocument(title, g.parts, g.plan, data));
   };
 
