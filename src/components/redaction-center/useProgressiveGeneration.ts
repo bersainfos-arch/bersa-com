@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart } from '@/lib/redaction-center/generation-progress';
-import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
+import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 
@@ -155,20 +155,33 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
           if (part.kind === 'analysis') {
             setStatus('Analyse du sujet en cours');
-            content = `Sujet : ${title}. Type : ${data.modelId}. Langue : ${data.language}.`;
+            content = [
+              `Sujet analysé : ${title}`,
+              `Catégorie : ${data.category} ; type de document : ${data.modelId}`,
+              `Niveau : ${data.academicLevel ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
+              `Longueur demandée : ${requestedDocumentWordCount(data)} mots ; langue : ${data.language}`,
+              `Norme de citation : ${data.citationStyle ?? 'APA'} ; sections : ${data.selectedSections.join(', ') || 'document complet'}`,
+              `Pièces jointes analysables : ${data.attachments.filter(file => ['text', 'pdf', 'image'].includes(file.type)).length}`,
+              'Opérations : lecture des consignes, identification de la discipline, contrôle des exigences du formulaire et préparation des requêtes documentaires.'
+            ].join('\\n');
           } else if (part.kind === 'research') {
             // La recherche Crossref démarre en parallèle : elle ne bloque plus
             // l'appel Gemini qui doit afficher le plan dès que possible.
-            setStatus('Recherche documentaire en arrière-plan…');
+            setStatus('Recherche Google et Crossref en parallèle…');
             if (!/roman/.test(data.modelId)) {
-              const pendingResearch = searchGenerationSources(title, abort.signal);
-              researchPromise.current = pendingResearch;
-              void pendingResearch.then(found => {
+              const pendingCrossref = searchGenerationSources(title, abort.signal);
+              const pendingGoogle = searchGoogleGenerationSources(title, abort.signal);
+              researchPromise.current = Promise.all([pendingCrossref, pendingGoogle]).then(([crossref, google]) => [...google, ...crossref]);
+              const mergeSources = (found: ResearchSource[]) => {
                 if (abort.signal.aborted || canceled || !mounted.current) return;
-                // Fusionner avec le brouillon le plus récent : le plan et la progression
-                // restent indépendants de la recherche documentaire.
-                persist({ ...draftRef.current, sources: found });
-              });
+                const merged = new Map<string, ResearchSource>();
+                for (const source of [...draftRef.current.sources, ...found]) {
+                  if (source.url && !merged.has(source.url)) merged.set(source.url, source);
+                }
+                persist({ ...draftRef.current, sources: [...merged.values()] });
+              };
+              void pendingCrossref.then(mergeSources);
+              void pendingGoogle.then(mergeSources);
             }
             content = 'Recherche documentaire lancée en parallèle de la préparation du plan.';
           } else {
