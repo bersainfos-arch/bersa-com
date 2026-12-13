@@ -68,7 +68,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
       authorityRules,
       "Utilise Google Search. Recherche les sources primaires, textes, décisions, rapports et publications les plus pertinents. Ne fabrique aucun auteur, titre, date, numéro, DOI ou URL. Les liens retournés doivent provenir des métadonnées de pages réellement trouvées.",
       "Vérifie les auteurs doctrinaux à partir de pages institutionnelles, catalogues universitaires, éditeurs ou notices bibliographiques fiables. Si l'identité n'est pas confirmée, ne présente pas l'auteur comme vérifié."
-    ].join("\\n");
+    ].join("\n");
     try {
       for await (const _chunk of geminiStream(
         [{ role: "user", parts: [{ text: prompt }] }],
