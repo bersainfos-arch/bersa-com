@@ -140,7 +140,7 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
           break;
         }
         const romanLabels = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
-        const existingRoman = /^(?:[IVXLCDM]+)[.)]\\s+(.+)$/.exec(line);
+        const existingRoman = /^(?:[IVXLCDM]+)[.)]\s+(.+)$/.exec(line);
         if (existingRoman) {
           const label = romanLabels[roman] ?? String(roman + 1);
           titles[i] = label + '. ' + existingRoman[1];
@@ -148,7 +148,7 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
           continue;
         }
         // Les lettres A/B/C et les chiffres arabes restent des sous-rubriques.
-        if (/^[A-HJ-UW-Z][.)]\\s|^\\d+[.)]\\s/.test(line)) continue;
+        if (/^[A-HJ-UW-Z][.)]\s|^\d+[.)]\s/.test(line)) continue;
         const label = romanLabels[roman] ?? String(roman + 1);
         titles[i] = label + '. ' + line;
         roman++;
