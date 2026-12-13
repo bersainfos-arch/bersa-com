@@ -39,7 +39,7 @@ export async function streamGeneration(
 
   if (!response.ok) {
     const errText = await response.text();
-    throw new Error(errText || 'Le serveur de rédaction est momentanément indisponible.');
+    throw new Error(`Erreur HTTP ${response.status} : ${errText || 'Le serveur de rédaction est momentanément indisponible.'}`);
   }
   if (!response.body) throw new Error('Réponse vide. Veuillez relancer.');
 
