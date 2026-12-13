@@ -175,16 +175,16 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               mediaType: f.type === 'pdf' ? 'application/pdf' : f.type === 'image' ? ((f as { mediaType?: string }).mediaType ?? 'image/png') : 'text/plain',
             }));
             const formRequirements = [
-              \`Niveau académique : \${data.academicLevel ?? 'non précisé'}\`,
-              \`Longueur sélectionnée : \${data.length} ; objectif minimal : \${data.wordCount ?? 20000} mots\`,
-              \`Pages personnalisées : \${data.customPages ?? 'non précisées'}\`,
-              \`Pays : \${data.country ?? 'non précisé'} ; juridiction : \${data.jurisdiction ?? 'non précisée'}\`,
-              \`Institution : \${data.institution ?? 'non précisée'}\`,
-              \`Périmètre : \${data.scope} ; sections choisies : \${data.selectedSections.join(', ') || 'document complet'}\`,
-              \`Mode de plan : \${data.academicPlanMode ?? 'standard'}\`,
-              \`Norme bibliographique : \${data.citationStyle ?? 'APA'} ; tonalité : \${data.tone ?? 'Académique'} ; langue : \${data.language}\`,
+              `Niveau académique : ${data.academicLevel ?? 'non précisé'}`,
+              `Longueur sélectionnée : ${data.length} ; objectif minimal : ${data.wordCount ?? 20000} mots`,
+              `Pages personnalisées : ${data.customPages ?? 'non précisées'}`,
+              `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
+              `Institution : ${data.institution ?? 'non précisée'}`,
+              `Périmètre : ${data.scope} ; sections choisies : ${data.selectedSections.join(', ') || 'document complet'}`,
+              `Mode de plan : ${data.academicPlanMode ?? 'standard'}`,
+              `Norme bibliographique : ${data.citationStyle ?? 'APA'} ; tonalité : ${data.tone ?? 'Académique'} ; langue : ${data.language}`,
             ].join('\n');
-            const base = \`SUJET : \${title}\nTYPE : \${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n\${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n\${data.instructions}\n\${getDocumentWritingGuidelines(data.modelId)}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n\${sourceContext.slice(0, 4000)}\`;
+            const base = `SUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
 
             const generate = (prompt: string, prefix = '', phase: 'plan' | 'generation' = 'generation') =>
               streamGeneration(prompt, attachments, abort.signal, text => {
