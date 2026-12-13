@@ -96,7 +96,7 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
     });
   // Tous les documents non fictionnels commencent par une introduction.
   // On conserve les intitulés existants et leur ordre ; seule l'introduction manquante est ajoutée.
-  if (!/roman/i.test(modelId) && !seen.has('introduction')) {
+  if (!/roman/i.test(modelId)) {
     const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
     if (introIndex > 0) {
       const [intro] = titles.splice(introIndex, 1);
