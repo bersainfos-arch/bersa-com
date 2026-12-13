@@ -386,10 +386,18 @@ ${completedBody.slice(-10000)}`);
                   });
                 }
               }
-              const finalWordCount = countDocumentWords(draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join(' '));
+              const bodyParts = draftRef.current.parts.filter(p => p.kind === 'body');
+              const finalWordCount = countDocumentWords(bodyParts.map(p => p.content).join(' '));
               const requestedTotal = requestedDocumentWordCount(data);
-              if (finalWordCount < requestedTotal * 0.9) {
-                throw new Error(`Le document compte ${finalWordCount} mots sur ${requestedTotal} visés (seuil de conformité : ${Math.ceil(requestedTotal * 0.9)}). La finalisation est suspendue pour préserver l'objectif de longueur ; cliquez sur « Reprendre ».`);
+              const conclusionPart = bodyParts.find(p => sectionRole(p.title) === 'conclusion');
+              const conclusionTarget = conclusionPart ? sectionWordTarget('conclusion', requestedTotal, bodyParts.filter(p => sectionRole(p.title) === 'body').length) : 0;
+              const coreWordCount = countDocumentWords(bodyParts.filter(p => sectionRole(p.title) !== 'conclusion').map(p => p.content).join(' '));
+              const coreTarget = requestedTotal - conclusionTarget;
+              if (coreWordCount < coreTarget * 0.9) {
+                throw new Error(`Le corps du document compte ${coreWordCount} mots sur ${Math.round(coreTarget)} visés, hors conclusion. La finalisation est suspendue pour préserver le volume des chapitres ; cliquez sur « Reprendre ».`);
+              }
+              if (conclusionPart && countDocumentWords(conclusionPart.content) < 150) {
+                throw new Error('La conclusion est trop courte pour achever normalement le document. Cliquez sur « Reprendre » pour la compléter.');
               }
               content = 'Relecture linguistique et stylistique terminée.';
             } else {
@@ -448,7 +456,10 @@ ${completedBody.slice(-10000)}`);
               // Contrôle de longueur après les groupes : si le modèle a sous-rédigé,
               // demander un complément ciblé plutôt que valider silencieusement un texte trop court.
               let measuredWords = countDocumentWords(content);
-              for (let attempt = 0; attempt < 4 && measuredWords < desired * 0.9 && !abort.signal.aborted; attempt++) {
+              // La conclusion est une partie terminale : ne jamais lancer une seconde rédaction
+              // de type « suite et approfondissement » si son premier jet est plus court.
+              // Les compléments restent actifs pour l'introduction et les chapitres.
+              for (let attempt = 0; role !== 'conclusion' && attempt < 4 && measuredWords < desired * 0.9 && !abort.signal.aborted; attempt++) {
                 const missingWords = Math.ceil(desired * 0.9) - measuredWords;
                 setStatus(`Complément rédactionnel : ${measuredWords.toLocaleString('fr-FR')} / ${desired.toLocaleString('fr-FR')} mots`);
                 const supplement = await generate(
@@ -463,8 +474,11 @@ ${completedBody.slice(-10000)}`);
                   parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
                 });
               }
-              if (measuredWords < desired * 0.9 && !abort.signal.aborted) {
+              if (role !== 'conclusion' && measuredWords < desired * 0.9 && !abort.signal.aborted) {
                 throw new Error(`La section « ${part.title} » contient ${measuredWords} mots pour une cible de ${desired} (seuil de conformité : ${Math.ceil(desired * 0.9)}). Le texte est sauvegardé ; cliquez sur « Reprendre » pour compléter le volume sans perdre le contenu.`);
+              }
+              if (role === 'conclusion' && measuredWords < 150 && !abort.signal.aborted) {
+                throw new Error('La conclusion générée est trop courte pour clore correctement le document. Cliquez sur « Reprendre » pour obtenir une conclusion complète, sans ajouter une rubrique de continuation.');
               }
             }
           }

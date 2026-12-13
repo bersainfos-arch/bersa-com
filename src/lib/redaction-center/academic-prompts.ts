@@ -348,7 +348,12 @@ ${outline}`;
   }
 
   if (role === 'conclusion') {
-    return `CONCLUSION GÉNÉRALE — cible approximative : ${targetWords} mots, avec une tolérance de ± 5 à 10 %.
+    return `CONCLUSION GÉNÉRALE — rédige une conclusion unique et complète, d'environ ${targetWords} mots.
+RÈGLE DE CLÔTURE ABSOLUE :
+- Cette partie est la dernière partie rédactionnelle du document. Rédige-la en une seule séquence cohérente et termine réellement le travail.
+- N'écris jamais « suite », « suite et approfondissement », « approfondissement », « complément », « deuxième partie de la conclusion » ou toute formule annonçant une continuation.
+- N'ajoute aucun sous-titre intermédiaire, aucun nouveau titre et aucune rubrique après le premier paragraphe.
+- Ne relance pas le raisonnement après la phrase d'ouverture finale ; termine par une seule ouverture pertinente puis arrête immédiatement.
 - Réponds explicitement à la problématique posée dans l'introduction.
 - Fais une synthèse analytique des résultats et apports de chaque chapitre, sans recopier les développements.
 - Discute les hypothèses avec nuance : confirmées, infirmées ou partiellement confirmées, uniquement au regard du contenu réellement rédigé.

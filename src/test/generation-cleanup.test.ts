@@ -15,7 +15,7 @@ describe('nettoyage de la génération', () => {
   });
 });
 
-import { sectionWordTarget, sectionRole, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
+import { sectionWordTarget, sectionRole, sectionDirectives, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 
 describe('structure de la rédaction', () => {
   it("n'écrit jamais Développement ni deux introductions", () => {
@@ -30,6 +30,12 @@ describe('structure de la rédaction', () => {
     expect(sectionWordTarget(sectionRole('Introduction générale'), 30000, 5)).toBe(4500);
     expect(sectionWordTarget(sectionRole('Conclusion générale'), 30000, 5)).toBe(1500);
     expect(sectionWordTarget(sectionRole('body'), 30000, 5)).toBe(4800);
+  });
+  it('impose une conclusion unique sans suite, approfondissement ni sous-titres', () => {
+    const directives = sectionDirectives('conclusion', 'CONCLUSION GÉNÉRALE', [], 350);
+    expect(directives).toContain('conclusion unique et complète');
+    expect(directives).toContain('suite et approfondissement');
+    expect(directives).toContain('N’ajoute aucun sous-titre intermédiaire');
   });
   it('compte correctement les mots accentués et composés', () => {
     expect(countDocumentWords('L’administration publique est-elle efficace ?')).toBe(4);
