@@ -299,7 +299,8 @@ export function sectionDirectives(
   majorTitles: string[],
   targetWords = 1800,
   citationStyle = 'APA',
-  opening = true
+  opening = true,
+  disciplineContext = ''
 ): string {
   const headingCount = Math.max(1, outline.split('\n').filter(line => line.trim()).length);
   const paragraphsPerHeading = Math.max(1, Math.min(4, Math.round(targetWords / headingCount / 180)));
@@ -311,7 +312,9 @@ export function sectionDirectives(
 - Style : phrases naturelles et variées, vocabulaire précis, progression logique, transitions sobres, aucun remplissage ni répétition.
 - Sources : utilise uniquement les références réellement identifiables dans les pièces jointes, les notices fournies ou les connaissances vérifiables. N'invente jamais auteur, date, page, citation, loi, arrêt, statistique ou résultat. Si une référence précise manque, formule prudemment l'idée sans fabriquer une citation.
 - Applique la norme de citation demandée (${citationStyle}) de façon cohérente dans tout le bloc ; ne crée jamais de numéro de page ni de citation littérale non vérifiée.
-- Ne saute aucun point du plan et n'écris jamais le mot « Développement » comme titre.`;
+- Ne saute aucun point du plan et n'écris jamais le mot « Développement » comme titre.
+- Discipline et contexte à respecter : ${disciplineContext || 'identifier la discipline à partir du sujet et des consignes'} ; adapte le raisonnement et les catégories de sources à ce domaine.
+- Domaine/discipline à prendre en compte pour choisir le vocabulaire, le raisonnement, les méthodes et les techniques : ${disciplineContext || 'déduire prudemment du sujet et des consignes'}.`;
 
   if (role === 'introduction') {
     return `${common}
