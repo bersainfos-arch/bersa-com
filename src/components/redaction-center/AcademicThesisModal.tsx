@@ -104,11 +104,20 @@ export const AcademicThesisModal: React.FC<Props> = ({
     if (currentUid) localStorage.removeItem(`${STORAGE_KEY}_${currentUid}_${model.id}`);
     localStorage.removeItem(`${STORAGE_KEY}_${model.id}`);
     setSubject("");
+    setDomain("Droit");
+    setLevel(isThese ? "Doctorat" : "Master 2");
+    setCountry("RDC");
     setUniversity("");
     setFaculty("");
+    setDocType(isThese ? "Thèse de doctorat" : "Mémoire de fin d'études");
     setInstructions("");
+    setPlanOption("suggested");
     setExistingPlanText("");
     setAttachedFiles([]);
+    setWordCount("20000");
+    setTone("Académique formelle & fluide");
+    setCitationStyle("APA (7e édition)");
+    setLanguage("Français");
     setStep(1);
   };
   
