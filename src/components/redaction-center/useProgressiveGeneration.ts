@@ -191,7 +191,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               content = data.existingPlan?.trim()
                 ? await generate(`${base}\nConserve exactement ce plan fourni. Corrige les fautes d'orthographe.\n${data.existingPlan}`, '', 'plan')
                 : await generate(`${base}\n${getDocumentStructurePrompt(data.modelId, title)}`, '', 'plan');
-              content = planTitles(content).join('\n');
+              const parsedPlan = planTitles(content);
+              if (!parsedPlan.length) {
+                throw new Error('Le plan reçu est vide ou illisible. Cette étape reste inachevée ; relancez la génération du plan.');
+              }
+              content = parsedPlan.join('\n');
             } else if (part.kind === 'references') {
               setStatus('Classement des références citées…');
               const excerpts = d.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
@@ -299,6 +303,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const approvePlan = (customPlan?: string) => {
     const finalPlan = customPlan?.trim() || draft.plan;
     const titles = planTitles(finalPlan);
+    if (!titles.length) {
+      setError('Impossible de démarrer la rédaction : le plan validé ne contient aucun intitulé exploitable. Regénérez ou corrigez le plan.');
+      setPaused(true);
+      return;
+    }
     const initialDone = draft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
     const generated = documentParts(titles, true, data.modelId);
     const updated: ProgressiveDraft = {
