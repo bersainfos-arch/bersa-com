@@ -125,8 +125,9 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
 
   const reset = () => {
     if (uid) localStorage.removeItem(`bersa_document_wizard_${model.id}_${uid}`);
-    setSubject(""); setDetail(""); setAudience(""); setContext(""); setInstructions(""); setPlan("");
-    setAttachments([]); setStep(1); setWordCount(10000); setPlanOption("automatic");
+    setSubject(""); setDetail(""); setAudience(""); setContext(""); setCountry("RDC"); setLevel("Universitaire");
+    setInstructions(""); setPlan(""); setAttachments([]); setStep(1); setWordCount(10000); setPlanOption("automatic");
+    setLanguage("Français"); setTone("Clair, structuré et approfondi"); setCitationStyle("APA (7e édition)");
   };
 
   const next = () => {
