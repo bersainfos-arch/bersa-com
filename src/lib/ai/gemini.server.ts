@@ -59,7 +59,7 @@ export async function* geminiStream(
   system?: string,
   signal?: AbortSignal,
   options?: GeminiOptions
-) {
+): AsyncGenerator<string, void, unknown> {
   const connection = await apiKey();
   let res: Response | null = null;
   let lastError: GeminiError | null = null;
