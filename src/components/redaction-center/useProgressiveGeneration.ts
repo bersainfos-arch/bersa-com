@@ -509,7 +509,7 @@ ${completedBody.slice(-10000)}`);
               const titles = planTitles(currentDraft.plan || content, title, data.modelId);
               if (!titles.length) throw new Error('Le plan généré ne contient aucun intitulé exploitable. La rédaction ne peut pas commencer.');
               const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-              const includeAnnexes = shouldIncludeAnnexes(data.modelId, draftRef.current.plan || savedPlanPart.content, data.attachments.length > 0, data.instructions);
+              const includeAnnexes = shouldIncludeAnnexes(data.modelId, currentDraft.plan || content, data.attachments.length > 0, data.instructions);
               persist({ ...currentDraft, parts: [...initialDone, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
               setStatus('Plan élaboré. Démarrage automatique de la rédaction progressive…');
               continue;
