@@ -209,6 +209,17 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               setStatus('Classement des références citées…');
               const excerpts = d.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
               content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${title} ${data.instructions}`, data.modelId)}\nRéférences et notices réellement disponibles :\n${sourceContext.slice(0, 10000)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
+            } else if (part.kind === 'annexes') {
+              setStatus('Élaboration des annexes à partir des documents fournis…');
+              const completedBody = d.parts.filter(p => p.kind === 'body').map(p => `## ${p.title}\\n${p.content.slice(-1800)}`).join('\\n\\n');
+              content = await generate(`${base}\\nÉLABORATION DES ANNEXES :
+- Prépare uniquement les annexes réellement utiles au document et fondées sur les pièces jointes ou les données explicitement fournies.
+- Tu peux organiser les annexes en ANNEXE 1, ANNEXE 2, etc., avec un titre explicite et une courte note de provenance.
+- N'invente aucun questionnaire administré, tableau de résultats, procès-verbal, texte légal, donnée, image ou document.
+- Si une pièce jointe contient un élément pouvant être reproduit ou synthétisé en annexe, indique clairement sa source et préserve son sens.
+- Si aucune annexe exploitable n'est présente, indique sobrement : "Aucune annexe documentaire n'a été fournie pour ce travail."
+Extraits du document pour déterminer les annexes utiles :
+${completedBody.slice(-10000)}`);
             } else if (part.kind === 'final') {
               setStatus('Révision du texte et finalisation…');
               content = 'Révision terminée.';
@@ -337,7 +348,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       return;
     }
     const initialDone = draft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-    const generated = documentParts(titles, true, data.modelId);
+    const includeAnnexes = data.attachments.length > 0 || /\\bannexe(s)?\\b/i.test(data.instructions);\n    const generated = documentParts(titles, true, data.modelId, includeAnnexes);
     const updated: ProgressiveDraft = {
       ...draft,
       plan: finalPlan,
