@@ -80,7 +80,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 
     const results = (metadata?.groundingChunks ?? [])
       .map(chunk => chunk.web)
-      .filter((web): web is { uri: string; title?: string; domain?: string } => Boolean(web?.uri && /^https?:\\/\\//i.test(web.uri)))
+      .filter((web): web is { uri: string; title?: string; domain?: string } => Boolean(web?.uri && /^https?:\/\//i.test(web.uri)))
       .map(web => ({
         title: web.title || web.domain || web.uri,
         authors: "",
