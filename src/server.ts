@@ -18,7 +18,6 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-// Clés publiques BERSA par défaut garantissant que le SSR ne plante jamais
 const DEFAULT_SUPABASE_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
 const DEFAULT_SUPABASE_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
 
@@ -64,12 +63,17 @@ export default {
       process.env["SUPABASE_PUBLISHABLE_KEY"] ??
       DEFAULT_SUPABASE_KEY;
 
+    const geminiApiKey =
+      (bindings["GEMINI_API_KEY"] as string) ??
+      process.env["GEMINI_API_KEY"];
+
     const normalizedBindings: Record<string, unknown> = {
       ...bindings,
       ["SUPABASE_URL"]: supabaseUrl,
       ["SUPABASE_PUBLISHABLE_KEY"]: supabaseKey,
       VITE_SUPABASE_URL: supabaseUrl,
       VITE_SUPABASE_PUBLISHABLE_KEY: supabaseKey,
+      ...(geminiApiKey ? { GEMINI_API_KEY: geminiApiKey } : {}),
     };
 
     try {
@@ -79,9 +83,7 @@ export default {
         if (v === undefined || v === null) continue;
         try {
           (process.env as Record<string, unknown>)[k] = v;
-        } catch {
-          // ignore les environnements en lecture seule
-        }
+        } catch {}
       }
     }
 
@@ -98,3 +100,4 @@ export default {
     }
   },
 };
+              
