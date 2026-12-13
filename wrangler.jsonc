@@ -1,13 +1,13 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "bersa",
-  "main": ".output/server/index.mjs",
+  "main": "dist/server/index.mjs",
   "compatibility_date": "2026-12-12",
   "compatibility_flags": [
     "nodejs_compat"
   ],
   "assets": {
-    "directory": ".output/public",
+    "directory": "dist/client",
     "binding": "ASSETS"
   },
   "vars": {
