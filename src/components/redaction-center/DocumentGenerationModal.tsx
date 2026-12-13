@@ -117,7 +117,7 @@ export function DocumentGenerationModal({ isOpen, onClose, model, onStartGenerat
       subject,
       instructions: extra.filter(Boolean).join('\n\n'),
       language,
-      length,
+      length: wordCount <= 6000 ? "court" : wordCount <= 10000 ? "moyen" : wordCount <= 20000 ? "long" : "tres_long",
       wordCount,
       tone: "Académique formelle & fluide",
       citationStyle,
