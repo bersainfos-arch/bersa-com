@@ -16,6 +16,6 @@
   },
   "previews": {},
   "observability": {
-    "enabled": false
+    "enabled": true
   }
 }
