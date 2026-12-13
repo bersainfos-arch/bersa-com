@@ -15,7 +15,7 @@ describe('nettoyage de la génération', () => {
   });
 });
 
-import { sectionWordTarget, sectionRole } from '@/lib/redaction-center/academic-prompts';
+import { sectionWordTarget, sectionRole, countDocumentWords } from '@/lib/redaction-center/academic-prompts';
 
 describe('structure de la rédaction', () => {
   it("n'écrit jamais Développement ni deux introductions", () => {
