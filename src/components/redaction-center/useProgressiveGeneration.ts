@@ -190,7 +190,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               persist({ ...draftRef.current, sources: [...merged.values()] });
             }
             const effectiveSources = foundSources.filter(source =>
-              source.origin !== 'google-query' && /^https?:\\/\\//i.test(source.url)
+              source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
             );
             setStatus(effectiveSources.length
               ? `Recherche documentaire terminée : ${effectiveSources.length} source(s) retournée(s).`
