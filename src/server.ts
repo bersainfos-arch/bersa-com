@@ -18,9 +18,6 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-const DEFAULT_SUPABASE_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
-const DEFAULT_SUPABASE_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
-
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
@@ -49,19 +46,23 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
 
+    // Keep the same Supabase URL and publishable key as the browser build.
+    // Never silently fall back to credentials from an old Supabase project.
     const supabaseUrl =
-      (bindings["SUPABASE_URL"] as string) ??
-      (bindings["VITE_SUPABASE_URL"] as string) ??
-      process.env["SUPABASE_URL"] ??
-      DEFAULT_SUPABASE_URL;
+      bindings["VITE_SUPABASE_URL"] ??
+      bindings["SUPABASE_URL"] ??
+      process.env["VITE_SUPABASE_URL"] ??
+      process.env["SUPABASE_URL"];
 
     const supabaseKey =
-      (bindings["SUPABASE_PUBLISHABLE_KEY"] as string) ??
-      (bindings["SUPABASE_ANON_KEY"] as string) ??
-      (bindings["VITE_SUPABASE_PUBLISHABLE_KEY"] as string) ??
-      (bindings["VITE_SUPABASE_ANON_KEY"] as string) ??
+      bindings["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
+      bindings["VITE_SUPABASE_ANON_KEY"] ??
+      bindings["SUPABASE_PUBLISHABLE_KEY"] ??
+      bindings["SUPABASE_ANON_KEY"] ??
+      process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
+      process.env["VITE_SUPABASE_ANON_KEY"] ??
       process.env["SUPABASE_PUBLISHABLE_KEY"] ??
-      DEFAULT_SUPABASE_KEY;
+      process.env["SUPABASE_ANON_KEY"];
 
     const geminiApiKey =
       (bindings["GEMINI_API_KEY"] as string) ??
@@ -69,10 +70,14 @@ export default {
 
     const normalizedBindings: Record<string, unknown> = {
       ...bindings,
-      ["SUPABASE_URL"]: supabaseUrl,
-      ["SUPABASE_PUBLISHABLE_KEY"]: supabaseKey,
-      VITE_SUPABASE_URL: supabaseUrl,
-      VITE_SUPABASE_PUBLISHABLE_KEY: supabaseKey,
+      ...(supabaseUrl ? {
+        ["SUPABASE_URL"]: supabaseUrl,
+        VITE_SUPABASE_URL: supabaseUrl,
+      } : {}),
+      ...(supabaseKey ? {
+        ["SUPABASE_PUBLISHABLE_KEY"]: supabaseKey,
+        VITE_SUPABASE_PUBLISHABLE_KEY: supabaseKey,
+      } : {}),
       ...(geminiApiKey ? { GEMINI_API_KEY: geminiApiKey } : {}),
     };
 
@@ -100,4 +105,3 @@ export default {
     }
   },
 };
-              
