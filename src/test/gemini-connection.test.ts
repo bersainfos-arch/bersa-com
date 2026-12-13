@@ -22,7 +22,7 @@ it("prefers the direct Gemini API key when Lovable credentials are also present"
   );
   vi.stubGlobal("fetch", fetcher);
   expect(await geminiText([{ role: "user", parts: [{ text: "Bonjour" }] }])).toBe("Réponse Gemini directe");
-  expect(fetcher.mock.calls[0]?.[0]).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:streamGenerateContent?alt=sse");
+  expect(fetcher.mock.calls[0]?.[0]).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse");
   expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("x-goog-api-key")).toBe("test-direct-gemini");
 });
 
