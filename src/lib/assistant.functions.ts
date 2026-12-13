@@ -12,7 +12,7 @@ export const askAssistant = createServerFn({ method: "POST" })
     if (!messages.length || !messages[messages.length - 1]?.content.trim()) throw new Error("Message vide");
     return { messages };
   })
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     // Authentification conservée ; aucune vérification de quota ne bloque Gemini.
 
     const { geminiText } = await import("@/lib/ai/gemini.server");
