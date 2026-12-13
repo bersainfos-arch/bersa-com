@@ -264,7 +264,7 @@ export function requestedDocumentWordCount(data: { wordCount?: number; length?: 
 /** Répartit le volume demandé sans imposer un minimum fixe qui ferait dépasser les petits formats. */
 export function sectionWordTarget(role: SectionRole, totalWords: number, chapterCount: number): number {
   const safeTotal = Math.max(500, Math.floor(totalWords || 20000));
-  const introduction = Math.round(safeTotal * 0.10);
+  const introduction = Math.round(safeTotal * 0.15);
   const conclusion = Math.round(safeTotal * 0.05);
   if (role === 'introduction') return introduction;
   if (role === 'conclusion') return conclusion;
@@ -348,7 +348,7 @@ ${outline}`;
   }
 
   if (role === 'conclusion') {
-    return `CONCLUSION GÉNÉRALE — cible minimale : ${targetWords} mots.
+    return `CONCLUSION GÉNÉRALE — cible approximative : ${targetWords} mots, avec une tolérance de ± 5 à 10 %.
 - Réponds explicitement à la problématique posée dans l'introduction.
 - Fais une synthèse analytique des résultats et apports de chaque chapitre, sans recopier les développements.
 - Discute les hypothèses avec nuance : confirmées, infirmées ou partiellement confirmées, uniquement au regard du contenu réellement rédigé.
