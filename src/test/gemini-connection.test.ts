@@ -26,6 +26,17 @@ it("restores the historical Lovable Gemini connection priority when both connect
   expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("X-Connection-Api-Key")).toBe("test-connection");
 });
 
+it("accepts the established UDC_GEMINI_BERSA Cloudflare binding name", async () => {
+  vi.stubEnv("UDC_GEMINI_BERSA", "test-legacy-connection");
+  vi.stubEnv("UDC_GEMINI_BERSA_API_KEY", "");
+  vi.stubEnv("LOVABLE_API_KEY", "test-gateway");
+  vi.stubEnv("GEMINI_API_KEY", "");
+  const fetcher = vi.fn().mockResolvedValue(new Response('data: {"choices":[{"delta":{"content":"Connexion active"}}]}\\n\\ndata: [DONE]\\n\\n'));
+  vi.stubGlobal("fetch", fetcher);
+  expect(await geminiText([{ role: "user", parts: [{ text: "Bonjour" }] }])).toBe("Connexion active");
+  expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("X-Connection-Api-Key")).toBe("test-legacy-connection");
+});
+
 it("does not expose provider error bodies to callers", async () => {
   vi.stubEnv("GEMINI_API_KEY", "test-provider");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('{"error":{"message":"private-provider-diagnostic"}}', { status: 401 })));
