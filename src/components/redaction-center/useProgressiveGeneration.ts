@@ -248,7 +248,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             const formRequirements = [
               `Catégorie du document : ${data.category}`,
               `Niveau académique : ${data.academicLevel ?? 'non précisé'}`,
-              `Longueur sélectionnée : ${data.length} ; objectif minimal : ${requestedDocumentWordCount(data)} mots`,
+              `Longueur sélectionnée : ${data.length} ; objectif cible : environ ${requestedDocumentWordCount(data)} mots (tolérance de ± 10 %)`,
               `Pages personnalisées : ${data.customPages ?? 'non précisées'}`,
               `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
               `Institution : ${data.institution ?? 'non précisée'}`,
@@ -368,8 +368,8 @@ ${completedBody.slice(-10000)}`);
               }
               const finalWordCount = countDocumentWords(draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join(' '));
               const requestedTotal = requestedDocumentWordCount(data);
-              if (finalWordCount < requestedTotal) {
-                throw new Error(`Le document compte ${finalWordCount} mots sur ${requestedTotal} demandés. La finalisation est suspendue pour préserver l'objectif de longueur ; cliquez sur « Reprendre ».`);
+              if (finalWordCount < requestedTotal * 0.9) {
+                throw new Error(`Le document compte ${finalWordCount} mots sur ${requestedTotal} visés (seuil de conformité : ${Math.ceil(requestedTotal * 0.9)}). La finalisation est suspendue pour préserver l'objectif de longueur ; cliquez sur « Reprendre ».`);
               }
               content = 'Relecture linguistique et stylistique terminée.';
             } else {
@@ -417,8 +417,8 @@ ${completedBody.slice(-10000)}`);
               // Contrôle de longueur après les groupes : si le modèle a sous-rédigé,
               // demander un complément ciblé plutôt que valider silencieusement un texte trop court.
               let measuredWords = countDocumentWords(content);
-              for (let attempt = 0; attempt < 4 && measuredWords < desired && !abort.signal.aborted; attempt++) {
-                const missingWords = desired - measuredWords;
+              for (let attempt = 0; attempt < 4 && measuredWords < desired * 0.9 && !abort.signal.aborted; attempt++) {
+                const missingWords = Math.ceil(desired * 0.9) - measuredWords;
                 setStatus(`Complément rédactionnel : ${measuredWords.toLocaleString('fr-FR')} / ${desired.toLocaleString('fr-FR')} mots`);
                 const supplement = await generate(
                   `${base}\nObjectif de volume : rédige au moins ${missingWords} mots supplémentaires pour compléter cette partie.\nNe réécris pas le texte existant et ne répète aucune idée. Développe les aspects encore insuffisamment traités du plan, ajoute des explications, démonstrations, exemples pertinents et transitions. Respecte la discipline, les sources disponibles et le style demandé.\nPlan de cette partie :\n${outline}\nDernier extrait déjà rédigé (à ne pas répéter) :\n${content.slice(-9000)}`,
@@ -432,8 +432,8 @@ ${completedBody.slice(-10000)}`);
                   parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
                 });
               }
-              if (measuredWords < desired && !abort.signal.aborted) {
-                throw new Error(`La section « ${part.title} » contient ${measuredWords} mots sur ${desired} attendus. Le texte est sauvegardé ; cliquez sur « Reprendre » pour compléter le volume sans perdre le contenu.`);
+              if (measuredWords < desired * 0.9 && !abort.signal.aborted) {
+                throw new Error(`La section « ${part.title} » contient ${measuredWords} mots pour une cible de ${desired} (seuil de conformité : ${Math.ceil(desired * 0.9)}). Le texte est sauvegardé ; cliquez sur « Reprendre » pour compléter le volume sans perdre le contenu.`);
               }
             }
           }
