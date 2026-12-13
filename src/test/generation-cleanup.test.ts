@@ -26,6 +26,11 @@ describe('structure de la rédaction', () => {
   it("retire un titre d'introduction répété au début", () => {
     expect(stripDuplicateTitle('INTRODUCTION GÉNÉRALE\nLe texte.', 'Introduction')).toBe('Le texte.');
   });
+  it('traite le résumé d’un article comme une partie courte distincte', () => {
+    expect(sectionRole('RÉSUMÉ')).toBe('abstract');
+    expect(sectionWordTarget(sectionRole('Résumé'), 15000, 4)).toBe(150);
+    expect(sectionDirectives('abstract', 'RÉSUMÉ', [], 250)).toContain('en un seul bloc concis');
+  });
   it('répartit le volume demandé entre introduction, chapitres et conclusion', () => {
     expect(sectionWordTarget(sectionRole('Introduction générale'), 30000, 5)).toBe(4500);
     expect(sectionWordTarget(sectionRole('Conclusion générale'), 30000, 5)).toBe(1500);
