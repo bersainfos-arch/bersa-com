@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planTitles, documentParts, stripDuplicateTitle, stripAccidentalBibliography, canOpenDocument, documentBlocks } from '@/lib/redaction-center/generation-progress';
+import { planTitles, documentParts, stripDuplicateTitle, stripAccidentalBibliography, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
   it('reconnaît tous les chapitres même précédés de puces ou numéros', () => {
@@ -66,8 +66,25 @@ describe('annexes et table des matières', () => {
       { id: 'annex', title: 'ANNEXES', weight: 0, content: 'ANNEXE 1\nDocument fourni.', completed: true, kind: 'annexes' as const },
     ];
     const blocks = documentBlocks(parts, '', '', 'Introduction\nChapitre premier : Cadre\nBIBLIOGRAPHIE\nANNEXES');
-    expect(blocks[0]?.text).toBe('TABLE DES MATIÈRES');
+    expect(blocks.at(-1)?.text).toBe('TABLE DES MATIÈRES');
     expect(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE')).toBeLessThan(blocks.findIndex(block => block.text === 'ANNEXES'));
     expect(stripAccidentalBibliography('Contenu\nANNEXE 1\nDocument joint.')).toContain('ANNEXE 1');
+  });
+});
+
+
+describe('cohérence académique', () => {
+  it('numérote les rubriques principales de l’introduction en chiffres romains', () => {
+    const titles = planTitles('INTRODUCTION\\nContexte et état de la question\\nProblématique\\nHypothèses\\nA. Choix du sujet\\n1. Intérêt théorique\\nChapitre premier : Cadre');
+    expect(titles.slice(1, 4)).toEqual(['I. Contexte et état de la question', 'II. Problématique', 'III. Hypothèses']);
+    expect(titles).toContain('A. Choix du sujet');
+    expect(titles).toContain('1. Intérêt théorique');
+  });
+
+  it('supprime les paragraphes longs strictement identiques sans toucher aux courts', () => {
+    const repeated = 'Cette recherche examine les fondements institutionnels et juridiques de la réforme administrative, en confrontant les textes applicables, les pratiques observées et les analyses doctrinales afin de dégager une interprétation cohérente et documentée.';
+    const result = deduplicateRepeatedParagraphs('Note courte.\\n\\n' + repeated + '\\n\\n' + repeated);
+    expect(result.match(/Cette recherche examine/g)).toHaveLength(1);
+    expect(result).toContain('Note courte.');
   });
 });
