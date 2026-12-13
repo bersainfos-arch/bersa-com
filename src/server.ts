@@ -19,8 +19,7 @@ async function getServerEntry(): Promise<ServerEntry> {
 }
 
 // Les clés publiques Lovable Cloud par défaut garantissent que le SSR ne plante jamais
-const DEFAULT_SUPABASE_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
-const DEFAULT_SUPABASE_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
+const DEFAULT_SUPABASE_URL = "https://ccjpusegbsguqczyinuu.supabase.co";
 
 // h3 capture les erreurs internes et renvoie un 500 JSON avec {"unhandled":true,"message":"HTTPError"}.
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
@@ -63,15 +62,14 @@ export default {
       (bindings["SUPABASE_ANON_KEY"] as string) ??
       (bindings["VITE_SUPABASE_PUBLISHABLE_KEY"] as string) ??
       (bindings["VITE_SUPABASE_ANON_KEY"] as string) ??
-      process.env["SUPABASE_PUBLISHABLE_KEY"] ??
-      DEFAULT_SUPABASE_KEY;
+      process.env["SUPABASE_PUBLISHABLE_KEY"];
 
     const normalizedBindings: Record<string, unknown> = {
       ...bindings,
       ["SUPABASE_URL"]: supabaseUrl,
-      ["SUPABASE_PUBLISHABLE_KEY"]: supabaseKey,
+      ...(supabaseKey ? { ["SUPABASE_PUBLISHABLE_KEY"]: supabaseKey } : {}),
       VITE_SUPABASE_URL: supabaseUrl,
-      VITE_SUPABASE_PUBLISHABLE_KEY: supabaseKey,
+      ...(supabaseKey ? { VITE_SUPABASE_PUBLISHABLE_KEY: supabaseKey } : {}),
     };
 
     try {
