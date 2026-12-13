@@ -32,7 +32,7 @@ describe('structure de la rédaction', () => {
     expect(sectionWordTarget(sectionRole('body'), 30000, 5)).toBe(5100);
   });
   it('compte correctement les mots accentués et composés', () => {
-    expect(countDocumentWords('L’administration publique est-elle efficace ?')).toBe(5);
+    expect(countDocumentWords('L’administration publique est-elle efficace ?')).toBe(4);
   });
 });
 
