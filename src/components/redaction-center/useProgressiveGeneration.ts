@@ -26,6 +26,12 @@ const wait = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); }, { once: true });
   });
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isValidGenerationId(value: unknown): value is string {
+  return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
 function safeUUID(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     try {
@@ -72,9 +78,16 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       if (!uid) return;
       const saved = readDraft<ProgressiveDraft>(uid);
       if (saved && saved.modelId === data.modelId && saved.subject === (data.subject || data.title)) {
-        const restored = { ...saved, generationId: saved.generationId || safeUUID() };
+        // Les anciens brouillons peuvent contenir un identifiant non-UUID.
+        // Le remplacer une seule fois à la restauration, puis le persister,
+        // afin que toutes les sections/reprises partagent le même identifiant.
+        const restored = {
+          ...saved,
+          generationId: isValidGenerationId(saved.generationId) ? saved.generationId : safeUUID(),
+        };
         setDraft(restored);
         draftRef.current = restored;
+        rememberDraft(uid, restored);
       }
     });
     return () => {
