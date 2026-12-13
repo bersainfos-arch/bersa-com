@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import type { Attachment } from '@/lib/attachments';
-import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, deduplicateRepeatedParagraphs, type GenerationPart } from '@/lib/redaction-center/generation-progress';
+import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, type GenerationPart } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
@@ -413,6 +413,17 @@ ${completedBody.slice(-10000)}`);
                   parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
                 });
               }
+
+              // Supprime les paragraphes longs déjà présents dans les parties précédentes.
+              // Le comptage et les éventuels compléments sont effectués après ce nettoyage.
+              const previousBodyContent = draftRef.current.parts
+                .filter(p => p.kind === 'body' && p.id !== part.id && p.completed)
+                .map(p => p.content);
+              content = deduplicateAgainstExisting(content, previousBodyContent);
+              persist({
+                ...draftRef.current,
+                parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
+              });
 
               // Contrôle de longueur après les groupes : si le modèle a sous-rédigé,
               // demander un complément ciblé plutôt que valider silencieusement un texte trop court.
