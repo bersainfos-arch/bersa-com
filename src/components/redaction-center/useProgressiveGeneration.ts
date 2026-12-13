@@ -237,7 +237,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             const legalResearchRules = isLegalDocument
               ? "\\nEXIGENCES RENFORCÉES EN DROIT : identifie les instruments internationaux, régionaux et nationaux applicables, les lois et règlements en vigueur, la jurisprudence pertinente et une doctrine substantielle. Priorise les textes officiels de la juridiction indiquée et les auteurs congolais ou spécialistes reconnus uniquement lorsque leurs publications sont confirmées par les notices documentaires ou les pages consultées. Cite les dispositions précises après vérification. N'invente jamais un auteur, un ouvrage, une loi, un article, une décision ou une référence de Journal officiel. Si une source ne permet pas de confirmer l'auteur, ne lui attribue aucun nom."
               : '';
-            let base = `SUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
+            let base = `SUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\n${legalResearchRules}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
 
             const generate = (prompt: string, prefix = '', phase: 'plan' | 'generation' = 'generation') =>
               streamGeneration(prompt, attachments, abort.signal, text => {
