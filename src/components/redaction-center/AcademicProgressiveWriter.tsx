@@ -15,6 +15,7 @@ const STEPS = [
   { key: 'plan', label: 'Plan' },
   { key: 'writing', label: 'Rédaction' },
   { key: 'references', label: 'Références' },
+  { key: 'annexes', label: 'Annexes' },
   { key: 'final', label: 'Finalisation' }
 ];
 
