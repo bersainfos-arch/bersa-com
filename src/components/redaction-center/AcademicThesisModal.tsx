@@ -104,11 +104,20 @@ export const AcademicThesisModal: React.FC<Props> = ({
     if (currentUid) localStorage.removeItem(`${STORAGE_KEY}_${currentUid}_${model.id}`);
     localStorage.removeItem(`${STORAGE_KEY}_${model.id}`);
     setSubject("");
+    setDomain("Droit");
+    setLevel(isThese ? "Doctorat" : "Master 2");
+    setCountry("RDC");
     setUniversity("");
     setFaculty("");
+    setDocType(isThese ? "Thèse de doctorat" : "Mémoire de fin d'études");
     setInstructions("");
+    setPlanOption("suggested");
     setExistingPlanText("");
     setAttachedFiles([]);
+    setWordCount("20000");
+    setTone("Académique formelle & fluide");
+    setCitationStyle("APA (7e édition)");
+    setLanguage("Français");
     setStep(1);
   };
   
@@ -150,7 +159,7 @@ export const AcademicThesisModal: React.FC<Props> = ({
 - Institution : ${university || "Non précisée"} (${faculty || "Non précisée"}), ${country}
 - Norme de citation : ${citationStyle}
 - Tonalité : ${tone}
-- Volume minimum : ${wordCount} mots (peut être dépassé sans limite supérieure)
+- Volume cible : environ ${wordCount} mots (tolérance de ± 10 %, sans répétition artificielle)
 
 [CONSIGNES PARTICULIÈRES]
 ${instructions || "Aucune consigne spécifique"}
@@ -161,7 +170,7 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
     onStartGeneration({
       modelId: model.id,
       category: model.category,
-      title: `${model.title} : ${subject}`,
+      title: subject.trim(),
       subject,
       language,
       length: Number(wordCount) <= 6000 ? "court" : Number(wordCount) <= 10000 ? "moyen" : Number(wordCount) <= 20000 ? "long" : "tres_long",
@@ -169,7 +178,7 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
       instructions: compiledInstructions,
       citationStyle,
       tone,
-      academicLevel: isThese ? "doctorat" : "master",
+      academicLevel: /doctorat/i.test(level) ? "doctorat" : /master/i.test(level) ? "master" : "graduat_licence",
       country,
       jurisdiction: country === "RDC" ? "RDC" : country === "France" ? "FR" : country === "Belgique" ? "BE" : "AUTRE",
       institution: [university, faculty].filter(Boolean).join(" — "),

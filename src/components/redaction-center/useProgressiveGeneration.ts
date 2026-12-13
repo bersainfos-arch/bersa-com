@@ -83,8 +83,10 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [restored, setRestored] = useState(false);
 
   const controller = useRef<AbortController | null>(null);
+  const activeRun = useRef<symbol | null>(null);
   const mounted = useRef(true);
   const draftRef = useRef(draft);
   draftRef.current = draft;
@@ -95,26 +97,32 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
   // 1. Initialisation sécurisée liée à l'utilisateur courant
   useEffect(() => {
+    let active = true;
     mounted.current = true;
     void supabase.auth.getUser().then(({ data: userRes }) => {
+      if (!active) return;
       const uid = userRes.user?.id ?? '';
       currentUserId.current = uid;
       if (!uid || permanentlyCanceled.current) return;
       const saved = readDraft<ProgressiveDraft>(uid);
       if (saved && saved.modelId === data.modelId && saved.subject === (data.subject || data.title)) {
-        // Les anciens brouillons peuvent contenir un identifiant non-UUID.
-        // Le remplacer une seule fois à la restauration, puis le persister,
-        // afin que toutes les sections/reprises partagent le même identifiant.
-        const restored = {
+        // Restaurer le brouillon AVANT tout lancement réseau : évite une première
+        // génération sur l'état vide suivie d'une seconde sur l'état restauré.
+        const restoredDraft = {
           ...saved,
           generationId: isValidGenerationId(saved.generationId) ? saved.generationId : safeUUID(),
         };
-        setDraft(restored);
-        draftRef.current = restored;
-        rememberDraft(uid, restored);
+        setDraft(restoredDraft);
+        draftRef.current = restoredDraft;
+        rememberDraft(uid, restoredDraft);
       }
+    }).catch(() => {
+      // Une indisponibilité de session ne doit pas bloquer le mode rédaction.
+    }).finally(() => {
+      if (active) setRestored(true);
     });
     return () => {
+      active = false;
       mounted.current = false;
       controller.current?.abort();
     };
@@ -157,10 +165,12 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   };
 
   useEffect(() => {
-    if (paused) return;
-    const ready = draft.parts.some(p => !p.completed) || (!draft.approved && draft.parts.some(p => p.kind === 'plan' && p.completed));
-    if (!ready) return;
+    if (!restored || paused || permanentlyCanceled.current) return;
+    const ready = draft.parts.some(p => !p.completed) || (data.academicPlanMode !== 'start_writing' && !draft.approved && draft.parts.some(p => p.kind === 'plan' && p.completed)) || (data.academicPlanMode === 'start_writing' && draft.parts.some(p => p.kind === 'plan' && p.completed) && !draft.parts.some(p => p.kind === 'body'));
+    if (!ready || activeRun.current) return;
 
+    const runToken = Symbol('academic-generation-run');
+    activeRun.current = runToken;
     let canceled = false;
     setBusy(true);
     setError(null);
@@ -172,11 +182,20 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     const run = async () => {
       try {
         const title = data.subject || data.title;
+        // Reprise d'un plan déjà généré dans le mode « commencer la rédaction ».
+        const savedPlanPart = draftRef.current.parts.find(p => p.kind === 'plan' && p.completed);
+        if (data.academicPlanMode === 'start_writing' && savedPlanPart && !draftRef.current.parts.some(p => p.kind === 'body')) {
+          const titles = planTitles(draftRef.current.plan || savedPlanPart.content, title, data.modelId);
+          if (!titles.length) throw new Error('Le plan sauvegardé ne peut pas être converti en structure de rédaction. Regénérez le plan.');
+          const completedPreparation = draftRef.current.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
+          const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+          persist({ ...draftRef.current, parts: [...completedPreparation, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
+        }
         while (!abort.signal.aborted && mounted.current && !canceled) {
           const d = draftRef.current;
           const part = d.parts.find(p => !p.completed);
           if (!part) { await save(d); break; }
-          if (!d.approved && d.parts.some(p => p.kind === 'plan' && p.completed)) break;
+          if (!d.approved && data.academicPlanMode !== 'start_writing' && d.parts.some(p => p.kind === 'plan' && p.completed)) break;
 
           phaseStartedAt = Date.now();
           setElapsed(0);
@@ -272,7 +291,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                   // ne doit jamais écraser le dernier groupe entièrement enregistré.
                 }, phase, getStableGenerationId()),
                 abort.signal,
-                attempt => setStatus(`Interruption temporaire : reprise automatique (${attempt}/4)…`)
+                attempt => setStatus(`Interruption temporaire : reprise automatique (${attempt}/5)…`)
               );
 
             if (part.kind === 'plan') {
@@ -322,7 +341,7 @@ Extraits du document pour déterminer les annexes utiles :
 ${completedBody.slice(-10000)}`);
             } else if (part.kind === 'final') {
               setStatus('Relecture linguistique et amélioration du style…');
-              const sectionsToReview = draftRef.current.parts.filter(p => p.kind === 'body' && p.completed);
+              const sectionsToReview = draftRef.current.parts.filter(p => p.kind === 'body' && p.completed && !p.revised);
               for (const section of sectionsToReview) {
                 if (abort.signal.aborted) break;
                 const paragraphs = section.content.split(/\n\s*\n/).filter(Boolean);
@@ -353,8 +372,9 @@ ${completedBody.slice(-10000)}`);
                     const originalWords = countDocumentWords(batch);
                     const revisedWords = countDocumentWords(revised);
                     revisedBatches.push(revised.trim() && revisedWords >= originalWords ? revised.trim() : batch);
-                  } catch {
-                    revisedBatches.push(batch);
+                  } catch (reviewError) {
+                    if (abort.signal.aborted) throw reviewError;
+                    throw new Error(`La relecture de « ${section.title} » n’a pas pu être achevée. Le texte original est conservé ; cliquez sur « Reprendre » pour réessayer sans recommencer les parties déjà relues.`);
                   }
                   previousContext = batch.slice(-700);
                 }
@@ -457,9 +477,23 @@ ${completedBody.slice(-10000)}`);
             parts: updatedParts,
             plan: part.kind === 'plan' ? content : draftRef.current.plan,
           };
+          // Le flux courant appartient à la partie qui vient d'être terminée.
+          // Le vider AVANT persist/save empêche son affichage une seconde fois
+          // sous le titre de la partie suivante pendant la sauvegarde asynchrone.
+          setStream('');
           await save(nextDraft);
 
           if (part.kind === 'plan' && !nextDraft.approved) {
+            if (data.academicPlanMode === 'start_writing') {
+              const currentDraft = draftRef.current;
+              const titles = planTitles(currentDraft.plan || content, title, data.modelId);
+              if (!titles.length) throw new Error('Le plan généré ne contient aucun intitulé exploitable. La rédaction ne peut pas commencer.');
+              const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
+              const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+              persist({ ...currentDraft, parts: [...initialDone, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
+              setStatus('Plan élaboré. Démarrage automatique de la rédaction progressive…');
+              continue;
+            }
             setStatus('Plan prêt à valider');
             break;
           }
@@ -474,6 +508,7 @@ ${completedBody.slice(-10000)}`);
         }
       } finally {
         clearInterval(interval);
+        if (activeRun.current === runToken) activeRun.current = null;
         if (mounted.current && !canceled) setBusy(false);
       }
     };
@@ -483,8 +518,12 @@ ${completedBody.slice(-10000)}`);
       canceled = true;
       clearInterval(interval);
       abort.abort();
+      if (activeRun.current === runToken) {
+        activeRun.current = null;
+        if (mounted.current) setBusy(false);
+      }
     };
-  }, [paused, draft.approved]);
+  }, [paused, draft.approved, restored]);
 
   const editPlan = (plan: string) => {
     persist({ ...draftRef.current, plan });
@@ -519,26 +558,32 @@ ${completedBody.slice(-10000)}`);
   };
 
   const approvePlan = (customPlan?: string) => {
-    const finalPlan = customPlan?.trim() || draft.plan;
+    // La validation est atomique : un second clic ne peut pas relancer la création
+    // des parties ni démarrer une deuxième rédaction.
+    const currentDraft = draftRef.current;
+    if (currentDraft.approved || permanentlyCanceled.current) return;
+    const finalPlan = customPlan?.trim() || currentDraft.plan;
     const titles = planTitles(finalPlan, data.subject || data.title, data.modelId);
     if (!titles.length) {
       setError('Impossible de démarrer la rédaction : le plan validé ne contient aucun intitulé exploitable. Regénérez ou corrigez le plan.');
       setPaused(true);
       return;
     }
-    const initialDone = draft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
+    const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
     const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
     const generated = documentParts(titles, true, data.modelId, includeAnnexes);
     const updated: ProgressiveDraft = {
-      ...draft,
+      ...currentDraft,
       plan: finalPlan,
       approved: true,
       parts: [...initialDone, ...generated]
     };
     persist(updated);
     setPaused(false);
-    setStatus('Validation du plan confirmée. Démarrage de la rédaction…');
-    void save(updated);
+    setStatus('Validation du plan confirmée. Une seule rédaction va commencer…');
+    // Ne pas appeler save(updated) ici : la boucle principale sauvegarde la première
+    // partie terminée. L'ancien appel parallèle pouvait insérer un second document
+    // et réécrire un brouillon plus ancien pendant que la rédaction avançait.
   };
 
   const regeneratePlan = () => {
@@ -561,6 +606,7 @@ ${completedBody.slice(-10000)}`);
     togglePause: () => setPaused(p => !p),
     pause: () => setPaused(true),
     resume: () => { setError(null); setPaused(false); },
+    clearActive: () => clearActiveGeneration(currentUserId.current || undefined),
     cancel: () => {
       permanentlyCanceled.current = true;
       controller.current?.abort();

@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import { canOpenDocument, compileDocument, getCurrentStep, planTitles, progressScore, qualityScore, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
-import { clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 import { useProgressiveGeneration } from './useProgressiveGeneration';
 import { countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { GenerationPaper } from './GenerationPaper';
@@ -51,8 +50,8 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   // Un ancien brouillon peut contenir un plan terminé alors que la recherche est
   // encore inachevée. Ne jamais exposer ce plan avant la clôture de la recherche.
   const researchComplete = /roman/.test(data.modelId) || !g.parts.some(p => p.kind === 'research' && !p.completed);
-  const planReady = researchComplete && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
-  const planGenerating = researchComplete && !g.approved && currentPart?.kind === 'plan' && g.busy;
+  const planReady = researchComplete && data.academicPlanMode !== 'start_writing' && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
+  const planGenerating = researchComplete && data.academicPlanMode !== 'start_writing' && !g.approved && currentPart?.kind === 'plan' && g.busy;
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
@@ -65,7 +64,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
   const open = () => {
     if (!readyToOpen) return;
-    clearActiveGeneration();
+    g.clearActive();
     onTransferToEditor(title, compileDocument(title, g.parts, g.plan, data));
   };
 

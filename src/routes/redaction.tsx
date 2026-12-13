@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { HomeEditor } from "@/components/HomeEditor";
 import { RedactionHub, ACADEMIC_TYPES } from "@/components/redaction-center/RedactionHub";
 import { VisualGraphicEditor } from "@/components/redaction-center/VisualGraphicEditor";
@@ -26,13 +26,20 @@ function RedactionPage() {
   const [view, setView] = useState<"hub" | "graphic" | "generating" | "editor">("hub");
   const [selectedGraphicModel, setSelectedGraphicModel] = useState<ModelItem | null>(null);
   const [activeGenerationData, setActiveGenerationData] = useState<(GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) | null>(null);
+  const userInitiatedNavigation = useRef(false);
 
   useEffect(() => {
+    let active = true;
     void supabase.auth.getSession().then(({ data: auth }) => {
-      if (!auth.session) return;
+      // Ne jamais restaurer une ancienne session par-dessus une nouvelle demande
+      // que l'utilisateur vient de lancer sur cet écran.
+      if (!active || userInitiatedNavigation.current || !auth.session) return;
       const pending = readActiveGeneration(auth.session.user.id);
       if (pending) { setActiveGenerationData(pending); setView("generating"); }
+    }).catch(() => {
+      // L'écran d'accueil reste accessible si la lecture de session échoue.
     });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -48,6 +55,7 @@ function RedactionPage() {
   }, []);
 
   const handleOpenBlank = () => {
+    userInitiatedNavigation.current = true;
     try {
       sessionStorage.removeItem("bersa-document-origin");
       localStorage.removeItem("bersa_current_draft_origin");
@@ -56,6 +64,7 @@ function RedactionPage() {
   };
 
   const handleStartGeneration = (data: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) => {
+    userInitiatedNavigation.current = true;
     setActiveGenerationData(data);
     setView("generating");
     void supabase.auth.getSession().then(({ data: auth }) => { if (auth.session) rememberGeneration(auth.session.user.id, data); });
@@ -72,6 +81,7 @@ function RedactionPage() {
   };
 
   const handleOpenGraphicEditor = (model: ModelItem) => {
+    userInitiatedNavigation.current = true;
     setSelectedGraphicModel(model);
     setView("graphic");
   };

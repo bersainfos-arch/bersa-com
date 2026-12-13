@@ -125,8 +125,9 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
 
   const reset = () => {
     if (uid) localStorage.removeItem(`bersa_document_wizard_${model.id}_${uid}`);
-    setSubject(""); setDetail(""); setAudience(""); setContext(""); setInstructions(""); setPlan("");
-    setAttachments([]); setStep(1); setWordCount(10000); setPlanOption("automatic");
+    setSubject(""); setDetail(""); setAudience(""); setContext(""); setCountry("RDC"); setLevel("Universitaire");
+    setInstructions(""); setPlan(""); setAttachments([]); setStep(1); setWordCount(10000); setPlanOption("automatic");
+    setLanguage("Français"); setTone("Clair, structuré et approfondi"); setCitationStyle("APA (7e édition)");
   };
 
   const next = () => {
@@ -145,7 +146,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
       `${p.context} : ${context || "Non précisé"}`,
       `Pays / cadre : ${country}`,
       `Niveau : ${level}`,
-      `Volume minimum demandé : ${wordCount} mots`,
+      `Volume cible : environ ${wordCount} mots (tolérance de ± 10 %)`,
       `Tonalité : ${tone}`,
       `Langue : ${language}`,
       isLiterary ? "Respecte la cohérence narrative, les personnages, les lieux, la chronologie et les voix des personnages." : `Norme de citation : ${citationStyle}`,
@@ -217,9 +218,9 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
             <div className="space-y-2 rounded-lg border border-dashed border-border p-3"><div className="flex items-center gap-2 text-xs font-semibold"><FileText className="h-4 w-4" />Pièces jointes ({attachments.length})</div><label className="inline-flex cursor-pointer items-center gap-2 text-xs text-primary"><Upload className="h-3.5 w-3.5" />{uploading ? "Importation…" : "Joindre PDF, Word, TXT ou image"}<input type="file" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg" className="hidden" disabled={uploading} onChange={e => void upload(e)} /></label>{attachments.map(file => <p key={file.name} className="text-xs text-muted-foreground">{file.name}</p>)}</div>
           </section>}
           {step === 4 && <section className="space-y-4">
-            <div className="space-y-2"><Label>Volume minimum souhaité</Label><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="space-y-2"><Label>Volume cible souhaité</Label><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {WORD_OPTIONS.map(option => <button key={option.value} type="button" onClick={() => setWordCount(option.value)} className={`rounded-lg border p-3 text-left transition-colors ${wordCount === option.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary"}`}><span className="block text-sm font-bold">{option.label}</span><span className={`mt-1 block text-[11px] ${wordCount === option.value ? "opacity-90" : "text-muted-foreground"}`}>{option.pages}</span></button>)}
-            </div><p className="text-xs text-muted-foreground">Le volume est un objectif minimum réparti entre les différentes parties. La génération peut se poursuivre progressivement.</p></div>
+            </div><p className="text-xs text-muted-foreground">Le volume est une cible répartie entre les différentes parties, avec une tolérance raisonnable de ± 10 %. La génération se poursuit progressivement sans répétition artificielle.</p></div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5"><Label>Langue</Label><select value={language} onChange={e => setLanguage(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Français</option><option>Anglais</option><option>Espagnol</option></select></div>
               <div className="space-y-1.5"><Label>Style rédactionnel</Label><select value={tone} onChange={e => setTone(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Clair, structuré et approfondi</option><option>Académique formel</option><option>Analytique et critique</option><option>Professionnel et opérationnel</option><option>Narratif et immersif</option><option>Pédagogique et accessible</option><option>Argumentatif et persuasif</option></select></div>
