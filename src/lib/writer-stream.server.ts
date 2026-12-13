@@ -91,7 +91,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
         origin: "google" as const,
         domain: web.domain || ""
       }));
-    const queries = (metadata?.webSearchQueries ?? []).map(query => ({
+    const queries = (metadata?.webSearchQueries ?? []).map((query, index) => ({
       title: "Recherche Google : " + query,
       authors: "",
       year: "",
@@ -99,7 +99,10 @@ export async function handleWriterStream(request: Request): Promise<Response> {
       url: "https://www.google.com/search?q=" + encodeURIComponent(query),
       type: "search-query",
       origin: "google-query" as const,
-      domain: "google.com"
+      domain: "google.com",
+      ...(index === 0 && metadata?.searchEntryPoint?.renderedContent
+        ? { searchEntryPointHtml: metadata.searchEntryPoint.renderedContent }
+        : {})
     }));
     return new Response(JSON.stringify([...queries, ...results]), {
       status: 200,
