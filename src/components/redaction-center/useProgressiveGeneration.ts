@@ -4,7 +4,7 @@ import type { GenerationFormData } from '@/lib/redaction-center/redaction-types'
 import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
-import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords } from '@/lib/redaction-center/academic-prompts';
+import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 
 export type ProgressiveDraft = {
@@ -177,7 +177,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             const formRequirements = [
               `Catégorie du document : ${data.category}`,
               `Niveau académique : ${data.academicLevel ?? 'non précisé'}`,
-              `Longueur sélectionnée : ${data.length} ; objectif minimal : ${data.wordCount ?? 20000} mots`,
+              `Longueur sélectionnée : ${data.length} ; objectif minimal : ${requestedDocumentWordCount(data)} mots`,
               `Pages personnalisées : ${data.customPages ?? 'non précisées'}`,
               `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
               `Institution : ${data.institution ?? 'non précisée'}`,
@@ -264,14 +264,14 @@ ${completedBody.slice(-10000)}`);
                 }
               }
               const finalWordCount = countDocumentWords(draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join(' '));
-              const requestedTotal = data.wordCount ?? 20000;
+              const requestedTotal = requestedDocumentWordCount(data);
               if (finalWordCount < requestedTotal) {
                 throw new Error(`Le document compte ${finalWordCount} mots sur ${requestedTotal} demandés. La finalisation est suspendue pour préserver l'objectif de longueur ; cliquez sur « Reprendre ».`);
               }
               content = 'Relecture linguistique et stylistique terminée.';
             } else {
               setStatus(`Rédaction : ${part.title}`);
-              const target = data.wordCount ?? 20000;
+              const target = requestedDocumentWordCount(data);
               const bodyParts = d.parts.filter(p => p.kind === 'body');
               const role = sectionRole(part.title);
               const chapters = bodyParts.filter(p => sectionRole(p.title) === 'body');
