@@ -241,7 +241,7 @@ Uniquement les intitulés, un par ligne, sans rédaction, sans * ni #.`;
 export type SectionRole = 'introduction' | 'abstract' | 'body' | 'conclusion';
 
 export function sectionRole(title: string): SectionRole {
-  if (/^(?:r[ée]sum[ée]|abstract)\b/i.test(title.trim())) return 'abstract';
+  if (/^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(title.trim())) return 'abstract';
   if (/^introduction\b/i.test(title.trim())) return 'introduction';
   if (/^conclusion\b/i.test(title.trim())) return 'conclusion';
   return 'body';
