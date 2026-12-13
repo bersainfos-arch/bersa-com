@@ -64,6 +64,14 @@ export async function* geminiStream(
   let res: Response | null = null;
   let lastError: GeminiError | null = null;
   let useGrounding = Boolean(options?.grounding && !connection.gateway);
+  let groundingController: AbortController | null = null;
+  let groundingTimeout: ReturnType<typeof setTimeout> | null = null;
+  const clearGroundingTimeout = () => {
+    if (groundingTimeout) clearTimeout(groundingTimeout);
+    groundingTimeout = null;
+    if (signal) signal.removeEventListener("abort", onRequestAbort);
+  };
+  const onRequestAbort = () => groundingController?.abort();
 
   // Two passes: per-minute limits clear after pause; automatic fallback if grounding hits quota
   outer: for (let pass = 0; pass < 2; pass++) {
@@ -93,11 +101,10 @@ export async function* geminiStream(
             })
           : body(contents, system, useGrounding);
 
-        const groundingController = useGrounding ? new AbortController() : null;
-        const groundingTimeout = groundingController
-          ? setTimeout(() => groundingController.abort(), 4500)
+        groundingController = useGrounding ? new AbortController() : null;
+        groundingTimeout = groundingController
+          ? setTimeout(() => groundingController?.abort(), 4500)
           : null;
-        const onRequestAbort = () => groundingController?.abort();
         if (groundingController && signal) {
           if (signal.aborted) groundingController.abort();
           else signal.addEventListener("abort", onRequestAbort, { once: true });
@@ -115,6 +122,7 @@ export async function* geminiStream(
             }
           );
         } catch (e) {
+          clearGroundingTimeout();
           if (signal?.aborted) throw e;
           if (useGrounding) {
             useGrounding = false;
@@ -125,11 +133,9 @@ export async function* geminiStream(
           lastError = new GeminiError("Assistant momentanément injoignable.", 503);
           res = null;
           continue;
-        } finally {
-          if (groundingTimeout) clearTimeout(groundingTimeout);
-          if (signal) signal.removeEventListener("abort", onRequestAbort);
         }
       if (res.ok && res.body) break outer;
+      clearGroundingTimeout();
       lastError = await failure(res);
       await res.body?.cancel().catch(() => {});
       res = null;
@@ -144,8 +150,23 @@ export async function* geminiStream(
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = "";
+  let firstRead: ReadableStreamReadResult<Uint8Array>;
+  try {
+    firstRead = await reader.read();
+  } catch (e) {
+    clearGroundingTimeout();
+    if (signal?.aborted) throw e;
+    if (useGrounding) {
+      await reader.cancel().catch(() => {});
+      yield* geminiStream(contents, system, signal, { ...options, grounding: false });
+      return;
+    }
+    throw e;
+  }
+  clearGroundingTimeout();
+  let nextRead = firstRead;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = nextRead;
     if (done) break;
     buf += dec.decode(value, { stream: true });
     const lines = buf.split("\n");
@@ -160,6 +181,7 @@ export async function* geminiStream(
         if (text) yield text;
       } catch { /* ignore partial */ }
     }
+    nextRead = await reader.read();
   }
 }
 
