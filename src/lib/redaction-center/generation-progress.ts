@@ -175,6 +175,26 @@ export function deduplicateRepeatedParagraphs(content: string): string {
   }).join('\n\n');
 }
 
+/** Élimine les paragraphes longs déjà présents dans les parties précédentes du document. */
+export function deduplicateAgainstExisting(content: string, previousContents: string[]): string {
+  const seen = new Set<string>();
+  const normalizeParagraph = (paragraph: string) => cleanDocumentText(paragraph).normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  for (const previous of previousContents) {
+    for (const paragraph of previous.split(/\n\s*\n/)) {
+      const key = normalizeParagraph(paragraph);
+      if (key.length >= 120) seen.add(key);
+    }
+  }
+  return content.split(/\n\s*\n/).filter(paragraph => {
+    const key = normalizeParagraph(paragraph);
+    if (key.length < 120) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).join('\n\n');
+}
+
 export function stripDuplicateTitle(content: string, title: string): string {
   const lines = content.replace(/^\s+/, '').split('\n');
   const target = normalize(cleanPlanLine(title));
