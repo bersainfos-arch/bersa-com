@@ -68,8 +68,8 @@ export default {
 
     const normalizedBindings: Record<string, unknown> = {
       ...bindings,
-      SUPABASE_URL: supabaseUrl,
-      SUPABASE_PUBLISHABLE_KEY: supabaseKey,
+      ["SUPABASE_URL"]: supabaseUrl,
+      ["SUPABASE_PUBLISHABLE_KEY"]: supabaseKey,
       VITE_SUPABASE_URL: supabaseUrl,
       VITE_SUPABASE_PUBLISHABLE_KEY: supabaseKey,
     };
