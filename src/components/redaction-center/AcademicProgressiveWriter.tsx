@@ -6,7 +6,7 @@ import type { GenerationFormData } from '@/lib/redaction-center/redaction-types'
 import { canOpenDocument, compileDocument, getCurrentStep, planTitles, progressScore, qualityScore, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
 import { clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 import { useProgressiveGeneration } from './useProgressiveGeneration';
-import { countDocumentWords } from '@/lib/redaction-center/academic-prompts';
+import { countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { GenerationPaper } from './GenerationPaper';
 
 const STEPS = [
@@ -57,7 +57,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
     currentPart?.kind === 'body' && p.id === currentPart.id ? (g.stream || p.content) : p.content
   ).join(' ');
   const actualWordCount = countDocumentWords(countedText);
-  const requestedWordCount = data.wordCount ?? 20000;
+  const requestedWordCount = requestedDocumentWordCount(data);
 
   const open = () => {
     if (!readyToOpen) return;
