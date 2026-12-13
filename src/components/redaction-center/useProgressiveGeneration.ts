@@ -175,7 +175,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               mediaType: f.type === 'pdf' ? 'application/pdf' : f.type === 'image' ? ((f as { mediaType?: string }).mediaType ?? 'image/png') : 'text/plain',
             }));
             const formRequirements = [
-              `Niveau académique : ${data.academicLevel ?? 'non précisé'}`,
+              `Catégorie du document : ${data.category}`,\n              `Niveau académique : ${data.academicLevel ?? 'non précisé'}`,
               `Longueur sélectionnée : ${data.length} ; objectif minimal : ${data.wordCount ?? 20000} mots`,
               `Pages personnalisées : ${data.customPages ?? 'non précisées'}`,
               `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
@@ -208,7 +208,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             } else if (part.kind === 'references') {
               setStatus('Classement des références citées…');
               const excerpts = d.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
-              content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${title} ${data.instructions}`, data.modelId)}\nRéférences et notices réellement disponibles :\n${sourceContext.slice(0, 10000)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
+              content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${data.category} ${title} ${data.instructions}`, data.modelId)}\nRéférences et notices réellement disponibles :\n${sourceContext.slice(0, 10000)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
             } else if (part.kind === 'annexes') {
               setStatus('Élaboration des annexes à partir des documents fournis…');
               const completedBody = d.parts.filter(p => p.kind === 'body').map(p => `## ${p.title}\n${p.content.slice(-1800)}`).join('\n\n');
