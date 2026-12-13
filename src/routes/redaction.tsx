@@ -25,7 +25,8 @@ export const Route = createFileRoute("/redaction")({
 function RedactionPage() {
   const [view, setView] = useState<"hub" | "graphic" | "generating" | "editor">("hub");
   const [selectedGraphicModel, setSelectedGraphicModel] = useState<ModelItem | null>(null);
-  const [activeGenerationData, setActiveGenerationData] = useState<(GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) | null>(null);\n  const userInitiatedNavigation = useRef(false);
+  const [activeGenerationData, setActiveGenerationData] = useState<(GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) | null>(null);
+  const userInitiatedNavigation = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -53,7 +54,8 @@ function RedactionPage() {
     }
   }, []);
 
-  const handleOpenBlank = () => {\n    userInitiatedNavigation.current = true;
+  const handleOpenBlank = () => {
+    userInitiatedNavigation.current = true;
     try {
       sessionStorage.removeItem("bersa-document-origin");
       localStorage.removeItem("bersa_current_draft_origin");
@@ -61,7 +63,8 @@ function RedactionPage() {
     setView("editor");
   };
 
-  const handleStartGeneration = (data: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) => {\n    userInitiatedNavigation.current = true;
+  const handleStartGeneration = (data: GenerationFormData & { academicPlanMode?: "generate_plan" | "start_writing" }) => {
+    userInitiatedNavigation.current = true;
     setActiveGenerationData(data);
     setView("generating");
     void supabase.auth.getSession().then(({ data: auth }) => { if (auth.session) rememberGeneration(auth.session.user.id, data); });
@@ -77,7 +80,8 @@ function RedactionPage() {
     setView("editor");
   };
 
-  const handleOpenGraphicEditor = (model: ModelItem) => {\n    userInitiatedNavigation.current = true;
+  const handleOpenGraphicEditor = (model: ModelItem) => {
+    userInitiatedNavigation.current = true;
     setSelectedGraphicModel(model);
     setView("graphic");
   };
