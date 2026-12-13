@@ -474,7 +474,7 @@ ${completedBody.slice(-10000)}`);
                 const supplement = await generate(supplementPrompt, `${content}\n\n`);
                 if (!supplement.trim()) break;
                 const cleanSupplement = role === 'conclusion'
-                  ? stripConclusionContinuation(stripDuplicateTitle(stripAccidentalBibliography(supplement), part.title))
+                  ? stripDuplicateTitle(stripConclusionContinuation(stripAccidentalBibliography(supplement)), part.title)
                   : supplement;
                 if (cleanSupplement.trim()) content = `${content}\\n\\n${cleanSupplement}`;
                 measuredWords = countDocumentWords(content);
