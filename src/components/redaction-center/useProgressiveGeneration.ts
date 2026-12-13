@@ -4,7 +4,7 @@ import type { GenerationFormData } from '@/lib/redaction-center/redaction-types'
 import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
-import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines } from '@/lib/redaction-center/academic-prompts';
+import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 
 export type ProgressiveDraft = {
@@ -170,11 +170,22 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             content = 'Recherche documentaire lancée en parallèle de la préparation du plan.';
           } else {
             const sourceContext = d.sources.map(s => `${s.authors} (${s.year}). ${s.title}. ${s.publisher}. ${s.url}`).join('\n');
-            const attachments: Attachment[] = data.attachments.filter(f => ['text', 'pdf', 'image'].includes(f.type)).slice(0, 3).map(f => ({
+            const attachments: Attachment[] = data.attachments.filter(f => ['text', 'pdf', 'image'].includes(f.type)).map(f => ({
               name: f.name, content: f.content, type: f.type === 'pdf' ? 'pdf' : f.type === 'image' ? 'image' : 'text',
               mediaType: f.type === 'pdf' ? 'application/pdf' : f.type === 'image' ? ((f as { mediaType?: string }).mediaType ?? 'image/png') : 'text/plain',
             }));
-            const base = `Sujet : ${title}. Type : ${data.modelId}. Langue : ${data.language}.\nInstructions : ${data.instructions.slice(0, 6500)}\nNorme : ${data.citationStyle ?? 'APA'}. Ton : ${data.tone ?? 'Académique'}.\n${getDocumentWritingGuidelines(data.modelId)}\n${sourceContext.slice(0, 4000)}`;
+            const formRequirements = [
+              `Catégorie du document : ${data.category}`,
+              `Niveau académique : ${data.academicLevel ?? 'non précisé'}`,
+              `Longueur sélectionnée : ${data.length} ; objectif minimal : ${requestedDocumentWordCount(data)} mots`,
+              `Pages personnalisées : ${data.customPages ?? 'non précisées'}`,
+              `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
+              `Institution : ${data.institution ?? 'non précisée'}`,
+              `Périmètre : ${data.scope} ; sections choisies : ${data.selectedSections.join(', ') || 'document complet'}`,
+              `Mode de plan : ${data.academicPlanMode ?? 'standard'}`,
+              `Norme bibliographique : ${data.citationStyle ?? 'APA'} ; tonalité : ${data.tone ?? 'Académique'} ; langue : ${data.language}`,
+            ].join('\n');
+            const base = `SUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
 
             const generate = (prompt: string, prefix = '', phase: 'plan' | 'generation' = 'generation') =>
               streamGeneration(prompt, attachments, abort.signal, text => {
@@ -198,26 +209,83 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             } else if (part.kind === 'references') {
               setStatus('Classement des références citées…');
               const excerpts = d.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
-              content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${title} ${data.instructions.slice(0, 400)}`)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
+              content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${data.category} ${title} ${data.instructions}`, data.modelId)}\nRéférences et notices réellement disponibles :\n${sourceContext.slice(0, 10000)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
+            } else if (part.kind === 'annexes') {
+              setStatus('Élaboration des annexes à partir des documents fournis…');
+              const completedBody = d.parts.filter(p => p.kind === 'body').map(p => `## ${p.title}\n${p.content.slice(-1800)}`).join('\n\n');
+              content = await generate(`${base}\nÉLABORATION DES ANNEXES :
+- Prépare uniquement les annexes réellement utiles au document et fondées sur les pièces jointes ou les données explicitement fournies.
+- Tu peux organiser les annexes en ANNEXE 1, ANNEXE 2, etc., avec un titre explicite et une courte note de provenance.
+- N'invente aucun questionnaire administré, tableau de résultats, procès-verbal, texte légal, donnée, image ou document.
+- Si une pièce jointe contient un élément pouvant être reproduit ou synthétisé en annexe, indique clairement sa source et préserve son sens.
+- Si aucune annexe exploitable n'est présente, indique sobrement : "Aucune annexe documentaire n'a été fournie pour ce travail."
+Extraits du document pour déterminer les annexes utiles :
+${completedBody.slice(-10000)}`);
             } else if (part.kind === 'final') {
-              setStatus('Révision du texte et finalisation…');
-              content = 'Révision terminée.';
+              setStatus('Relecture linguistique et amélioration du style…');
+              const sectionsToReview = draftRef.current.parts.filter(p => p.kind === 'body' && p.completed);
+              for (const section of sectionsToReview) {
+                if (abort.signal.aborted) break;
+                const paragraphs = section.content.split(/\n\s*\n/).filter(Boolean);
+                const batches: string[] = [];
+                let currentBatch = '';
+                for (const paragraph of paragraphs) {
+                  if (currentBatch && currentBatch.length + paragraph.length > 8500) {
+                    batches.push(currentBatch);
+                    currentBatch = paragraph;
+                  } else {
+                    currentBatch = currentBatch ? currentBatch + '\n\n' + paragraph : paragraph;
+                  }
+                }
+                if (currentBatch) batches.push(currentBatch);
+                const revisedBatches: string[] = [];
+                let previousContext = '';
+                for (let index = 0; index < batches.length; index++) {
+                  if (abort.signal.aborted) break;
+                  const batch = batches[index] ?? '';
+                  setStatus('Relecture stylistique : ' + section.title);
+                  const reviewPrompt = base + '\nMISSION DE RÉVISION FINALE : améliore la qualité de langue, la précision du vocabulaire, la fluidité, la cohérence argumentative et les transitions.\nCONSERVATION STRICTE : ne résume pas, ne supprime aucune idée, aucun sous-titre, aucune démonstration, aucun exemple, aucune citation, aucun numéro, aucune date ni aucune référence juridique ou scientifique. Ne réduis pas le volume. N’ajoute aucun fait ni aucune source. Corrige seulement la langue et améliore la formulation.\nPartie : ' + section.title + '\nFragment ' + (index + 1) + '/' + batches.length + '.\n' + (previousContext ? 'Contexte précédent pour assurer la continuité (ne pas répéter) :\n' + previousContext + '\n' : '') + 'Texte à réviser :\n' + batch + '\nRenvoie uniquement le fragment révisé, en conservant ses titres et sa structure.';
+                  try {
+                    const revised = await streamGeneration(reviewPrompt, [], abort.signal, () => {}, 'generation', getStableGenerationId());
+                    const originalWords = countDocumentWords(batch);
+                    const revisedWords = countDocumentWords(revised);
+                    revisedBatches.push(revised.trim() && revisedWords >= originalWords ? revised.trim() : batch);
+                  } catch {
+                    revisedBatches.push(batch);
+                  }
+                  previousContext = batch.slice(-700);
+                }
+                if (!abort.signal.aborted && revisedBatches.length === batches.length) {
+                  const revisedContent = revisedBatches.join('\n\n');
+                  persist({
+                    ...draftRef.current,
+                    parts: draftRef.current.parts.map(p => p.id === section.id ? { ...p, content: revisedContent, revised: true } : p)
+                  });
+                }
+              }
+              const finalWordCount = countDocumentWords(draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join(' '));
+              const requestedTotal = requestedDocumentWordCount(data);
+              if (finalWordCount < requestedTotal) {
+                throw new Error(`Le document compte ${finalWordCount} mots sur ${requestedTotal} demandés. La finalisation est suspendue pour préserver l'objectif de longueur ; cliquez sur « Reprendre ».`);
+              }
+              content = 'Relecture linguistique et stylistique terminée.';
             } else {
               setStatus(`Rédaction : ${part.title}`);
-              const target = data.wordCount ?? 20000;
+              const target = requestedDocumentWordCount(data);
               const bodyParts = d.parts.filter(p => p.kind === 'body');
               const role = sectionRole(part.title);
               const chapters = bodyParts.filter(p => sectionRole(p.title) === 'body');
               const desired = sectionWordTarget(role, target, chapters.length);
               const outline = part.outline ?? part.title;
               const groups = outlineGroups(outline, desired, 2500);
+              const outlineLineCount = Math.max(1, outline.split('\n').filter(line => line.trim()).length);
 
               let cursor = part.cursor ?? 0;
               while (cursor < groups.length && !abort.signal.aborted) {
                 const grp = groups[cursor] ?? [];
                 const isOpening = cursor === 0;
                 const isFinal = cursor === groups.length - 1;
-                const perGroup = Math.ceil((desired * 1.15) / groups.length);
+                const perGroup = Math.ceil((desired * 1.08 * grp.length) / outlineLineCount);
                 const directives = sectionDirectives(role, grp.join('\n'), chapters.map(p => p.title), perGroup, data.citationStyle ?? 'APA', isOpening);
                 const chunkPrompt = `${base}\n${directives}\n${isFinal ? 'Conclus cette partie de manière rigoureuse.' : 'NE CONCLUT PAS. Poursuis le développement sans conclusion anticipée.'}\nPoints à rédiger :\n${grp}\n${content ? `Dernières phrases précédentes :\n${content.slice(-800)}` : ''}`;
 
@@ -228,6 +296,28 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                   ...draftRef.current,
                   parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
                 });
+              }
+
+              // Contrôle de longueur après les groupes : si le modèle a sous-rédigé,
+              // demander un complément ciblé plutôt que valider silencieusement un texte trop court.
+              let measuredWords = countDocumentWords(content);
+              for (let attempt = 0; attempt < 4 && measuredWords < desired && !abort.signal.aborted; attempt++) {
+                const missingWords = desired - measuredWords;
+                setStatus(`Complément rédactionnel : ${measuredWords.toLocaleString('fr-FR')} / ${desired.toLocaleString('fr-FR')} mots`);
+                const supplement = await generate(
+                  `${base}\nObjectif de volume : rédige au moins ${missingWords} mots supplémentaires pour compléter cette partie.\nNe réécris pas le texte existant et ne répète aucune idée. Développe les aspects encore insuffisamment traités du plan, ajoute des explications, démonstrations, exemples pertinents et transitions. Respecte la discipline, les sources disponibles et le style demandé.\nPlan de cette partie :\n${outline}\nDernier extrait déjà rédigé (à ne pas répéter) :\n${content.slice(-9000)}`,
+                  `${content}\n\n`
+                );
+                if (!supplement.trim()) break;
+                content = `${content}\n\n${supplement}`;
+                measuredWords = countDocumentWords(content);
+                persist({
+                  ...draftRef.current,
+                  parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
+                });
+              }
+              if (measuredWords < desired && !abort.signal.aborted) {
+                throw new Error(`La section « ${part.title} » contient ${measuredWords} mots sur ${desired} attendus. Le texte est sauvegardé ; cliquez sur « Reprendre » pour compléter le volume sans perdre le contenu.`);
               }
             }
           }
@@ -308,7 +398,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       return;
     }
     const initialDone = draft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-    const generated = documentParts(titles, true, data.modelId);
+    const includeAnnexes = data.attachments.length > 0 || /\bannexe(s)?\b/i.test(data.instructions);
+    const generated = documentParts(titles, true, data.modelId, includeAnnexes);
     const updated: ProgressiveDraft = {
       ...draft,
       plan: finalPlan,

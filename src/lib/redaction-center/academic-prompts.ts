@@ -240,13 +240,34 @@ export function sectionRole(title: string): SectionRole {
   return 'body';
 }
 
-/** Mots minimum visés par partie : la somme de toutes les parties atteint au moins le volume choisi. */
+/** Convertit la longueur sélectionnée en objectif de mots si le formulaire ne fournit pas de volume personnalisé. */
+export function requestedDocumentWordCount(data: { wordCount?: number; length?: string; customPages?: number }): number {
+  if (typeof data.wordCount === 'number' && Number.isFinite(data.wordCount) && data.wordCount > 0) {
+    return Math.round(data.wordCount);
+  }
+  if (data.length === 'court') return 3000;
+  if (data.length === 'moyen') return 7000;
+  if (data.length === 'long') return 15000;
+  if (data.length === 'tres_long') return 30000;
+  if (data.length === 'personnalise' && typeof data.customPages === 'number' && data.customPages > 0) {
+    return Math.round(data.customPages * 300);
+  }
+  return 20000;
+}
+
+/** Répartit le volume demandé sans imposer un minimum fixe qui ferait dépasser les petits formats. */
 export function sectionWordTarget(role: SectionRole, totalWords: number, chapterCount: number): number {
-  const conclusion = 550;
-  const introduction = Math.min(6000, Math.max(1200, Math.round(totalWords * 0.12)));
-  if (role === 'conclusion') return conclusion;
+  const safeTotal = Math.max(500, Math.floor(totalWords || 20000));
+  const introduction = Math.round(safeTotal * 0.10);
+  const conclusion = Math.round(safeTotal * 0.05);
   if (role === 'introduction') return introduction;
-  return Math.max(1500, Math.ceil((totalWords - introduction - conclusion) / Math.max(1, chapterCount)));
+  if (role === 'conclusion') return conclusion;
+  return Math.max(1, Math.ceil((safeTotal - introduction - conclusion) / Math.max(1, chapterCount)));
+}
+
+/** Comptage homogène des mots pour contrôler les objectifs de longueur. */
+export function countDocumentWords(text: string): number {
+  return (text.trim().match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
 }
 
 /** Nombre d'intitulés (titres, sections, paragraphes, sous-points) dans un extrait de plan. */
@@ -276,63 +297,111 @@ export function sectionDirectives(
   role: SectionRole,
   outline: string,
   majorTitles: string[],
-  paragraphs = 3,
+  targetWords = 1800,
   citationStyle = 'APA',
   opening = true
 ): string {
+  const headingCount = Math.max(1, outline.split('\n').filter(line => line.trim()).length);
+  const paragraphsPerHeading = Math.max(1, Math.min(4, Math.round(targetWords / headingCount / 180)));
   const common = `RÈGLES DE FOND ET DE FORME :
-- Rédige avec un niveau d'analyse scientifique et doctrinale très élevé.
-- SOUS CHAQUE INTITULÉ (Titre, Chapitre, Section, Paragraphe ou Sous-point A, B, C) : Rédige obligatoirement 2 à 3 paragraphes distincts et abondants (120 à 220 mots par paragraphe), séparés par une ligne vide.
-- INTITULÉS ET SOUS-POINTS : Recopie chaque intitulé seul sur sa ligne. Tous les sous-points A, B, C doivent être mis en évidence en gras (ex: **A. ...**, **B. ...**, **C. ...**).
-- CITATIONS RÉELLES : Chaque paragraphe doit intégrer au moins une référence scientifique entre parenthèses selon la norme ${citationStyle} (ex: (Auteur, année, p. x)). Aucune référence inventée.
+- Respecte impérativement la cible de ce bloc : AU MOINS ${targetWords} mots réels (hors titres). Vise ${Math.ceil(targetWords * 1.08)} mots pour éviter un texte trop court ; ne remplace pas la rédaction par un résumé.
+- Répartis le volume entre les ${headingCount} intitulés fournis, sans déséquilibre artificiel ; vise environ ${Math.ceil(targetWords / headingCount)} mots par intitulé.
+- Sous chaque intitulé, rédige environ ${paragraphsPerHeading} paragraphes argumentés, cohérents et distincts ; développe les idées, les exemples, les nuances et les transitions sans répétitions.
+- Recopie chaque intitulé dans le même ordre, seul sur sa ligne. Mets en évidence les sous-points A, B, C sans modifier leur libellé.
+- Style : phrases naturelles et variées, vocabulaire précis, progression logique, transitions sobres, aucun remplissage ni répétition.
+- Sources : utilise uniquement les références réellement identifiables dans les pièces jointes, les notices fournies ou les connaissances vérifiables. N'invente jamais auteur, date, page, citation, loi, arrêt, statistique ou résultat. Si une référence précise manque, formule prudemment l'idée sans fabriquer une citation.
+- Applique la norme de citation demandée (${citationStyle}) de façon cohérente dans tout le bloc ; ne crée jamais de numéro de page ni de citation littérale non vérifiée.
 - Ne saute aucun point du plan et n'écris jamais le mot « Développement » comme titre.`;
 
   if (role === 'introduction') {
     return `${common}
-STRUCTURE OBLIGATOIRE DE L'INTRODUCTION GÉNÉRALE :
-1. ${opening ? "Ouvre par un paragraphe de présentation générale posant le sujet avec solennité." : "Poursuis l'introduction sans répéter les phrases précédentes."}
-2. I. CONTEXTE ET ÉTAT DE LA QUESTION : Développe très largement ce point sur l'équivalent de 2 pages (~800 à 1000 mots) en confrontant les grands auteurs et les données récentes.
-3. II. PROBLÉMATIQUE ET QUESTION DE DÉPART : Développe ce point sur l'équivalent deux pages (~800 à 1000 mots), en articulant la question principale et les questions secondaires.
-4. III. HYPOTHÈSES DE RECHERCHE, IV. OBJECTIFS, V. DÉLIMITATIONS, VI. MÉTHODOLOGIE : Traite chacun de ces points de manière exhaustive avec 2 à 3 paragraphes par division et chaque point doit être développé en une page.
-5. ANNONCE DU PLAN : Présente l'enchaînement logique des chapitres sous forme de texte continu fluide et élégant (ne fais pas de liste ni de puces) : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
-Intitulés de l'introduction à traiter :
+INTRODUCTION GÉNÉRALE :
+- Construis une entrée en matière directement liée au sujet, puis définis les notions essentielles et situe le débat scientifique, juridique ou professionnel.
+- Présente l'état de la question en confrontant les travaux et positions existants ; distingue ce qui est établi de ce qui reste discuté.
+- Formule une problématique claire, une question principale et, si utile, des questions secondaires réellement cohérentes.
+- Présente des hypothèses vérifiables, des objectifs mesurables, les délimitations, les méthodes et techniques effectivement pertinentes.
+- Explique l'intérêt scientifique et pratique sans généralités creuses.
+- Termine par une annonce fluide du plan, sans liste mécanique : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
+- Ne force pas une rubrique absente du plan validé ; respecte la discipline et le type de document.
+Intitulés à traiter :
 ${outline}`;
   }
 
   if (role === 'conclusion') {
-    return `CONCLUSION GÉNÉRALE (450 à 600 mots, une page à une page et demie) :
-- Synthèse des apports théoriques et pratiques de chaque chapitre.
-- Confirmation ou infirmation nuancée des hypothèses de recherche.
-- Limites méthodologiques et recommandations opérationnelles.
-- Pas de nouveaux sous-titres, pas de nouvelle bibliographie ici.`;
+    return `CONCLUSION GÉNÉRALE — cible minimale : ${targetWords} mots.
+- Réponds explicitement à la problématique posée dans l'introduction.
+- Fais une synthèse analytique des résultats et apports de chaque chapitre, sans recopier les développements.
+- Discute les hypothèses avec nuance : confirmées, infirmées ou partiellement confirmées, uniquement au regard du contenu réellement rédigé.
+- Dégage les limites du travail et formule des recommandations réalisables, hiérarchisées et liées aux constats.
+- Termine par une ouverture pertinente, sans introduire de nouvelle preuve, source ou affirmation non démontrée.
+- Aucun nouveau sous-titre et aucune bibliographie dans la conclusion.`;
   }
 
   return `${common}
 DÉVELOPPEMENT DU CORPS DU TRAVAIL :
-1. ${opening ? 'Commence par un court chapeau introductif présentant les sections ou axes abordés.' : 'Poursuis directement le traitement des points suivants.'}
-2. Pour chaque section, présente brièvement les paragraphes et sous-points qui la composent.
-3. Développe chaque sous-point A, B, C en profondeur (au moins 3 paragraphes d'idée par sous-point et un peu d'espace entre Paragraphe d'idée) avant de passer au suivant.
-4. Assure des transitions logiques à la fin de chaque chapitre.
+- ${opening ? 'Commence par un chapeau qui situe l’objet du chapitre et annonce les axes.' : 'Poursuis directement le raisonnement sans répéter le chapeau précédent.'}
+- Pour chaque intitulé, développe les concepts, les fondements, les arguments, les contre-arguments, les exemples propres au sujet et leur portée.
+- Adapte la méthode à la discipline : raisonnement normatif et jurisprudence en droit ; méthode et résultats en sciences expérimentales ; cadres théoriques et données en sciences sociales ; démonstration et analyse critique en lettres et sciences humaines.
+- Distingue clairement faits, interprétations, hypothèses et recommandations. Ne présente jamais des données fictives comme des résultats.
+- Assure des transitions logiques et une progression propre à ce chapitre.
 Intitulés à développer intégralement :
 ${outline}`;
 }
 
-/** Bibliographie classée par ordre alphabétique strict et adaptée à la discipline. */
-export function bibliographyDirectives(style: string, subject: string): string {
-  const law = /droit|juridique|loi|constitution|p[ée]nal|civil/i.test(subject);
-  const health = /m[ée]decine|sant[ée]|clinique|infirmi|pharmac/i.test(subject);
+/** Bibliographie classée par discipline, type de source et norme bibliographique. */
+export function bibliographyDirectives(style: string, subject: string, typeId = ''): string {
+  const context = `${subject} ${typeId}`.toLowerCase();
+  const law = /droit|juridique|loi|constitution|p[ée]nal|civil|crimin|administratif|jurisprudence/.test(context);
+  const health = /m[ée]decine|sant[ée]|clinique|infirmi|pharmac|biom[ée]d|[ée]pid[ée]mi|nutrition/.test(context);
+  const engineering = /ing[ée]nier|informatique|logiciel|r[ée]seau|t[ée]l[ée]com|[ée]lectric|m[ée]canique|g[ée]nie civil/.test(context);
+  const economics = /[ée]conom|finance|comptabil|gestion|entreprise|marketing|commerce|management/.test(context);
+  const education = /[ée]ducation|p[ée]dagog|enseignement|didactique|formation|scolaire/.test(context);
+  const social = /sociolog|psycholog|science politique|gouvernance|anthropolog|communication|relations internationales/.test(context);
+  const humanities = /histoire|philosoph|litt[ée]rature|linguist|culture|arts?\b/.test(context);
 
-  const rubriques = law
-    ? 'I. Textes légaux et réglementaires ; II. Jurisprudence ; III. Ouvrages généraux et spéciaux ; IV. Articles de doctrine et revues ; V. Thèses et mémoires ; VI. Webographie officielle'
-    : health
-      ? 'I. Ouvrages de référence ; II. Articles scientifiques à comité de lecture ; III. Recommandations et rapports (OMS, Ministères) ; IV. Thèses de doctorat ; V. Webographie médicale'
-      : 'I. Ouvrages de référence ; II. Articles scientifiques et revues spécialisées ; III. Thèses et mémoires universitaires ; IV. Rapports institutionnels ; V. Webographie académique';
+  let rubriques = 'I. Ouvrages scientifiques et manuels de référence ; II. Articles scientifiques et revues spécialisées ; III. Thèses, mémoires et travaux universitaires ; IV. Rapports et documents institutionnels ; V. Sources électroniques et webographie';
+  let disciplineRules = 'Privilégie les ouvrages académiques, articles évalués par les pairs, travaux universitaires et publications institutionnelles du domaine.';
+  if (law) {
+    rubriques = 'I. Instruments juridiques internationaux et régionaux ; II. Textes légaux et réglementaires nationaux ; III. Jurisprudence ; IV. Ouvrages généraux et spécialisés ; V. Articles de doctrine ; VI. Thèses, mémoires et travaux universitaires ; VII. Rapports et sources institutionnelles ; VIII. Webographie juridique officielle';
+    disciplineRules = `Classe séparément les traités, constitutions, lois, règlements et décisions. Pour chaque texte, indique l'intitulé officiel, la date, la juridiction ou autorité et la référence de publication uniquement si ces données sont connues. Pour la jurisprudence, précise juridiction, date, parties ou intitulé et numéro de rôle uniquement s'ils sont fournis ou vérifiables. Ne crée aucun numéro d'arrêt ni numéro de Journal officiel.`;
+  } else if (health) {
+    rubriques = `I. Recommandations et lignes directrices officielles ; II. Articles scientifiques et essais cliniques ; III. Ouvrages et traités médicaux ; IV. Rapports d'organisations sanitaires ; V. Thèses et mémoires ; VI. Bases de données et ressources médicales`;
+    disciplineRules = `Privilégie OMS, autorités sanitaires nationales, recommandations cliniques et articles évalués par les pairs. Distingue recommandations, études observationnelles, essais et revues systématiques ; indique DOI/PMID seulement s'ils sont connus.`;
+  } else if (engineering) {
+    rubriques = 'I. Normes et standards techniques ; II. Documentation technique officielle ; III. Articles scientifiques et actes de conférences ; IV. Ouvrages spécialisés ; V. Thèses et mémoires ; VI. Rapports techniques et ressources institutionnelles';
+    disciplineRules = 'Privilégie les normes applicables, documentations officielles des technologies, articles évalués par les pairs et actes de conférences. Indique version et date des standards ou logiciels uniquement si elles sont établies.';
+  } else if (economics) {
+    rubriques = 'I. Ouvrages et manuels spécialisés ; II. Articles scientifiques ; III. Rapports économiques et statistiques officiels ; IV. Textes réglementaires pertinents ; V. Thèses et mémoires ; VI. Sources institutionnelles et webographie';
+    disciplineRules = 'Privilégie les publications des banques centrales, instituts nationaux de statistique, ministères et institutions économiques reconnues ; précise la période et la source des séries statistiques.';
+  } else if (education) {
+    rubriques = 'I. Ouvrages de sciences de l’éducation ; II. Articles scientifiques et revues pédagogiques ; III. Référentiels et textes officiels ; IV. Rapports institutionnels ; V. Thèses et mémoires ; VI. Ressources éducatives';
+    disciplineRules = 'Privilégie les travaux de recherche en éducation, les référentiels officiels et les évaluations institutionnelles. Distingue les politiques annoncées de leurs résultats mesurés.';
+  } else if (social) {
+    rubriques = 'I. Ouvrages théoriques ; II. Articles scientifiques ; III. Enquêtes et jeux de données ; IV. Rapports institutionnels ; V. Thèses et mémoires ; VI. Sources documentaires';
+    disciplineRules = 'Privilégie les travaux empiriques, méthodes d’enquête explicites, publications évaluées par les pairs et rapports d’organismes reconnus ; précise le terrain et la période lorsque connus.';
+  } else if (humanities) {
+    rubriques = 'I. Sources primaires et corpus ; II. Ouvrages critiques et théoriques ; III. Articles scientifiques ; IV. Éditions et traductions ; V. Thèses et mémoires ; VI. Ressources documentaires';
+    disciplineRules = 'Distingue les sources primaires des études critiques. Précise l’édition, le traducteur, le volume et les pages uniquement lorsque ces informations sont disponibles.';
+  }
 
-  return `Rédige la BIBLIOGRAPHIE générale finale selon la norme ${style} :
-- CLASSEMENT OBLIGATOIRE : Au sein de chaque rubrique, classe toutes les références par ordre alphabétique strict du nom des auteurs (de A à Z).
-- Respecte scrupuleusement la typographie ${style} : Auteur, Initiale. (Année). Titre de l'œuvre. Maison d'édition ou Nom de la revue, volume(numéro), pages.
-- Rubriques à ordonner : ${rubriques}.
-- Uniquement les références citées dans le travail ; aucune mention « à vérifier ». La bibliographie se situe exclusivement à la fin du document.`;
+  const styleRules = /vancouver/i.test(style)
+    ? 'Norme Vancouver : références numérotées selon leur ordre de première citation dans le texte ; auteurs, titre, revue abrégée, année, volume(numéro), pages et DOI si disponible.'
+    : /chicago/i.test(style)
+      ? 'Chicago Notes & Bibliography : nom, prénom, titre, lieu et éditeur, année ; pour les articles, revue, volume, numéro, année et pages.'
+      : /harvard/i.test(style)
+        ? 'Harvard : auteur, année, titre, éditeur ou revue, volume, numéro, pages et DOI/URL si disponible.'
+        : /iso\s*690/i.test(style)
+          ? 'ISO 690 : présentation normalisée des auteurs, titres, édition, publication, date, pagination et identifiants pérennes disponibles.'
+          : 'APA 7e édition : auteur, date, titre, source/éditeur, volume(numéro), pages et DOI/URL lorsque réellement disponible.';
+
+  return `BIBLIOGRAPHIE FINALE — norme demandée : ${style}.
+- Rubriques disciplinaires : ${rubriques}.
+- Règle de classement : ordre alphabétique strict à l’intérieur de chaque rubrique, sauf Vancouver qui suit l’ordre de citation.
+- ${styleRules}
+- Exigences disciplinaires : ${disciplineRules}
+- N'inclus que les sources effectivement citées dans le texte ou clairement présentes dans les documents fournis et les notices de recherche reçues.
+- N'invente jamais d'auteur, titre, éditeur, année, pagination, DOI, URL, texte légal, arrêt ou numéro de publication. Si un élément manque, omets-le plutôt que de le deviner.
+- Élimine les doublons et sépare les catégories de sources. Ne place aucune bibliographie dans l'introduction, les chapitres ou la conclusion.`;
 }
 
 

@@ -6,6 +6,7 @@ import type { GenerationFormData } from '@/lib/redaction-center/redaction-types'
 import { canOpenDocument, compileDocument, getCurrentStep, planTitles, progressScore, qualityScore, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
 import { clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 import { useProgressiveGeneration } from './useProgressiveGeneration';
+import { countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { GenerationPaper } from './GenerationPaper';
 
 const STEPS = [
@@ -14,6 +15,7 @@ const STEPS = [
   { key: 'plan', label: 'Plan' },
   { key: 'writing', label: 'Rédaction' },
   { key: 'references', label: 'Références' },
+  { key: 'annexes', label: 'Annexes' },
   { key: 'final', label: 'Finalisation' }
 ];
 
@@ -51,6 +53,11 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
+  const countedText = g.parts.filter(p => p.kind === 'body').map(p =>
+    currentPart?.kind === 'body' && p.id === currentPart.id ? (g.stream || p.content) : p.content
+  ).join(' ');
+  const actualWordCount = countDocumentWords(countedText);
+  const requestedWordCount = requestedDocumentWordCount(data);
 
   const open = () => {
     if (!readyToOpen) return;
@@ -105,6 +112,9 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               : g.status}
           </span>
         </div>
+        <span className="shrink-0 font-mono text-[10px] sm:text-[11px] tabular-nums" aria-live="polite">
+          {actualWordCount.toLocaleString('fr-FR')} / {requestedWordCount.toLocaleString('fr-FR')} mots
+        </span>
         {minimum > 0 && g.busy && (
           <span className="shrink-0 font-mono text-[11px]">
             {Math.min(g.elapsed, minimum)} / {minimum} s
