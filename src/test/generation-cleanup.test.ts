@@ -27,9 +27,9 @@ describe('structure de la rédaction', () => {
     expect(stripDuplicateTitle('INTRODUCTION GÉNÉRALE\nLe texte.', 'Introduction')).toBe('Le texte.');
   });
   it('répartit le volume demandé entre introduction, chapitres et conclusion', () => {
-    expect(sectionWordTarget(sectionRole('Introduction générale'), 30000, 5)).toBe(3000);
+    expect(sectionWordTarget(sectionRole('Introduction générale'), 30000, 5)).toBe(4500);
     expect(sectionWordTarget(sectionRole('Conclusion générale'), 30000, 5)).toBe(1500);
-    expect(sectionWordTarget(sectionRole('body'), 30000, 5)).toBe(5100);
+    expect(sectionWordTarget(sectionRole('body'), 30000, 5)).toBe(4800);
   });
   it('compte correctement les mots accentués et composés', () => {
     expect(countDocumentWords('L’administration publique est-elle efficace ?')).toBe(4);
