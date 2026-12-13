@@ -61,7 +61,17 @@ describe('annexes et table des matières', () => {
     expect(canOpenDocument(parts.map(part => part.kind === 'final' ? { ...part, completed: false } : part))).toBe(false);
   });
 
-  it('place la table des matières avant le corps et les annexes après les références', () => {
+  it('n’affiche pas une ancienne partie une seconde fois quand le flux actif est vidé', () => {
+    const parts = [
+      { id: 'chapter1', title: 'Chapitre premier : Cadre', weight: 30, content: 'Développement unique du premier chapitre.', completed: true, kind: 'body' as const },
+      { id: 'chapter2', title: 'Chapitre deuxième : Analyse', weight: 30, content: '', completed: false, kind: 'body' as const },
+    ];
+    const blocks = documentBlocks(parts, '', 'Chapitre deuxième : Analyse');
+    expect(blocks.filter(block => block.text === 'Développement unique du premier chapitre.')).toHaveLength(1);
+    expect(blocks.filter(block => block.text === 'Chapitre deuxième : Analyse')).toHaveLength(0);
+  });
+
+  it('place la table des matières à la fin, après la bibliographie et les annexes', () => {
     const parts = [
       { id: 'intro', title: 'Introduction', weight: 50, content: 'Présentation du sujet.', completed: true, kind: 'body' as const },
       { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Auteur. (2020). Ouvrage.', completed: true, kind: 'references' as const },
