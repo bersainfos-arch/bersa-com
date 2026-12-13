@@ -109,7 +109,7 @@ export function stripDuplicateTitle(content: string, title: string): string {
 
 export function stripAccidentalBibliography(content: string): string {
   const lines = content.split('\n');
-  const idx = lines.findIndex((l, i) => i > 0 && l.trim().length < 60 && /^(?:[IVXLCDM]+|\\d+|[A-Z])?[.)\\-:\\s]*(?:bibliographie|r[ée]f[ée]rences(?:\\s+bibliographiques)?|sources\\s+consult[ée]es|webographie)\\b/i.test(cleanPlanLine(l)));
+  const idx = lines.findIndex((l, i) => i > 0 && l.trim().length < 60 && /^(?:[IVXLCDM]+|\d+|[A-Z])?[.)\-:\s]*(?:bibliographie|r[ée]f[ée]rences(?:\s+bibliographiques)?|sources\s+consult[ée]es|webographie)\b/i.test(cleanPlanLine(l)));
   return (idx >= 0 ? lines.slice(0, idx) : lines).join('\n').trim();
 }
 
