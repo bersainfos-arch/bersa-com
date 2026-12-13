@@ -94,6 +94,16 @@ export async function searchGenerationSources(subject: string, signal: AbortSign
   }
 }
 
+export async function searchGoogleGenerationSources(subject: string, signal: AbortSignal): Promise<ResearchSource[]> {
+  try {
+    const response = await generationRequest({ action: 'generate', text: subject, phase: 'google-research' }, signal);
+    if (!response.ok) return [];
+    return (await response.json()) as ResearchSource[];
+  } catch {
+    return [];
+  }
+}
+
 async function generationRequest(body: unknown, signal: AbortSignal, maxRetries = 2): Promise<Response> {
   let token: string | undefined;
   try {
