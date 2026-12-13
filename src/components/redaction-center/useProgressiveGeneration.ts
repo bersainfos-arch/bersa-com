@@ -166,9 +166,10 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               'Opérations : lecture des consignes, identification de la discipline, contrôle des exigences du formulaire et préparation des requêtes documentaires.'
             ].join('\n');
           } else if (part.kind === 'research') {
-            // La recherche Crossref démarre en parallèle : elle ne bloque plus
-            // l'appel Gemini qui doit afficher le plan dès que possible.
-            setStatus('Recherche Google et Crossref en parallèle…');
+            // La recherche est une étape distincte : ses réponses sont reçues et
+            // affichées avant que la génération du plan ne puisse commencer.
+            setStatus('Recherche documentaire : consultation de Google et Crossref…');
+            let foundSources: ResearchSource[] = [];
             if (!/roman/.test(data.modelId)) {
               const researchQuery = [
                 title,
@@ -179,19 +180,26 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               ].join('\n');
               const pendingCrossref = searchGenerationSources(researchQuery, abort.signal);
               const pendingGoogle = searchGoogleGenerationSources(researchQuery, abort.signal);
-              researchPromise.current = Promise.all([pendingCrossref, pendingGoogle]).then(([crossref, google]) => [...google, ...crossref]);
-              const mergeSources = (found: ResearchSource[]) => {
-                if (abort.signal.aborted || canceled || !mounted.current) return;
-                const merged = new Map<string, ResearchSource>();
-                for (const source of [...draftRef.current.sources, ...found]) {
-                  if (source.url && !merged.has(source.url)) merged.set(source.url, source);
-                }
-                persist({ ...draftRef.current, sources: [...merged.values()] });
-              };
-              void pendingCrossref.then(mergeSources);
-              void pendingGoogle.then(mergeSources);
+              researchPromise.current = Promise.all([pendingGoogle, pendingCrossref]).then(([google, crossref]) => [...google, ...crossref]);
+              foundSources = await researchPromise.current;
+              if (abort.signal.aborted || canceled || !mounted.current) break;
+              const merged = new Map<string, ResearchSource>();
+              for (const source of [...draftRef.current.sources, ...foundSources]) {
+                if (source.url && !merged.has(source.url)) merged.set(source.url, source);
+              }
+              persist({ ...draftRef.current, sources: [...merged.values()] });
             }
-            content = 'Recherche documentaire lancée en parallèle de la préparation du plan.';
+            const effectiveSources = foundSources.filter(source =>
+              source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
+            );
+            setStatus(effectiveSources.length
+              ? `Recherche documentaire terminée : ${effectiveSources.length} source(s) retournée(s).`
+              : 'Recherche documentaire terminée : aucune source vérifiable retournée.');
+            content = effectiveSources.length
+              ? `Recherche documentaire terminée. ${effectiveSources.length} source(s) effectivement retournée(s) par Google et Crossref.`
+              : 'Recherche documentaire terminée ; aucune source vérifiable n’a été retournée par les services consultés. La rédaction ne devra inventer aucune référence.';
+            // Laisse le temps à l'utilisateur de voir les résultats avant le passage au plan.
+            await new Promise<void>(resolve => setTimeout(resolve, 900));
           } else {
             let sourceContext = d.sources.filter(s => s.origin !== 'google-query').map(s => [
               s.authors,

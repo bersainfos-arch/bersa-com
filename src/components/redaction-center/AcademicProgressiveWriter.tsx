@@ -58,6 +58,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   ).join(' ');
   const actualWordCount = countDocumentWords(countedText);
   const requestedWordCount = requestedDocumentWordCount(data);
+  const returnedSources = g.sources.filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url));
 
   const open = () => {
     if (!readyToOpen) return;
@@ -125,10 +126,10 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       {g.error && <div role="alert" className="shrink-0 bg-card text-destructive px-3 py-2 text-xs">{g.error}</div>}
 
       <main className="generation-scroll">
-        {(current === 'research' || g.sources.length > 0) && (
+        {current === 'research' && (
           <div className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4" role="log" aria-label="Sites et notices documentaires consultés">
             <strong>Recherche documentaire · sources effectivement retournées</strong>
-            {!g.sources.length && <p className="mt-2 text-gray-600">Recherche Google et Crossref en cours en arrière-plan ; la préparation du plan ne les attend pas.</p>}
+            {!returnedSources.length && <p className="mt-2 text-gray-600">{g.status.includes('terminée') ? g.status : 'Recherche Google et Crossref en cours. Le plan apparaîtra après la réception des résultats.'}</p>}
             {g.sources.find(s => s.searchEntryPointHtml)?.searchEntryPointHtml && (
               <iframe
                 title="Suggestions de recherche Google"
