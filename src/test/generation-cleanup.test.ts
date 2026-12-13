@@ -15,7 +15,7 @@ describe('nettoyage de la génération', () => {
   });
 });
 
-import { sectionWordTarget, sectionRole, countDocumentWords } from '@/lib/redaction-center/academic-prompts';
+import { sectionWordTarget, sectionRole, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 
 describe('structure de la rédaction', () => {
   it("n'écrit jamais Développement ni deux introductions", () => {
@@ -33,6 +33,14 @@ describe('structure de la rédaction', () => {
   });
   it('compte correctement les mots accentués et composés', () => {
     expect(countDocumentWords('L’administration publique est-elle efficace ?')).toBe(4);
+  });
+  it('traduit chaque longueur de formulaire en objectif de mots', () => {
+    expect(requestedDocumentWordCount({ length: 'court' })).toBe(3000);
+    expect(requestedDocumentWordCount({ length: 'moyen' })).toBe(7000);
+    expect(requestedDocumentWordCount({ length: 'long' })).toBe(15000);
+    expect(requestedDocumentWordCount({ length: 'tres_long' })).toBe(30000);
+    expect(requestedDocumentWordCount({ length: 'personnalise', customPages: 10 })).toBe(3000);
+    expect(requestedDocumentWordCount({ length: 'court', wordCount: 4200 })).toBe(4200);
   });
 });
 
