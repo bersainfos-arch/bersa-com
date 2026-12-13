@@ -13,10 +13,7 @@ export const askAssistant = createServerFn({ method: "POST" })
     return { messages };
   })
   .handler(async ({ data, context }) => {
-    const { data: quotaData, error: quotaError } = await context.supabase.rpc("consume_ai_quota");
-    if (quotaError || !quotaData) throw new Error("Quota indisponible");
-    const quota = quotaData as { ok: boolean; used: number; limit: number };
-    if (!quota.ok) throw new Error("QUOTA_EXHAUSTED: quota quotidien atteint (" + quota.used + "/" + quota.limit + "). Consultez les abonnements Standard ou Premium.");
+    // Authentification conservée ; aucune vérification de quota ne bloque Gemini.
 
     const { geminiText } = await import("@/lib/ai/gemini.server");
     const text = await geminiText(
