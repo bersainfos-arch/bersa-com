@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planTitles, documentParts, stripDuplicateTitle, stripAccidentalBibliography, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs } from '@/lib/redaction-center/generation-progress';
+import { planTitles, documentParts, stripDuplicateTitle, stripAccidentalBibliography, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
   it('reconnaît tous les chapitres même précédés de puces ou numéros', () => {
@@ -88,6 +88,13 @@ describe('cohérence académique', () => {
     expect(titles.slice(1, 3)).toEqual(['I. Contexte', 'II. Problématique']);
     expect(titles).toContain('A. Choix du sujet');
     expect(titles).toContain('III. Méthodes');
+  });
+
+  it('évite de répéter un paragraphe déjà rédigé dans une autre partie', () => {
+    const repeated = 'Cette recherche examine les fondements institutionnels et juridiques de la réforme administrative, en confrontant les textes applicables, les pratiques observées et les analyses doctrinales afin de dégager une interprétation cohérente et documentée.';
+    const next = deduplicateAgainstExisting('Nouvelle idée distincte et suffisamment développée pour le raisonnement.\n\n' + repeated, [repeated]);
+    expect(next).not.toContain(repeated);
+    expect(next).toContain('Nouvelle idée distincte');
   });
 
   it('supprime les paragraphes longs strictement identiques sans toucher aux courts', () => {
