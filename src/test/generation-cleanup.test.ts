@@ -75,15 +75,22 @@ describe('annexes et table des matières', () => {
 
 describe('cohérence académique', () => {
   it('numérote les rubriques principales de l’introduction en chiffres romains', () => {
-    const titles = planTitles('INTRODUCTION\\nContexte et état de la question\\nProblématique\\nHypothèses\\nA. Choix du sujet\\n1. Intérêt théorique\\nChapitre premier : Cadre');
+    const titles = planTitles('INTRODUCTION\nContexte et état de la question\nProblématique\nHypothèses\nA. Choix du sujet\n1. Intérêt théorique\nChapitre premier : Cadre');
     expect(titles.slice(1, 4)).toEqual(['I. Contexte et état de la question', 'II. Problématique', 'III. Hypothèses']);
     expect(titles).toContain('A. Choix du sujet');
     expect(titles).toContain('1. Intérêt théorique');
   });
 
+  it('renumérote les rubriques romaines existantes sans confondre I avec A', () => {
+    const titles = planTitles('INTRODUCTION\nII. Contexte\nIV. Problématique\nA. Choix du sujet\nV. Méthodes\nChapitre premier : Cadre');
+    expect(titles.slice(1, 3)).toEqual(['I. Contexte', 'II. Problématique']);
+    expect(titles).toContain('A. Choix du sujet');
+    expect(titles).toContain('III. Méthodes');
+  });
+
   it('supprime les paragraphes longs strictement identiques sans toucher aux courts', () => {
     const repeated = 'Cette recherche examine les fondements institutionnels et juridiques de la réforme administrative, en confrontant les textes applicables, les pratiques observées et les analyses doctrinales afin de dégager une interprétation cohérente et documentée.';
-    const result = deduplicateRepeatedParagraphs('Note courte.\\n\\n' + repeated + '\\n\\n' + repeated);
+    const result = deduplicateRepeatedParagraphs('Note courte.\n\n' + repeated + '\n\n' + repeated);
     expect(result.match(/Cette recherche examine/g)).toHaveLength(1);
     expect(result).toContain('Note courte.');
   });
