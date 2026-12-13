@@ -189,15 +189,15 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               }
               persist({ ...draftRef.current, sources: [...merged.values()] });
             }
-            const effectiveSources = foundSources.filter(source =>
+            const effectiveSources = draftRef.current.sources.filter(source =>
               source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
             );
-            setStatus(effectiveSources.length
-              ? `Recherche documentaire terminée : ${effectiveSources.length} source(s) retournée(s).`
-              : 'Recherche documentaire terminée : aucune source vérifiable retournée.');
-            content = effectiveSources.length
-              ? `Recherche documentaire terminée. ${effectiveSources.length} source(s) effectivement retournée(s) par Google et Crossref.`
-              : 'Recherche documentaire terminée ; aucune source vérifiable n’a été retournée par les services consultés. La rédaction ne devra inventer aucune référence.';
+            if (!/roman/.test(data.modelId) && effectiveSources.length === 0) {
+              setStatus('Recherche documentaire : aucune source vérifiable reçue. Nouvelle tentative nécessaire.');
+              throw new Error('Aucune source documentaire vérifiable n’a été retournée par Google ou Crossref. Le plan reste masqué. Cliquez sur « Reprendre » pour relancer la recherche.');
+            }
+            setStatus(`Recherche documentaire terminée : ${effectiveSources.length} source(s) effectivement retournée(s).`);
+            content = `Recherche documentaire terminée. ${effectiveSources.length} source(s) effectivement retournée(s) par Google et Crossref.`;
             // Laisse le temps à l'utilisateur de voir les résultats avant le passage au plan.
             await new Promise<void>(resolve => setTimeout(resolve, 900));
           } else {
