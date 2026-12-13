@@ -238,7 +238,7 @@ Conçois librement un plan logique et exhaustif adapté à ce type de document :
 Uniquement les intitulés, un par ligne, sans rédaction, sans * ni #.`;
 }
 
-export type SectionRole = 'introduction' | 'body' | 'conclusion';
+export type SectionRole = 'introduction' | 'abstract' | 'body' | 'conclusion';
 
 export function sectionRole(title: string): SectionRole {
   if (/^introduction\b/i.test(title.trim())) return 'introduction';
@@ -266,6 +266,7 @@ export function sectionWordTarget(role: SectionRole, totalWords: number, chapter
   const safeTotal = Math.max(500, Math.floor(totalWords || 20000));
   const introduction = Math.round(safeTotal * 0.15);
   const conclusion = Math.round(safeTotal * 0.05);
+  if (role === 'abstract') return Math.min(300, Math.max(150, Math.round(safeTotal * 0.01)));
   if (role === 'introduction') return introduction;
   if (role === 'conclusion') return conclusion;
   return Math.max(1, Math.ceil((safeTotal - introduction - conclusion) / Math.max(1, chapterCount)));
@@ -321,6 +322,14 @@ export function sectionDirectives(
 - Ne saute aucun point du plan et n'écris jamais le mot « Développement » comme titre.
 - Discipline et contexte à respecter : ${disciplineContext || 'identifier la discipline à partir du sujet et des consignes'} ; adapte le raisonnement et les catégories de sources à ce domaine.
 - Domaine/discipline à prendre en compte pour choisir le vocabulaire, le raisonnement, les méthodes et les techniques : ${disciplineContext || 'déduire prudemment du sujet et des consignes'}.`;
+
+  if (role === 'abstract') {
+    return `RÉSUMÉ / ABSTRACT — cible approximative : ${targetWords} mots.
+- Présente en un seul bloc concis le contexte, l'objectif, l'approche ou la méthode, les résultats uniquement s'ils sont disponibles, puis la conclusion principale.
+- Ne crée aucun sous-titre, aucune donnée, aucun résultat empirique ni aucune référence bibliographique.
+- Reste fidèle au contenu réellement prévu ou rédigé ; si les résultats ne sont pas encore disponibles, indique l'objet et la démarche sans les inventer.
+- Rédige un résumé autonome, clair et fidèle, sans répéter le titre du document.`;
+  }
 
   if (role === 'introduction') {
     return `${common}
