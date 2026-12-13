@@ -1,4 +1,4 @@
-import { geminiStream, type GeminiPart, type GeminiContent, type GeminiGroundingMetadata } from "@/lib/ai/gemini.server";
+import { geminiStream, GeminiError, type GeminiPart, type GeminiContent, type GeminiGroundingMetadata } from "@/lib/ai/gemini.server";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
 
@@ -229,7 +229,8 @@ ${data.text}`;
           emit({ type: "done" });
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : "Erreur pendant la génération.";
-          emit({ type: "error", message: msg });
+          const status = err instanceof GeminiError ? err.status : undefined;
+          emit({ type: "error", message: status ? `Erreur ${status} : ${msg}` : msg });
         } finally {
           clearInterval(keepAlive);
           try {

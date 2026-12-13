@@ -40,7 +40,7 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
   const body = parts.filter(p => p.kind === 'body');
   if (!body.length) return 0;
   const allBodyComplete = body.every(p => p.completed && p.content.trim().length > 0);
-  const allSectionsDeveloped = body.every(p => p.content.split(/\n\s*\n/).filter(x => x.trim().length > 0).length >= 2);
+  const allSectionsDeveloped = body.filter(p => !/^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(p.title)).every(p => p.content.split(/\n\s*\n/).filter(x => x.trim().length > 0).length >= 2);
   const seen = new Set<string>();
   let repeated = 0;
   let substantial = 0;
@@ -114,12 +114,19 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
   // Tous les documents non fictionnels commencent par une introduction.
   // On conserve les intitulés existants et leur ordre ; seule l'introduction manquante est ajoutée.
   if (!/roman/i.test(modelId)) {
+    const article = /article_scientifique/i.test(modelId);
+    const abstractIndex = article ? titles.findIndex(t => /^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(t)) : -1;
+    if (abstractIndex >= 0) {
+      const abstract = titles.splice(abstractIndex, 1)[0];
+      if (abstract) titles.unshift(abstract);
+    }
     const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
-    if (introIndex > 0) {
+    const introTarget = abstractIndex >= 0 ? 1 : 0;
+    if (introIndex > introTarget) {
       const intro = titles.splice(introIndex, 1)[0];
-      if (intro) titles.unshift(intro);
+      if (intro) titles.splice(introTarget, 0, intro);
     } else if (introIndex < 0) {
-      titles.unshift('INTRODUCTION GÉNÉRALE');
+      titles.splice(introTarget, 0, 'INTRODUCTION GÉNÉRALE');
     }
   } else {
     const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
@@ -213,20 +220,38 @@ export function stripAccidentalBibliography(content: string): string {
   return (idx >= 0 ? lines.slice(0, idx) : lines).join('\n').trim();
 }
 
+/** Supprime les en-têtes artificiels générés lorsqu'un modèle poursuit une conclusion. */
+export function stripConclusionContinuation(content: string): string {
+  const lines = content.replace(/^\s+/, '').split('\n');
+  const first = cleanPlanLine(lines[0] ?? '');
+  const isContinuation = /^(?:conclusion\b.*(?:suite|approfondissement|compl[eé]ment)|suite(?:\s+de\s+la\s+conclusion)?|approfondissement(?:\s+de\s+la\s+conclusion)?|compl[eé]ment(?:\s+de\s+la\s+conclusion)?)\b/i.test(first);
+  if (!isContinuation) return content.trim();
+  lines.shift();
+  while (lines.length && !lines[0]?.trim()) lines.shift();
+  // Retire également le sous-titre qui suit immédiatement cet en-tête de continuation.
+  if (lines[0] && lines[0].trim().length < 120) lines.shift();
+  return lines.join('\n').trim();
+}
 const normalize = (text: string) => cleanDocumentText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+export function shouldIncludeAnnexes(modelId: string, planText = '', hasAttachments = false, instructions = ''): boolean {
+  return /memoire|these|rapport_stage/i.test(modelId)
+    || hasAttachments
+    || /annexe/i.test(`${planText}\n${instructions}`);
+}
 
 export function documentParts(titles: string[], _academic: boolean, modelId = '', includeAnnexes = false): GenerationPart[] {
   const lines = titles.map(cleanPlanLine).filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\b/i.test(t));
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
   const major = hasParts
-    ? /^(prologue|épilogue|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
-    : /^(introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
+    ? /^(prologue|épilogue|avant-propos|préface|résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
+    : /^(résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
   // Les numéros romains constituent des parties autonomes pour les dissertations,
   // articles et travaux courts ; dans un mémoire, ils restent des rubriques internes
   // de l'introduction jusqu'au premier chapitre explicitement nommé.
-  const romanTopLevel = /dissertation|article|revue_litterature|travail_pratique|expose|etude_cas/.test(modelId);
-  const isRomanMajor = (line: string) => romanTopLevel && /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-Z]\.)/i.test(line);
+  const romanTopLevel = /dissertation|article|revue_litterature|travail_pratique|expose|etude_cas|protocole_recherche|rapport_stage|autre_document|autres_docs|compte_rendu|business_plan|projet_recherche|projet_pro|rapport_activite/.test(modelId);
+  const isRomanMajor = (line: string) => romanTopLevel && /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-HJ-UW-Z]\.)/i.test(line);
 
   for (const line of lines) {
     const partial = /partiel/i.test(line);

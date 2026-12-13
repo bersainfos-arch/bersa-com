@@ -1,5 +1,4 @@
 import { createParser } from 'eventsource-parser';
-import { supabase } from '@/integrations/supabase/client';
 import { readAttachment, type Attachment } from '@/lib/attachments';
 
 export interface ResearchSource {
@@ -40,7 +39,7 @@ export async function streamGeneration(
 
   if (!response.ok) {
     const errText = await response.text();
-    throw new Error(errText || 'Le serveur de rédaction est momentanément indisponible.');
+    throw new Error(`Erreur HTTP ${response.status} : ${errText || 'Le serveur de rédaction est momentanément indisponible.'}`);
   }
   if (!response.body) throw new Error('Réponse vide. Veuillez relancer.');
 
@@ -106,14 +105,8 @@ export async function searchGoogleGenerationSources(subject: string, signal: Abo
 }
 
 async function generationRequest(body: unknown, signal: AbortSignal, maxRetries = 2): Promise<Response> {
-  let token: string | undefined;
-  try {
-    const sessionRes = await supabase.auth.getSession();
-    token = sessionRes.data?.session?.access_token;
-  } catch {}
-
+  // L'endpoint Gemini /api/writer ne dépend pas de Supabase : ne pas attendre une session.
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import type { Attachment } from '@/lib/attachments';
-import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, type GenerationPart } from '@/lib/redaction-center/generation-progress';
+import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, type GenerationPart } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
@@ -39,11 +39,16 @@ async function retryInterrupted<T>(
       }
       onRetry(attempt);
       await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(resolve, Math.min(15000, 1000 * 2 ** (attempt - 1)));
-        signal.addEventListener('abort', () => {
+        const onAbort = () => {
           clearTimeout(timer);
           reject(new DOMException('Generation aborted', 'AbortError'));
-        }, { once: true });
+        };
+        const timer = setTimeout(() => {
+          signal.removeEventListener('abort', onAbort);
+          resolve();
+        }, Math.min(15000, 1000 * 2 ** (attempt - 1)));
+        signal.addEventListener('abort', onAbort, { once: true });
+        if (signal.aborted) onAbort();
       });
     }
   }
@@ -188,7 +193,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           const titles = planTitles(draftRef.current.plan || savedPlanPart.content, title, data.modelId);
           if (!titles.length) throw new Error('Le plan sauvegardé ne peut pas être converti en structure de rédaction. Regénérez le plan.');
           const completedPreparation = draftRef.current.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-          const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+          const includeAnnexes = shouldIncludeAnnexes(data.modelId, draftRef.current.plan || savedPlanPart.content, data.attachments.length > 0, data.instructions);
           persist({ ...draftRef.current, parts: [...completedPreparation, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
         }
         while (!abort.signal.aborted && mounted.current && !canceled) {
@@ -387,7 +392,6 @@ ${completedBody.slice(-10000)}`);
                 }
               }
               const bodyParts = draftRef.current.parts.filter(p => p.kind === 'body');
-              const finalWordCount = countDocumentWords(bodyParts.map(p => p.content).join(' '));
               const requestedTotal = requestedDocumentWordCount(data);
               const conclusionPart = bodyParts.find(p => sectionRole(p.title) === 'conclusion');
               const conclusionTarget = conclusionPart ? sectionWordTarget('conclusion', requestedTotal, bodyParts.filter(p => sectionRole(p.title) === 'body').length) : 0;
@@ -395,9 +399,6 @@ ${completedBody.slice(-10000)}`);
               const coreTarget = requestedTotal - conclusionTarget;
               if (coreWordCount < coreTarget * 0.9) {
                 throw new Error(`Le corps du document compte ${coreWordCount} mots sur ${Math.round(coreTarget)} visés, hors conclusion. La finalisation est suspendue pour préserver le volume des chapitres ; cliquez sur « Reprendre ».`);
-              }
-              if (conclusionPart && countDocumentWords(conclusionPart.content) < 150) {
-                throw new Error('La conclusion est trop courte pour achever normalement le document. Cliquez sur « Reprendre » pour la compléter.');
               }
               content = 'Relecture linguistique et stylistique terminée.';
             } else {
@@ -459,26 +460,31 @@ ${completedBody.slice(-10000)}`);
               // La conclusion est une partie terminale : ne jamais lancer une seconde rédaction
               // de type « suite et approfondissement » si son premier jet est plus court.
               // Les compléments restent actifs pour l'introduction et les chapitres.
-              for (let attempt = 0; role !== 'conclusion' && attempt < 4 && measuredWords < desired * 0.9 && !abort.signal.aborted; attempt++) {
+              const continuationAlreadySaved = role === 'conclusion' && cursor > groups.length;
+              const maxSupplements = role === 'conclusion' ? 1 : role === 'abstract' ? 0 : 4;
+              for (let attempt = 0; !continuationAlreadySaved && attempt < maxSupplements && measuredWords < desired * 0.9 && !abort.signal.aborted; attempt++) {
                 const missingWords = Math.ceil(desired * 0.9) - measuredWords;
-                setStatus(`Complément rédactionnel : ${measuredWords.toLocaleString('fr-FR')} / ${desired.toLocaleString('fr-FR')} mots`);
-                const supplement = await generate(
-                  `${base}\nObjectif de volume : rédige au moins ${missingWords} mots supplémentaires pour compléter cette partie.\nNe réécris pas le texte existant et ne répète aucune idée. Développe les aspects encore insuffisamment traités du plan, ajoute des explications, démonstrations, exemples pertinents et transitions. Respecte la discipline, les sources disponibles et le style demandé.\nPlan de cette partie :\n${outline}\nDernier extrait déjà rédigé (à ne pas répéter) :\n${content.slice(-9000)}`,
-                  `${content}\n\n`
-                );
+                setStatus(role === 'conclusion'
+                  ? 'Achèvement de la conclusion générale…'
+                  : `Complément rédactionnel : ${measuredWords.toLocaleString('fr-FR')} / ${desired.toLocaleString('fr-FR')} mots`);
+                const supplementPrompt = role === 'conclusion'
+                  ? `${base}\nCOMPLÉTER LA CONCLUSION EXISTANTE SANS CRÉER UNE NOUVELLE PARTIE : environ ${missingWords} mots manquent. Poursuis directement le raisonnement et les paragraphes existants. INTERDICTION ABSOLUE d'ajouter un titre, sous-titre ou rubrique, notamment « CONCLUSION GÉNÉRALE (SUITE ET APPROFONDISSEMENT) », « suite », « approfondissement » ou « complément ». Ne répète pas le titre ni les idées déjà traitées. Complète seulement la réponse à la problématique, la synthèse des chapitres, la discussion des hypothèses, les limites, les recommandations et l'ouverture. Termine le document dans ce même bloc.\nTexte déjà rédigé à poursuivre sans le recopier :\n${content.slice(-9000)}`
+                  : `${base}\nObjectif de volume : rédige au moins ${missingWords} mots supplémentaires pour compléter cette partie.\nNe réécris pas le texte existant et ne répète aucune idée. Développe les aspects encore insuffisamment traités du plan, ajoute des explications, démonstrations, exemples pertinents et transitions. Respecte la discipline, les sources disponibles et le style demandé.\nPlan de cette partie :\n${outline}\nDernier extrait déjà rédigé (à ne pas répéter) :\n${content.slice(-9000)}`;
+                const supplement = await generate(supplementPrompt, `${content}\n\n`);
                 if (!supplement.trim()) break;
-                content = `${content}\n\n${supplement}`;
+                const cleanSupplement = role === 'conclusion'
+                  ? stripDuplicateTitle(stripConclusionContinuation(stripAccidentalBibliography(supplement)), part.title)
+                  : supplement;
+                if (cleanSupplement.trim()) content = `${content}\n\n${cleanSupplement}`;
                 measuredWords = countDocumentWords(content);
+                if (role === 'conclusion') cursor = groups.length + 1;
                 persist({
                   ...draftRef.current,
                   parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
                 });
               }
-              if (role !== 'conclusion' && measuredWords < desired * 0.9 && !abort.signal.aborted) {
+              if (role !== 'conclusion' && role !== 'abstract' && measuredWords < desired * 0.9 && !abort.signal.aborted) {
                 throw new Error(`La section « ${part.title} » contient ${measuredWords} mots pour une cible de ${desired} (seuil de conformité : ${Math.ceil(desired * 0.9)}). Le texte est sauvegardé ; cliquez sur « Reprendre » pour compléter le volume sans perdre le contenu.`);
-              }
-              if (role === 'conclusion' && measuredWords < 150 && !abort.signal.aborted) {
-                throw new Error('La conclusion générée est trop courte pour clore correctement le document. Cliquez sur « Reprendre » pour obtenir une conclusion complète, sans ajouter une rubrique de continuation.');
               }
             }
           }
@@ -503,7 +509,7 @@ ${completedBody.slice(-10000)}`);
               const titles = planTitles(currentDraft.plan || content, title, data.modelId);
               if (!titles.length) throw new Error('Le plan généré ne contient aucun intitulé exploitable. La rédaction ne peut pas commencer.');
               const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-              const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+              const includeAnnexes = shouldIncludeAnnexes(data.modelId, currentDraft.plan || content, data.attachments.length > 0, data.instructions);
               persist({ ...currentDraft, parts: [...initialDone, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
               setStatus('Plan élaboré. Démarrage automatique de la rédaction progressive…');
               continue;
@@ -584,7 +590,7 @@ ${completedBody.slice(-10000)}`);
       return;
     }
     const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-    const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+    const includeAnnexes = shouldIncludeAnnexes(data.modelId, finalPlan, data.attachments.length > 0, data.instructions);
     const generated = documentParts(titles, true, data.modelId, includeAnnexes);
     const updated: ProgressiveDraft = {
       ...currentDraft,
