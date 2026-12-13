@@ -211,8 +211,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${title} ${data.instructions}`, data.modelId)}\nRéférences et notices réellement disponibles :\n${sourceContext.slice(0, 10000)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
             } else if (part.kind === 'annexes') {
               setStatus('Élaboration des annexes à partir des documents fournis…');
-              const completedBody = d.parts.filter(p => p.kind === 'body').map(p => `## ${p.title}\\n${p.content.slice(-1800)}`).join('\\n\\n');
-              content = await generate(`${base}\\nÉLABORATION DES ANNEXES :
+              const completedBody = d.parts.filter(p => p.kind === 'body').map(p => `## ${p.title}\n${p.content.slice(-1800)}`).join('\n\n');
+              content = await generate(`${base}\nÉLABORATION DES ANNEXES :
 - Prépare uniquement les annexes réellement utiles au document et fondées sur les pièces jointes ou les données explicitement fournies.
 - Tu peux organiser les annexes en ANNEXE 1, ANNEXE 2, etc., avec un titre explicite et une courte note de provenance.
 - N'invente aucun questionnaire administré, tableau de résultats, procès-verbal, texte légal, donnée, image ou document.
