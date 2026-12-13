@@ -73,8 +73,7 @@ export async function* geminiStream(
       useGrounding = false;
     }
     for (const model of MODELS) {
-      try {
-        const payload = connection.gateway
+      const payload = connection.gateway
           ? JSON.stringify({
               model,
               stream: true,
@@ -130,7 +129,6 @@ export async function* geminiStream(
           if (groundingTimeout) clearTimeout(groundingTimeout);
           if (signal) signal.removeEventListener("abort", onRequestAbort);
         }
-      }
       if (res.ok && res.body) break outer;
       lastError = await failure(res);
       await res.body?.cancel().catch(() => {});
