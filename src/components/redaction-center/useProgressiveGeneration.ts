@@ -348,7 +348,8 @@ ${completedBody.slice(-10000)}`);
       return;
     }
     const initialDone = draft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-    const includeAnnexes = data.attachments.length > 0 || /\\bannexe(s)?\\b/i.test(data.instructions);\n    const generated = documentParts(titles, true, data.modelId, includeAnnexes);
+    const includeAnnexes = data.attachments.length > 0 || /\bannexe(s)?\b/i.test(data.instructions);
+    const generated = documentParts(titles, true, data.modelId, includeAnnexes);
     const updated: ProgressiveDraft = {
       ...draft,
       plan: finalPlan,
