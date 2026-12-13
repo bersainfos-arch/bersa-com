@@ -175,7 +175,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               mediaType: f.type === 'pdf' ? 'application/pdf' : f.type === 'image' ? ((f as { mediaType?: string }).mediaType ?? 'image/png') : 'text/plain',
             }));
             const formRequirements = [
-              `Catégorie du document : ${data.category}`,\n              `Niveau académique : ${data.academicLevel ?? 'non précisé'}`,
+              `Catégorie du document : ${data.category}`,
+              `Niveau académique : ${data.academicLevel ?? 'non précisé'}`,
               `Longueur sélectionnée : ${data.length} ; objectif minimal : ${data.wordCount ?? 20000} mots`,
               `Pages personnalisées : ${data.customPages ?? 'non précisées'}`,
               `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
