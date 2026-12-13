@@ -108,10 +108,12 @@ export async function handleWriterStream(request: Request): Promise<Response> {
       .map(item => {
         const source = results.find(result => result.url === item.url);
         return {
-          ...source,
           title: item.title as string,
           authors: item.author as string,
           year: typeof item.year === "string" ? item.year : "",
+          publisher: source?.publisher ?? "",
+          url: item.url as string,
+          domain: source?.domain ?? "",
           type: typeof item.type === "string" ? item.type : "web-publication",
           origin: "google" as const
         };
