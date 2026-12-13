@@ -1,6 +1,6 @@
 import type { GenerationFormData } from './redaction-types';
 
-export type StepKey = 'analysis' | 'research' | 'plan' | 'writing' | 'references' | 'final';
+export type StepKey = 'analysis' | 'research' | 'plan' | 'writing' | 'references' | 'annexes' | 'final';
 
 export type GenerationPart = {
   id: string;
@@ -11,7 +11,7 @@ export type GenerationPart = {
   outline?: string;
   revised?: boolean;
   cursor?: number;
-  kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'final';
+  kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'annexes' | 'final';
 };
 
 // Aucune attente artificielle : l'avancement suit les réponses réelles du serveur.
@@ -28,7 +28,9 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
   const hasBody = parts.some(p => p.kind === 'body' && p.completed);
   const referenceParts = parts.filter(p => p.kind === 'references');
   const hasRefs = referenceParts.length === 0 || referenceParts.some(p => p.completed);
-  return hasBody && hasRefs;
+  const annexParts = parts.filter(p => p.kind === 'annexes');
+  const hasAnnexes = annexParts.length === 0 || annexParts.every(p => p.completed);
+  return hasBody && hasRefs && hasAnnexes;
 }
 
 export function qualityScore(parts: GenerationPart[]): number {
@@ -39,6 +41,7 @@ export function qualityScore(parts: GenerationPart[]): number {
     parts.some(p => p.kind === 'plan' && p.completed),
     body.length > 0 && body.every(p => p.completed),
     !parts.some(p => p.kind === 'references') || parts.some(p => p.kind === 'references' && p.completed),
+    !parts.some(p => p.kind === 'annexes') || parts.some(p => p.kind === 'annexes' && p.completed),
     parts.some(p => p.kind === 'final' && p.completed)
   ];
   return Math.round(checks.filter(Boolean).length / checks.length * 100);
@@ -106,13 +109,13 @@ export function stripDuplicateTitle(content: string, title: string): string {
 
 export function stripAccidentalBibliography(content: string): string {
   const lines = content.split('\n');
-  const idx = lines.findIndex((l, i) => i > 0 && l.trim().length < 60 && isBibliographyLine(l));
+  const idx = lines.findIndex((l, i) => i > 0 && l.trim().length < 60 && /^(?:[IVXLCDM]+|\\d+|[A-Z])?[.)\\-:\\s]*(?:bibliographie|r[ée]f[ée]rences(?:\\s+bibliographiques)?|sources\\s+consult[ée]es|webographie)\\b/i.test(cleanPlanLine(l)));
   return (idx >= 0 ? lines.slice(0, idx) : lines).join('\n').trim();
 }
 
 const normalize = (text: string) => cleanDocumentText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-export function documentParts(titles: string[], _academic: boolean, modelId = ''): GenerationPart[] {
+export function documentParts(titles: string[], _academic: boolean, modelId = '', includeAnnexes = false): GenerationPart[] {
   const lines = titles.map(cleanPlanLine).filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\b/i.test(t));
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
@@ -140,6 +143,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   return [
     ...unique.map((g, i) => part(`section_${i}`, g.title, (/roman/.test(modelId) ? 65 : 55) / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
     ...(/roman/.test(modelId) ? [] : [part('references', 'BIBLIOGRAPHIE', 10, 'references')]),
+    ...(includeAnnexes ? [part('annexes', 'ANNEXES', 0, 'annexes')] : []),
     part('final', 'Finalisation', 5, 'final')
   ];
 }
@@ -153,7 +157,7 @@ export function escapeDocumentText(text: string): string {
 }
 
 export function isDocumentHeading(line: string): boolean {
-  return /^(?:(?:premi[eè]re|deuxi[eè]me|troisi[eè]me)\s+partie|partie|titre|chapitre|section|paragraphe|introduction|conclusion|discussion|développement|bibliographie|table des matières)\b/i.test(line) || /^(?:[IVXLCDM]+|[A-Z]|\d+)[.)]\s/.test(line);
+  return /^(?:(?:premi[eè]re|deuxi[eè]me|troisi[eè]me)\s+partie|partie|titre|chapitre|section|paragraphe|introduction|conclusion|discussion|développement|bibliographie|annexe|table des matières)\b/i.test(line) || /^(?:[IVXLCDM]+|[A-Z]|\d+)[.)]\s/.test(line);
 }
 
 export type DocumentBlock = { text: string; heading: boolean };
@@ -178,12 +182,16 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
     }
   };
 
-  for (const p of parts.filter(p => p.kind === 'body' && p.completed)) append(p.title, p.content, true);
-  if (activeText && activeTitle) append(activeTitle, activeText, activeTitle !== 'BIBLIOGRAPHIE');
-  for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
   if (validatedPlan && parts.some(p => p.kind === 'references' && p.completed)) {
-    append('TABLE DES MATIÈRES', planTitles(validatedPlan).filter(t => !/^table des mati[eè]res/i.test(t)).join('\n\n'), false);
+    blocks.push({ text: 'TABLE DES MATIÈRES', heading: true });
+    for (const entry of planTitles(validatedPlan).filter(t => !/^table des mati[eè]res/i.test(t))) {
+      blocks.push({ text: cleanDocumentText(entry), heading: false });
+    }
   }
+  for (const p of parts.filter(p => p.kind === 'body' && p.completed)) append(p.title, p.content, true);
+  if (activeText && activeTitle) append(activeTitle, activeText, activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES');
+  for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
+  for (const p of parts.filter(p => p.kind === 'annexes' && p.completed)) append(p.title, p.content, false);
   return blocks;
 }
 
