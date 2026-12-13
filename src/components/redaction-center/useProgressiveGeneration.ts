@@ -149,7 +149,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           setElapsed(0);
           setStream(part.kind === 'body' || part.kind === 'references' ? part.content : '');
           let content = part.content;
-          const start = Date.now();
 
           if (part.kind === 'analysis') {
             setStatus('Analyse du sujet en cours');
