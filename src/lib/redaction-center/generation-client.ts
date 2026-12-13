@@ -63,14 +63,16 @@ export async function streamGeneration(
     }
   } catch (readErr) {
     if (signal.aborted) throw readErr;
-    if (!result) {
-      throw new Error('Connexion interrompue en cours de rédaction. Cliquez sur Reprendre.');
-    }
+    throw new Error('Connexion interrompue en cours de rédaction. Le fragment reçu n’est pas validé ; cliquez sur Reprendre.');
   } finally {
     reader.releaseLock();
   }
 
   if (failure) throw new Error(failure);
+  if (!finished) {
+    throw new Error('Le flux de rédaction s’est terminé sans confirmation complète. Le texte partiel est conservé à l’écran ; cliquez sur Reprendre.');
+  }
+  if (!result.trim()) throw new Error('L’assistant a terminé sans produire de texte. Cliquez sur Reprendre.');
   return result;
 }
 
