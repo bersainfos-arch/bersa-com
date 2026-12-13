@@ -295,6 +295,7 @@ export function sectionDirectives(
 - Recopie chaque intitulé dans le même ordre, seul sur sa ligne. Mets en évidence les sous-points A, B, C sans modifier leur libellé.
 - Style : phrases naturelles et variées, vocabulaire précis, progression logique, transitions sobres, aucun remplissage ni répétition.
 - Sources : utilise uniquement les références réellement identifiables dans les pièces jointes, les notices fournies ou les connaissances vérifiables. N'invente jamais auteur, date, page, citation, loi, arrêt, statistique ou résultat. Si une référence précise manque, formule prudemment l'idée sans fabriquer une citation.
+- Applique la norme de citation demandée (${citationStyle}) de façon cohérente dans tout le bloc ; ne crée jamais de numéro de page ni de citation littérale non vérifiée.
 - Ne saute aucun point du plan et n'écris jamais le mot « Développement » comme titre.`;
 
   if (role === 'introduction') {
