@@ -82,9 +82,9 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
+  const [elapsed, setElapsed] = useState(0);\n  const [restored, setRestored] = useState(false);
 
-  const controller = useRef<AbortController | null>(null);
+  const controller = useRef<AbortController | null>(null);\n  const activeRun = useRef<symbol | null>(null);
   const mounted = useRef(true);
   const draftRef = useRef(draft);
   draftRef.current = draft;
@@ -95,26 +95,32 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
   // 1. Initialisation sécurisée liée à l'utilisateur courant
   useEffect(() => {
+    let active = true;
     mounted.current = true;
     void supabase.auth.getUser().then(({ data: userRes }) => {
+      if (!active) return;
       const uid = userRes.user?.id ?? '';
       currentUserId.current = uid;
       if (!uid || permanentlyCanceled.current) return;
       const saved = readDraft<ProgressiveDraft>(uid);
       if (saved && saved.modelId === data.modelId && saved.subject === (data.subject || data.title)) {
-        // Les anciens brouillons peuvent contenir un identifiant non-UUID.
-        // Le remplacer une seule fois à la restauration, puis le persister,
-        // afin que toutes les sections/reprises partagent le même identifiant.
-        const restored = {
+        // Restaurer le brouillon AVANT tout lancement réseau : évite une première
+        // génération sur l'état vide suivie d'une seconde sur l'état restauré.
+        const restoredDraft = {
           ...saved,
           generationId: isValidGenerationId(saved.generationId) ? saved.generationId : safeUUID(),
         };
-        setDraft(restored);
-        draftRef.current = restored;
-        rememberDraft(uid, restored);
+        setDraft(restoredDraft);
+        draftRef.current = restoredDraft;
+        rememberDraft(uid, restoredDraft);
       }
+    }).catch(() => {
+      // Une indisponibilité de session ne doit pas bloquer le mode rédaction.
+    }).finally(() => {
+      if (active) setRestored(true);
     });
     return () => {
+      active = false;
       mounted.current = false;
       controller.current?.abort();
     };
@@ -272,7 +278,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                   // ne doit jamais écraser le dernier groupe entièrement enregistré.
                 }, phase, getStableGenerationId()),
                 abort.signal,
-                attempt => setStatus(`Interruption temporaire : reprise automatique (${attempt}/4)…`)
+                attempt => setStatus(`Interruption temporaire : reprise automatique (${attempt}/5)…`)
               );
 
             if (part.kind === 'plan') {
@@ -474,7 +480,7 @@ ${completedBody.slice(-10000)}`);
         }
       } finally {
         clearInterval(interval);
-        if (mounted.current && !canceled) setBusy(false);
+        if (activeRun.current === runToken) activeRun.current = null;\n        if (mounted.current && !canceled) setBusy(false);
       }
     };
 
@@ -519,26 +525,32 @@ ${completedBody.slice(-10000)}`);
   };
 
   const approvePlan = (customPlan?: string) => {
-    const finalPlan = customPlan?.trim() || draft.plan;
+    // La validation est atomique : un second clic ne peut pas relancer la création
+    // des parties ni démarrer une deuxième rédaction.
+    const currentDraft = draftRef.current;
+    if (currentDraft.approved || permanentlyCanceled.current) return;
+    const finalPlan = customPlan?.trim() || currentDraft.plan;
     const titles = planTitles(finalPlan, data.subject || data.title, data.modelId);
     if (!titles.length) {
       setError('Impossible de démarrer la rédaction : le plan validé ne contient aucun intitulé exploitable. Regénérez ou corrigez le plan.');
       setPaused(true);
       return;
     }
-    const initialDone = draft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
+    const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
     const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
     const generated = documentParts(titles, true, data.modelId, includeAnnexes);
     const updated: ProgressiveDraft = {
-      ...draft,
+      ...currentDraft,
       plan: finalPlan,
       approved: true,
       parts: [...initialDone, ...generated]
     };
     persist(updated);
     setPaused(false);
-    setStatus('Validation du plan confirmée. Démarrage de la rédaction…');
-    void save(updated);
+    setStatus('Validation du plan confirmée. Une seule rédaction va commencer…');
+    // Ne pas appeler save(updated) ici : la boucle principale sauvegarde la première
+    // partie terminée. L'ancien appel parallèle pouvait insérer un second document
+    // et réécrire un brouillon plus ancien pendant que la rédaction avançait.
   };
 
   const regeneratePlan = () => {
