@@ -1,4 +1,3 @@
-import type { Database } from "@/integrations/supabase/types";
 import { geminiStream, type GeminiPart, type GeminiContent } from "@/lib/ai/gemini.server";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
