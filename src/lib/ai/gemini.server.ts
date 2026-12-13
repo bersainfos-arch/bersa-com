@@ -12,6 +12,7 @@ export interface GeminiGroundingMetadata {
 export interface GeminiOptions {
   grounding?: boolean;
   onGrounding?: (metadata: GeminiGroundingMetadata) => void;
+  groundingFallback?: boolean;
 }
 
 // Modèles officiels actifs sur Google Gemini v1beta
@@ -135,7 +136,7 @@ export async function* geminiStream(
         } catch (e) {
           clearGroundingTimeout();
           if (signal?.aborted) throw e;
-          if (useGrounding) {
+          if (useGrounding && options?.groundingFallback !== false) {
             useGrounding = false;
             lastError = new GeminiError("Recherche Google trop lente, génération directe activée.", 504);
             res = null;
@@ -150,7 +151,7 @@ export async function* geminiStream(
       lastError = await failure(res);
       await res.body?.cancel().catch(() => {});
       res = null;
-      if (useGrounding) {
+      if (useGrounding && options?.groundingFallback !== false) {
         useGrounding = false;
         continue;
       }
@@ -167,7 +168,7 @@ export async function* geminiStream(
   } catch (e) {
     clearGroundingTimeout();
     if (signal?.aborted) throw e;
-    if (useGrounding) {
+    if (useGrounding && options?.groundingFallback !== false) {
       await reader.cancel().catch(() => {});
       yield* geminiStream(contents, system, signal, { ...options, grounding: false });
       return;
