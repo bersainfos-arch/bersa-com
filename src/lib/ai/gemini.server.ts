@@ -73,8 +73,7 @@ export async function* geminiStream(
       useGrounding = false;
     }
     for (const model of MODELS) {
-      try {
-        const payload = connection.gateway
+      const payload = connection.gateway
           ? JSON.stringify({
               model,
               stream: true,
@@ -94,23 +93,42 @@ export async function* geminiStream(
             })
           : body(contents, system, useGrounding);
 
-        res = await fetch(
-          connection.gateway
-            ? `${connection.base}/chat/completions`
-            : `${connection.base}/${model}:streamGenerateContent?alt=sse`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", ...connection.headers },
-            body: payload,
-            ...(signal ? { signal } : {}),
+        const groundingController = useGrounding ? new AbortController() : null;
+        const groundingTimeout = groundingController
+          ? setTimeout(() => groundingController.abort(), 4500)
+          : null;
+        const onRequestAbort = () => groundingController?.abort();
+        if (groundingController && signal) {
+          if (signal.aborted) groundingController.abort();
+          else signal.addEventListener("abort", onRequestAbort, { once: true });
+        }
+        try {
+          res = await fetch(
+            connection.gateway
+              ? `${connection.base}/chat/completions`
+              : `${connection.base}/${model}:streamGenerateContent?alt=sse`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", ...connection.headers },
+              body: payload,
+              ...(groundingController ? { signal: groundingController.signal } : signal ? { signal } : {}),
+            }
+          );
+        } catch (e) {
+          if (signal?.aborted) throw e;
+          if (useGrounding) {
+            useGrounding = false;
+            lastError = new GeminiError("Recherche Google trop lente, génération directe activée.", 504);
+            res = null;
+            continue;
           }
-        );
-      } catch (e) {
-        if (signal?.aborted) throw e;
-        lastError = new GeminiError("Assistant momentanément injoignable.", 503);
-        res = null;
-        continue;
-      }
+          lastError = new GeminiError("Assistant momentanément injoignable.", 503);
+          res = null;
+          continue;
+        } finally {
+          if (groundingTimeout) clearTimeout(groundingTimeout);
+          if (signal) signal.removeEventListener("abort", onRequestAbort);
+        }
       if (res.ok && res.body) break outer;
       lastError = await failure(res);
       await res.body?.cancel().catch(() => {});

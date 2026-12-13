@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import type { Attachment } from '@/lib/attachments';
-import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
+import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
 import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
@@ -18,13 +18,6 @@ export type ProgressiveDraft = {
   userId?: string;
   generationId: string;
 };
-
-const wait = (ms: number, signal?: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    if (signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'));
-    const t = setTimeout(resolve, Math.max(0, ms));
-    signal?.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); }, { once: true });
-  });
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -156,16 +149,13 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           setElapsed(0);
           setStream(part.kind === 'body' || part.kind === 'references' ? part.content : '');
           let content = part.content;
-          const start = Date.now();
 
           if (part.kind === 'analysis') {
             setStatus('Analyse du sujet en cours');
-            // 1 seconde nette
-            await wait(PHASE_SECONDS.analysis * 1000, abort.signal);
             content = `Sujet : ${title}. Type : ${data.modelId}. Langue : ${data.language}.`;
           } else if (part.kind === 'research') {
             setStatus('Interrogation du catalogue Crossref…');
-            // Limité à 1,8 s maximum pour ne jamais bloquer la phase
+            // Recherche facultative : délai maximal court pour ne pas retarder le plan
             let found: ResearchSource[] = [];
             if (!/roman/.test(data.modelId)) {
               try {
@@ -178,7 +168,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             const updated = { ...draftRef.current, sources: found };
             persist(updated);
             setStatus(found.length ? 'Notices bibliographiques reçues' : 'Recherche terminée.');
-            await wait(Math.max(0, PHASE_SECONDS.research * 1000 - (Date.now() - start)), abort.signal);
             content = JSON.stringify(found);
           } else {
             const sourceContext = d.sources.map(s => `${s.authors} (${s.year}). ${s.title}. ${s.publisher}. ${s.url}`).join('\n');
@@ -204,8 +193,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 ? await generate(`${base}\nConserve exactement ce plan fourni. Corrige les fautes d'orthographe.\n${data.existingPlan}`, '', 'plan')
                 : await generate(`${base}\n${getDocumentStructurePrompt(data.modelId, title)}`, '', 'plan');
               content = planTitles(content).join('\n');
-              // Exactement 2 secondes ou dès réception du plan
-              await wait(Math.max(0, PHASE_SECONDS.plan * 1000 - (Date.now() - start)), abort.signal);
             } else if (part.kind === 'references') {
               setStatus('Classement des références citées…');
               const excerpts = d.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');

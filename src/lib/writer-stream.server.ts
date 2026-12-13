@@ -74,7 +74,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     const isPlanPhase = data.phase === "plan";
     const promptDirectives = isPlanPhase
       ? `DIRECTIVES POUR LE PLAN :
-- Effectue si nécessaire une recherche Google sur les publications universitaires de référence.
+- Exploite en priorité les notices Crossref déjà récupérées pendant l'étape de recherche.
 - Propose un plan académique équilibré, structuré et rigoureux en conformité avec les mémoires publiés.
 - Détailler chaque partie avec ses chapitres, sections et sous-points.
 - N'inclus aucune bibliographie ni liste de références dans le plan.`
