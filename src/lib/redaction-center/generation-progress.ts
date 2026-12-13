@@ -141,15 +141,18 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const major = hasParts
     ? /^(prologue|épilogue|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
     : /^(introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
-  // Les numéros romains I., II., III. sont généralement des rubriques internes
-  // (notamment dans l'introduction) et ne doivent jamais créer une nouvelle partie.
+  // Les numéros romains constituent des parties autonomes pour les dissertations,
+  // articles et travaux courts ; dans un mémoire, ils restent des rubriques internes
+  // de l'introduction jusqu'au premier chapitre explicitement nommé.
+  const romanTopLevel = /dissertation|article|revue_litterature|travail_pratique|expose|etude_cas/.test(modelId);
+  const isRomanMajor = (line: string) => romanTopLevel && /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-Z]\.)/i.test(line);
 
   for (const line of lines) {
     const partial = /partiel/i.test(line);
     const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
     const existing = role ? groups.find(g => g.title.toLowerCase().startsWith(role)) : undefined;
     if (existing) continue;
-    if ((major.test(line) && !partial) || !groups.length) {
+    if (((major.test(line) || isRomanMajor(line)) && !partial) || !groups.length) {
       groups.push({ title: line, lines: [] });
     } else {
       groups[groups.length - 1]?.lines.push(line);
