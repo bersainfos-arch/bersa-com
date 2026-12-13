@@ -245,8 +245,8 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
   const major = hasParts
-    ? /^(prologue|épilogue|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
-    : /^(introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
+    ? /^(prologue|épilogue|avant-propos|préface|résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
+    : /^(résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
   // Les numéros romains constituent des parties autonomes pour les dissertations,
   // articles et travaux courts ; dans un mémoire, ils restent des rubriques internes
   // de l'introduction jusqu'au premier chapitre explicitement nommé.
