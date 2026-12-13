@@ -599,6 +599,7 @@ ${completedBody.slice(-10000)}`);
     togglePause: () => setPaused(p => !p),
     pause: () => setPaused(true),
     resume: () => { setError(null); setPaused(false); },
+    clearActive: () => clearActiveGeneration(currentUserId.current || undefined),
     cancel: () => {
       permanentlyCanceled.current = true;
       controller.current?.abort();
