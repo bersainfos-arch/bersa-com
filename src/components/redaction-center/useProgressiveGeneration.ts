@@ -163,7 +163,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               `Norme de citation : ${data.citationStyle ?? 'APA'} ; sections : ${data.selectedSections.join(', ') || 'document complet'}`,
               `Pièces jointes analysables : ${data.attachments.filter(file => ['text', 'pdf', 'image'].includes(file.type)).length}`,
               'Opérations : lecture des consignes, identification de la discipline, contrôle des exigences du formulaire et préparation des requêtes documentaires.'
-            ].join('\\n');
+            ].join('\n');
           } else if (part.kind === 'research') {
             // La recherche Crossref démarre en parallèle : elle ne bloque plus
             // l'appel Gemini qui doit afficher le plan dès que possible.
