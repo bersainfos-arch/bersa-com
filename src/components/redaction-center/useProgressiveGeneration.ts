@@ -247,11 +247,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 const missingWords = desired - measuredWords;
                 setStatus(`Complément rédactionnel : ${measuredWords.toLocaleString('fr-FR')} / ${desired.toLocaleString('fr-FR')} mots`);
                 const supplement = await generate(
-                  `${base}\\nObjectif de volume : rédige au moins ${missingWords} mots supplémentaires pour compléter cette partie.\\nNe réécris pas le texte existant et ne répète aucune idée. Développe les aspects encore insuffisamment traités du plan, ajoute des explications, démonstrations, exemples pertinents et transitions. Respecte la discipline, les sources disponibles et le style demandé.\\nPlan de cette partie :\\n${outline}\\nDernier extrait déjà rédigé (à ne pas répéter) :\\n${content.slice(-9000)}`,
-                  `${content}\\n\\n`
+                  `${base}\nObjectif de volume : rédige au moins ${missingWords} mots supplémentaires pour compléter cette partie.\nNe réécris pas le texte existant et ne répète aucune idée. Développe les aspects encore insuffisamment traités du plan, ajoute des explications, démonstrations, exemples pertinents et transitions. Respecte la discipline, les sources disponibles et le style demandé.\nPlan de cette partie :\n${outline}\nDernier extrait déjà rédigé (à ne pas répéter) :\n${content.slice(-9000)}`,
+                  `${content}\n\n`
                 );
                 if (!supplement.trim()) break;
-                content = `${content}\\n\\n${supplement}`;
+                content = `${content}\n\n${supplement}`;
                 measuredWords = countDocumentWords(content);
                 persist({
                   ...draftRef.current,
