@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planTitles, documentParts, stripDuplicateTitle, stripAccidentalBibliography } from '@/lib/redaction-center/generation-progress';
+import { planTitles, documentParts, stripDuplicateTitle, stripAccidentalBibliography, canOpenDocument, documentBlocks } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
   it('reconnaît tous les chapitres même précédés de puces ou numéros', () => {
@@ -28,5 +28,33 @@ describe('structure de la rédaction', () => {
   });
   it('limite la conclusion générale à environ une page et demie', () => {
     expect(sectionWordTarget(sectionRole('Conclusion générale'), 30000, 5)).toBeLessThanOrEqual(600);
+  });
+});
+
+
+describe('annexes et table des matières', () => {
+  it('prévoit une étape annexes lorsqu’elle est demandée', () => {
+    const parts = documentParts(planTitles('Introduction\\nChapitre premier : Cadre\\nConclusion'), true, 'memoire_fin_etudes', true);
+    expect(parts.some(part => part.kind === 'annexes')).toBe(true);
+  });
+
+  it('n’autorise pas l’ouverture avant la fin des annexes', () => {
+    const parts = documentParts(planTitles('Introduction\\nChapitre premier : Cadre\\nConclusion'), true, 'memoire_fin_etudes', true)
+      .map(part => ({ ...part, completed: true }));
+    const pending = parts.map(part => part.kind === 'annexes' ? { ...part, completed: false } : part);
+    expect(canOpenDocument(pending)).toBe(false);
+    expect(canOpenDocument(parts)).toBe(true);
+  });
+
+  it('place la table des matières avant le corps et les annexes après les références', () => {
+    const parts = [
+      { id: 'intro', title: 'Introduction', weight: 50, content: 'Présentation du sujet.', completed: true, kind: 'body' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Auteur. (2020). Ouvrage.', completed: true, kind: 'references' as const },
+      { id: 'annex', title: 'ANNEXES', weight: 0, content: 'ANNEXE 1\\nDocument fourni.', completed: true, kind: 'annexes' as const },
+    ];
+    const blocks = documentBlocks(parts, '', '', 'Introduction\\nChapitre premier : Cadre\\nBIBLIOGRAPHIE\\nANNEXES');
+    expect(blocks[0]?.text).toBe('TABLE DES MATIÈRES');
+    expect(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE')).toBeLessThan(blocks.findIndex(block => block.text === 'ANNEXES'));
+    expect(stripAccidentalBibliography('Contenu\\nANNEXE 1\\nDocument joint.')).toContain('ANNEXE 1');
   });
 });
