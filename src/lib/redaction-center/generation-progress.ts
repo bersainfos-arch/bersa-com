@@ -107,8 +107,8 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
   } else {
     const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
     if (introIndex > 0) {
-      const [intro] = titles.splice(introIndex, 1);
-      titles.unshift(intro);
+      const intro = titles.splice(introIndex, 1)[0];
+      if (intro) titles.unshift(intro);
     }
   }
   // Dans l'introduction des documents académiques, normalise les rubriques principales
