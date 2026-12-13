@@ -55,7 +55,7 @@ export default {
     const supabaseUrl =
       (bindings["SUPABASE_URL"] as string) ??
       (bindings["VITE_SUPABASE_URL"] as string) ??
-      process.env.SUPABASE_URL ??
+      process.env["SUPABASE_URL"] ??
       DEFAULT_SUPABASE_URL;
 
     const supabaseKey =
@@ -63,7 +63,7 @@ export default {
       (bindings["SUPABASE_ANON_KEY"] as string) ??
       (bindings["VITE_SUPABASE_PUBLISHABLE_KEY"] as string) ??
       (bindings["VITE_SUPABASE_ANON_KEY"] as string) ??
-      process.env.SUPABASE_PUBLISHABLE_KEY ??
+      process.env["SUPABASE_PUBLISHABLE_KEY"] ??
       DEFAULT_SUPABASE_KEY;
 
     const normalizedBindings: Record<string, unknown> = {
