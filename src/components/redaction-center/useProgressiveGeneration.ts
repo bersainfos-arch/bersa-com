@@ -170,11 +170,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             content = 'Recherche documentaire lancée en parallèle de la préparation du plan.';
           } else {
             const sourceContext = d.sources.map(s => `${s.authors} (${s.year}). ${s.title}. ${s.publisher}. ${s.url}`).join('\n');
-            const attachments: Attachment[] = data.attachments.filter(f => ['text', 'pdf', 'image'].includes(f.type)).slice(0, 3).map(f => ({
+            const attachments: Attachment[] = data.attachments.filter(f => ['text', 'pdf', 'image'].includes(f.type)).map(f => ({
               name: f.name, content: f.content, type: f.type === 'pdf' ? 'pdf' : f.type === 'image' ? 'image' : 'text',
               mediaType: f.type === 'pdf' ? 'application/pdf' : f.type === 'image' ? ((f as { mediaType?: string }).mediaType ?? 'image/png') : 'text/plain',
             }));
-            const base = `Sujet : ${title}. Type : ${data.modelId}. Langue : ${data.language}.\nInstructions : ${data.instructions.slice(0, 6500)}\nNorme : ${data.citationStyle ?? 'APA'}. Ton : ${data.tone ?? 'Académique'}.\n${getDocumentWritingGuidelines(data.modelId)}\n${sourceContext.slice(0, 4000)}`;
+            const formRequirements = [\n              `Niveau académique : ${data.academicLevel ?? 'non précisé'}`,\n              `Longueur sélectionnée : ${data.length} ; objectif minimal : ${data.wordCount ?? 20000} mots`,\n              `Pages personnalisées : ${data.customPages ?? 'non précisées'}`,\n              `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,\n              `Institution : ${data.institution ?? 'non précisée'}`,\n              `Périmètre : ${data.scope} ; sections choisies : ${data.selectedSections.join(', ') || 'document complet'}`,\n              `Mode de plan : ${data.academicPlanMode ?? 'standard'}`,\n              `Norme bibliographique : ${data.citationStyle ?? 'APA'} ; tonalité : ${data.tone ?? 'Académique'} ; langue : ${data.language}`,\n            ].join('\\n');\n            const base = `SUJET : ${title}\\nTYPE : ${data.modelId}\\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\\n${formRequirements}\\nCONSIGNES COMPLÉMENTAIRES :\\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\\n${sourceContext.slice(0, 4000)}`;
 
             const generate = (prompt: string, prefix = '', phase: 'plan' | 'generation' = 'generation') =>
               streamGeneration(prompt, attachments, abort.signal, text => {
@@ -198,7 +198,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             } else if (part.kind === 'references') {
               setStatus('Classement des références citées…');
               const excerpts = d.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
-              content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${title} ${data.instructions.slice(0, 400)}`)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
+              content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${title} ${data.instructions}`, data.modelId)}\nRéférences et notices réellement disponibles :\n${sourceContext.slice(0, 10000)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
             } else if (part.kind === 'final') {
               setStatus('Révision du texte et finalisation…');
               content = 'Révision terminée.';
@@ -217,7 +217,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 const grp = groups[cursor] ?? [];
                 const isOpening = cursor === 0;
                 const isFinal = cursor === groups.length - 1;
-                const perGroup = Math.ceil((desired * 1.15) / groups.length);
+                const perGroup = Math.ceil((desired * 1.08) / groups.length);
                 const directives = sectionDirectives(role, grp.join('\n'), chapters.map(p => p.title), perGroup, data.citationStyle ?? 'APA', isOpening);
                 const chunkPrompt = `${base}\n${directives}\n${isFinal ? 'Conclus cette partie de manière rigoureuse.' : 'NE CONCLUT PAS. Poursuis le développement sans conclusion anticipée.'}\nPoints à rédiger :\n${grp}\n${content ? `Dernières phrases précédentes :\n${content.slice(-800)}` : ''}`;
 
