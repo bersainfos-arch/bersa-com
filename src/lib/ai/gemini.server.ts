@@ -9,8 +9,10 @@ export interface GeminiOptions {
 
 // Modèles officiels actifs avec secours immédiat sur gemini-3-flash-preview
 const MODELS = [
-  "gemini-flash-lite-latest",
-  "gemini-3-flash-preview",
+  // Modèles stables actuellement documentés par Google : économique d’abord,
+  // puis modèle Flash plus puissant en secours.
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
   "gemini-flash-latest",
 ];
 
