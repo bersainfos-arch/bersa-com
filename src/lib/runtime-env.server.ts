@@ -23,7 +23,6 @@ export async function readRuntimeEnvironment(): Promise<RuntimeEnvironment> {
     // Hors de Cloudflare (tests locaux Node / Vitest), process.env est conservé
   }
 
-  // Garantir que l'application a toujours des clés publiques valides
   values["SUPABASE_URL"] =
     values["SUPABASE_URL"] ??
     values["VITE_SUPABASE_URL"] ??
