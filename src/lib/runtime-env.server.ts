@@ -4,8 +4,7 @@
  */
 export type RuntimeEnvironment = Record<string, unknown>;
 
-const DEFAULT_SUPABASE_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
-const DEFAULT_SUPABASE_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
+const DEFAULT_SUPABASE_URL = "https://ccjpusegbsguqczyinuu.supabase.co";
 
 export async function readRuntimeEnvironment(): Promise<RuntimeEnvironment> {
   const values: RuntimeEnvironment = {};
@@ -31,8 +30,7 @@ export async function readRuntimeEnvironment(): Promise<RuntimeEnvironment> {
 
   values["SUPABASE_PUBLISHABLE_KEY"] =
     values["SUPABASE_PUBLISHABLE_KEY"] ??
-    values["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
-    DEFAULT_SUPABASE_KEY;
+    values["VITE_SUPABASE_PUBLISHABLE_KEY"];
 
   values["VITE_SUPABASE_URL"] = values["SUPABASE_URL"];
   values["VITE_SUPABASE_PUBLISHABLE_KEY"] = values["SUPABASE_PUBLISHABLE_KEY"];
