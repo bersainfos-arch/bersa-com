@@ -47,6 +47,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
   const planReady = !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
+  const planGenerating = !g.approved && currentPart?.kind === 'plan' && g.busy;
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
@@ -126,17 +127,18 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           </div>
         )}
 
-        {planReady && (
+        {(planReady || planGenerating) && (
           <section className="w-full max-w-[850px] mx-auto bg-white text-black px-4 sm:px-12 pt-4">
-            <h2 className="font-sans text-sm font-bold mb-2">Plan complet à valider</h2>
+            <h2 className="font-sans text-sm font-bold mb-2">{planReady ? 'Plan complet à valider' : 'Plan en cours de génération'}</h2>
             <textarea
               aria-label="Plan éditable"
-              value={g.plan}
+              value={planReady ? g.plan : g.stream}
               onChange={e => g.editPlan(e.target.value)}
+              readOnly={planGenerating}
               rows={14}
               className="w-full border border-gray-200 bg-white p-3 rounded-md text-sm leading-relaxed font-['Times_New_Roman',Times,serif]"
             />
-            <div className="grid grid-cols-2 gap-2 mt-3">
+            {planReady && <div className="grid grid-cols-2 gap-2 mt-3">
               <Button
                 type="button"
                 onClick={g.reformulatePlan}
@@ -154,7 +156,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               >
                 Valider le plan
               </Button>
-            </div>
+            </div>}
           </section>
         )}
 
