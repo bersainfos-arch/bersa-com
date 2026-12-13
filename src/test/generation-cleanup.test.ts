@@ -53,7 +53,7 @@ describe('annexes et table des matières', () => {
 
   it('n’autorise pas l’ouverture avant la fin des annexes', () => {
     const parts = documentParts(planTitles('Introduction\nChapitre premier : Cadre\nConclusion'), true, 'memoire_fin_etudes', true)
-      .map(part => ({ ...part, completed: true, content: part.kind === 'body' ? 'Premier paragraphe de contenu académique.\n\nDeuxième paragraphe de contenu académique.' : part.content }));
+      .map(part => ({ ...part, completed: true, content: part.kind === 'body' ? 'Premier paragraphe de contenu académique.\n\nDeuxième paragraphe de contenu académique.' : part.kind === 'references' ? 'Référence bibliographique vérifiée.' : part.content }));
     const pending = parts.map(part => part.kind === 'annexes' ? { ...part, completed: false } : part);
     expect(canOpenDocument(pending)).toBe(false);
     expect(canOpenDocument(parts)).toBe(true);
