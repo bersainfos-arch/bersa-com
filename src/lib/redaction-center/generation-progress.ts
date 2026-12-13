@@ -78,12 +78,13 @@ export function isBibliographyLine(line: string): boolean {
   return BIBLIO_LINE.test(cleanPlanLine(line));
 }
 
-export function planTitles(text: string): string[] {
+export function planTitles(text: string, documentTitle = '', modelId = ''): string[] {
   const seen = new Set<string>();
   return text.split('\n')
     .map(cleanPlanLine)
     .filter(t => {
       if (t.length < 2 || t.length > 180) return false;
+      if (documentTitle && normalize(t) === normalize(documentTitle)) return false;
       if (/^https?:|^(universit[ée]|facult[ée]|d[ée]partement)\b/i.test(t)) return false;
       if (/^(plan|plan d[ée]taill[ée]|proposition de plan|voici)\b/i.test(t)) return false;
       if (/\b(nous allons|ce chapitre (aborde|traite|pr[ée]sente)|dans cette section|il s'agira|cette [ée]tude|permet de|vise [àa]|consiste [àa])\b/i.test(t)) return false;
@@ -93,6 +94,24 @@ export function planTitles(text: string): string[] {
       seen.add(key);
       return true;
     });
+  // Tous les documents non fictionnels commencent par une introduction.
+  // On conserve les intitulés existants et leur ordre ; seule l'introduction manquante est ajoutée.
+  if (!/roman/i.test(modelId) && !seen.has('introduction')) {
+    const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
+    if (introIndex > 0) {
+      const [intro] = titles.splice(introIndex, 1);
+      titles.unshift(intro);
+    } else if (introIndex < 0) {
+      titles.unshift('INTRODUCTION GÉNÉRALE');
+    }
+  } else {
+    const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
+    if (introIndex > 0) {
+      const [intro] = titles.splice(introIndex, 1);
+      titles.unshift(intro);
+    }
+  }
+  return titles;
 }
 
 export function stripDuplicateTitle(content: string, title: string): string {
@@ -122,14 +141,15 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const major = hasParts
     ? /^(prologue|épilogue|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
     : /^(introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
-  const isRomanMajor = (line: string) => /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-Z]\.)/i.test(line);
+  // Les numéros romains I., II., III. sont généralement des rubriques internes
+  // (notamment dans l'introduction) et ne doivent jamais créer une nouvelle partie.
 
   for (const line of lines) {
     const partial = /partiel/i.test(line);
     const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
     const existing = role ? groups.find(g => g.title.toLowerCase().startsWith(role)) : undefined;
     if (existing) continue;
-    if (((major.test(line) || isRomanMajor(line)) && !partial) || !groups.length) {
+    if ((major.test(line) && !partial) || !groups.length) {
       groups.push({ title: line, lines: [] });
     } else {
       groups[groups.length - 1]?.lines.push(line);
