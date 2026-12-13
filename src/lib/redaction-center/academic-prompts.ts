@@ -252,7 +252,7 @@ export function sectionWordTarget(role: SectionRole, totalWords: number, chapter
 
 /** Comptage homogène des mots pour contrôler les objectifs de longueur. */
 export function countDocumentWords(text: string): number {
-  return (text.trim().match(/[\\p{L}\\p{N}]+(?:['’.-][\\p{L}\\p{N}]+)*/gu) ?? []).length;
+  return (text.trim().match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
 }
 
 /** Nombre d'intitulés (titres, sections, paragraphes, sous-points) dans un extrait de plan. */
@@ -286,7 +286,7 @@ export function sectionDirectives(
   citationStyle = 'APA',
   opening = true
 ): string {
-  const headingCount = Math.max(1, outline.split('\\n').filter(line => line.trim()).length);
+  const headingCount = Math.max(1, outline.split('\n').filter(line => line.trim()).length);
   const paragraphsPerHeading = Math.max(1, Math.min(4, Math.round(targetWords / headingCount / 180)));
   const common = `RÈGLES DE FOND ET DE FORME :
 - Respecte impérativement la cible de ce bloc : AU MOINS ${targetWords} mots réels (hors titres). Vise ${Math.ceil(targetWords * 1.08)} mots pour éviter un texte trop court ; ne remplace pas la rédaction par un résumé.
