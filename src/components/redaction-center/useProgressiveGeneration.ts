@@ -104,6 +104,16 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     }
   };
 
+  // Garantit un UUID valide et stable pour toutes les requêtes d'une même rédaction,
+  // y compris après restauration d'un ancien brouillon local.
+  const getStableGenerationId = () => {
+    const current = draftRef.current;
+    if (isValidGenerationId(current.generationId)) return current.generationId;
+    const generationId = safeUUID();
+    persist({ ...current, generationId });
+    return generationId;
+  };
+
   const save = async (next: ProgressiveDraft) => {
     persist(next);
     try {
@@ -186,7 +196,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 if (part.kind === 'body' || part.kind === 'references') {
                   persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content: currentText } : p) });
                 }
-              }, phase, draftRef.current.generationId);
+              }, phase, getStableGenerationId());
 
             if (part.kind === 'plan') {
               setStatus('Élaboration du plan par l’assistant…');
@@ -288,7 +298,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         abort.signal,
         text => { if (mounted.current) editPlan(text); },
         'plan',
-        draftRef.current.generationId
+        getStableGenerationId()
       );
       if (!abort.signal.aborted) editPlan(result);
       setStatus('Plan reformulé. Vous pouvez le modifier ou le valider.');
