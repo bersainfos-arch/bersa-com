@@ -178,6 +178,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               `Pièces jointes analysables : ${data.attachments.filter(file => ['text', 'pdf', 'image'].includes(file.type)).length}`,
               'Opérations : lecture des consignes, identification de la discipline, contrôle des exigences du formulaire et préparation des requêtes documentaires.'
             ].join('\n');
+            await waitForPhase(3000, abort.signal);
           } else if (part.kind === 'research') {
             // La recherche Crossref démarre en parallèle : elle ne bloque plus
             // l'appel Gemini qui doit afficher le plan dès que possible.
@@ -189,7 +190,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 `Type : ${data.modelId}`,
                 `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
                 `Discipline et consignes : ${data.instructions}`
-              ].join('\\n');
+              ].join('\n');
               const pendingCrossref = searchGenerationSources(researchQuery, abort.signal);
               const pendingGoogle = searchGoogleGenerationSources(researchQuery, abort.signal);
               researchPromise.current = Promise.all([pendingCrossref, pendingGoogle]).then(([crossref, google]) => [...google, ...crossref]);
