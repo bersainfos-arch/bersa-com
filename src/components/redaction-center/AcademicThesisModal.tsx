@@ -123,7 +123,7 @@ export const AcademicThesisModal: React.FC<Props> = ({
         setPlanOption("existing");
         toast.success("Plan importé avec succès.");
       } else {
-        setAttachedFiles(prev => [...prev.filter(f => f.name !== attachment.name), attachment].slice(-3));
+        setAttachedFiles(prev => [...prev.filter(f => f.name !== attachment.name), attachment].slice(-5));
         if (asPlan) {
           setPlanOption("suggested");
           toast.success("Fichier d'appui joint pour l'analyse.");
@@ -168,7 +168,11 @@ ${planOption === "existing" && existingPlanText.trim() ? `[PLAN FOURNI PAR L'AUT
       wordCount: Number(wordCount),
       instructions: compiledInstructions,
       citationStyle,
-      institution: university,
+      tone,
+      academicLevel: isThese ? "doctorat" : "master",
+      country,
+      jurisdiction: country === "RDC" || country === "FR" || country === "BE" ? country : "AUTRE",
+      institution: [university, faculty].filter(Boolean).join(" — "),
       attachments: attachedFiles,
       scope: "complet",
       selectedSections: [],
