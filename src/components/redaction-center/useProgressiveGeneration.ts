@@ -4,7 +4,7 @@ import type { GenerationFormData } from '@/lib/redaction-center/redaction-types'
 import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, type GenerationPart } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
-import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
+import { sectionRole, sectionWordTarget, shouldIncludeAnnexes, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 
 export type ProgressiveDraft = {
@@ -193,7 +193,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           const titles = planTitles(draftRef.current.plan || savedPlanPart.content, title, data.modelId);
           if (!titles.length) throw new Error('Le plan sauvegardé ne peut pas être converti en structure de rédaction. Regénérez le plan.');
           const completedPreparation = draftRef.current.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-          const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+          const includeAnnexes = shouldIncludeAnnexes(data.modelId, draftRef.current.plan || savedPlanPart.content, data.attachments.length > 0, data.instructions);
           persist({ ...draftRef.current, parts: [...completedPreparation, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
         }
         while (!abort.signal.aborted && mounted.current && !canceled) {
@@ -510,7 +510,7 @@ ${completedBody.slice(-10000)}`);
               const titles = planTitles(currentDraft.plan || content, title, data.modelId);
               if (!titles.length) throw new Error('Le plan généré ne contient aucun intitulé exploitable. La rédaction ne peut pas commencer.');
               const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-              const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+              const includeAnnexes = shouldIncludeAnnexes(data.modelId, draftRef.current.plan || savedPlanPart.content, data.attachments.length > 0, data.instructions);
               persist({ ...currentDraft, parts: [...initialDone, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
               setStatus('Plan élaboré. Démarrage automatique de la rédaction progressive…');
               continue;
@@ -591,7 +591,7 @@ ${completedBody.slice(-10000)}`);
       return;
     }
     const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-    const includeAnnexes = /memoire|these/i.test(data.modelId) || data.attachments.length > 0 || /annexe/i.test(data.instructions);
+    const includeAnnexes = shouldIncludeAnnexes(data.modelId, draftRef.current.plan || savedPlanPart.content, data.attachments.length > 0, data.instructions);
     const generated = documentParts(titles, true, data.modelId, includeAnnexes);
     const updated: ProgressiveDraft = {
       ...currentDraft,
