@@ -231,7 +231,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             const legalResearchRules = isLegalDocument
               ? "\\nEXIGENCES RENFORCÉES EN DROIT : identifie les instruments internationaux, régionaux et nationaux applicables, les lois et règlements en vigueur, la jurisprudence pertinente et une doctrine substantielle. Priorise les textes officiels de la juridiction indiquée et les auteurs congolais ou spécialistes reconnus uniquement lorsque leurs publications sont confirmées par les notices documentaires ou les pages consultées. Cite les dispositions précises après vérification. N'invente jamais un auteur, un ouvrage, une loi, un article, une décision ou une référence de Journal officiel. Si une source ne permet pas de confirmer l'auteur, ne lui attribue aucun nom."
               : '';
-            let base = `SUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\n${legalResearchRules}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
+            let base = `TITRE EXACT ET IMMUTABLE DU DOCUMENT : « ${title} ». Reproduis ce titre exactement dans le document final ; ne le paraphrase, ne le corrige et ne le remplace jamais.\nSUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\n${legalResearchRules}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
 
             const generate = (prompt: string, prefix = '', phase: 'plan' | 'generation' = 'generation') =>
               streamGeneration(prompt, attachments, abort.signal, text => {
@@ -245,9 +245,9 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             if (part.kind === 'plan') {
               setStatus('Élaboration du plan par l’assistant…');
               content = data.existingPlan?.trim()
-                ? await generate(`${base}\nConserve exactement ce plan fourni. Corrige les fautes d'orthographe.\n${data.existingPlan}`, '', 'plan')
-                : await generate(`${base}\n${getDocumentStructurePrompt(data.modelId, title)}`, '', 'plan');
-              const parsedPlan = planTitles(content);
+                ? data.existingPlan.trim()
+                : await generate(`${base}\n${getDocumentStructurePrompt(data.modelId, title)}\nRÈGLE ABSOLUE : commence par INTRODUCTION. Ne modifie jamais le titre exact du document. N'ajoute aucune rubrique qui n'est pas prévue par la structure demandée.`, '', 'plan');
+              const parsedPlan = planTitles(content, title, data.modelId);
               if (!parsedPlan.length) {
                 throw new Error('Le plan reçu est vide ou illisible. Cette étape reste inachevée ; relancez la génération du plan.');
               }
@@ -361,7 +361,7 @@ ${completedBody.slice(-10000)}`);
                   isOpening,
                   [data.category, data.modelId, title, data.instructions, data.country, data.jurisdiction].filter(Boolean).join(' | ')
                 );
-                const chunkPrompt = `${base}\n${directives}\n${isFinal ? 'Conclus cette partie de manière rigoureuse.' : 'NE CONCLUT PAS. Poursuis le développement sans conclusion anticipée.'}\nPoints à rédiger :\n${grp}\n${content ? `Dernières phrases précédentes :\n${content.slice(-800)}` : ''}`;
+                const chunkPrompt = `${base}\nSYNCHRONISATION STRICTE AU PLAN VALIDÉ : le titre de cette partie est exactement « ${part.title} ». Les seuls intitulés autorisés dans ce bloc sont ceux listés ci-dessous, dans le même ordre et avec le même libellé. Ne crée, ne supprime, ne renomme, ne déplace et ne fusionne aucun titre, chapitre, section, paragraphe ou sous-point. Ne transforme pas le titre du sujet en titre de chapitre. Rédige uniquement le contenu correspondant à ces intitulés.\n${directives}\n${isFinal ? 'Conclus cette partie de manière rigoureuse.' : 'NE CONCLUT PAS. Poursuis le raisonnement sans conclusion anticipée.'}\nPLAN VALIDÉ — intitulés exacts à respecter :\n${grp.join('\n')}\n${content ? `Dernières phrases précédentes du même bloc (continuité uniquement, sans répéter ni modifier le plan) :\n${content.slice(-800)}` : ''}`;
 
                 const chunk = await generate(chunkPrompt, content ? `${content}\n\n` : '');
                 content = content ? `${content}\n\n${chunk}` : chunk;
