@@ -182,9 +182,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 if (!mounted.current) return;
                 const currentText = prefix + text;
                 setStream(part.kind === 'plan' || part.kind === 'final' ? '' : currentText);
-                if (part.kind === 'body' || part.kind === 'references') {
-                  persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content: currentText } : p) });
-                }
+                // Ne valider le contenu qu'à la fin du groupe : un flux interrompu
+                // ne doit jamais écraser le dernier groupe entièrement enregistré.
               }, phase, getStableGenerationId());
 
             if (part.kind === 'plan') {
