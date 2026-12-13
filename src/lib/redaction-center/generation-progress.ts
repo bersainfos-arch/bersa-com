@@ -137,15 +137,18 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
           insideIntro = false;
           break;
         }
-        if (/^(?:[A-Z]\.|\d+[.)])\s/.test(line)) continue;
-        const existingRoman = /^(?:[IVXLCDM]+)[.)]\s+/.test(line);
+        const romanLabels = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+        const existingRoman = /^(?:[IVXLCDM]+)[.)]\\s+(.+)$/.exec(line);
         if (existingRoman) {
+          const label = romanLabels[roman] ?? String(roman + 1);
+          titles[i] = label + '. ' + existingRoman[1];
           roman++;
           continue;
         }
-        const romanLabels = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+        // Les lettres A/B/C et les chiffres arabes restent des sous-rubriques.
+        if (/^[A-HJ-UW-Z][.)]\\s|^\\d+[.)]\\s/.test(line)) continue;
         const label = romanLabels[roman] ?? String(roman + 1);
-        titles[i] = `${label}. ${line}`;
+        titles[i] = label + '. ' + line;
         roman++;
       }
     }
