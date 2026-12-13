@@ -22,6 +22,13 @@ export class GeminiError extends Error {
 
 async function apiKey() {
   const runtimeEnvironment = await readRuntimeEnvironment();
+  // Priorité à la clé Google directe : les fonctions IA BERSA ne dépendent ainsi
+  // ni des crédits ni de la disponibilité de la passerelle Lovable.
+  const key = firstRuntimeString(runtimeEnvironment, ["GEMINI_API_KEY"]);
+  if (key) return { base: BASE, gateway: false, headers: { "x-goog-api-key": key } };
+
+  // Compatibilité conservée : si aucune clé Gemini directe n'est configurée,
+  // utiliser la connexion Gemini déjà liée à Lovable, sans modifier ses services.
   const connection = firstRuntimeString(runtimeEnvironment, ["UDC_GEMINI_BERSA_API_KEY"]);
   const gateway = firstRuntimeString(runtimeEnvironment, ["LOVABLE_API_KEY"]);
   if (connection && gateway) {
@@ -31,9 +38,7 @@ async function apiKey() {
       headers: { Authorization: `Bearer ${gateway}`, "X-Connection-Api-Key": connection },
     };
   }
-  const key = firstRuntimeString(runtimeEnvironment, ["GEMINI_API_KEY"]);
-  if (!key) throw new GeminiError("Assistant non configuré : clé du fournisseur IA absente dans les variables du Worker.", 503);
-  return { base: BASE, gateway: false, headers: { "x-goog-api-key": key } };
+  throw new GeminiError("Assistant non configuré : ajoutez GEMINI_API_KEY dans les variables du Worker.", 503);
 }
 
 async function failure(res: Response) {
