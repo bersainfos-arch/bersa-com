@@ -158,6 +158,8 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
       language, length: wordCount <= 6000 ? "court" : wordCount <= 20000 ? "moyen" : wordCount <= 50000 ? "long" : "tres_long",
       wordCount, instructions: extra, attachments, scope: "complet", selectedSections: [],
       citationStyle, tone, institution: context, country,
+      academicLevel: /doctorat/i.test(level) ? "doctorat" : /master/i.test(level) ? "master" : /graduat|licence/i.test(level) ? "graduat_licence" : /secondaire/i.test(level) ? "secondaire" : "autre",
+      jurisdiction: country === "RDC" ? "RDC" : country === "France" ? "FR" : country === "Belgique" ? "BE" : "AUTRE",
       academicPlanMode: mode,
       ...(planOption === "provided" ? { existingPlan: plan.trim() } : {}),
     });
