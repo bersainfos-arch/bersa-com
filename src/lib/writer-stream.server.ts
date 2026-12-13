@@ -87,35 +87,8 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     }
   }
 
-  const isDocumentGeneration = data.phase === "plan" || data.phase === "generation" || data.action === "generate";
-  let quotaResult;
-  if (isDocumentGeneration) {
-    if (!data.generationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.generationId)) {
-      return new Response("Identifiant de génération invalide. Relancez la rédaction.", { status: 400 });
-    }
-    quotaResult = await client.rpc("consume_ai_generation", { _generation_id: data.generationId });
-  } else {
-    quotaResult = await client.rpc("consume_ai_quota");
-  }
-
-  if (quotaResult.error || !quotaResult.data) {
-    // Garder le message public générique, mais conserver le code PostgREST dans
-    // les journaux Worker pour distinguer une migration absente d'un refus SQL.
-    console.error("[BERSA quota RPC]", {
-      operation: isDocumentGeneration ? "consume_ai_generation" : "consume_ai_quota",
-      code: quotaResult.error?.code ?? "NO_DATA",
-      message: quotaResult.error?.message ?? "RPC returned no data",
-      hint: quotaResult.error?.hint ?? null,
-    });
-    return new Response("Le contrôle de quota est momentanément indisponible. Réessayez dans quelques instants.", { status: 503 });
-  }
-  const quota = quotaResult.data as { ok: boolean; used: number; limit: number; reused?: boolean };
-  if (!quota.ok) {
-    return new Response(`Quota journalier atteint (${quota.used}/${quota.limit}). Renouvellement à 00:00 UTC.`, {
-      status: 429,
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
-    });
-  }
+  // Gemini is independent from the subscription/quota database.
+  // Keep Supabase authentication above, but never block generation on quota RPCs.
 
   try {
     const files = (data.attachments ?? []).filter((f) => ["text", "pdf", "image"].includes(f.type));
@@ -188,7 +161,7 @@ ${data.text}`;
         }, 10000);
 
         try {
-          emit({ type: "quota", used: quota.used, limit: quota.limit, reused: quota.reused ?? false });
+          emit({ type: "quota", unlimited: true });
 
           for await (const chunk of geminiStream(contents, systemPrompt, request.signal, { grounding: isPlanPhase })) {
             // Un seul événement par fragment : le client accepte delta et chunk,
