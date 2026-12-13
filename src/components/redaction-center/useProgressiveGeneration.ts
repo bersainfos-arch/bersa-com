@@ -352,7 +352,15 @@ ${completedBody.slice(-10000)}`);
                 const isOpening = cursor === 0;
                 const isFinal = cursor === groups.length - 1;
                 const perGroup = Math.ceil((desired * 1.08 * grp.length) / outlineLineCount);
-                const directives = sectionDirectives(role, grp.join('\n'), chapters.map(p => p.title), perGroup, data.citationStyle ?? 'APA', isOpening);
+                const directives = sectionDirectives(
+                  role,
+                  grp.join('\n'),
+                  chapters.map(p => p.title),
+                  perGroup,
+                  data.citationStyle ?? 'APA',
+                  isOpening,
+                  [data.category, data.modelId, title, data.instructions, data.country, data.jurisdiction].filter(Boolean).join(' | ')
+                );
                 const chunkPrompt = `${base}\n${directives}\n${isFinal ? 'Conclus cette partie de manière rigoureuse.' : 'NE CONCLUT PAS. Poursuis le développement sans conclusion anticipée.'}\nPoints à rédiger :\n${grp}\n${content ? `Dernières phrases précédentes :\n${content.slice(-800)}` : ''}`;
 
                 const chunk = await generate(chunkPrompt, content ? `${content}\n\n` : '');
