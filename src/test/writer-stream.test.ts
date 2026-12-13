@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_URL", "https://test-project.supabase.co");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "test-publishable-key");
   getUser.mockResolvedValue({ data: { user: { id: "test-user-id" } }, error: null });
-  rpc.mockResolvedValue({ data: { ok: true, used: 1, limit: 20 }, error: null });
+  rpc.mockResolvedValue({ data: null, error: new Error("quota RPC must not be called") });
 });
 
 const generationId = "2d931510-d99f-494a-8c67-87feb05e1594";
@@ -54,17 +54,12 @@ it("refuse un jeton invalide ou expiré", async () => {
   expect(rpc).not.toHaveBeenCalled();
 });
 
-it("bloque strictement lorsque le quota quotidien est atteint", async () => {
-  rpc.mockResolvedValue({ data: { ok: false, used: 20, limit: 20 }, error: null });
+it("ne dépend pas du service de quota pour générer", async () => {
   const result = await handleWriterStream(request());
-  expect(result.status).toBe(429);
-  expect(await result.text()).toContain("(20/20). Renouvellement à 00:00 UTC.");
-});
-
-it("échoue de manière sécurisée si le service de quota est indisponible", async () => {
-  rpc.mockResolvedValue({ data: null, error: new Error("database timeout") });
-  const result = await handleWriterStream(request());
-  expect(result.status).toBe(503);
+  expect(result.status).toBe(200);
+  expect(rpc).not.toHaveBeenCalled();
+  const stream = await result.text();
+  expect(stream).toContain("Texte académique généré avec rigueur.");
 });
 
 it("renvoie les sources documentaires uniquement à un utilisateur authentifié", async () => {
@@ -74,22 +69,17 @@ it("renvoie les sources documentaires uniquement à un utilisateur authentifié"
   expect(rpc).not.toHaveBeenCalled();
 });
 
-it("compte une génération académique via son identifiant idempotent", async () => {
-  const result = await handleWriterStream(request({ phase: "plan", action: "generate", generationId, text: "Plan d'un mémoire en droit constitutionnel" }));
+it("génère un document sans appeler le quota ni exiger un identifiant", async () => {
+  const result = await handleWriterStream(request({ phase: "plan", action: "generate", text: "Plan d'un mémoire en droit constitutionnel" }));
   expect(result.status).toBe(200);
-  expect(rpc).toHaveBeenCalledWith("consume_ai_generation", { _generation_id: generationId });
-});
-
-it("refuse une génération académique sans identifiant de session", async () => {
-  const result = await handleWriterStream(request({ phase: "generation", action: "generate", text: "Rédige un mémoire" }));
-  expect(result.status).toBe(400);
   expect(rpc).not.toHaveBeenCalled();
+  expect(await result.text()).toContain("Texte académique généré avec rigueur.");
 });
 
-it("utilise le quota normal pour les opérations ponctuelles", async () => {
-  const result = await handleWriterStream(request());
+it("ignore un ancien identifiant de génération invalide sans bloquer Gemini", async () => {
+  const result = await handleWriterStream(request({ phase: "generation", action: "generate", generationId: "ancien-id-invalide", text: "Rédige un mémoire" }));
   expect(result.status).toBe(200);
-  expect(rpc).toHaveBeenCalledWith("consume_ai_quota");
+  expect(rpc).not.toHaveBeenCalled();
 });
 
 it("rejette les requêtes avec un texte vide", async () => {
