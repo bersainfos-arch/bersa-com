@@ -461,7 +461,7 @@ ${completedBody.slice(-10000)}`);
               // de type « suite et approfondissement » si son premier jet est plus court.
               // Les compléments restent actifs pour l'introduction et les chapitres.
               const continuationAlreadySaved = role === 'conclusion' && cursor > groups.length;
-              const maxSupplements = role === 'conclusion' ? 1 : 4;
+              const maxSupplements = role === 'conclusion' ? 1 : role === 'abstract' ? 0 : 4;
               for (let attempt = 0; !continuationAlreadySaved && attempt < maxSupplements && measuredWords < desired * 0.9 && !abort.signal.aborted; attempt++) {
                 const missingWords = Math.ceil(desired * 0.9) - measuredWords;
                 setStatus(role === 'conclusion'
@@ -483,7 +483,7 @@ ${completedBody.slice(-10000)}`);
                   parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
                 });
               }
-              if (role !== 'conclusion' && measuredWords < desired * 0.9 && !abort.signal.aborted) {
+              if (role !== 'conclusion' && role !== 'abstract' && measuredWords < desired * 0.9 && !abort.signal.aborted) {
                 throw new Error(`La section « ${part.title} » contient ${measuredWords} mots pour une cible de ${desired} (seuil de conformité : ${Math.ceil(desired * 0.9)}). Le texte est sauvegardé ; cliquez sur « Reprendre » pour compléter le volume sans perdre le contenu.`);
               }
             }
