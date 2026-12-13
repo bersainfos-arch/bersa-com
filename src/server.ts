@@ -18,11 +18,10 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-// Les clés publiques Lovable Cloud par défaut garantissent que le SSR ne plante jamais
+// Clés publiques BERSA par défaut garantissant que le SSR ne plante jamais
 const DEFAULT_SUPABASE_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
 const DEFAULT_SUPABASE_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
 
-// h3 capture les erreurs internes et renvoie un 500 JSON avec {"unhandled":true,"message":"HTTPError"}.
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
@@ -49,7 +48,6 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    // Normalise et transmet les liaisons Cloudflare Workers vers process.env
     const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
 
     const supabaseUrl =
@@ -100,4 +98,3 @@ export default {
     }
   },
 };
-    
