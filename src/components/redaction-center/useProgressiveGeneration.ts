@@ -248,7 +248,7 @@ ${completedBody.slice(-10000)}`);
                     const revised = await streamGeneration(reviewPrompt, [], abort.signal, () => {}, 'generation', getStableGenerationId());
                     const originalWords = countDocumentWords(batch);
                     const revisedWords = countDocumentWords(revised);
-                    revisedBatches.push(revised.trim() && revisedWords >= Math.max(1, Math.floor(originalWords * 0.95)) ? revised.trim() : batch);
+                    revisedBatches.push(revised.trim() && revisedWords >= originalWords ? revised.trim() : batch);
                   } catch {
                     revisedBatches.push(batch);
                   }
@@ -262,6 +262,11 @@ ${completedBody.slice(-10000)}`);
                   });
                 }
               }
+              const finalWordCount = countDocumentWords(draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join(' '));
+              const requestedTotal = data.wordCount ?? 20000;
+              if (finalWordCount < requestedTotal) {
+                throw new Error(`Le document compte ${finalWordCount} mots sur ${requestedTotal} demandés. La finalisation est suspendue pour préserver l'objectif de longueur ; cliquez sur « Reprendre ».`);
+              }
               content = 'Relecture linguistique et stylistique terminée.';
             } else {
               setStatus(`Rédaction : ${part.title}`);
@@ -272,13 +277,14 @@ ${completedBody.slice(-10000)}`);
               const desired = sectionWordTarget(role, target, chapters.length);
               const outline = part.outline ?? part.title;
               const groups = outlineGroups(outline, desired, 2500);
+              const outlineLineCount = Math.max(1, outline.split('\n').filter(line => line.trim()).length);
 
               let cursor = part.cursor ?? 0;
               while (cursor < groups.length && !abort.signal.aborted) {
                 const grp = groups[cursor] ?? [];
                 const isOpening = cursor === 0;
                 const isFinal = cursor === groups.length - 1;
-                const perGroup = Math.ceil((desired * 1.08) / groups.length);
+                const perGroup = Math.ceil((desired * 1.08 * grp.length) / outlineLineCount);
                 const directives = sectionDirectives(role, grp.join('\n'), chapters.map(p => p.title), perGroup, data.citationStyle ?? 'APA', isOpening);
                 const chunkPrompt = `${base}\n${directives}\n${isFinal ? 'Conclus cette partie de manière rigoureuse.' : 'NE CONCLUT PAS. Poursuis le développement sans conclusion anticipée.'}\nPoints à rédiger :\n${grp}\n${content ? `Dernières phrases précédentes :\n${content.slice(-800)}` : ''}`;
 
@@ -294,7 +300,7 @@ ${completedBody.slice(-10000)}`);
               // Contrôle de longueur après les groupes : si le modèle a sous-rédigé,
               // demander un complément ciblé plutôt que valider silencieusement un texte trop court.
               let measuredWords = countDocumentWords(content);
-              for (let attempt = 0; attempt < 2 && measuredWords < desired && !abort.signal.aborted; attempt++) {
+              for (let attempt = 0; attempt < 4 && measuredWords < desired && !abort.signal.aborted; attempt++) {
                 const missingWords = desired - measuredWords;
                 setStatus(`Complément rédactionnel : ${measuredWords.toLocaleString('fr-FR')} / ${desired.toLocaleString('fr-FR')} mots`);
                 const supplement = await generate(
@@ -308,6 +314,9 @@ ${completedBody.slice(-10000)}`);
                   ...draftRef.current,
                   parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
                 });
+              }
+              if (measuredWords < desired && !abort.signal.aborted) {
+                throw new Error(`La section « ${part.title} » contient ${measuredWords} mots sur ${desired} attendus. Le texte est sauvegardé ; cliquez sur « Reprendre » pour compléter le volume sans perdre le contenu.`);
               }
             }
           }
