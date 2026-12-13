@@ -240,6 +240,21 @@ export function sectionRole(title: string): SectionRole {
   return 'body';
 }
 
+/** Convertit la longueur sélectionnée en objectif de mots si le formulaire ne fournit pas de volume personnalisé. */
+export function requestedDocumentWordCount(data: { wordCount?: number; length?: string; customPages?: number }): number {
+  if (typeof data.wordCount === 'number' && Number.isFinite(data.wordCount) && data.wordCount > 0) {
+    return Math.round(data.wordCount);
+  }
+  if (data.length === 'court') return 3000;
+  if (data.length === 'moyen') return 7000;
+  if (data.length === 'long') return 15000;
+  if (data.length === 'tres_long') return 30000;
+  if (data.length === 'personnalise' && typeof data.customPages === 'number' && data.customPages > 0) {
+    return Math.round(data.customPages * 300);
+  }
+  return 20000;
+}
+
 /** Répartit le volume demandé sans imposer un minimum fixe qui ferait dépasser les petits formats. */
 export function sectionWordTarget(role: SectionRole, totalWords: number, chapterCount: number): number {
   const safeTotal = Math.max(500, Math.floor(totalWords || 20000));
