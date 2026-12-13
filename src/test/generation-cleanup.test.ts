@@ -35,7 +35,7 @@ describe('structure de la rédaction', () => {
     const directives = sectionDirectives('conclusion', 'CONCLUSION GÉNÉRALE', [], 350);
     expect(directives).toContain('conclusion unique et complète');
     expect(directives).toContain('suite et approfondissement');
-    expect(directives).toContain('N'ajoute aucun sous-titre intermédiaire');
+    expect(directives).toContain("N'ajoute aucun sous-titre intermédiaire");
   });
   it('retire le doublon de titre et le sous-titre d’une conclusion relancée', () => {
     const duplicate = 'CONCLUSION GÉNÉRALE (SUITE ET APPROFONDISSEMENT)\nLes impératifs d’une refondation.\nTexte de conclusion qui poursuit le raisonnement.';
