@@ -58,7 +58,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   ).join(' ');
   const actualWordCount = countDocumentWords(countedText);
   const requestedWordCount = requestedDocumentWordCount(data);
-  const returnedSources = g.sources.filter(source => source.origin !== 'google-query' && /^https?:\\/\\//i.test(source.url));
+  const returnedSources = g.sources.filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url));
 
   const open = () => {
     if (!readyToOpen) return;
