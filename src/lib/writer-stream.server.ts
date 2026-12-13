@@ -219,7 +219,9 @@ ${data.text}`;
         try {
           emit({ type: "quota", unlimited: true });
 
-          for await (const chunk of geminiStream(contents, systemPrompt, request.signal, { grounding: isPlanPhase })) {
+          // Google Search reste exécuté dans l'étape dédiée « google-research » en arrière-plan.
+          // Le plan utilise le flux Gemini direct pour ne pas attendre une seconde recherche.
+          for await (const chunk of geminiStream(contents, systemPrompt, request.signal, { grounding: false })) {
             // Un seul événement par fragment : le client accepte delta et chunk,
             // mais les deux événements provoquaient une insertion en double.
             emit({ type: "delta", text: chunk });
