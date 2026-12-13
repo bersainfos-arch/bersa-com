@@ -251,7 +251,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   // articles et travaux courts ; dans un mémoire, ils restent des rubriques internes
   // de l'introduction jusqu'au premier chapitre explicitement nommé.
   const romanTopLevel = /dissertation|article|revue_litterature|travail_pratique|expose|etude_cas|protocole_recherche|rapport_stage|autre_document|autres_docs|compte_rendu|business_plan|projet_recherche|projet_pro|rapport_activite/.test(modelId);
-  const isRomanMajor = (line: string) => romanTopLevel && /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-Z]\.)/i.test(line);
+  const isRomanMajor = (line: string) => romanTopLevel && /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-HJ-UW-Z]\.)/i.test(line);
 
   for (const line of lines) {
     const partial = /partiel/i.test(line);
