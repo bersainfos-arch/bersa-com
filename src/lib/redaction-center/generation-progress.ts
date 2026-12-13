@@ -215,17 +215,16 @@ export function stripAccidentalBibliography(content: string): string {
 
 /** Supprime les en-têtes artificiels générés lorsqu'un modèle poursuit une conclusion. */
 export function stripConclusionContinuation(content: string): string {
-  const lines = content.replace(/^\\s+/, '').split('\\n');
+  const lines = content.replace(/^\s+/, '').split('\n');
   const first = cleanPlanLine(lines[0] ?? '');
-  const isContinuation = /^(?:conclusion\\b.*(?:suite|approfondissement|compl[eé]ment)|suite(?:\\s+de\\s+la\\s+conclusion)?|approfondissement(?:\\s+de\\s+la\\s+conclusion)?|compl[eé]ment(?:\\s+de\\s+la\\s+conclusion)?)\\b/i.test(first);
+  const isContinuation = /^(?:conclusion\b.*(?:suite|approfondissement|compl[eé]ment)|suite(?:\s+de\s+la\s+conclusion)?|approfondissement(?:\s+de\s+la\s+conclusion)?|compl[eé]ment(?:\s+de\s+la\s+conclusion)?)\b/i.test(first);
   if (!isContinuation) return content.trim();
   lines.shift();
   while (lines.length && !lines[0]?.trim()) lines.shift();
   // Retire également le sous-titre qui suit immédiatement cet en-tête de continuation.
   if (lines[0] && lines[0].trim().length < 120) lines.shift();
-  return lines.join('\\n').trim();
+  return lines.join('\n').trim();
 }
-
 const normalize = (text: string) => cleanDocumentText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 export function documentParts(titles: string[], _academic: boolean, modelId = '', includeAnnexes = false): GenerationPart[] {
