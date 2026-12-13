@@ -82,8 +82,10 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 - Style académique soutenu, rigoureux, sans emphase publicitaire.
 - Ne jamais insérer « Berceau du Savoir » ni de mention de plateforme dans le corps du texte.
 - Répondre directement sans formule introductive d'assistant.
-- Citer les auteurs au fil du texte selon la norme (ex. Dupont, 2021). Ne jamais écrire 'référence à vérifier'.
-- Les listes bibliographiques complètes se placent exclusivement dans la rubrique bibliographique finale.`;
+- N'attribue une idée à un auteur et ne produis une citation bibliographique que si l'auteur et la source figurent dans les documents fournis ou les notices documentaires effectivement reçues.
+- N'invente jamais de nom d'auteur, titre, date, page, DOI, URL, décision, loi ou numéro de publication.
+- Si aucune source vérifiable n'est disponible pour une affirmation, formule-la comme une analyse générale sans fausse attribution ; ne fabrique pas une citation pour donner une apparence scientifique.
+- Les listes bibliographiques complètes se placent exclusivement dans la rubrique bibliographique finale et ne reprennent que les sources réellement citées ou fournies.`;
 
     const systemPrompt = isPlanPhase
       ? "Tu es un architecte universitaire d'élite. Tu produis UNIQUEMENT les titres numérotés d'un plan complet et adapté (2, 3, 4 chapitres ou plus), sans jamais rédiger de paragraphe explicatif. Chiffres romains I à VIII pour l'introduction."
