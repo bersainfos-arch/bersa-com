@@ -392,7 +392,6 @@ ${completedBody.slice(-10000)}`);
                 }
               }
               const bodyParts = draftRef.current.parts.filter(p => p.kind === 'body');
-              const finalWordCount = countDocumentWords(bodyParts.map(p => p.content).join(' '));
               const requestedTotal = requestedDocumentWordCount(data);
               const conclusionPart = bodyParts.find(p => sectionRole(p.title) === 'conclusion');
               const conclusionTarget = conclusionPart ? sectionWordTarget('conclusion', requestedTotal, bodyParts.filter(p => sectionRole(p.title) === 'body').length) : 0;
