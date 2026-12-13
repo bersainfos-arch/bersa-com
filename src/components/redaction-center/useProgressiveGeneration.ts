@@ -332,7 +332,7 @@ Extraits du document pour déterminer les annexes utiles :
 ${completedBody.slice(-10000)}`);
             } else if (part.kind === 'final') {
               setStatus('Relecture linguistique et amélioration du style…');
-              const sectionsToReview = draftRef.current.parts.filter(p => p.kind === 'body' && p.completed);
+              const sectionsToReview = draftRef.current.parts.filter(p => p.kind === 'body' && p.completed && !p.revised);
               for (const section of sectionsToReview) {
                 if (abort.signal.aborted) break;
                 const paragraphs = section.content.split(/\n\s*\n/).filter(Boolean);
@@ -363,8 +363,9 @@ ${completedBody.slice(-10000)}`);
                     const originalWords = countDocumentWords(batch);
                     const revisedWords = countDocumentWords(revised);
                     revisedBatches.push(revised.trim() && revisedWords >= originalWords ? revised.trim() : batch);
-                  } catch {
-                    revisedBatches.push(batch);
+                  } catch (reviewError) {
+                    if (abort.signal.aborted) throw reviewError;
+                    throw new Error(`La relecture de « ${section.title} » n’a pas pu être achevée. Le texte original est conservé ; cliquez sur « Reprendre » pour réessayer sans recommencer les parties déjà relues.`);
                   }
                   previousContext = batch.slice(-700);
                 }
