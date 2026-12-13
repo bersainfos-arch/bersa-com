@@ -448,7 +448,10 @@ ${completedBody.slice(-10000)}`);
               // Contrôle de longueur après les groupes : si le modèle a sous-rédigé,
               // demander un complément ciblé plutôt que valider silencieusement un texte trop court.
               let measuredWords = countDocumentWords(content);
-              for (let attempt = 0; attempt < 4 && measuredWords < desired * 0.9 && !abort.signal.aborted; attempt++) {
+              // La conclusion est une partie terminale : ne jamais lancer une seconde rédaction
+              // de type « suite et approfondissement » si son premier jet est plus court.
+              // Les compléments restent actifs pour l'introduction et les chapitres.
+              for (let attempt = 0; role !== 'conclusion' && attempt < 4 && measuredWords < desired * 0.9 && !abort.signal.aborted; attempt++) {
                 const missingWords = Math.ceil(desired * 0.9) - measuredWords;
                 setStatus(`Complément rédactionnel : ${measuredWords.toLocaleString('fr-FR')} / ${desired.toLocaleString('fr-FR')} mots`);
                 const supplement = await generate(
