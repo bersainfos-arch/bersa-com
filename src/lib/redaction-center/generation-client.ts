@@ -8,6 +8,12 @@ export interface ResearchSource {
   year: string;
   publisher: string;
   url: string;
+  journal?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  doi?: string;
+  type?: string;
 }
 
 export async function importGenerationFile(file: File): Promise<Attachment> {
