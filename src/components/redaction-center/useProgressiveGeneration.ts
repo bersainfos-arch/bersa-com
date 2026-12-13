@@ -165,10 +165,12 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   };
 
   useEffect(() => {
-    if (paused) return;
+    if (!restored || paused || permanentlyCanceled.current) return;
     const ready = draft.parts.some(p => !p.completed) || (!draft.approved && draft.parts.some(p => p.kind === 'plan' && p.completed));
-    if (!ready) return;
+    if (!ready || activeRun.current) return;
 
+    const runToken = Symbol('academic-generation-run');
+    activeRun.current = runToken;
     let canceled = false;
     setBusy(true);
     setError(null);
@@ -482,7 +484,8 @@ ${completedBody.slice(-10000)}`);
         }
       } finally {
         clearInterval(interval);
-        if (activeRun.current === runToken) activeRun.current = null;\n        if (activeRun.current === runToken) activeRun.current = null;\n        if (mounted.current && !canceled) setBusy(false);
+        if (activeRun.current === runToken) activeRun.current = null;
+        if (mounted.current && !canceled) setBusy(false);
       }
     };
 
@@ -491,8 +494,9 @@ ${completedBody.slice(-10000)}`);
       canceled = true;
       clearInterval(interval);
       abort.abort();
+      if (activeRun.current === runToken) activeRun.current = null;
     };
-  }, [paused, draft.approved]);
+  }, [paused, draft.approved, restored]);
 
   const editPlan = (plan: string) => {
     persist({ ...draftRef.current, plan });
