@@ -25,12 +25,14 @@ export function progressScore(parts: GenerationPart[]): number {
 
 export function canOpenDocument(parts: GenerationPart[]): boolean {
   if (!parts.length) return false;
-  const hasBody = parts.some(p => p.kind === 'body' && p.completed);
+  const bodyParts = parts.filter(p => p.kind === 'body');
   const referenceParts = parts.filter(p => p.kind === 'references');
-  const hasRefs = referenceParts.length === 0 || referenceParts.some(p => p.completed);
   const annexParts = parts.filter(p => p.kind === 'annexes');
-  const hasAnnexes = annexParts.length === 0 || annexParts.every(p => p.completed);
-  return hasBody && hasRefs && hasAnnexes;
+  const finalPart = parts.find(p => p.kind === 'final');
+  const hasBody = bodyParts.length > 0 && bodyParts.every(p => p.completed && p.content.trim().length > 0);
+  const hasRefs = referenceParts.every(p => p.completed && p.content.trim().length > 0);
+  const hasAnnexes = annexParts.every(p => p.completed);
+  return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
 }
 
 /** Score de conformité mesurable du document, distinct de l'avancement technique. */
