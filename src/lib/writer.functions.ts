@@ -85,10 +85,7 @@ export const runWriter = createServerFn({ method: "POST" })
     return { action, messages, attachments, docContext: input?.docContext?.slice(0, 5000) };
   })
   .handler(async ({ data, context }) => {
-    const { data: q, error: qe } = await context.supabase.rpc("consume_ai_quota");
-    if (qe) throw new Error("Quota indisponible");
-    const quota = q as { ok: boolean; used: number; limit: number };
-    if (!quota.ok) throw new Error(`QUOTA_EXHAUSTED: quota quotidien atteint (${quota.used}/${quota.limit}). Consultez les abonnements Standard ou Premium.`);
+    // Authentification conservée ; la génération Gemini ne dépend plus du quota Supabase.
 
     let promptEnrichi = msgsContent(data.messages, data.action, data.docContext);
 
@@ -114,7 +111,7 @@ export const runWriter = createServerFn({ method: "POST" })
 
     const text = await geminiText(contents, SYSTEM, getRequest().signal);
     if (!text.trim()) throw new Error("L’Assistant n’a pas produit de texte. La demande est terminée.");
-    return { reply: text.replace(/\*\*?|__|^#+\s*/gm, "").trim(), used: quota.used, limit: quota.limit };
+    return { reply: text.replace(/\*\*?|__|^#+\s*/gm, "").trim() };
   });
 
 function msgsContent(messages: Msg[], action: string, docContext?: string): string {
