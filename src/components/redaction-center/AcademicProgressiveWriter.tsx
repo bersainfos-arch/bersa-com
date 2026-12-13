@@ -48,8 +48,11 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const visibleSteps = /roman/.test(data.modelId) ? STEPS.filter(s => s.key !== 'references') : STEPS;
   const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
-  const planReady = !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
-  const planGenerating = !g.approved && currentPart?.kind === 'plan' && g.busy;
+  // Un ancien brouillon peut contenir un plan terminé alors que la recherche est
+  // encore inachevée. Ne jamais exposer ce plan avant la clôture de la recherche.
+  const researchComplete = /roman/.test(data.modelId) || !g.parts.some(p => p.kind === 'research' && !p.completed);
+  const planReady = researchComplete && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
+  const planGenerating = researchComplete && !g.approved && currentPart?.kind === 'plan' && g.busy;
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
@@ -139,9 +142,9 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                 style={{ minHeight: 100 }}
               />
             )}
-            {g.sources.map(s => (
+            {returnedSources.map(s => (
               <p key={s.url} className="mt-2">
-                <span className="font-semibold">{s.origin === 'google-query' ? 'Suggestion Google' : s.origin === 'google' ? 'Site web Google Search' : 'Notice bibliographique Crossref'}</span>
+                <span className="font-semibold">{s.origin === 'google' ? 'Source Google Search' : 'Notice bibliographique Crossref'}</span>
                 {' · '}{s.authors ? s.authors + ' · ' : ''}{s.title}
                 {s.domain && <span className="text-gray-500"> ({s.domain})</span>}
                 <br />
