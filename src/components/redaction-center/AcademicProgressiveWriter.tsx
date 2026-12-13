@@ -125,12 +125,16 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       {g.error && <div role="alert" className="shrink-0 bg-card text-destructive px-3 py-2 text-xs">{g.error}</div>}
 
       <main className="generation-scroll">
-        {current === 'research' && (
-          <div className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4" role="log" aria-label="Recherche bibliographique">
-            <strong>Crossref · notices réellement reçues</strong>
+        {(current === 'research' || g.sources.length > 0) && (
+          <div className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4" role="log" aria-label="Sites et notices documentaires consultés">
+            <strong>Recherche documentaire · sources effectivement retournées</strong>
+            {!g.sources.length && <p className="mt-2 text-gray-600">Recherche Google et Crossref en cours en arrière-plan ; la préparation du plan ne les attend pas.</p>}
             {g.sources.map(s => (
               <p key={s.url} className="mt-2">
-                <span>{s.authors || 'Auteur non renseigné'} · {s.title}</span><br />
+                <span className="font-semibold">{s.origin === 'google-query' ? 'Suggestion Google' : s.origin === 'google' ? 'Site web Google Search' : 'Notice bibliographique Crossref'}</span>
+                {' · '}{s.authors ? s.authors + ' · ' : ''}{s.title}
+                {s.domain && <span className="text-gray-500"> ({s.domain})</span>}
+                <br />
                 <a className="text-primary underline break-all" href={s.url} target="_blank" rel="noopener noreferrer">{s.url}</a>
               </p>
             ))}
