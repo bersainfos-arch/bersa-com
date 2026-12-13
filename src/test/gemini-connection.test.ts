@@ -31,7 +31,7 @@ it("accepts the established UDC_GEMINI_BERSA Cloudflare binding name", async () 
   vi.stubEnv("UDC_GEMINI_BERSA_API_KEY", "");
   vi.stubEnv("LOVABLE_API_KEY", "test-gateway");
   vi.stubEnv("GEMINI_API_KEY", "");
-  const fetcher = vi.fn().mockResolvedValue(new Response('data: {"choices":[{"delta":{"content":"Connexion active"}}]}\\n\\ndata: [DONE]\\n\\n'));
+  const fetcher = vi.fn().mockResolvedValue(new Response('data: {"choices":[{"delta":{"content":"Connexion active"}}]}\n\ndata: [DONE]\n\n'));
   vi.stubGlobal("fetch", fetcher);
   expect(await geminiText([{ role: "user", parts: [{ text: "Bonjour" }] }])).toBe("Connexion active");
   expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("X-Connection-Api-Key")).toBe("test-legacy-connection");
