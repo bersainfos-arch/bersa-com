@@ -15,7 +15,7 @@ export type GenerationPart = {
 };
 
 // Aucune attente artificielle : l'avancement suit les réponses réelles du serveur.
-export const PHASE_SECONDS = { analysis: 0, research: 0, plan: 0 } as const;
+export const PHASE_SECONDS = { analysis: 3, research: 4, plan: 5 } as const;
 
 export function progressScore(parts: GenerationPart[]): number {
   if (!parts.length) return 0;
