@@ -57,6 +57,8 @@ describe('annexes et table des matières', () => {
     const pending = parts.map(part => part.kind === 'annexes' ? { ...part, completed: false } : part);
     expect(canOpenDocument(pending)).toBe(false);
     expect(canOpenDocument(parts)).toBe(true);
+    expect(canOpenDocument(parts.map(part => part.kind === 'body' ? { ...part, completed: false } : part))).toBe(false);
+    expect(canOpenDocument(parts.map(part => part.kind === 'final' ? { ...part, completed: false } : part))).toBe(false);
   });
 
   it('place la table des matières avant le corps et les annexes après les références', () => {
