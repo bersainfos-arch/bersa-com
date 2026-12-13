@@ -4,7 +4,7 @@ import type { GenerationFormData } from '@/lib/redaction-center/redaction-types'
 import type { Attachment } from '@/lib/attachments';
 import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, type GenerationPart } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
-import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines } from '@/lib/redaction-center/academic-prompts';
+import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords } from '@/lib/redaction-center/academic-prompts';
 import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
 
 export type ProgressiveDraft = {
@@ -234,6 +234,25 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 const chunk = await generate(chunkPrompt, content ? `${content}\n\n` : '');
                 content = content ? `${content}\n\n${chunk}` : chunk;
                 cursor++;
+                persist({
+                  ...draftRef.current,
+                  parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
+                });
+              }
+
+              // Contrôle de longueur après les groupes : si le modèle a sous-rédigé,
+              // demander un complément ciblé plutôt que valider silencieusement un texte trop court.
+              let measuredWords = countDocumentWords(content);
+              for (let attempt = 0; attempt < 2 && measuredWords < desired && !abort.signal.aborted; attempt++) {
+                const missingWords = desired - measuredWords;
+                setStatus(`Complément rédactionnel : ${measuredWords.toLocaleString('fr-FR')} / ${desired.toLocaleString('fr-FR')} mots`);
+                const supplement = await generate(
+                  `${base}\\nObjectif de volume : rédige au moins ${missingWords} mots supplémentaires pour compléter cette partie.\\nNe réécris pas le texte existant et ne répète aucune idée. Développe les aspects encore insuffisamment traités du plan, ajoute des explications, démonstrations, exemples pertinents et transitions. Respecte la discipline, les sources disponibles et le style demandé.\\nPlan de cette partie :\\n${outline}\\nDernier extrait déjà rédigé (à ne pas répéter) :\\n${content.slice(-9000)}`,
+                  `${content}\\n\\n`
+                );
+                if (!supplement.trim()) break;
+                content = `${content}\\n\\n${supplement}`;
+                measuredWords = countDocumentWords(content);
                 persist({
                   ...draftRef.current,
                   parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content, cursor } : p)
