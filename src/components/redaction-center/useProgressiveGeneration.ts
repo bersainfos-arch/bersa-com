@@ -476,7 +476,7 @@ ${completedBody.slice(-10000)}`);
                 const cleanSupplement = role === 'conclusion'
                   ? stripDuplicateTitle(stripConclusionContinuation(stripAccidentalBibliography(supplement)), part.title)
                   : supplement;
-                if (cleanSupplement.trim()) content = `${content}\\n\\n${cleanSupplement}`;
+                if (cleanSupplement.trim()) content = `${content}\n\n${cleanSupplement}`;
                 measuredWords = countDocumentWords(content);
                 if (role === 'conclusion') cursor = groups.length + 1;
                 persist({
