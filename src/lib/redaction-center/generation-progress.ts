@@ -190,7 +190,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
     }
   };
 
-  if (validatedPlan && parts.some(p => p.kind === 'references' && p.completed)) {
+  if (validatedPlan && (parts.some(p => p.kind === 'references' && p.completed) || parts.some(p => p.kind === 'final' && p.completed))) {
     blocks.push({ text: 'TABLE DES MATIÈRES', heading: true });
     for (const entry of planTitles(validatedPlan).filter(t => !/^table des mati[eè]res/i.test(t))) {
       blocks.push({ text: cleanDocumentText(entry), heading: false });
