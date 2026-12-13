@@ -41,16 +41,18 @@ const request = (body: Record<string, unknown> = { action: "correct", text: "Bon
     body: JSON.stringify(body),
   });
 
-it("refuse les requêtes sans session", async () => {
+it("permet la génération Gemini sans session Supabase, comme avant le 4 décembre", async () => {
   const result = await handleWriterStream(request({ action: "correct", text: "Texte d'essai" }, false));
-  expect(result.status).toBe(401);
+  expect(result.status).toBe(200);
+  expect(result.headers.get("Content-Type")).toContain("text/event-stream");
   expect(rpc).not.toHaveBeenCalled();
 });
 
-it("refuse un jeton invalide ou expiré", async () => {
+it("ne bloque pas Gemini lorsqu'un ancien jeton est invalide ou expiré", async () => {
   getUser.mockResolvedValue({ data: { user: null }, error: new Error("invalid session") });
   const result = await handleWriterStream(request());
-  expect(result.status).toBe(401);
+  expect(result.status).toBe(200);
+  expect(result.headers.get("Content-Type")).toContain("text/event-stream");
   expect(rpc).not.toHaveBeenCalled();
 });
 
