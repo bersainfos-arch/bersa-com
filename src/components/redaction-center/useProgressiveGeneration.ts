@@ -62,6 +62,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
   const currentUserId = useRef<string>('');
   const permanentlyCanceled = useRef(false);
+  const researchPromise = useRef<Promise<ResearchSource[]> | null>(null);
 
   // 1. Initialisation sécurisée liée à l'utilisateur courant
   useEffect(() => {
@@ -160,16 +161,28 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             // l'appel Gemini qui doit afficher le plan dès que possible.
             setStatus('Recherche documentaire en arrière-plan…');
             if (!/roman/.test(data.modelId)) {
-              void searchGenerationSources(title, abort.signal).then(found => {
+              const pendingResearch = searchGenerationSources(title, abort.signal);
+              researchPromise.current = pendingResearch;
+              void pendingResearch.then(found => {
                 if (abort.signal.aborted || canceled || !mounted.current) return;
-                // Fusionner avec le brouillon le plus récent pour ne jamais écraser
-                // le plan ou la progression si Crossref répond après Gemini.
+                // Fusionner avec le brouillon le plus récent : le plan et la progression
+                // restent indépendants de la recherche documentaire.
                 persist({ ...draftRef.current, sources: found });
               });
             }
             content = 'Recherche documentaire lancée en parallèle de la préparation du plan.';
           } else {
-            const sourceContext = d.sources.map(s => `${s.authors} (${s.year}). ${s.title}. ${s.publisher}. ${s.url}`).join('\n');
+            let sourceContext = d.sources.map(s => [
+              s.authors,
+              s.year ? `(${s.year})` : "",
+              s.title,
+              s.journal,
+              s.volume ? `vol. ${s.volume}` : "",
+              s.issue ? `n° ${s.issue}` : "",
+              s.pages ? `pp. ${s.pages}` : "",
+              s.publisher,
+              s.doi ? `DOI: ${s.doi}` : s.url,
+            ].filter(Boolean).join(". ")).join('\n');
             const attachments: Attachment[] = data.attachments.filter(f => ['text', 'pdf', 'image'].includes(f.type)).map(f => ({
               name: f.name, content: f.content, type: f.type === 'pdf' ? 'pdf' : f.type === 'image' ? 'image' : 'text',
               mediaType: f.type === 'pdf' ? 'application/pdf' : f.type === 'image' ? ((f as { mediaType?: string }).mediaType ?? 'image/png') : 'text/plain',
@@ -185,7 +198,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               `Mode de plan : ${data.academicPlanMode ?? 'standard'}`,
               `Norme bibliographique : ${data.citationStyle ?? 'APA'} ; tonalité : ${data.tone ?? 'Académique'} ; langue : ${data.language}`,
             ].join('\n');
-            const base = `SUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
+            let base = `SUJET : ${title}\nTYPE : ${data.modelId}\nEXIGENCES DU FORMULAIRE À RESPECTER SANS EXCEPTION :\n${formRequirements}\nCONSIGNES COMPLÉMENTAIRES :\n${data.instructions}\n${getDocumentWritingGuidelines(data.modelId)}\nDOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`;
 
             const generate = (prompt: string, prefix = '', phase: 'plan' | 'generation' = 'generation') =>
               streamGeneration(prompt, attachments, abort.signal, text => {
@@ -207,9 +220,29 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               }
               content = parsedPlan.join('\n');
             } else if (part.kind === 'references') {
-              setStatus('Classement des références citées…');
-              const excerpts = d.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
-              content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${data.category} ${title} ${data.instructions}`, data.modelId)}\nRéférences et notices réellement disponibles :\n${sourceContext.slice(0, 10000)}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
+              setStatus('Vérification des sources et classement bibliographique…');
+              // La recherche ne retarde jamais le plan ni les chapitres. On lui accorde
+              // une courte fenêtre supplémentaire uniquement avant la bibliographie.
+              if (researchPromise.current) {
+                await Promise.race([
+                  researchPromise.current,
+                  new Promise<ResearchSource[]>(resolve => setTimeout(() => resolve([]), 4500)),
+                ]);
+              }
+              sourceContext = draftRef.current.sources.map(s => [
+                s.authors,
+                s.year ? `(${s.year})` : "",
+                s.title,
+                s.journal,
+                s.volume ? `vol. ${s.volume}` : "",
+                s.issue ? `n° ${s.issue}` : "",
+                s.pages ? `pp. ${s.pages}` : "",
+                s.publisher,
+                s.doi ? `DOI: ${s.doi}` : s.url,
+              ].filter(Boolean).join(". ")).join('\n');
+              base = base.replace(/DOCUMENTS ET NOTICES FOURNIS[\\s\\S]*$/, `DOCUMENTS ET NOTICES FOURNIS (ne pas inventer les éléments manquants) :\n${sourceContext.slice(0, 4000)}`);
+              const excerpts = draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
+              content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${data.category} ${title} ${data.instructions}`, data.modelId)}\nNOTICES DOCUMENTAIRES RETOURNÉES PAR CROSSREF (métadonnées, pas preuve de lecture intégrale) :\n${sourceContext.slice(0, 12000) || 'Aucune notice Crossref vérifiable reçue.'}\nTexte rédigé (extraits) :\n${excerpts.slice(-12500)}`);
             } else if (part.kind === 'annexes') {
               setStatus('Élaboration des annexes à partir des documents fournis…');
               const completedBody = d.parts.filter(p => p.kind === 'body').map(p => `## ${p.title}\n${p.content.slice(-1800)}`).join('\n\n');
