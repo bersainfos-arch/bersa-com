@@ -221,8 +221,48 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 Extraits du document pour déterminer les annexes utiles :
 ${completedBody.slice(-10000)}`);
             } else if (part.kind === 'final') {
-              setStatus('Révision du texte et finalisation…');
-              content = 'Révision terminée.';
+              setStatus('Relecture linguistique et amélioration du style…');
+              const sectionsToReview = draftRef.current.parts.filter(p => p.kind === 'body' && p.completed);
+              for (const section of sectionsToReview) {
+                if (abort.signal.aborted) break;
+                const paragraphs = section.content.split(/\n\s*\n/).filter(Boolean);
+                const batches: string[] = [];
+                let currentBatch = '';
+                for (const paragraph of paragraphs) {
+                  if (currentBatch && currentBatch.length + paragraph.length > 8500) {
+                    batches.push(currentBatch);
+                    currentBatch = paragraph;
+                  } else {
+                    currentBatch = currentBatch ? currentBatch + '\n\n' + paragraph : paragraph;
+                  }
+                }
+                if (currentBatch) batches.push(currentBatch);
+                const revisedBatches: string[] = [];
+                let previousContext = '';
+                for (let index = 0; index < batches.length; index++) {
+                  if (abort.signal.aborted) break;
+                  const batch = batches[index] ?? '';
+                  setStatus('Relecture stylistique : ' + section.title);
+                  const reviewPrompt = base + '\nMISSION DE RÉVISION FINALE : améliore la qualité de langue, la précision du vocabulaire, la fluidité, la cohérence argumentative et les transitions.\nCONSERVATION STRICTE : ne résume pas, ne supprime aucune idée, aucun sous-titre, aucune démonstration, aucun exemple, aucune citation, aucun numéro, aucune date ni aucune référence juridique ou scientifique. Ne réduis pas le volume. N’ajoute aucun fait ni aucune source. Corrige seulement la langue et améliore la formulation.\nPartie : ' + section.title + '\nFragment ' + (index + 1) + '/' + batches.length + '.\n' + (previousContext ? 'Contexte précédent pour assurer la continuité (ne pas répéter) :\n' + previousContext + '\n' : '') + 'Texte à réviser :\n' + batch + '\nRenvoie uniquement le fragment révisé, en conservant ses titres et sa structure.';
+                  try {
+                    const revised = await streamGeneration(reviewPrompt, [], abort.signal, () => {}, 'generation', getStableGenerationId());
+                    const originalWords = countDocumentWords(batch);
+                    const revisedWords = countDocumentWords(revised);
+                    revisedBatches.push(revised.trim() && revisedWords >= Math.max(1, Math.floor(originalWords * 0.95)) ? revised.trim() : batch);
+                  } catch {
+                    revisedBatches.push(batch);
+                  }
+                  previousContext = batch.slice(-700);
+                }
+                if (!abort.signal.aborted && revisedBatches.length === batches.length) {
+                  const revisedContent = revisedBatches.join('\n\n');
+                  persist({
+                    ...draftRef.current,
+                    parts: draftRef.current.parts.map(p => p.id === section.id ? { ...p, content: revisedContent, revised: true } : p)
+                  });
+                }
+              }
+              content = 'Relecture linguistique et stylistique terminée.';
             } else {
               setStatus(`Rédaction : ${part.title}`);
               const target = data.wordCount ?? 20000;
