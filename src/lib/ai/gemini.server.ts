@@ -1,5 +1,4 @@
 // Direct Google Gemini API (free tier key) — no Lovable AI credits consumed.
-import { firstRuntimeString, readRuntimeEnvironment } from "../runtime-env.server";
 export type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
 export type GeminiContent = { role: "user" | "model"; parts: GeminiPart[] };
 
@@ -7,13 +6,11 @@ export interface GeminiOptions {
   grounding?: boolean;
 }
 
-// Modèles officiels actifs avec secours immédiat sur gemini-3-flash-preview
+// Modèles officiels actifs sur Google Gemini v1beta
 const MODELS = [
-  // Modèles stables actuellement documentés par Google : économique d’abord,
-  // puis modèle Flash plus puissant en secours.
-  "gemini-3.5-flash-lite",
-  "gemini-3.8-flash",
+  "gemini-flash-lite-latest",
   "gemini-flash-latest",
+  "gemini-3-flash-preview",
 ];
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -22,17 +19,9 @@ export class GeminiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-async function apiKey() {
-  const runtimeEnvironment = await readRuntimeEnvironment();
-  // Priorité à la clé Google directe : les fonctions IA BERSA ne dépendent ainsi
-  // ni des crédits ni de la disponibilité de la passerelle Lovable.
-  const key = firstRuntimeString(runtimeEnvironment, ["GEMINI_API_KEY"]);
-  if (key) return { base: BASE, gateway: false, headers: { "x-goog-api-key": key } };
-
-  // Compatibilité conservée : si aucune clé Gemini directe n'est configurée,
-  // utiliser la connexion Gemini déjà liée à Lovable, sans modifier ses services.
-  const connection = firstRuntimeString(runtimeEnvironment, ["UDC_GEMINI_BERSA_API_KEY"]);
-  const gateway = firstRuntimeString(runtimeEnvironment, ["LOVABLE_API_KEY"]);
+function apiKey() {
+  const connection = process.env["UDC_GEMINI_BERSA_API_KEY"];
+  const gateway = process.env["LOVABLE_API_KEY"];
   if (connection && gateway) {
     return {
       base: "https://connector-gateway.lovable.dev/udc_gemini_bersa/v1beta/openai",
@@ -40,13 +29,14 @@ async function apiKey() {
       headers: { Authorization: `Bearer ${gateway}`, "X-Connection-Api-Key": connection },
     };
   }
-  throw new GeminiError("Assistant non configuré : ajoutez GEMINI_API_KEY dans les variables du Worker.", 503);
+  const key = process.env["GEMINI_API_KEY"];
+  if (!key) throw new GeminiError("Assistant non configuré.", 503);
+  return { base: BASE, gateway: false, headers: { "x-goog-api-key": key } };
 }
 
 async function failure(res: Response) {
   let message = `Assistant indisponible (${res.status}).`;
-  if (res.status === 429) message = "L’assistant est très sollicité, réessai en cours…";
-  if (res.status === 503) message = "Assistant momentanément saturé, réessai automatique…";
+  if (res.status === 429) message = "L’assistant est très sollicité, réessayez dans une minute.";
   return new GeminiError(message, res.status);
 }
 
@@ -68,16 +58,16 @@ export async function* geminiStream(
   signal?: AbortSignal,
   options?: GeminiOptions
 ) {
-  const connection = await apiKey();
+  const connection = apiKey();
   let res: Response | null = null;
   let lastError: GeminiError | null = null;
   let useGrounding = Boolean(options?.grounding && !connection.gateway);
 
-  // Deux passes avec basculement automatique sur les modèles stables
+  // Two passes: per-minute limits clear after pause; automatic fallback if grounding hits quota
   outer: for (let pass = 0; pass < 2; pass++) {
     if (pass > 0) {
-      if (!RETRYABLE.has(lastError?.status ?? 0)) break;
-      await wait(1500);
+      if (lastError?.status !== 429) break;
+      await wait(2500);
       useGrounding = false;
     }
     for (const model of MODELS) {
@@ -127,11 +117,7 @@ export async function* geminiStream(
         useGrounding = false;
         continue;
       }
-      if (RETRYABLE.has(lastError.status)) {
-        await wait(500);
-        continue;
-      }
-      throw lastError;
+      if (!RETRYABLE.has(lastError.status)) throw lastError;
     }
   }
   if (!res || !res.body) throw lastError ?? new GeminiError("Assistant indisponible.", 503);
@@ -152,7 +138,7 @@ export async function* geminiStream(
           ? ev?.choices?.[0]?.delta?.content ?? ""
           : (ev?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
         if (text) yield text;
-      } catch { /* ignorer fragment partiel */ }
+      } catch { /* ignore partial */ }
     }
   }
 }
@@ -166,5 +152,4 @@ export async function geminiText(
   let out = "";
   for await (const t of geminiStream(contents, system, signal, options)) out += t;
   return out;
-      }
-      
+    }
