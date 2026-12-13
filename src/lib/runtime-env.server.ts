@@ -1,11 +1,9 @@
 /**
  * Lecture dynamique des liaisons Cloudflare Worker au moment de chaque requête.
- * process.env sert de repli pour les environnements de développement ou Lovable.
+ * Les variables VITE_* sont prioritaires afin que le serveur valide les sessions
+ * avec la même configuration Supabase que celle utilisée par le navigateur.
  */
 export type RuntimeEnvironment = Record<string, unknown>;
-
-const DEFAULT_SUPABASE_URL = "https://uwuexshpknfehwagrmrc.supabase.co";
-const DEFAULT_SUPABASE_KEY = "sb_publishable_yaMAclT4nIC-YzkHfzESrg_og3UwrVd";
 
 export async function readRuntimeEnvironment(): Promise<RuntimeEnvironment> {
   const values: RuntimeEnvironment = {};
@@ -23,18 +21,24 @@ export async function readRuntimeEnvironment(): Promise<RuntimeEnvironment> {
     // Hors de Cloudflare (tests locaux Node / Vitest), process.env est conservé
   }
 
-  values["SUPABASE_URL"] =
-    values["SUPABASE_URL"] ??
-    values["VITE_SUPABASE_URL"] ??
-    DEFAULT_SUPABASE_URL;
+  const supabaseUrl =
+    firstRuntimeString(values, ["VITE_SUPABASE_URL", "SUPABASE_URL"]);
+  const supabaseKey =
+    firstRuntimeString(values, [
+      "VITE_SUPABASE_PUBLISHABLE_KEY",
+      "VITE_SUPABASE_ANON_KEY",
+      "SUPABASE_PUBLISHABLE_KEY",
+      "SUPABASE_ANON_KEY",
+    ]);
 
-  values["SUPABASE_PUBLISHABLE_KEY"] =
-    values["SUPABASE_PUBLISHABLE_KEY"] ??
-    values["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
-    DEFAULT_SUPABASE_KEY;
-
-  values["VITE_SUPABASE_URL"] = values["SUPABASE_URL"];
-  values["VITE_SUPABASE_PUBLISHABLE_KEY"] = values["SUPABASE_PUBLISHABLE_KEY"];
+  if (supabaseUrl) {
+    values["SUPABASE_URL"] = supabaseUrl;
+    values["VITE_SUPABASE_URL"] = supabaseUrl;
+  }
+  if (supabaseKey) {
+    values["SUPABASE_PUBLISHABLE_KEY"] = supabaseKey;
+    values["VITE_SUPABASE_PUBLISHABLE_KEY"] = supabaseKey;
+  }
 
   return values;
 }
