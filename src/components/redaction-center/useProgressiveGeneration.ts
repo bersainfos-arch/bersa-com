@@ -154,21 +154,18 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             setStatus('Analyse du sujet en cours');
             content = `Sujet : ${title}. Type : ${data.modelId}. Langue : ${data.language}.`;
           } else if (part.kind === 'research') {
-            setStatus('Interrogation du catalogue Crossref…');
-            // Recherche facultative : délai maximal court pour ne pas retarder le plan
-            let found: ResearchSource[] = [];
+            // La recherche Crossref démarre en parallèle : elle ne bloque plus
+            // l'appel Gemini qui doit afficher le plan dès que possible.
+            setStatus('Recherche documentaire en arrière-plan…');
             if (!/roman/.test(data.modelId)) {
-              try {
-                const timeoutSignal = AbortSignal.timeout ? AbortSignal.timeout(1800) : abort.signal;
-                found = await searchGenerationSources(title, timeoutSignal);
-              } catch {
-                found = [];
-              }
+              void searchGenerationSources(title, abort.signal).then(found => {
+                if (abort.signal.aborted || canceled || !mounted.current) return;
+                // Fusionner avec le brouillon le plus récent pour ne jamais écraser
+                // le plan ou la progression si Crossref répond après Gemini.
+                persist({ ...draftRef.current, sources: found });
+              });
             }
-            const updated = { ...draftRef.current, sources: found };
-            persist(updated);
-            setStatus(found.length ? 'Notices bibliographiques reçues' : 'Recherche terminée.');
-            content = JSON.stringify(found);
+            content = 'Recherche documentaire lancée en parallèle de la préparation du plan.';
           } else {
             const sourceContext = d.sources.map(s => `${s.authors} (${s.year}). ${s.title}. ${s.publisher}. ${s.url}`).join('\n');
             const attachments: Attachment[] = data.attachments.filter(f => ['text', 'pdf', 'image'].includes(f.type)).slice(0, 3).map(f => ({
