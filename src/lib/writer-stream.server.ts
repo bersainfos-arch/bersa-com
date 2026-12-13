@@ -46,66 +46,65 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 
   if (data.phase === "research") {
     try {
-      const [crossref, google] = await Promise.all([
-        researchSources(data.text, request.signal),
-        (async () => {
-          let metadata: GeminiGroundingMetadata | undefined;
-          const legal = /droit|jurid|loi|code pénal|constitution|jurisprudence|tribunal|cour|cpi|ohada/i.test(data.text ?? "");
-          const authorityRules = legal
-            ? "Priorité absolue aux textes officiels et bases juridiques institutionnelles : Journal officiel et institutions publiques du pays concerné, juridictions nationales, OHADA, ONU, Cour pénale internationale et organisations intergouvernementales compétentes. Pour chaque auteur doctrinal, vérifier que le nom correspond réellement au titre et à une publication identifiable ; ne proposer aucun auteur non confirmé."
-            : "Priorité aux sites officiels des ministères, administrations, universités, organismes publics, organisations internationales et éditeurs scientifiques reconnus. Écarter les blogs non sourcés et les pages commerciales.";
-          const prompt = [
-            "Recherche documentaire web approfondie pour préparer un document.",
-            "Sujet et contexte : " + data.text,
-            authorityRules,
-            "Utilise Google Search. Recherche les sources primaires, textes, décisions, rapports et publications les plus pertinents. Ne fabrique aucun auteur, titre, date, numéro, DOI ou URL. Les liens retournés doivent être les pages réellement trouvées.",
-            "Réponds brièvement en identifiant les thèmes de recherche ; les liens seront récupérés depuis les métadonnées officielles de grounding."
-          ].join("\n");
-          try {
-            for await (const _chunk of geminiStream(
-              [{ role: "user", parts: [{ text: prompt }] }],
-              "Tu es documentaliste universitaire. Tu recherches des sources réelles et prioritaires.",
-              request.signal,
-              { grounding: true, onGrounding: value => { metadata = value; } }
-            )) { /* consume the grounded search response */ }
-          } catch { /* Crossref remains available if Google Search is unavailable. */ }
-          const results = (metadata?.groundingChunks ?? [])
-            .map(chunk => chunk.web)
-            .filter((web): web is { uri: string; title?: string; domain?: string } => Boolean(web?.uri && /^https?:\/\//i.test(web.uri)))
-            .map(web => ({
-              title: web.title || web.domain || web.uri,
-              authors: "",
-              year: "",
-              publisher: web.domain || "",
-              url: web.uri,
-              type: "web",
-              origin: "google" as const,
-              domain: web.domain || ""
-            }));
-          const queries = (metadata?.webSearchQueries ?? []).map(query => ({
-            title: "Recherche Google : " + query,
-            authors: "",
-            year: "",
-            publisher: "Google Search",
-            url: "https://www.google.com/search?q=" + encodeURIComponent(query),
-            type: "search-query",
-            origin: "google-query" as const,
-            domain: "google.com"
-          }));
-          return [...queries, ...results];
-        })()
-      ]);
-      const unique = new Map<string, typeof crossref[number] | (typeof google)[number]>();
-      for (const source of [...google, ...crossref]) {
-        if (!unique.has(source.url)) unique.set(source.url, source);
-      }
-      return new Response(JSON.stringify([...unique.values()]), {
+      const sources = await researchSources(data.text, request.signal);
+      return new Response(JSON.stringify(sources), {
         status: 200,
         headers: { "Content-Type": "application/json; charset=utf-8" },
       });
     } catch {
       return new Response("La recherche documentaire est momentanément indisponible.", { status: 502 });
     }
+  }
+
+  if (data.phase === "google-research") {
+    let metadata: GeminiGroundingMetadata | undefined;
+    const legal = /droit|jurid|loi|code pénal|constitution|jurisprudence|tribunal|cour|cpi|ohada/i.test(data.text ?? "");
+    const authorityRules = legal
+      ? "Priorité aux textes officiels et bases juridiques institutionnelles du pays concerné, Journal officiel, juridictions nationales, OHADA, ONU et Cour pénale internationale. Pour chaque auteur doctrinal, vérifie que son nom correspond réellement au titre et à une publication identifiable ; ne propose aucun auteur non confirmé."
+      : "Priorité aux sites officiels des ministères, administrations, universités, organismes publics, organisations internationales et éditeurs scientifiques reconnus. Écarte les blogs non sourcés et les pages commerciales.";
+    const prompt = [
+      "Recherche documentaire web approfondie pour préparer un document.",
+      "Sujet et contexte : " + data.text,
+      authorityRules,
+      "Utilise Google Search. Recherche les sources primaires, textes, décisions, rapports et publications les plus pertinents. Ne fabrique aucun auteur, titre, date, numéro, DOI ou URL. Les liens retournés doivent provenir des métadonnées de pages réellement trouvées.",
+      "Vérifie les auteurs doctrinaux à partir de pages institutionnelles, catalogues universitaires, éditeurs ou notices bibliographiques fiables. Si l'identité n'est pas confirmée, ne présente pas l'auteur comme vérifié."
+    ].join("\\n");
+    try {
+      for await (const _chunk of geminiStream(
+        [{ role: "user", parts: [{ text: prompt }] }],
+        "Tu es documentaliste universitaire. Tu recherches des sources réelles et prioritaires.",
+        request.signal,
+        { grounding: true, onGrounding: value => { metadata = value; } }
+      )) { /* consume the grounded research response */ }
+    } catch { /* Google Search may be unavailable; Crossref remains usable. */ }
+
+    const results = (metadata?.groundingChunks ?? [])
+      .map(chunk => chunk.web)
+      .filter((web): web is { uri: string; title?: string; domain?: string } => Boolean(web?.uri && /^https?:\\/\\//i.test(web.uri)))
+      .map(web => ({
+        title: web.title || web.domain || web.uri,
+        authors: "",
+        year: "",
+        publisher: web.domain || "",
+        url: web.uri,
+        type: "web",
+        origin: "google" as const,
+        domain: web.domain || ""
+      }));
+    const queries = (metadata?.webSearchQueries ?? []).map(query => ({
+      title: "Recherche Google : " + query,
+      authors: "",
+      year: "",
+      publisher: "Google Search",
+      url: "https://www.google.com/search?q=" + encodeURIComponent(query),
+      type: "search-query",
+      origin: "google-query" as const,
+      domain: "google.com"
+    }));
+    return new Response(JSON.stringify([...queries, ...results]), {
+      status: 200,
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+    });
   }
 
   // Gemini is independent from the subscription/quota database.
