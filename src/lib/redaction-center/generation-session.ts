@@ -98,12 +98,12 @@ export function isSavedGenerationSession(value: unknown): value is SavedGenerati
   const validParts = session.parts.every((item: unknown) => {
     if (!item || typeof item !== 'object') return false;
     const part = item as Record<string, unknown>;
-    return typeof part.id === 'string'
-      && typeof part.title === 'string'
+    return typeof part.id === 'string' && part.id.trim().length > 0
+      && typeof part.title === 'string' && part.title.trim().length > 0
       && typeof part.content === 'string'
       && typeof part.completed === 'boolean'
       && typeof part.weight === 'number'
-      && Number.isFinite(part.weight)
+      && Number.isFinite(part.weight) && part.weight >= 0
       && typeof part.kind === 'string'
       && GENERATION_KINDS.has(part.kind)
       && (part.outline === undefined || typeof part.outline === 'string')
