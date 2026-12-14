@@ -164,6 +164,13 @@ function BersaAIPage() {
     abortRef.current = controller;
 
     try {
+      const calculation = calculateExplicitRequest(text);
+      if (calculation !== null) {
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: calculation } : message), updatedAt: Date.now() }
+          : chat));
+        return;
+      }
       let answer = "";
       let webSources: ResearchSource[] = [];
       const knowledge = await buildLocalKnowledgeContext(knowledgeOwner, text);
