@@ -144,6 +144,7 @@ export async function draftNextLocalSection(
   options: {
     signal?: AbortSignal;
     onChunk?: (fullSectionText: string) => void;
+    onPartialCheckpoint?: (checkpoint: DraftCheckpoint) => void;
   } = {},
 ): Promise<WritingProgress | null> {
   const next = getNextUnwrittenSection(
@@ -154,7 +155,7 @@ export async function draftNextLocalSection(
   if (options.signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
 
   const before = getWritingProgress(checkpoint);
-  const prompt = buildSectionDraftingInstructions({
+  const basePrompt = buildSectionDraftingInstructions({
     kind: request.kind,
     subject: request.subject,
     approvedPlan: checkpoint.approvedPlan,
@@ -164,18 +165,31 @@ export async function draftNextLocalSection(
     userRequirements: request.userRequirements ?? [],
     sourceNotes: request.sourceNotes ?? [],
   });
+  const existingDraft = checkpoint.sectionDrafts[next.id]?.trim() ?? "";
+  const prompt = existingDraft
+    ? `${basePrompt}\n\nTEXTE DÉJÀ PRODUIT POUR CETTE RUBRIQUE — À CONSERVER :\n${existingDraft}\n\nPoursuis exactement à partir de la dernière phrase. Ne répète pas le texte déjà produit et ne recommence pas la rubrique.`
+    : basePrompt;
 
-  let sectionText = "";
+  let sectionText = existingDraft ? `${existingDraft}\n\n` : "";
+  let partialCheckpoint = checkpoint;
+  let chunkCount = 0;
   for await (const chunk of streamLocalBersaResponse(
     [{ role: "user", content: prompt }],
     options.signal,
   )) {
     sectionText += chunk;
+    chunkCount += 1;
     options.onChunk?.(sectionText);
+    if (chunkCount % 8 === 0) {
+      partialCheckpoint = mergeSectionDraft(partialCheckpoint, next.id, sectionText, false);
+      options.onPartialCheckpoint?.(partialCheckpoint);
+    }
   }
   if (!sectionText.trim()) throw new Error(`La rubrique « ${next.title} » n'a produit aucun texte. Elle reste à rédiger.`);
 
-  const updated = mergeSectionDraft(checkpoint, next.id, sectionText.trim(), true);
+  partialCheckpoint = mergeSectionDraft(partialCheckpoint, next.id, sectionText.trim(), false);
+  options.onPartialCheckpoint?.(partialCheckpoint);
+  const updated = mergeSectionDraft(partialCheckpoint, next.id, sectionText.trim(), true);
   const progress = getWritingProgress(updated);
   const nextCheckpoint = { ...updated, totalWords: progress.totalWords };
   return {
@@ -196,6 +210,7 @@ export async function draftRemainingLocalDocument(
     signal?: AbortSignal;
     onSectionStart?: (section: PlanSection) => void;
     onChunk?: (section: PlanSection, fullSectionText: string) => void;
+    onPartialCheckpoint?: (checkpoint: DraftCheckpoint) => void;
     onCheckpoint?: (checkpoint: DraftCheckpoint) => void;
   } = {},
 ): Promise<DraftCheckpoint> {
@@ -211,6 +226,7 @@ export async function draftRemainingLocalDocument(
     const result = await draftNextLocalSection(checkpoint, request, {
       signal: options.signal,
       onChunk: (text) => options.onChunk?.(next, text),
+      onPartialCheckpoint: options.onPartialCheckpoint,
     });
     if (!result) return checkpoint;
     checkpoint = result.checkpoint;
