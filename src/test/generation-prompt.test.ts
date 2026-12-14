@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildGenerationPrompt } from '@/lib/redaction-center/generation-prompt';
+import { requestedDocumentWordCount, sectionWordTarget } from '@/lib/redaction-center/academic-prompts';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 
 const data: GenerationFormData = {
