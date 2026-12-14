@@ -133,6 +133,9 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
   const planRef = useRef(plan);
   planRef.current = plan;
+  // Verrou durable : après la première génération, le plan ne se régénère
+  // jamais automatiquement, même s'il est temporairement vidé ou édité.
+  const planGenerationCompletedRef = useRef(Boolean(initialPlan));
 
   const approvedRef = useRef(approved);
   approvedRef.current = approved;
@@ -165,6 +168,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         partsRef.current = saved.parts;
         setPlanState(saved.plan || '');
         planRef.current = saved.plan || '';
+        planGenerationCompletedRef.current = Boolean((saved.plan || '').trim() || saved.parts.some(part => part.kind === 'plan' && part.completed));
         setApprovedPlan(saved.approvedPlan);
         approvedPlanRef.current = saved.approvedPlan;
         setReformulatedPlan(saved.reformulatedPlan);
@@ -419,6 +423,13 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         throw new Error('Le plan a été modifié après sa validation. Validez à nouveau le plan avant de poursuivre la rédaction.');
       }
 
+      if (!currentPlan && planGenerationCompletedRef.current) {
+        setStatus('Plan déjà généré : en attente de votre reformulation ou de votre validation.');
+        setBusy(false);
+        runningRef.current = false;
+        return;
+      }
+
       if (!currentPlan) {
         setStatus('Phase 1/3 · Élaboration du plan universitaire détaillé…');
         const generatedPlan = await executeStream({
@@ -434,6 +445,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         if (!planTitles(cleaned, data.subject, data.modelId).length) {
           throw new Error('Le plan reçu est vide ou illisible. La génération reste à cette étape ; relancez le plan.');
         }
+        planGenerationCompletedRef.current = true;
         setPlanState(cleaned);
         planRef.current = cleaned;
         const completedPlanParts = partsRef.current.map(part => part.kind === 'plan'
@@ -813,8 +825,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
 
       const cleaned = cleanPlanFormatting(newPlan);
       if (approvedRef.current) return;
-      setPlanState(cleaned);
-      planRef.current = cleaned;
+      setPlan(cleaned);
       setReformulatedPlan(cleaned);
       reformulatedPlanRef.current = cleaned;
       setApproved(false);
@@ -830,7 +841,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
       setReformulatingPlan(false);
       if (!runningRef.current) setBusy(false);
     }
-  }, [executeStream, desiredWords, persist]);
+  }, [executeStream, desiredWords, persist, setPlan]);
 
   const togglePause = useCallback(() => {
     setPaused(prev => {
@@ -865,6 +876,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
   const regeneratePlan = useCallback(() => {
     setApproved(false);
     approvedRef.current = false;
+    planGenerationCompletedRef.current = false;
     setPlanState('');
     planRef.current = '';
     setParts(initialParts(data));
