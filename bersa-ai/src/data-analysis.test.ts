@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLocalDataAnalysisContext, summarizeTabularDocument } from "./data-analysis";
+import { analyzeTabularDocument, buildLocalDataAnalysisContext, summarizeTabularDocument } from "./data-analysis";
 import type { KnowledgeItem } from "./local-knowledge";
 
 const csv: KnowledgeItem = {
@@ -31,6 +31,21 @@ describe("BERSA AI deterministic local data analysis", () => {
     const context = buildLocalDataAnalysisContext([csv, json], "budget ventes");
     expect(context).toContain("ANALYSE LOCALE DU FICHIER");
     expect(context).toContain("ventes.csv");
+  });
+
+  it("handles quoted CSV cells, embedded delimiters and French numeric formats", () => {
+    const item = { ...csv, content: 'Ville;Montant\n"Kinshasa; centre";"1.234,50"\nGoma;"2.000,50"' };
+    const analysis = analyzeTabularDocument(item);
+    expect(analysis?.rowCount).toBe(2);
+    expect(analysis?.previewRows[0]?.Ville).toBe("Kinshasa; centre");
+    expect(analysis?.columns.find((column) => column.name === "Montant")?.sum).toBe(3235);
+    expect(analysis?.columns.find((column) => column.name === "Ville")?.distinctCount).toBe(2);
+  });
+
+  it("counts distinct categories and missing numeric values", () => {
+    const analysis = analyzeTabularDocument(csv);
+    expect(analysis?.columns.find((column) => column.name === "Produit")?.distinctCount).toBe(3);
+    expect(analysis?.columns.find((column) => column.name === "Quantité")?.missing).toBe(1);
   });
 
   it("handles malformed JSON without throwing", () => {
