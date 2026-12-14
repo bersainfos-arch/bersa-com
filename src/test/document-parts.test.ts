@@ -25,7 +25,7 @@ describe('documentParts', () => {
       'CONCLUSION GÉNÉRALE',
     ]);
     expect(body[1]?.outline).toContain('A. Fondements du chapitre');
-    expect(body[2]?.outline).toContain('I. Principes applicables');
+    expect(body[2]?.outline).toContain('A. Principes applicables');
   });
 
   it('garde les sous-titres attachés à leur rubrique et dans leur ordre', () => {
