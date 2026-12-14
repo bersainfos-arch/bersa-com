@@ -47,6 +47,22 @@ export function progressScore(parts: GenerationPart[], activeStream = ''): numbe
   return Math.min(99, Math.max(0, Math.floor(completedWeight + partialWeight)));
 }
 
+/** A bibliography must contain real entries, not merely a heading or a placeholder. */
+export function bibliographyEntryCount(content: string): number {
+  const lines = content.split(/\n+/).map(line => line.trim()).filter(Boolean);
+  return lines.filter(line =>
+    !/^(?:[IVXLCDM]+[.)]?\s*)?(?:bibliographie(?:\s+g[ée]n[ée]rale)?|r[ée]f[ée]rences(?:\s+bibliographiques)?|doctrine|jurisprudence|webographie|sources\s+consult[ée]es|instruments\s+juridiques|documents\s+officiels)(?:\s*[:.-].*)?$/i.test(line)
+    && !/^(?:[A-E][.)]|[1-5][.)])\s*(?:instruments|jurisprudence|doctrine|documents|webographie)/i.test(line)
+    && !/^(?:aucune|pas de) (?:source|r[ée]f[ée]rence)/i.test(line)
+  ).length;
+}
+
+export function hasUsableBibliography(content: string): boolean {
+  const cleaned = content.trim();
+  if (!cleaned || /\b(?:à compléter|r[ée]f[ée]rence vérifiée\.?|aucune source disponible|insérer les références)\b/i.test(cleaned)) return false;
+  return bibliographyEntryCount(cleaned) >= 1;
+}
+
 export function canOpenDocument(parts: GenerationPart[]): boolean {
   if (!parts.length) return false;
   const bodyParts = parts.filter(p => p.kind === 'body');
@@ -55,7 +71,8 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
   const finalPart = parts.find(p => p.kind === 'final');
 
   const hasBody = bodyParts.length > 0 && bodyParts.every(p => p.completed && p.content.trim().length > 0);
-  const hasRefs = referenceParts.length === 0 || referenceParts.every(p => p.completed && p.content.trim().length > 0);
+  // Dès qu'un document comporte un corps, une rubrique références est obligatoire.
+  const hasRefs = referenceParts.length > 0 && referenceParts.every(p => p.completed && hasUsableBibliography(p.content));
   const hasAnnexes = annexParts.length === 0 || annexParts.every(p => p.completed && p.content.trim().length > 0);
   return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
 }
@@ -79,8 +96,8 @@ export function finalizationIssues(parts: GenerationPart[], targetWords = 0): st
   if (conclusionIndex >= 0 && conclusionIndex !== body.length - 1) {
     issues.push('La conclusion doit être la dernière partie du corps du document.');
   }
-  if (!references?.completed || !references.content.trim()) {
-    issues.push('La bibliographie doit être terminée avant la finalisation.');
+  if (!references?.completed || !hasUsableBibliography(references.content)) {
+    issues.push('La bibliographie doit être terminée et contenir au moins une référence bibliographique exploitable avant la finalisation.');
   }
   if (annexes.some(p => !p.completed || !p.content.trim())) {
     issues.push('Les annexes doivent être terminées avant la finalisation.');
@@ -100,7 +117,7 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
   const volumeOk = targetWords <= 0 || wordCount >= targetWords;
   const introText = body.find(p => /^introduction\b/i.test(p.title))?.content ?? '';
   const methodologyOk = !requireMethodology || (/\bm[ée]thodes?\b/i.test(introText) && /\btechniques?\b/i.test(introText));
-  const referencesOk = !parts.some(p => p.kind === 'references') || parts.some(p => p.kind === 'references' && p.completed && p.content.trim());
+  const referencesOk = parts.some(p => p.kind === 'references') && parts.filter(p => p.kind === 'references').every(p => p.completed && hasUsableBibliography(p.content));
   const annexesOk = !parts.some(p => p.kind === 'annexes') || parts.filter(p => p.kind === 'annexes').every(p => p.completed);
   const finalOk = parts.some(p => p.kind === 'final' && p.completed);
   const checks = [allBodyComplete, allSectionsDeveloped, volumeOk, methodologyOk, referencesOk && annexesOk && finalOk];
