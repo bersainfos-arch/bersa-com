@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
+import { cleanPlanFormatting, planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
 
-describe('nettoyage de la génération', () => {
+describe('nettoyage de la génération', () => {\n  it('supprime les astérisques et marqueurs Markdown du plan affiché', () => {\n    expect(cleanPlanFormatting('## **INTRODUCTION**\\n* Chapitre premier : **Cadre juridique**')).toBe('INTRODUCTION\\nChapitre premier : Cadre juridique');\n  });
   it('reconnaît tous les chapitres même précédés de puces ou numéros', () => {
     const plan = '- Introduction\nI. Contexte\n1. Chapitre premier : Cadre\nSection 1. Concepts\n* Chapitre deuxième : Terrain\nSection 1. Données\n3) Chapitre troisième : Résultats\nConclusion\nVIII. Bibliographie';
     const body = documentParts(planTitles(plan), true, 'memoire_fin_etudes').filter(p => p.kind === 'body');
