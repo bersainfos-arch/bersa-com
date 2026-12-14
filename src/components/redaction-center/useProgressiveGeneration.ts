@@ -348,6 +348,7 @@ Rédige uniquement le complément inédit, sans nouveau titre principal, sans co
 
                 if (abort.signal.aborted) break;
                 if (currentWords < minimumWords) {
+                  setPaused(true);
                   throw new Error(`Le texte existant est conservé. Le volume reste inférieur à l'objectif (${currentWords}/${minimumWords} mots) ; relancez la génération pour poursuivre au même endroit, sans recommencer.`);
                 }
               }
