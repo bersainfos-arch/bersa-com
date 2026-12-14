@@ -305,8 +305,9 @@ INTRODUCTION GÉNÉRALE :
   * B. Techniques de recherche (avec chapeau introductif et 3 techniques développées).
 - VII. DIFFICULTÉS RENCONTRÉES :
   * Analyse des contraintes documentaires ou de terrain et solutions apportées.
-- VIII. ANNONCE DU PLAN :
-  * Texte courant fluide et élégant annonçant l'agencement logique des grands chapitres du travail : ${majorTitles.join(' ; ') || 'selon le plan validé'}. Ne développe aucun contenu de chapitre ici.
+- Dernier paragraphe de l'introduction : rédige directement un paragraphe de liaison fluide qui présente brièvement l'enchaînement logique des chapitres : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
+  * INTERDICTION D'AFFICHER UN TITRE « PLAN », « ANNONCE DU PLAN » ou « VIII. ANNONCE DU PLAN » dans le texte rédigé.
+  * N'insère ni liste de chapitres ni copie du plan validé dans ce paragraphe ; explique leur articulation en prose continue, puis passe directement au titre du premier chapitre.
 Intitulés à traiter :
 ${outline}`;
   }
