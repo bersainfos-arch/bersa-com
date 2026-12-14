@@ -94,7 +94,7 @@ type ExcelWorkbookData = { __bersaExcelWorkbook: 1; sheets: ExcelSheetData[] };
 
 async function extractExcelWorkbook(file: File): Promise<string> {
   try {
-    const xlsx = await import(/* @vite-ignore */ "https://esm.run/xlsx@0.18.5") as unknown as {
+    const xlsx = await import(/* @vite-ignore */ "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs") as unknown as {
       read: (data: ArrayBuffer, options: { type: "array" }) => { SheetNames: string[]; Sheets: Record<string, unknown> };
       utils: { sheet_to_json: (sheet: unknown, options: { header: 1; defval: string; raw: false; blankrows: false }) => unknown[][] };
     };
