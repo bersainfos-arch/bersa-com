@@ -304,9 +304,9 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
     const partial = /partiel/i.test(line);
     const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
     const isGenericRoleTitle = (title: string) => role === 'introduction'
-      ? /^introduction(?:\\s+g[ée]n[ée]rale)?$/i.test(title.trim())
+      ? /^introduction(?:\s+g[ée]n[ée]rale)?$/i.test(title.trim())
       : role === 'conclusion'
-        ? /^conclusion(?:\\s+g[ée]n[ée]rale)?$/i.test(title.trim())
+        ? /^conclusion(?:\s+g[ée]n[ée]rale)?$/i.test(title.trim())
         : false;
     const existing = groups.find(g =>
       normalize(g.title) === normalize(line)
