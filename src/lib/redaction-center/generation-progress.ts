@@ -57,7 +57,7 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
   return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
 }
 
-export function finalizationIssues(parts: GenerationPart[]): string[] {
+export function finalizationIssues(parts: GenerationPart[], targetWords = 0): string[] {
   const issues: string[] = [];
   const body = parts.filter(p => p.kind === 'body');
   const references = parts.find(p => p.kind === 'references');
@@ -65,6 +65,12 @@ export function finalizationIssues(parts: GenerationPart[]): string[] {
 
   if (!body.length || body.some(p => !p.completed || !p.content.trim())) {
     issues.push('Le corps du document doit être entièrement rédigé.');
+  }
+  if (targetWords > 0) {
+    const actualWords = (body.map(p => p.content).join('\n\n').match(/[\\p{L}\\p{N}]+(?:['’.-][\\p{L}\\p{N}]+)*/gu) ?? []).length;
+    if (actualWords < targetWords) {
+      issues.push(`Le volume du corps est insuffisant : ${actualWords}/${targetWords} mots. La rédaction doit continuer avant la finalisation.`);
+    }
   }
   const conclusionIndex = body.findIndex(p => /^conclusion(?:\s+g[ée]n[ée]rale)?\b/i.test(p.title.trim()));
   if (conclusionIndex >= 0 && conclusionIndex !== body.length - 1) {
