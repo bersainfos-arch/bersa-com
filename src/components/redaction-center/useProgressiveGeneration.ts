@@ -430,11 +430,6 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         if (!partItem) continue;
         setActiveGroupIndex(i + 1);
 
-        // Si ce chapitre est déjà rédigé de façon substantielle, passage direct au suivant
-        if (partItem.completed && partItem.content.trim().length > 200) {
-          continue;
-        }
-
         const partTitle = partItem.title;
         // Ne jamais poursuivre une section si le plan de référence n’est plus celui approuvé.
         if (!approvedRef.current || (approvedPlanRef.current || '').trim() !== approvedSnapshot || planRef.current.trim() !== approvedSnapshot) {
@@ -444,7 +439,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         setStreamText('');
         setStatus(`Rédaction · ${i + 1}/${bodyParts.length} : ${partTitle}`);
 
-        const prevTexts = plannedParts.filter(p => p.kind === 'body' && p.completed).map(p => p.content);
+        const prevTexts = plannedParts.filter(p => p.kind === 'body' && p.completed && p.id !== partItem.id).map(p => p.content);
         const role = sectionRole(partTitle);
         const sectionRoles = bodyParts.map(item => sectionRole(item.title));
         const wordsForSection = sectionWordTarget(role, desiredWords, bodyParts.length, sectionRoles, i);
@@ -457,42 +452,60 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           i === 0
         );
 
-        const rawSectionText = await executeStream({
-          phase: 'generation',
-          action: 'write_section',
-          sectionTitle: partTitle,
-          sectionRole: role,
-          outlineGroup: partItem.outline,
-          directives,
-          targetWords: wordsForSection,
-          desiredWords,
-          citationStyle: data.citationStyle || 'APA',
-          context: prevTexts.join('\n\n').slice(-7000),
-        }, chunk => {
-          setStreamText(chunk);
-        });
-
-        let cleanedSection = cleanDocumentText(rawSectionText);
+        let cleanedSection = cleanDocumentText(partItem.content || '');
         cleanedSection = stripDuplicateTitle(cleanedSection, partTitle);
-        cleanedSection = stripAccidentalBibliography(cleanedSection);
-        if (role === 'conclusion') {
-          cleanedSection = stripConclusionContinuation(cleanedSection);
+        let currentSectionWords = countDocumentWords(cleanedSection);
+        let generationAttempt = 0;
+
+        // Si Gemini livre trop peu de mots, compléter la même rubrique au lieu de valider un texte trop court.
+        while (currentSectionWords < wordsForSection && generationAttempt < 3) {
+          const missingWords = wordsForSection - currentSectionWords;
+          const isExpansion = currentSectionWords > 0;
+          const rawSectionText = await executeStream({
+            phase: 'generation',
+            action: isExpansion ? 'expand_section' : 'write_section',
+            sectionTitle: partTitle,
+            sectionRole: role,
+            outlineGroup: partItem.outline,
+            directives: isExpansion
+              ? `${directives}\n\nCOMPLÉMENT OBLIGATOIRE : le texte existant contient déjà ${currentSectionWords} mots. Ajoute environ ${missingWords} mots substantiels, sans répéter ni reformuler les paragraphes existants. Poursuis exactement la même rubrique et conserve le plan validé.`
+              : directives,
+            targetWords: isExpansion ? missingWords : wordsForSection,
+            desiredWords,
+            citationStyle: data.citationStyle || 'APA',
+            context: [prevTexts.join('\n\n').slice(-5000), isExpansion ? `TEXTE DÉJÀ RÉDIGÉ POUR CETTE RUBRIQUE (à compléter sans le recopier) :\n${cleanedSection}` : ''].filter(Boolean).join('\n\n').slice(-12000),
+          }, chunk => {
+            setStreamText(chunk);
+          });
+
+          let addition = cleanDocumentText(rawSectionText);
+          addition = stripDuplicateTitle(addition, partTitle);
+          addition = stripAccidentalBibliography(addition);
+          if (role === 'conclusion') addition = stripConclusionContinuation(addition);
+          addition = deduplicateAgainstExisting(addition, [...prevTexts, cleanedSection]);
+          addition = deduplicateRepeatedParagraphs(addition);
+          cleanedSection = [cleanedSection, addition].filter(Boolean).join('\n\n').trim();
+          currentSectionWords = countDocumentWords(cleanedSection);
+          generationAttempt++;
         }
-        cleanedSection = deduplicateAgainstExisting(cleanedSection, prevTexts);
-        cleanedSection = deduplicateRepeatedParagraphs(cleanedSection);
 
-        plannedParts = plannedParts.map(p => {
-          if (p.id === partItem.id) {
-            return { ...p, content: cleanedSection, completed: true };
-          }
-          return p;
-        });
+        if (currentSectionWords < wordsForSection) {
+          plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, completed: false } : p);
+          setParts(plannedParts);
+          partsRef.current = plannedParts;
+          setStreamText('');
+          persist();
+          throw new Error(`Volume insuffisant pour « ${partTitle} » : ${currentSectionWords}/${wordsForSection} mots. La rubrique reste inachevée et doit être complétée.`);
+        }
 
+        if (!approvedRef.current || (approvedPlanRef.current || '').trim() !== approvedSnapshot || planRef.current.trim() !== approvedSnapshot) {
+          throw new Error('La rédaction est suspendue : le plan validé a changé pendant la génération de la rubrique.');
+        }
+        plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, completed: true } : p);
         setParts(plannedParts);
         partsRef.current = plannedParts;
         setStreamText('');
         persist();
-      }
 
       // Étape des Références : Bibliographie générale classée aux normes avec tous les auteurs cités
       const refPart = plannedParts.find(p => p.kind === 'references');
