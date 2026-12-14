@@ -45,3 +45,18 @@ Phases suivantes :
 6. Intégration contrôlée dans BERSA, sans retirer Gemini/Groq avant décision explicite.
 
 Tant que ces phases ne sont pas validées, ce dossier reste inactif et indépendant.
+
+
+## Capacités rédactionnelles préparées
+
+Le sous-dossier `src/writing` contient désormais des briques indépendantes :
+- profils documentaires distincts (mémoire, thèse, article, rapport, dissertation, protocole, livre et études) ;
+- validation du plan approuvé et détermination de la prochaine rubrique non rédigée ;
+- comptage déterministe des mots et mesure de l'écart à l'objectif ;
+- grille de contrôle qualité (structure, cohérence, références, longueur et répétitions) ;
+- consignes de rédaction longue par rubrique, avec interdiction d'inventer des références ;
+- points de sauvegarde et réassemblage du document selon l'ordre du plan.
+
+Le composant de présentation du tableau de bord se trouve dans `src/components/BersaAIDashboardPanel.tsx`. Il n'appelle aucun fournisseur IA et n'ouvre aucune fonction de rédaction. Il indique clairement que BERSA AI est en construction et non connecté à l'Atelier.
+
+Ces briques sont préparatoires : elles ne sont pas encore utilisées par Gemini, Groq ou les fonctionnalités existantes. Le moteur indépendant devra être évalué et testé avant toute intégration.
