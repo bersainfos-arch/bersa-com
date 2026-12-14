@@ -47,6 +47,6 @@ describe('buildGenerationPrompt', () => {
     expect(prompt).toContain('PLAN INTÉGRAL VALIDÉ PAR L’UTILISATEUR');
     expect(prompt).toContain('Ne créer, supprimer, fusionner, déplacer ou renommer aucun chapitre');
     expect(prompt).toContain('Traiter exclusivement la rubrique actuellement demandée');
-    expect(prompt).not.toContain('\\n');
+    expect(prompt).toContain('CONTEXTE DES RUBRIQUES DÉJÀ RÉDIGÉES :\nContenu déjà rédigé.');
   });
 });
