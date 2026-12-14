@@ -37,7 +37,7 @@ describe("BERSA AI deterministic local data analysis", () => {
     const item = { ...csv, content: 'Ville;Montant\n"Kinshasa; centre";"1.234,50"\nGoma;"2.000,50"' };
     const analysis = analyzeTabularDocument(item);
     expect(analysis?.rowCount).toBe(2);
-    expect(analysis?.previewRows[0]?.Ville).toBe("Kinshasa; centre");
+    expect(analysis?.previewRows[0]?.["Ville"]).toBe("Kinshasa; centre");
     expect(analysis?.columns.find((column) => column.name === "Montant")?.sum).toBe(3235);
     expect(analysis?.columns.find((column) => column.name === "Ville")?.distinctCount).toBe(2);
   });
