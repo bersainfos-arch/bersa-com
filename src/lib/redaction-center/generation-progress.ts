@@ -129,7 +129,7 @@ const BIBLIO_LINE = /^(?:[IVXLCDM]+|\d+|[A-Z])?[.)\-:\s]*(?:bibliographie|r[ée]
 export function cleanPlanLine(line: string): string {
   let t = line.replace(/[*#_`>]+/g, ' ').replace(/\s+/g, ' ').trim();
   t = t.replace(/^[-–—•·▪●◦]+\s*/, '');
-  t = t.replace(/^(?:\d+(?:\.\d+)*|[IVXLCDM]+)[.)]\s+(?=(?:introduction|conclusion|chapitre|partie|titre|premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me|discussion|d[ée]veloppement)\b)/i, '');
+  t = t.replace(/^(?:\d+(?:\.\d+)*|[IVXLCDM]+)[.)]\s+(?=(?:introduction|conclusion|chapitre|partie|titre|(?:(?:premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me)\s+partie)|discussion|d[ée]veloppement)\b)/i, '');
   return t.replace(/\s*:\s*$/, '').trim();
 }
 
