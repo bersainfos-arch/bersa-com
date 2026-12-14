@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting } from '@/lib/redaction-center/generation-progress';
+import { planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
   it('reconnaît tous les chapitres même précédés de puces ou numéros', () => {
@@ -79,16 +79,16 @@ describe('structure de la rédaction', () => {
 
 describe('validation obligatoire du plan', () => {
   it('n’autorise la rédaction qu’après validation du texte exact du plan', () => {
-    const plan = 'INTRODUCTION\\nI. Contexte\\nCHAPITRE I — Cadre';
+    const plan = 'INTRODUCTION\nI. Contexte\nCHAPITRE I — Cadre';
     expect(isPlanApprovalCurrent(plan, false, undefined)).toBe(false);
     expect(isPlanApprovalCurrent(plan, true, undefined)).toBe(false);
     expect(isPlanApprovalCurrent(plan, true, plan)).toBe(true);
-    expect(isPlanApprovalCurrent(plan, true, `${plan}\\nII. Ajout`)).toBe(false);
+    expect(isPlanApprovalCurrent(plan, true, `${plan}\nII. Ajout`)).toBe(false);
   });
 
   it('révoque la validation si le plan est reformulé ou modifié', () => {
-    const approvedPlan = 'INTRODUCTION\\nI. Contexte\\nCHAPITRE I — Cadre';
-    const editedPlan = 'INTRODUCTION\\nI. Contexte\\nII. Problématique\\nCHAPITRE I — Cadre';
+    const approvedPlan = 'INTRODUCTION\nI. Contexte\nCHAPITRE I — Cadre';
+    const editedPlan = 'INTRODUCTION\nI. Contexte\nII. Problématique\nCHAPITRE I — Cadre';
     expect(isPlanApprovalCurrent(editedPlan, true, approvedPlan)).toBe(false);
   });
 });
