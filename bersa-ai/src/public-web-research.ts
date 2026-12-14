@@ -1,6 +1,6 @@
 /**
- * BERSA AI public web research — keyless, opt-in and read-only.
- * Uses Wikimedia and Crossref public APIs; network access is required.
+ * BERSA AI public web research — multi-engine, read-only retrieval.
+ * Uses DuckDuckGo, Bing, Wikimedia and Crossref public endpoints; network access is required.
  */
 export interface ResearchSource {
   title: string;
