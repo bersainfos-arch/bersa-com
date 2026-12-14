@@ -338,15 +338,12 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
         );
 
-        if (effectiveSources.length === 0) {
-          await googlePromise;
-          effectiveSources = sourcesRef.current.filter(source =>
-            source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
-          );
-        }
-        if (effectiveSources.length === 0) {
-          throw new Error('Aucune source documentaire vérifiable n’a été retournée par Crossref ou Google. Le plan reste en attente ; relancez la recherche.');
-        }
+        // Attendre le retour réel de Google avant de clôturer la recherche et d'afficher le plan.
+        // Les requêtes de recherche ne sont jamais traitées comme des sources trouvées.
+        await googlePromise;
+        effectiveSources = sourcesRef.current.filter(source =>
+          source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
+        );
 
         preparation = preparation.map(part => part.kind === 'research'
           ? { ...part, completed: true, content: `Recherche documentaire terminée : ${effectiveSources.length} source(s) vérifiable(s) effectivement retournée(s).` }
@@ -457,10 +454,12 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         let currentSectionWords = countDocumentWords(cleanedSection);
         let generationAttempt = 0;
 
-        // Si Gemini livre trop peu de mots, compléter la même rubrique au lieu de valider un texte trop court.
-        while (currentSectionWords < wordsForSection && generationAttempt < 6) {
+        // Continuation autonome : aucune limite arbitraire de six appels et aucun arrêt
+        // pour volume insuffisant. Le contenu reçu est sauvegardé après chaque complément.
+        while (currentSectionWords < wordsForSection) {
           while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
-          setStatus(generationAttempt === 0 ? `Rédaction · ${i + 1}/${bodyParts.length} : ${partTitle}` : `Complément de volume · ${partTitle} · tentative ${generationAttempt + 1}/6`);
+          if (abortCtrlRef.current?.signal.aborted) throw new DOMException('Génération annulée.', 'AbortError');
+          setStatus(`Rédaction · ${i + 1}/${bodyParts.length} : ${partTitle}`);
           const missingWords = wordsForSection - currentSectionWords;
           const isExpansion = currentSectionWords > 0;
           const rawSectionText = await executeStream({
@@ -470,12 +469,12 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             sectionRole: role,
             outlineGroup: partItem.outline,
             directives: isExpansion
-              ? `${directives}\n\nCOMPLÉMENT OBLIGATOIRE : le texte existant contient déjà ${currentSectionWords} mots. Ajoute environ ${missingWords} mots substantiels, sans répéter ni reformuler les paragraphes existants. Poursuis exactement la même rubrique et conserve le plan validé.`
+              ? `${directives}\n\nCOMPLÉMENT OBLIGATOIRE : le texte existant contient déjà ${currentSectionWords} mots. Ajoute environ ${missingWords} mots substantiels, sans répéter ni reformuler les paragraphes existants. Développe les sous-points encore insuffisamment traités, conserve exactement le plan validé et poursuis jusqu'à couvrir intégralement la rubrique.`
               : directives,
             targetWords: isExpansion ? missingWords : wordsForSection,
             desiredWords,
             citationStyle: data.citationStyle || 'APA',
-            context: [prevTexts.join('\n\n').slice(-5000), isExpansion ? `TEXTE DÉJÀ RÉDIGÉ POUR CETTE RUBRIQUE (à compléter sans le recopier) :\n${cleanedSection}` : ''].filter(Boolean).join('\n\n').slice(-12000),
+            context: [prevTexts.join('\n\n').slice(-3500), isExpansion ? `TEXTE DÉJÀ RÉDIGÉ POUR CETTE RUBRIQUE (à compléter sans le recopier) :\n${cleanedSection.slice(-9000)}` : ''].filter(Boolean).join('\n\n').slice(-14000),
           }, chunk => {
             setStreamText(chunk);
           });
@@ -486,18 +485,22 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           if (role === 'conclusion') addition = stripConclusionContinuation(addition);
           addition = deduplicateAgainstExisting(addition, [...prevTexts, cleanedSection]);
           addition = deduplicateRepeatedParagraphs(addition);
+          const previousWords = currentSectionWords;
           cleanedSection = [cleanedSection, addition].filter(Boolean).join('\n\n').trim();
           currentSectionWords = countDocumentWords(cleanedSection);
           generationAttempt++;
-        }
 
-        if (currentSectionWords < wordsForSection) {
+          // Sauvegarde incrémentale : une coupure ne fait jamais perdre les paragraphes reçus.
           plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, completed: false } : p);
-          setParts(plannedParts);
           partsRef.current = plannedParts;
+          setParts(plannedParts);
           setStreamText('');
           persist();
-          throw new Error(`Volume insuffisant pour « ${partTitle} » : ${currentSectionWords}/${wordsForSection} mots. La rubrique reste inachevée et doit être complétée.`);
+
+          // Si le modèle renvoie un fragment vide ou déjà présent, relancer automatiquement.
+          if (currentSectionWords <= previousWords) {
+            await new Promise(r => setTimeout(r, Math.min(5000, 700 + generationAttempt * 350)));
+          }
         }
 
         if (!approvedRef.current || (approvedPlanRef.current || '').trim() !== approvedSnapshot || planRef.current.trim() !== approvedSnapshot) {
@@ -510,9 +513,41 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         persist();
       }
 
-      const completedBodyWords = countDocumentWords(plannedParts.filter(p => p.kind === 'body').map(p => p.content).join('\n\n'));
-      if (completedBodyWords < desiredWords) {
-        throw new Error(`Volume global insuffisant : ${completedBodyWords}/${desiredWords} mots dans le corps du document. La finalisation est bloquée pour éviter de livrer un texte trop court.`);
+      // Contrôle global : compléter automatiquement tout écart résiduel avant finalisation.
+      let completedBodyWords = countDocumentWords(plannedParts.filter(p => p.kind === 'body').map(p => p.content).join('\n\n'));
+      while (completedBodyWords < desiredWords) {
+        while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
+        if (abortCtrlRef.current?.signal.aborted) throw new DOMException('Génération annulée.', 'AbortError');
+        const targetPart = [...plannedParts].reverse().find(p => p.kind === 'body' && sectionRole(p.title) === 'body')
+          || [...plannedParts].reverse().find(p => p.kind === 'body');
+        if (!targetPart) break;
+        const missingWords = desiredWords - completedBodyWords;
+        const existing = cleanDocumentText(targetPart.content || '');
+        const rawAddition = await executeStream({
+          phase: 'generation',
+          action: 'expand_section',
+          sectionTitle: targetPart.title,
+          sectionRole: sectionRole(targetPart.title),
+          outlineGroup: targetPart.outline || targetPart.title,
+          targetWords: missingWords,
+          desiredWords,
+          citationStyle: data.citationStyle || 'APA',
+          directives: `COMPLÉMENT AUTOMATIQUE DU VOLUME GLOBAL : il manque ${missingWords} mots pour atteindre l'objectif demandé de ${desiredWords} mots. Complète exclusivement la rubrique « ${targetPart.title} » avec des analyses nouvelles, pertinentes et non répétitives. Respecte strictement le plan validé et ne crée aucun nouveau titre de chapitre.`,
+          context: existing.slice(-10000),
+        }, chunk => setStreamText(chunk));
+        let addition = cleanDocumentText(rawAddition);
+        addition = stripDuplicateTitle(addition, targetPart.title);
+        addition = deduplicateAgainstExisting(addition, [existing]);
+        addition = deduplicateRepeatedParagraphs(addition);
+        const nextContent = [existing, addition].filter(Boolean).join('\n\n').trim();
+        const nextWords = countDocumentWords(nextContent);
+        plannedParts = plannedParts.map(p => p.id === targetPart.id ? { ...p, content: nextContent, completed: true } : p);
+        partsRef.current = plannedParts;
+        setParts(plannedParts);
+        setStreamText('');
+        persist();
+        if (nextWords <= countDocumentWords(existing)) await new Promise(r => setTimeout(r, 1200));
+        completedBodyWords = countDocumentWords(plannedParts.filter(p => p.kind === 'body').map(p => p.content).join('\n\n'));
       }
 
       // Étape des Références : Bibliographie générale classée aux normes avec tous les auteurs cités
