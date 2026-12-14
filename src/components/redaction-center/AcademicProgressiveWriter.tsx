@@ -147,7 +147,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
             <strong>Recherche documentaire · sources effectivement retournées</strong>
             {!returnedSources.length && (
               <p className="mt-2 text-gray-600">
-                {researchPartCompleted
+                {g.status.includes('terminée')
                   ? 'Aucune notice documentaire vérifiable reçue pour le moment.'
                   : 'Recherche des sources académiques en cours…'}
               </p>
