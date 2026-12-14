@@ -191,7 +191,7 @@ export function sectionRole(title: string): SectionRole {
 export function sectionWordTarget(
   role: SectionRole,
   totalWords: number,
-  chapterCount = 1,
+  _chapterCount = 1,
   sectionRoles: SectionRole[] = [role],
   sectionIndex = 0
 ): number {
@@ -264,7 +264,7 @@ export function sectionDirectives(
   const citationRule = formatCitationStyleInstruction(citationStyle);
 
   const common = `RÈGLES DE FOND ET DE FORME :
-- Respecte une cible approximative de ${targetWords} mots réels pour ce bloc (hors titres), avec une tolérance de ± 5 à 10 %.
+- Atteins une cible de ${targetWords} mots réels pour ce bloc (hors titres). Ne t'arrête pas avant d'avoir atteint au minimum cette cible ; vise une marge maximale de 2 % au-dessus.
 - OBLIGATION ABSOLUE DE CITATIONS AU FIL DU TEXTE :
   * ${citationRule}
   * Dans CHAQUE paragraphe substantiel d'analyse, cite obligatoirement les auteurs majeurs, doctrines, jurisprudences ou textes légaux pertinents.
