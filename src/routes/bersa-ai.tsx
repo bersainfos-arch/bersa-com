@@ -9,7 +9,7 @@ import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listK
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { loadLocalBersaEngine, streamLocalBersaResponse, checkLocalEngineCapability } from "../../bersa-ai/src/browser-engine";
+import { loadLocalBersaEngine, streamLocalBersaResponse, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
@@ -57,6 +57,11 @@ function BersaAIPage() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [engineReady, setEngineReady] = useState(false);
+  const [selectedModel, setSelectedModel] = useState<LocalBersaModelId>(() => {
+    if (typeof window === "undefined") return DEFAULT_LOCAL_BERSA_MODEL;
+    const saved = localStorage.getItem("bersa-ai-local-model");
+    return LOCAL_BERSA_MODELS.some((model) => model.id === saved) ? saved as LocalBersaModelId : DEFAULT_LOCAL_BERSA_MODEL;
+  });
   const [engineLoading, setEngineLoading] = useState(false);
   const [engineProgress, setEngineProgress] = useState(0);
   const [engineStatus, setEngineStatus] = useState("Le moteur local doit être chargé une première fois.");
@@ -221,7 +226,7 @@ function BersaAIPage() {
       await loadLocalBersaEngine(({ progress, text }) => {
         setEngineProgress(progress);
         setEngineStatus(text);
-      });
+      }, selectedModel);
       setEngineReady(true);
       setEngineProgress(100);
       setEngineStatus("Modèle chargé sur cet appareil. Les réponses sont générées localement.");
