@@ -125,19 +125,16 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal, {
       grounding: false,
     });
-    const first = await iterator.next();
-    if (first.done) return new Response("L’Assistant n’a pas produit de texte.", { status: 422 });
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         const emit = (x: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(x)}\n\n`));
         try {
+          // Envoyer immédiatement la réponse HTTP : ne pas attendre le premier token Gemini.
           emit({ type: "quota", used: quota.used, limit: quota.limit });
-          let item: IteratorResult<string, void> = first;
-          while (!item.done) {
-            emit({ type: "delta", text: item.value });
-            item = await iterator.next();
+          for await (const chunk of iterator) {
+            emit({ type: "delta", text: chunk });
           }
           emit({ type: "done" });
           controller.close();
