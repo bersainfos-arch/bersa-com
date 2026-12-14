@@ -114,7 +114,7 @@ export function summarizeTabularDocument(item: KnowledgeItem): string {
   for (const header of table.headers) {
     const values = table.rows.map((row) => row[header]);
     const numeric = stats(values);
-    if (numeric) lines.push(`Colonne "${header}" : ${numeric.count} valeurs numériques, ${numeric.missing} valeurs absentes/non numériques, somme ${numeric.sum}, minimum ${numeric.min}, maximum ${numeric.max}, moyenne ${numeric.average.toFixed(3)}.`);
+    if (numeric && numeric.count >= Math.max(1, Math.ceil(values.length * 0.6))) lines.push(`Colonne "${header}" : ${numeric.count} valeurs numériques, ${numeric.missing} valeurs absentes/non numériques, somme ${numeric.sum}, minimum ${numeric.min}, maximum ${numeric.max}, moyenne ${numeric.average.toFixed(3)}.`);
     else {
       const distinct = new Set(values.map((value) => String(value ?? "").trim()).filter(Boolean)).size;
       lines.push(`Colonne "${header}" : ${distinct} valeurs distinctes, ${values.filter((value) => value == null || !String(value).trim()).length} valeurs vides.`);
