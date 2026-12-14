@@ -142,9 +142,9 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
 
       <main className="generation-scroll">
-        {current === 'research' && returnedSources.length > 0 && (
+        {(current === 'research' || planReady || planGenerating) && returnedSources.length > 0 && (
           <div className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4" role="log" aria-label="Sites et notices documentaires consultés">
-            <strong>Recherche documentaire · sources consultées</strong>
+            <strong>Recherche documentaire · sources effectivement retournées</strong>
             {returnedSources.map(s => (
               <p key={s.url} className="mt-2">
                 <span className="font-semibold">{s.origin === 'google' ? 'Source Google Search' : 'Notice Crossref'}</span>
