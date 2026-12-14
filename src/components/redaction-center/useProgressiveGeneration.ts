@@ -291,6 +291,11 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           onDelta(accumulated);
         }
         attempts++;
+        // Éviter une boucle infinie en cas de panne persistante ; le texte reçu
+        // reste sauvegardé et l'utilisateur peut reprendre depuis le dernier point.
+        if (attempts >= 5) {
+          throw new Error(`La génération a été interrompue après ${attempts} tentatives. Le texte déjà reçu est conservé. Vérifiez temporairement le service Gemini puis cliquez sur Reprendre.`);
+        }
         // Respecter les quotas temporaires sans relancer Gemini en rafale.
         const retryDelay = status === 429
           ? 30000
@@ -556,6 +561,9 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
           // Si le modèle renvoie un fragment vide ou déjà présent, relancer automatiquement.
           if (currentSectionWords <= previousWords) {
+            if (generationAttempt >= 4) {
+              throw new Error(`La rubrique « ${partTitle} » n'a pas reçu de nouveau contenu après plusieurs tentatives. Le texte déjà sauvegardé est conservé ; vous pouvez reprendre la rédaction.`);
+            }
             await new Promise(r => setTimeout(r, Math.min(5000, 700 + generationAttempt * 350)));
           }
         }
@@ -572,6 +580,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
       // Contrôle global : compléter automatiquement tout écart résiduel avant finalisation.
       let completedBodyWords = countDocumentWords(plannedParts.filter(p => p.kind === 'body').map(p => p.content).join('\n\n'));
+      let globalNoProgressAttempts = 0;
       while (completedBodyWords < desiredWords) {
         while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
         if (abortCtrlRef.current?.signal.aborted) throw new DOMException('Génération annulée.', 'AbortError');
@@ -616,7 +625,15 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         setParts(plannedParts);
         setStreamText('');
         persist();
-        if (nextWords <= countDocumentWords(existing)) await new Promise(r => setTimeout(r, 1200));
+        if (nextWords <= countDocumentWords(existing)) {
+          globalNoProgressAttempts++;
+          if (globalNoProgressAttempts >= 3) {
+            throw new Error('Le volume global demandé ne progresse plus malgré plusieurs compléments. Le document et les rubriques déjà rédigées sont conservés ; vous pouvez reprendre ultérieurement.');
+          }
+          await new Promise(r => setTimeout(r, 1200));
+        } else {
+          globalNoProgressAttempts = 0;
+        }
         completedBodyWords = countDocumentWords(plannedParts.filter(p => p.kind === 'body').map(p => p.content).join('\n\n'));
       }
 
