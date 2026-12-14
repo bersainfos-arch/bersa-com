@@ -44,7 +44,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const [showPlan, setShowPlan] = useState(false);
   const score = progressScore(g.parts, g.stream);
   const current = getCurrentStep(g.parts);
-  const visibleSteps = /roman/.test(data.modelId) ? STEPS.filter(s => s.key !== 'references') : STEPS;
+  const visibleSteps = STEPS;
   const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
 
