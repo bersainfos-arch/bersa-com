@@ -831,14 +831,19 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
     // doit être réutilisée : reconstruire uniquement les parties de rédaction
     // à partir du nouveau plan, tout en conservant l'analyse et la recherche.
     const previousApproved = (approvedPlanRef.current || '').trim();
-    if (previousApproved && previousApproved !== cur) {
+    const hasPreparedBody = partsRef.current.some(part => part.kind === 'body');
+    // Préparer les rubriques synchroniquement dès la première validation.
+    // Si le plan approuvé change, reconstruire le corps depuis le nouveau plan exact.
+    if (!hasPreparedBody || (previousApproved && previousApproved !== cur)) {
       const preparation = initialParts(data).map(part => {
         if (part.kind === 'plan') return { ...part, content: cur, completed: true };
         const saved = partsRef.current.find(existing => existing.id === part.id);
         return saved?.completed ? saved : part;
       });
+      const validatedTitles = planTitles(cur, data.subject, data.modelId);
+      if (!validatedTitles.length) return;
       const freshBody = documentParts(
-        planTitles(cur, data.subject, data.modelId),
+        validatedTitles,
         true,
         data.modelId,
         includeAnnexes
