@@ -3,7 +3,7 @@ import { Check, Pause, Play, ListOrdered, FileDown, X, RefreshCw } from 'lucide-
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
-import { canOpenDocument, compileDocument, getCurrentStep, planTitles, progressScore, qualityScore, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
+import { canOpenDocument, cleanPlanFormatting, compileDocument, getCurrentStep, planTitles, progressScore, qualityScore, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
 import { useProgressiveGeneration } from './useProgressiveGeneration';
 import { countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { GenerationPaper } from './GenerationPaper';
@@ -148,7 +148,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
             <h2 className="font-sans text-sm font-bold mb-2">{planReady ? 'Plan complet à valider' : 'Plan en cours d’élaboration'}</h2>
             <textarea
               aria-label="Plan éditable"
-              value={planReady ? g.plan : g.stream}
+              value={cleanPlanFormatting(planReady ? g.plan : g.stream)}
               onChange={e => g.editPlan(e.target.value)}
               readOnly={planGenerating}
               rows={14}
@@ -156,17 +156,12 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
             />
             {planReady && (
               <>
-              <p className="mt-2 text-xs text-gray-600">
-                {g.planReformulated
-                  ? 'Plan reformulé : vérifiez le contenu puis validez-le pour autoriser la rédaction.'
-                  : 'Étape obligatoire : demandez d’abord la reformulation du plan. La rédaction restera bloquée jusqu’à sa validation.'}
-              </p>
               <div className="grid grid-cols-2 gap-2 mt-3">
                 <Button
                   type="button"
                   onClick={g.reformulatePlan}
                   disabled={g.busy}
-                  className="h-auto min-h-11 whitespace-normal bg-amber-600 hover:bg-amber-700 text-white font-medium gap-2"
+                  className="h-11 min-w-0 w-full px-2 whitespace-nowrap text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white font-medium gap-1 sm:gap-2"
                 >
                   <RefreshCw className={`h-4 w-4 ${g.busy ? 'animate-spin' : ''}`} />
                   <span>Reformuler</span>
@@ -174,8 +169,8 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                 <Button
                   type="button"
                   onClick={g.validatePlan}
-                  disabled={g.busy || !g.planReformulated || !planTitles(g.plan).length}
-                  className="h-auto min-h-11 whitespace-normal bg-blue-700 hover:bg-blue-800 text-white font-medium"
+                  disabled={g.busy || !planTitles(g.plan).length}
+                  className="h-11 min-w-0 w-full px-2 whitespace-nowrap text-xs sm:text-sm bg-blue-700 hover:bg-blue-800 text-white font-medium"
                 >
                   Valider le plan
                 </Button>

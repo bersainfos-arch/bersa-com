@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
+import { cleanPlanFormatting, planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
+  it('supprime les astérisques et marqueurs Markdown du plan affiché', () => {
+    expect(cleanPlanFormatting('## **INTRODUCTION**\n* Chapitre premier : **Cadre juridique**')).toBe('INTRODUCTION\nChapitre premier : Cadre juridique');
+  });
   it('reconnaît tous les chapitres même précédés de puces ou numéros', () => {
     const plan = '- Introduction\nI. Contexte\n1. Chapitre premier : Cadre\nSection 1. Concepts\n* Chapitre deuxième : Terrain\nSection 1. Données\n3) Chapitre troisième : Résultats\nConclusion\nVIII. Bibliographie';
     const body = documentParts(planTitles(plan), true, 'memoire_fin_etudes').filter(p => p.kind === 'body');
@@ -78,19 +81,19 @@ describe('structure de la rédaction', () => {
 
 
 describe('validation obligatoire du plan', () => {
-  it('n’autorise la rédaction qu’après reformulation puis validation du texte exact', () => {
+  it('autorise la rédaction dès la validation du texte exact, même sans reformulation', () => {
     const plan = 'INTRODUCTION\nI. Contexte\nCHAPITRE I — Cadre';
     expect(isPlanApprovalCurrent(plan, false, undefined, undefined)).toBe(false);
-    expect(isPlanApprovalCurrent(plan, true, plan, undefined)).toBe(false);
+    expect(isPlanApprovalCurrent(plan, true, plan, undefined)).toBe(true);
     expect(isPlanApprovalCurrent(plan, true, plan, plan)).toBe(true);
     expect(isPlanApprovalCurrent(plan, true, `${plan}\nII. Ajout`, plan)).toBe(false);
   });
 
-  it('révoque la reformulation et la validation si le plan est modifié', () => {
+  it('révoque la validation si le plan est modifié', () => {
     const approvedPlan = 'INTRODUCTION\nI. Contexte\nCHAPITRE I — Cadre';
     const editedPlan = 'INTRODUCTION\nI. Contexte\nII. Problématique\nCHAPITRE I — Cadre';
     expect(isPlanApprovalCurrent(editedPlan, true, approvedPlan, approvedPlan)).toBe(false);
-    expect(isPlanApprovalCurrent(approvedPlan, true, approvedPlan, editedPlan)).toBe(false);
+    expect(isPlanApprovalCurrent(approvedPlan, true, approvedPlan, editedPlan)).toBe(true);
   });
 });
 

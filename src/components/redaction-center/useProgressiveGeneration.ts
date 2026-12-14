@@ -16,6 +16,7 @@ import {
   sectionWordTarget,
 } from '@/lib/redaction-center/academic-prompts';
 import {
+  cleanPlanFormatting,
   deduplicateAgainstExisting,
   deduplicateRepeatedParagraphs,
   documentParts,
@@ -419,15 +420,16 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         getStableGenerationId()
       );
       if (!abort.signal.aborted) {
+        const cleanedResult = cleanPlanFormatting(result);
         persist({
           ...draftRef.current,
-          plan: result,
+          plan: cleanedResult,
           approved: false,
           approvedPlan: undefined,
-          reformulatedPlan: result,
+          reformulatedPlan: cleanedResult,
         });
       }
-      setStatus('Plan reformulé. Vérifiez-le puis validez-le pour démarrer la rédaction.');
+      setStatus('Plan reformulé.');
     } catch (e: unknown) {
       if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'Reformulation impossible.');
     } finally {
@@ -439,11 +441,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const approvePlan = (customPlan?: string) => {
     const currentDraft = draftRef.current;
     if (currentDraft.approved || permanentlyCanceled.current) return;
-    const finalPlan = customPlan?.trim() || currentDraft.plan;
-    if (currentDraft.reformulatedPlan?.trim() !== finalPlan.trim()) {
-      setError('Reformulez d’abord le plan, vérifiez la version proposée, puis validez-la pour commencer la rédaction.');
-      return;
-    }
+    const finalPlan = cleanPlanFormatting(customPlan?.trim() || currentDraft.plan);
     const titles = planTitles(finalPlan, data.subject || data.title, data.modelId);
     if (!titles.length) {
       setError('Le plan validé ne contient aucun intitulé exploitable.');
@@ -462,7 +460,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     };
     persist(updated);
     setPaused(false);
-    setStatus('Plan validé. Démarrage de la rédaction progressive…');
+    setStatus('Plan validé.');
   };
 
   return {
