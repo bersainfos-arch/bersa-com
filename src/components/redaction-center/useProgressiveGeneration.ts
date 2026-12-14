@@ -463,12 +463,20 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           .catch(() => [] as ResearchSource[]);
         googleResearchPromiseRef.current = googlePromise;
 
-        // Recherche distincte, mais attente plafonnée : une API lente ne bloque
-        // plus la génération du plan. Crossref et Google continuent en arrière-plan.
-        await Promise.race([
-          crossrefPromise,
-          new Promise<ResearchSource[]>(resolve => setTimeout(() => resolve([]), 3000)),
-        ]);
+        // L'écran Recherche reste distinct et visible pendant exactement quatre secondes.
+        // Crossref et Google travaillent en parallèle ; leurs résultats arrivés pendant
+        // cette fenêtre sont affichés, puis le moteur passe immédiatement à la génération du plan.
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            researchController.signal.removeEventListener('abort', onAbort);
+            resolve();
+          }, 4000);
+          const onAbort = () => {
+            clearTimeout(timer);
+            reject(new DOMException('Recherche annulée.', 'AbortError'));
+          };
+          researchController.signal.addEventListener('abort', onAbort, { once: true });
+        });
         if (researchController.signal.aborted) throw new DOMException('Recherche annulée.', 'AbortError');
         const effectiveSources = sourcesRef.current.filter(source =>
           source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
