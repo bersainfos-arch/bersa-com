@@ -373,7 +373,10 @@ export function bibliographyDirectives(style: string, subject: string, typeId = 
   return `BIBLIOGRAPHIE GÉNÉRALE ACADÉMIQUE — Norme demandée : ${style}.
 - Rubriques obligatoires classées : ${rubriques}.
 - Règles disciplinaires : ${disciplineRules}
-- Reprends OBLIGATOIREMENT toutes les sources, auteurs et lois cités au fil du texte du document rédigé.
-- Classe impérativement chaque référence par ORDRE ALPHABÉTIQUE des noms d'auteurs au sein de chaque sous-rubrique.
-- Utilise uniquement des références vérifiables. Pas de doublons, pas de balises HTML.`;
+- EXHAUSTIVITÉ : reprends les auteurs, ouvrages, articles, textes juridiques, décisions, rapports et ressources réellement cités ou mobilisés dans TOUT le document, y compris l'introduction et chaque chapitre. Ne limite pas la bibliographie aux seules sources du dernier chapitre.
+- TRAÇABILITÉ : chaque entrée doit correspondre à une citation ou à une source réellement identifiable. N'invente jamais un auteur, un titre, un éditeur, une revue, un numéro, une date, une page, un DOI, une juridiction ou une URL. Si une donnée manque, omets-la plutôt que de la fabriquer.
+- COMPLÉTUDE : pour un ouvrage, indique auteur, titre, lieu, éditeur et année lorsque ces données sont connues ; pour un article, auteur, titre, revue, volume/numéro, année et pages/DOI lorsqu'ils sont disponibles ; pour un texte juridique, intitulé officiel, numéro, date et publication officielle lorsqu'ils sont vérifiables ; pour une décision, juridiction, chambre, numéro ou référence, date et affaire lorsqu'ils sont connus ; pour une ressource web, organisme/auteur, titre, date si disponible, URL et date de consultation.
+- CLASSEMENT : respecte l'ordre des rubriques indiqué ci-dessus, puis l'ordre alphabétique strict des auteurs dans chaque sous-rubrique. Les textes et décisions sont classés par institution/juridiction ou ordre chronologique cohérent, sans les mélanger à la doctrine.
+- PRÉSENTATION : une référence par paragraphe, sans liste de sources fictives, sans doublon, sans commentaire, sans introduction et sans conclusion. Garde les titres des rubriques et sous-rubriques nécessaires.
+- CONTRÔLE FINAL : vérifie que chaque référence est complète dans la mesure des informations disponibles, que chaque citation identifiable du corps est représentée et que les rubriques ne contiennent aucune entrée hors sujet. Utilise uniquement des références vérifiables. Pas de balises HTML.`;
 }
