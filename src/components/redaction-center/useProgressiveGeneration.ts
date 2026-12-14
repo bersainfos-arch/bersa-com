@@ -7,8 +7,8 @@ import {
   bibliographyDirectives,
   requestedDocumentWordCount,
   countDocumentWords,
-  type GenerationFormData,
 } from '@/lib/redaction-center/academic-prompts';
+import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import {
   initialParts,
   planTitles,
@@ -25,7 +25,8 @@ import {
   deduplicateRepeatedParagraphs,
   type GenerationPart,
 } from '@/lib/redaction-center/generation-progress';
-import { streamGeneration } from '@/lib/redaction-center/generation-client';
+import { streamGeneration, type ResearchSource } from '@/lib/redaction-center/generation-client';
+import type { Attachment } from '@/lib/attachments';
 import {
   saveGenerationSession,
   readSavedGenerationSession,
@@ -52,8 +53,8 @@ function isValidGenerationId(val: unknown): val is string {
 export type GenerationHookState = {
   parts: GenerationPart[];
   plan: string;
-  approvedPlan?: string;
-  reformulatedPlan?: string;
+  approvedPlan: string | undefined;
+  reformulatedPlan: string | undefined;
   approved: boolean;
   planApproved: boolean;
   status: string;
@@ -69,7 +70,7 @@ export type GenerationHookState = {
   streamTitle: string;
   activeGroupIndex: number;
   totalGroups: number;
-  sources: Array<{ title: string; url: string; authors?: string; origin?: 'crossref' | 'google' }>;
+  sources: ResearchSource[];
   setPlan: (value: string) => void;
   editPlan: (value: string) => void;
   reformulatePlan: () => Promise<void>;
@@ -100,7 +101,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
   const [totalGroups, setTotalGroups] = useState(0);
   const [generationId, setGenerationId] = useState<string>(() => safeUUID());
-  const [sources, setSources] = useState<Array<{ title: string; url: string; authors?: string; origin?: 'crossref' | 'google' }>>([]);
+  const [sources, setSources] = useState<ResearchSource[]>([]);
 
   const currentUserIdRef = useRef<string | null>(null);
   const pausedRef = useRef(false);
@@ -224,11 +225,23 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       try {
         attempts++;
         result = '';
-        await streamGeneration(bodyPayload, chunk => {
-          if (pausedRef.current) return;
-          result += chunk;
-          onDelta(result);
-        }, ctrl.signal);
+        await streamGeneration(
+          JSON.stringify(bodyPayload),
+          (data.attachments ?? []).map((item): Attachment => ({
+            name: item.name,
+            type: (['text', 'pdf', 'image', 'other'].includes(item.type) ? item.type : 'text') as Attachment['type'],
+            content: item.content,
+            mediaType: item.type === 'pdf' ? 'application/pdf' : item.type === 'image' ? 'image/*' : 'text/plain',
+          })),
+          ctrl.signal,
+          fullText => {
+            if (pausedRef.current) return;
+            result = fullText;
+            onDelta(fullText);
+          },
+          payload['phase'] === 'plan' ? 'plan' : 'generation',
+          generationIdRef.current
+        );
         break;
       } catch (err: unknown) {
         if (ctrl.signal.aborted) throw err;
@@ -238,7 +251,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     }
 
     return result;
-  }, [data.subject, data.modelId, data.citationStyle]);
+  }, [data.subject, data.modelId, data.citationStyle, data.attachments]);
     const runGenerationLoop = useCallback(async () => {
     if (runningRef.current) return;
     runningRef.current = true;

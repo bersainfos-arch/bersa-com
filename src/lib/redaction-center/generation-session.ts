@@ -1,4 +1,6 @@
-import type { GenerationFormData } from './redaction-types';
+import type { GenerationFormData, } from './redaction-types';
+import type { GenerationPart } from './generation-progress';
+import type { ResearchSource } from './generation-client';
 
 export const ACTIVE_GENERATION_PREFIX = 'bersa_active_generation_session';
 export const DRAFT_PREFIX = 'bersa_generation_draft';
@@ -51,4 +53,40 @@ export function readDraft<T>(userId: string): T | null {
 export function clearDraft(userId?: string) {
   if (userId) localStorage.removeItem(`${DRAFT_PREFIX}_${userId}`);
   localStorage.removeItem(DRAFT_PREFIX);
+}
+
+
+// Compatibilité avec le format de session utilisé par le rédacteur progressif.
+export interface SavedGenerationSession {
+  modelId: string;
+  subject: string;
+  parts: GenerationPart[];
+  plan: string;
+  approvedPlan?: string | undefined;
+  reformulatedPlan?: string | undefined;
+  approved?: boolean;
+  generationId?: string;
+  sources?: ResearchSource[];
+}
+
+function sessionKey(modelId: string, subject: string, userId: string): string {
+  return DRAFT_PREFIX + '_' + userId + '_' + encodeURIComponent(modelId) + '_' + encodeURIComponent(subject);
+}
+
+export function saveGenerationSession(session: SavedGenerationSession, userId: string | null): void {
+  if (!userId) return;
+  try { localStorage.setItem(sessionKey(session.modelId, session.subject, userId), JSON.stringify(session)); }
+  catch { /* La rédaction continue même si le stockage local est indisponible. */ }
+}
+
+export function readSavedGenerationSession(modelId: string, subject: string, userId: string | null): SavedGenerationSession | null {
+  if (!userId) return null;
+  try { return JSON.parse(localStorage.getItem(sessionKey(modelId, subject, userId)) ?? 'null') as SavedGenerationSession | null; }
+  catch { return null; }
+}
+
+export function clearSavedGenerationSession(modelId: string, subject: string, userId: string | null): void {
+  if (!userId) return;
+  try { localStorage.removeItem(sessionKey(modelId, subject, userId)); }
+  catch { /* L'annulation ne doit pas être bloquée par le stockage. */ }
 }

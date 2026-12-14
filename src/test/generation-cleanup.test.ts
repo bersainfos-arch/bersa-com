@@ -117,7 +117,7 @@ describe('annexes et table des matières', () => {
 
   it('n’autorise pas l’ouverture avant la fin des annexes', () => {
     const parts = documentParts(planTitles('Introduction\nChapitre premier : Cadre\nConclusion'), true, 'memoire_fin_etudes', true)
-      .map(part => ({ ...part, completed: true, content: part.kind === 'body' ? 'Premier paragraphe de contenu académique.\n\nDeuxième paragraphe de contenu académique.' : part.kind === 'references' ? 'Référence bibliographique vérifiée.' : part.content }));
+      .map(part => ({ ...part, completed: true, content: part.kind === 'body' ? 'Premier paragraphe de contenu académique.\n\nDeuxième paragraphe de contenu académique.' : part.kind === 'references' ? 'Référence bibliographique vérifiée.' : part.kind === 'annexes' ? 'Annexe terminée.' : part.content }));
     const pending = parts.map(part => part.kind === 'annexes' ? { ...part, completed: false } : part);
     expect(canOpenDocument(pending)).toBe(false);
     expect(canOpenDocument(parts)).toBe(true);
@@ -181,6 +181,7 @@ describe('annexes et table des matières', () => {
       { id: 'intro', title: 'Introduction', weight: 50, content: 'Présentation du sujet.', completed: true, kind: 'body' as const },
       { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Auteur. (2020). Ouvrage.', completed: true, kind: 'references' as const },
       { id: 'annex', title: 'ANNEXES', weight: 0, content: 'ANNEXE 1\nDocument fourni.', completed: true, kind: 'annexes' as const },
+      { id: 'final', title: 'TABLE DES MATIÈRES ET CLÔTURE', weight: 5, content: 'TABLE DES MATIÈRES', completed: true, kind: 'final' as const },
     ];
     const blocks = documentBlocks(parts, '', '', 'Introduction\nChapitre premier : Cadre\nBIBLIOGRAPHIE\nANNEXES');
     expect(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE')).toBeLessThan(blocks.findIndex(block => block.text === 'ANNEXES'));
