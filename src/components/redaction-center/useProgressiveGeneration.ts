@@ -350,6 +350,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       return;
     }
     runningRef.current = true;
+    // Cette exécution prend en charge la demande de démarrage en attente.
+    startAfterCurrentRef.current = false;
     setBusy(true);
     setError(null);
 
