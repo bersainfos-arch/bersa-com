@@ -84,7 +84,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     role: message.role,
     content: typeof message.content === "string" ? message.content.slice(0, 16000) : "",
   }));
-  if (messages.some((message) => !["user", "assistant", "system"].includes(message.role ?? "") || !message.content.trim())) {
+  if (messages.some((message) => !["user", "assistant"].includes(message.role ?? "") || !message.content.trim())) {
     return Response.json({ error: "Un message de la conversation est vide ou invalide." }, { status: 400 });
   }
   try {
@@ -183,6 +183,34 @@ function isPublicWebUrl(value: string): boolean {
   } catch { return false; }
 }
 
+async function readTextWithLimit(response: Response, maxBytes: number): Promise<string> {
+  const declaredLength = Number(response.headers.get("content-length") ?? 0);
+  if (declaredLength > maxBytes) throw new Error("Page Web trop volumineuse.");
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let output = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        const remaining = value.subarray(0, Math.max(0, value.byteLength - (total - maxBytes)));
+        output += decoder.decode(remaining, { stream: true });
+        await reader.cancel("Page Web tronquée à la limite autorisée.");
+        break;
+      }
+      output += decoder.decode(value, { stream: true });
+    }
+    output += decoder.decode();
+    return output;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
   if (!isPublicWebUrl(source.url)) return source;
   try {
@@ -194,7 +222,7 @@ async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
     if (!response.ok || response.status >= 300) return source;
     const contentType = response.headers.get("content-type") ?? "";
     if (!contentType.includes("text/html") && !contentType.includes("text/plain")) return source;
-    const html = (await response.text()).slice(0, 220_000);
+    const html = await readTextWithLimit(response, 220_000);
     const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
     const main = html
       .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside)[^>]*>[\s\S]*?<\/\1>/gi, " ")
