@@ -128,6 +128,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   reformulatedPlanRef.current = reformulatedPlan;
 
   const abortCtrlRef = useRef<AbortController | null>(null);
+  const researchAbortRef = useRef<AbortController | null>(null);
   const generationIdRef = useRef(generationId);
   generationIdRef.current = generationId;
 
@@ -252,7 +253,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       }
     }
     return result;
-  }, [data, data.subject, data.modelId, data.citationStyle, data.attachments]);
+  }, [data.subject, data.title, data.modelId, data.category, data.academicLevel, data.language, data.country, data.jurisdiction, data.institution, data.wordCount, data.customPages, data.length, data.instructions, data.selectedSections, data.citationStyle, data.attachments]);
 
     const runGenerationLoop = useCallback(async () => {
     if (runningRef.current) return;
@@ -293,6 +294,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         ].join('\\n');
         const researchController = new AbortController();
         abortCtrlRef.current = researchController;
+        researchAbortRef.current = researchController;
         const mergeResearchSources = (incoming: ResearchSource[]) => {
           const merged = new Map<string, ResearchSource>();
           for (const source of [...sourcesRef.current, ...incoming]) {
@@ -638,6 +640,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
     if (abortCtrlRef.current) {
       abortCtrlRef.current.abort();
     }
+    researchAbortRef.current?.abort();
     clearSavedGenerationSession(data.modelId, data.subject, currentUserIdRef.current);
     setBusy(false);
     runningRef.current = false;
