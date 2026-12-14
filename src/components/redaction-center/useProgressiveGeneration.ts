@@ -42,6 +42,20 @@ function stripPlanAnnouncementHeading(text: string): string {
     .trim();
 }
 
+function normalizeOutlineHeading(value: string): string {
+  return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+function missingOutlineHeadings(outline: string, content: string, sectionTitle: string): string[] {
+  const normalizedContent = normalizeOutlineHeading(content);
+  return outline.split('\\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .filter(line => normalizeOutlineHeading(line) !== normalizeOutlineHeading(sectionTitle))
+    .filter(line => normalizeOutlineHeading(line).length >= 5)
+    .filter(line => !normalizedContent.includes(normalizeOutlineHeading(line)));
+}
+
 function safeUUID(): string {
   try {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -595,6 +609,47 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           }
         }
 
+        // Audit déterministe de couverture : aucun sous-titre du plan validé
+        // ne peut disparaître silencieusement dans la rédaction.
+        let missingTitles = missingOutlineHeadings(partItem.outline || partTitle, cleanedSection, partTitle);
+        let headingRepairAttempt = 0;
+        while (missingTitles.length && headingRepairAttempt < 2) {
+          headingRepairAttempt++;
+          setStatus(`Contrôle du plan · rétablissement de ${missingTitles.length} titre(s) manquant(s) dans « ${partTitle} »…`);
+          const repairText = await executeStream({
+            phase: 'generation',
+            action: 'expand_section',
+            sectionTitle: partTitle,
+            sectionRole: role,
+            outlineGroup: partItem.outline || partTitle,
+            targetWords: 500,
+            desiredWords,
+            citationStyle: data.citationStyle || 'APA',
+            directives: `CONTRÔLE DE COUVERTURE OBLIGATOIRE. Le plan validé contient des intitulés qui ne figurent pas encore dans le texte. Traite explicitement et dans l'ordre chacun de ces intitulés, en les recopiant exactement sur leur propre ligne, puis développe-les en paragraphes substantiels. Intitulés manquants :\\n${missingTitles.join('\\n')}\\nNe répète aucun passage déjà rédigé et n'ajoute aucun titre étranger au plan.`,
+            context: cleanedSection.slice(-12000),
+          }, chunk => setStreamText(chunk));
+          let repairAddition = cleanDocumentText(repairText);
+          repairAddition = stripDuplicateTitle(repairAddition, partTitle);
+          repairAddition = deduplicateAgainstExisting(repairAddition, [cleanedSection]);
+          repairAddition = deduplicateRepeatedParagraphs(repairAddition);
+          if (repairAddition.trim()) {
+            cleanedSection = [cleanedSection, repairAddition].filter(Boolean).join('\\n\\n').trim();
+            currentSectionWords = countDocumentWords(cleanedSection);
+            plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, completed: false } : p);
+            partsRef.current = plannedParts;
+            setParts(plannedParts);
+            setStreamText('');
+            persist();
+          }
+          missingTitles = missingOutlineHeadings(partItem.outline || partTitle, cleanedSection, partTitle);
+        }
+        if (missingTitles.length) {
+          plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, completed: false } : p);
+          partsRef.current = plannedParts;
+          setParts(plannedParts);
+          persist();
+          throw new Error(`La rubrique « ${partTitle} » n'est pas complète : intitulés du plan non traités : ${missingTitles.join(' ; ')}. Le texte déjà rédigé est conservé ; aucune rubrique suivante ne sera sautée.`);
+        }
         if (!approvedRef.current || (approvedPlanRef.current || '').trim() !== approvedSnapshot || planRef.current.trim() !== approvedSnapshot) {
           throw new Error('La rédaction est suspendue : le plan validé a changé pendant la génération de la rubrique.');
         }
