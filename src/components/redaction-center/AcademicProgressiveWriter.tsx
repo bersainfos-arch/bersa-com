@@ -2,10 +2,19 @@ import { useState } from 'react';
 import { Check, Pause, Play, ListOrdered, FileDown, X, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
-import { canOpenDocument, cleanPlanFormatting, compileDocument, getCurrentStep, planTitles, progressScore, qualityScore, PHASE_SECONDS } from '@/lib/redaction-center/generation-progress';
+import type { GenerationFormData } from '@/lib/redaction-center/academic-prompts';
+import {
+  canOpenDocument,
+  cleanPlanFormatting,
+  compileDocument,
+  getCurrentStep,
+  planTitles,
+  progressScore,
+  qualityScore,
+  PHASE_SECONDS,
+} from '@/lib/redaction-center/generation-progress';
 import { useProgressiveGeneration } from './useProgressiveGeneration';
-import { countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
+import { requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
 import { GenerationPaper } from './GenerationPaper';
 
 const STEPS = [
@@ -13,9 +22,9 @@ const STEPS = [
   { key: 'research', label: 'Recherche' },
   { key: 'plan', label: 'Plan' },
   { key: 'writing', label: 'Rédaction' },
-  { key: 'references', label: 'Références' },
   { key: 'annexes', label: 'Annexes' },
-  { key: 'final', label: 'Finalisation' }
+  { key: 'references', label: 'Références' },
+  { key: 'final', label: 'Finalisation' },
 ];
 
 function Ring({ value, label, success = false }: { value: number; label: string; success?: boolean }) {
@@ -48,21 +57,13 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
 
-  // Le plan est systématiquement présenté pour reformulation ou validation, sans être court-circuité
   const researchComplete = /roman/.test(data.modelId) || !g.parts.some(p => p.kind === 'research' && !p.completed);
-  const planReady = researchComplete && !g.planApproved && g.parts.some(p => p.kind === 'plan' && p.completed);
-  const planGenerating = researchComplete && !g.planApproved && currentPart?.kind === 'plan' && g.busy;
+  const planReady = researchComplete && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
+  const planGenerating = researchComplete && !g.approved && currentPart?.kind === 'plan' && g.busy;
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
 
-  const hasWritingStarted = g.parts.some(p => (p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes') && (p.completed || p.content.length > 0)) || Boolean(g.stream && (currentPart?.kind === 'body' || currentPart?.kind === 'references' || currentPart?.kind === 'annexes'));
-  
-  const countedText = hasWritingStarted ? g.parts.filter(p => p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes').map(p =>
-    currentPart && p.id === currentPart.id ? (g.stream || p.content) : p.content
-  ).join(' ') : '';
-
-  const actualWordCount = hasWritingStarted ? countDocumentWords(countedText) : 0;
   const requestedWordCount = requestedDocumentWordCount(data);
   const returnedSources = g.sources.filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url));
 
@@ -104,7 +105,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         ))}
       </nav>
 
-        <div className="shrink-0 min-h-10 bg-card border-b border-border px-3 py-2 text-xs text-muted-foreground flex items-center justify-between gap-3 shadow-sm" role="status">
+      <div className="shrink-0 min-h-10 bg-card border-b border-border px-3 py-2 text-xs text-muted-foreground flex items-center justify-between gap-3 shadow-sm" role="status">
         <div className="flex items-center gap-2 truncate flex-1 min-w-0">
           {g.busy && <span className="h-2.5 w-2.5 rounded-full bg-blue-600 animate-ping shrink-0" />}
           <div className="flex flex-col truncate">
@@ -123,7 +124,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           </div>
         </div>
         <div className="shrink-0 flex items-center gap-1.5 font-mono text-[10px] sm:text-[11px] tabular-nums bg-muted/60 px-2 py-1 rounded border border-border/50" aria-live="polite">
-          <span className="font-semibold text-foreground">{actualWordCount.toLocaleString('fr-FR')}</span>
+          <span className="font-semibold text-foreground">{g.wordCount.toLocaleString('fr-FR')}</span>
           <span className="text-muted-foreground">/</span>
           <span>{requestedWordCount.toLocaleString('fr-FR')} mots</span>
         </div>
@@ -133,7 +134,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           </span>
         )}
       </div>
-      
+
       {g.error && <div role="alert" className="shrink-0 bg-card text-destructive px-3 py-2 text-xs">{g.error}</div>}
 
       <main className="generation-scroll">
@@ -164,7 +165,6 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               className="w-full border border-gray-200 bg-white p-3 rounded-md text-sm leading-relaxed font-['Times_New_Roman',Times,serif]"
             />
             {planReady && (
-              <>
               <div className="grid grid-cols-2 gap-2 mt-3">
                 <Button
                   type="button"
@@ -184,7 +184,6 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                   Valider le plan
                 </Button>
               </div>
-              </>
             )}
           </section>
         )}
@@ -215,5 +214,4 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       </Dialog>
     </div>
   );
-            }
-          
+}
