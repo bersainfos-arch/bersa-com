@@ -135,7 +135,7 @@ describe('annexes et table des matières', () => {
     expect(blocks.filter(block => block.text === 'Chapitre deuxième : Analyse')).toHaveLength(0);
   });
 
-  it('place les annexes avant la bibliographie et la table des matières en toute dernière position', () => {
+  it('place la bibliographie après la conclusion, puis les annexes et la table des matières en dernier', () => {
     const parts = [
       { id: 'intro', title: 'Introduction', weight: 50, content: 'Présentation du sujet.', completed: true, kind: 'body' as const },
       { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Auteur. (2020). Ouvrage.', completed: true, kind: 'references' as const },
