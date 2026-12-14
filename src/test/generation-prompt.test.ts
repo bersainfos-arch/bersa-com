@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { buildGenerationPrompt } from '@/lib/redaction-center/generation-prompt';
+import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
+
+const data: GenerationFormData = {
+  modelId: 'memoire_fin_etudes',
+  category: 'juridique',
+  title: 'Titre du mémoire',
+  subject: 'La responsabilité pénale',
+  language: 'français',
+  length: 'long',
+  instructions: 'Respecter le droit congolais.',
+  attachments: [],
+  scope: 'complet',
+  selectedSections: ['Introduction', 'Développement', 'Conclusion'],
+  country: 'RDC',
+  jurisdiction: 'RDC',
+  citationStyle: 'APA',
+};
+
+describe('buildGenerationPrompt', () => {
+  it('transmet un vrai sujet lisible au serveur pour le plan', () => {
+    const prompt = buildGenerationPrompt({ phase: 'plan', action: 'plan', desiredWords: 7000 }, data);
+    expect(prompt).toContain('La responsabilité pénale');
+    expect(prompt).toContain('memoire_fin_etudes');
+    expect(prompt).toContain('7000 mots');
+    expect(prompt).not.toContain('[object Object]');
+    expect(prompt).not.toContain('"action"');
+  });
+
+  it('conserve les directives, le plan validé et le contexte pour chaque section', () => {
+    const prompt = buildGenerationPrompt({
+      phase: 'generation',
+      action: 'write_section',
+      sectionTitle: 'Chapitre premier',
+      sectionRole: 'chapter',
+      directives: 'Développer une analyse juridique approfondie.',
+      context: 'Contenu déjà rédigé.',
+      targetWords: 1800,
+    }, data, 'Introduction\\nChapitre premier\\nConclusion');
+    expect(prompt).toContain('Chapitre premier');
+    expect(prompt).toContain('analyse juridique approfondie');
+    expect(prompt).toContain('Contenu déjà rédigé.');
+    expect(prompt).toContain('Introduction');
+    expect(prompt).toContain('1800 mots');
+  });
+});
