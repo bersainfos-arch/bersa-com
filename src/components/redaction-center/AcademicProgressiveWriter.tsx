@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Pause, Play, ListOrdered, FileDown, X, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import type { GenerationFormData } from '@/lib/redaction-center/academic-prompts';
+import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import {
   canOpenDocument,
   cleanPlanFormatting,
