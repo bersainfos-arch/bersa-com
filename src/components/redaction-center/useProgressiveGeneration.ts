@@ -24,6 +24,7 @@ import {
   shouldIncludeAnnexes,
   deduplicateAgainstExisting,
   deduplicateRepeatedParagraphs,
+  hasUsableBibliography,
   type GenerationPart,
 } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
@@ -830,12 +831,15 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
           citationStyle: data.citationStyle || 'APA',
           subject: data.subject,
           directives: biblioRules,
-          context: plannedParts.filter(p => p.kind === 'body' && p.completed).map(p => p.content).join('\n\n').slice(-10000),
+          context: plannedParts.filter(p => p.kind === 'body' && p.completed).map(p => p.content).join('\n\n').slice(-40000),
         }, chunk => {
           setStreamText(chunk);
         });
 
         const cleanedRefs = cleanDocumentText(rawRefs);
+        if (!hasUsableBibliography(cleanedRefs)) {
+          throw new Error('La bibliographie générée est vide ou inexploitable. La phase Références reste ouverte : relancez la rédaction pour produire de vraies références complètes et vérifiables.');
+        }
         plannedParts = plannedParts.map(p => p.kind === 'references' ? { ...p, content: cleanedRefs, completed: true } : p);
         setParts(plannedParts);
         partsRef.current = plannedParts;
