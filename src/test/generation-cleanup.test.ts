@@ -163,7 +163,7 @@ describe('annexes et table des matières', () => {
     ];
     expect(finalizationIssues(parts)).toEqual([]);
     expect(finalizationIssues(parts, 4)).toEqual([]);
-    expect(finalizationIssues(parts, 100)).toContain(expect.stringContaining('Le volume du corps est insuffisant :'));
+    expect(finalizationIssues(parts, 100)).toContain(expect.stringContaining('Le document n'a pas encore atteint le nombre de mots demandé :'));
     const novelParts = [
       { id: 'chapter', title: 'Chapitre final', weight: 20, content: 'Fin du récit.', completed: true, kind: 'body' as const },
       { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence.', completed: true, kind: 'references' as const },
