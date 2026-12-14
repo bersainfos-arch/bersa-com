@@ -99,6 +99,16 @@ async function extractDocument(file: File): Promise<string> {
     const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
     return result.value;
   }
+  if (/\.(png|jpe?g|webp|bmp|tiff?)$/.test(name) || file.type.startsWith("image/")) {
+    const tesseract = await import("tesseract.js");
+    const worker = await tesseract.createWorker("fra+eng");
+    try {
+      const result = await worker.recognize(file);
+      return result.data.text.trim();
+    } finally {
+      await worker.terminate();
+    }
+  }
   if (name.endsWith(".pdf") || file.type === "application/pdf") {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const data = new Uint8Array(await file.arrayBuffer());
