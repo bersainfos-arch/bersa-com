@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
 import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
+import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +13,7 @@ import { loadLocalBersaEngine, streamLocalBersaResponse, checkLocalEngineCapabil
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
-  BookOpen, Languages, Code2, FileText, PencilLine, Library
+  BookOpen, Languages, Code2, FileText, PencilLine, Library, Search
 } from "lucide-react";
 
 export const Route = createFileRoute("/bersa-ai")({
@@ -41,6 +42,7 @@ const newChat = (): Chat => ({ id: makeId(), title: "Nouvelle conversation", upd
 function BersaAIPage() {
   const { user } = useAuth();
   const [writingMode, setWritingMode] = useState(false);
+  const [researchEnabled, setResearchEnabled] = useState(false);
   const knowledgeOwner = user?.id ?? "guest";
   const [knowledgeItems, setKnowledgeItems] = useState<KnowledgeItem[]>([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -157,10 +159,24 @@ function BersaAIPage() {
     try {
       let answer = "";
       const knowledge = await buildLocalKnowledgeContext(knowledgeOwner, text);
+      let webContext = "";
+      if (researchEnabled) {
+        try {
+          const research = await searchPublicWeb(text, controller.signal);
+          webContext = research.context;
+          if (research.warnings.length && !research.sources.length) {
+            webContext += "\\n\\nNote : la recherche publique est momentanément indisponible. La réponse sera fondée sur le modèle local et la bibliothèque personnelle.";
+          }
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") throw error;
+          webContext = "\\n\\nNote : la recherche Internet a échoué. Ne prétends pas avoir consulté des sources en ligne.";
+        }
+      }
       const modelHistory = history.map(({ role, content }) => ({ role, content }));
-      if (knowledge.context) {
+      const additionalContext = knowledge.context + webContext;
+      if (additionalContext) {
         const lastUserIndex = modelHistory.map((item) => item.role).lastIndexOf("user");
-        if (lastUserIndex >= 0) modelHistory[lastUserIndex] = { ...modelHistory[lastUserIndex]!, content: modelHistory[lastUserIndex]!.content + knowledge.context };
+        if (lastUserIndex >= 0) modelHistory[lastUserIndex] = { ...modelHistory[lastUserIndex]!, content: modelHistory[lastUserIndex]!.content + additionalContext };
       }
       for await (const chunk of streamLocalBersaResponse(modelHistory, controller.signal)) {
         answer += chunk;
@@ -336,7 +352,7 @@ function BersaAIPage() {
               <div className="rounded-2xl border bg-card shadow-sm focus-within:border-primary/50">
                 <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={engineReady ? "Posez votre question à BERSA AI…" : "Activez d’abord le moteur local…"} disabled={busy || !engineReady} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
                 <div className="flex items-center justify-between gap-2 px-2 pb-2">
-                  <p className="px-2 text-[10px] text-muted-foreground">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</p>
+                  <div className="flex min-w-0 items-center gap-2"><Button type="button" size="sm" variant={researchEnabled ? "secondary" : "ghost"} className="h-8 gap-1.5 px-2 text-[11px]" onClick={() => setResearchEnabled((enabled) => !enabled)} disabled={busy}><Search className="size-3.5" />{researchEnabled ? "Recherche activée" : "Recherche Internet"}</Button><p className="hidden px-1 text-[10px] text-muted-foreground sm:block">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</p></div>
                   {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim() || !engineReady} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
               </div>
