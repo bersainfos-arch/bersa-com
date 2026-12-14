@@ -7,7 +7,7 @@ export type GenerationPart = {
   outline?: string; revised?: boolean;
   kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'final';
 };
-export const PHASE_SECONDS = { analysis: 3, research: 4, plan: 3 } as const;
+export const PHASE_SECONDS = { analysis: 3, research: 4, plan: 0 } as const;
 
 export const academicIds = [
   'memoire_fin_etudes', 'these_doctorat', 'article_scientifique', 'ebook_livre',
