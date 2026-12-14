@@ -320,19 +320,26 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     while (true) {
       try {
         result = '';
-        await streamGeneration(
+        const streamedText = await streamGeneration(
           currentPrompt,
           attachments,
           ctrl.signal,
           fullText => {
-            if (pausedRef.current) return;
+            // Toujours mémoriser le flux, même pendant une pause. La pause
+            // suspend l'affichage et la suite du moteur, pas la réception SSE.
             result = fullText;
-            onDelta([accumulated, fullText].filter(Boolean).join('\n\n'));
+            if (!pausedRef.current) {
+              onDelta([accumulated, fullText].filter(Boolean).join('\n\n'));
+            }
           },
           payload['phase'] === 'plan' ? 'plan' : 'generation',
           generationIdRef.current
         );
+        // Le résultat final du lecteur SSE est la référence : ne jamais perdre
+        // les fragments reçus pendant une pause ou entre deux rendus React.
+        result = streamedText || result;
         result = [accumulated, result].filter(Boolean).join('\n\n');
+        onDelta(result);
         break;
       } catch (err: unknown) {
         if (ctrl.signal.aborted) throw err;
