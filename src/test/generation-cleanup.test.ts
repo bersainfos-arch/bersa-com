@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanPlanFormatting, planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
+import { cleanPlanFormatting, ensurePlanEndMatter, planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
   it('supprime les astérisques et marqueurs Markdown du plan affiché', () => {
@@ -97,6 +97,18 @@ describe('validation obligatoire du plan', () => {
   });
 });
 
+describe('plan et fin du document', () => {
+  it('ajoute toujours la bibliographie puis la table des matières au plan', () => {
+    expect(ensurePlanEndMatter('INTRODUCTION\\nChapitre premier : Cadre\\nCONCLUSION', 'memoire_fin_etudes').split('\\n').slice(-2))
+      .toEqual(['BIBLIOGRAPHIE', 'TABLE DES MATIÈRES']);
+  });
+
+  it('ne crée aucune rubrique de rédaction après la conclusion', () => {
+    const parts = documentParts(planTitles('INTRODUCTION\\nChapitre premier : Cadre\\nCONCLUSION\\nSection après conclusion'), true, 'memoire_fin_etudes');
+    expect(parts.filter(part => part.kind === 'body').map(part => part.title)).not.toContain('Section après conclusion');
+  });
+});
+
 describe('annexes et table des matières', () => {
   it('prévoit une étape annexes lorsqu’elle est demandée', () => {
     const parts = documentParts(planTitles('Introduction\nChapitre premier : Cadre\nConclusion'), true, 'memoire_fin_etudes', true);
@@ -123,15 +135,16 @@ describe('annexes et table des matières', () => {
     expect(blocks.filter(block => block.text === 'Chapitre deuxième : Analyse')).toHaveLength(0);
   });
 
-  it('place la table des matières à la fin, après la bibliographie et les annexes', () => {
+  it('place les annexes avant la bibliographie et la table des matières en toute dernière position', () => {
     const parts = [
       { id: 'intro', title: 'Introduction', weight: 50, content: 'Présentation du sujet.', completed: true, kind: 'body' as const },
       { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Auteur. (2020). Ouvrage.', completed: true, kind: 'references' as const },
       { id: 'annex', title: 'ANNEXES', weight: 0, content: 'ANNEXE 1\nDocument fourni.', completed: true, kind: 'annexes' as const },
     ];
     const blocks = documentBlocks(parts, '', '', 'Introduction\nChapitre premier : Cadre\nBIBLIOGRAPHIE\nANNEXES');
-    expect(blocks.findIndex(block => block.text === 'TABLE DES MATIÈRES')).toBeGreaterThan(blocks.findIndex(block => block.text === 'ANNEXES'));
-    expect(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE')).toBeLessThan(blocks.findIndex(block => block.text === 'ANNEXES'));
+    expect(blocks.findIndex(block => block.text === 'ANNEXES')).toBeLessThan(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE'));
+    expect(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE')).toBeLessThan(blocks.findIndex(block => block.text === 'TABLE DES MATIÈRES'));
+    expect(blocks[blocks.length - 1]?.text).toBe('Chapitre premier : Cadre');
     expect(stripAccidentalBibliography('Contenu\nANNEXE 1\nDocument joint.')).toContain('ANNEXE 1');
   });
 });
