@@ -211,6 +211,7 @@ function BersaAIPage() {
       }
       let answer = "";
       let webSources: ResearchSource[] = [];
+      let googleSearchUrl = "";
       const knowledge = await buildLocalKnowledgeContext(knowledgeOwner, text);
       const dataAnalysis = buildLocalDataAnalysisContext(knowledgeItems, text);
       let webContext = "";
@@ -219,6 +220,7 @@ function BersaAIPage() {
           const research = await searchPublicWeb(text, controller.signal);
           webContext = research.context;
           webSources = research.sources;
+          googleSearchUrl = research.googleSearchUrl ?? "";
           if (research.warnings.length && !research.sources.length) {
             webContext += "\\n\\nNote : la recherche publique est momentanément indisponible. La réponse sera fondée sur le modèle local et la bibliothèque personnelle.";
           }
@@ -241,7 +243,7 @@ function BersaAIPage() {
       }
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
       if (webSources.length) {
-        answer += "\n\nSources consultées :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n");
+        answer += "\n\nSources consultées :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n") + (googleSearchUrl ? "\n\nRecherche Google complémentaire : " + googleSearchUrl : "");
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
           : chat));
