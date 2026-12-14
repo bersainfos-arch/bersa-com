@@ -216,7 +216,12 @@ export function sectionWordTarget(
 }
 
 export function countDocumentWords(text: string): number {
-  return (text.trim().match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
+  if (!text) return 0;
+  // Un mot est une suite de lettres/chiffres Unicode ; les formes avec apostrophe
+  // ou trait d'union restent un seul mot (ex. aujourd'hui, est-elle, RDC-2026).
+  // Les signes de ponctuation isolés et les espaces multiples ne sont jamais comptés.
+  const words = text.normalize('NFC').match(/[\p{L}\p{N}]+(?:['’‐‑‒–—-][\p{L}\p{N}]+)*/gu);
+  return words?.length ?? 0;
 }
 
 export function outlineHeadingCount(outline: string): number {
