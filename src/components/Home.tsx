@@ -3,6 +3,7 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   Search,
   Menu,
+  BrainCircuit,
   User,
   FileBadge,
   Briefcase,
@@ -318,6 +319,12 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
                 <Link to="/anti-plagiat" className="flex items-center gap-2.5 py-2 cursor-pointer font-medium">
                   <ShieldAlert className="h-4 w-4 text-muted-foreground" />
                   <span>Anti-plagiat</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/bersa-ai" className="flex items-center gap-2.5 py-2 cursor-pointer font-bold text-blue-950 bg-blue-50 rounded-md">
+                  <BrainCircuit className="h-4 w-4 text-blue-900" />
+                  <span>BERSA AI</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
