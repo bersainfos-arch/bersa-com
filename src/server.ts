@@ -299,6 +299,17 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
     const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/bersa-ai/health") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "GET, HEAD" } });
+      }
+      const ai = bindings["AI"] as { run?: unknown } | undefined;
+      const available = !!ai && typeof ai.run === "function";
+      return Response.json(
+        { status: available ? "ready" : "unavailable", worker: "bersa", aiBinding: available },
+        { status: available ? 200 : 503, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
+      );
+    }
     if (pathname === "/api/bersa-ai/chat") return handleBersaAIChat(request, bindings);
     if (pathname === "/api/bersa-ai/research") return handleBersaAIResearch(request);
     // Keep the same Supabase URL and publishable key as the browser build.
