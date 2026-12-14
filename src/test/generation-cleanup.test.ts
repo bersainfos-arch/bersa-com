@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanPlanFormatting, ensurePlanEndMatter, planTitles, documentParts, qualityScore, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
+import { cleanPlanFormatting, ensurePlanEndMatter, planTitles, documentParts, qualityScore, finalizationIssues, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
 
 describe('nettoyage de la génération', () => {
   it('supprime les astérisques et marqueurs Markdown du plan affiché', () => {
@@ -98,9 +98,9 @@ describe('validation obligatoire du plan', () => {
 });
 
 describe('plan et fin du document', () => {
-  it('ajoute toujours la bibliographie puis la table des matières au plan', () => {
-    expect(ensurePlanEndMatter('INTRODUCTION\nChapitre premier : Cadre\nCONCLUSION\nVIII. Bibliographie', 'memoire_fin_etudes').split('\n').slice(-2))
-      .toEqual(['BIBLIOGRAPHIE', 'TABLE DES MATIÈRES']);
+  it('ajoute toujours la bibliographie, les annexes puis la table des matières au plan', () => {
+    expect(ensurePlanEndMatter('INTRODUCTION\nChapitre premier : Cadre\nCONCLUSION\nVIII. Bibliographie', 'memoire_fin_etudes').split('\n').slice(-3))
+      .toEqual(['BIBLIOGRAPHIE', 'ANNEXES', 'TABLE DES MATIÈRES']);
   });
 
   it('ne crée aucune rubrique de rédaction après la conclusion', () => {
@@ -148,6 +148,19 @@ describe('annexes et table des matières', () => {
     expect(blocks.findIndex(block => block.text === 'ANNEXES')).toBeLessThan(blocks.findIndex(block => block.text === 'Annexe en cours de rédaction.'));
   });
 
+  it('vérifie le corps, la bibliographie et les annexes avant la finalisation', () => {
+    const parts = [
+      { id: 'intro', title: 'Introduction', weight: 20, content: 'Introduction rédigée.', completed: true, kind: 'body' as const },
+      { id: 'conclusion', title: 'Conclusion générale', weight: 20, content: 'Conclusion rédigée.', completed: true, kind: 'body' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence vérifiée.', completed: true, kind: 'references' as const },
+      { id: 'annex', title: 'ANNEXES', weight: 5, content: 'Annexe utile.', completed: true, kind: 'annexes' as const },
+    ];
+    expect(finalizationIssues(parts)).toEqual([]);
+    expect(finalizationIssues(parts.map(part => part.kind === 'references' ? { ...part, completed: false } : part))).toContain('La bibliographie doit être terminée avant la finalisation.');
+    expect(finalizationIssues(parts.map(part => part.kind === 'annexes' ? { ...part, content: '' } : part))).toContain('Les annexes doivent être terminées avant la finalisation.');
+    expect(finalizationIssues([...parts, { id: 'after', title: 'Introduction', weight: 1, content: 'Interdit.', completed: true, kind: 'body' as const }])).toContain('La conclusion doit être la dernière partie du corps du document.');
+  });
+
   it('n’affiche pas une ancienne partie une seconde fois quand le flux actif est vidé', () => {
     const parts = [
       { id: 'chapter1', title: 'Chapitre premier : Cadre', weight: 30, content: 'Développement unique du premier chapitre.', completed: true, kind: 'body' as const },
@@ -165,7 +178,7 @@ describe('annexes et table des matières', () => {
       { id: 'annex', title: 'ANNEXES', weight: 0, content: 'ANNEXE 1\nDocument fourni.', completed: true, kind: 'annexes' as const },
     ];
     const blocks = documentBlocks(parts, '', '', 'Introduction\nChapitre premier : Cadre\nBIBLIOGRAPHIE\nANNEXES');
-    expect(blocks.findIndex(block => block.text === 'ANNEXES')).toBeLessThan(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE'));
+    expect(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE')).toBeLessThan(blocks.findIndex(block => block.text === 'ANNEXES'));
     expect(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE')).toBeLessThan(blocks.findIndex(block => block.text === 'TABLE DES MATIÈRES'));
     expect(blocks[blocks.length - 1]?.text).toBe('Chapitre premier : Cadre');
     expect(stripAccidentalBibliography('Contenu\nANNEXE 1\nDocument joint.')).toContain('ANNEXE 1');

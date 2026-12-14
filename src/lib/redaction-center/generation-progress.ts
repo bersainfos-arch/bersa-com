@@ -57,6 +57,28 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
   return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
 }
 
+export function finalizationIssues(parts: GenerationPart[]): string[] {
+  const issues: string[] = [];
+  const body = parts.filter(p => p.kind === 'body');
+  const references = parts.find(p => p.kind === 'references');
+  const annexes = parts.filter(p => p.kind === 'annexes');
+
+  if (!body.length || body.some(p => !p.completed || !p.content.trim())) {
+    issues.push('Le corps du document doit être entièrement rédigé.');
+  }
+  const lastBody = body[body.length - 1];
+  if (!lastBody || !/^conclusion(?:\s+g[ée]n[ée]rale)?\b/i.test(lastBody.title.trim())) {
+    issues.push('La conclusion doit être la dernière partie du corps du document.');
+  }
+  if (!references?.completed || !references.content.trim()) {
+    issues.push('La bibliographie doit être terminée avant la finalisation.');
+  }
+  if (annexes.some(p => !p.completed || !p.content.trim())) {
+    issues.push('Les annexes doivent être terminées avant la finalisation.');
+  }
+  return issues;
+}
+
 export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMethodology = false): number {
   const body = parts.filter(p => p.kind === 'body');
   if (!body.length) return 0;

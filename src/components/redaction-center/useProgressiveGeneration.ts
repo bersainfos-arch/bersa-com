@@ -13,6 +13,7 @@ import {
   initialParts,
   planTitles,
   documentParts,
+  finalizationIssues,
   compileDocument,
   stripDuplicateTitle,
   stripAccidentalBibliography,
@@ -362,10 +363,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       const refPart = plannedParts.find(p => p.kind === 'references');
       if (refPart && (!refPart.completed || !refPart.content.trim())) {
         while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
-        setStatus('Phase de références · Établissement de la bibliographie académique aux normes…');
+        setStatus('Étape Références · Rédaction de la bibliographie après la conclusion…');
         setStreamTitle('BIBLIOGRAPHIE');
 
-        const biblioRules = bibliographyDirectives(data.citationStyle || 'APA', data.subject, data.modelId);
+        const biblioRules = `${bibliographyDirectives(data.citationStyle || 'APA', data.subject, data.modelId)}\n- Rédige directement la bibliographie à partir des sources réellement citées dans le corps terminé. Aucun commentaire, aucune introduction ni conclusion, aucune recherche supplémentaire à cette étape. Conserve les références distinctes, supprime les doublons et privilégie une présentation compacte mais bibliographiquement complète.`;
         const rawRefs = await executeStream({
           phase: 'generation',
           action: 'write_references',
@@ -391,14 +392,14 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         const annexPart = plannedParts.find(p => p.kind === 'annexes');
         if (annexPart && (!annexPart.completed || !annexPart.content.trim())) {
           while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
-          setStatus('Finalisation documentaire · Rédaction des annexes ciblées (1 à 2 pages)…');
+          setStatus('Étape Annexes · La bibliographie est terminée. Rédaction rapide des annexes…');
           setStreamTitle('ANNEXES');
 
           const rawAnnexes = await executeStream({
             phase: 'generation',
             action: 'write_annexes',
             subject: data.subject,
-            directives: 'Rédige 1 à 2 pages ciblées d\'annexes méthodologiques (guide d\'entretien, questionnaire ou grille d\'analyse documentaire). Pas de redondance.',
+            directives: "Rédige des annexes utiles et directement liées au sujet (questionnaire, guide d’entretien, grille d’analyse ou tableau pertinent). Une page maximum, structurée et concise, sans répétition ni donnée inventée.",
           }, chunk => {
             setStreamText(chunk);
           });
@@ -412,10 +413,13 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         }
       }
 
-      // Finalisation : la table des matières est assemblée après la bibliographie et les annexes. Ne relance jamais le corps du document.
-      setStatus('Finalisation documentaire · Établissement de la table des matières…');
+      // Finalisation locale : génération de la table des matières et contrôle déterministe du document, sans nouvel appel IA.
+      setStatus('Étape Finalisation · Table des matières et vérification du document (moins de 10 secondes)…');
       setStreamTitle('TABLE DES MATIÈRES');
-      plannedParts = plannedParts.map(p => p.kind === 'final' ? { ...p, completed: true, content: 'Table des matières établie à partir du plan validé.' } : p);
+      const checks = finalizationIssues(plannedParts);
+      if (checks.length) throw new Error(`Finalisation impossible : ${checks.join(' ')}`);
+      const toc = planTitles(planRef.current).filter(line => !/^(?:table des mati[eè]res|bibliographie|annexes?)\b/i.test(line));
+      plannedParts = plannedParts.map(p => p.kind === 'final' ? { ...p, completed: true, content: ['TABLE DES MATIÈRES', ...toc].join('\n') } : p);
       setParts(plannedParts);
       partsRef.current = plannedParts;
       setStatus('✓ Rédaction universitaire achevée avec succès.');
