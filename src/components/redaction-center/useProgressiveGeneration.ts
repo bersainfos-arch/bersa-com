@@ -243,9 +243,20 @@ export function useProgressiveGeneration(data: GenerationFormData) {
 
             if (part.kind === 'plan') {
               setStatus('Élaboration du plan universitaire par l’assistant…');
+              const planSources = sourceContext.slice(0, 1200);
+              const planPrompt = [
+                `SUJET : ${title}`,
+                `TYPE DE DOCUMENT : ${data.modelId}`,
+                `CATÉGORIE : ${data.category}`,
+                `DISCIPLINE ET CONSIGNES : ${data.instructions}`,
+                `LANGUE : ${data.language}`,
+                planSources ? `SOURCES DOCUMENTAIRES DISPONIBLES :\\n${planSources}` : '',
+                getDocumentStructurePrompt(data.modelId, title),
+                'RÈGLE STRICTE : commence par INTRODUCTION. Ne saute aucune rubrique. Retourne uniquement les intitulés numérotés, sans paragraphe explicatif, dièse ni astérisque.'
+              ].filter(Boolean).join('\\n\\n');
               content = data.existingPlan?.trim()
                 ? data.existingPlan.trim()
-                : await generate(`${base}\n${getDocumentStructurePrompt(data.modelId, title)}\nRÈGLE STRICTE : commence par INTRODUCTION. Ne saute aucune rubrique. Aucun dièse ni astérisque.`, '', 'plan');
+                : await generate(planPrompt, '', 'plan');
               const parsedPlan = planTitles(content, title, data.modelId);
               if (!parsedPlan.length) throw new Error('Le plan reçu est vide ou incomplet. Relancez la génération.');
               content = parsedPlan.join('\n');
