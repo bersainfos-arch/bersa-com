@@ -32,8 +32,8 @@ async function* writerAIStream(contents: GeminiContent[], system: string, signal
     return;
   } catch (error) {
     if (signal?.aborted || emitted) throw error;
-    const status = error instanceof GeminiError ? error.status : 0;
-    if (![0, 429, 500, 502, 503, 504].includes(status)) throw error;
+    // Tout échec du fournisseur principal déclenche le secours, pas seulement HTTP 429.
+    // Une annulation utilisateur ou un flux déjà commencé ne doit jamais être rejoué ailleurs.
   }
   const runtime = await readRuntimeEnvironment();
   const key = firstRuntimeString(runtime, ["GROQ_API_KEY"]);
