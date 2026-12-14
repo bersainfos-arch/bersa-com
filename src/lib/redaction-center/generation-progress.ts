@@ -113,9 +113,9 @@ function toRomanNumeral(value: number): string {
 
 export function planTitles(text: string, documentTitle = '', modelId = ''): string[] {
   const seen = new Set<string>();
-  const titles = text.split('\\n')
+  const titles = text.split('\n')
     .map(cleanPlanLine)
-    .filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\\b/i.test(t))
+    .filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\b/i.test(t))
     .filter(t => {
       const key = normalize(t);
       if (documentTitle && key === normalize(documentTitle)) return false;
@@ -124,9 +124,9 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
       return true;
     });
 
-  const abstractIndex = titles.findIndex(t => /^(?:r[ée]sum[ée]|abstract)(?:\\s|$)/i.test(t));
+  const abstractIndex = titles.findIndex(t => /^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(t));
   const abstract = abstractIndex >= 0 ? titles.splice(abstractIndex, 1)[0] : undefined;
-  const introIndex = titles.findIndex(t => /^introduction\\b/i.test(t));
+  const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
   if (introIndex > 0) {
     const intro = titles.splice(introIndex, 1)[0];
     if (intro) titles.unshift(intro);
@@ -136,20 +136,20 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
   let insideIntroduction = false;
   let romanIndex = 0;
   return ordered.map(title => {
-    if (/^introduction\\b/i.test(title)) {
+    if (/^introduction\b/i.test(title)) {
       insideIntroduction = true;
       romanIndex = 0;
       return title;
     }
-    if (insideIntroduction && /^(?:chapitre\\b|(?:premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me) partie\\b|conclusion\\b|annexes?\\b)/i.test(title)) {
+    if (insideIntroduction && /^(?:chapitre\b|(?:premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me) partie\b|conclusion\b|annexes?\b)/i.test(title)) {
       insideIntroduction = false;
     }
     if (!insideIntroduction) return title;
     // Les sous-rubriques alphabétiques et numériques conservent leur niveau.
-    if (/^[A-HJ-UW-Z]\\.\\s|^\\d+(?:\\.\\d+)*[.)]\\s/.test(title)) return title;
+    if (/^[A-HJ-UW-Z]\.\s|^\d+(?:\.\d+)*[.)]\s/.test(title)) return title;
 
-    const withoutRoman = title.replace(/^[IVXLCDM]+[.)]\\s*/, '');
-    if (!withoutRoman || withoutRoman === title && /^(?:A|B|C|D|E|F|G|H)\\.\\s/.test(title)) return title;
+    const withoutRoman = title.replace(/^[IVXLCDM]+[.)]\s*/, '');
+    if (!withoutRoman || withoutRoman === title && /^(?:A|B|C|D|E|F|G|H)\.\s/.test(title)) return title;
     romanIndex += 1;
     return `${toRomanNumeral(romanIndex)}. ${withoutRoman}`;
   });
