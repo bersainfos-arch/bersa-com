@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { analyzeTabularDocument, type DataColumnAnalysis } from "../../bersa-ai/src/data-analysis";
+import { analyzeTabularDocument } from "../../bersa-ai/src/data-analysis";
 import type { KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 
 interface Props { item: KnowledgeItem; onClose: () => void }
@@ -16,7 +16,7 @@ export function BersaAIDataAnalysisPanel({ item, onClose }: Props) {
   return (
     <section className="space-y-3 rounded-lg border bg-background p-3">
       <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="text-sm font-semibold">Analyse locale : {analysis.title}</h3><p className="text-[11px] text-muted-foreground">{analysis.rowCount.toLocaleString("fr-FR")} lignes · {analysis.columns.length} colonnes · calculs effectués sur cet appareil</p></div><Button size="icon" variant="ghost" onClick={onClose} aria-label="Fermer l’analyse"><X className="size-4" /></Button></div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{analysis.columns.map((entry) => <div key={entry.name} className="rounded-md bg-muted/50 p-2"><p className="truncate text-[10px] text-muted-foreground">{entry.name}</p><p className="text-sm font-semibold">{entry.kind === "numeric" ? format(entry.average) : entry.chart.length}</p><p className="text-[10px] text-muted-foreground">{entry.kind === "numeric" ? "Moyenne" : `${entry.distinctCount} catégories distinctes`}</p></div>)}</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{analysis.columns.map((entry) => <div key={entry.name} className="rounded-md bg-muted/50 p-2"><p className="truncate text-[10px] text-muted-foreground">{entry.name}</p><p className="text-sm font-semibold">{entry.kind === "numeric" ? format(entry.average) : entry.distinctCount}</p><p className="text-[10px] text-muted-foreground">{entry.kind === "numeric" ? "Moyenne" : `${entry.distinctCount} catégories distinctes`}</p></div>)}</div>
       {column && <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2"><label htmlFor="bersa-analysis-column" className="text-xs font-medium">Colonne à visualiser</label><select id="bersa-analysis-column" value={column.name} onChange={(event) => setSelectedColumn(event.target.value)} className="h-8 max-w-[65%] rounded-md border bg-background px-2 text-xs">{analysis.columns.map((entry) => <option key={entry.name} value={entry.name}>{entry.name}</option>)}</select></div>
         <div className="h-56 w-full">
