@@ -1,4 +1,6 @@
 import type { GenerationFormData } from './redaction-types';
+import type { ResearchSource } from './generation-client';
+import { getDocumentStructurePrompt } from './academic-prompts';
 
 function value(payload: Record<string, unknown>, key: string): string {
   const item = payload[key];
@@ -12,7 +14,8 @@ function value(payload: Record<string, unknown>, key: string): string {
 export function buildGenerationPrompt(
   payload: Record<string, unknown>,
   data: GenerationFormData,
-  approvedPlan = ''
+  approvedPlan = '',
+  sources: ResearchSource[] = []
 ): string {
   const phase = value(payload, 'phase');
   const action = value(payload, 'action');
@@ -37,6 +40,7 @@ export function buildGenerationPrompt(
       ...common,
       `OBJECTIF DE VOLUME : ${value(payload, 'desiredWords') || 'selon la longueur sélectionnée'} mots.`,
       value(payload, 'currentPlan') ? `PLAN À REFORMULER :\n${value(payload, 'currentPlan')}` : '',
+      getDocumentStructurePrompt(data.modelId, subject),
       'Respecter la structure propre au type de document. Commencer par l’introduction. Retourner uniquement les intitulés hiérarchisés, sans paragraphes explicatifs et sans bibliographie.',
     ].filter(Boolean).join('\n\n');
   }
@@ -50,6 +54,7 @@ export function buildGenerationPrompt(
     value(payload, 'directives') ? `DIRECTIVES DE RÉDACTION :\n${value(payload, 'directives')}` : '',
     approvedPlan ? `PLAN VALIDÉ À RESPECTER STRICTEMENT :\n${approvedPlan}` : '',
     value(payload, 'context') ? `CONTEXTE DES RUBRIQUES DÉJÀ RÉDIGÉES :\n${value(payload, 'context')}` : '',
+    sources.length ? `SOURCES DOCUMENTAIRES VÉRIFIABLES RETOURNÉES PAR LA RECHERCHE :\n${sources.filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)).map(source => [source.authors, source.year ? `(${source.year})` : '', source.title, source.journal, source.publisher, source.doi ? `DOI: ${source.doi}` : source.url].filter(Boolean).join('. ')).join('\n')}` : '',
   ].filter(Boolean);
 
   return [...common, ...details].join('\n\n').slice(0, 30000);
