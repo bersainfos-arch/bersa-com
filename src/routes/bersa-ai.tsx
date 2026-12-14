@@ -4,7 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
 import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
-import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
+import { searchPublicWeb, type ResearchSource } from "../../bersa-ai/src/public-web-research";
 import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -158,12 +158,14 @@ function BersaAIPage() {
 
     try {
       let answer = "";
+      let webSources: ResearchSource[] = [];
       const knowledge = await buildLocalKnowledgeContext(knowledgeOwner, text);
       let webContext = "";
       if (researchEnabled) {
         try {
           const research = await searchPublicWeb(text, controller.signal);
           webContext = research.context;
+          webSources = research.sources;
           if (research.warnings.length && !research.sources.length) {
             webContext += "\\n\\nNote : la recherche publique est momentanément indisponible. La réponse sera fondée sur le modèle local et la bibliothèque personnelle.";
           }
@@ -185,6 +187,12 @@ function BersaAIPage() {
           : chat));
       }
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
+      if (webSources.length) {
+        answer += "\n\nSources consultées :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " — " + source.url).join("\n");
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+          : chat));
+      }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         const message = error instanceof Error ? error.message : "Une erreur est survenue.";
