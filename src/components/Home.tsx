@@ -38,7 +38,6 @@ import {
 import { renderCvHtml, sampleCvFor } from "@/lib/cv-templates";
 import { CV_SLIDE_INTERVAL, HOME_CV_TEMPLATES } from "@/lib/cv-catalog";
 import { CvPreview } from "@/components/CvPreview";
-import { BersaAIDashboardPanel } from "./BersaAIDashboardPanel";
 
 const HOME_CV_SLIDES = HOME_CV_TEMPLATES.map(t => renderCvHtml(t, sampleCvFor(t)));
 import { useAuth } from "@/hooks/use-auth";
@@ -364,9 +363,6 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
           </DropdownMenu>
         </div>
       </header>
-
-      {/* BERSA AI : panneau de présentation uniquement, sans connexion au moteur actif. */}
-      <BersaAIDashboardPanel />
 
       <section className="px-4 mt-4">
         <div className="flex items-start justify-between gap-3 mb-3">
