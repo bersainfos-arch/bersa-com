@@ -291,9 +291,13 @@ ${data.text}`;
           }
           emit({ type: "done" });
         } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : "Erreur pendant la génération.";
-          const status = err instanceof GeminiError ? err.status : undefined;
-          emit({ type: "error", message: status ? `Erreur ${status} : ${msg}` : msg });
+          // Les détails techniques restent dans les journaux serveur ; ne jamais exposer
+          // les erreurs ou quotas d'un fournisseur dans l'interface utilisateur.
+          console.error("[BERSA writer] Tous les moteurs de génération ont échoué.", err);
+          emit({
+            type: "error",
+            message: "Le service de rédaction est momentanément indisponible. Vos contenus sauvegardés sont conservés ; vous pourrez reprendre ultérieurement.",
+          });
         } finally {
           clearInterval(keepAlive);
           try {
