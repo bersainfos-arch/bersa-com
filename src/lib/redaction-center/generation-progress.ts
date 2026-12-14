@@ -12,6 +12,7 @@ export type GenerationPart = {
   outline?: string;
   cursor?: number;
   targetWords?: number;
+  streamCheckpoint?: string;
 };
 
 export const PHASE_SECONDS = {
@@ -403,16 +404,38 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
 
   // Les rubriques interrompues restent visibles après une reprise : leur dernier
   // checkpoint est du contenu réel, même si completed vaut encore false.
-  for (const p of parts.filter(p => p.kind === 'body' && (p.completed || (p.content.trim() && !(activeText && p.title === activeTitle))))) {
-    append(p.title, p.content, true);
+  const activeBodyPart = parts.find(p => p.kind === 'body' && !p.completed && p.title === activeTitle);
+  for (const p of parts.filter(p => p.kind === 'body' && (p.completed || p.content.trim()))) {
+    if (activeText && p === activeBodyPart) {
+      // Le flux est cumulatif. N'ajouter que sa partie postérieure au dernier
+      // checkpoint pour ne ni masquer le texte sauvegardé ni le dupliquer.
+      const tail = p.streamCheckpoint && activeText.startsWith(p.streamCheckpoint)
+        ? activeText.slice(p.streamCheckpoint.length)
+        : activeText;
+      append(p.title, [p.content, tail].filter(Boolean).join('\n\n'), true);
+    } else {
+      append(p.title, p.content, true);
+    }
   }
-  if (activeText && activeTitle && activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES') {
+  if (activeText && activeTitle && activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES' && !activeBodyPart) {
     append(activeTitle, activeText, true);
   }
-  for (const p of parts.filter(p => p.kind === 'references' && (p.completed || (p.content.trim() && !(activeText && activeTitle === p.title))))) append(p.title, p.content, false);
-  if (activeText && activeTitle === 'BIBLIOGRAPHIE') append(activeTitle, activeText, false);
-  for (const p of parts.filter(p => p.kind === 'annexes' && (p.completed || (p.content.trim() && !(activeText && activeTitle === p.title))))) append(p.title, p.content, false);
-  if (activeText && activeTitle === 'ANNEXES') append(activeTitle, activeText, false);
+  const activeReference = parts.find(p => p.kind === 'references' && !p.completed && p.title === activeTitle);
+  for (const p of parts.filter(p => p.kind === 'references' && (p.completed || p.content.trim()))) {
+    if (activeText && p === activeReference) {
+      const tail = p.streamCheckpoint && activeText.startsWith(p.streamCheckpoint) ? activeText.slice(p.streamCheckpoint.length) : activeText;
+      append(p.title, [p.content, tail].filter(Boolean).join('\n\n'), false);
+    } else append(p.title, p.content, false);
+  }
+  if (activeText && activeTitle === 'BIBLIOGRAPHIE' && !activeReference) append(activeTitle, activeText, false);
+  const activeAnnex = parts.find(p => p.kind === 'annexes' && !p.completed && p.title === activeTitle);
+  for (const p of parts.filter(p => p.kind === 'annexes' && (p.completed || p.content.trim()))) {
+    if (activeText && p === activeAnnex) {
+      const tail = p.streamCheckpoint && activeText.startsWith(p.streamCheckpoint) ? activeText.slice(p.streamCheckpoint.length) : activeText;
+      append(p.title, [p.content, tail].filter(Boolean).join('\n\n'), false);
+    } else append(p.title, p.content, false);
+  }
+  if (activeText && activeTitle === 'ANNEXES' && !activeAnnex) append(activeTitle, activeText, false);
 
   if (validatedPlan && parts.some(p => p.kind === 'final' && p.completed)) {
     blocks.push({ text: 'TABLE DES MATIÈRES', heading: true });
