@@ -1,77 +1,294 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { AppShell, PageHeader } from "@/components/AppShell";
-import { BrainCircuit, CheckCircle2, Clock3, FileText, ShieldCheck } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
+  MessageSquare, Sparkles, Menu, X, Bot, User, PanelLeft, Lightbulb,
+  BookOpen, Languages, Code2, FileText, PencilLine
+} from "lucide-react";
 
 export const Route = createFileRoute("/bersa-ai")({
-  head: () => ({
-    meta: [
-      { title: "BERSA AI — En construction | BERSA" },
-      { name: "description", content: "Espace de présentation du futur moteur autonome BERSA AI." },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "BERSA AI — Assistant intelligent | BERSA" },
+    { name: "description", content: "Posez vos questions et échangez avec BERSA AI." },
+  ] }),
   component: BersaAIPage,
 });
 
-const plannedCapabilities = [
-  "Rédaction approfondie de mémoires, thèses, articles, rapports et livres",
-  "Respect du plan validé et progression rubrique par rubrique",
-  "Contrôle du nombre de mots et de la cohérence globale",
-  "Reprise fiable des documents longs après interruption",
-  "Recherche documentaire et gestion de références vérifiables",
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string };
+type Chat = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
+
+const suggestions = [
+  { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
+  { label: "Faire un résumé", icon: FileText, prompt: "Fais un résumé fidèle, clair et structuré du texte suivant :" },
+  { label: "Aide aux études", icon: BookOpen, prompt: "Aide-moi à comprendre et approfondir ce sujet :" },
+  { label: "Traduire un texte", icon: Languages, prompt: "Traduis le texte suivant en français naturel :" },
+  { label: "Écrire un texte", icon: PencilLine, prompt: "Aide-moi à rédiger un texte bien structuré sur :" },
+  { label: "Aide en programmation", icon: Code2, prompt: "Aide-moi à comprendre ou écrire du code pour :" },
 ];
 
+const makeId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const newChat = (): Chat => ({ id: makeId(), title: "Nouvelle conversation", updatedAt: Date.now(), messages: [] });
+
 function BersaAIPage() {
+  const { user } = useAuth();
+  const storageKey = `bersa-ai-chats-${user?.id ?? "guest"}`;
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeId, setActiveId] = useState("");
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState("");
+  const abortRef = useRef<AbortController | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const activeChat = chats.find((chat) => chat.id === activeId);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]") as Chat[];
+      if (Array.isArray(saved) && saved.length) {
+        setChats(saved);
+        setActiveId(saved[0].id);
+      } else {
+        const first = newChat();
+        setChats([first]);
+        setActiveId(first.id);
+      }
+    } catch {
+      const first = newChat();
+      setChats([first]);
+      setActiveId(first.id);
+    }
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (chats.length) localStorage.setItem(storageKey, JSON.stringify(chats.slice(0, 30)));
+  }, [chats, storageKey]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [activeChat?.messages, busy]);
+
+  function updateMessages(chatId: string, messages: ChatMessage[]) {
+    setChats((previous) => previous.map((chat) => chat.id === chatId
+      ? { ...chat, messages, updatedAt: Date.now(), title: chat.messages.length === 0
+        ? (messages.find((message) => message.role === "user")?.content.slice(0, 48) || "Nouvelle conversation")
+        : chat.title }
+      : chat));
+  }
+
+  function startNewChat() {
+    if (busy) return;
+    const chat = newChat();
+    setChats((previous) => [chat, ...previous]);
+    setActiveId(chat.id);
+    setInput("");
+    setSidebarOpen(false);
+  }
+
+  async function sendMessage(value = input) {
+    const text = value.trim();
+    if (!text || busy || !activeChat) return;
+    const chatId = activeChat.id;
+    const userMessage: ChatMessage = { id: makeId(), role: "user", content: text };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "" };
+    const history = [...activeChat.messages, userMessage];
+    updateMessages(chatId, [...history, assistantMessage]);
+    setInput("");
+    setBusy(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const response = await fetch("/api/writer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phase: "chat",
+          messages: history.map(({ role, content }) => ({ role, content })),
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok || !response.body) throw new Error("Le service BERSA AI est momentanément indisponible.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let answer = "";
+      let finished = false;
+      while (!finished) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
+        for (const event of events) {
+          const line = event.split("\n").find((part) => part.startsWith("data:"));
+          if (!line) continue;
+          try {
+            const payload = JSON.parse(line.slice(5).trim()) as { type?: string; text?: string; message?: string };
+            if (payload.type === "delta" && payload.text) {
+              answer += payload.text;
+              setChats((previous) => previous.map((chat) => chat.id === chatId
+                ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+                : chat));
+            } else if (payload.type === "error") {
+              throw new Error(payload.message || "La réponse n'a pas pu être générée.");
+            } else if (payload.type === "done") finished = true;
+          } catch (error) {
+            if (error instanceof Error && error.message !== "Unexpected end of JSON input") throw error;
+          }
+        }
+      }
+      if (!answer.trim()) throw new Error("Aucune réponse n'a été reçue. Réessayez.");
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        const message = error instanceof Error ? error.message : "Une erreur est survenue.";
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id ? { ...item, content: item.content ? item.content + "\n\n" + message : message } : item) }
+          : chat));
+      }
+    } finally {
+      setBusy(false);
+      abortRef.current = null;
+      textareaRef.current?.focus();
+    }
+  }
+
+  function stopGeneration() {
+    abortRef.current?.abort();
+    setBusy(false);
+  }
+
+  async function copyMessage(message: ChatMessage) {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopiedId(message.id);
+      window.setTimeout(() => setCopiedId(""), 1600);
+    } catch { /* Clipboard permission may be unavailable on some browsers. */ }
+  }
+
+  function regenerate() {
+    if (busy || !activeChat) return;
+    const previousUser = [...activeChat.messages].reverse().find((message) => message.role === "user");
+    if (!previousUser) return;
+    const trimmed = activeChat.messages.slice(0, activeChat.messages.findIndex((message) => message.id === previousUser.id) + 1);
+    updateMessages(activeChat.id, trimmed.slice(0, -1));
+    void sendMessage(previousUser.content);
+  }
+
+  function deleteChat(chatId: string) {
+    if (busy) return;
+    const remaining = chats.filter((chat) => chat.id !== chatId);
+    if (remaining.length) {
+      setChats(remaining);
+      if (activeId === chatId) setActiveId(remaining[0].id);
+    } else {
+      const first = newChat();
+      setChats([first]);
+      setActiveId(first.id);
+    }
+  }
+
   return (
     <AppShell>
-      <PageHeader
-        title="BERSA AI"
-        subtitle="Le futur moteur autonome d'intelligence artificielle de BERSA"
-      />
-      <div className="mx-auto max-w-4xl px-4 py-6">
-        <section className="overflow-hidden rounded-2xl border border-amber-300/50 bg-gradient-to-br from-[#0a1f55] via-[#102c68] to-[#071735] p-5 text-white shadow-lg">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="grid size-12 place-items-center rounded-2xl border border-amber-300/40 bg-white/10">
-                <BrainCircuit className="size-7 text-amber-300" />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-200">Projet indépendant</p>
-                <h2 className="text-2xl font-extrabold">BERSA AI</h2>
-                <p className="text-xs text-blue-100">Un moteur conçu pour la recherche et la rédaction de qualité.</p>
-              </div>
+      <PageHeader title="BERSA AI" subtitle="Votre assistant intelligent — posez vos questions librement" />
+      <div className="mx-auto flex h-[calc(100dvh-7.5rem)] max-w-7xl overflow-hidden border-x bg-background">
+        {sidebarOpen && <button aria-label="Fermer le panneau" className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setSidebarOpen(false)} />}
+        <aside className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r bg-card p-3 pt-16 transition-transform md:static md:z-auto md:w-64 md:translate-x-0 md:pt-3 `}>
+          <Button onClick={startNewChat} className="w-full justify-start gap-2 rounded-xl"><Plus className="size-4" /> Nouvelle conversation</Button>
+          <p className="mb-2 mt-6 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Conversations récentes</p>
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="space-y-1 pr-2">
+              {chats.slice().sort((a, b) => b.updatedAt - a.updatedAt).map((chat) => (
+                <div key={chat.id} className={`group flex items-center gap-1 rounded-lg ${activeId === chat.id ? "bg-accent" : "hover:bg-muted"}`}>
+                  <button onClick={() => { if (!busy) { setActiveId(chat.id); setSidebarOpen(false); } }} className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2.5 text-left text-sm">
+                    <MessageSquare className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{chat.title}</span>
+                  </button>
+                  <button aria-label="Supprimer la conversation" onClick={() => deleteChat(chat.id)} className="mr-1 rounded p-1.5 text-muted-foreground opacity-70 hover:bg-destructive/10 hover:text-destructive"><Trash2 className="size-3.5" /></button>
+                </div>
+              ))}
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-200/35 bg-amber-200/10 px-2.5 py-1 text-[10px] font-bold text-amber-100">
-              <Clock3 className="size-3" /> En construction
-            </span>
+          </ScrollArea>
+          <div className="mt-3 rounded-xl border bg-muted/40 p-3 text-xs text-muted-foreground">
+            <div className="mb-1 flex items-center gap-2 font-semibold text-foreground"><ShieldCheckIcon /> Vos échanges</div>
+            Les conversations sont conservées dans ce navigateur et séparées par compte.
           </div>
-          <p className="mt-5 text-sm leading-relaxed text-blue-50">
-            Cet espace présente le développement de la future intelligence artificielle propre à BERSA. Ses modules sont construits séparément et ne sont pas encore connectés aux outils de rédaction de l'application.
-          </p>
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-300/25 bg-emerald-300/10 p-3 text-sm text-emerald-100">
-            <ShieldCheck className="size-5 shrink-0" />
-            Gemini et Groq continuent de fonctionner pour les fonctionnalités IA actuelles.
+        </aside>
+
+        <main className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-12 shrink-0 items-center justify-between border-b px-3">
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSidebarOpen(true)} aria-label="Ouvrir les conversations"><PanelLeft className="size-5" /></Button>
+              <div className="grid size-8 place-items-center rounded-xl bg-[#102c68] text-amber-300"><BrainCircuit className="size-5" /></div>
+              <div><p className="text-sm font-bold">BERSA AI</p><p className="text-[10px] text-muted-foreground">Assistant conversationnel</p></div>
+            </div>
+            <Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button>
           </div>
-        </section>
 
-        <section className="mt-6 rounded-2xl border bg-card p-4">
-          <h3 className="flex items-center gap-2 font-bold text-foreground">
-            <FileText className="size-5 text-primary" />
-            Capacités en cours de développement
-          </h3>
-          <ul className="mt-4 space-y-3">
-            {plannedCapabilities.map((item) => (
-              <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </section>
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="mx-auto max-w-3xl px-3 py-6 sm:px-6">
+              {!activeChat?.messages.length ? (
+                <div className="flex min-h-[48vh] flex-col items-center justify-center text-center">
+                  <div className="mb-5 grid size-16 place-items-center rounded-3xl bg-[#102c68] text-amber-300 shadow-lg"><Sparkles className="size-8" /></div>
+                  <h2 className="text-2xl font-bold tracking-tight">Que souhaitez-vous savoir ?</h2>
+                  <p className="mt-2 max-w-md text-sm text-muted-foreground">Posez une question, demandez une explication, rédigez ou explorez une idée. BERSA AI vous accompagne dans vos échanges.</p>
+                  <div className="mt-7 grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
+                    {suggestions.map(({ label, icon: Icon, prompt }) => (
+                      <button key={label} onClick={() => { setInput(prompt + " "); textareaRef.current?.focus(); }} className="flex items-center gap-3 rounded-xl border bg-card p-3 text-left text-sm transition hover:border-primary/50 hover:bg-accent">
+                        <Icon className="size-4 shrink-0 text-primary" /><span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-7">
+                  {activeChat.messages.map((message, index) => (
+                    <article key={message.id} className="group flex gap-3">
+                      <div className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-full ${message.role === "assistant" ? "bg-[#102c68] text-amber-300" : "bg-muted text-foreground"}`}>
+                        {message.role === "assistant" ? <Bot className="size-4" /> : <User className="size-4" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="mb-1 text-xs font-bold">{message.role === "assistant" ? "BERSA AI" : "Vous"}</p>
+                        <div className="whitespace-pre-wrap break-words text-sm leading-7">{message.content || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex items-center gap-2 text-muted-foreground"><span className="size-2 animate-pulse rounded-full bg-primary" /> BERSA AI réfléchit…</span> : "")}</div>
+                        {message.role === "assistant" && message.content && (
+                          <div className="mt-2 flex flex-wrap items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+                            <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={() => void copyMessage(message)}>{copiedId === message.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{copiedId === message.id ? "Copié" : "Copier"}</Button>
+                            {index === activeChat.messages.length - 1 && !busy && <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={regenerate}><RefreshCw className="size-3.5" /> Réessayer</Button>}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                  <div ref={bottomRef} />
+                </div>
+              )}
+            </div>
+          </ScrollArea>
 
-        <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
-          Aucun outil de génération n'est activé ici pour le moment. L'intégration sera réalisée uniquement après les tests et la validation du moteur BERSA AI.
-        </p>
+          <div className="shrink-0 border-t bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
+            <div className="mx-auto max-w-3xl">
+              <div className="rounded-2xl border bg-card shadow-sm focus-within:border-primary/50">
+                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Écrivez votre message à BERSA AI…" disabled={busy} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
+                <div className="flex items-center justify-between gap-2 px-2 pb-2">
+                  <p className="px-2 text-[10px] text-muted-foreground">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</p>
+                  {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim()} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
+                </div>
+              </div>
+              <p className="mt-2 text-center text-[10px] text-muted-foreground">BERSA AI peut parfois se tromper. Vérifiez les informations importantes.</p>
+            </div>
+          </div>
+        </main>
       </div>
     </AppShell>
   );
+}
+
+function ShieldCheckIcon() {
+  return <span aria-hidden="true">🔒</span>;
 }
