@@ -40,16 +40,21 @@ jobs:
           fi
           bun run build
 
-      - name: Vérifier la liaison Workers AI générée
+      - name: Vérifier la cible et la liaison Workers AI générées
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const path = ".output/server/wrangler.json";
           const config = JSON.parse(readFileSync(path, "utf8"));
+          if (config.name !== "bersa") {
+            console.error("La configuration générée ne cible pas le Worker bersa.");
+            console.error("Worker trouvé :", JSON.stringify(config.name ?? null));
+            process.exit(1);
+          }
           if (config.ai?.binding !== "AI") {
             console.error("La configuration Wrangler générée ne contient pas ai.binding = AI.");
             console.error("Valeur trouvée :", JSON.stringify(config.ai ?? null));
             process.exit(1);
           }
-          console.log("OK : la configuration Wrangler générée contient ai.binding = AI.");
+          console.log("OK : Worker cible bersa ; liaison Workers AI disponible sous env.AI.");
           NODE
