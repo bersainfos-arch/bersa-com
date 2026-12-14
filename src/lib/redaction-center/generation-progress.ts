@@ -51,7 +51,7 @@ export function progressScore(parts: GenerationPart[], activeStream = ''): numbe
 export function bibliographyEntryCount(content: string): number {
   const lines = content.split(/\n+/).map(line => line.trim()).filter(Boolean);
   return lines.filter(line =>
-    !/^(?:[IVXLCDM]+[.)]?\s*)?(?:bibliographie(?:\s+g[ée]n[ée]rale)?|r[ée]f[ée]rences(?:\s+bibliographiques)?|doctrine|jurisprudence|webographie|sources\s+consult[ée]es|instruments\s+juridiques|documents\s+officiels)(?:\s*[:.-].*)?$/i.test(line)
+    !/^(?:[IVXLCDM]+[.)]?\s*)?(?:bibliographie(?:\s+g[ée]n[ée]rale)?|r[ée]f[ée]rences(?:\s+bibliographiques)?|doctrine|jurisprudence|webographie|sources\s+consult[ée]es|instruments\s+juridiques|documents\s+officiels|ouvrages(?:\s+scientifiques)?|articles\s+scientifiques|th[èe]ses(?:\s+et\s+m[ée]moires)?|rapports(?:\s+institutionnels)?)(?:\b.*)?$/i.test(line)
     && !/^(?:[A-E][.)]|[1-5][.)])\s*(?:instruments|jurisprudence|doctrine|documents|webographie)/i.test(line)
     && !/^(?:aucune|pas de) (?:source|r[ée]f[ée]rence)/i.test(line)
   ).length;
