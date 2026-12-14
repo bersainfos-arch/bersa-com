@@ -14,7 +14,7 @@ export interface GeminiOptions {
   onGrounding?: (metadata: GeminiGroundingMetadata) => void;
   groundingFallback?: boolean;
   maxOutputTokens?: number;
-  temperature?: number;
+  temperature?: number | null;
   models?: string[];
   retryRateLimit?: boolean;
 }
@@ -63,7 +63,10 @@ function body(contents: GeminiContent[], system?: string, grounding?: boolean, o
     contents,
     ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
     ...(grounding ? { tools: [{ googleSearch: {} }] } : {}),
-    generationConfig: { temperature: options?.temperature ?? 0.7, maxOutputTokens: options?.maxOutputTokens ?? 65536 },
+    generationConfig: {
+      ...(options?.temperature === null ? {} : { temperature: options?.temperature ?? 0.7 }),
+      maxOutputTokens: options?.maxOutputTokens ?? 65536,
+    },
   });
 }
 
