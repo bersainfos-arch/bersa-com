@@ -17,6 +17,8 @@ export interface GeminiOptions {
   temperature?: number | null;
   models?: string[];
   retryRateLimit?: boolean;
+  /** Internal key slot: 0 = primary provider, 1 = secondary Gemini key. */
+  keyIndex?: number;
 }
 
 // Modèles officiels actifs sur Google Gemini v1beta
@@ -32,12 +34,26 @@ export class GeminiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-async function apiKey(preferDirect = false) {
+async function apiKey(preferDirect = false, keyIndex = 0) {
   const runtime = await readRuntimeEnvironment();
   const directKey = firstRuntimeString(runtime, ["GEMINI_API_KEY"]);
+  // Le second secret est indépendant du premier. Plusieurs noms sont acceptés
+  // pour rester compatible avec les bindings Cloudflare déjà configurés.
+  const backupKey = firstRuntimeString(runtime, [
+    "GEMINI_API_KEY_2",
+    "GEMINI_API_KEY_BACKUP",
+    "GEMINI_BACKUP_API_KEY",
+    "GEMINI_API_KEY_SECONDARY",
+  ]);
   const connection = firstRuntimeString(runtime, ["UDC_GEMINI_BERSA_API_KEY", "UDC_GEMINI_BERSA"]);
   const gateway = firstRuntimeString(runtime, ["LOVABLE_API_KEY"]);
-  // Google Search grounding is available on the direct Gemini API, not on the Lovable gateway.
+
+  // Le slot secondaire utilise directement l'API Gemini et ne dépend pas
+  // de la connexion Lovable ni de la clé principale.
+  if (keyIndex === 1) {
+    if (!backupKey) throw new GeminiError("Service de rédaction momentanément indisponible.", 503);
+    return { base: BASE, gateway: false, headers: { "x-goog-api-key": backupKey } };
+  }
   if (preferDirect && directKey) {
     return { base: BASE, gateway: false, headers: { "x-goog-api-key": directKey } };
   }
@@ -79,7 +95,8 @@ export async function* geminiStream(
   signal?: AbortSignal,
   options?: GeminiOptions
 ): AsyncGenerator<string, void, unknown> {
-  const connection = await apiKey(Boolean(options?.grounding));
+  const keyIndex = options?.keyIndex ?? 0;
+  const connection = await apiKey(Boolean(options?.grounding), keyIndex);
   let res: Response | null = null;
   let lastError: GeminiError | null = null;
   let useGrounding = Boolean(options?.grounding && !connection.gateway);
@@ -166,7 +183,15 @@ export async function* geminiStream(
       if (!RETRYABLE.has(lastError.status)) throw lastError;
     }
   }
-  if (!res || !res.body) throw lastError ?? new GeminiError("Assistant indisponible.", 503);
+  if (!res || !res.body) {
+    // Si le fournisseur principal est en quota, basculer une seule fois vers
+    // la deuxième clé Gemini avant de remonter l'échec au moteur de rédaction.
+    if (lastError?.status === 429 && keyIndex === 0) {
+      yield* geminiStream(contents, system, signal, { ...options, keyIndex: 1, retryRateLimit: false });
+      return;
+    }
+    throw lastError ?? new GeminiError("Assistant indisponible.", 503);
+  }
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = "";
