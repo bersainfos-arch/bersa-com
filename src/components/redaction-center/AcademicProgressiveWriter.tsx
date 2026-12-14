@@ -137,7 +137,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         )}
       </div>
 
-      {g.error && <div role="alert" className="shrink-0 bg-card text-destructive px-3 py-2 text-xs">{g.error}</div>}
+
 
       <main className="generation-scroll">
         {current === 'research' && returnedSources.length > 0 && (
