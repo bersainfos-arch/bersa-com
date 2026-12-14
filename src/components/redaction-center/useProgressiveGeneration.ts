@@ -20,6 +20,7 @@ import {
   deduplicateRepeatedParagraphs,
   documentParts,
   initialParts,
+  isPlanApprovalCurrent,
   planTitles,
   shouldIncludeAnnexes,
   stripAccidentalBibliography,
@@ -33,6 +34,7 @@ type ProgressiveDraft = {
   plan: string;
   sources: ResearchSource[];
   approved: boolean;
+  approvedPlan?: string | undefined;
   generationId: string;
   savedDocId?: string;
   modelId: string;
@@ -127,9 +129,15 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       if (restoredDraft && restoredDraft.parts.length > 0
         && restoredDraft.modelId === data.modelId
         && restoredDraft.subject === (data.subject || data.title)) {
-        setDraft(restoredDraft);
-        draftRef.current = restoredDraft;
-        rememberDraft(uid, restoredDraft);
+        // Une ancienne sauvegarde ou un plan modifié ne vaut jamais validation.
+        // La confirmation est liée au texte exact qui a été approuvé.
+        const safeRestoredDraft = {
+          ...restoredDraft,
+          approved: isPlanApprovalCurrent(restoredDraft.plan, restoredDraft.approved, restoredDraft.approvedPlan),
+        };
+        setDraft(safeRestoredDraft);
+        draftRef.current = safeRestoredDraft;
+        rememberDraft(uid, safeRestoredDraft);
       }
     }).catch(() => {}).finally(() => {
       if (active) setRestored(true);
@@ -199,7 +207,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           if (!part) { await save(d); break; }
 
           // Arrêt systématique après l'élaboration du plan tant que l'utilisateur n'a pas validé
-          if (!d.approved && d.parts.some(p => p.kind === 'plan' && p.completed)) {
+          if (!isPlanApprovalCurrent(d.plan, d.approved, d.approvedPlan)
+            && d.parts.some(p => p.kind === 'plan' && p.completed)) {
             setStatus('Plan prêt à valider');
             break;
           }
@@ -381,7 +390,13 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     };
   }, [paused, draft.approved, restored]);
 
-  const editPlan = (plan: string) => persist({ ...draftRef.current, plan });
+  // Toute modification manuelle ou reformulation révoque immédiatement l'ancienne validation.
+  const editPlan = (plan: string) => persist({
+    ...draftRef.current,
+    plan,
+    approved: false,
+    approvedPlan: undefined,
+  });
 
   const reformulatePlan = async () => {
     const currentPlan = draftRef.current.plan.trim();
@@ -427,6 +442,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       ...currentDraft,
       plan: finalPlan,
       approved: true,
+      approvedPlan: finalPlan,
       parts: [...initialDone, ...generated]
     };
     persist(updated);
@@ -439,6 +455,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     plan: draft.plan,
     sources: draft.sources,
     approved: draft.approved,
+    planApproved: isPlanApprovalCurrent(draft.plan, draft.approved, draft.approvedPlan),
     stream,
     status,
     error,
@@ -465,7 +482,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     approvePlan,
     regeneratePlan: () => {
       const reset = draft.parts.map(p => p.kind === 'plan' ? { ...p, content: '', completed: false } : p);
-      persist({ ...draft, parts: reset, plan: '', approved: false });
+      persist({ ...draft, parts: reset, plan: '', approved: false, approvedPlan: undefined });
       setPaused(false);
     },
   };

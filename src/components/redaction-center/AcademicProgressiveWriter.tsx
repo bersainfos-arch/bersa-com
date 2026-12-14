@@ -50,8 +50,8 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
   // Le plan est systématiquement présenté pour reformulation ou validation, sans être court-circuité
   const researchComplete = /roman/.test(data.modelId) || !g.parts.some(p => p.kind === 'research' && !p.completed);
-  const planReady = researchComplete && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
-  const planGenerating = researchComplete && !g.approved && currentPart?.kind === 'plan' && g.busy;
+  const planReady = researchComplete && !g.planApproved && g.parts.some(p => p.kind === 'plan' && p.completed);
+  const planGenerating = researchComplete && !g.planApproved && currentPart?.kind === 'plan' && g.busy;
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
