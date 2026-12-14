@@ -224,10 +224,10 @@ describe('annexes et table des matières', () => {
     expect(finalizationIssues(parts, 100).some(issue => issue.includes('Le document n\'a pas encore atteint le nombre de mots demandé : 4/100.'))).toBe(true);
     const novelParts = [
       { id: 'chapter', title: 'Chapitre final', weight: 20, content: 'Fin du récit.', completed: true, kind: 'body' as const },
-      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence.', completed: true, kind: 'references' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.', completed: true, kind: 'references' as const },
     ];
     expect(finalizationIssues(novelParts)).toEqual([]);
-    expect(finalizationIssues(parts.map(part => part.kind === 'references' ? { ...part, completed: false } : part))).toContain('La bibliographie doit être terminée avant la finalisation.');
+    expect(finalizationIssues(parts.map(part => part.kind === 'references' ? { ...part, completed: false } : part))).toContain('La bibliographie doit être terminée et contenir au moins une référence bibliographique exploitable avant la finalisation.');
     expect(finalizationIssues(parts.map(part => part.kind === 'annexes' ? { ...part, content: '' } : part))).toContain('Les annexes doivent être terminées avant la finalisation.');
     expect(finalizationIssues([...parts, { id: 'after', title: 'Introduction', weight: 1, content: 'Interdit.', completed: true, kind: 'body' as const }])).toContain('La conclusion doit être la dernière partie du corps du document.');
   });
@@ -300,7 +300,7 @@ describe('score de conformité du document', () => {
   it('reconnaît correctement le contenu de l’introduction pour les contrôles méthodologiques', () => {
     const parts = [
       { id: 'intro', title: 'INTRODUCTION GÉNÉRALE', weight: 50, kind: 'body' as const, completed: true, content: 'I. Méthodes de recherche\n\nII. Techniques documentaires' },
-      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, kind: 'references' as const, completed: true, content: 'Référence vérifiée' },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, kind: 'references' as const, completed: true, content: 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.' },
       { id: 'final', title: 'Finalisation', weight: 5, kind: 'final' as const, completed: true, content: 'Relecture terminée' },
     ];
     expect(qualityScore(parts, 0, true)).toBe(100);
