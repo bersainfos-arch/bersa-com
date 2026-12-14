@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import type { Attachment, GenerationFormData, ProgressiveDraft, ResearchSource } from '@/lib/redaction-center/redaction-types';
-import { streamGeneration } from '@/lib/redaction-center/generation-client';
+import type { Attachment } from '@/lib/attachments';
+import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
+import type { ResearchSource } from '@/lib/redaction-center/generation-client';
+import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources } from '@/lib/redaction-center/generation-client';
 import {
   bibliographyDirectives,
   countDocumentWords,
   getDocumentStructurePrompt,
   getDocumentWritingGuidelines,
   outlineGroups,
-  planTitles,
   requestedDocumentWordCount,
   sectionDirectives,
   sectionRole,
@@ -19,12 +20,24 @@ import {
   deduplicateRepeatedParagraphs,
   documentParts,
   initialParts,
+  planTitles,
   shouldIncludeAnnexes,
   stripAccidentalBibliography,
   stripDuplicateTitle,
+  type GenerationPart,
 } from '@/lib/redaction-center/generation-progress';
 import { clearActiveGeneration, readDraft, rememberDraft } from '@/lib/redaction-center/generation-session';
-import { searchGenerationSources, searchGoogleGenerationSources } from '@/lib/redaction-center/academic-search';
+
+type ProgressiveDraft = {
+  parts: GenerationPart[];
+  plan: string;
+  sources: ResearchSource[];
+  approved: boolean;
+  generationId: string;
+  savedDocId?: string;
+  modelId: string;
+  subject: string;
+};
 
 function safeUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -79,7 +92,9 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       plan: initialPlan,
       sources: [],
       approved: false, // Toujours false au démarrage pour garantir la validation du plan par l'utilisateur
-      generationId: safeUUID()
+      generationId: safeUUID(),
+      modelId: data.modelId,
+      subject: data.subject || data.title
     };
   });
 
@@ -107,8 +122,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       if (!active) return;
       const uid = userRes.user?.id ?? null;
       currentUserId.current = uid;
-      const restoredDraft = readDraft(uid, data.modelId, data.subject || data.title);
-      if (restoredDraft && restoredDraft.parts.length > 0) {
+      if (!uid) return;
+      const restoredDraft = readDraft<ProgressiveDraft>(uid);
+      if (restoredDraft && restoredDraft.parts.length > 0
+        && restoredDraft.modelId === data.modelId
+        && restoredDraft.subject === (data.subject || data.title)) {
         setDraft(restoredDraft);
         draftRef.current = restoredDraft;
         rememberDraft(uid, restoredDraft);
