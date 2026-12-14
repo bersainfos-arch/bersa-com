@@ -34,7 +34,7 @@ type ProgressiveDraft = {
   plan: string;
   sources: ResearchSource[];
   approved: boolean;
-  approvedPlan?: string;
+  approvedPlan?: string | undefined;
   generationId: string;
   savedDocId?: string;
   modelId: string;
