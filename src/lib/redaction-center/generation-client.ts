@@ -84,23 +84,46 @@ export async function streamGeneration(
   return result;
 }
 
+function createResearchSignal(parent: AbortSignal, timeoutMs: number) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const abortParent = () => controller.abort();
+  if (parent.aborted) controller.abort();
+  else parent.addEventListener('abort', abortParent, { once: true });
+  return {
+    signal: controller.signal,
+    dispose: () => {
+      clearTimeout(timeout);
+      parent.removeEventListener('abort', abortParent);
+    },
+  };
+}
+
 export async function searchGenerationSources(subject: string, signal: AbortSignal): Promise<ResearchSource[]> {
+  const bounded = createResearchSignal(signal, 10000);
   try {
-    const response = await generationRequest({ action: 'generate', text: subject, phase: 'research' }, signal);
+    const response = await generationRequest({ action: 'generate', text: subject.slice(0, 1200), phase: 'research' }, bounded.signal);
     if (!response.ok) return [];
-    return (await response.json()) as ResearchSource[];
+    const data = await response.json();
+    return Array.isArray(data) ? data as ResearchSource[] : [];
   } catch {
     return [];
+  } finally {
+    bounded.dispose();
   }
 }
 
 export async function searchGoogleGenerationSources(subject: string, signal: AbortSignal): Promise<ResearchSource[]> {
+  const bounded = createResearchSignal(signal, 15000);
   try {
-    const response = await generationRequest({ action: 'generate', text: subject, phase: 'google-research' }, signal);
+    const response = await generationRequest({ action: 'generate', text: subject.slice(0, 1200), phase: 'google-research' }, bounded.signal);
     if (!response.ok) return [];
-    return (await response.json()) as ResearchSource[];
+    const data = await response.json();
+    return Array.isArray(data) ? data as ResearchSource[] : [];
   } catch {
     return [];
+  } finally {
+    bounded.dispose();
   }
 }
 
