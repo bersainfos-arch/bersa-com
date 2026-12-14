@@ -9,14 +9,11 @@ import { interfaceTranslations } from "./tooling/interface-translations";
 
 export default defineConfig({
   vite: { plugins: [interfaceTranslations()] },
-  // Keep the Workers AI binding in Nitro's generated Wrangler configuration too.
-  // Cloudflare deploys the generated .output/server/wrangler.json, not only
-  // the repository-root wrangler.jsonc.
+  // Ensure Nitro emits the deployment config from the repository's wrangler.jsonc.
+  // That file already declares the existing Workers AI binding as "AI".
   nitro: {
     cloudflare: {
-      wrangler: {
-        ai: { binding: "AI" },
-      },
+      deployConfig: true,
     },
   },
   tanstackStart: {
