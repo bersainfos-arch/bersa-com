@@ -188,14 +188,30 @@ export function sectionRole(title: string): SectionRole {
   return 'body';
 }
 
-export function sectionWordTarget(role: SectionRole, totalWords: number, chapterCount = 1): number {
-  const safeTotal = Math.max(1500, totalWords);
-  const introduction = Math.min(6000, Math.max(1200, Math.round(safeTotal * 0.15)));
-  const conclusion = Math.min(2500, Math.max(550, Math.round(safeTotal * 0.05)));
-  if (role === 'abstract') return Math.min(300, Math.max(150, Math.round(safeTotal * 0.01)));
+export function sectionWordTarget(
+  role: SectionRole,
+  totalWords: number,
+  chapterCount = 1,
+  sectionRoles: SectionRole[] = [role],
+  sectionIndex = 0
+): number {
+  const safeTotal = Math.max(1, Math.floor(totalWords));
+  const hasAbstract = sectionRoles.includes('abstract');
+  const hasIntroduction = sectionRoles.includes('introduction');
+  const hasConclusion = sectionRoles.includes('conclusion');
+  const abstract = hasAbstract ? Math.max(1, Math.round(safeTotal * 0.01)) : 0;
+  const introduction = hasIntroduction ? Math.round(safeTotal * 0.15) : 0;
+  const conclusion = hasConclusion ? Math.round(safeTotal * 0.05) : 0;
+  if (role === 'abstract') return abstract;
   if (role === 'introduction') return introduction;
   if (role === 'conclusion') return conclusion;
-  return Math.max(1, Math.ceil((safeTotal - introduction - conclusion) / Math.max(1, chapterCount)));
+
+  const regularCount = Math.max(1, sectionRoles.filter(item => item !== 'abstract' && item !== 'introduction' && item !== 'conclusion').length);
+  const regularIndex = sectionRoles.slice(0, sectionIndex).filter(item => item !== 'abstract' && item !== 'introduction' && item !== 'conclusion').length;
+  const remaining = Math.max(regularCount, safeTotal - abstract - introduction - conclusion);
+  const base = Math.floor(remaining / regularCount);
+  const remainder = remaining - base * regularCount;
+  return base + (regularIndex < remainder ? 1 : 0);
 }
 
 export function countDocumentWords(text: string): number {
@@ -209,10 +225,10 @@ export function outlineHeadingCount(outline: string): number {
 export function requestedDocumentWordCount(data: { length?: string; wordCount?: number }): number {
   if (data.wordCount && data.wordCount > 0) return data.wordCount;
   switch (data.length) {
-    case 'court': return 5000;
-    case 'moyen': return 10000;
-    case 'long': return 25000;
-    case 'tres_long': return 50000;
+    case 'court': return 3000;
+    case 'moyen': return 7000;
+    case 'long': return 15000;
+    case 'tres_long': return 30000;
     default: return 10000;
   }
     }
