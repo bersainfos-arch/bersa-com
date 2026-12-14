@@ -22,8 +22,8 @@ const STEPS = [
   { key: 'research', label: 'Recherche' },
   { key: 'plan', label: 'Plan' },
   { key: 'writing', label: 'Rédaction' },
-  { key: 'annexes', label: 'Annexes' },
   { key: 'references', label: 'Références' },
+  { key: 'annexes', label: 'Annexes' },
   { key: 'final', label: 'Finalisation' },
 ];
 
