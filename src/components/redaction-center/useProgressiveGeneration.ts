@@ -358,7 +358,11 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         persist();
       }
 
-      let currentPlan = planRef.current.trim();
+      // Le plan approuvé est l’unique source de vérité pour toute la rédaction.
+      let currentPlan = (approvedPlanRef.current || '').trim();
+      if (approvedRef.current && (!currentPlan || planRef.current.trim() !== currentPlan)) {
+        throw new Error('Le plan a été modifié après sa validation. Validez à nouveau le plan avant de poursuivre la rédaction.');
+      }
 
       if (!currentPlan) {
         setStatus('Phase 1/3 · Élaboration du plan universitaire détaillé…');
@@ -398,7 +402,12 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         return;
       }
 
-      const rawTitles = planTitles(currentPlan, data.subject, data.modelId);
+      const approvedSnapshot = (approvedPlanRef.current || '').trim();
+      if (!approvedRef.current || !approvedSnapshot || approvedSnapshot !== currentPlan) {
+        throw new Error('La rédaction est arrêtée : le plan validé est absent ou a changé. Validez le plan exact avant de continuer.');
+      }
+      const rawTitles = planTitles(approvedSnapshot, data.subject, data.modelId);
+      if (!rawTitles.length) throw new Error('Le plan validé ne contient aucune rubrique exploitable. Corrigez-le puis validez-le à nouveau.');
       let plannedParts = partsRef.current;
 
       if (plannedParts.every(p => p.kind === 'analysis' || p.kind === 'research' || p.kind === 'plan')) {
@@ -427,6 +436,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         }
 
         const partTitle = partItem.title;
+        // Ne jamais poursuivre une section si le plan de référence n’est plus celui approuvé.
+        if (!approvedRef.current || (approvedPlanRef.current || '').trim() !== approvedSnapshot || planRef.current.trim() !== approvedSnapshot) {
+          throw new Error('La rédaction est suspendue : le plan validé a changé. Validez le nouveau plan pour reprendre.');
+        }
         setStreamTitle(partTitle);
         setStreamText('');
         setStatus(`Rédaction · ${i + 1}/${bodyParts.length} : ${partTitle}`);
