@@ -104,7 +104,7 @@ function decodeSearchHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&#(\\d+);/g, (_match, code) => String.fromCharCode(Number(code)))
-    .replace(/\\s+/g, " ").trim();
+    .replace(/\s+/g, " ").trim();
 }
 
 async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
@@ -116,8 +116,8 @@ async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
   const blocks = html.split(/class="result\\b/).slice(1);
   for (const block of blocks) {
     const link = block.match(/class="result__a"[^>]*href="([^"]+)"/i)?.[1];
-    const title = block.match(/class="result__a"[^>]*>([\\s\\S]*?)<\\/a>/i)?.[1];
-    const snippet = block.match(/class="result__snippet"[^>]*>([\\s\\S]*?)<\\/[^>]+>/i)?.[1] ?? "";
+    const title = block.match(/class="result__a"[^>]*>([\s\\S]*?)<\/a>/i)?.[1];
+    const snippet = block.match(/class="result__snippet"[^>]*>([\s\\S]*?)<\/[^>]+>/i)?.[1] ?? "";
     if (!link || !title) continue;
     let target = link.replace(/&amp;/g, "&");
     try {
@@ -125,7 +125,7 @@ async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
       const redirected = parsed.searchParams.get("uddg");
       if (redirected) target = decodeURIComponent(redirected);
     } catch { continue; }
-    if (!/^https?:\\/\\//i.test(target)) continue;
+    if (!/^https?:\/\//i.test(target)) continue;
     results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(snippet).slice(0, 650), provider: "DuckDuckGo" });
     if (results.length >= 5) break;
   }
@@ -138,13 +138,13 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
   if (!response.ok) throw new Error("Bing HTTP " + response.status);
   const xml = await response.text();
   const results: WebSearchItem[] = [];
-  for (const match of xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)) {
+  for (const match of xml.matchAll(/<item>([\s\\S]*?)<\/item>/gi)) {
     const item = match[1] ?? "";
-    const title = item.match(/<title><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/title>|<title>([\\s\\S]*?)<\\/title>/i);
-    const link = item.match(/<link>([\\s\\S]*?)<\\/link>/i)?.[1];
-    const description = item.match(/<description><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/description>|<description>([\\s\\S]*?)<\\/description>/i);
+    const title = item.match(/<title><!\\[CDATA\\[([\s\\S]*?)\\]\\]><\/title>|<title>([\s\\S]*?)<\/title>/i);
+    const link = item.match(/<link>([\s\\S]*?)<\/link>/i)?.[1];
+    const description = item.match(/<description><!\\[CDATA\\[([\s\\S]*?)\\]\\]><\/description>|<description>([\s\\S]*?)<\/description>/i);
     const cleanUrl = decodeSearchHtml(link ?? "");
-    if (!title || !cleanUrl || !/^https?:\\/\\//i.test(cleanUrl)) continue;
+    if (!title || !cleanUrl || !/^https?:\/\//i.test(cleanUrl)) continue;
     results.push({ title: decodeSearchHtml(title[1] ?? title[2] ?? ""), url: cleanUrl, excerpt: decodeSearchHtml(description?.[1] ?? description?.[2] ?? "").slice(0, 650), provider: "Bing" });
     if (results.length >= 5) break;
   }
