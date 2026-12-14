@@ -601,6 +601,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
         currentPlan: planRef.current,
         desiredWords,
       }, chunk => {
+        if (approvedRef.current) return;
         setStreamText(chunk);
         setStreamTitle('Reformulation du plan');
       });
@@ -618,7 +619,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
       setStatus('Nouveau plan formulé. Vous pouvez l’adapter ou le valider.');
       persist();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Échec de la reformulation du plan.');
+      if (!approvedRef.current) setError(err instanceof Error ? err.message : 'Échec de la reformulation du plan.');
     } finally {
       if (!runningRef.current) setBusy(false);
     }
