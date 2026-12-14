@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { checkLocalEngineCapability, streamLocalBersaResponse } from "../../bersa-ai/src/browser-engine";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { deleteKnowledge, listKnowledge, rankKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
+import { analyzeTabularDocument } from "../../bersa-ai/src/data-analysis";
 import { Activity, CheckCircle2, CircleAlert, LoaderCircle, Play, Wrench } from "lucide-react";
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
@@ -28,7 +29,20 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function runDeviceTests() {
     setRunning(true);
     const capability = checkLocalEngineCapability();
-    update({ id: "webgpu", label: "Compatibilité WebGPU", status: capability.supported ? "success" : "warning", detail: capability.supported ? "WebGPU est détecté dans ce navigateur." : capability.reason || "WebGPU non disponible." });
+    let gpuStatus: TestResult["status"] = capability.supported ? "success" : "warning";
+    let gpuDetail = capability.supported ? "WebGPU est exposé par ce navigateur." : capability.reason || "WebGPU non disponible.";
+    if (capability.supported) {
+      try {
+        const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu;
+        const adapter = await gpu?.requestAdapter();
+        gpuStatus = adapter ? "success" : "warning";
+        gpuDetail = adapter ? "Un adaptateur graphique WebGPU a été obtenu." : "WebGPU existe, mais aucun adaptateur graphique n'est disponible pour cette page.";
+      } catch (error) {
+        gpuStatus = "warning";
+        gpuDetail = error instanceof Error ? error.message : "Impossible d'obtenir l'adaptateur graphique.";
+      }
+    }
+    update({ id: "webgpu", label: "Compatibilité WebGPU", status: gpuStatus, detail: gpuDetail });
     update({ id: "https", label: "Contexte sécurisé", status: window.isSecureContext ? "success" : "error", detail: window.isSecureContext ? "HTTPS / contexte sécurisé actif." : "Une origine HTTPS est nécessaire." });
     update({ id: "indexeddb", label: "Base locale IndexedDB", status: typeof indexedDB !== "undefined" ? "success" : "error", detail: typeof indexedDB !== "undefined" ? "IndexedDB est disponible." : "IndexedDB n'est pas disponible." });
     try {
@@ -50,6 +64,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       update({ id: "database", label: "Cycle IndexedDB complet", status: "error", detail: error instanceof Error ? error.message : "Test de base locale échoué." });
     }
     update({ id: "library", label: "Bibliothèque documentaire", status: items.length ? "success" : "warning", detail: items.length ? items.length + " élément(s) disponible(s) pour les tests." : "Aucun document ou note importé. Ouvrez « Dossier » pour ajouter un fichier." });
+    const tableItem = items.find((item) => /\.(csv|json|xlsx)$/i.test(item.title));
+    if (tableItem) {
+      const analysis = analyzeTabularDocument(tableItem);
+      update({ id: "tabular", label: "Analyse CSV / JSON / Excel", status: analysis ? "success" : "error", detail: analysis ? analysis.rowCount + " ligne(s), " + analysis.columns.length + " colonne(s) analysées dans " + tableItem.title + "." : "Le fichier tabulaire n'a pas pu être analysé." });
+    } else {
+      update({ id: "tabular", label: "Analyse CSV / JSON / Excel", status: "warning", detail: "Importez un fichier CSV, JSON ou XLSX dans « Dossier » pour tester l'analyse statistique." });
+    }
     setRunning(false);
   }
 
