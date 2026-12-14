@@ -191,11 +191,11 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
   useEffect(() => {
     let active = true;
-    // La session doit être restaurée avant d'autoriser le moteur : un délai de
-    // secours pouvait démarrer une rédaction neuve puis faire perdre la reprise sauvegardée.
-    supabase.auth.getSession().then(({ data: sessData }) => {
-      if (!active) return;
-      const uid = sessData?.session?.user?.id || null;
+    let restoreWindowOpen = true;
+    // L'authentification permet de restaurer les brouillons cloisonnés, mais
+    // ne doit jamais empêcher Gemini de démarrer si Supabase tarde à répondre.
+    const restoreSavedSession = (uid: string | null) => {
+      if (!uid) return;
       currentUserIdRef.current = uid;
       const saved = readSavedGenerationSession(data.modelId, data.subject, uid);
       if (saved && saved.parts && saved.parts.length > 0) {
@@ -220,12 +220,37 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         }
         setStatus('Document conservé : reprise du dernier point sauvegardé.');
       }
+    };
+
+    // Au-delà de ce délai, on démarre sans restauration plutôt que de laisser
+    // l'assistant bloqué. Une réponse d'authentification tardive servira aux
+    // sauvegardes suivantes, mais ne remplacera jamais une génération en cours.
+    const timeout = setTimeout(() => {
+      if (!active) return;
+      restoreWindowOpen = false;
+      setSessionReady(true);
+    }, 1500);
+
+    supabase.auth.getSession().then(({ data: sessData }) => {
+      if (!active) return;
+      const uid = sessData?.session?.user?.id || null;
+      currentUserIdRef.current = uid;
+      if (restoreWindowOpen) restoreSavedSession(uid);
+      clearTimeout(timeout);
+      restoreWindowOpen = false;
+      setSessionReady(true);
     }).catch(() => {
-      // L'authentification sert au cloisonnement/restauration, jamais à bloquer l'assistant Gemini.
-    }).finally(() => {
-      if (active) setSessionReady(true);
+      if (!active) return;
+      clearTimeout(timeout);
+      restoreWindowOpen = false;
+      // L'authentification sert au cloisonnement/restauration, jamais à bloquer Gemini.
+      setSessionReady(true);
     });
-    return () => { active = false; };
+
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
   }, [data.modelId, data.subject]);
 
   const persist = useCallback(() => {
