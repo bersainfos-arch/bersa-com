@@ -127,14 +127,13 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           <span className="text-muted-foreground">/</span>
           <span>{requestedWordCount.toLocaleString('fr-FR')} mots</span>
         </div>
-      </div>
         {minimum > 0 && g.busy && (
           <span className="shrink-0 font-mono text-[11px]">
             {Math.min(g.elapsed, minimum)} / {minimum} s
           </span>
         )}
       </div>
-
+      
       {g.error && <div role="alert" className="shrink-0 bg-card text-destructive px-3 py-2 text-xs">{g.error}</div>}
 
       <main className="generation-scroll">
