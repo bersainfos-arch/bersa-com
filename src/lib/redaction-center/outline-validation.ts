@@ -28,15 +28,29 @@ export function missingOutlineHeadings(outline: string, content: string, section
   // Seules les lignes autonomes peuvent valider un intitulé. Les marqueurs
   // Markdown et les numérotations sont neutralisés sans lire le corps des paragraphes.
   const actualLines = content.split('\n').map(line => line.trim()).filter(Boolean);
+  const positions = expected.map(title => actualLines.findIndex(
+    line => normalizeOutlineHeading(line) === normalizeOutlineHeading(title)
+  ));
+  const missing = new Set<string>();
   let lastPosition = -1;
-  const missing: string[] = [];
-  for (const title of expected) {
-    const wanted = normalizeOutlineHeading(title);
-    const position = actualLines.findIndex((line, index) =>
-      index > lastPosition && normalizeOutlineHeading(line) === wanted
-    );
-    if (position < 0) missing.push(title);
-    else lastPosition = position;
+  for (let index = 0; index < expected.length; index++) {
+    const position = positions[index] ?? -1;
+    if (position < 0) {
+      missing.add(expected[index]);
+      continue;
+    }
+    if (position <= lastPosition) missing.add(expected[index]);
+    lastPosition = Math.max(lastPosition, position);
   }
-  return missing;
+  // Une inversion implique les deux titres concernés : les signaler ensemble
+  // empêche le contrôle de masquer le titre déplacé en ne réparant que son voisin.
+  for (let index = 0; index < positions.length - 1; index++) {
+    const current = positions[index] ?? -1;
+    const nextPosition = positions[index + 1] ?? -1;
+    if (current >= 0 && nextPosition >= 0 && current > nextPosition) {
+      missing.add(expected[index]);
+      missing.add(expected[index + 1]);
+    }
+  }
+  return expected.filter(title => missing.has(title));
 }
