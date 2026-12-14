@@ -1,4 +1,4 @@
-import type { GenerationFormData } from './academic-prompts';
+import type { GenerationFormData } from './redaction-types';
 
 export type StepKey = 'analysis' | 'research' | 'plan' | 'writing' | 'references' | 'annexes' | 'final';
 
@@ -251,7 +251,7 @@ export function stripDuplicateTitle(content: string, title: string): string {
   const role = /^(introduction|conclusion)/.exec(target)?.[1];
   const repeats = (line: string) => {
     const key = normalize(cleanPlanLine(line));
-    return key === target || (Boolean(role) && key.startsWith(role) && line.trim().length < 60);
+    return key === target || (Boolean(role) && key.startsWith(role ?? '') && line.trim().length < 60);
   };
   while (lines.length && (repeats(lines[0] ?? '') || !lines[0]?.trim())) lines.shift();
   return lines.join('\n').trim();
