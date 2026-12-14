@@ -8,6 +8,11 @@ describe('bibliographie obligatoire et exploitable', () => {
     expect(hasUsableBibliography('')).toBe(false);
   });
 
+  it('rejette une ligne générique sans donnée bibliographique vérifiable', () => {
+    expect(hasUsableBibliography('Référence déjà terminée.')).toBe(false);
+    expect(hasUsableBibliography('Auteur inconnu, ouvrage important, éditeur à préciser.')).toBe(false);
+  });
+
   it('reconnaît une référence réelle et ignore les seuls titres de rubriques', () => {
     const bibliography = 'I. Instruments juridiques\\nII. Jurisprudence\\nIII. Doctrine\\nDUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.';
     expect(bibliographyEntryCount(bibliography)).toBe(1);
@@ -204,7 +209,7 @@ describe('annexes et table des matières', () => {
   it('affiche la bibliographie avant les annexes même pendant leur génération progressive', () => {
     const parts = [
       { id: 'body', title: 'Conclusion générale', weight: 50, content: 'Conclusion terminée.', completed: true, kind: 'body' as const },
-      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence déjà terminée.', completed: true, kind: 'references' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.', completed: true, kind: 'references' as const },
       { id: 'annex', title: 'ANNEXES', weight: 5, content: '', completed: false, kind: 'annexes' as const },
     ];
     const blocks = documentBlocks(parts, 'Annexe en cours de rédaction.', 'ANNEXES');
