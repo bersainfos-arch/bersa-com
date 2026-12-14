@@ -88,9 +88,48 @@ export async function deleteKnowledge(owner: string, id: string): Promise<void> 
   });
 }
 
+type ExcelCell = string | number | boolean | null;
+type ExcelSheetData = { name: string; headers: string[]; rows: Array<Record<string, ExcelCell>> };
+type ExcelWorkbookData = { __bersaExcelWorkbook: 1; sheets: ExcelSheetData[] };
+
+async function extractExcelWorkbook(file: File): Promise<string> {
+  try {
+    const xlsx = await import(/* @vite-ignore */ "https://esm.run/xlsx@0.18.5") as unknown as {
+      read: (data: ArrayBuffer, options: { type: "array" }) => { SheetNames: string[]; Sheets: Record<string, unknown> };
+      utils: { sheet_to_json: (sheet: unknown, options: { header: 1; defval: string; raw: false; blankrows: false }) => unknown[][] };
+    };
+    const workbook = xlsx.read(await file.arrayBuffer(), { type: "array" });
+    const sheets: ExcelSheetData[] = workbook.SheetNames.slice(0, 30).map((name) => {
+      const matrix = xlsx.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: "", raw: false, blankrows: false });
+      const headerRow = matrix.shift() ?? [];
+      const used = new Map<string, number>();
+      const headers = headerRow.slice(0, 200).map((value, index) => {
+        const base = String(value ?? "").trim() || `Colonne ${index + 1}`;
+        const count = (used.get(base) ?? 0) + 1;
+        used.set(base, count);
+        return count === 1 ? base : `${base} (${count})`;
+      });
+      const rows = matrix.slice(0, 10000).filter((values) => values.some((value) => String(value ?? "").trim() !== "")).map((values) =>
+        Object.fromEntries(headers.map((header, index) => [header, String(values[index] ?? "")]))
+      );
+      return { name, headers, rows };
+    });
+    if (!sheets.some((sheet) => sheet.headers.length && sheet.rows.length)) {
+      throw new Error("Le classeur ne contient aucune feuille avec des données tabulaires.");
+    }
+    const content = JSON.stringify({ __bersaExcelWorkbook: 1, sheets } satisfies ExcelWorkbookData);
+    if (content.length > MAX_ITEM_CHARS) throw new Error("Le contenu du classeur dépasse la limite locale de 180 000 caractères.");
+    return content;
+  } catch (error) {
+    if (error instanceof Error && /classeur|feuille|180 000/.test(error.message)) throw error;
+    throw new Error("Lecture Excel impossible. Vérifiez que le fichier .xlsx est valide et réessayez avec une connexion Internet.");
+  }
+}
+
 async function extractDocument(file: File): Promise<string> {
   const name = file.name.toLowerCase();
   if (file.size > 15 * 1024 * 1024) throw new Error("Fichier trop volumineux : limite de 15 Mo.");
+  if (name.endsWith(".xlsx") || file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") return extractExcelWorkbook(file);
   if (/\.(txt|md|csv|json|xml|html?)$/.test(name) || file.type.startsWith("text/") || file.type === "application/json") {
     return file.text();
   }
@@ -150,7 +189,7 @@ async function extractDocument(file: File): Promise<string> {
     if (!ocrText) throw new Error("Aucun texte n'a pu être reconnu dans ce PDF. Vérifiez la qualité du scan.");
     return ocrText + (pdf.numPages > 8 ? "\n\n[Note : OCR limité aux huit premières pages de ce document.]" : "");
   }
-  throw new Error("Format non pris en charge. Importez un PDF, DOCX, TXT, Markdown, CSV ou JSON.");
+  throw new Error("Format non pris en charge. Importez un PDF, DOCX, XLSX, TXT, Markdown, CSV ou JSON.");
 }
 
 export async function importLocalDocument(owner: string, file: File): Promise<KnowledgeItem> {
