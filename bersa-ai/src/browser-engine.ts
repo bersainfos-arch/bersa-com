@@ -98,11 +98,6 @@ export async function loadLocalBersaEngine(
     try {
       probeDevice = await adapter.requestDevice();
       if (!probeDevice) throw new Error("Le navigateur a retourné un périphérique WebGPU vide.");
-      const lost = await Promise.race([
-        probeDevice.lost?.then((info) => info) ?? new Promise<null>(() => undefined),
-        Promise.resolve(null),
-      ]);
-      if (lost) throw new Error("Le périphérique WebGPU a été perdu immédiatement : " + (lost.message || lost.reason || "cause non précisée"));
     } catch (error) {
       throw new Error("WebGPU est présent, mais l'initialisation du périphérique graphique a échoué : " + describeEngineError(error));
     } finally {
