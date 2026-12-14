@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
@@ -235,7 +235,7 @@ function BersaAIPage() {
               <div className="grid size-8 place-items-center rounded-xl bg-[#102c68] text-amber-300"><BrainCircuit className="size-5" /></div>
               <div><p className="text-sm font-bold">BERSA AI</p><p className="text-[10px] text-muted-foreground">Assistant conversationnel</p></div>
             </div>
-            <div className="flex items-center gap-1"><Button variant={engineReady ? "secondary" : "default"} size="sm" onClick={() => void activateEngine()} disabled={engineLoading || engineReady} className="gap-1.5">{engineLoading ? <RefreshCw className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}<span>{engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer le moteur"}</span></Button><Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button></div>
+            <div className="flex items-center gap-1"><Link to="/bersa-ai-redaction" className="inline-flex h-9 items-center gap-1.5 rounded-md border px-2 text-xs font-medium hover:bg-muted sm:px-3 sm:text-sm"><PencilLine className="size-4" /><span>Rédaction</span></Link><Button variant={engineReady ? "secondary" : "default"} size="sm" onClick={() => void activateEngine()} disabled={engineLoading || engineReady} className="gap-1.5">{engineLoading ? <RefreshCw className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}<span>{engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer le moteur"}</span></Button><Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button></div>
           </div>
 
           <ScrollArea className="min-h-0 flex-1">
