@@ -64,3 +64,6 @@ La bibliothèque locale peut extraire du texte depuis PDF, DOCX, TXT, Markdown, 
 La recherche publique facultative interroge Wikipédia en français et Crossref. Elle ne remplace pas un moteur de recherche généraliste et ne garantit pas l'exhaustivité des résultats. Les réponses doivent distinguer les extraits trouvés des connaissances du modèle.
 
 Références techniques : catalogue officiel des modèles WebLLM : https://webllm.mlc.ai/models/.
+## Analyse de données locale
+
+Les fichiers CSV et JSON importés peuvent être résumés sans API : nombre de lignes, colonnes, valeurs numériques, valeurs manquantes/non numériques, somme, minimum, maximum et moyenne. Les statistiques sont ajoutées au contexte du modèle lorsque le nom ou le contenu du fichier correspond à la question. Il s'agit d'un résumé descriptif ; les conclusions statistiques, les causalités et les prévisions ne sont pas déduites automatiquement.
