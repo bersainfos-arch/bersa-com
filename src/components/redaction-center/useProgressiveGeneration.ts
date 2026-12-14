@@ -732,9 +732,10 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
     setPaused(false);
     pausedRef.current = false;
     persist();
-    setTimeout(() => {
-      runGenerationLoop();
-    }, 150);
+    // Démarrer immédiatement la rédaction après le clic de validation.
+    // Les références sont mises à jour avant l'appel : le moteur voit donc
+    // le plan validé sans attendre un rendu React ou un délai artificiel.
+    void runGenerationLoop();
   }, [runGenerationLoop, persist]);
 
   const reformulatePlan = useCallback(async () => {
