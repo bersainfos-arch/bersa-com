@@ -16,6 +16,12 @@ export async function readRuntimeEnvironment(): Promise<RuntimeEnvironment> {
     const cloudflare = await import("cloudflare:workers");
     if (cloudflare.env && typeof cloudflare.env === "object") {
       Object.assign(values, cloudflare.env);
+
+      // Cloudflare binding objects can expose bindings through runtime getters.
+      // Read Workers AI explicitly instead of relying only on Object.assign,
+      // which may omit non-enumerable/proxied properties in some runtimes.
+      const aiBinding = (cloudflare.env as Record<string, unknown>).AI;
+      if (aiBinding) values["AI"] = aiBinding;
     }
   } catch {
     // Hors de Cloudflare (tests locaux Node / Vitest), process.env est conservé
