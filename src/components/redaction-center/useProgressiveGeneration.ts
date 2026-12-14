@@ -267,8 +267,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         if ([400, 401, 402, 403, 404, 405, 413, 415, 422].includes(status)) throw err;
         if (status && ![408, 425, 429, 500, 502, 503, 504].includes(status)) throw err;
         if (result.trim()) {
-          accumulated = [accumulated, result].filter(Boolean).join('\\n\\n');
-          currentPrompt = `${promptText}\\n\\nCONTINUATION APRÈS COUPURE : une partie du texte a déjà été reçue et doit être conservée. Ne répète aucun passage du fragment ci-dessous ; poursuis exactement la rubrique et développe uniquement les idées manquantes.\\nFRAGMENT DÉJÀ REÇU :\\n${accumulated.slice(-12000)}`;
+          accumulated = [accumulated, result].filter(Boolean).join('\n\n');
+          currentPrompt = `${promptText}\n\nCONTINUATION APRÈS COUPURE : une partie du texte a déjà été reçue et doit être conservée. Ne répète aucun passage du fragment ci-dessous ; poursuis exactement la rubrique et développe uniquement les idées manquantes.\nFRAGMENT DÉJÀ REÇU :\n${accumulated.slice(-12000)}`;
           onDelta(accumulated);
         }
         attempts++;
