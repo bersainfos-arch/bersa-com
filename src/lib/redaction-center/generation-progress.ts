@@ -57,7 +57,7 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
   return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
 }
 
-export function finalizationIssues(parts: GenerationPart[]): string[] {
+export function finalizationIssues(parts: GenerationPart[], modelId = ''): string[] {
   const issues: string[] = [];
   const body = parts.filter(p => p.kind === 'body');
   const references = parts.find(p => p.kind === 'references');
