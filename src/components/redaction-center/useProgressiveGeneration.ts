@@ -277,7 +277,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       } catch (err: unknown) {
         if (ctrl.signal.aborted) throw err;
         const message = err instanceof Error ? err.message : '';
-        const status = Number(message.match(/Erreur (?:HTTP )?(\d{3})\b/i)?.[1] || 0);
+        const status = Number(message.match(/Erreur (?:HTTP )?(\d{3})\b/i)?.[1] || (/quota|rate.?limit|resource_exhausted|too many requests/i.test(message) ? 429 : 0));
+        if (/assistant non configuré|clé (?:gemini|api) (?:absente|manquante)|api key (?:missing|not configured)/i.test(message)) throw err;
         // Les erreurs de configuration, d'authentification ou de requête invalide ne doivent pas boucler.
         if ([400, 401, 402, 403, 404, 405, 413, 415, 422].includes(status)) throw err;
         if (status && ![408, 425, 429, 500, 502, 503, 504].includes(status)) throw err;
@@ -577,6 +578,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         const missingWords = desiredWords - completedBodyWords;
         const chunkTargetWords = Math.min(missingWords, 1600);
         const existing = cleanDocumentText(targetPart.content || '');
+        let lastGlobalCheckpointLength = 0;
         const rawAddition = await executeStream({
           phase: 'generation',
           action: 'expand_section',
@@ -588,7 +590,18 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           citationStyle: data.citationStyle || 'APA',
           directives: `COMPLÉMENT AUTOMATIQUE DU VOLUME GLOBAL : il manque ${missingWords} mots pour atteindre l'objectif demandé de ${desiredWords} mots. Pour ce bloc, rédige environ ${chunkTargetWords} mots nouveaux. Complète exclusivement la rubrique « ${targetPart.title} » avec des analyses nouvelles, pertinentes et non répétitives. Respecte strictement le plan validé et ne crée aucun nouveau titre de chapitre.`,
           context: existing.slice(-10000),
-        }, chunk => setStreamText(chunk));
+        }, chunk => {
+          setStreamText(chunk);
+          if (chunk.length - lastGlobalCheckpointLength >= 500) {
+            lastGlobalCheckpointLength = chunk.length;
+            const partial = cleanDocumentText(chunk);
+            const checkpoint = [existing, partial].filter(Boolean).join('\n\n').trim();
+            plannedParts = plannedParts.map(p => p.id === targetPart.id ? { ...p, content: checkpoint, completed: false } : p);
+            partsRef.current = plannedParts;
+            setParts(plannedParts);
+            persist();
+          }
+        });
         let addition = cleanDocumentText(rawAddition);
         addition = stripDuplicateTitle(addition, targetPart.title);
         addition = deduplicateAgainstExisting(addition, [existing]);
