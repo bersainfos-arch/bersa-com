@@ -270,14 +270,23 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
   const totalWords = useMemo(() => {
     if (!hasWritingStarted) return 0;
-    const current = parts.find(p => !p.completed);
-    const fromCompleted = parts
-      .filter(p => (p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes') && p.completed)
-      .reduce((acc, p) => acc + countDocumentWords(p.content), 0);
-    const isCurrentWriting = current?.kind === 'body' || current?.kind === 'references' || current?.kind === 'annexes';
-    const fromStream = isCurrentWriting ? countDocumentWords(streamText) : 0;
-    return fromCompleted + fromStream;
-  }, [hasWritingStarted, parts, streamText]);
+    const bodyParts = parts.filter(part => part.kind === 'body');
+    const activeBody = streamTitle
+      ? bodyParts.find(part => !part.completed && part.title === streamTitle)
+      : undefined;
+    return bodyParts.reduce((total, part) => {
+      let visibleContent = part.content || '';
+      if (part === activeBody && streamText) {
+        // Le checkpoint contient déjà le préfixe du flux. Compter uniquement
+        // le suffixe nouvellement reçu évite les doubles comptes en cours de génération.
+        const tail = part.streamCheckpoint && streamText.startsWith(part.streamCheckpoint)
+          ? streamText.slice(part.streamCheckpoint.length)
+          : streamText;
+        visibleContent = [visibleContent, tail].filter(Boolean).join('\n\n');
+      }
+      return total + countDocumentWords(visibleContent);
+    }, 0);
+  }, [hasWritingStarted, parts, streamText, streamTitle]);
 
   const canOpen = useMemo(() => {
     const bodyParts = parts.filter(p => p.kind === 'body');
@@ -580,8 +589,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           bodyParts.map(p => p.title),
           Math.min(wordsForSection, chunkWordLimit),
           data.citationStyle || 'APA',
-          i === 0
-        ) + `\n\nOBJECTIF TOTAL DE CETTE RUBRIQUE : ${wordsForSection} mots réels. Cette génération est découpée en blocs successifs ; ne résume pas et ne saute aucun sous-point du plan validé. Le bloc courant vise au maximum ${chunkWordLimit} mots, puis les blocs suivants complèteront la même rubrique sans répétition.`;
+          role === 'body'
+        ) + `\n\nSÉQUENCE OBLIGATOIRE : rubrique ${i + 1} sur ${bodyParts.length}. Termine intégralement « ${partTitle} » et tous ses sous-titres avant que le moteur passe au titre suivant. N'anticipe jamais le contenu du titre suivant. Le moteur ne passe à la rubrique suivante qu'après validation de la présente rubrique.\nOBJECTIF TOTAL DE CETTE RUBRIQUE : ${wordsForSection} mots réels. Cette génération est découpée en blocs successifs ; ne résume pas et ne saute aucun sous-point du plan validé. Le bloc courant vise au maximum ${chunkWordLimit} mots, puis les blocs suivants complèteront la même rubrique sans répétition.`;
 
         let cleanedSection = cleanDocumentText(partItem.content || '');
         if (role === 'introduction') cleanedSection = stripPlanAnnouncementHeading(cleanedSection);
@@ -611,7 +620,13 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             targetWords: chunkTargetWords,
             desiredWords,
             citationStyle: data.citationStyle || 'APA',
-            context: [prevTexts.join('\n\n').slice(-3500), isExpansion ? `TEXTE DÉJÀ RÉDIGÉ POUR CETTE RUBRIQUE (à compléter sans le recopier) :\n${cleanedSection.slice(-9000)}` : ''].filter(Boolean).join('\n\n').slice(-14000),
+            context: [
+              prevTexts.length
+                ? `CONTINUITÉ DU RAISONNEMENT — rubriques précédentes déjà achevées :\n${prevTexts.map(text => text.slice(-1800)).join('\n\n').slice(-5200)}\n\nFais progresser l'argumentation sans répéter ces acquis et établis une transition logique depuis la dernière rubrique.`
+                : 'Première rubrique du corps : pose les fondements du raisonnement sans anticiper les chapitres suivants.',
+              `POSITION DANS LE PLAN VALIDÉ : ${i + 1}/${bodyParts.length}. Rubrique suivante (à ne pas développer maintenant) : ${bodyParts[i + 1]?.title || 'aucune — dernière rubrique du corps'}.`,
+              isExpansion ? `TEXTE DÉJÀ RÉDIGÉ POUR CETTE RUBRIQUE (à compléter sans le recopier) :\n${cleanedSection.slice(-9000)}` : ''
+            ].filter(Boolean).join('\n\n').slice(-14000),
           }, chunk => {
             setStreamText(chunk);
             // Point de reprise durable : conserver périodiquement le texte reçu dans la rubrique active.
