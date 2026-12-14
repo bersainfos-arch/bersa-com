@@ -45,7 +45,7 @@ const newChat = (): Chat => ({ id: makeId(), title: "Nouvelle conversation", upd
 function BersaAIPage() {
   const { user } = useAuth();
   const [writingMode, setWritingMode] = useState(false);
-  const [researchEnabled, setResearchEnabled] = useState(false);
+  const [researchEnabled, setResearchEnabled] = useState(true);
   const knowledgeOwner = user?.id ?? "guest";
   const [knowledgeItems, setKnowledgeItems] = useState<KnowledgeItem[]>([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -241,7 +241,7 @@ function BersaAIPage() {
       }
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
       if (webSources.length) {
-        answer += "\n\nSources consultées :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " — " + source.url).join("\n");
+        answer += "\n\nSources consultées :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n");
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
           : chat));
@@ -379,7 +379,7 @@ function BersaAIPage() {
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setWritingMode(true); setMenuOpen(false); }}><PencilLine className="mr-2 size-4" />Atelier de rédaction</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setTechnicalLabOpen(true); setMenuOpen(false); }}><Wrench className="mr-2 size-4" />Tests techniques</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { void activateEngine(); setMenuOpen(false); }} disabled={engineLoading || engineReady}><BrainCircuit className="mr-2 size-4" />{engineReady ? "Moteur local de test prêt" : "Tester le moteur local (facultatif)"}</Button>
-              <Button variant="ghost" className="w-full justify-start" onClick={() => { setResearchEnabled((enabled) => !enabled); setMenuOpen(false); }}><Search className="mr-2 size-4" />{researchEnabled ? "Désactiver la recherche" : "Activer la recherche publique"}</Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => { setResearchEnabled((enabled) => !enabled); setMenuOpen(false); }}><Search className="mr-2 size-4" />{researchEnabled ? "Recherche Internet activée" : "Activer la recherche Internet"}</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { startNewChat(); setMenuOpen(false); }} disabled={busy}><Plus className="mr-2 size-4" />Nouvelle conversation</Button>
             </div>}
           </div>
