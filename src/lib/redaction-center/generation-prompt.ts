@@ -1,0 +1,56 @@
+import type { GenerationFormData } from './redaction-types';
+
+function value(payload: Record<string, unknown>, key: string): string {
+  const item = payload[key];
+  return typeof item === 'string' || typeof item === 'number' ? String(item).trim() : '';
+}
+
+/**
+ * Converts the progressive writer's structured section request into the plain
+ * prompt expected by /api/writer. Never serialize the request object as prose.
+ */
+export function buildGenerationPrompt(
+  payload: Record<string, unknown>,
+  data: GenerationFormData,
+  approvedPlan = ''
+): string {
+  const phase = value(payload, 'phase');
+  const action = value(payload, 'action');
+  const subject = data.subject || data.title;
+  const common = [
+    `SUJET : ${subject}`,
+    `TYPE DE DOCUMENT : ${data.modelId}`,
+    `CATÉGORIE : ${data.category}`,
+    `NIVEAU : ${data.academicLevel ?? 'non précisé'}`,
+    `LANGUE : ${data.language}`,
+    `PAYS / JURIDICTION : ${data.country ?? 'non précisé'} / ${data.jurisdiction ?? 'non précisée'}`,
+    `INSTITUTION : ${data.institution ?? 'non précisée'}`,
+    `LONGUEUR DEMANDÉE : ${data.wordCount ?? data.customPages ?? data.length}`,
+    `NORME DE CITATION : ${data.citationStyle ?? 'APA'}`,
+    `CONSIGNES DU FORMULAIRE : ${data.instructions || 'Aucune consigne complémentaire.'}`,
+    `SECTIONS DEMANDÉES : ${data.selectedSections.join(', ') || 'document complet'}`,
+  ];
+
+  if (phase === 'plan' || action === 'plan' || action === 'reformulate_plan') {
+    return [
+      'TÂCHE : produire ou reformuler exclusivement le plan détaillé du document.',
+      ...common,
+      `OBJECTIF DE VOLUME : ${value(payload, 'desiredWords') || 'selon la longueur sélectionnée'} mots.`,
+      value(payload, 'currentPlan') ? `PLAN À REFORMULER :\n${value(payload, 'currentPlan')}` : '',
+      'Respecter la structure propre au type de document. Commencer par l’introduction. Retourner uniquement les intitulés hiérarchisés, sans paragraphes explicatifs et sans bibliographie.',
+    ].filter(Boolean).join('\n\n');
+  }
+
+  const details = [
+    `ACTION : ${action || 'rédaction'}`,
+    value(payload, 'sectionTitle') ? `RUBRIQUE À TRAITER : ${value(payload, 'sectionTitle')}` : '',
+    value(payload, 'sectionRole') ? `RÔLE DE LA RUBRIQUE : ${value(payload, 'sectionRole')}` : '',
+    value(payload, 'outlineGroup') ? `PLAN DE LA RUBRIQUE :\n${value(payload, 'outlineGroup')}` : '',
+    value(payload, 'targetWords') ? `OBJECTIF DE VOLUME POUR CETTE RUBRIQUE : ${value(payload, 'targetWords')} mots.` : '',
+    value(payload, 'directives') ? `DIRECTIVES DE RÉDACTION :\n${value(payload, 'directives')}` : '',
+    approvedPlan ? `PLAN VALIDÉ À RESPECTER STRICTEMENT :\n${approvedPlan}` : '',
+    value(payload, 'context') ? `CONTEXTE DES RUBRIQUES DÉJÀ RÉDIGÉES :\n${value(payload, 'context')}` : '',
+  ].filter(Boolean);
+
+  return [...common, ...details].join('\n\n').slice(0, 30000);
+}
