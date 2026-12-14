@@ -120,7 +120,7 @@ export async function* geminiStream(
 
         groundingController = useGrounding ? new AbortController() : null;
         groundingTimeout = groundingController
-          ? setTimeout(() => groundingController?.abort(), 4500)
+          ? setTimeout(() => groundingController?.abort(), 12000)
           : null;
         if (groundingController && signal) {
           if (signal.aborted) groundingController.abort();
