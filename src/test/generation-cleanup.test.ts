@@ -67,11 +67,11 @@ describe('structure de la rédaction', () => {
     expect(countDocumentWords('L’administration publique est-elle efficace ?')).toBe(4);
   });
   it('traduit chaque longueur de formulaire en objectif de mots', () => {
-    expect(requestedDocumentWordCount({ length: 'court' })).toBe(3000);
-    expect(requestedDocumentWordCount({ length: 'moyen' })).toBe(7000);
-    expect(requestedDocumentWordCount({ length: 'long' })).toBe(15000);
-    expect(requestedDocumentWordCount({ length: 'tres_long' })).toBe(30000);
-    expect(requestedDocumentWordCount({ length: 'personnalise', customPages: 10 })).toBe(3000);
+    expect(requestedDocumentWordCount({ length: 'court' })).toBe(5000);
+    expect(requestedDocumentWordCount({ length: 'moyen' })).toBe(10000);
+    expect(requestedDocumentWordCount({ length: 'long' })).toBe(25000);
+    expect(requestedDocumentWordCount({ length: 'tres_long' })).toBe(50000);
+    expect(requestedDocumentWordCount({ length: 'personnalise', wordCount: 3000 })).toBe(3000);
     expect(requestedDocumentWordCount({ length: 'court', wordCount: 4200 })).toBe(4200);
   });
 });
