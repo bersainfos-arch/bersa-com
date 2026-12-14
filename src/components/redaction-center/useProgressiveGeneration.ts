@@ -296,8 +296,9 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 const minimumWords = Math.ceil(targetWords * 0.90);
                 let currentWords = countDocumentWords(draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n'));
                 let continuationRound = part.cursor ?? 0;
+                let roundsThisRun = 0;
 
-                while (currentWords < minimumWords && continuationRound < 20 && !abort.signal.aborted) {
+                while (currentWords < minimumWords && roundsThisRun < 20 && !abort.signal.aborted) {
                   const latest = draftRef.current;
                   const bodyParts = latest.parts.filter(p => p.kind === 'body' && p.content.trim());
                   const continuationTarget = [...bodyParts].reverse().find(p => sectionRole(p.title) === 'body')
@@ -324,6 +325,7 @@ Rédige uniquement le complément inédit, sans nouveau titre principal, sans co
                   const uniqueAddition = deduplicateAgainstExisting(deduplicateRepeatedParagraphs(addition), existingBodies);
                   if (!uniqueAddition.trim()) {
                     continuationRound++;
+                    roundsThisRun++;
                     persist({
                       ...draftRef.current,
                       parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, cursor: continuationRound } : p)
@@ -334,6 +336,7 @@ Rédige uniquement le complément inédit, sans nouveau titre principal, sans co
                   if (!updatedTarget) throw new Error('La section à compléter est introuvable. Le texte déjà rédigé est conservé.');
                   const updatedContent = `${updatedTarget.content.trim()}\n\n${uniqueAddition.trim()}`;
                   continuationRound++;
+                  roundsThisRun++;
                   persist({
                     ...draftRef.current,
                     parts: draftRef.current.parts.map(p => p.id === continuationTarget.id
