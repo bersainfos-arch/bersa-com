@@ -33,6 +33,7 @@ import { Route as RedactionRouteImport } from './routes/redaction'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiWriterRouteImport } from './routes/api/writer'
+import { Route as ApiBersaAiActionRouteImport } from './routes/api/bersa-ai.$action'
 import { Route as EditeurIdRouteImport } from './routes/editeur.$id'
 import { Route as FactureIdRouteImport } from './routes/facture.$id'
 import { Route as Char126oauthInitiateRouteImport } from './routes/~oauth.initiate'
@@ -157,6 +158,11 @@ const ApiWriterRoute = ApiWriterRouteImport.update({
   path: '/api/writer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBersaAiActionRoute = ApiBersaAiActionRouteImport.update({
+  id: '/api/bersa-ai/$action',
+  path: '/api/bersa-ai/$action',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EditeurIdRoute = EditeurIdRouteImport.update({
   id: '/editeur/$id',
   path: '/editeur/$id',
@@ -198,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/writer': typeof ApiWriterRoute
+  '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
   '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/writer': typeof ApiWriterRoute
+  '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
   '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/writer': typeof ApiWriterRoute
+  '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
   '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
@@ -288,6 +297,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/api/transcribe'
     | '/api/writer'
+    | '/api/bersa-ai/$action'
     | '/editeur/$id'
     | '/facture/$id'
     | '/~oauth/initiate'
@@ -317,6 +327,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/api/transcribe'
     | '/api/writer'
+    | '/api/bersa-ai/$action'
     | '/editeur/$id'
     | '/facture/$id'
     | '/~oauth/initiate'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/api/transcribe'
     | '/api/writer'
+    | '/api/bersa-ai/$action'
     | '/editeur/$id'
     | '/facture/$id'
     | '/~oauth/initiate'
@@ -376,6 +388,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiWriterRoute: typeof ApiWriterRoute
+  ApiBersaAiActionRoute: typeof ApiBersaAiActionRoute
   EditeurIdRoute: typeof EditeurIdRoute
   FactureIdRoute: typeof FactureIdRoute
   Char126oauthInitiateRoute: typeof Char126oauthInitiateRoute
@@ -551,6 +564,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWriterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/bersa-ai/$action': {
+      id: '/api/bersa-ai/$action'
+      path: '/api/bersa-ai/$action'
+      fullPath: '/api/bersa-ai/$action'
+      preLoaderRoute: typeof ApiBersaAiActionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/editeur/$id': {
       id: '/editeur/$id'
       path: '/editeur/$id'
@@ -600,6 +620,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiWriterRoute: ApiWriterRoute,
+  ApiBersaAiActionRoute: ApiBersaAiActionRoute,
   EditeurIdRoute: EditeurIdRoute,
   FactureIdRoute: FactureIdRoute,
   Char126oauthInitiateRoute: Char126oauthInitiateRoute,
