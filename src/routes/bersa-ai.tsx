@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { loadLocalBersaEngine, streamLocalBersaResponse, checkLocalEngineCapability } from "../../bersa-ai/src/browser-engine";
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
@@ -42,7 +43,11 @@ function BersaAIPage() {
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const engineReady = false;
+  const [engineReady, setEngineReady] = useState(false);
+  const [engineLoading, setEngineLoading] = useState(false);
+  const [engineProgress, setEngineProgress] = useState(0);
+  const [engineStatus, setEngineStatus] = useState("Le moteur local doit être chargé une première fois.");
+  const [engineError, setEngineError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [copiedId, setCopiedId] = useState("");
   const abortRef = useRef<AbortController | null>(null);
@@ -110,46 +115,17 @@ function BersaAIPage() {
     abortRef.current = controller;
 
     try {
-      const response = await fetch("/api/writer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phase: "chat",
-          messages: history.map(({ role, content }) => ({ role, content })),
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok || !response.body) throw new Error("Le service BERSA AI est momentanément indisponible.");
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
       let answer = "";
-      let finished = false;
-      while (!finished) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split("\n\n");
-        buffer = events.pop() ?? "";
-        for (const event of events) {
-          const line = event.split("\n").find((part) => part.startsWith("data:"));
-          if (!line) continue;
-          try {
-            const payload = JSON.parse(line.slice(5).trim()) as { type?: string; text?: string; message?: string };
-            if (payload.type === "delta" && payload.text) {
-              answer += payload.text;
-              setChats((previous) => previous.map((chat) => chat.id === chatId
-                ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
-                : chat));
-            } else if (payload.type === "error") {
-              throw new Error(payload.message || "La réponse n'a pas pu être générée.");
-            } else if (payload.type === "done") finished = true;
-          } catch (error) {
-            if (error instanceof Error && error.message !== "Unexpected end of JSON input") throw error;
-          }
-        }
+      for await (const chunk of streamLocalBersaResponse(
+        history.map(({ role, content }) => ({ role, content })),
+        controller.signal,
+      )) {
+        answer += chunk;
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+          : chat));
       }
-      if (!answer.trim()) throw new Error("Aucune réponse n'a été reçue. Réessayez.");
+      if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         const message = error instanceof Error ? error.message : "Une erreur est survenue.";
@@ -161,6 +137,32 @@ function BersaAIPage() {
       setBusy(false);
       abortRef.current = null;
       textareaRef.current?.focus();
+    }
+  }
+
+  async function activateEngine() {
+    if (engineLoading || engineReady) return;
+    setEngineLoading(true);
+    setEngineError("");
+    const capability = checkLocalEngineCapability();
+    if (!capability.supported) {
+      setEngineError(capability.reason || "Cet appareil ne prend pas en charge le moteur local.");
+      setEngineLoading(false);
+      return;
+    }
+    try {
+      await loadLocalBersaEngine(({ progress, text }) => {
+        setEngineProgress(progress);
+        setEngineStatus(text);
+      });
+      setEngineReady(true);
+      setEngineProgress(100);
+      setEngineStatus("Modèle chargé sur cet appareil. Les réponses sont générées localement.");
+    } catch (error) {
+      setEngineError(error instanceof Error ? error.message : "Impossible de charger le modèle local.");
+      setEngineStatus("Le chargement du moteur a échoué. Réessayez avec une connexion stable.");
+    } finally {
+      setEngineLoading(false);
     }
   }
 
@@ -233,7 +235,7 @@ function BersaAIPage() {
               <div className="grid size-8 place-items-center rounded-xl bg-[#102c68] text-amber-300"><BrainCircuit className="size-5" /></div>
               <div><p className="text-sm font-bold">BERSA AI</p><p className="text-[10px] text-muted-foreground">Assistant conversationnel</p></div>
             </div>
-            <Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button>
+            <div className="flex items-center gap-1"><Button variant={engineReady ? "secondary" : "default"} size="sm" onClick={() => void activateEngine()} disabled={engineLoading || engineReady} className="gap-1.5">{engineLoading ? <RefreshCw className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}<span>{engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer le moteur"}</span></Button><Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button></div>
           </div>
 
           <ScrollArea className="min-h-0 flex-1">
@@ -242,7 +244,7 @@ function BersaAIPage() {
                 <div className="flex min-h-full flex-col items-center justify-center py-6 text-center">
                   <div className="mb-4 grid size-14 place-items-center rounded-3xl bg-[#102c68] text-amber-300 shadow-lg sm:mb-5 sm:size-16"><Sparkles className="size-7 sm:size-8" /></div>
                   <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Que souhaitez-vous savoir ?</h2>
-                  <p className="mt-2 max-w-md px-2 text-sm text-muted-foreground">Un assistant indépendant conçu par BERSA pour répondre à vos questions et vous aider à rédiger.</p>
+                  <p className="mt-2 max-w-md px-2 text-sm text-muted-foreground">Un assistant indépendant qui exécute son modèle directement sur votre appareil, sans clé API commerciale.</p>\n                  {!engineReady && <div className="mt-4 w-full max-w-md rounded-xl border bg-card p-3 text-left"><div className="flex items-center justify-between gap-2 text-xs"><span className="font-semibold">{engineStatus}</span><span>{engineProgress}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${engineProgress}%` }} /></div>{engineError && <p className="mt-2 text-xs text-destructive">{engineError}</p>}<Button className="mt-3 w-full" onClick={() => void activateEngine()} disabled={engineLoading}>{engineLoading ? "Chargement du modèle…" : "Télécharger et activer le modèle local"}</Button><p className="mt-2 text-[11px] text-muted-foreground">Premier téléchargement : environ 1 Go. WebGPU et un appareil compatible sont nécessaires.</p></div>}
                   <div className="mt-5 grid w-full max-w-xl grid-cols-1 gap-2 sm:mt-7 sm:grid-cols-2">
                     {suggestions.map(({ label, icon: Icon, prompt }) => (
                       <button key={label} onClick={() => { setInput(prompt + " "); textareaRef.current?.focus(); }} className="flex items-center gap-3 rounded-xl border bg-card p-3 text-left text-sm transition hover:border-primary/50 hover:bg-accent">
@@ -279,13 +281,13 @@ function BersaAIPage() {
           <div className="shrink-0 border-t bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-3 sm:pt-3">
             <div className="mx-auto max-w-3xl">
               <div className="rounded-2xl border bg-card shadow-sm focus-within:border-primary/50">
-                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Le moteur autonome BERSA est en préparation…" disabled={busy || !engineReady} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
+                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={engineReady ? "Posez votre question à BERSA AI…" : "Activez d’abord le moteur local…"} disabled={busy || !engineReady} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
                 <div className="flex items-center justify-between gap-2 px-2 pb-2">
                   <p className="px-2 text-[10px] text-muted-foreground">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</p>
                   {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim() || !engineReady} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
               </div>
-              <p className="mt-2 text-center text-[10px] text-muted-foreground">{engineReady ? "BERSA AI peut parfois se tromper. Vérifiez les informations importantes." : "Moteur autonome en préparation — aucun fournisseur IA externe n’est utilisé."}</p>
+              <p className="mt-2 text-center text-[10px] text-muted-foreground">{engineReady ? "Traitement local sur cet appareil · Vérifiez les informations importantes." : "Aucune clé API. Le modèle doit être téléchargé avant le premier échange."}</p>
             </div>
           </div>
         </main>
