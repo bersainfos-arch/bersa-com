@@ -154,7 +154,7 @@ function BersaAIPage() {
 
   async function sendMessage(value = input, historyOverride?: ChatMessage[]) {
     const text = value.trim();
-    if (!text || busy || !activeChat || (!engineReady && calculateExplicitRequest(text) === null)) return;
+    if (!text || busy || engineLoading || !activeChat) return;
     const chatId = activeChat.id;
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: text };
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "" };
@@ -172,6 +172,10 @@ function BersaAIPage() {
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: calculation } : message), updatedAt: Date.now() }
           : chat));
         return;
+      }
+      if (!engineReady) {
+        const activated = await activateEngine();
+        if (!activated) throw new Error("Le moteur local n'a pas pu démarrer. Vérifiez la compatibilité de l'appareil, puis réessayez.");
       }
       let answer = "";
       let webSources: ResearchSource[] = [];
@@ -224,15 +228,16 @@ function BersaAIPage() {
     }
   }
 
-  async function activateEngine() {
-    if (engineLoading || engineReady) return;
+  async function activateEngine(): Promise<boolean> {
+    if (engineReady) return true;
+    if (engineLoading) return false;
     setEngineLoading(true);
     setEngineError("");
     const capability = checkLocalEngineCapability();
     if (!capability.supported) {
       setEngineError(capability.reason || "Cet appareil ne prend pas en charge le moteur local.");
       setEngineLoading(false);
-      return;
+      return false;
     }
     try {
       await loadLocalBersaEngine(({ progress, text }) => {
@@ -242,9 +247,11 @@ function BersaAIPage() {
       setEngineReady(true);
       setEngineProgress(100);
       setEngineStatus("Modèle chargé sur cet appareil. Les réponses sont générées localement.");
+      return true;
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "Impossible de charger le modèle local.");
       setEngineStatus("Le chargement du moteur a échoué. Réessayez avec une connexion stable.");
+      return false;
     } finally {
       setEngineLoading(false);
     }
@@ -383,13 +390,13 @@ function BersaAIPage() {
           <div className="shrink-0 border-t bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-3 sm:pt-3">
             <div className="mx-auto max-w-3xl">
               <div className="rounded-2xl border bg-card shadow-sm focus-within:border-primary/50">
-                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={engineReady ? "Posez votre question à BERSA AI…" : "Activez le moteur ou saisissez « Calcule 2 + 2 »…"} disabled={busy || (!engineReady && calculateExplicitRequest(input) === null)} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
+                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={engineReady ? "Posez librement votre question à BERSA AI…" : "Écrivez votre question : le moteur local se chargera au premier envoi…"} disabled={busy} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
                 <div className="flex items-center justify-between gap-2 px-2 pb-2">
                   <div className="flex min-w-0 items-center gap-2"><Button type="button" size="sm" variant={researchEnabled ? "secondary" : "ghost"} className="h-8 gap-1.5 px-2 text-[11px]" onClick={() => setResearchEnabled((enabled) => !enabled)} disabled={busy}><Search className="size-3.5" />{researchEnabled ? "Recherche activée" : "Recherche Internet"}</Button><p className="hidden px-1 text-[10px] text-muted-foreground sm:block">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</p></div>
-                  {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim() || (!engineReady && calculateExplicitRequest(input) === null)} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
+                  {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim() || engineLoading} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
               </div>
-              <p className="mt-2 text-center text-[10px] text-muted-foreground">{engineReady ? "Traitement local sur cet appareil · Vérifiez les informations importantes." : "Aucune clé API. Le modèle doit être téléchargé avant le premier échange."}</p>
+              <p className="mt-2 text-center text-[10px] text-muted-foreground">{engineReady ? "Traitement local sur cet appareil · Vérifiez les informations importantes." : "Chat libre · Au premier envoi, le modèle local se charge automatiquement sur cet appareil."}</p>
             </div>
           </div>
         </main>
