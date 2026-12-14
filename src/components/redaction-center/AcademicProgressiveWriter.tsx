@@ -68,8 +68,6 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
   const requestedWordCount = requestedDocumentWordCount(data);
   const returnedSources = g.sources.filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url));
-  const researchPartExists = g.parts.some(part => part.kind === 'research');
-  const researchPartCompleted = g.parts.some(part => part.kind === 'research' && part.completed);
 
   const open = () => {
     if (!readyToOpen) return;
@@ -144,7 +142,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
 
       <main className="generation-scroll">
-        {researchPartExists && (current === 'research' || researchPartCompleted || returnedSources.length > 0) && (
+        {current === 'research' && (
           <section className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4 pb-3" role="region" aria-label="Sites et notices documentaires consultés">
             <strong>Recherche documentaire · sources effectivement retournées</strong>
             {!returnedSources.length && (
