@@ -208,7 +208,15 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       if (!active) return;
       const uid = sessData?.session?.user?.id || null;
       currentUserIdRef.current = uid;
-      if (restoreWindowOpen) restoreSavedSession(uid);
+      if (permanentlyCanceledRef.current && uid) {
+        // L'annulation peut précéder la réponse Supabase. Dans ce cas,
+        // supprimer la session dès que l'identité devient connue et surtout
+        // ne jamais restaurer un brouillon annulé dans le nouveau composant.
+        clearSavedGenerationSession(data.modelId, data.subject, uid);
+        clearActiveGeneration(uid);
+      } else if (restoreWindowOpen) {
+        restoreSavedSession(uid);
+      }
       clearTimeout(timeout);
       restoreWindowOpen = false;
       setSessionReady(true);
