@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { searchPublicWeb, type ResearchSource } from "../../bersa-ai/src/public-web-research";
+import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -165,6 +166,7 @@ function BersaAIPage() {
       let answer = "";
       let webSources: ResearchSource[] = [];
       const knowledge = await buildLocalKnowledgeContext(knowledgeOwner, text);
+      const dataAnalysis = buildLocalDataAnalysisContext(knowledgeItems, text);
       let webContext = "";
       if (researchEnabled) {
         try {
@@ -180,7 +182,7 @@ function BersaAIPage() {
         }
       }
       const modelHistory = history.map(({ role, content }) => ({ role, content }));
-      const additionalContext = knowledge.context + webContext;
+      const additionalContext = knowledge.context + dataAnalysis + webContext;
       if (additionalContext) {
         const lastUserIndex = modelHistory.map((item) => item.role).lastIndexOf("user");
         if (lastUserIndex >= 0) modelHistory[lastUserIndex] = { ...modelHistory[lastUserIndex]!, content: modelHistory[lastUserIndex]!.content + additionalContext };
