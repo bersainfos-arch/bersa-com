@@ -155,6 +155,12 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               className="w-full border border-gray-200 bg-white p-3 rounded-md text-sm leading-relaxed font-['Times_New_Roman',Times,serif]"
             />
             {planReady && (
+              <>
+              <p className="mt-2 text-xs text-gray-600">
+                {g.planReformulated
+                  ? 'Plan reformulé : vérifiez le contenu puis validez-le pour autoriser la rédaction.'
+                  : 'Étape obligatoire : demandez d’abord la reformulation du plan. La rédaction restera bloquée jusqu’à sa validation.'}
+              </p>
               <div className="grid grid-cols-2 gap-2 mt-3">
                 <Button
                   type="button"
@@ -168,12 +174,13 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                 <Button
                   type="button"
                   onClick={g.validatePlan}
-                  disabled={g.busy || !planTitles(g.plan).length}
+                  disabled={g.busy || !g.planReformulated || !planTitles(g.plan).length}
                   className="h-auto min-h-11 whitespace-normal bg-blue-700 hover:bg-blue-800 text-white font-medium"
                 >
                   Valider le plan
                 </Button>
               </div>
+              </>
             )}
           </section>
         )}
