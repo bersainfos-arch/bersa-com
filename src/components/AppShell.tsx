@@ -57,7 +57,6 @@ const menuItems: MenuItem[] = [
   { to: "/documents", label: "Documents", icon: FileText },
   { to: "/cv-studio", label: "Modèles CV", icon: User },
   { to: "/anti-plagiat", label: "Anti-plagiat", icon: ShieldAlert },
-  { to: "/bersa-ai", label: "BERSA AI", icon: BrainCircuit },
   { to: "/abonnements", label: "Abonnements", icon: Crown },
   { to: "/parametres", label: "Paramètres", icon: Settings },
   { to: "/gestion", label: "Gestion", icon: ShieldCheck, adminOnly: true },
@@ -256,6 +255,16 @@ export function AppShell({
                   <DropdownMenuLabel className="font-serif text-sm font-bold text-[#0a192f] px-2 py-1">
                     Services BERSA
                   </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link
+                      to="/bersa-ai"
+                      className="flex items-center gap-3 px-2.5 py-2.5 text-sm rounded-lg cursor-pointer font-bold text-blue-950 bg-blue-50 hover:bg-blue-100 border border-blue-200"
+                    >
+                      <BrainCircuit className="h-4 w-4 text-blue-900 shrink-0" />
+                      <span>BERSA AI</span>
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   {visibleTabs.map((tb) => (
                     <DropdownMenuItem key={tb.to} asChild>
