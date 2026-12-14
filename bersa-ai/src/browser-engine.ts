@@ -205,26 +205,35 @@ export async function* streamHostedBersaResponse(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  const consumeEvent = (event: string): string[] => {
+    const chunks: string[] = [];
+    for (const line of event.split(/\r?\n/)) {
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === "[DONE]") continue;
+      try {
+        const parsed = JSON.parse(data) as { response?: string; choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }> };
+        const chunk = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? parsed.response;
+        if (typeof chunk === "string" && chunk) chunks.push(chunk);
+      } catch { /* Ignore SSE comments and keepalive events. */ }
+    }
+    return chunks;
+  };
   try {
     while (true) {
       if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      const events = buffer.split("\n\n");
+      const events = buffer.split(/\r?\n\r?\n/);
       buffer = events.pop() ?? "";
       for (const event of events) {
-        for (const line of event.split("\n")) {
-          if (!line.startsWith("data:")) continue;
-          const data = line.slice(5).trim();
-          if (!data || data === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(data) as { response?: string; choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }> };
-            const chunk = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? parsed.response;
-            if (typeof chunk === "string" && chunk) yield chunk;
-          } catch { /* Ignore non-JSON SSE keepalive events. */ }
-        }
+        for (const chunk of consumeEvent(event)) yield chunk;
       }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      for (const chunk of consumeEvent(buffer)) yield chunk;
     }
   } finally {
     reader.releaseLock();
