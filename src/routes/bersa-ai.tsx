@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
 import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
+import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -10,7 +11,7 @@ import { loadLocalBersaEngine, streamLocalBersaResponse, checkLocalEngineCapabil
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
-  BookOpen, Languages, Code2, FileText, PencilLine
+  BookOpen, Languages, Code2, FileText, PencilLine, Library, Upload, X, Trash2 as TrashIcon
 } from "lucide-react";
 
 export const Route = createFileRoute("/bersa-ai")({
@@ -39,6 +40,13 @@ const newChat = (): Chat => ({ id: makeId(), title: "Nouvelle conversation", upd
 function BersaAIPage() {
   const { user } = useAuth();
   const [writingMode, setWritingMode] = useState(false);
+  const knowledgeOwner = user?.id ?? "guest";
+  const [knowledgeItems, setKnowledgeItems] = useState<KnowledgeItem[]>([]);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryBusy, setLibraryBusy] = useState(false);
+  const [libraryError, setLibraryError] = useState("");
+  const [memoryTitle, setMemoryTitle] = useState("");
+  const [memoryText, setMemoryText] = useState("");
   const storageKey = `bersa-ai-chats-${user?.id ?? "guest"}`;
   const [chats, setChats] = useState<Chat[]>([]);
   const [loadedKey, setLoadedKey] = useState("");
@@ -81,6 +89,35 @@ function BersaAIPage() {
   useEffect(() => {
     if (loadedKey === storageKey && chats.length) localStorage.setItem(storageKey, JSON.stringify(chats.slice(0, 30)));
   }, [chats, loadedKey, storageKey]);
+  useEffect(() => {
+    let active = true;
+    listKnowledge(knowledgeOwner).then((items) => { if (active) setKnowledgeItems(items); }).catch((error) => {
+      if (active) setLibraryError(error instanceof Error ? error.message : "Lecture de la bibliothèque impossible.");
+    });
+    return () => { active = false; };
+  }, [knowledgeOwner]);
+
+  async function refreshKnowledge() { setKnowledgeItems(await listKnowledge(knowledgeOwner)); }
+
+  async function handleDocumentImport(file?: File) {
+    if (!file) return;
+    setLibraryBusy(true); setLibraryError("");
+    try { await importLocalDocument(knowledgeOwner, file); await refreshKnowledge(); }
+    catch (error) { setLibraryError(error instanceof Error ? error.message : "Import du document impossible."); }
+    finally { setLibraryBusy(false); }
+  }
+
+  async function handleMemorySave() {
+    if (!memoryTitle.trim() || !memoryText.trim() || libraryBusy) return;
+    setLibraryBusy(true); setLibraryError("");
+    try {
+      await saveKnowledge(knowledgeOwner, { kind: "memory", title: memoryTitle, content: memoryText, mimeType: "text/plain" });
+      setMemoryTitle(""); setMemoryText(""); await refreshKnowledge();
+    } catch (error) { setLibraryError(error instanceof Error ? error.message : "Enregistrement de la note impossible."); }
+    finally { setLibraryBusy(false); }
+  }
+
+  async function handleKnowledgeDelete(id: string) { await deleteKnowledge(knowledgeOwner, id); await refreshKnowledge(); }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -118,10 +155,13 @@ function BersaAIPage() {
 
     try {
       let answer = "";
-      for await (const chunk of streamLocalBersaResponse(
-        history.map(({ role, content }) => ({ role, content })),
-        controller.signal,
-      )) {
+      const knowledge = await buildLocalKnowledgeContext(knowledgeOwner, text);
+      const modelHistory = history.map(({ role, content }) => ({ role, content }));
+      if (knowledge.context) {
+        const lastUserIndex = modelHistory.map((item) => item.role).lastIndexOf("user");
+        if (lastUserIndex >= 0) modelHistory[lastUserIndex] = { ...modelHistory[lastUserIndex]!, content: modelHistory[lastUserIndex]!.content + knowledge.context };
+      }
+      for await (const chunk of streamLocalBersaResponse(modelHistory, controller.signal)) {
         answer += chunk;
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
@@ -239,7 +279,7 @@ function BersaAIPage() {
               <div className="grid size-8 place-items-center rounded-xl bg-[#102c68] text-amber-300"><BrainCircuit className="size-5" /></div>
               <div><p className="text-sm font-bold">BERSA AI</p><p className="text-[10px] text-muted-foreground">Assistant conversationnel</p></div>
             </div>
-            <div className="flex items-center gap-1"><Button variant="outline" size="sm" onClick={() => setWritingMode(true)} className="gap-1.5"><PencilLine className="size-4" /><span>Rédaction</span></Button><Button variant={engineReady ? "secondary" : "default"} size="sm" onClick={() => void activateEngine()} disabled={engineLoading || engineReady} className="gap-1.5">{engineLoading ? <RefreshCw className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}<span>{engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer le moteur"}</span></Button><Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button></div>
+            <div className="flex items-center gap-1"><Button variant="outline" size="sm" onClick={() => setLibraryOpen((open) => !open)} className="gap-1.5"><Library className="size-4" /><span className="hidden sm:inline">Dossier</span><span className="text-[10px]">{knowledgeItems.length}</span></Button><Button variant="outline" size="sm" onClick={() => setWritingMode(true)} className="gap-1.5"><PencilLine className="size-4" /><span>Rédaction</span></Button><Button variant={engineReady ? "secondary" : "default"} size="sm" onClick={() => void activateEngine()} disabled={engineLoading || engineReady} className="gap-1.5">{engineLoading ? <RefreshCw className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}<span>{engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer le moteur"}</span></Button><Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button></div>
           </div>
 
           <ScrollArea className="min-h-0 flex-1">
