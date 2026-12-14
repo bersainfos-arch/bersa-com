@@ -99,12 +99,12 @@ describe('validation obligatoire du plan', () => {
 
 describe('plan et fin du document', () => {
   it('ajoute toujours la bibliographie puis la table des matières au plan', () => {
-    expect(ensurePlanEndMatter('INTRODUCTION\\nChapitre premier : Cadre\\nCONCLUSION', 'memoire_fin_etudes').split('\\n').slice(-2))
+    expect(ensurePlanEndMatter('INTRODUCTION\nChapitre premier : Cadre\nCONCLUSION', 'memoire_fin_etudes').split('\n').slice(-2))
       .toEqual(['BIBLIOGRAPHIE', 'TABLE DES MATIÈRES']);
   });
 
   it('ne crée aucune rubrique de rédaction après la conclusion', () => {
-    const parts = documentParts(planTitles('INTRODUCTION\\nChapitre premier : Cadre\\nCONCLUSION\\nSection après conclusion'), true, 'memoire_fin_etudes');
+    const parts = documentParts(planTitles('INTRODUCTION\nChapitre premier : Cadre\nCONCLUSION\nSection après conclusion'), true, 'memoire_fin_etudes');
     expect(parts.filter(part => part.kind === 'body').map(part => part.title)).not.toContain('Section après conclusion');
   });
 });
