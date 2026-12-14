@@ -36,7 +36,7 @@ import {
 
 function stripPlanAnnouncementHeading(text: string): string {
   return text
-    .replace(/^\s*(?:(?:VIII|8)[.)\-:]\s*)?(?:ANNONCE\s+DU\s+PLAN|ORGANISATION\s+DU\s+TRAVAIL|PLAN\s+DU\s+TRAVAIL)\s*:?\s*$/gim, '')
+    .replace(/^\s*(?:(?:VIII|8)[:.)-]\s*)?(?:ANNONCE\s+DU\s+PLAN|ORGANISATION\s+DU\s+TRAVAIL|PLAN\s+DU\s+TRAVAIL)\s*:?\s*$/gim, '')
     .replace(/^\s*(?:VIII|8)[.)]\s*ANNONCE\s+DU\s+PLAN\s*:?\s*$/gim, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
