@@ -154,7 +154,24 @@ export function isBibliographyLine(line: string): boolean {
   return BIBLIO_LINE.test(cleanPlanLine(line));
 }
 
-export function isPlanApprovalCurrent(
+export function toRomanNumeral(value: number): string {
+  const numerals: [number, string][] = [
+    [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
+    [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+    [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
+  ];
+  let remaining = value;
+  let result = '';
+  for (const [amount, numeral] of numerals) {
+    while (remaining >= amount) {
+      result += numeral;
+      remaining -= amount;
+    }
+  }
+  return result;
+}
+
+function isPlanApprovalCurrent(
   plan: string,
   approved: boolean,
   approvedPlan?: string,
@@ -165,9 +182,7 @@ export function isPlanApprovalCurrent(
     }
     export function planTitles(text: string, documentTitle = '', _modelId = ''): string[] {
   const seen = new Set<string>();
-  // Le plan validé est la source d'autorité : ne pas déplacer le résumé ou
-  // l'introduction et ne pas renuméroter automatiquement les rubriques.
-  return text.split('\n')
+  const titles = text.split('\n')
     .map(cleanPlanLine)
     .filter(title => title && !isBibliographyLine(title) && !/^d[ée]veloppement\b/i.test(title))
     .filter(title => {
@@ -177,6 +192,29 @@ export function isPlanApprovalCurrent(
       seen.add(key);
       return true;
     });
+
+  // Conserver l'ordre donné par le plan : le résumé et l'introduction ne
+  // sont plus déplacés automatiquement. La numérotation académique existante
+  // reste appliquée aux rubriques non numérotées de l'introduction.
+  let insideIntroduction = false;
+  let romanIndex = 0;
+  return titles.map(title => {
+    if (/^introduction\b/i.test(title)) {
+      insideIntroduction = true;
+      romanIndex = 0;
+      return title;
+    }
+    if (insideIntroduction && /^(?:VIII[.)]\s*Organisation du travail\b|r[ée]sum[ée]\b|abstract\b|chapitre\b|(?:premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me) partie\b|conclusion\b|annexes?\b)/i.test(title)) {
+      insideIntroduction = false;
+    }
+    if (!insideIntroduction) return title;
+    if (/^[A-HJ-UW-Z]\.\s|^\d+(?:\.\d+)*[.)]\s/.test(title)) return title;
+
+    const withoutRoman = title.replace(/^[IVXLCDM]+[.)]\s*/, '');
+    if (!withoutRoman || (withoutRoman === title && /^(?:A|B|C|D|E|F|G|H)\.\s/.test(title))) return title;
+    romanIndex += 1;
+    return `${toRomanNumeral(romanIndex)}. ${withoutRoman}`;
+  });
 }
 
 export function deduplicateRepeatedParagraphs(content: string): string {
