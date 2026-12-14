@@ -4,10 +4,9 @@ import {
   sectionRole,
   sectionWordTarget,
   sectionDirectives,
-  outlineGroups,
+  bibliographyDirectives,
   requestedDocumentWordCount,
   countDocumentWords,
-  outlineHeadingCount,
   type GenerationFormData,
 } from '@/lib/redaction-center/academic-prompts';
 import {
@@ -21,7 +20,6 @@ import {
   cleanDocumentText,
   cleanPlanFormatting,
   shouldIncludeAnnexes,
-  isPlanApprovalCurrent,
   deduplicateAgainstExisting,
   deduplicateRepeatedParagraphs,
   type GenerationPart,
@@ -56,6 +54,7 @@ export type GenerationHookState = {
   approvedPlan?: string;
   reformulatedPlan?: string;
   approved: boolean;
+  planApproved: boolean;
   status: string;
   busy: boolean;
   paused: boolean;
@@ -64,15 +63,20 @@ export type GenerationHookState = {
   wordCount: number;
   generationId: string;
   canOpen: boolean;
+  stream: string;
   streamText: string;
   streamTitle: string;
   activeGroupIndex: number;
   totalGroups: number;
   sources: Array<{ title: string; url: string; authors?: string; origin?: 'crossref' | 'google' }>;
   setPlan: (value: string) => void;
+  editPlan: (value: string) => void;
   reformulatePlan: () => Promise<void>;
   validatePlan: () => void;
   togglePause: () => void;
+  pause: () => void;
+  resume: () => void;
+  clearActive: () => void;
   cancel: () => void;
   regeneratePlan: () => void;
   retryGeneration: () => void;
@@ -169,22 +173,36 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     }
   }, []);
 
-  const totalWords = useMemo(() => {
-    const fromParts = parts.reduce((acc, p) => acc + countDocumentWords(p.content), 0);
-    return fromParts + countDocumentWords(streamText);
+  // Le compteur reste strictement à 0 tant que la rédaction réelle (corps, annexes, bibliographie) n'a pas débuté
+  const hasWritingStarted = useMemo(() => {
+    const current = parts.find(p => !p.completed);
+    return parts.some(p => (p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes') && (p.completed || p.content.length > 0))
+      || Boolean(streamText && (current?.kind === 'body' || current?.kind === 'references' || current?.kind === 'annexes'));
   }, [parts, streamText]);
+
+  const totalWords = useMemo(() => {
+    if (!hasWritingStarted) return 0;
+    const current = parts.find(p => !p.completed);
+    const fromCompleted = parts
+      .filter(p => (p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes') && p.completed)
+      .reduce((acc, p) => acc + countDocumentWords(p.content), 0);
+    const isCurrentWriting = current?.kind === 'body' || current?.kind === 'references' || current?.kind === 'annexes';
+    const fromStream = isCurrentWriting ? countDocumentWords(streamText) : 0;
+    return fromCompleted + fromStream;
+  }, [hasWritingStarted, parts, streamText]);
 
   const canOpen = useMemo(() => {
     const bodyParts = parts.filter(p => p.kind === 'body');
     const hasBody = bodyParts.length > 0 && bodyParts.every(p => p.completed && p.content.trim().length > 0);
     const hasRefs = parts.some(p => p.kind === 'references' && p.completed && p.content.trim().length > 0);
-    const hasAnnexes = !includeAnnexes || parts.filter(p => p.kind === 'annexes').every(p => p.completed);
-    return hasBody && hasRefs && hasAnnexes && !busy;
+    const hasAnnexes = !includeAnnexes || parts.filter(p => p.kind === 'annexes').every(p => p.completed && p.content.trim().length > 0);
+    const finalComplete = parts.some(p => p.kind === 'final' && p.completed);
+    return hasBody && hasRefs && hasAnnexes && finalComplete && !busy;
   }, [parts, includeAnnexes, busy]);
-    const executeStream = useCallback(async (
+
+  const executeStream = useCallback(async (
     payload: Record<string, unknown>,
-    onDelta: (chunk: string) => void,
-    onTitle?: (title: string) => void
+    onDelta: (chunk: string) => void
   ): Promise<string> => {
     let result = '';
     const ctrl = new AbortController();
@@ -220,8 +238,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
     return result;
   }, [data.subject, data.modelId, data.citationStyle]);
-
-  const runGenerationLoop = useCallback(async () => {
+    const runGenerationLoop = useCallback(async () => {
     if (runningRef.current) return;
     runningRef.current = true;
     setBusy(true);
@@ -271,59 +288,66 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       }
 
       const bodyParts = plannedParts.filter(p => p.kind === 'body');
-      const groups = outlineGroups(currentPlan, desiredWords, 2800);
-      setTotalGroups(groups.length);
+      setTotalGroups(bodyParts.length);
 
-      for (let i = 0; i < groups.length; i++) {
+      // Rédaction séquentielle stricte de chaque chapitre : une seule fois, sans jamais recommencer
+      for (let i = 0; i < bodyParts.length; i++) {
         while (pausedRef.current) {
           await new Promise(r => setTimeout(r, 400));
         }
 
-        const group = groups[i];
-        if (!group) continue;
+        const partItem = bodyParts[i];
+        if (!partItem) continue;
         setActiveGroupIndex(i + 1);
 
-        const targetPart = bodyParts[i] || bodyParts[bodyParts.length - 1];
-        if (targetPart && targetPart.completed && targetPart.content.trim().length > 200) {
+        // Si ce chapitre est déjà rédigé de façon substantielle, passage direct au suivant
+        if (partItem.completed && partItem.content.trim().length > 200) {
           continue;
         }
 
-        const groupTitle = group.heading || targetPart?.title || `Partie ${i + 1}`;
-        setStreamTitle(groupTitle);
+        const partTitle = partItem.title;
+        setStreamTitle(partTitle);
         setStreamText('');
-        setStatus(`Rédaction · ${i + 1}/${groups.length} : ${groupTitle}`);
+        setStatus(`Rédaction · ${i + 1}/${bodyParts.length} : ${partTitle}`);
 
         const prevTexts = plannedParts.filter(p => p.kind === 'body' && p.completed).map(p => p.content);
-        const role = sectionRole(groupTitle);
-        const wordsForGroup = sectionWordTarget(role, desiredWords, groups.length, data.modelId);
-        const headingsCount = outlineHeadingCount(group.outline || groupTitle);
-        const directives = sectionDirectives(role, groupTitle, group.subHeadings || [], wordsForGroup, headingsCount, i === 0);
+        const role = sectionRole(partTitle);
+        const wordsForSection = sectionWordTarget(role, desiredWords, bodyParts.length);
+        const directives = sectionDirectives(
+          role,
+          partItem.outline || partTitle,
+          bodyParts.map(p => p.title),
+          wordsForSection,
+          data.citationStyle || 'APA',
+          i === 0
+        );
 
-        const rawGroupText = await executeStream({
+        const rawSectionText = await executeStream({
           phase: 'generation',
           action: 'write_section',
-          sectionTitle: groupTitle,
+          sectionTitle: partTitle,
           sectionRole: role,
-          outlineGroup: group.outline,
+          outlineGroup: partItem.outline,
           directives,
-          targetWords: wordsForGroup,
+          targetWords: wordsForSection,
+          citationStyle: data.citationStyle || 'APA',
           context: prevTexts.join('\n\n').slice(-7000),
         }, chunk => {
           setStreamText(chunk);
         });
 
-        let cleanedGroup = cleanDocumentText(rawGroupText);
-        cleanedGroup = stripDuplicateTitle(cleanedGroup, groupTitle);
-        cleanedGroup = stripAccidentalBibliography(cleanedGroup);
+        let cleanedSection = cleanDocumentText(rawSectionText);
+        cleanedSection = stripDuplicateTitle(cleanedSection, partTitle);
+        cleanedSection = stripAccidentalBibliography(cleanedSection);
         if (role === 'conclusion') {
-          cleanedGroup = stripConclusionContinuation(cleanedGroup);
+          cleanedSection = stripConclusionContinuation(cleanedSection);
         }
-        cleanedGroup = deduplicateAgainstExisting(cleanedGroup, prevTexts);
-        cleanedGroup = deduplicateRepeatedParagraphs(cleanedGroup);
+        cleanedSection = deduplicateAgainstExisting(cleanedSection, prevTexts);
+        cleanedSection = deduplicateRepeatedParagraphs(cleanedSection);
 
         plannedParts = plannedParts.map(p => {
-          if (p.id === targetPart?.id || (p.title === groupTitle && p.kind === 'body')) {
-            return { ...p, content: cleanedGroup, completed: true };
+          if (p.id === partItem.id) {
+            return { ...p, content: cleanedSection, completed: true };
           }
           return p;
         });
@@ -334,40 +358,19 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         persist();
       }
 
-      const refPart = plannedParts.find(p => p.kind === 'references');
-      if (refPart && (!refPart.completed || !refPart.content.trim())) {
-        while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
-        setStatus('Phase de références · Établissement de la bibliographie académique aux normes…');
-        setStreamTitle('BIBLIOGRAPHIE');
-
-        const rawRefs = await executeStream({
-          phase: 'generation',
-          action: 'write_references',
-          citationStyle: data.citationStyle || 'APA',
-          subject: data.subject,
-        }, chunk => {
-          setStreamText(chunk);
-        });
-
-        const cleanedRefs = cleanDocumentText(rawRefs);
-        plannedParts = plannedParts.map(p => p.kind === 'references' ? { ...p, content: cleanedRefs, completed: true } : p);
-        setParts(plannedParts);
-        partsRef.current = plannedParts;
-        setStreamText('');
-        persist();
-      }
-
+      // Étape des Annexes : 1 à 2 pages ciblées, exécutée une seule fois
       if (includeAnnexes) {
         const annexPart = plannedParts.find(p => p.kind === 'annexes');
         if (annexPart && (!annexPart.completed || !annexPart.content.trim())) {
           while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
-          setStatus('Finalisation documentaire · Rédaction des annexes et fiches méthodologiques…');
+          setStatus('Finalisation documentaire · Rédaction des annexes ciblées (1 à 2 pages)…');
           setStreamTitle('ANNEXES');
 
           const rawAnnexes = await executeStream({
             phase: 'generation',
             action: 'write_annexes',
             subject: data.subject,
+            directives: 'Rédige 1 à 2 pages ciblées d\'annexes méthodologiques (guide d\'entretien, questionnaire ou grille d\'analyse documentaire). Pas de redondance.',
           }, chunk => {
             setStreamText(chunk);
           });
@@ -381,6 +384,34 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         }
       }
 
+      // Étape des Références : Bibliographie générale classée aux normes avec tous les auteurs cités
+      const refPart = plannedParts.find(p => p.kind === 'references');
+      if (refPart && (!refPart.completed || !refPart.content.trim())) {
+        while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
+        setStatus('Phase de références · Établissement de la bibliographie académique aux normes…');
+        setStreamTitle('BIBLIOGRAPHIE');
+
+        const biblioRules = bibliographyDirectives(data.citationStyle || 'APA', data.subject, data.modelId);
+        const rawRefs = await executeStream({
+          phase: 'generation',
+          action: 'write_references',
+          citationStyle: data.citationStyle || 'APA',
+          subject: data.subject,
+          directives: biblioRules,
+          context: plannedParts.filter(p => p.kind === 'body' && p.completed).map(p => p.content).join('\n\n').slice(-10000),
+        }, chunk => {
+          setStreamText(chunk);
+        });
+
+        const cleanedRefs = cleanDocumentText(rawRefs);
+        plannedParts = plannedParts.map(p => p.kind === 'references' ? { ...p, content: cleanedRefs, completed: true } : p);
+        setParts(plannedParts);
+        partsRef.current = plannedParts;
+        setStreamText('');
+        persist();
+      }
+
+      // Clôture définitive : marque l'étape finale sans jamais réenclencher de seconde passe
       plannedParts = plannedParts.map(p => p.kind === 'final' ? { ...p, completed: true } : p);
       setParts(plannedParts);
       partsRef.current = plannedParts;
@@ -464,6 +495,11 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     });
   }, [runGenerationLoop]);
 
+  const clearActive = useCallback(() => {
+    setStreamText('');
+    setStreamTitle('');
+  }, []);
+
   const cancel = useCallback(() => {
     if (abortCtrlRef.current) {
       abortCtrlRef.current.abort();
@@ -504,6 +540,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     approvedPlan,
     reformulatedPlan,
     approved,
+    planApproved: approved,
     status,
     busy,
     paused,
@@ -512,19 +549,24 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     wordCount: totalWords,
     generationId,
     canOpen,
+    stream: streamText,
     streamText,
     streamTitle,
     activeGroupIndex,
     totalGroups,
     sources,
     setPlan,
+    editPlan: setPlan,
     reformulatePlan,
     validatePlan,
     togglePause,
+    pause: () => { pausedRef.current = true; setPaused(true); },
+    resume: () => { pausedRef.current = false; setPaused(false); runGenerationLoop(); },
+    clearActive,
     cancel,
     regeneratePlan,
     retryGeneration,
     compiledHtml,
   };
-      }
-          
+                                                                                         }
+                                                                       
