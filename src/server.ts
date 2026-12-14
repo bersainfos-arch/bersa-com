@@ -43,7 +43,25 @@ function isH3SwallowedErrorBody(body: string): boolean {
 }
 
 
+
+const bersaRequestWindows = new Map<string, { count: number; resetAt: number }>();
+
+function allowBersaRequest(request: Request): boolean {
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const now = Date.now();
+  const current = bersaRequestWindows.get(ip);
+  if (!current || current.resetAt <= now) {
+    if (bersaRequestWindows.size > 4000) bersaRequestWindows.clear();
+    bersaRequestWindows.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (current.count >= 30) return false;
+  current.count += 1;
+  return true;
+}
+
 async function handleBersaAIChat(request: Request, env: Record<string, unknown>): Promise<Response> {
+  if (!allowBersaRequest(request)) return Response.json({ error: "Trop de demandes rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
   if (request.method !== "POST") {
     return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   }
@@ -53,7 +71,9 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   }
   let payload: { messages?: Array<{ role?: string; content?: string }> };
   try {
-    payload = await request.json() as typeof payload;
+    const rawBody = await request.text();
+    if (rawBody.length > 32000) return Response.json({ error: "La conversation dépasse la taille autorisée." }, { status: 413 });
+    payload = JSON.parse(rawBody) as typeof payload;
   } catch {
     return Response.json({ error: "La demande reçue est invalide." }, { status: 400 });
   }
@@ -152,6 +172,7 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
 }
 
 async function handleBersaAIResearch(request: Request): Promise<Response> {
+  if (!allowBersaRequest(request)) return Response.json({ error: "Trop de recherches rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
   if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   let payload: { query?: unknown };
   try { payload = await request.json() as typeof payload; } catch { return Response.json({ error: "Requête de recherche invalide." }, { status: 400 }); }
