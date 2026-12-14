@@ -3,7 +3,7 @@ import { cleanPlanFormatting, ensurePlanEndMatter, planTitles, documentParts, qu
 
 describe('bibliographie obligatoire et exploitable', () => {
   it('refuse une rubrique vide, un simple titre ou un texte de remplacement', () => {
-    expect(hasUsableBibliography('BIBLIOGRAPHIE\\nI. Doctrine\\nII. Webographie')).toBe(false);
+    expect(hasUsableBibliography('BIBLIOGRAPHIE\nI. Doctrine\nII. Webographie')).toBe(false);
     expect(hasUsableBibliography('Référence vérifiée.')).toBe(false);
     expect(hasUsableBibliography('')).toBe(false);
   });
@@ -14,7 +14,7 @@ describe('bibliographie obligatoire et exploitable', () => {
   });
 
   it('reconnaît une référence réelle et ignore les seuls titres de rubriques', () => {
-    const bibliography = 'I. Instruments juridiques\\nII. Jurisprudence\\nIII. Doctrine\\nDUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.';
+    const bibliography = 'I. Instruments juridiques\nII. Jurisprudence\nIII. Doctrine\nDUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.';
     expect(bibliographyEntryCount(bibliography)).toBe(1);
     expect(hasUsableBibliography(bibliography)).toBe(true);
   });
@@ -22,7 +22,7 @@ describe('bibliographie obligatoire et exploitable', () => {
   it('bloque ouverture et finalisation lorsque la bibliographie est absente ou vide', () => {
     const base = [
       { id: 'body', title: 'Introduction', weight: 70, content: 'Introduction rédigée.', completed: true, kind: 'body' as const },
-      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'BIBLIOGRAPHIE\\nI. Doctrine', completed: true, kind: 'references' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'BIBLIOGRAPHIE\nI. Doctrine', completed: true, kind: 'references' as const },
       { id: 'final', title: 'TABLE DES MATIÈRES', weight: 5, content: 'Table.', completed: true, kind: 'final' as const },
     ];
     expect(canOpenDocument(base)).toBe(false);
