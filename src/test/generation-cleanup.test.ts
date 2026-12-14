@@ -156,6 +156,11 @@ describe('annexes et table des matières', () => {
       { id: 'annex', title: 'ANNEXES', weight: 5, content: 'Annexe utile.', completed: true, kind: 'annexes' as const },
     ];
     expect(finalizationIssues(parts)).toEqual([]);
+    const novelParts = [
+      { id: 'chapter', title: 'Chapitre final', weight: 20, content: 'Fin du récit.', completed: true, kind: 'body' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence.', completed: true, kind: 'references' as const },
+    ];
+    expect(finalizationIssues(novelParts)).toEqual([]);
     expect(finalizationIssues(parts.map(part => part.kind === 'references' ? { ...part, completed: false } : part))).toContain('La bibliographie doit être terminée avant la finalisation.');
     expect(finalizationIssues(parts.map(part => part.kind === 'annexes' ? { ...part, content: '' } : part))).toContain('Les annexes doivent être terminées avant la finalisation.');
     expect(finalizationIssues([...parts, { id: 'after', title: 'Introduction', weight: 1, content: 'Interdit.', completed: true, kind: 'body' as const }])).toContain('La conclusion doit être la dernière partie du corps du document.');

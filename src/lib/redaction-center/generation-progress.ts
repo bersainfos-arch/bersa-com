@@ -66,8 +66,8 @@ export function finalizationIssues(parts: GenerationPart[]): string[] {
   if (!body.length || body.some(p => !p.completed || !p.content.trim())) {
     issues.push('Le corps du document doit être entièrement rédigé.');
   }
-  const lastBody = body[body.length - 1];
-  if (!lastBody || !/^conclusion(?:\s+g[ée]n[ée]rale)?\b/i.test(lastBody.title.trim())) {
+  const conclusionIndex = body.findIndex(p => /^conclusion(?:\s+g[ée]n[ée]rale)?\b/i.test(p.title.trim()));
+  if (conclusionIndex >= 0 && conclusionIndex !== body.length - 1) {
     issues.push('La conclusion doit être la dernière partie du corps du document.');
   }
   if (!references?.completed || !references.content.trim()) {
