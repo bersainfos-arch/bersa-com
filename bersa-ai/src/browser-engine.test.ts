@@ -16,7 +16,7 @@ describe("BERSA AI local model profiles", () => {
 
   it("provides an estimated download size and guidance for each model", () => {
     for (const model of LOCAL_BERSA_MODELS) {
-      expect(model.approximateDownload.length).toBeGreaterThan(0);
+      expect(model.estimatedMemory.length).toBeGreaterThan(0);
       expect(model.description.length).toBeGreaterThan(0);
     }
   });
