@@ -38,7 +38,7 @@ export function BersaAILibraryPanel(props: Props) {
             </label>
           </div>
         </div>
-        <p className="text-[10px] text-muted-foreground">PDF, DOCX, TXT, Markdown, CSV, JSON · 15 Mo maximum. L'OCR des PDF scannés n'est pas encore intégré.</p>
+        <p className="text-[10px] text-muted-foreground">PDF, DOCX, TXT, Markdown, CSV, JSON · 15 Mo maximum. Les PDF scannés bénéficient d'un OCR local (8 pages maximum ; connexion requise au premier téléchargement des langues).</p>
         {props.error && <p role="alert" className="text-xs text-destructive">{props.error}</p>}
         {props.items.length ? <div className="max-h-36 space-y-1 overflow-y-auto">{props.items.map((item) => <div key={item.id} className="flex items-center gap-2 rounded-lg border bg-background px-2 py-1.5 text-xs"><span className="min-w-0 flex-1 truncate"><strong>{item.kind === "memory" ? "Note" : "Document"} :</strong> {item.title}</span><button onClick={() => props.onDelete(item.id)} className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label={"Supprimer " + item.title}><Trash2 className="size-3.5" /></button></div>)}</div> : <p className="text-xs text-muted-foreground">Votre bibliothèque est vide.</p>}
       </div>
