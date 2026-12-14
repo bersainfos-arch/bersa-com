@@ -60,6 +60,38 @@ function allowBersaRequest(request: Request): boolean {
   return true;
 }
 
+class RequestBodyTooLargeError extends Error {
+  constructor() {
+    super("Corps de requête trop volumineux.");
+    this.name = "RequestBodyTooLargeError";
+  }
+}
+
+async function readRequestBodyWithLimit(request: Request, maxBytes: number): Promise<string> {
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (declaredLength > maxBytes) throw new RequestBodyTooLargeError();
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let output = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("Corps de requête tronqué à la limite autorisée.");
+        throw new RequestBodyTooLargeError();
+      }
+      output += decoder.decode(value, { stream: true });
+    }
+    return output + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 async function handleBersaAIChat(request: Request, env: Record<string, unknown>): Promise<Response> {
   if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   const origin = request.headers.get("origin");
@@ -131,7 +163,7 @@ async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
   const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
   const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html" }, signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error("DuckDuckGo HTTP " + response.status);
-  const html = await response.text();
+  const html = await readTextWithLimit(response, 512_000);
   const results: WebSearchItem[] = [];
   const blocks = html.split(/class="result\b/).slice(1);
   for (const block of blocks) {
@@ -156,7 +188,7 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
   const url = "https://www.bing.com/search?format=rss&q=" + encodeURIComponent(query);
   const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "application/rss+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error("Bing HTTP " + response.status);
-  const xml = await response.text();
+  const xml = await readTextWithLimit(response, 512_000);
   const results: WebSearchItem[] = [];
   for (const match of xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)) {
     const item = match[1] ?? "";
@@ -247,7 +279,10 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
     const rawBody = await request.text();
     if (rawBody.length > 2000) return Response.json({ error: "La requête de recherche est trop longue." }, { status: 413 });
     payload = JSON.parse(rawBody) as typeof payload;
-  } catch { return Response.json({ error: "Requête de recherche invalide." }, { status: 400 }); }
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return Response.json({ error: "La requête de recherche est trop longue." }, { status: 413 });
+    return Response.json({ error: "Requête de recherche invalide." }, { status: 400 });
+  }
   const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 240) : "";
   if (query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
   const settled = await Promise.allSettled([searchDuckDuckGo(query), searchBing(query)]);
