@@ -231,7 +231,7 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
           <div className="mb-4"><h2 className="font-semibold">1. Définir le document</h2><p className="text-xs text-muted-foreground">Indiquez le sujet, le type et le volume souhaité.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm sm:col-span-2">Sujet du document
-              <Textarea value={request.subject} onChange={(event) => setRequest((old) => ({ ...old, subject: event.target.value }))} placeholder="Décrivez précisément le sujet à traiter…" rows={3} disabled={busy || !!checkpoint} />
+              <Textarea value={request.subject} onChange={(event) => setRequest((old) => ({ ...old, subject: event.target.value }))} placeholder="Décrivez précisément le sujet à traiter…" rows={3} disabled={busy || plan.length > 0 || !!checkpoint} />
             </label>
             <label className="grid gap-1 text-sm">Type de document
               <select value={request.kind} onChange={(event) => setRequest((old) => ({ ...old, kind: event.target.value as BersaDocumentKind }))} disabled={busy || !!checkpoint} className="h-10 rounded-md border bg-background px-3">
