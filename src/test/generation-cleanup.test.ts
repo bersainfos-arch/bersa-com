@@ -75,6 +75,19 @@ describe('structure de la rédaction', () => {
   it('compte correctement les mots accentués et composés', () => {
     expect(countDocumentWords('L’administration publique est-elle efficace ?')).toBe(4);
   });
+  it('utilise le même comptage Unicode pour le seuil de finalisation et le score qualité', () => {
+    const bodyText = "L’administration est-elle RDC‑2026.\n\nUne seconde idée.";
+    const parts = [
+      { id: 'body', title: 'Introduction', weight: 70, content: bodyText, completed: true, kind: 'body' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence vérifiée.', completed: true, kind: 'references' as const },
+      { id: 'final', title: 'TABLE DES MATIÈRES ET CLÔTURE', weight: 5, content: 'Table.', completed: true, kind: 'final' as const },
+    ];
+    expect(countDocumentWords(bodyText)).toBe(6);
+    expect(finalizationIssues(parts, 7).some(issue => issue.includes('6/7'))).toBe(true);
+    expect(qualityScore(parts, 7)).toBe(80);
+    expect(finalizationIssues(parts, 6)).toEqual([]);
+    expect(qualityScore(parts, 6)).toBe(100);
+  });
   it('compte exactement les mots français, accents, apostrophes, traits d’union et nombres', () => {
     expect(countDocumentWords("L’administration publique est-elle efficace ?")).toBe(4);
     expect(countDocumentWords("Aujourd’hui, l’État congolais réforme 2026 : 2 objectifs.")).toBe(7);
