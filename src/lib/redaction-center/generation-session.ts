@@ -87,32 +87,32 @@ const GENERATION_KINDS = new Set([
 export function isSavedGenerationSession(value: unknown): value is SavedGenerationSession {
   if (!value || typeof value !== 'object') return false;
   const session = value as Record<string, unknown>;
-  if (typeof session.modelId !== 'string' || !session.modelId.trim()) return false;
-  if (typeof session.subject !== 'string' || !session.subject.trim()) return false;
-  if (typeof session.plan !== 'string' || !Array.isArray(session.parts)) return false;
-  if (session.approved !== undefined && typeof session.approved !== 'boolean') return false;
-  if (session.approvedPlan !== undefined && typeof session.approvedPlan !== 'string') return false;
-  if (session.reformulatedPlan !== undefined && typeof session.reformulatedPlan !== 'string') return false;
-  if (session.generationId !== undefined && typeof session.generationId !== 'string') return false;
+  if (typeof session['modelId'] !== 'string' || !session['modelId'].trim()) return false;
+  if (typeof session['subject'] !== 'string' || !session['subject'].trim()) return false;
+  if (typeof session['plan'] !== 'string' || !Array.isArray(session['parts'])) return false;
+  if (session['approved'] !== undefined && typeof session['approved'] !== 'boolean') return false;
+  if (session['approvedPlan'] !== undefined && typeof session['approvedPlan'] !== 'string') return false;
+  if (session['reformulatedPlan'] !== undefined && typeof session['reformulatedPlan'] !== 'string') return false;
+  if (session['generationId'] !== undefined && typeof session['generationId'] !== 'string') return false;
 
-  const validParts = session.parts.every((item: unknown) => {
+  const validParts = session['parts'].every((item: unknown) => {
     if (!item || typeof item !== 'object') return false;
     const part = item as Record<string, unknown>;
-    return typeof part.id === 'string' && part.id.trim().length > 0
-      && typeof part.title === 'string' && part.title.trim().length > 0
-      && typeof part.content === 'string'
-      && typeof part.completed === 'boolean'
-      && typeof part.weight === 'number'
-      && Number.isFinite(part.weight) && part.weight >= 0
-      && typeof part.kind === 'string'
-      && GENERATION_KINDS.has(part.kind)
-      && (part.outline === undefined || typeof part.outline === 'string')
-      && (part.cursor === undefined || (typeof part.cursor === 'number' && Number.isFinite(part.cursor)))
-      && (part.targetWords === undefined || (typeof part.targetWords === 'number' && Number.isFinite(part.targetWords) && part.targetWords >= 0))
-      && (part.streamCheckpoint === undefined || typeof part.streamCheckpoint === 'string');
+    return typeof part['id'] === 'string' && part['id'].trim().length > 0
+      && typeof part['title'] === 'string' && part['title'].trim().length > 0
+      && typeof part['content'] === 'string'
+      && typeof part['completed'] === 'boolean'
+      && typeof part['weight'] === 'number'
+      && Number.isFinite(part['weight']) && part['weight'] >= 0
+      && typeof part['kind'] === 'string'
+      && GENERATION_KINDS.has(part['kind'])
+      && (part['outline'] === undefined || typeof part['outline'] === 'string')
+      && (part['cursor'] === undefined || (typeof part['cursor'] === 'number' && Number.isFinite(part['cursor'])))
+      && (part['targetWords'] === undefined || (typeof part['targetWords'] === 'number' && Number.isFinite(part['targetWords']) && part['targetWords'] >= 0))
+      && (part['streamCheckpoint'] === undefined || typeof part['streamCheckpoint'] === 'string');
   });
   if (!validParts) return false;
-  if (session.sources !== undefined && !Array.isArray(session.sources)) return false;
+  if (session['sources'] !== undefined && !Array.isArray(session['sources'])) return false;
   return true;
 }
 
