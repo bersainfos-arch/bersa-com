@@ -419,12 +419,13 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         getStableGenerationId()
       );
       if (!abort.signal.aborted) {
+        const cleanedResult = cleanPlanFormatting(result);
         persist({
           ...draftRef.current,
-          plan: result,
+          plan: cleanedResult,
           approved: false,
           approvedPlan: undefined,
-          reformulatedPlan: result,
+          reformulatedPlan: cleanedResult,
         });
       }
       setStatus('Plan reformulé.');
