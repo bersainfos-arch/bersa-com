@@ -446,7 +446,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
         const prevTexts = plannedParts.filter(p => p.kind === 'body' && p.completed).map(p => p.content);
         const role = sectionRole(partTitle);
-        const wordsForSection = sectionWordTarget(role, desiredWords, bodyParts.length);
+        const sectionRoles = bodyParts.map(item => sectionRole(item.title));
+        const wordsForSection = sectionWordTarget(role, desiredWords, bodyParts.length, sectionRoles, i);
         const directives = sectionDirectives(
           role,
           partItem.outline || partTitle,
@@ -464,6 +465,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           outlineGroup: partItem.outline,
           directives,
           targetWords: wordsForSection,
+          desiredWords,
           citationStyle: data.citationStyle || 'APA',
           context: prevTexts.join('\n\n').slice(-7000),
         }, chunk => {
