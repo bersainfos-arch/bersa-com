@@ -26,6 +26,7 @@ import {
   type GenerationPart,
 } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, type ResearchSource } from '@/lib/redaction-center/generation-client';
+import type { Attachment } from '@/lib/attachments';
 import {
   saveGenerationSession,
   readSavedGenerationSession,
@@ -226,14 +227,19 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         result = '';
         await streamGeneration(
           JSON.stringify(bodyPayload),
-          data.attachments ?? [],
+          (data.attachments ?? []).map((item): Attachment => ({
+            name: item.name,
+            type: (['text', 'pdf', 'image', 'other'].includes(item.type) ? item.type : 'text') as Attachment['type'],
+            content: item.content,
+            mediaType: item.type === 'pdf' ? 'application/pdf' : item.type === 'image' ? 'image/*' : 'text/plain',
+          })),
           ctrl.signal,
           fullText => {
             if (pausedRef.current) return;
             result = fullText;
             onDelta(fullText);
           },
-          bodyPayload.phase === 'plan' ? 'plan' : 'generation',
+          payload['phase'] === 'plan' ? 'plan' : 'generation',
           generationIdRef.current
         );
         break;
