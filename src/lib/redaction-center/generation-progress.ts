@@ -381,7 +381,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
   for (const p of parts.filter(p => p.kind === 'annexes' && p.completed)) append(p.title, p.content, false);
   if (activeText && activeTitle === 'ANNEXES') append(activeTitle, activeText, false);
 
-  if (validatedPlan && (parts.some(p => p.kind === 'references' && p.completed) || parts.some(p => p.kind === 'final' && p.completed))) {
+  if (validatedPlan && parts.some(p => p.kind === 'final' && p.completed)) {
     blocks.push({ text: 'TABLE DES MATIÈRES', heading: true });
     for (const entry of planTitles(validatedPlan).filter(t => !/^(?:table des mati[eè]res|bibliographie|annexes?)\b/i.test(t))) {
       blocks.push({ text: cleanDocumentText(entry), heading: true });
