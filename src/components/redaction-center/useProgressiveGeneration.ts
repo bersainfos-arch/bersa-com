@@ -217,7 +217,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     let result = '';
     const ctrl = new AbortController();
     abortCtrlRef.current = ctrl;
-    const promptText = buildGenerationPrompt(payload, data, approvedPlanRef.current || '');
+    const promptText = buildGenerationPrompt(payload, data, approvedPlanRef.current || '', sourcesRef.current);
     const attachments: Attachment[] = (data.attachments ?? [])
       .filter(item => ['text', 'pdf', 'image'].includes(item.type))
       .map(item => ({
