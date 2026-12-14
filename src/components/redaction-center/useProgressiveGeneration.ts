@@ -831,23 +831,30 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
     // doit être réutilisée : reconstruire uniquement les parties de rédaction
     // à partir du nouveau plan, tout en conservant l'analyse et la recherche.
     const previousApproved = (approvedPlanRef.current || '').trim();
-    const hasPreparedBody = partsRef.current.some(part => part.kind === 'body');
+    const validatedTitles = planTitles(cur, data.subject, data.modelId);
+    if (!validatedTitles.length) return;
+    const freshBody = documentParts(
+      validatedTitles,
+      true,
+      data.modelId,
+      includeAnnexes
+    );
+    const currentBody = partsRef.current.filter(part => part.kind === 'body');
+    const expectedBody = freshBody.filter(part => part.kind === 'body');
+    const bodyStructureMatches = currentBody.length === expectedBody.length
+      && currentBody.every((part, index) =>
+        part.title === expectedBody[index]?.title
+        && (part.outline || part.title) === (expectedBody[index]?.outline || expectedBody[index]?.title)
+      );
     // Préparer les rubriques synchroniquement dès la première validation.
-    // Si le plan approuvé change, reconstruire le corps depuis le nouveau plan exact.
-    if (!hasPreparedBody || (previousApproved && previousApproved !== cur)) {
+    // Ne conserver les anciennes rubriques que si leur structure correspond exactement
+    // au plan validé et que le texte approuvé n'a pas changé.
+    if (!bodyStructureMatches || (previousApproved && previousApproved !== cur)) {
       const preparation = initialParts(data).map(part => {
         if (part.kind === 'plan') return { ...part, content: cur, completed: true };
         const saved = partsRef.current.find(existing => existing.id === part.id);
         return saved?.completed ? saved : part;
       });
-      const validatedTitles = planTitles(cur, data.subject, data.modelId);
-      if (!validatedTitles.length) return;
-      const freshBody = documentParts(
-        validatedTitles,
-        true,
-        data.modelId,
-        includeAnnexes
-      );
       const resetParts = [...preparation, ...freshBody];
       partsRef.current = resetParts;
       setParts(resetParts);
