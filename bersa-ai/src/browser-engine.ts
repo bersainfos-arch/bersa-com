@@ -76,15 +76,40 @@ export async function loadLocalBersaEngine(
     onProgress({ progress: 0, text: "Vérification de l'adaptateur graphique…" });
     const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu;
     if (!gpu) throw new Error("WebGPU est absent de ce navigateur. Utilisez Chrome récent compatible WebGPU.");
-    let adapter: unknown;
+    type GPUPreflightAdapter = {
+      requestDevice?: () => Promise<{ destroy?: () => void; lost?: Promise<{ message?: string; reason?: string }> }>;
+      features?: Set<string>;
+      limits?: { maxBufferSize?: number; maxStorageBufferBindingSize?: number };
+    };
+    let adapter: GPUPreflightAdapter | null;
     try {
-      adapter = await gpu.requestAdapter();
+      adapter = await gpu.requestAdapter() as GPUPreflightAdapter | null;
     } catch (error) {
       throw new Error("Le navigateur n'a pas pu initialiser WebGPU : " + describeEngineError(error));
     }
     if (!adapter) throw new Error("Aucun adaptateur graphique WebGPU n'est disponible. Vérifiez les paramètres graphiques du navigateur ou essayez un appareil compatible.");
+    if (typeof adapter.requestDevice !== "function") {
+      throw new Error("Un adaptateur graphique a été détecté, mais il ne permet pas de créer un périphérique WebGPU. Mettez le navigateur à jour ou essayez un appareil compatible.");
+    }
 
-    onProgress({ progress: 1, text: "Chargement du moteur WebLLM…" });
+    // Vérifie réellement que le navigateur peut créer un périphérique GPU
+    // avant de télécharger plusieurs centaines de mégaoctets de modèle.
+    let probeDevice: { destroy?: () => void; lost?: Promise<{ message?: string; reason?: string }> } | undefined;
+    try {
+      probeDevice = await adapter.requestDevice();
+      if (!probeDevice) throw new Error("Le navigateur a retourné un périphérique WebGPU vide.");
+      const lost = await Promise.race([
+        probeDevice.lost?.then((info) => info) ?? new Promise<null>(() => undefined),
+        Promise.resolve(null),
+      ]);
+      if (lost) throw new Error("Le périphérique WebGPU a été perdu immédiatement : " + (lost.message || lost.reason || "cause non précisée"));
+    } catch (error) {
+      throw new Error("WebGPU est présent, mais l'initialisation du périphérique graphique a échoué : " + describeEngineError(error));
+    } finally {
+      probeDevice?.destroy?.();
+    }
+
+    onProgress({ progress: 1, text: "Périphérique graphique vérifié. Chargement du moteur WebLLM…" });
     let webllm: WebLLMModule;
     try {
       // A pinned ESM CDN build avoids coupling the main app bundle to WebLLM.
