@@ -9,7 +9,7 @@ describe('documentParts', () => {
       'INTRODUCTION DU CHAPITRE PREMIER',
       'A. Fondements du chapitre',
       'CHAPITRE I : CADRE JURIDIQUE',
-      'I. Principes applicables',
+      'A. Principes applicables',
       'CONCLUSION DU CHAPITRE I',
       'CONCLUSION GÉNÉRALE',
     ];
