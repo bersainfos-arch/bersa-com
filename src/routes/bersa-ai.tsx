@@ -12,7 +12,7 @@ import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listK
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { loadLocalBersaEngine, streamLocalBersaResponse, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
+import { loadLocalBersaEngine, streamLocalBersaResponse, streamHostedBersaResponse, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
@@ -190,7 +190,7 @@ function BersaAIPage() {
 
   async function sendMessage(value = input, historyOverride?: ChatMessage[]) {
     const text = value.trim();
-    if (!text || busy || engineLoading || !activeChat) return;
+    if (!text || busy || !activeChat) return;
     const chatId = activeChat.id;
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: text };
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "" };
@@ -208,10 +208,6 @@ function BersaAIPage() {
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: calculation } : message), updatedAt: Date.now() }
           : chat));
         return;
-      }
-      if (!engineReady) {
-        const activated = await activateEngine();
-        if (!activated) throw new Error(engineErrorRef.current || engineError || "Le moteur local n'a pas pu démarrer. Ouvrez « Tests » pour vérifier WebGPU et consultez le diagnostic du moteur.");
       }
       let answer = "";
       let webSources: ResearchSource[] = [];
@@ -237,7 +233,7 @@ function BersaAIPage() {
         const lastUserIndex = modelHistory.map((item) => item.role).lastIndexOf("user");
         if (lastUserIndex >= 0) modelHistory[lastUserIndex] = { ...modelHistory[lastUserIndex]!, content: modelHistory[lastUserIndex]!.content + additionalContext };
       }
-      for await (const chunk of streamLocalBersaResponse(modelHistory, controller.signal)) {
+      for await (const chunk of streamHostedBersaResponse(modelHistory, controller.signal)) {
         answer += chunk;
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
@@ -445,10 +441,10 @@ function BersaAIPage() {
                     <Button type="button" size="icon" variant="ghost" className="size-10 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={busy || libraryBusy} aria-label="Joindre un fichier"><Paperclip className="size-5" /></Button>
                     <Button type="button" size="icon" variant={voiceListening ? "secondary" : "ghost"} className="size-10 rounded-full" onClick={startVoiceInput} disabled={busy} aria-label={voiceListening ? "Arrêter le microphone" : "Parler au microphone"}><Mic className={`size-5 ${voiceListening ? "text-red-600" : ""}`} /></Button>
                   </div>
-                  {busy ? <Button size="icon" variant="destructive" className="size-10 rounded-full" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-10 rounded-full bg-[#102c68] hover:bg-[#173b82]" onClick={() => void sendMessage()} disabled={!input.trim() || engineLoading} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
+                  {busy ? <Button size="icon" variant="destructive" className="size-10 rounded-full" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-10 rounded-full bg-[#102c68] hover:bg-[#173b82]" onClick={() => void sendMessage()} disabled={!input.trim()} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
               </div>
-              <p className="mt-2 text-center text-[10px] text-muted-foreground">{engineReady ? "Traitement local sur cet appareil · Vérifiez les informations importantes." : "Chat libre · Au premier envoi, le modèle local se charge automatiquement sur cet appareil."}</p>
+              <p className="mt-2 text-center text-[10px] text-muted-foreground">"Moteur IA hébergé · Aucun modèle à télécharger sur votre appareil."</p>
             </div>
           </div>
         </main>
