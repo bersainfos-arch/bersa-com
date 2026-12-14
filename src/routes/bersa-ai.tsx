@@ -216,17 +216,39 @@ function BersaAIPage() {
       const dataAnalysis = buildLocalDataAnalysisContext(knowledgeItems, text);
       let webContext = "";
       if (researchEnabled) {
+        // La recherche enrichit la réponse sans bloquer durablement le démarrage
+        // de la génération IA : au-delà de 4,5 s, on répond sans résultats Web.
+        const researchController = new AbortController();
+        const abortResearch = () => researchController.abort();
+        controller.signal.addEventListener("abort", abortResearch, { once: true });
+        googleSearchUrl = "https://www.google.com/search?q=" + encodeURIComponent(text);
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
         try {
-          const research = await searchPublicWeb(text, controller.signal);
-          webContext = research.context;
-          webSources = research.sources;
-          googleSearchUrl = research.googleSearchUrl ?? "";
-          if (research.warnings.length && !research.sources.length) {
-            webContext += "\\n\\nNote : la recherche publique est momentanément indisponible. La réponse sera fondée sur les connaissances du moteur hébergé et votre bibliothèque personnelle.";
+          const research = await Promise.race([
+            searchPublicWeb(text, researchController.signal),
+            new Promise<null>((resolve) => {
+              timeoutId = setTimeout(() => {
+                researchController.abort();
+                resolve(null);
+              }, 4500);
+            }),
+          ]);
+          if (research) {
+            webContext = research.context;
+            webSources = research.sources;
+            googleSearchUrl = research.googleSearchUrl ?? googleSearchUrl;
+            if (research.warnings.length && !research.sources.length) {
+              webContext += "\\n\\nNote : la recherche publique est momentanément indisponible. La réponse sera fondée sur les connaissances du moteur hébergé et votre bibliothèque personnelle.";
+            }
+          } else {
+            webContext = "\\n\\nNote : la recherche Internet dépasse le délai prévu. La réponse est générée sans attendre les résultats ; utilisez le lien Google complémentaire pour approfondir.";
           }
         } catch (error) {
-          if (error instanceof DOMException && error.name === "AbortError") throw error;
+          if (error instanceof DOMException && error.name === "AbortError" && controller.signal.aborted) throw error;
           webContext = "\\n\\nNote : la recherche Internet a échoué. Ne prétends pas avoir consulté des sources en ligne.";
+        } finally {
+          if (timeoutId !== undefined) clearTimeout(timeoutId);
+          controller.signal.removeEventListener("abort", abortResearch);
         }
       }
       const modelHistory = history.map(({ role, content }) => ({ role, content }));
