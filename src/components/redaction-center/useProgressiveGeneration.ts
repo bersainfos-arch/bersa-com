@@ -59,7 +59,7 @@ async function retryInterrupted<T>(
       const message = err instanceof Error ? err.message : String(err);
       // Un 524 est un délai dépassé côté serveur : les longues relances successives
       // ne peuvent pas réparer la requête et ne feraient qu'immobiliser l'écran du plan.
-      if (failFastOnPlanTimeout && /\\b524\\b/.test(message)) throw err;
+      if (failFastOnPlanTimeout && /\b524\b/.test(message)) throw err;
       if (attempt === delays.length) throw err;
       const delay = delays[attempt] ?? 2000;
       onRetry?.(attempt + 1);
@@ -250,10 +250,10 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 `CATÉGORIE : ${data.category}`,
                 `DISCIPLINE ET CONSIGNES : ${data.instructions}`,
                 `LANGUE : ${data.language}`,
-                planSources ? `SOURCES DOCUMENTAIRES DISPONIBLES :\\n${planSources}` : '',
+                planSources ? `SOURCES DOCUMENTAIRES DISPONIBLES :\n${planSources}` : '',
                 getDocumentStructurePrompt(data.modelId, title),
                 'RÈGLE STRICTE : commence par INTRODUCTION. Ne saute aucune rubrique. Retourne uniquement les intitulés numérotés, sans paragraphe explicatif, dièse ni astérisque.'
-              ].filter(Boolean).join('\\n\\n');
+              ].filter(Boolean).join('\n\n');
               content = data.existingPlan?.trim()
                 ? data.existingPlan.trim()
                 : await generate(planPrompt, '', 'plan');
