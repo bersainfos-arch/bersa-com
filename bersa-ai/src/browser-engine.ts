@@ -1,0 +1,110 @@
+/**
+ * BERSA AI — on-device inference adapter.
+ * Loads WebLLM only in the browser. No server route, API key, Gemini or Groq.
+ */
+export type LocalEngineProgress = {
+  progress: number;
+  text: string;
+};
+
+type ChatChunk = { choices?: Array<{ delta?: { content?: string } }> };
+type LocalChatEngine = {
+  chat: {
+    completions: {
+      create(options: {
+        messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
+        temperature: number;
+        max_tokens: number;
+        stream: true;
+      }): Promise<AsyncIterable<ChatChunk>>;
+    };
+  };
+};
+type WebLLMModule = {
+  CreateMLCEngine(
+    modelId: string,
+    options?: { initProgressCallback?: (report: { progress?: number; text?: string }) => void },
+  ): Promise<LocalChatEngine>;
+};
+
+const MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+const MODULE_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
+let enginePromise: Promise<LocalChatEngine> | null = null;
+
+export function checkLocalEngineCapability(): { supported: boolean; reason?: string } {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return { supported: false, reason: "Ouvrez BERSA AI dans un navigateur." };
+  }
+  if (!window.isSecureContext) {
+    return { supported: false, reason: "Une connexion HTTPS sécurisée est nécessaire." };
+  }
+  if (!("gpu" in navigator)) {
+    return { supported: false, reason: "Ce navigateur ne prend pas en charge WebGPU. Essayez une version récente de Chrome ou Edge." };
+  }
+  return { supported: true };
+}
+
+export async function loadLocalBersaEngine(
+  onProgress: (progress: LocalEngineProgress) => void,
+): Promise<void> {
+  const capability = checkLocalEngineCapability();
+  if (!capability.supported) throw new Error(capability.reason);
+  if (enginePromise) return enginePromise.then(() => undefined);
+
+  enginePromise = (async () => {
+    onProgress({ progress: 0, text: "Préparation du moteur local…" });
+    // A pinned ESM CDN build avoids coupling the main app bundle to WebLLM.
+    const webllm = await import(/* @vite-ignore */ MODULE_URL) as WebLLMModule;
+    return webllm.CreateMLCEngine(MODEL_ID, {
+      initProgressCallback: (report) => onProgress({
+        progress: Math.max(0, Math.min(100, Math.round((report.progress ?? 0) * 100))),
+        text: report.text || "Téléchargement et chargement du modèle…",
+      }),
+    });
+  })();
+
+  try {
+    await enginePromise;
+  } catch (error) {
+    enginePromise = null;
+    throw error;
+  }
+}
+
+export async function* streamLocalBersaResponse(
+  messages: Array<{ role: "user" | "assistant"; content: string }>,
+  signal?: AbortSignal,
+): AsyncGenerator<string, void, unknown> {
+  if (!enginePromise) throw new Error("Chargez d'abord le moteur autonome BERSA AI.");
+  if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
+  const engine = await enginePromise;
+  const history = messages.slice(-12);
+  const stream = await engine.chat.completions.create({
+    messages: [
+      {
+        role: "system",
+        content: [
+          "Tu es BERSA AI, un assistant généraliste francophone, rigoureux, pédagogique et utile.",
+          "Réponds dans la langue de l'utilisateur. Traite les demandes de culture générale, études, droit, sciences, rédaction, analyse, traduction et programmation selon tes connaissances.",
+          "Pour les sujets sensibles ou importants, expose les limites et recommande de vérifier les informations. N'invente jamais de références, citations, décisions, statistiques ou liens.",
+          "Pour les travaux académiques, structure les réponses, développe les raisonnements et distingue les faits établis des hypothèses.",
+          "Tu fonctionnes localement sur l'appareil. N'affirme pas avoir effectué une recherche Internet ou consulté une source si ce n'est pas le cas.",
+        ].join("\n"),
+      },
+      ...history,
+    ],
+    temperature: 0.5,
+    max_tokens: 2048,
+    stream: true,
+  });
+  for await (const chunk of stream) {
+    if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
+    const text = chunk.choices?.[0]?.delta?.content;
+    if (typeof text === "string" && text) yield text;
+  }
+}
+
+export const LOCAL_BERSA_MODEL = {
+  id: MODEL_ID,
+  approximateDownload: "environ 1 Go, selon les fichiers du modèle",
+};
