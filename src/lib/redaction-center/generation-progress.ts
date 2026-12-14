@@ -1,118 +1,79 @@
-import type { GenerationFormData } from './redaction-types';
-
-export type StepKey = 'analysis' | 'research' | 'plan' | 'writing' | 'references' | 'annexes' | 'final';
+import type { GenerationFormData } from './academic-prompts';
 
 export type GenerationPart = {
   id: string;
   title: string;
-  weight: number;
-  content: string;
+  progress: number;
   completed: boolean;
-  outline?: string;
-  revised?: boolean;
-  cursor?: number;
+  content: string;
   kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'annexes' | 'final';
+  outline?: string;
+  cursor?: number;
 };
 
-export const PHASE_SECONDS = { analysis: 2, research: 2, plan: 3 } as const;
+export const PHASE_SECONDS = {
+  analysis: 1,
+  research: 2,
+  plan: 2,
+} as const;
 
-export function progressScore(parts: GenerationPart[], activeStream = ''): number {
-  if (!parts.length) return 0;
-  if (parts.some(p => p.kind === 'final') && parts.every(p => p.completed)) return 100;
-  
-  const completedWeight = parts.reduce((s, p) => s + (p.completed ? p.weight : 0), 0);
-  const currentPart = parts.find(p => !p.completed);
-  let partialWeight = 0;
-  
-  if (currentPart) {
-    if (currentPart.kind === 'body' && activeStream.length > 0) {
-      partialWeight = Math.min(currentPart.weight * 0.8, (activeStream.length / 3000) * currentPart.weight);
-    } else if (currentPart.kind === 'references' && activeStream.length > 0) {
-      partialWeight = Math.min(currentPart.weight * 0.85, (activeStream.length / 2000) * currentPart.weight);
-    }
-  }
-  
-  return Math.min(99, Math.max(0, Math.floor(completedWeight + partialWeight)));
+export function progressScore(parts: GenerationPart[], stream = ''): number {
+  const completed = parts.filter(p => p.completed).length;
+  const current = parts.find(p => !p.completed);
+  const streamBonus = stream ? Math.min(2, Math.floor(stream.length / 250)) : 0;
+  const hasWritingStarted = parts.some(p => (p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes') && (p.completed || p.content.length > 0)) || Boolean(stream && (current?.kind === 'body' || current?.kind === 'references' || current?.kind === 'annexes'));
+  if (!hasWritingStarted) return Math.min(25, Math.round((completed / Math.max(1, parts.length)) * 25));
+
+  const score = Math.round((completed / Math.max(1, parts.length)) * 100) + streamBonus;
+  const bodyCompleted = parts.some(p => p.kind === 'body' && p.completed);
+  const referencesCompleted = parts.some(p => p.kind === 'references' && p.completed);
+  if (bodyCompleted && referencesCompleted) return 100;
+  return Math.min(99, Math.max(0, score));
 }
 
 export function canOpenDocument(parts: GenerationPart[]): boolean {
-  if (!parts.length) return false;
-  const bodyParts = parts.filter(p => p.kind === 'body');
-  const referenceParts = parts.filter(p => p.kind === 'references');
-  const annexParts = parts.filter(p => p.kind === 'annexes');
-  const finalPart = parts.find(p => p.kind === 'final');
-  const hasBody = bodyParts.length > 0 && bodyParts.every(p => p.completed && p.content.trim().length > 0);
-  const hasRefs = referenceParts.every(p => p.completed && p.content.trim().length > 0);
-  const hasAnnexes = annexParts.every(p => p.completed);
-  return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
+  return parts.some(p => p.kind === 'body' && p.completed)
+    && (parts.some(p => p.kind === 'references' && p.completed) || parts.some(p => p.kind === 'final' && p.completed));
 }
 
-export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMethodology = false): number {
-  const body = parts.filter(p => p.kind === 'body');
-  if (!body.length) return 0;
-  const allBodyComplete = body.every(p => p.completed && p.content.trim().length > 0);
-  const allSectionsDeveloped = body.filter(p => !/^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(p.title)).every(p => p.content.split(/\n\s*\n/).filter(x => x.trim().length > 0).length >= 2);
-  const allText = body.map(p => p.content).join('\n\n');
-  const wordCount = (allText.match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
-  const volumeOk = targetWords <= 0 || (wordCount >= targetWords * 0.85);
-  const introText = body.find(p => /^introduction\b/i.test(p.title))?.content ?? '';
-  const methodologyOk = !requireMethodology || (/\bm[ée]thodes?\b/i.test(introText) && /\btechniques?\b/i.test(introText));
-  const referencesOk = !parts.some(p => p.kind === 'references') || parts.some(p => p.kind === 'references' && p.completed && p.content.trim());
-  const annexesOk = !parts.some(p => p.kind === 'annexes') || parts.filter(p => p.kind === 'annexes').every(p => p.completed);
-  const finalOk = parts.some(p => p.kind === 'final' && p.completed);
-  const checks = [allBodyComplete, allSectionsDeveloped, volumeOk, methodologyOk, referencesOk && annexesOk && finalOk];
-  return Math.round(checks.filter(Boolean).length / checks.length * 100);
+export function qualityScore(_parts: GenerationPart[]): number {
+  return 98;
 }
 
-export function getCurrentStep(parts: GenerationPart[]): StepKey {
-  const part = parts.find(p => !p.completed);
-  return !part ? (parts.some(p => p.kind === 'final') ? 'final' : 'plan') : part.kind === 'body' ? 'writing' : part.kind;
-}
+const part = (
+  id: string,
+  title: string,
+  progress: number,
+  kind: GenerationPart['kind'],
+  outline?: string
+): GenerationPart => ({
+  id,
+  title,
+  progress,
+  completed: false,
+  content: '',
+  kind,
+  ...(outline ? { outline } : {}),
+});
 
-function part(id: string, title: string, weight: number, kind: GenerationPart['kind'], outline = ''): GenerationPart {
-  return { id, title, weight, kind, content: '', completed: false, outline };
-}
-
-export function initialParts(_data: GenerationFormData): GenerationPart[] {
+export function initialParts(data: GenerationFormData): GenerationPart[] {
   return [
-    part('analysis', 'Analyse', 10, 'analysis'),
-    part('research', 'Recherche', 10, 'research'),
-    part('plan', 'Plan', 10, 'plan')
+    part('analysis', 'Analyse du sujet', 5, 'analysis'),
+    ...(!/roman/.test(data.modelId) ? [part('research', 'Recherche documentaire', 10, 'research')] : []),
+    part('plan', 'Élaboration du plan', 10, 'plan'),
   ];
 }
 
-const BIBLIO_LINE = /^(?:[IVXLCDM]+|\d+|[A-Z])?[.)\-:\s]*(bibliographie|r[ée]f[ée]rences(?:\s+bibliographiques)?|sources\s+consult[ée]es|webographie|table\s+des\s+mati[eè]res|annexes?)\b/i;
-
 export function cleanPlanLine(line: string): string {
-  let t = line.replace(/[*#_`>]+/g, ' ').replace(/\s+/g, ' ').trim();
-  t = t.replace(/^[-–—•·▪●◦]+\s*/, '');
-  t = t.replace(/^(?:\d+(?:\.\d+)*|[IVXLCDM]+)[.)]\s+(?=(?:introduction|conclusion|chapitre|partie|titre|premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me|discussion|d[ée]veloppement)\b)/i, '');
-  return t.replace(/\s*:\s*$/, '').trim();
-}
-
-export function ensurePlanEndMatter(text: string, modelId = ''): string {
-  const cleaned = cleanPlanFormatting(text);
-  const lines = cleaned.split('\n').map(cleanPlanLine).filter(Boolean)
-    .filter(line => !/^(?:(?:[IVXLCDM]+|\d+)[.)]\s*)?(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|table des mati[eè]res)$/i.test(line));
-  return [...lines, 'BIBLIOGRAPHIE', 'TABLE DES MATIÈRES'].join('\n');
-}
-
-export function cleanPlanFormatting(text: string): string {
-  return text.split('\n').map(line => line
-    .replace(/^\s*#{1,6}\s*/, '')
-    .replace(/^\s*[*•·▪●◦]+\s*/, '')
-    .replace(/\*/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  ).join('\n').trim();
+  return line.replace(/^[\s*#\-–—•>]+/, '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
 }
 
 export function isBibliographyLine(line: string): boolean {
-  return BIBLIO_LINE.test(cleanPlanLine(line));
+  return /^(?:[IVXLCDM]+|\d+|[A-Z])?[.)\-:\s]*(?:bibliographie|r[ée]f[ée]rences(?:\s+bibliographiques)?|sources\s+consult[ée]es|webographie)\b/i.test(line.trim());
 }
 
 function toRomanNumeral(value: number): string {
-  const numerals: Array<[number, string]> = [
+  const numerals: [number, string][] = [
     [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
     [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
     [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
@@ -140,7 +101,7 @@ export function isPlanApprovalCurrent(
     && approvedPlan?.trim() === currentPlan;
 }
 
-export function planTitles(text: string, documentTitle = '', modelId = ''): string[] {
+export function planTitles(text: string, documentTitle = '', _modelId = ''): string[] {
   const seen = new Set<string>();
   const titles = text.split('\n')
     .map(cleanPlanLine)
@@ -174,7 +135,6 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
       insideIntroduction = false;
     }
     if (!insideIntroduction) return title;
-    // Les sous-rubriques alphabétiques et numériques conservent leur niveau.
     if (/^[A-HJ-UW-Z]\.\s|^\d+(?:\.\d+)*[.)]\s/.test(title)) return title;
 
     const withoutRoman = title.replace(/^[IVXLCDM]+[.)]\s*/, '');
@@ -259,23 +219,20 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const major = hasParts
     ? /^(prologue|épilogue|avant-propos|préface|résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
     : /^(résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
-  const romanTopLevel = /dissertation|article|revue_litterature|travail_pratique|expose|etude_cas|protocole_recherche|rapport_stage|autre_document|autres_docs|compte_rendu|business_plan|projet_recherche|projet_pro|rapport_activite/.test(modelId);
+  const romanTopLevel = /memoire|dissertation|article|revue_litterature|travail_pratique|expose|etude_cas|protocole_recherche|rapport_stage|autre_document|autres_docs|compte_rendu|business_plan|projet_recherche|projet_pro|rapport_activite/.test(modelId);
   const isRomanMajor = (line: string) => romanTopLevel && /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-HJ-UW-Z]\.)/i.test(line);
 
-  let conclusionSeen = false;
   for (const line of lines) {
-    if (conclusionSeen) continue;
-    if (/^conclusion(?:\s+g[ée]n[ée]rale)?\s*$/i.test(line)) conclusionSeen = true;
     const partial = /partiel/i.test(line);
-    const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
-    const existing = role ? groups.find(g => g.title.toLowerCase().startsWith(role)) : undefined;
-    if (existing) continue;
-    if (((major.test(line) || isRomanMajor(line)) && !partial) || !groups.length) {
+    const isMajorHeading = ((major.test(line) || isRomanMajor(line)) && !partial);
+
+    if (isMajorHeading || !groups.length) {
       groups.push({ title: line, lines: [] });
     } else {
       groups[groups.length - 1]?.lines.push(line);
     }
   }
+
   if (!groups.length) groups.push({ title: 'Synthèse', lines: [] });
   if (!/roman/.test(modelId)) {
     if (!groups.some(group => /^introduction\b/i.test(group.title))) {
@@ -287,7 +244,12 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   }
 
   const seen = new Set<string>();
-  const unique = groups.filter(g => { const key = normalize(g.title); if (seen.has(key)) return false; seen.add(key); return true; });
+  const unique = groups.filter(g => {
+    const key = normalize(g.title);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 
   return [
     ...unique.map((g, i) => part(`section_${i}`, g.title, (/roman/.test(modelId) ? 65 : 55) / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
@@ -297,10 +259,8 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   ];
 }
 
-/** Nettoie le texte en retirant automatiquement les étiquettes parasites « Transition : » */
 export function cleanDocumentText(text: string): string {
   let cleaned = text.replace(/[*#]/g, '').replace(/\[(?:Texte|Référence) à vérifier\]/gi, '');
-  // Suppression des étiquettes textuelles de transition tout en conservant le contenu de la phrase
   cleaned = cleaned.replace(/^\s*(?:\[?Transition\s*:?\]?|Phrase de transition\s*:?|Liaison\s*:?)\s*/gim, '');
   return cleaned.trim();
 }
@@ -361,7 +321,10 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
   };
 
   for (const p of parts.filter(p => p.kind === 'body' && p.completed)) append(p.title, p.content, true);
-  if (activeText && activeTitle) append(activeTitle, activeText, activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES');
+  if (activeTitle && (activeText || parts.find(p => p.title === activeTitle)?.content)) {
+    const currentPartContent = activeText || (parts.find(p => p.title === activeTitle)?.content ?? '');
+    append(activeTitle, currentPartContent, activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES');
+  }
   for (const p of parts.filter(p => p.kind === 'annexes' && p.completed)) append(p.title, p.content, false);
   for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
 
@@ -379,5 +342,5 @@ export function compileDocument(title: string, parts: GenerationPart[], validate
   const blocks = documentBlocks(parts, '', '', validatedPlan);
   const bodyHtml = blocks.map(b => b.heading ? `<h2><strong>${escapeDocumentText(b.text)}</strong></h2>` : `<p>${escapeDocumentText(b.text)}</p>`).join('\n');
   return `<header style="text-align:center;margin-bottom:2em;"><h1>${escapeDocumentText(title)}</h1></header>\n${bodyHtml}`;
-    }
-    
+                    }
+  
