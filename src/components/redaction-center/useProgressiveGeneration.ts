@@ -354,9 +354,14 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         const message = err instanceof Error ? err.message : '';
         const status = Number(message.match(/Erreur (?:HTTP )?(\d{3})\b/i)?.[1] || (/quota|rate.?limit|resource_exhausted|too many requests/i.test(message) ? 429 : 0));
         if (/assistant non configuré|clé (?:gemini|api) (?:absente|manquante)|api key (?:missing|not configured)/i.test(message)) throw err;
+        // Une limite Gemini est une réponse définitive pour cette tentative :
+        // ne jamais immobiliser l'interface avec des attentes répétées de 30 secondes.
+        if (status === 429) {
+          throw new Error('Limite temporaire Gemini (HTTP 429). La génération est arrêtée sans attente prolongée ; réessayez lorsque le quota sera disponible.');
+        }
         // Les erreurs de configuration, d'authentification ou de requête invalide ne doivent pas boucler.
         if ([400, 401, 402, 403, 404, 405, 413, 415, 422].includes(status)) throw err;
-        if (status && ![408, 425, 429, 500, 502, 503, 504].includes(status)) throw err;
+        if (status && ![408, 425, 500, 502, 503, 504].includes(status)) throw err;
         if (result.trim()) {
           accumulated = [accumulated, result].filter(Boolean).join('\n\n');
           currentPrompt = `${promptText}\n\nCONTINUATION APRÈS COUPURE : une partie du texte a déjà été reçue et doit être conservée. Ne répète aucun passage du fragment ci-dessous ; poursuis exactement la rubrique et développe uniquement les idées manquantes.\nFRAGMENT DÉJÀ REÇU :\n${accumulated.slice(-12000)}`;
@@ -365,13 +370,11 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         attempts++;
         // Éviter une boucle infinie en cas de panne persistante ; le texte reçu
         // reste sauvegardé et l'utilisateur peut reprendre depuis le dernier point.
-        if (attempts >= 5) {
+        if (attempts >= 3) {
           throw new Error(`La génération a été interrompue après ${attempts} tentatives. Le texte déjà reçu est conservé. Vérifiez temporairement le service Gemini puis cliquez sur Reprendre.`);
         }
-        // Respecter les quotas temporaires sans relancer Gemini en rafale.
-        const retryDelay = status === 429
-          ? 30000
-          : Math.min(10000, 400 * (2 ** Math.min(attempts - 1, 4)));
+        // Reprises courtes uniquement pour les erreurs réseau ou serveur transitoires.
+        const retryDelay = Math.min(1800, 600 * (2 ** Math.min(attempts - 1, 2)));
         await new Promise(r => setTimeout(r, retryDelay));
       }
     }
