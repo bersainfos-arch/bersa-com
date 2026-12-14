@@ -196,7 +196,9 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           </section>
         )}
 
-        <GenerationPaper title={title} parts={g.parts} stream={g.stream} plan={g.plan} />
+        {(g.approved || readyToOpen) && (
+          <GenerationPaper title={title} parts={g.parts} stream={g.stream} plan={g.plan} />
+        )}
       </main>
 
       <footer className="generation-footer">
