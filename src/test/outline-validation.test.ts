@@ -14,7 +14,7 @@ describe('missingOutlineHeadings', () => {
     'I. CONTEXTE ET ÉTAT DE LA QUESTION',
     'II. PROBLÉMATIQUE',
     'A. Question principale',
-  ].join('\\n');
+  ].join('\n');
 
   it('accepte les titres Markdown formatés sur des lignes autonomes', () => {
     const content = [
@@ -23,7 +23,7 @@ describe('missingOutlineHeadings', () => {
       '## II. PROBLÉMATIQUE',
       '**A. Question principale**',
       'Développement substantiel.',
-    ].join('\\n');
+    ].join('\n');
     expect(missingOutlineHeadings(outline, content, 'INTRODUCTION GÉNÉRALE')).toEqual([]);
   });
 
@@ -42,7 +42,7 @@ describe('missingOutlineHeadings', () => {
       '## II. PROBLÉMATIQUE',
       '## I. CONTEXTE ET ÉTAT DE LA QUESTION',
       '**A. Question principale**',
-    ].join('\\n');
+    ].join('\n');
     expect(missingOutlineHeadings(outline, content, 'INTRODUCTION GÉNÉRALE')).toEqual([
       'I. CONTEXTE ET ÉTAT DE LA QUESTION',
       'II. PROBLÉMATIQUE',
@@ -50,13 +50,13 @@ describe('missingOutlineHeadings', () => {
   });
 
   it('ignore la rubrique Organisation du travail qui doit rester en prose', () => {
-    const withOrganization = outline + '\\nVIII. Organisation du travail';
+    const withOrganization = outline + '\nVIII. Organisation du travail';
     const content = [
       '### INTRODUCTION GÉNÉRALE',
       '## I. CONTEXTE ET ÉTAT DE LA QUESTION',
       '## II. PROBLÉMATIQUE',
       '**A. Question principale**',
-    ].join('\\n');
+    ].join('\n');
     expect(missingOutlineHeadings(withOrganization, content, 'INTRODUCTION GÉNÉRALE')).toEqual([]);
   });
 });
