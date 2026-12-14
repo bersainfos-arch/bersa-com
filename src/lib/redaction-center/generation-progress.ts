@@ -92,7 +92,6 @@ export function cleanPlanLine(line: string): string {
 
 export function ensurePlanEndMatter(text: string, modelId = ''): string {
   const cleaned = cleanPlanFormatting(text);
-  if (/roman/i.test(modelId)) return cleaned;
   const lines = cleaned.split('\n').map(cleanPlanLine).filter(Boolean)
     .filter(line => !/^(?:(?:[IVXLCDM]+|\d+)[.)]\s*)?(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|table des mati[eè]res)$/i.test(line));
   return [...lines, 'BIBLIOGRAPHIE', 'TABLE DES MATIÈRES'].join('\n');
@@ -293,7 +292,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   return [
     ...unique.map((g, i) => part(`section_${i}`, g.title, (/roman/.test(modelId) ? 65 : 55) / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
     ...(includeAnnexes ? [part('annexes', 'ANNEXES', 0, 'annexes')] : []),
-    ...(/roman/.test(modelId) ? [] : [part('references', 'BIBLIOGRAPHIE', 10, 'references')]),
+    part('references', 'BIBLIOGRAPHIE', 10, 'references'),
     part('final', 'TABLE DES MATIÈRES ET CLÔTURE', 5, 'final')
   ];
 }
