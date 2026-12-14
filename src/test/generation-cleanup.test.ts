@@ -125,6 +125,18 @@ describe('annexes et table des matières', () => {
     expect(canOpenDocument(parts.map(part => part.kind === 'final' ? { ...part, completed: false } : part))).toBe(false);
   });
 
+  it('ne présente la table des matières qu’après la finalisation des annexes', () => {
+    const parts = [
+      { id: 'body', title: 'Conclusion générale', weight: 50, content: 'Conclusion terminée.', completed: true, kind: 'body' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence terminée.', completed: true, kind: 'references' as const },
+      { id: 'annex', title: 'ANNEXES', weight: 5, content: 'Annexe terminée.', completed: true, kind: 'annexes' as const },
+      { id: 'final', title: 'TABLE DES MATIÈRES ET CLÔTURE', weight: 5, content: '', completed: false, kind: 'final' as const },
+    ];
+    expect(documentBlocks(parts, '', '', 'Introduction\\nConclusion').some(block => block.text === 'TABLE DES MATIÈRES')).toBe(false);
+    const finalized = parts.map(part => part.kind === 'final' ? { ...part, completed: true } : part);
+    expect(documentBlocks(finalized, '', '', 'Introduction\\nConclusion').some(block => block.text === 'TABLE DES MATIÈRES')).toBe(true);
+  });
+
   it('affiche la bibliographie avant les annexes même pendant leur génération progressive', () => {
     const parts = [
       { id: 'body', title: 'Conclusion générale', weight: 50, content: 'Conclusion terminée.', completed: true, kind: 'body' as const },
