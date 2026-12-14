@@ -163,7 +163,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               aria-label="Plan éditable"
               value={cleanPlanFormatting(planReady ? g.plan : g.stream)}
               onChange={e => g.editPlan(e.target.value)}
-              readOnly={planGenerating}
+              readOnly={planGenerating || g.reformulatingPlan}
               rows={14}
               className="w-full border border-gray-200 bg-white p-3 rounded-md text-sm leading-relaxed font-['Times_New_Roman',Times,serif]"
             />
