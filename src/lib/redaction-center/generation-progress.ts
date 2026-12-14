@@ -91,13 +91,13 @@ export function cleanPlanLine(line: string): string {
 }
 
 export function cleanPlanFormatting(text: string): string {
-  return text.split('\\n').map(line => line
-    .replace(/^\\s*#{1,6}\\s*/, '')
-    .replace(/^\\s*[*•·▪●◦]+\\s*/, '')
-    .replace(/\\*/g, '')
-    .replace(/\\s+/g, ' ')
+  return text.split('\n').map(line => line
+    .replace(/^\s*#{1,6}\s*/, '')
+    .replace(/^\s*[*•·▪●◦]+\s*/, '')
+    .replace(/\*/g, '')
+    .replace(/\s+/g, ' ')
     .trim()
-  ).join('\\n').trim();
+  ).join('\n').trim();
 }
 
 export function isBibliographyLine(line: string): boolean {
