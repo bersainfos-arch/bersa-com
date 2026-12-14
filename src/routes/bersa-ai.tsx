@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
 import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
+import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -282,6 +283,13 @@ function BersaAIPage() {
             <div className="flex items-center gap-1"><Button variant="outline" size="sm" onClick={() => setLibraryOpen((open) => !open)} className="gap-1.5"><Library className="size-4" /><span className="hidden sm:inline">Dossier</span><span className="text-[10px]">{knowledgeItems.length}</span></Button><Button variant="outline" size="sm" onClick={() => setWritingMode(true)} className="gap-1.5"><PencilLine className="size-4" /><span>Rédaction</span></Button><Button variant={engineReady ? "secondary" : "default"} size="sm" onClick={() => void activateEngine()} disabled={engineLoading || engineReady} className="gap-1.5">{engineLoading ? <RefreshCw className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}<span>{engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer le moteur"}</span></Button><Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button></div>
           </div>
 
+          {libraryOpen && <BersaAILibraryPanel
+            items={knowledgeItems} busy={libraryBusy} error={libraryError}
+            title={memoryTitle} text={memoryText}
+            onTitleChange={setMemoryTitle} onTextChange={setMemoryText}
+            onSave={() => void handleMemorySave()} onImport={(file) => void handleDocumentImport(file)}
+            onDelete={(id) => void handleKnowledgeDelete(id)} onClose={() => setLibraryOpen(false)}
+          />}
           <ScrollArea className="min-h-0 flex-1">
             <div className="mx-auto max-w-3xl px-3 py-4 sm:px-6 sm:py-6">
               {!activeChat?.messages.length ? (
