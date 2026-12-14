@@ -109,7 +109,36 @@ async function extractDocument(file: File): Promise<string> {
       const text = await page.getTextContent();
       pages.push(text.items.map((item) => ("str" in item ? item.str : "")).join(" "));
     }
-    return pages.join("\n\n");
+    const extracted = pages.join("\n\n").trim();
+    if (extracted.length >= 40) return extracted;
+
+    // Scanned PDF fallback: OCR only when the embedded text layer is absent.
+    // Limit OCR to eight pages to keep mobile memory and battery use reasonable.
+    const tesseract = await import("tesseract.js");
+    const worker = await tesseract.createWorker("fra+eng");
+    const recognized: string[] = [];
+    try {
+      const pageLimit = Math.min(pdf.numPages, 8);
+      for (let pageNumber = 1; pageNumber <= pageLimit; pageNumber += 1) {
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Impossible de préparer la page pour la reconnaissance de texte.");
+        await page.render({ canvas, canvasContext: context, viewport }).promise;
+        const result = await worker.recognize(canvas);
+        recognized.push(result.data.text.trim());
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    } finally {
+      await worker.terminate();
+    }
+    const ocrText = recognized.filter(Boolean).join("\n\n");
+    if (!ocrText) throw new Error("Aucun texte n'a pu être reconnu dans ce PDF. Vérifiez la qualité du scan.");
+    return ocrText + (pdf.numPages > 8 ? "\n\n[Note : OCR limité aux huit premières pages de ce document.]" : "");
   }
   throw new Error("Format non pris en charge. Importez un PDF, DOCX, TXT, Markdown, CSV ou JSON.");
 }
