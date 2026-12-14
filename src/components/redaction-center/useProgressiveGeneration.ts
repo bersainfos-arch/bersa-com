@@ -371,7 +371,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         // Respecter les quotas temporaires sans relancer Gemini en rafale.
         const retryDelay = status === 429
           ? 30000
-          : Math.min(30000, 1200 * (2 ** Math.min(attempts - 1, 5)));
+          : Math.min(10000, 400 * (2 ** Math.min(attempts - 1, 4)));
         await new Promise(r => setTimeout(r, retryDelay));
       }
     }
