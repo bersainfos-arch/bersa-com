@@ -116,7 +116,9 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                 ? '✓ Document universitaire prêt à être ouvert dans l’Atelier'
                 : planReady
                 ? 'Plan prêt à être validé ou reformulé'
-                : g.status}
+                : currentPart?.kind === 'body'
+                  ? (g.busy ? 'Rédaction en cours' : g.paused ? 'Rédaction en pause' : 'Rédaction du document')
+                  : g.status}
             </span>
             {currentPart && currentPart.kind === 'body' && !readyToOpen && (
               <span className="text-[10px] text-muted-foreground truncate">
@@ -143,22 +145,6 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         {current === 'research' && returnedSources.length > 0 && (
           <div className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4" role="log" aria-label="Sites et notices documentaires consultés">
             <strong>Recherche documentaire · sources consultées</strong>
-            {!returnedSources.length && (
-              <div className="mt-2 space-y-2">
-                <p className={g.error ? 'text-destructive' : 'text-gray-600'}>
-                  {g.busy
-                    ? 'Recherche des sources académiques en cours…'
-                    : g.error
-                      ? 'La recherche est terminée sans source vérifiable. Vous pouvez la relancer.'
-                      : g.status}
-                </p>
-                {g.error && !g.busy && (
-                  <Button type="button" size="sm" variant="outline" onClick={g.retryGeneration}>
-                    <RefreshCw className="h-3.5 w-3.5 mr-1" /> Relancer la recherche
-                  </Button>
-                )}
-              </div>
-            )}
             {returnedSources.map(s => (
               <p key={s.url} className="mt-2">
                 <span className="font-semibold">{s.origin === 'google' ? 'Source Google Search' : 'Notice Crossref'}</span>
