@@ -181,3 +181,52 @@ export async function* streamLocalBersaResponse(
 }
 
 export const LOCAL_BERSA_MODEL = LOCAL_BERSA_MODELS.find((model) => model.id === DEFAULT_LOCAL_BERSA_MODEL)!;
+
+
+export async function* streamHostedBersaResponse(
+  messages: Array<{ role: "user" | "assistant"; content: string }>,
+  signal?: AbortSignal,
+): AsyncGenerator<string, void, unknown> {
+  const response = await fetch("/api/bersa-ai/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "text/event-stream" },
+    body: JSON.stringify({ messages: messages.slice(-12) }),
+    signal,
+  });
+  if (!response.ok) {
+    let message = "Le moteur IA hébergé a refusé la demande (" + response.status + ").";
+    try {
+      const payload = await response.json() as { error?: string };
+      if (payload.error) message = payload.error;
+    } catch { /* Keep the HTTP fallback message. */ }
+    throw new Error(message);
+  }
+  if (!response.body) throw new Error("Le serveur n'a retourné aucun flux de réponse.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const events = buffer.split("\n\n");
+      buffer = events.pop() ?? "";
+      for (const event of events) {
+        for (const line of event.split("\n")) {
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (!data || data === "[DONE]") continue;
+          try {
+            const parsed = JSON.parse(data) as { choices?: Array<{ delta?: { content?: string } }> };
+            const chunk = parsed.choices?.[0]?.delta?.content;
+            if (typeof chunk === "string" && chunk) yield chunk;
+          } catch { /* Ignore non-JSON SSE keepalive events. */ }
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
