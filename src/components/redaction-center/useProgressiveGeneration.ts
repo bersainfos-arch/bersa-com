@@ -242,7 +242,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             result = fullText;
             onDelta(fullText);
           },
-          payload.phase === 'plan' ? 'plan' : 'generation',
+          payload['phase'] === 'plan' ? 'plan' : 'generation',
           generationIdRef.current
         );
         break;
