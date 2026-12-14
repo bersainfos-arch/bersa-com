@@ -1,4 +1,6 @@
-import type { GenerationFormData } from './redaction-types';
+import type { GenerationFormData, } from './redaction-types';
+import type { GenerationPart } from './generation-progress';
+import type { ResearchSource } from './generation-client';
 
 export const ACTIVE_GENERATION_PREFIX = 'bersa_active_generation_session';
 export const DRAFT_PREFIX = 'bersa_generation_draft';
@@ -42,7 +44,7 @@ export function rememberDraft<T>(userId: string, draft: T) {
 export function readDraft<T>(userId: string): T | null {
   if (!userId) return null;
   try {
-    return JSON.parse(localStorage.getItem(`${DRAFT_PREFIX}_${userId}`) ?? 'null') as T | null;
+    return JSON.parse(localStorage.getItem(`${DRAFT_PREFIX}_${userId}`) ?? 'null') as SavedGenerationSession | null;
   } catch {
     return null;
   }
@@ -58,7 +60,13 @@ export function clearDraft(userId?: string) {
 export interface SavedGenerationSession {
   modelId: string;
   subject: string;
-  [key: string]: unknown;
+  parts: GenerationPart[];
+  plan: string;
+  approvedPlan?: string;
+  reformulatedPlan?: string;
+  approved?: boolean;
+  generationId?: string;
+  sources?: ResearchSource[];
 }
 
 function sessionKey(modelId: string, subject: string, userId: string): string {
