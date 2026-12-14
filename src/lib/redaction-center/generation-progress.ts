@@ -67,7 +67,7 @@ export function finalizationIssues(parts: GenerationPart[], targetWords = 0): st
     issues.push('Le corps du document doit être entièrement rédigé.');
   }
   if (targetWords > 0) {
-    const actualWords = (body.map(p => p.content).join('\n\n').match(/[\\p{L}\\p{N}]+(?:['’.-][\\p{L}\\p{N}]+)*/gu) ?? []).length;
+    const actualWords = (body.map(p => p.content).join('\n\n').match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
     if (actualWords < targetWords) {
       issues.push(`Le volume du corps est insuffisant : ${actualWords}/${targetWords} mots. La rédaction doit continuer avant la finalisation.`);
     }
