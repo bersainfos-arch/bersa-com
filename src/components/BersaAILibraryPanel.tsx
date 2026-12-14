@@ -21,6 +21,9 @@ interface Props {
 }
 
 export function BersaAILibraryPanel(props: Props) {
+  const [analysisItemId, setAnalysisItemId] = useState("");
+  const analysisItem = props.items.find((item) => item.id === analysisItemId);
+
   return (
     <section className="shrink-0 border-b bg-muted/30 p-3">
       <div className="mx-auto max-w-3xl space-y-3">
