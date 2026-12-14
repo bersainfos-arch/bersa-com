@@ -507,6 +507,11 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         setStreamText('');
         persist();
 
+      const completedBodyWords = countDocumentWords(plannedParts.filter(p => p.kind === 'body').map(p => p.content).join('\n\n'));
+      if (completedBodyWords < desiredWords) {
+        throw new Error(`Volume global insuffisant : ${completedBodyWords}/${desiredWords} mots dans le corps du document. La finalisation est bloquée pour éviter de livrer un texte trop court.`);
+      }
+
       // Étape des Références : Bibliographie générale classée aux normes avec tous les auteurs cités
       const refPart = plannedParts.find(p => p.kind === 'references');
       if (refPart && (!refPart.completed || !refPart.content.trim())) {
