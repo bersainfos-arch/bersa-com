@@ -43,7 +43,7 @@ export const LOCAL_BERSA_MODELS = [
 ] as const;
 
 export type LocalBersaModelId = (typeof LOCAL_BERSA_MODELS)[number]["id"];
-export const DEFAULT_LOCAL_BERSA_MODEL: LocalBersaModelId = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+export const DEFAULT_LOCAL_BERSA_MODEL: LocalBersaModelId = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 const MODULE_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
 let enginePromise: Promise<LocalChatEngine> | null = null;
 let loadedModelId: LocalBersaModelId | null = null;
@@ -73,16 +73,40 @@ export async function loadLocalBersaEngine(
   }
 
   enginePromise = (async () => {
-    onProgress({ progress: 0, text: "Préparation du moteur local…" });
-    // A pinned ESM CDN build avoids coupling the main app bundle to WebLLM.
-    const webllm = await import(/* @vite-ignore */ MODULE_URL) as WebLLMModule;
+    onProgress({ progress: 0, text: "Vérification de l'adaptateur graphique…" });
+    const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu;
+    if (!gpu) throw new Error("WebGPU est absent de ce navigateur. Utilisez Chrome récent compatible WebGPU.");
+    let adapter: unknown;
+    try {
+      adapter = await gpu.requestAdapter();
+    } catch (error) {
+      throw new Error("Le navigateur n'a pas pu initialiser WebGPU : " + describeEngineError(error));
+    }
+    if (!adapter) throw new Error("Aucun adaptateur graphique WebGPU n'est disponible. Vérifiez les paramètres graphiques du navigateur ou essayez un appareil compatible.");
+
+    onProgress({ progress: 1, text: "Chargement du moteur WebLLM…" });
+    let webllm: WebLLMModule;
+    try {
+      // A pinned ESM CDN build avoids coupling the main app bundle to WebLLM.
+      webllm = await import(/* @vite-ignore */ MODULE_URL) as WebLLMModule;
+    } catch (error) {
+      throw new Error("Impossible de télécharger le moteur WebLLM. Vérifiez la connexion Internet, puis rechargez la page. Détail : " + describeEngineError(error));
+    }
+    if (typeof webllm.CreateMLCEngine !== "function") {
+      throw new Error("Le module WebLLM chargé ne fournit pas CreateMLCEngine. Rechargez la page et réessayez.");
+    }
+
     loadedModelId = modelId;
-    return webllm.CreateMLCEngine(modelId, {
-      initProgressCallback: (report) => onProgress({
-        progress: Math.max(0, Math.min(100, Math.round((report.progress ?? 0) * 100))),
-        text: report.text || "Téléchargement et chargement du modèle…",
-      }),
-    });
+    try {
+      return await webllm.CreateMLCEngine(modelId, {
+        initProgressCallback: (report) => onProgress({
+          progress: Math.max(0, Math.min(100, Math.round((report.progress ?? 0) * 100))),
+          text: report.text || "Téléchargement et chargement du modèle…",
+        }),
+      });
+    } catch (error) {
+      throw new Error("WebLLM n'a pas pu initialiser le modèle " + modelId + " : " + describeEngineError(error));
+    }
   })();
 
   try {
@@ -92,6 +116,15 @@ export async function loadLocalBersaEngine(
     loadedModelId = null;
     throw error;
   }
+}
+
+function describeEngineError(error: unknown): string {
+  if (error instanceof Error) {
+    const cause = (error as Error & { cause?: unknown }).cause;
+    const causeText = cause instanceof Error ? cause.message : typeof cause === "string" ? cause : "";
+    return [error.message, causeText].filter(Boolean).join(" — ").slice(0, 700);
+  }
+  return (typeof error === "string" ? error : "Erreur technique non détaillée.").slice(0, 700);
 }
 
 export async function* streamLocalBersaResponse(
