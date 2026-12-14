@@ -70,6 +70,7 @@ function BersaAIPage() {
   const [engineProgress, setEngineProgress] = useState(0);
   const [engineStatus, setEngineStatus] = useState("Le moteur local doit être chargé une première fois.");
   const [engineError, setEngineError] = useState("");
+  const engineErrorRef = useRef("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [copiedId, setCopiedId] = useState("");
   const abortRef = useRef<AbortController | null>(null);
@@ -175,7 +176,7 @@ function BersaAIPage() {
       }
       if (!engineReady) {
         const activated = await activateEngine();
-        if (!activated) throw new Error("Le moteur local n'a pas pu démarrer. Vérifiez la compatibilité de l'appareil, puis réessayez.");
+        if (!activated) throw new Error(engineErrorRef.current || "Le moteur local n'a pas pu démarrer. Vérifiez WebGPU, la mémoire disponible et la connexion Internet, puis réessayez.");
       }
       let answer = "";
       let webSources: ResearchSource[] = [];
@@ -233,9 +234,12 @@ function BersaAIPage() {
     if (engineLoading) return false;
     setEngineLoading(true);
     setEngineError("");
+    engineErrorRef.current = "";
     const capability = checkLocalEngineCapability();
     if (!capability.supported) {
-      setEngineError(capability.reason || "Cet appareil ne prend pas en charge le moteur local.");
+      const reason = capability.reason || "Cet appareil ne prend pas en charge le moteur local.";
+      engineErrorRef.current = reason;
+      setEngineError(reason);
       setEngineLoading(false);
       return false;
     }
@@ -249,7 +253,9 @@ function BersaAIPage() {
       setEngineStatus("Modèle chargé sur cet appareil. Les réponses sont générées localement.");
       return true;
     } catch (error) {
-      setEngineError(error instanceof Error ? error.message : "Impossible de charger le modèle local.");
+      const reason = error instanceof Error ? error.message : "Impossible de charger le modèle local.";
+      engineErrorRef.current = reason;
+      setEngineError(reason);
       setEngineStatus("Le chargement du moteur a échoué. Réessayez avec une connexion stable.");
       return false;
     } finally {
