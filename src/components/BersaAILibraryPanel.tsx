@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Library, Upload, X, RefreshCw, Trash2 } from "lucide-react";
+import { Upload, X, RefreshCw, Trash2 } from "lucide-react";
 import type { KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 
 interface Props {
