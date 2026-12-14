@@ -12,7 +12,7 @@ import { loadLocalBersaEngine, streamLocalBersaResponse, checkLocalEngineCapabil
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
-  BookOpen, Languages, Code2, FileText, PencilLine, Library, Upload, X, Trash2 as TrashIcon
+  BookOpen, Languages, Code2, FileText, PencilLine, Library
 } from "lucide-react";
 
 export const Route = createFileRoute("/bersa-ai")({
