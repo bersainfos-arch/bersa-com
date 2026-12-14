@@ -75,6 +75,12 @@ describe('structure de la rédaction', () => {
   it('compte correctement les mots accentués et composés', () => {
     expect(countDocumentWords('L’administration publique est-elle efficace ?')).toBe(4);
   });
+  it('compte exactement les mots français, accents, apostrophes, traits d’union et nombres', () => {
+    expect(countDocumentWords("L’administration publique est-elle efficace ?")).toBe(4);
+    expect(countDocumentWords("Aujourd’hui, l’État congolais réforme 2026 : 2 objectifs.")).toBe(7);
+    expect(countDocumentWords("   — … !!!  ")).toBe(0);
+    expect(countDocumentWords("Kinshasa-RDC et droit pénal.")).toBe(4);
+  });
   it('traduit chaque longueur de formulaire en objectif de mots', () => {
     expect(requestedDocumentWordCount({ length: 'court' })).toBe(5000);
     expect(requestedDocumentWordCount({ length: 'moyen' })).toBe(10000);
