@@ -39,7 +39,7 @@ export function missingOutlineHeadings(outline: string, content: string, section
       missing.add(expected[index] ?? '');
       continue;
     }
-    if (position <= lastPosition) missing.add(expected[index]);
+    if (position <= lastPosition) missing.add(expected[index] ?? '');
     lastPosition = Math.max(lastPosition, position);
   }
   // Une inversion implique les deux titres concernés : les signaler ensemble
