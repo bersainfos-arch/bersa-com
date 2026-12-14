@@ -34,6 +34,14 @@ import {
   clearSavedGenerationSession,
 } from '@/lib/redaction-center/generation-session';
 
+function stripPlanAnnouncementHeading(text: string): string {
+  return text
+    .replace(/^\\s*(?:(?:VIII|8)[.)\\-:]\\s*)?(?:ANNONCE\\s+DU\\s+PLAN|ORGANISATION\\s+DU\\s+TRAVAIL|PLAN\\s+DU\\s+TRAVAIL)\\s*:?\\s*$/gim, '')
+    .replace(/^\\s*(?:VIII|8)[.)]\\s*ANNONCE\\s+DU\\s+PLAN\\s*:?\\s*$/gim, '')
+    .replace(/\\n{3,}/g, '\\n\\n')
+    .trim();
+}
+
 function safeUUID(): string {
   try {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -450,16 +458,19 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         const role = sectionRole(partTitle);
         const sectionRoles = bodyParts.map(item => sectionRole(item.title));
         const wordsForSection = sectionWordTarget(role, desiredWords, bodyParts.length, sectionRoles, i);
+        // Découpage en blocs maîtrisés : évite les réponses Gemini tronquées sur les rubriques de 5 000 à 8 000 mots.
+        const chunkWordLimit = 1600;
         const directives = sectionDirectives(
           role,
           partItem.outline || partTitle,
           bodyParts.map(p => p.title),
-          wordsForSection,
+          Math.min(wordsForSection, chunkWordLimit),
           data.citationStyle || 'APA',
           i === 0
-        );
+        ) + `\\n\\nOBJECTIF TOTAL DE CETTE RUBRIQUE : ${wordsForSection} mots réels. Cette génération est découpée en blocs successifs ; ne résume pas et ne saute aucun sous-point du plan validé. Le bloc courant vise au maximum ${chunkWordLimit} mots, puis les blocs suivants complèteront la même rubrique sans répétition.`;
 
         let cleanedSection = cleanDocumentText(partItem.content || '');
+        if (role === 'introduction') cleanedSection = stripPlanAnnouncementHeading(cleanedSection);
         cleanedSection = stripDuplicateTitle(cleanedSection, partTitle);
         let currentSectionWords = countDocumentWords(cleanedSection);
         let generationAttempt = 0;
@@ -471,6 +482,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           if (abortCtrlRef.current?.signal.aborted) throw new DOMException('Génération annulée.', 'AbortError');
           setStatus(`Rédaction · ${i + 1}/${bodyParts.length} : ${partTitle}`);
           const missingWords = wordsForSection - currentSectionWords;
+          const chunkTargetWords = Math.min(missingWords, chunkWordLimit);
           const isExpansion = currentSectionWords > 0;
           const rawSectionText = await executeStream({
             phase: 'generation',
@@ -490,6 +502,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           });
 
           let addition = cleanDocumentText(rawSectionText);
+          if (role === 'introduction') addition = stripPlanAnnouncementHeading(addition);
           addition = stripDuplicateTitle(addition, partTitle);
           addition = stripAccidentalBibliography(addition);
           if (role === 'conclusion') addition = stripConclusionContinuation(addition);
@@ -532,6 +545,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           || [...plannedParts].reverse().find(p => p.kind === 'body');
         if (!targetPart) break;
         const missingWords = desiredWords - completedBodyWords;
+        const chunkTargetWords = Math.min(missingWords, 1600);
         const existing = cleanDocumentText(targetPart.content || '');
         const rawAddition = await executeStream({
           phase: 'generation',
@@ -539,10 +553,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           sectionTitle: targetPart.title,
           sectionRole: sectionRole(targetPart.title),
           outlineGroup: targetPart.outline || targetPart.title,
-          targetWords: missingWords,
+          targetWords: chunkTargetWords,
           desiredWords,
           citationStyle: data.citationStyle || 'APA',
-          directives: `COMPLÉMENT AUTOMATIQUE DU VOLUME GLOBAL : il manque ${missingWords} mots pour atteindre l'objectif demandé de ${desiredWords} mots. Complète exclusivement la rubrique « ${targetPart.title} » avec des analyses nouvelles, pertinentes et non répétitives. Respecte strictement le plan validé et ne crée aucun nouveau titre de chapitre.`,
+          directives: `COMPLÉMENT AUTOMATIQUE DU VOLUME GLOBAL : il manque ${missingWords} mots pour atteindre l'objectif demandé de ${desiredWords} mots. Pour ce bloc, rédige environ ${chunkTargetWords} mots nouveaux. Complète exclusivement la rubrique « ${targetPart.title} » avec des analyses nouvelles, pertinentes et non répétitives. Respecte strictement le plan validé et ne crée aucun nouveau titre de chapitre.`,
           context: existing.slice(-10000),
         }, chunk => setStreamText(chunk));
         let addition = cleanDocumentText(rawAddition);
