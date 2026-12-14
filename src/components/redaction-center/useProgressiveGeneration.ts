@@ -47,15 +47,27 @@ function normalizeOutlineHeading(value: string): string {
 }
 
 function missingOutlineHeadings(outline: string, content: string, sectionTitle: string): string[] {
-  const normalizedContent = normalizeOutlineHeading(content);
-  return outline.split('\n')
+  const expected = outline.split('\n')
     .map(line => line.trim())
     .filter(Boolean)
     .filter(line => normalizeOutlineHeading(line) !== normalizeOutlineHeading(sectionTitle))
     // L'organisation du travail est volontairement rédigée en prose sans titre visible.
     .filter(line => !/^VIII[.)]\s*Organisation du travail$/i.test(line))
-    .filter(line => normalizeOutlineHeading(line).length >= 5)
-    .filter(line => !normalizedContent.includes(normalizeOutlineHeading(line)));
+    .filter(line => normalizeOutlineHeading(line).length >= 5);
+  // Une mention dans un paragraphe ne vaut pas traitement du sous-titre : on
+  // compare les lignes de titres elles-mêmes et on impose leur ordre approuvé.
+  const actualLines = content.split('\n').map(line => line.trim()).filter(Boolean);
+  let lastPosition = -1;
+  const missing: string[] = [];
+  for (const title of expected) {
+    const wanted = normalizeOutlineHeading(title);
+    const position = actualLines.findIndex((line, index) =>
+      index > lastPosition && normalizeOutlineHeading(line) === wanted
+    );
+    if (position < 0) missing.push(title);
+    else lastPosition = position;
+  }
+  return missing;
 }
 
 function safeUUID(): string {
@@ -178,10 +190,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
   useEffect(() => {
     let active = true;
-    const timeout = setTimeout(() => { if (active) setSessionReady(true); }, 4000);
+    // La session doit être restaurée avant d'autoriser le moteur : un délai de
+    // secours pouvait démarrer une rédaction neuve puis faire perdre la reprise sauvegardée.
     supabase.auth.getSession().then(({ data: sessData }) => {
-      // Si le délai de secours a déjà permis de démarrer, ne jamais écraser le document actif.
-      if (!active || runningRef.current) return;
+      if (!active) return;
       const uid = sessData?.session?.user?.id || null;
       currentUserIdRef.current = uid;
       const saved = readSavedGenerationSession(data.modelId, data.subject, uid);
@@ -210,10 +222,9 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     }).catch(() => {
       // L'authentification sert au cloisonnement/restauration, jamais à bloquer l'assistant Gemini.
     }).finally(() => {
-      clearTimeout(timeout);
       if (active) setSessionReady(true);
     });
-    return () => { active = false; clearTimeout(timeout); };
+    return () => { active = false; };
   }, [data.modelId, data.subject]);
 
   const persist = useCallback(() => {
@@ -515,7 +526,17 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         persist();
       }
 
-      const bodyParts = plannedParts.filter(p => p.kind === 'body');
+      let bodyParts = plannedParts.filter(p => p.kind === 'body');
+      const sectionRolesForTargets = bodyParts.map(item => sectionRole(item.title));
+      // Les objectifs sont fixés une seule fois et sauvegardés avec chaque rubrique.
+      // Une reprise ne redistribue donc pas le volume et ne réécrit pas les sections achevées.
+      plannedParts = plannedParts.map((item, index) => item.kind === 'body'
+        ? { ...item, targetWords: item.targetWords || sectionWordTarget(sectionRole(item.title), desiredWords, bodyParts.length, sectionRolesForTargets, index) }
+        : item);
+      partsRef.current = plannedParts;
+      setParts(plannedParts);
+      persist();
+      bodyParts = plannedParts.filter(p => p.kind === 'body');
       setTotalGroups(bodyParts.length);
 
       // Rédaction séquentielle stricte de chaque chapitre : une seule fois, sans jamais recommencer
@@ -527,6 +548,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         const partItem = bodyParts[i];
         if (!partItem) continue;
         setActiveGroupIndex(i + 1);
+        // Une rubrique terminée est immuable lors d'une reprise : ne pas la régénérer.
+        if (partItem.completed && partItem.content.trim()) continue;
 
         const partTitle = partItem.title;
         // Ne jamais poursuivre une section si le plan de référence n’est plus celui approuvé.
@@ -540,7 +563,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         const prevTexts = plannedParts.filter(p => p.kind === 'body' && p.completed && p.id !== partItem.id).map(p => p.content);
         const role = sectionRole(partTitle);
         const sectionRoles = bodyParts.map(item => sectionRole(item.title));
-        const wordsForSection = sectionWordTarget(role, desiredWords, bodyParts.length, sectionRoles, i);
+        const wordsForSection = partItem.targetWords || sectionWordTarget(role, desiredWords, bodyParts.length, sectionRoles, i);
         // Découpage en blocs maîtrisés : évite les réponses Gemini tronquées sur les rubriques de 5 000 à 8 000 mots.
         const chunkWordLimit = 1600;
         const directives = sectionDirectives(
@@ -573,7 +596,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             action: isExpansion ? 'expand_section' : 'write_section',
             sectionTitle: partTitle,
             sectionRole: role,
-            outlineGroup: partItem.outline,
+            outlineGroup: partItem.outline || partItem.title,
             directives: isExpansion
               ? `${directives}\n\nCOMPLÉMENT OBLIGATOIRE : le texte existant contient déjà ${currentSectionWords} mots. Ajoute environ ${chunkTargetWords} mots substantiels pour ce bloc, sans répéter ni reformuler les paragraphes existants. Développe les sous-points encore insuffisamment traités, conserve exactement le plan validé et poursuis la même rubrique jusqu'à atteindre ${wordsForSection} mots au total.`
               : `${directives}\n\nRÉDIGE UNIQUEMENT LE PREMIER BLOC D'ENVIRON ${chunkTargetWords} MOTS DE CETTE RUBRIQUE. Conserve tous les sous-points du plan pour les blocs suivants ; ne prétends pas que la rubrique entière est terminée.`,
