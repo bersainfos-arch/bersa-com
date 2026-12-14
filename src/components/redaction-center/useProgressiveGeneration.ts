@@ -291,7 +291,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               if (!parsedPlan.length) throw new Error('Le plan reçu est vide ou incomplet. Relancez la génération.');
               content = ensurePlanEndMatter(parsedPlan.join('\n'), data.modelId);
             } else if (part.kind === 'references') {
-              if (!/roman/.test(data.modelId)) {
+              {
                 const targetWords = requestedDocumentWordCount(data);
                 const minimumWords = Math.ceil(targetWords * 0.90);
                 let currentWords = countDocumentWords(draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n'));
