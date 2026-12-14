@@ -90,3 +90,51 @@ export function buildLocalDataAnalysisContext(items: KnowledgeItem[], query: str
   const summaries = candidates.map(summarizeTabularDocument).filter(Boolean);
   return summaries.length ? "\n\n" + summaries.join("\n\n") : "";
 }
+export type ChartPoint = { label: string; value: number };
+export type DataColumnAnalysis = {
+  name: string;
+  kind: "numeric" | "category";
+  count: number;
+  missing: number;
+  sum?: number;
+  min?: number;
+  max?: number;
+  average?: number;
+  median?: number;
+  chart: ChartPoint[];
+};
+export type TabularAnalysis = { title: string; rowCount: number; columns: DataColumnAnalysis[]; previewRows: Array<Record<string, unknown>> };
+
+/** Parse and compute a compact, deterministic analysis for the local UI. */
+export function analyzeTabularDocument(item: KnowledgeItem): TabularAnalysis | null {
+  const lower = item.title.toLowerCase();
+  let table: TableData;
+  try {
+    if (lower.endsWith(".json") || item.mimeType.includes("json")) table = parseJson(item.content);
+    else if (lower.endsWith(".csv") || item.mimeType.includes("csv")) table = parseCsv(item.content);
+    else return null;
+  } catch { return null; }
+  if (!table.headers.length || !table.rows.length) return null;
+  const columns = table.headers.map((name): DataColumnAnalysis => {
+    const values = table.rows.map((row) => row[name]);
+    const numeric = stats(values);
+    if (numeric && numeric.count >= Math.max(1, Math.ceil(values.length * 0.6))) {
+      const nums = values.map((value) => typeof value === "number" ? value : Number(String(value ?? "").trim().replace(",", "."))).filter(Number.isFinite).sort((a, b) => a - b);
+      const median = nums.length % 2 ? nums[Math.floor(nums.length / 2)]! : ((nums[nums.length / 2 - 1] ?? 0) + (nums[nums.length / 2] ?? 0)) / 2;
+      const bins = Math.min(10, Math.max(1, Math.ceil(Math.sqrt(nums.length))));
+      const width = numeric.max === numeric.min ? 1 : (numeric.max - numeric.min) / bins;
+      const counts = Array.from({ length: bins }, () => 0);
+      nums.forEach((value) => counts[Math.min(bins - 1, Math.floor((value - numeric.min) / width))]++);
+      const chart = counts.map((count, index) => ({
+        label: numeric.min === numeric.max ? String(numeric.min) : `${(numeric.min + index * width).toFixed(2)}–${(numeric.min + (index + 1) * width).toFixed(2)}` ,
+        value: count,
+      }));
+      return { name, kind: "numeric", count: numeric.count, missing: numeric.missing, sum: numeric.sum, min: numeric.min, max: numeric.max, average: numeric.average, median, chart };
+    }
+    const frequencies = new Map<string, number>();
+    values.forEach((value) => { const label = String(value ?? "").trim() || "(vide)"; frequencies.set(label, (frequencies.get(label) ?? 0) + 1); });
+    const chart = [...frequencies.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([label, value]) => ({ label: label.slice(0, 42), value }));
+    return { name, kind: "category", count: values.length, missing: values.filter((value) => value == null || String(value).trim() === "").length, chart };
+  });
+  return { title: item.title, rowCount: table.rows.length, columns, previewRows: table.rows.slice(0, 8) };
+}
