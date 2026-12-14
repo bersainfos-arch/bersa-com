@@ -191,7 +191,7 @@ export async function* streamHostedBersaResponse(
     method: "POST",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
     body: JSON.stringify({ messages: messages.slice(-12) }),
-    signal,
+    ...(signal ? { signal } : {}),
   });
   if (!response.ok) {
     let message = "Le moteur IA hébergé a refusé la demande (" + response.status + ").";
