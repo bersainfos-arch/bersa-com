@@ -90,6 +90,16 @@ export function cleanPlanLine(line: string): string {
   return t.replace(/\s*:\s*$/, '').trim();
 }
 
+export function cleanPlanFormatting(text: string): string {
+  return text.split('\\n').map(line => line
+    .replace(/^\\s*#{1,6}\\s*/, '')
+    .replace(/^\\s*[*•·▪●◦]+\\s*/, '')
+    .replace(/\\*/g, '')
+    .replace(/\\s+/g, ' ')
+    .trim()
+  ).join('\\n').trim();
+}
+
 export function isBibliographyLine(line: string): boolean {
   return BIBLIO_LINE.test(cleanPlanLine(line));
 }
