@@ -44,7 +44,7 @@ export function rememberDraft<T>(userId: string, draft: T) {
 export function readDraft<T>(userId: string): T | null {
   if (!userId) return null;
   try {
-    return JSON.parse(localStorage.getItem(`${DRAFT_PREFIX}_${userId}`) ?? 'null') as SavedGenerationSession | null;
+    return JSON.parse(localStorage.getItem(`${DRAFT_PREFIX}_${userId}`) ?? 'null') as T | null;
   } catch {
     return null;
   }
@@ -81,7 +81,7 @@ export function saveGenerationSession(session: SavedGenerationSession, userId: s
 
 export function readSavedGenerationSession(modelId: string, subject: string, userId: string | null): SavedGenerationSession | null {
   if (!userId) return null;
-  try { return JSON.parse(localStorage.getItem(sessionKey(modelId, subject, userId)) ?? 'null') as T | null; }
+  try { return JSON.parse(localStorage.getItem(sessionKey(modelId, subject, userId)) ?? 'null') as SavedGenerationSession | null; }
   catch { return null; }
 }
 
