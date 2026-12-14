@@ -89,7 +89,8 @@ describe('validation obligatoire du plan', () => {
   it('révoque la validation si le plan est reformulé ou modifié', () => {
     const approvedPlan = 'INTRODUCTION\nI. Contexte\nCHAPITRE I — Cadre';
     const editedPlan = 'INTRODUCTION\nI. Contexte\nII. Problématique\nCHAPITRE I — Cadre';
-    expect(isPlanApprovalCurrent(editedPlan, true, approvedPlan)).toBe(false);
+    expect(isPlanApprovalCurrent(editedPlan, true, approvedPlan, approvedPlan)).toBe(false);
+    expect(isPlanApprovalCurrent(approvedPlan, true, approvedPlan, editedPlan)).toBe(false);
   });
 });
 
