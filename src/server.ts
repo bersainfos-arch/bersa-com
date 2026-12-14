@@ -103,10 +103,10 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   }
   let payload: { messages?: Array<{ role?: string; content?: string }> };
   try {
-    const rawBody = await request.text();
-    if (rawBody.length > 32000) return Response.json({ error: "La conversation dépasse la taille autorisée." }, { status: 413 });
+    const rawBody = await readRequestBodyWithLimit(request, 32_000);
     payload = JSON.parse(rawBody) as typeof payload;
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return Response.json({ error: "La conversation dépasse la taille autorisée." }, { status: 413 });
     return Response.json({ error: "La demande reçue est invalide." }, { status: 400 });
   }
   if (!Array.isArray(payload.messages) || payload.messages.length < 1 || payload.messages.length > 12) {
@@ -276,8 +276,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   if (!allowBersaRequest(request)) return Response.json({ error: "Trop de recherches rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
   let payload: { query?: unknown };
   try {
-    const rawBody = await request.text();
-    if (rawBody.length > 2000) return Response.json({ error: "La requête de recherche est trop longue." }, { status: 413 });
+    const rawBody = await readRequestBodyWithLimit(request, 2_000);
     payload = JSON.parse(rawBody) as typeof payload;
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return Response.json({ error: "La requête de recherche est trop longue." }, { status: 413 });
