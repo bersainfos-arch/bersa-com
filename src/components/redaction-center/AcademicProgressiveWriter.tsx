@@ -104,20 +104,30 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         ))}
       </nav>
 
-      <div className="shrink-0 min-h-8 bg-card border-b border-border px-3 py-1.5 text-xs text-muted-foreground flex items-center justify-between gap-2" role="status">
+        <div className="shrink-0 min-h-10 bg-card border-b border-border px-3 py-2 text-xs text-muted-foreground flex items-center justify-between gap-3 shadow-sm" role="status">
         <div className="flex items-center gap-2 truncate flex-1 min-w-0">
-          {g.busy && <span className="h-2 w-2 rounded-full bg-blue-600 animate-ping shrink-0" />}
-          <span className="font-semibold text-foreground truncate">
-            {readyToOpen
-              ? 'Document prêt à être ouvert dans l’Atelier Word'
-              : planReady
-              ? 'Plan prêt à valider'
-              : g.status}
-          </span>
+          {g.busy && <span className="h-2.5 w-2.5 rounded-full bg-blue-600 animate-ping shrink-0" />}
+          <div className="flex flex-col truncate">
+            <span className="font-semibold text-foreground truncate text-[11px] sm:text-xs">
+              {readyToOpen
+                ? '✓ Document universitaire prêt à être ouvert dans l’Atelier'
+                : planReady
+                ? 'Plan prêt à être validé ou reformulé'
+                : g.status}
+            </span>
+            {currentPart && currentPart.kind === 'body' && !readyToOpen && (
+              <span className="text-[10px] text-muted-foreground truncate">
+                Progression : {currentPart.title}
+              </span>
+            )}
+          </div>
         </div>
-        <span className="shrink-0 font-mono text-[10px] sm:text-[11px] tabular-nums" aria-live="polite">
-          {actualWordCount.toLocaleString('fr-FR')} / {requestedWordCount.toLocaleString('fr-FR')} mots
-        </span>
+        <div className="shrink-0 flex items-center gap-1.5 font-mono text-[10px] sm:text-[11px] tabular-nums bg-muted/60 px-2 py-1 rounded border border-border/50" aria-live="polite">
+          <span className="font-semibold text-foreground">{actualWordCount.toLocaleString('fr-FR')}</span>
+          <span className="text-muted-foreground">/</span>
+          <span>{requestedWordCount.toLocaleString('fr-FR')} mots</span>
+        </div>
+      </div>
         {minimum > 0 && g.busy && (
           <span className="shrink-0 font-mono text-[11px]">
             {Math.min(g.elapsed, minimum)} / {minimum} s
