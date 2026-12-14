@@ -69,7 +69,7 @@ export function finalizationIssues(parts: GenerationPart[], targetWords = 0): st
   if (targetWords > 0) {
     const actualWords = (body.map(p => p.content).join('\n\n').match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
     if (actualWords < targetWords) {
-      issues.push(`Le volume du corps est insuffisant : ${actualWords}/${targetWords} mots. La rédaction doit continuer avant la finalisation.`);
+      issues.push(`Le document n'a pas encore atteint le nombre de mots demandé : ${actualWords}/${targetWords}. La rédaction doit continuer avant la finalisation.`);
     }
   }
   const conclusionIndex = body.findIndex(p => /^conclusion(?:\s+g[ée]n[ée]rale)?\b/i.test(p.title.trim()));
