@@ -235,8 +235,11 @@ ${data.text}`;
             ? {
                 grounding: false,
                 maxOutputTokens: 4096,
-                temperature: 0.2,
-                models: ["gemini-flash-lite-latest", "gemini-flash-latest"],
+                // Les alias -latest peuvent pointer vers Gemini 3.6+,
+                // qui n'accepte plus le paramètre temperature.
+                temperature: null,
+                // Un modèle stable d'abord, puis les alias officiels en secours.
+                models: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"],
                 retryRateLimit: false,
               }
             : { grounding: false })) {
