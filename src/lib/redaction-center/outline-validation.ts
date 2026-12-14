@@ -48,7 +48,7 @@ export function missingOutlineHeadings(outline: string, content: string, section
     const current = positions[index] ?? -1;
     const nextPosition = positions[index + 1] ?? -1;
     if (current >= 0 && nextPosition >= 0 && current > nextPosition) {
-      missing.add(expected[index]);
+      missing.add(expected[index] ?? '');
       missing.add(expected[index + 1] ?? '');
     }
   }
