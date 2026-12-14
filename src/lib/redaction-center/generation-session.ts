@@ -62,8 +62,8 @@ export interface SavedGenerationSession {
   subject: string;
   parts: GenerationPart[];
   plan: string;
-  approvedPlan?: string;
-  reformulatedPlan?: string;
+  approvedPlan?: string | undefined;
+  reformulatedPlan?: string | undefined;
   approved?: boolean;
   generationId?: string;
   sources?: ResearchSource[];
@@ -79,7 +79,7 @@ export function saveGenerationSession(session: SavedGenerationSession, userId: s
   catch { /* La rédaction continue même si le stockage local est indisponible. */ }
 }
 
-export function readSavedGenerationSession<T extends SavedGenerationSession = SavedGenerationSession>(modelId: string, subject: string, userId: string | null): T | null {
+export function readSavedGenerationSession(modelId: string, subject: string, userId: string | null): SavedGenerationSession | null {
   if (!userId) return null;
   try { return JSON.parse(localStorage.getItem(sessionKey(modelId, subject, userId)) ?? 'null') as T | null; }
   catch { return null; }
