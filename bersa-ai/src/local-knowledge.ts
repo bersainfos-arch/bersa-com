@@ -150,10 +150,10 @@ export function rankKnowledge(items: KnowledgeItem[], query: string, limit = 4):
 
 export async function buildLocalKnowledgeContext(owner: string, query: string): Promise<{ context: string; sources: string[] }> {
   const items = await listKnowledge(owner);
-  const matches = rankKnowledge(items, query, 4);
+  const matches = rankKnowledge(items, query, 3);
   if (!matches.length) return { context: "", sources: [] };
   const context = matches.map((item, index) =>
-    `[DOCUMENT LOCAL ${index + 1} — ${item.title}]\n${item.content.slice(0, 9000)}`
+    `[DOCUMENT LOCAL ${index + 1} — ${item.title}]\n${item.content.slice(0, 2800)}`
   ).join("\n\n---\n\n");
   return {
     context: `\n\nCONTEXTE PRIVÉ DE L'UTILISATEUR (documents et notes locaux). Utilise ces extraits s'ils sont pertinents, cite leur titre dans ta réponse, distingue-les de tes connaissances générales et signale si le contenu ne suffit pas. Ne prétends pas que ces documents sont des sources vérifiées sur Internet.\n${context}`,
