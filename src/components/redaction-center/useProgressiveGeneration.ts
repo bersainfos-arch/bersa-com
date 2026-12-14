@@ -416,7 +416,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       // Finalisation locale : génération de la table des matières et contrôle déterministe du document, sans nouvel appel IA.
       setStatus('Étape Finalisation · Table des matières et vérification du document (moins de 10 secondes)…');
       setStreamTitle('TABLE DES MATIÈRES');
-      const checks = finalizationIssues(plannedParts, data.modelId);
+      const checks = finalizationIssues(plannedParts);
       if (checks.length) throw new Error(`Finalisation impossible : ${checks.join(' ')}`);
       const toc = planTitles(planRef.current).filter(line => !/^(?:table des mati[eè]res|bibliographie|annexes?)\b/i.test(line));
       plannedParts = plannedParts.map(p => p.kind === 'final' ? { ...p, completed: true, content: ['TABLE DES MATIÈRES', ...toc].join('\n') } : p);
