@@ -71,6 +71,7 @@ function BersaAIPage() {
   const [engineStatus, setEngineStatus] = useState("Le moteur local doit être chargé une première fois.");
   const [engineError, setEngineError] = useState("");
   const engineErrorRef = useRef("");
+  const engineActivationRef = useRef<Promise<boolean> | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [copiedId, setCopiedId] = useState("");
   const abortRef = useRef<AbortController | null>(null);
@@ -176,7 +177,7 @@ function BersaAIPage() {
       }
       if (!engineReady) {
         const activated = await activateEngine();
-        if (!activated) throw new Error(engineErrorRef.current || "Le moteur local n'a pas pu démarrer. Vérifiez WebGPU, la mémoire disponible et la connexion Internet, puis réessayez.");
+        if (!activated) throw new Error(engineErrorRef.current || engineError || "Le moteur local n'a pas pu démarrer. Ouvrez « Tests » pour vérifier WebGPU et consultez le diagnostic du moteur.");
       }
       let answer = "";
       let webSources: ResearchSource[] = [];
@@ -229,38 +230,49 @@ function BersaAIPage() {
     }
   }
 
-  async function activateEngine(): Promise<boolean> {
-    if (engineReady) return true;
-    if (engineLoading) return false;
+  function activateEngine(): Promise<boolean> {
+    if (engineReady) return Promise.resolve(true);
+    if (engineActivationRef.current) return engineActivationRef.current;
+
     setEngineLoading(true);
     setEngineError("");
     engineErrorRef.current = "";
-    const capability = checkLocalEngineCapability();
-    if (!capability.supported) {
-      const reason = capability.reason || "Cet appareil ne prend pas en charge le moteur local.";
-      engineErrorRef.current = reason;
-      setEngineError(reason);
+
+    const activation = (async (): Promise<boolean> => {
+      const capability = checkLocalEngineCapability();
+      if (!capability.supported) {
+        const reason = capability.reason || "WebGPU n'est pas disponible dans ce navigateur.";
+        engineErrorRef.current = reason;
+        setEngineError(reason);
+        setEngineStatus("Appareil ou navigateur non compatible.");
+        return false;
+      }
+      try {
+        await loadLocalBersaEngine(({ progress, text }) => {
+          setEngineProgress(progress);
+          setEngineStatus(text);
+        }, selectedModel);
+        setEngineReady(true);
+        setEngineProgress(100);
+        setEngineStatus("Modèle chargé sur cet appareil. Les réponses sont générées localement.");
+        return true;
+      } catch (error) {
+        const reason = error instanceof Error
+          ? error.message
+          : typeof error === "string" ? error : "Erreur inconnue pendant le chargement du modèle local.";
+        engineErrorRef.current = reason;
+        setEngineError(reason);
+        setEngineStatus("Échec du chargement : " + reason);
+        return false;
+      }
+    })();
+
+    engineActivationRef.current = activation;
+    void activation.finally(() => {
+      if (engineActivationRef.current === activation) engineActivationRef.current = null;
       setEngineLoading(false);
-      return false;
-    }
-    try {
-      await loadLocalBersaEngine(({ progress, text }) => {
-        setEngineProgress(progress);
-        setEngineStatus(text);
-      }, selectedModel);
-      setEngineReady(true);
-      setEngineProgress(100);
-      setEngineStatus("Modèle chargé sur cet appareil. Les réponses sont générées localement.");
-      return true;
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "Impossible de charger le modèle local.";
-      engineErrorRef.current = reason;
-      setEngineError(reason);
-      setEngineStatus("Le chargement du moteur a échoué. Réessayez avec une connexion stable.");
-      return false;
-    } finally {
-      setEngineLoading(false);
-    }
+    });
+    return activation;
   }
 
   function stopGeneration() {
