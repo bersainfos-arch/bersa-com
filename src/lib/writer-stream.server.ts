@@ -20,6 +20,57 @@ interface RequestPayload {
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_ATTACHMENTS_BYTES = 25 * 1024 * 1024;
 
+/** Secours Groq indépendant, activé uniquement si Gemini échoue avant tout fragment. */
+async function* writerAIStream(contents: GeminiContent[], system: string, signal?: AbortSignal, maxOutputTokens = 8192): AsyncGenerator<string, void, unknown> {
+  let emitted = false;
+  try {
+    for await (const chunk of geminiStream(contents, system, signal, {
+      grounding: false, maxOutputTokens,
+      ...(maxOutputTokens === 4096 ? { temperature: null, models: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"], retryRateLimit: false } : {}),
+    })) { emitted = true; yield chunk; }
+    return;
+  } catch (error) {
+    if (signal?.aborted || emitted) throw error;
+    const status = error instanceof GeminiError ? error.status : 0;
+    if (![0, 429, 500, 502, 503, 504].includes(status)) throw error;
+  }
+  const runtime = await readRuntimeEnvironment();
+  const key = firstRuntimeString(runtime, ["GROQ_API_KEY"]);
+  if (!key) throw new GeminiError("Gemini est indisponible et le secours Groq n'est pas configuré. Ajoutez le secret GROQ_API_KEY dans Cloudflare.", 503);
+  const messages: Array<Record<string, unknown>> = [];
+  if (system) messages.push({ role: "system", content: system });
+  for (const item of contents) {
+    const parts = item.parts.map(part => "text" in part
+      ? { type: "text", text: part.text }
+      : { type: "image_url", image_url: { url: "data:" + part.inline_data.mime_type + ";base64," + part.inline_data.data } });
+    const content = parts.length === 1 && parts[0].type === "text" ? parts[0].text : parts;
+    messages.push({ role: item.role === "model" ? "assistant" : "user", content });
+  }
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+    body: JSON.stringify({ model: "openai/gpt-oss-20b", messages, stream: true, max_completion_tokens: maxOutputTokens }),
+    ...(signal ? { signal } : {}),
+  });
+  if (!response.ok || !response.body) {
+    const detail = await response.text().catch(() => "");
+    throw new GeminiError("Le secours Groq a échoué (HTTP " + response.status + "). " + detail.slice(0, 300), response.status);
+  }
+  const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
+  try {
+    while (true) {
+      const result = await reader.read(); if (result.done) break;
+      buffer += decoder.decode(result.value, { stream: true });
+      const lines = buffer.split("\n"); buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim(); if (!payload || payload === "[DONE]") continue;
+        const event = JSON.parse(payload); const delta = event?.choices?.[0]?.delta?.content;
+        if (typeof delta === "string" && delta) yield delta;
+      }
+    }
+  } finally { reader.releaseLock(); }
+}
+
 export async function handleWriterStream(request: Request): Promise<Response> {
   if (request.method !== "POST") {
     return new Response("Méthode non autorisée", { status: 405 });
@@ -231,18 +282,7 @@ ${data.text}`;
 
           // Google Search reste exécuté dans l'étape dédiée « google-research » en arrière-plan.
           // Le plan utilise le flux Gemini direct pour ne pas attendre une seconde recherche.
-          for await (const chunk of geminiStream(contents, systemPrompt, request.signal, isPlanPhase
-            ? {
-                grounding: false,
-                maxOutputTokens: 4096,
-                // Les alias -latest peuvent pointer vers Gemini 3.6+,
-                // qui n'accepte plus le paramètre temperature.
-                temperature: null,
-                // Un modèle stable d'abord, puis les alias officiels en secours.
-                models: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"],
-                retryRateLimit: false,
-              }
-            : { grounding: false })) {
+          for await (const chunk of writerAIStream(contents, systemPrompt, request.signal, isPlanPhase ? 4096 : 8192)) {
             // Un seul événement par fragment : le client accepte delta et chunk,
             // mais les deux événements provoquaient une insertion en double.
             emit({ type: "delta", text: chunk });
