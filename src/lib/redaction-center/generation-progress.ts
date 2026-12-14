@@ -1,4 +1,5 @@
 import type { GenerationFormData } from './redaction-types';
+import { countDocumentWords } from './academic-prompts';
 
 export type StepKey = 'analysis' | 'research' | 'plan' | 'writing' | 'references' | 'annexes' | 'final';
 
@@ -69,7 +70,7 @@ export function finalizationIssues(parts: GenerationPart[], targetWords = 0): st
     issues.push('Le corps du document doit être entièrement rédigé.');
   }
   if (targetWords > 0) {
-    const actualWords = (body.map(p => p.content).join('\n\n').match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
+    const actualWords = countDocumentWords(body.map(p => p.content).join('\n\n'));
     if (actualWords < targetWords) {
       issues.push(`Le document n'a pas encore atteint le nombre de mots demandé : ${actualWords}/${targetWords}. La rédaction doit continuer avant la finalisation.`);
     }
@@ -95,7 +96,7 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
     .filter(p => !/^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(p.title))
     .every(p => p.content.split(/\n\s*\n/).filter(x => x.trim().length > 0).length >= 2);
   const allText = body.map(p => p.content).join('\n\n');
-  const wordCount = (allText.match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
+  const wordCount = countDocumentWords(allText);
   const volumeOk = targetWords <= 0 || wordCount >= targetWords;
   const introText = body.find(p => /^introduction\b/i.test(p.title))?.content ?? '';
   const methodologyOk = !requireMethodology || (/\bm[ée]thodes?\b/i.test(introText) && /\btechniques?\b/i.test(introText));
