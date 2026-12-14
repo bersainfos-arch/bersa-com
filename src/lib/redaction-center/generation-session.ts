@@ -24,10 +24,19 @@ export function readActiveGeneration(userId: string): GenerationFormData | null 
 
 export function clearActiveGeneration(userId?: string) {
   if (userId) {
-    localStorage.removeItem(`${ACTIVE_GENERATION_PREFIX}_${userId}`);
-    localStorage.removeItem(`${DRAFT_PREFIX}_${userId}`);
+    const activeKey = `${ACTIVE_GENERATION_PREFIX}_${userId}`;
+    const draftKey = `${DRAFT_PREFIX}_${userId}`;
+    const scopedDraftPrefix = `${DRAFT_PREFIX}_${userId}_`;
+    // Supprimer toutes les sessions de rédaction de cet utilisateur, y compris
+    // les clés détaillées (type + sujet), sans toucher aux données d'un autre compte.
+    for (let index = localStorage.length - 1; index >= 0; index--) {
+      const key = localStorage.key(index);
+      if (key === activeKey || key === draftKey || key?.startsWith(scopedDraftPrefix)) {
+        if (key) localStorage.removeItem(key);
+      }
+    }
   }
-  // Nettoie aussi tout reliquat obsolète non cloisonné
+  // Nettoie uniquement les anciennes clés globales non cloisonnées.
   localStorage.removeItem(ACTIVE_GENERATION_PREFIX);
   localStorage.removeItem(DRAFT_PREFIX);
 }
