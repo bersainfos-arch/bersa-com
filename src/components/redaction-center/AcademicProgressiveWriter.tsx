@@ -42,23 +42,28 @@ interface Props {
 export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHub }: Props) {
   const g = useProgressiveGeneration(data);
   const [showPlan, setShowPlan] = useState(false);
-  const score = progressScore(g.parts);
+  const score = progressScore(g.parts, g.stream);
   const current = getCurrentStep(g.parts);
   const visibleSteps = /roman/.test(data.modelId) ? STEPS.filter(s => s.key !== 'references') : STEPS;
   const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
-  // Un ancien brouillon peut contenir un plan terminé alors que la recherche est
-  // encore inachevée. Ne jamais exposer ce plan avant la clôture de la recherche.
+
   const researchComplete = /roman/.test(data.modelId) || !g.parts.some(p => p.kind === 'research' && !p.completed);
   const planReady = researchComplete && data.academicPlanMode !== 'start_writing' && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
   const planGenerating = researchComplete && data.academicPlanMode !== 'start_writing' && !g.approved && currentPart?.kind === 'plan' && g.busy;
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
-  const countedText = g.parts.filter(p => p.kind === 'body').map(p =>
-    currentPart?.kind === 'body' && p.id === currentPart.id ? (g.stream || p.content) : p.content
-  ).join(' ');
-  const actualWordCount = countDocumentWords(countedText);
+
+  // Le compteur totalise toutes les parties rédigées (corps, bibliographie, annexes)
+  // Il reste à 0 tant que la rédaction proprement dite n'a pas commencé.
+  const hasWritingStarted = g.parts.some(p => (p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes') && (p.completed || p.content.length > 0)) || Boolean(g.stream && (currentPart?.kind === 'body' || currentPart?.kind === 'references' || currentPart?.kind === 'annexes'));
+  
+  const countedText = hasWritingStarted ? g.parts.filter(p => p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes').map(p =>
+    currentPart && p.id === currentPart.id ? (g.stream || p.content) : p.content
+  ).join(' ') : '';
+
+  const actualWordCount = hasWritingStarted ? countDocumentWords(countedText) : 0;
   const requestedWordCount = requestedDocumentWordCount(data);
   const returnedSources = g.sources.filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url));
 
@@ -108,10 +113,6 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               ? 'Document prêt à être ouvert dans l’Atelier Word'
               : planReady
               ? 'Plan prêt à valider'
-              : currentPart?.kind === 'body'
-              ? `Rédaction : ${currentPart.title}`
-              : currentPart?.kind === 'references'
-              ? 'Rédaction : BIBLIOGRAPHIE FINALE'
               : g.status}
           </span>
         </div>
@@ -130,22 +131,12 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       <main className="generation-scroll">
         {current === 'research' && (
           <div className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4" role="log" aria-label="Sites et notices documentaires consultés">
-            <strong>Recherche documentaire · sources effectivement retournées</strong>
-            {!returnedSources.length && <p className="mt-2 text-gray-600">{g.status.includes('terminée') ? g.status : 'Recherche Google et Crossref en cours. Le plan apparaîtra après la réception des résultats.'}</p>}
-            {g.sources.find(s => s.searchEntryPointHtml)?.searchEntryPointHtml && (
-              <iframe
-                title="Suggestions de recherche Google"
-                srcDoc={g.sources.find(s => s.searchEntryPointHtml)?.searchEntryPointHtml}
-                sandbox="allow-popups"
-                className="w-full border-0 mt-2"
-                style={{ minHeight: 100 }}
-              />
-            )}
+            <strong>Recherche documentaire · sources consultées</strong>
+            {!returnedSources.length && <p className="mt-2 text-gray-600">{g.status.includes('terminée') ? g.status : 'Recherche des sources académiques en cours…'}</p>}
             {returnedSources.map(s => (
               <p key={s.url} className="mt-2">
-                <span className="font-semibold">{s.origin === 'google' ? 'Source Google Search' : 'Notice bibliographique Crossref'}</span>
+                <span className="font-semibold">{s.origin === 'google' ? 'Source Google Search' : 'Notice Crossref'}</span>
                 {' · '}{s.authors ? s.authors + ' · ' : ''}{s.title}
-                {s.domain && <span className="text-gray-500"> ({s.domain})</span>}
                 <br />
                 <a className="text-primary underline break-all" href={s.url} target="_blank" rel="noopener noreferrer">{s.url}</a>
               </p>
@@ -155,7 +146,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
         {(planReady || planGenerating) && (
           <section className="w-full max-w-[850px] mx-auto bg-white text-black px-4 sm:px-12 pt-4">
-            <h2 className="font-sans text-sm font-bold mb-2">{planReady ? 'Plan complet à valider' : 'Plan en cours de génération'}</h2>
+            <h2 className="font-sans text-sm font-bold mb-2">{planReady ? 'Plan complet à valider' : 'Plan en cours d’élaboration'}</h2>
             <textarea
               aria-label="Plan éditable"
               value={planReady ? g.plan : g.stream}
@@ -164,25 +155,27 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
               rows={14}
               className="w-full border border-gray-200 bg-white p-3 rounded-md text-sm leading-relaxed font-['Times_New_Roman',Times,serif]"
             />
-            {planReady && <div className="grid grid-cols-2 gap-2 mt-3">
-              <Button
-                type="button"
-                onClick={g.reformulatePlan}
-                disabled={g.busy}
-                className="h-auto min-h-11 whitespace-normal bg-amber-600 hover:bg-amber-700 text-white font-medium gap-2"
-              >
-                <RefreshCw className={`h-4 w-4 ${g.busy ? 'animate-spin' : ''}`} />
-                <span>Reformuler</span>
-              </Button>
-              <Button
-                type="button"
-                onClick={g.validatePlan}
-                disabled={g.busy || !planTitles(g.plan).length}
-                className="h-auto min-h-11 whitespace-normal bg-blue-700 hover:bg-blue-800 text-white font-medium"
-              >
-                Valider le plan
-              </Button>
-            </div>}
+            {planReady && (
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                <Button
+                  type="button"
+                  onClick={g.reformulatePlan}
+                  disabled={g.busy}
+                  className="h-auto min-h-11 whitespace-normal bg-amber-600 hover:bg-amber-700 text-white font-medium gap-2"
+                >
+                  <RefreshCw className={`h-4 w-4 ${g.busy ? 'animate-spin' : ''}`} />
+                  <span>Reformuler</span>
+                </Button>
+                <Button
+                  type="button"
+                  onClick={g.validatePlan}
+                  disabled={g.busy || !planTitles(g.plan).length}
+                  className="h-auto min-h-11 whitespace-normal bg-blue-700 hover:bg-blue-800 text-white font-medium"
+                >
+                  Valider le plan
+                </Button>
+              </div>
+            )}
           </section>
         )}
 
@@ -199,7 +192,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
         <Button variant={readyToOpen ? 'default' : 'outline'} className="generation-command" disabled={!readyToOpen} onClick={open}>
           <FileDown /><span>{readyToOpen ? 'Ouvrir' : 'Document'}</span>
         </Button>
-        <Button variant="destructive" className="generation-command" onClick={() => { if (window.confirm('Annuler cette génération ? Le texte déjà sauvegardé reste dans vos documents.')) { g.cancel(); onBackToHub(); } }}>
+        <Button variant="destructive" className="generation-command" onClick={() => { if (window.confirm('Annuler cette génération ? Le texte sauvegardé reste dans vos documents.')) { g.cancel(); onBackToHub(); } }}>
           <X /><span>Annuler</span>
         </Button>
       </footer>
@@ -213,3 +206,4 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
     </div>
   );
 }
+  
