@@ -88,7 +88,7 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
     .every(p => p.content.split(/\n\s*\n/).filter(x => x.trim().length > 0).length >= 2);
   const allText = body.map(p => p.content).join('\n\n');
   const wordCount = (allText.match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
-  const volumeOk = targetWords <= 0 || (wordCount >= targetWords * 0.85);
+  const volumeOk = targetWords <= 0 || wordCount >= targetWords;
   const introText = body.find(p => /^introduction\b/i.test(p.title))?.content ?? '';
   const methodologyOk = !requireMethodology || (/\bm[ée]thodes?\b/i.test(introText) && /\btechniques?\b/i.test(introText));
   const referencesOk = !parts.some(p => p.kind === 'references') || parts.some(p => p.kind === 'references' && p.completed && p.content.trim());
