@@ -122,6 +122,15 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           </div>
         )}
 
+        {current === 'plan' && !planReady && (
+          <section className="w-full max-w-[850px] mx-auto bg-white text-black px-4 sm:px-12 pt-4">
+            <h2 className="font-sans text-sm font-bold mb-2">Élaboration du plan</h2>
+            <pre className="whitespace-pre-wrap break-words font-['Times_New_Roman',Times,serif] text-sm leading-relaxed">
+              {g.stream || 'Préparation du plan…'}
+            </pre>
+          </section>
+        )}
+
         {planReady && (
           <section className="w-full max-w-[850px] mx-auto bg-white text-black px-4 sm:px-12 pt-4">
             <h2 className="font-sans text-sm font-bold mb-2">Plan complet à valider</h2>
