@@ -90,6 +90,14 @@ export function cleanPlanLine(line: string): string {
   return t.replace(/\s*:\s*$/, '').trim();
 }
 
+export function ensurePlanEndMatter(text: string, modelId = ''): string {
+  const cleaned = cleanPlanFormatting(text);
+  if (/roman/i.test(modelId)) return cleaned;
+  const lines = cleaned.split('\n').map(cleanPlanLine).filter(Boolean)
+    .filter(line => !/^(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|table des mati[eè]res)$/i.test(line));
+  return [...lines, 'BIBLIOGRAPHIE', 'TABLE DES MATIÈRES'].join('\n');
+}
+
 export function cleanPlanFormatting(text: string): string {
   return text.split('\n').map(line => line
     .replace(/^\s*#{1,6}\s*/, '')
@@ -255,7 +263,10 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const romanTopLevel = /dissertation|article|revue_litterature|travail_pratique|expose|etude_cas|protocole_recherche|rapport_stage|autre_document|autres_docs|compte_rendu|business_plan|projet_recherche|projet_pro|rapport_activite/.test(modelId);
   const isRomanMajor = (line: string) => romanTopLevel && /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-HJ-UW-Z]\.)/i.test(line);
 
+  let conclusionSeen = false;
   for (const line of lines) {
+    if (conclusionSeen) continue;
+    if (/^conclusion\b/i.test(line)) conclusionSeen = true;
     const partial = /partiel/i.test(line);
     const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
     const existing = role ? groups.find(g => g.title.toLowerCase().startsWith(role)) : undefined;
@@ -281,9 +292,9 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
 
   return [
     ...unique.map((g, i) => part(`section_${i}`, g.title, (/roman/.test(modelId) ? 65 : 55) / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
-    ...(/roman/.test(modelId) ? [] : [part('references', 'BIBLIOGRAPHIE', 10, 'references')]),
     ...(includeAnnexes ? [part('annexes', 'ANNEXES', 0, 'annexes')] : []),
-    part('final', 'Finalisation', 5, 'final')
+    ...(/roman/.test(modelId) ? [] : [part('references', 'BIBLIOGRAPHIE', 10, 'references')]),
+    part('final', 'TABLE DES MATIÈRES ET CLÔTURE', 5, 'final')
   ];
 }
 
