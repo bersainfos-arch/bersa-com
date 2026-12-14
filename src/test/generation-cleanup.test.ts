@@ -261,6 +261,15 @@ describe('reprise et affichage des checkpoints', () => {
     expect(blocks.some(block => block.text === 'Deuxième paragraphe sauvegardé.')).toBe(true);
   });
 
+  it('affiche immédiatement une rubrique active avant son premier checkpoint', () => {
+    const parts = [
+      { id: 'chapter', title: 'Chapitre premier : Cadre', weight: 40, content: '', completed: false, kind: 'body' as const },
+    ];
+    const blocks = documentBlocks(parts, 'Premier paragraphe en cours de réception.', 'Chapitre premier : Cadre');
+    expect(blocks.some(block => block.text === 'Chapitre premier : Cadre')).toBe(true);
+    expect(blocks.some(block => block.text === 'Premier paragraphe en cours de réception.')).toBe(true);
+  });
+
   it('ajoute seulement la partie nouvelle du flux au checkpoint visible', () => {
     const checkpoint = 'Texte déjà sauvegardé.';
     const fullStream = 'Texte déjà sauvegardé.\n\nSuite nouvellement reçue.';
