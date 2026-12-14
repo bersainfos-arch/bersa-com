@@ -143,7 +143,7 @@ async function generationRequest(body: unknown, signal: AbortSignal, maxRetries 
       return response;
     } catch {
       if (signal.aborted || attempt === maxRetries) break;
-      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
     }
   }
 
