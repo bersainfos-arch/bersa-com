@@ -365,7 +365,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         setStatus('Étape Références · Rédaction de la bibliographie après la conclusion…');
         setStreamTitle('BIBLIOGRAPHIE');
 
-        const biblioRules = `${bibliographyDirectives(data.citationStyle || 'APA', data.subject, data.modelId)}\\n- Rédige directement la bibliographie à partir des sources réellement citées dans le corps terminé. Aucun commentaire, aucune introduction ni conclusion, aucune recherche supplémentaire à cette étape. Conserve les références distinctes, supprime les doublons et privilégie une présentation compacte mais bibliographiquement complète.`;
+        const biblioRules = `${bibliographyDirectives(data.citationStyle || 'APA', data.subject, data.modelId)}\n- Rédige directement la bibliographie à partir des sources réellement citées dans le corps terminé. Aucun commentaire, aucune introduction ni conclusion, aucune recherche supplémentaire à cette étape. Conserve les références distinctes, supprime les doublons et privilégie une présentation compacte mais bibliographiquement complète.`;
         const rawRefs = await executeStream({
           phase: 'generation',
           action: 'write_references',
@@ -398,7 +398,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             phase: 'generation',
             action: 'write_annexes',
             subject: data.subject,
-            directives: 'Rédige 1 à 2 pages ciblées d\'annexes méthodologiques (guide d\'entretien, questionnaire ou grille d\'analyse documentaire). Pas de redondance.',
+            directives: 'Rédige 1 à 2 pages ciblées d\'annexes méthodologiques (guide d’entretien, questionnaire ou grille d’analyse documentaire). Une page maximum, structurée et concise, sans répétition ni donnée inventée.',
           }, chunk => {
             setStreamText(chunk);
           });
@@ -418,7 +418,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       const checks = finalizationIssues(plannedParts);
       if (checks.length) throw new Error(`Finalisation impossible : ${checks.join(' ')}`);
       const toc = planTitles(planRef.current).filter(line => !/^(?:table des mati[eè]res|bibliographie|annexes?)\\b/i.test(line));
-      plannedParts = plannedParts.map(p => p.kind === 'final' ? { ...p, completed: true, content: ['TABLE DES MATIÈRES', ...toc].join('\\n') } : p);
+      plannedParts = plannedParts.map(p => p.kind === 'final' ? { ...p, completed: true, content: ['TABLE DES MATIÈRES', ...toc].join('\n') } : p);
       setParts(plannedParts);
       partsRef.current = plannedParts;
       setStatus('✓ Rédaction universitaire achevée avec succès.');
