@@ -12,7 +12,8 @@ import {
 import {
   initialParts,
   planTitles,
-  documentParts,\n  finalizationIssues,
+  documentParts,
+  finalizationIssues,
   compileDocument,
   stripDuplicateTitle,
   stripAccidentalBibliography,
@@ -398,7 +399,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             phase: 'generation',
             action: 'write_annexes',
             subject: data.subject,
-            directives: 'Rédige 1 à 2 pages ciblées d\'annexes méthodologiques (guide d’entretien, questionnaire ou grille d’analyse documentaire). Une page maximum, structurée et concise, sans répétition ni donnée inventée.',
+            directives: "Rédige des annexes utiles et directement liées au sujet (questionnaire, guide d’entretien, grille d’analyse ou tableau pertinent). Une page maximum, structurée et concise, sans répétition ni donnée inventée.",
           }, chunk => {
             setStreamText(chunk);
           });
@@ -417,7 +418,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       setStreamTitle('TABLE DES MATIÈRES');
       const checks = finalizationIssues(plannedParts);
       if (checks.length) throw new Error(`Finalisation impossible : ${checks.join(' ')}`);
-      const toc = planTitles(planRef.current).filter(line => !/^(?:table des mati[eè]res|bibliographie|annexes?)\\b/i.test(line));
+      const toc = planTitles(planRef.current).filter(line => !/^(?:table des mati[eè]res|bibliographie|annexes?)\b/i.test(line));
       plannedParts = plannedParts.map(p => p.kind === 'final' ? { ...p, completed: true, content: ['TABLE DES MATIÈRES', ...toc].join('\n') } : p);
       setParts(plannedParts);
       partsRef.current = plannedParts;
