@@ -70,8 +70,6 @@ export function finalizationIssues(parts: GenerationPart[]): string[] {
   if (conclusionIndex >= 0 && conclusionIndex !== body.length - 1) {
     issues.push('La conclusion doit être la dernière partie du corps du document.');
   }
-    issues.push('La conclusion doit être la dernière partie du corps du document.');
-  }
   if (!references?.completed || !references.content.trim()) {
     issues.push('La bibliographie doit être terminée avant la finalisation.');
   }
