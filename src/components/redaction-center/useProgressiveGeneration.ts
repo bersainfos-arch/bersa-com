@@ -16,7 +16,8 @@ import {
   sectionWordTarget,
 } from '@/lib/redaction-center/academic-prompts';
 import {
-  cleanPlanFormatting,\n  deduplicateAgainstExisting,
+  cleanPlanFormatting,
+  deduplicateAgainstExisting,
   deduplicateRepeatedParagraphs,
   documentParts,
   initialParts,
