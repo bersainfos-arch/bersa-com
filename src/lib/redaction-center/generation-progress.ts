@@ -57,7 +57,7 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
   return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
 }
 
-export function finalizationIssues(parts: GenerationPart[], modelId = ''): string[] {
+export function finalizationIssues(parts: GenerationPart[]): string[] {
   const issues: string[] = [];
   const body = parts.filter(p => p.kind === 'body');
   const references = parts.find(p => p.kind === 'references');
@@ -66,8 +66,10 @@ export function finalizationIssues(parts: GenerationPart[], modelId = ''): strin
   if (!body.length || body.some(p => !p.completed || !p.content.trim())) {
     issues.push('Le corps du document doit être entièrement rédigé.');
   }
-  const lastBody = body[body.length - 1];
-  if (!/roman/i.test(modelId) && (!lastBody || !/^conclusion(?:\s+g[ée]n[ée]rale)?\b/i.test(lastBody.title.trim()))) {
+  const conclusionIndex = body.findIndex(p => /^conclusion(?:\s+g[ée]n[ée]rale)?\b/i.test(p.title.trim()));
+  if (conclusionIndex >= 0 && conclusionIndex !== body.length - 1) {
+    issues.push('La conclusion doit être la dernière partie du corps du document.');
+  }
     issues.push('La conclusion doit être la dernière partie du corps du document.');
   }
   if (!references?.completed || !references.content.trim()) {
