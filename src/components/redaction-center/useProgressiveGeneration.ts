@@ -113,6 +113,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   const [streamTitle, setStreamTitle] = useState('');
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
   const [totalGroups, setTotalGroups] = useState(0);
+  const [sessionReady, setSessionReady] = useState(false);
   const [generationId, setGenerationId] = useState<string>(() => safeUUID());
   const [sources, setSources] = useState<ResearchSource[]>([]);
   const sourcesRef = useRef<ResearchSource[]>(sources);
@@ -148,28 +149,41 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   const includeAnnexes = useMemo(() => shouldIncludeAnnexes(data.modelId, plan), [data.modelId, plan]);
 
   useEffect(() => {
+    let active = true;
+    const timeout = setTimeout(() => { if (active) setSessionReady(true); }, 4000);
     supabase.auth.getSession().then(({ data: sessData }) => {
+      if (!active) return;
       const uid = sessData?.session?.user?.id || null;
       currentUserIdRef.current = uid;
       const saved = readSavedGenerationSession(data.modelId, data.subject, uid);
       if (saved && saved.parts && saved.parts.length > 0) {
         setParts(saved.parts);
+        partsRef.current = saved.parts;
         setPlanState(saved.plan || '');
+        planRef.current = saved.plan || '';
         setApprovedPlan(saved.approvedPlan);
+        approvedPlanRef.current = saved.approvedPlan;
         setReformulatedPlan(saved.reformulatedPlan);
+        reformulatedPlanRef.current = saved.reformulatedPlan;
         setApproved(Boolean(saved.approved));
+        approvedRef.current = Boolean(saved.approved);
         if (isValidGenerationId(saved.generationId)) {
           setGenerationId(saved.generationId);
+          generationIdRef.current = saved.generationId;
         }
         if (Array.isArray(saved.sources)) {
           sourcesRef.current = saved.sources;
           setSources(saved.sources);
         }
-        setStatus('Reprise du document conservé.');
+        setStatus('Document conservé : reprise du dernier point sauvegardé.');
       }
     }).catch(() => {
-      // La session sert uniquement à restaurer le brouillon ; elle ne bloque jamais Gemini.
+      // L'authentification sert au cloisonnement/restauration, jamais à bloquer l'assistant Gemini.
+    }).finally(() => {
+      clearTimeout(timeout);
+      if (active) setSessionReady(true);
     });
+    return () => { active = false; clearTimeout(timeout); };
   }, [data.modelId, data.subject]);
 
   const persist = useCallback(() => {
@@ -489,6 +503,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           const missingWords = wordsForSection - currentSectionWords;
           const chunkTargetWords = Math.min(missingWords, chunkWordLimit);
           const isExpansion = currentSectionWords > 0;
+          let lastCheckpointLength = 0;
           const rawSectionText = await executeStream({
             phase: 'generation',
             action: isExpansion ? 'expand_section' : 'write_section',
@@ -505,7 +520,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           }, chunk => {
             setStreamText(chunk);
             // Point de reprise durable : conserver périodiquement le texte reçu dans la rubrique active.
-            if (chunk.length >= 500) {
+            if (chunk.length - lastCheckpointLength >= 500) {
+              lastCheckpointLength = chunk.length;
               const partial = cleanDocumentText(chunk);
               const checkpoint = [cleanedSection, partial].filter(Boolean).join('\n\n').trim();
               plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: checkpoint, completed: false } : p);
@@ -678,10 +694,11 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
   }, [data.subject, data.modelId, data.citationStyle, desiredWords, includeAnnexes, executeStream, persist]);
 
   useEffect(() => {
-    if (!runningRef.current && !pausedRef.current && !approved) {
+    const hasIncompleteWriting = parts.some(part => ['body', 'references', 'annexes', 'final'].includes(part.kind) && !part.completed);
+    if (sessionReady && !runningRef.current && !pausedRef.current && (!approved || hasIncompleteWriting)) {
       runGenerationLoop();
     }
-  }, [runGenerationLoop, approved]);
+  }, [runGenerationLoop, approved, sessionReady, parts]);
 
   const validatePlan = useCallback(() => {
     const cur = planRef.current.trim();
