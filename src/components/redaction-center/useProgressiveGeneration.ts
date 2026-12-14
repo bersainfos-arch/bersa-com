@@ -32,6 +32,7 @@ import {
   saveGenerationSession,
   readSavedGenerationSession,
   clearSavedGenerationSession,
+  clearActiveGeneration,
 } from '@/lib/redaction-center/generation-session';
 
 function stripPlanAnnouncementHeading(text: string): string {
@@ -1024,7 +1025,10 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
       abortCtrlRef.current.abort();
     }
     researchAbortRef.current?.abort();
+    // Effacer aussi la demande active de /redaction afin qu'elle ne soit
+    // jamais restaurée après une annulation suivie d'un retour à l'accueil.
     clearSavedGenerationSession(data.modelId, data.subject, currentUserIdRef.current);
+    clearActiveGeneration(currentUserIdRef.current ?? undefined);
     setBusy(false);
     runningRef.current = false;
     setPaused(false);
