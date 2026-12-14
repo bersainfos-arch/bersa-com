@@ -1,47 +1,64 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
-import type { Attachment } from '@/lib/attachments';
-import { initialParts, documentParts, planTitles, stripDuplicateTitle, stripAccidentalBibliography, shouldIncludeAnnexes, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, type GenerationPart } from '@/lib/redaction-center/generation-progress';
-import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
-import { sectionRole, sectionWordTarget, bibliographyDirectives, getDocumentStructurePrompt, outlineGroups, sectionDirectives, getDocumentWritingGuidelines, countDocumentWords, requestedDocumentWordCount } from '@/lib/redaction-center/academic-prompts';
-import { readDraft, rememberDraft, clearActiveGeneration } from '@/lib/redaction-center/generation-session';
+import type { Attachment, GenerationFormData, ProgressiveDraft, ResearchSource } from '@/lib/redaction-center/redaction-types';
+import { streamGeneration } from '@/lib/redaction-center/generation-client';
+import {
+  bibliographyDirectives,
+  countDocumentWords,
+  getDocumentStructurePrompt,
+  getDocumentWritingGuidelines,
+  outlineGroups,
+  planTitles,
+  requestedDocumentWordCount,
+  sectionDirectives,
+  sectionRole,
+  sectionWordTarget,
+} from '@/lib/redaction-center/academic-prompts';
+import {
+  deduplicateAgainstExisting,
+  deduplicateRepeatedParagraphs,
+  documentParts,
+  initialParts,
+  shouldIncludeAnnexes,
+  stripAccidentalBibliography,
+  stripDuplicateTitle,
+} from '@/lib/redaction-center/generation-progress';
+import { clearActiveGeneration, readDraft, rememberDraft } from '@/lib/redaction-center/generation-session';
+import { searchGenerationSources, searchGoogleGenerationSources } from '@/lib/redaction-center/academic-search';
 
-export type ProgressiveDraft = {
-  parts: GenerationPart[];
-  plan: string;
-  sources: ResearchSource[];
-  approved: boolean;
-  savedDocId?: string;
-  generationId?: string;
-};
-
-const safeUUID = () => {
-  try {
-    return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '';
-  } catch {
-    return '';
+function safeUUID(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
   }
-};
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
-const isValidGenerationId = (id?: string): boolean =>
-  typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+function isValidGenerationId(id?: string | null): boolean {
+  if (!id || typeof id !== 'string') return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+}
 
+/** Réessaie automatiquement jusqu'à 8 fois en cas de micro-coupure réseau sans interrompre la génération */
 async function retryInterrupted<T>(
   fn: () => Promise<T>,
   signal: AbortSignal,
   onRetry?: (attempt: number) => void
 ): Promise<T> {
-  const delays = [800, 1600, 3000, 5000];
+  const delays = [600, 1200, 2000, 3000, 4500, 6000, 8000, 10000];
   for (let attempt = 0; attempt <= delays.length; attempt++) {
     try {
+      if (signal.aborted) throw new Error('Opération interrompue.');
       return await fn();
-    } catch (e: unknown) {
-      if (signal.aborted) throw e;
-      const isNetwork = e instanceof Error && /network|fetch|timeout|abort|econnreset|closed|temporar/i.test(e.message);
-      if (attempt === delays.length || !isNetwork) throw e;
+    } catch (err: unknown) {
+      if (signal.aborted) throw err;
+      if (attempt === delays.length) throw err;
+      const delay = delays[attempt] ?? 2000;
       onRetry?.(attempt + 1);
-      await new Promise(r => setTimeout(r, delays[attempt]));
+      await new Promise(r => setTimeout(r, delay));
     }
   }
   throw new Error('Interruption réseau prolongée.');
@@ -49,18 +66,14 @@ async function retryInterrupted<T>(
 
 export function useProgressiveGeneration(data: GenerationFormData) {
   const [draft, setDraft] = useState<ProgressiveDraft>(() => {
-    const title = data.subject || data.title;
     const initialPlan = data.existingPlan?.trim() ?? '';
     const hasInitialPlan = initialPlan.length > 0;
     const initialDone = initialParts(data).map(p => p.kind === 'plan' && hasInitialPlan ? { ...p, completed: true, content: initialPlan } : p);
-    const parts = hasInitialPlan && data.academicPlanMode === 'start_writing'
-      ? [...initialDone, ...documentParts(planTitles(initialPlan, title, data.modelId), true, data.modelId, shouldIncludeAnnexes(data.modelId, initialPlan, data.attachments.length > 0, data.instructions))]
-      : initialParts(data);
     return {
-      parts,
+      parts: initialDone,
       plan: initialPlan,
       sources: [],
-      approved: hasInitialPlan && data.academicPlanMode === 'start_writing',
+      approved: false, // Toujours false au démarrage pour garantir la validation du plan par l'utilisateur
       generationId: safeUUID()
     };
   });
@@ -138,9 +151,9 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       }
     } catch {}
   };
-           useEffect(() => {
+      useEffect(() => {
     if (!restored || paused || permanentlyCanceled.current) return;
-    const ready = draft.parts.some(p => !p.completed) || (data.academicPlanMode !== 'start_writing' && !draft.approved && draft.parts.some(p => p.kind === 'plan' && p.completed)) || (data.academicPlanMode === 'start_writing' && draft.parts.some(p => p.kind === 'plan' && p.completed) && !draft.parts.some(p => p.kind === 'body'));
+    const ready = draft.parts.some(p => !p.completed);
     if (!ready || activeRun.current) return;
 
     const runToken = Symbol('academic-generation-run');
@@ -156,20 +169,17 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     const run = async () => {
       try {
         const title = data.subject || data.title;
-        const savedPlanPart = draftRef.current.parts.find(p => p.kind === 'plan' && p.completed);
-        if (data.academicPlanMode === 'start_writing' && savedPlanPart && !draftRef.current.parts.some(p => p.kind === 'body')) {
-          const titles = planTitles(draftRef.current.plan || savedPlanPart.content, title, data.modelId);
-          if (!titles.length) throw new Error('Le plan sauvegardé ne peut pas être converti en structure de rédaction.');
-          const completedPreparation = draftRef.current.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-          const includeAnnexes = shouldIncludeAnnexes(data.modelId, draftRef.current.plan || savedPlanPart.content, data.attachments.length > 0, data.instructions);
-          persist({ ...draftRef.current, parts: [...completedPreparation, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
-        }
 
         while (!abort.signal.aborted && mounted.current && !canceled) {
           const d = draftRef.current;
           const part = d.parts.find(p => !p.completed);
           if (!part) { await save(d); break; }
-          if (!d.approved && data.academicPlanMode !== 'start_writing' && d.parts.some(p => p.kind === 'plan' && p.completed)) break;
+
+          // Arrêt systématique après l'élaboration du plan tant que l'utilisateur n'a pas validé
+          if (!d.approved && d.parts.some(p => p.kind === 'plan' && p.completed)) {
+            setStatus('Plan prêt à valider');
+            break;
+          }
 
           phaseStartedAt = Date.now();
           setElapsed(0);
@@ -177,8 +187,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           let content = part.content;
 
           if (part.kind === 'analysis') {
-            setStatus('Analyse approfondie du sujet et des exigences académiques…');
-            await new Promise<void>(resolve => setTimeout(resolve, 1800));
+            setStatus('Analyse approfondie du sujet et cadrage épistémologique…');
+            await new Promise<void>(resolve => setTimeout(resolve, 1400));
             content = `Analyse validée : sujet « ${title} », type « ${data.modelId} », discipline identifiée et méthodologie calibrée.`;
           } else if (part.kind === 'research') {
             setStatus('Recherche documentaire : consultation des sources académiques…');
@@ -197,7 +207,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               persist({ ...draftRef.current, sources: [...merged.values()] });
             }
             content = `Recherche terminée avec succès.`;
-            await new Promise<void>(resolve => setTimeout(resolve, 800));
+            await new Promise<void>(resolve => setTimeout(resolve, 600));
           } else {
             let sourceContext = d.sources.filter(s => s.origin !== 'google-query').map(s => [
               s.authors, s.year ? `(${s.year})` : '', s.title, s.journal, s.publisher, s.doi ? `DOI: ${s.doi}` : s.url
@@ -222,7 +232,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                   setStream(prefix + text);
                 }, phase, getStableGenerationId()),
                 abort.signal,
-                attempt => setStatus(`Reprise automatique de la connexion (${attempt}/5)…`)
+                attempt => setStatus(`Maintien actif de la connexion rédactionnelle (${attempt}/8)…`)
               );
 
             if (part.kind === 'plan') {
@@ -242,7 +252,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               const completedBody = d.parts.filter(p => p.kind === 'body').map(p => `## ${p.title}\n${p.content.slice(-1800)}`).join('\n\n');
               content = await generate(`${base}\nANNEXES :\nPrépare uniquement les annexes pertinentes en lien direct avec le sujet.\n${completedBody.slice(-8000)}`);
             } else if (part.kind === 'final') {
-              // Finalisation propre et directe : aucune réécriture double de l'ensemble du travail
               setStatus('Finalisation du document et vérification de conformité…');
               await new Promise<void>(resolve => setTimeout(resolve, 800));
               content = 'Document universitaire entièrement finalisé et prêt pour relecture et impression.';
@@ -253,7 +262,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               const chapters = bodyParts.filter(p => sectionRole(p.title) === 'body');
               const desired = sectionWordTarget(role, target, chapters.length);
               const outline = part.outline ?? part.title;
-              const groups = outlineGroups(outline, desired, 2800);
+              const groups = outlineGroups(outline, desired, 2600);
 
               let cursor = part.cursor ?? 0;
               while (cursor < groups.length && !abort.signal.aborted) {
@@ -277,7 +286,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                   .join('\n\n')
                   .slice(-8000);
 
-                const chunkPrompt = `${base}\n${previousSectionsContext ? `CONTEXTE DÉJÀ RÉDIGÉ (ne pas répéter) :\n${previousSectionsContext}\n` : ''}\nRESPECT STRICT DU PLAN VALIDÉ : Rédige intégralement et successivement chaque intitulé ci-dessous dans le même ordre. Chaque titre et sous-titre doit être seul sur sa ligne pour être mis en gras. Ne saute aucun point.\n${directives}\nPLAN À TRAITER :\n${grp.join('\n')}\n${content ? `Dernières phrases précédentes :\n${content.slice(-700)}` : ''}`;
+                const chunkPrompt = `${base}\n${previousSectionsContext ? `CONTEXTE DÉJÀ RÉDIGÉ (ne pas répéter) :\n${previousSectionsContext}\n` : ''}\nRESPECT STRICT DU PLAN VALIDÉ : Rédige intégralement et successivement chaque intitulé ci-dessous dans le même ordre. Tout titre ou sous-titre de niveau supérieur annonçant des subdivisions commence impérativement par un chapeau rédigé. Chaque titre et sous-titre doit être seul sur sa ligne pour être mis en gras. N'écris jamais le mot « Transition : ». Ne saute aucun point.\n${directives}\nPLAN À TRAITER :\n${grp.join('\n')}\n${content ? `Dernières phrases précédentes :\n${content.slice(-700)}` : ''}`;
 
                 const chunk = await generate(chunkPrompt, content ? `${content}\n\n` : '');
                 content = content ? `${content}\n\n${chunk}` : chunk;
@@ -308,16 +317,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           await save(nextDraft);
 
           if (part.kind === 'plan' && !nextDraft.approved) {
-            if (data.academicPlanMode === 'start_writing') {
-              const currentDraft = draftRef.current;
-              const titles = planTitles(currentDraft.plan || content, title, data.modelId);
-              if (!titles.length) throw new Error('Le plan généré ne contient aucun intitulé exploitable.');
-              const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
-              const includeAnnexes = shouldIncludeAnnexes(data.modelId, currentDraft.plan || content, data.attachments.length > 0, data.instructions);
-              persist({ ...currentDraft, parts: [...initialDone, ...documentParts(titles, true, data.modelId, includeAnnexes)] });
-              setStatus('Plan élaboré. Démarrage de la rédaction progressive…');
-              continue;
-            }
             setStatus('Plan prêt à valider');
             break;
           }
@@ -326,7 +325,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         if (!abort.signal.aborted && !canceled) {
           const msg = e instanceof Error ? e.message : 'Erreur pendant la génération';
           setError(msg);
-          setPaused(true);
+          // Ne met pas en pause automatiquement pour permettre une relance fluide sans blocage
         }
       } finally {
         clearInterval(interval);
@@ -384,7 +383,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     const titles = planTitles(finalPlan, data.subject || data.title, data.modelId);
     if (!titles.length) {
       setError('Le plan validé ne contient aucun intitulé exploitable.');
-      setPaused(true);
       return;
     }
     const initialDone = currentDraft.parts.filter(p => ['analysis', 'research', 'plan'].includes(p.kind)).map(p => ({ ...p, completed: true }));
@@ -398,7 +396,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     };
     persist(updated);
     setPaused(false);
-    setStatus('Plan validé. Démarrage de la rédaction…');
+    setStatus('Plan validé. Démarrage de la rédaction progressive…');
   };
 
   return {
@@ -436,5 +434,5 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       setPaused(false);
     },
   };
-                       }
-                                                                                      
+                                       }
+                  
