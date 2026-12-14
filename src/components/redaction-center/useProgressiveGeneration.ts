@@ -558,6 +558,25 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         persist();
       }
 
+      // Migration des anciennes sessions : aucune reprise ne peut contourner la bibliographie.
+      if (!plannedParts.some(p => p.kind === 'references')) {
+        const bibliographyPart: GenerationPart = {
+          id: 'references',
+          title: 'BIBLIOGRAPHIE',
+          weight: 10,
+          completed: false,
+          content: '',
+          kind: 'references',
+        };
+        const endMatterIndex = plannedParts.findIndex(p => p.kind === 'annexes' || p.kind === 'final');
+        plannedParts = endMatterIndex < 0
+          ? [...plannedParts, bibliographyPart]
+          : [...plannedParts.slice(0, endMatterIndex), bibliographyPart, ...plannedParts.slice(endMatterIndex)];
+        partsRef.current = plannedParts;
+        setParts(plannedParts);
+        persist();
+      }
+
       let bodyParts = plannedParts.filter(p => p.kind === 'body');
       const sectionRolesForTargets = bodyParts.map(item => sectionRole(item.title));
       // Les objectifs sont fixés une seule fois et sauvegardés avec chaque rubrique.
