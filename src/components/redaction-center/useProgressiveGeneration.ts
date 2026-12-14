@@ -522,7 +522,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           }, chunk => {
             setStreamText(chunk);
             // Point de reprise durable : conserver périodiquement le texte reçu dans la rubrique active.
-            if (chunk.length - lastCheckpointLength >= 500) {
+            if (chunk.length - lastCheckpointLength >= 2500) {
               lastCheckpointLength = chunk.length;
               const partial = cleanDocumentText(chunk);
               const checkpoint = [cleanedSection, partial].filter(Boolean).join('\n\n').trim();
@@ -592,7 +592,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           context: existing.slice(-10000),
         }, chunk => {
           setStreamText(chunk);
-          if (chunk.length - lastGlobalCheckpointLength >= 500) {
+          if (chunk.length - lastGlobalCheckpointLength >= 2500) {
             lastGlobalCheckpointLength = chunk.length;
             const partial = cleanDocumentText(chunk);
             const checkpoint = [existing, partial].filter(Boolean).join('\n\n').trim();
