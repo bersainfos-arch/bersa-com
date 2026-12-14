@@ -50,7 +50,8 @@ export function buildGenerationPrompt(
     value(payload, 'sectionTitle') ? `RUBRIQUE À TRAITER : ${value(payload, 'sectionTitle')}` : '',
     value(payload, 'sectionRole') ? `RÔLE DE LA RUBRIQUE : ${value(payload, 'sectionRole')}` : '',
     value(payload, 'outlineGroup') ? `PLAN DE LA RUBRIQUE :\n${value(payload, 'outlineGroup')}` : '',
-    value(payload, 'targetWords') ? `OBJECTIF DE VOLUME POUR CETTE RUBRIQUE : ${value(payload, 'targetWords')} mots.` : '',
+    value(payload, 'desiredWords') ? `OBJECTIF GLOBAL DU CORPS DU DOCUMENT : ${value(payload, 'desiredWords')} mots au minimum.` : '',
+    value(payload, 'targetWords') ? `OBJECTIF DE VOLUME POUR CETTE RUBRIQUE : ${value(payload, 'targetWords')} mots au minimum. Ne pas interrompre la rédaction avant d'avoir atteint cette cible.` : '',
     value(payload, 'directives') ? `DIRECTIVES DE RÉDACTION :\n${value(payload, 'directives')}` : '',
     approvedPlan ? [
       `PLAN INTÉGRAL VALIDÉ PAR L’UTILISATEUR — RÉFÉRENCE OBLIGATOIRE :\n${approvedPlan}`,
