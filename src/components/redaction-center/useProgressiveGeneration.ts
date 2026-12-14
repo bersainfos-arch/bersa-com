@@ -262,16 +262,21 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       } catch (err: unknown) {
         if (ctrl.signal.aborted) throw err;
         const message = err instanceof Error ? err.message : '';
-        // Les erreurs de configuration/demande invalide ne sont pas répétables.
-        if (/Erreur (?:HTTP )?(400|401|403|404|413)\b/i.test(message)) throw err;
+        const status = Number(message.match(/Erreur (?:HTTP )?(\\d{3})\\b/i)?.[1] || 0);
+        // Les erreurs de configuration, d'authentification ou de requête invalide ne doivent pas boucler.
+        if ([400, 401, 402, 403, 404, 405, 413, 415, 422].includes(status)) throw err;
+        if (status && ![408, 425, 429, 500, 502, 503, 504].includes(status)) throw err;
         if (result.trim()) {
           accumulated = [accumulated, result].filter(Boolean).join('\\n\\n');
           currentPrompt = `${promptText}\\n\\nCONTINUATION APRÈS COUPURE : une partie du texte a déjà été reçue et doit être conservée. Ne répète aucun passage du fragment ci-dessous ; poursuis exactement la rubrique et développe uniquement les idées manquantes.\\nFRAGMENT DÉJÀ REÇU :\\n${accumulated.slice(-12000)}`;
           onDelta(accumulated);
         }
         attempts++;
-        // Reprise automatique des coupures réseau, réponses vides, quotas temporaires et erreurs 5xx.
-        await new Promise(r => setTimeout(r, Math.min(12000, 900 * Math.min(attempts, 13))));
+        // Respecter les quotas temporaires sans relancer Gemini en rafale.
+        const retryDelay = status === 429
+          ? 30000
+          : Math.min(30000, 1200 * (2 ** Math.min(attempts - 1, 5)));
+        await new Promise(r => setTimeout(r, retryDelay));
       }
     }
     return result;
