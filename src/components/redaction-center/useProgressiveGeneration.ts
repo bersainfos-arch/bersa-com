@@ -725,7 +725,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       while (completedBodyWords < desiredWords) {
         while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
         if (abortCtrlRef.current?.signal.aborted) throw new DOMException('Génération annulée.', 'AbortError');
-        const targetPart = [...plannedParts].reverse().find(p => p.kind === 'body' && sectionRole(p.title) === 'body')
+        // Le contrôle global intervient après les rubriques : tout écart résiduel
+        // est absorbé par la conclusion, dernière rubrique du plan, jamais par un
+        // chapitre antérieur qui serait ainsi réouvert après coup.
+        const targetPart = [...plannedParts].reverse().find(p => p.kind === 'body' && sectionRole(p.title) === 'conclusion')
           || [...plannedParts].reverse().find(p => p.kind === 'body');
         if (!targetPart) break;
         const missingWords = desiredWords - completedBodyWords;
