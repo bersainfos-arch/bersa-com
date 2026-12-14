@@ -442,10 +442,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     const currentDraft = draftRef.current;
     if (currentDraft.approved || permanentlyCanceled.current) return;
     const finalPlan = cleanPlanFormatting(customPlan?.trim() || currentDraft.plan);
-    if (currentDraft.reformulatedPlan?.trim() !== finalPlan.trim()) {
-      setError('Reformulez le plan avant de le valider.');
-      return;
-    }
     const titles = planTitles(finalPlan, data.subject || data.title, data.modelId);
     if (!titles.length) {
       setError('Le plan validé ne contient aucun intitulé exploitable.');
