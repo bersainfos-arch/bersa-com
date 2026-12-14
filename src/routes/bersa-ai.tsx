@@ -27,7 +27,7 @@ function BersaAIPage() {
         title="BERSA AI"
         subtitle="Le futur moteur autonome d'intelligence artificielle de BERSA"
       />
-      <main className="mx-auto max-w-4xl px-4 py-6">
+      <div className="mx-auto max-w-4xl px-4 py-6">
         <section className="overflow-hidden rounded-2xl border border-amber-300/50 bg-gradient-to-br from-[#0a1f55] via-[#102c68] to-[#071735] p-5 text-white shadow-lg">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -71,7 +71,7 @@ function BersaAIPage() {
         <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
           Aucun outil de génération n'est activé ici pour le moment. L'intégration sera réalisée uniquement après les tests et la validation du moteur BERSA AI.
         </p>
-      </main>
+      </div>
     </AppShell>
   );
 }
