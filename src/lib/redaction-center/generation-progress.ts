@@ -111,6 +111,11 @@ function toRomanNumeral(value: number): string {
   return result;
 }
 
+export function isPlanApprovalCurrent(plan: string, approved: boolean, approvedPlan?: string): boolean {
+  const currentPlan = plan.trim();
+  return approved === true && currentPlan.length > 0 && approvedPlan?.trim() === currentPlan;
+}
+
 export function planTitles(text: string, documentTitle = '', modelId = ''): string[] {
   const seen = new Set<string>();
   const titles = text.split('\n')
