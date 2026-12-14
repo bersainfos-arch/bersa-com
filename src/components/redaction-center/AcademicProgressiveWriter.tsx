@@ -160,7 +160,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                 <Button
                   type="button"
                   onClick={g.reformulatePlan}
-                  disabled={g.busy}
+                  disabled={!planTitles(g.plan).length}
                   className="h-11 min-w-0 w-full px-2 whitespace-nowrap text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white font-medium gap-1 sm:gap-2"
                 >
                   <RefreshCw className={`h-4 w-4 ${g.busy ? 'animate-spin' : ''}`} />
@@ -169,7 +169,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                 <Button
                   type="button"
                   onClick={g.validatePlan}
-                  disabled={g.busy || !planTitles(g.plan).length}
+                  disabled={!planTitles(g.plan).length}
                   className="h-11 min-w-0 w-full px-2 whitespace-nowrap text-xs sm:text-sm bg-blue-700 hover:bg-blue-800 text-white font-medium"
                 >
                   Valider le plan
