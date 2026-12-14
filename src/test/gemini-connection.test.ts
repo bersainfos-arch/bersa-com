@@ -61,7 +61,7 @@ it("uses the fast bounded configuration for plan generation", async () => {
   vi.stubEnv("UDC_GEMINI_BERSA_API_KEY", "");
   vi.stubEnv("LOVABLE_API_KEY", "");
   const fetcher = vi.fn().mockResolvedValue(
-    new Response('data: {"candidates":[{"content":{"parts":[{"text":"INTRODUCTION\nI. Contexte"}]}}]}\n\n'),
+    new Response('data: {"candidates":[{"content":{"parts":[{"text":"INTRODUCTION - I. Contexte"}]}}]}\n\n'),
   );
   vi.stubGlobal("fetch", fetcher);
   const { geminiText } = await import("../lib/ai/gemini.server");
