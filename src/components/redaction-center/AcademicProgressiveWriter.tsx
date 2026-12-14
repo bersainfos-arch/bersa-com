@@ -44,7 +44,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const [showPlan, setShowPlan] = useState(false);
   const score = progressScore(g.parts, g.stream);
   const current = getCurrentStep(g.parts);
-  const visibleSteps = /roman/.test(data.modelId) ? STEPS.filter(s => s.key !== 'references') : STEPS;
+  const visibleSteps = STEPS;
   const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
 
@@ -169,7 +169,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                 <Button
                   type="button"
                   onClick={g.validatePlan}
-                  disabled={!planTitles(g.plan).length}
+                  disabled={g.busy || !planTitles(g.plan).length}
                   className="h-11 min-w-0 w-full px-2 whitespace-nowrap text-xs sm:text-sm bg-blue-700 hover:bg-blue-800 text-white font-medium"
                 >
                   Valider le plan
