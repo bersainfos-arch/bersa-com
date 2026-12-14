@@ -77,6 +77,22 @@ describe('structure de la rédaction', () => {
 });
 
 
+describe('validation obligatoire du plan', () => {
+  it('n’autorise la rédaction qu’après validation du texte exact du plan', () => {
+    const plan = 'INTRODUCTION\\nI. Contexte\\nCHAPITRE I — Cadre';
+    expect(isPlanApprovalCurrent(plan, false, undefined)).toBe(false);
+    expect(isPlanApprovalCurrent(plan, true, undefined)).toBe(false);
+    expect(isPlanApprovalCurrent(plan, true, plan)).toBe(true);
+    expect(isPlanApprovalCurrent(plan, true, `${plan}\\nII. Ajout`)).toBe(false);
+  });
+
+  it('révoque la validation si le plan est reformulé ou modifié', () => {
+    const approvedPlan = 'INTRODUCTION\\nI. Contexte\\nCHAPITRE I — Cadre';
+    const editedPlan = 'INTRODUCTION\\nI. Contexte\\nII. Problématique\\nCHAPITRE I — Cadre';
+    expect(isPlanApprovalCurrent(editedPlan, true, approvedPlan)).toBe(false);
+  });
+});
+
 describe('annexes et table des matières', () => {
   it('prévoit une étape annexes lorsqu’elle est demandée', () => {
     const parts = documentParts(planTitles('Introduction\nChapitre premier : Cadre\nConclusion'), true, 'memoire_fin_etudes', true);
