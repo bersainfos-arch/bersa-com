@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
 import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
+import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb, type ResearchSource } from "../../bersa-ai/src/public-web-research";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
@@ -15,7 +16,7 @@ import { loadLocalBersaEngine, streamLocalBersaResponse, checkLocalEngineCapabil
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
-  BookOpen, Languages, Code2, FileText, PencilLine, Library, Search
+  BookOpen, Languages, Code2, FileText, PencilLine, Library, Search, Wrench
 } from "lucide-react";
 
 export const Route = createFileRoute("/bersa-ai")({
@@ -48,6 +49,7 @@ function BersaAIPage() {
   const knowledgeOwner = user?.id ?? "guest";
   const [knowledgeItems, setKnowledgeItems] = useState<KnowledgeItem[]>([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [technicalLabOpen, setTechnicalLabOpen] = useState(false);
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [libraryError, setLibraryError] = useState("");
   const [memoryTitle, setMemoryTitle] = useState("");
@@ -319,9 +321,10 @@ function BersaAIPage() {
               <div className="grid size-8 place-items-center rounded-xl bg-[#102c68] text-amber-300"><BrainCircuit className="size-5" /></div>
               <div><p className="text-sm font-bold">BERSA AI</p><p className="text-[10px] text-muted-foreground">Assistant conversationnel</p></div>
             </div>
-            <div className="flex items-center gap-1"><Button variant="outline" size="sm" onClick={() => setLibraryOpen((open) => !open)} className="gap-1.5"><Library className="size-4" /><span className="hidden sm:inline">Dossier</span><span className="text-[10px]">{knowledgeItems.length}</span></Button><Button variant="outline" size="sm" onClick={() => setWritingMode(true)} className="gap-1.5"><PencilLine className="size-4" /><span>Rédaction</span></Button><Button variant={engineReady ? "secondary" : "default"} size="sm" onClick={() => void activateEngine()} disabled={engineLoading || engineReady} className="gap-1.5">{engineLoading ? <RefreshCw className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}<span>{engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer le moteur"}</span></Button><Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button></div>
+            <div className="flex items-center gap-1"><Button variant={technicalLabOpen ? "secondary" : "outline"} size="sm" onClick={() => setTechnicalLabOpen((open) => !open)} className="gap-1.5"><Wrench className="size-4" /><span className="hidden sm:inline">Tests</span></Button><Button variant="outline" size="sm" onClick={() => setLibraryOpen((open) => !open)} className="gap-1.5"><Library className="size-4" /><span className="hidden sm:inline">Dossier</span><span className="text-[10px]">{knowledgeItems.length}</span></Button><Button variant="outline" size="sm" onClick={() => setWritingMode(true)} className="gap-1.5"><PencilLine className="size-4" /><span>Rédaction</span></Button><Button variant={engineReady ? "secondary" : "default"} size="sm" onClick={() => void activateEngine()} disabled={engineLoading || engineReady} className="gap-1.5">{engineLoading ? <RefreshCw className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}<span>{engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer le moteur"}</span></Button><Button variant="ghost" size="sm" onClick={startNewChat} disabled={busy} className="gap-1.5"><Plus className="size-4" /><span className="hidden sm:inline">Nouveau chat</span></Button></div>
           </div>
 
+          {technicalLabOpen && <BersaAITechnicalLab owner={knowledgeOwner} items={knowledgeItems} engineReady={engineReady} onActivateEngine={() => void activateEngine()} />}
           {libraryOpen && <BersaAILibraryPanel
             items={knowledgeItems} busy={libraryBusy} error={libraryError}
             title={memoryTitle} text={memoryText}
