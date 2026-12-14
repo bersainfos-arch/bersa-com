@@ -456,13 +456,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
         );
 
-        // Attendre le retour réel de Google avant de clôturer la recherche et d'afficher le plan.
-        // Les requêtes de recherche ne sont jamais traitées comme des sources trouvées.
-        await googlePromise;
-        effectiveSources = sourcesRef.current.filter(source =>
-          source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
-        );
-
+        // Google enrichit les sources en arrière-plan : ne pas retarder le plan.
+        // Les requêtes de recherche ne sont jamais comptées comme des sources trouvées.
+        // La promesse reste disponible pour la bibliographie, qui peut attendre brièvement
+        // les résultats complémentaires sans bloquer la validation du plan.
         preparation = preparation.map(part => part.kind === 'research'
           ? { ...part, completed: true, content: `Recherche documentaire terminée : ${effectiveSources.length} source(s) vérifiable(s) effectivement retournée(s).` }
           : part);
