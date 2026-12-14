@@ -36,7 +36,7 @@ export function missingOutlineHeadings(outline: string, content: string, section
   for (let index = 0; index < expected.length; index++) {
     const position = positions[index] ?? -1;
     if (position < 0) {
-      missing.add(expected[index]);
+      missing.add(expected[index] ?? '');
       continue;
     }
     if (position <= lastPosition) missing.add(expected[index]);
@@ -49,7 +49,7 @@ export function missingOutlineHeadings(outline: string, content: string, section
     const nextPosition = positions[index + 1] ?? -1;
     if (current >= 0 && nextPosition >= 0 && current > nextPosition) {
       missing.add(expected[index]);
-      missing.add(expected[index + 1]);
+      missing.add(expected[index + 1] ?? '');
     }
   }
   return expected.filter(title => missing.has(title));
