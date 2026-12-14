@@ -142,6 +142,21 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
 
       <main className="generation-scroll">
+        {g.error && (
+          <section
+            className="mx-auto w-full max-w-[850px] px-4 sm:px-12 pt-3"
+            role="alert"
+            aria-live="assertive"
+          >
+            <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+              <strong className="block mb-1">Détail de l’interruption</strong>
+              <p className="whitespace-pre-wrap break-words">{g.error}</p>
+              <p className="mt-2 text-xs text-foreground">
+                Le message technique ci-dessus permet d’identifier la cause réelle. Les contenus déjà sauvegardés ne sont pas effacés.
+              </p>
+            </div>
+          </section>
+        )}
         {current === 'research' && (
           <section className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4 pb-3" role="region" aria-label="Sites et notices documentaires consultés">
             <strong>Recherche documentaire · sources effectivement retournées</strong>
