@@ -9,6 +9,7 @@ import {
   countDocumentWords,
 } from '@/lib/redaction-center/academic-prompts';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
+import { missingOutlineHeadings } from '@/lib/redaction-center/outline-validation';
 import {
   initialParts,
   planTitles,
@@ -41,34 +42,6 @@ function stripPlanAnnouncementHeading(text: string): string {
     .replace(/^\s*(?:VIII|8)[.)]\s*ANNONCE\s+DU\s+PLAN\s*:?\s*$/gim, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-}
-
-function normalizeOutlineHeading(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-}
-
-function missingOutlineHeadings(outline: string, content: string, sectionTitle: string): string[] {
-  const expected = outline.split('\n')
-    .map(line => line.trim())
-    .filter(Boolean)
-    .filter(line => normalizeOutlineHeading(line) !== normalizeOutlineHeading(sectionTitle))
-    // L'organisation du travail est volontairement rédigée en prose sans titre visible.
-    .filter(line => !/^VIII[.)]\s*Organisation du travail$/i.test(line))
-    .filter(line => normalizeOutlineHeading(line).length >= 5);
-  // Une mention dans un paragraphe ne vaut pas traitement du sous-titre : on
-  // compare les lignes de titres elles-mêmes et on impose leur ordre approuvé.
-  const actualLines = content.split('\n').map(line => line.trim()).filter(Boolean);
-  let lastPosition = -1;
-  const missing: string[] = [];
-  for (const title of expected) {
-    const wanted = normalizeOutlineHeading(title);
-    const position = actualLines.findIndex((line, index) =>
-      index > lastPosition && normalizeOutlineHeading(line) === wanted
-    );
-    if (position < 0) missing.push(title);
-    else lastPosition = position;
-  }
-  return missing;
 }
 
 function safeUUID(): string {
