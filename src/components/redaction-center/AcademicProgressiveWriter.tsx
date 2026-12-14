@@ -150,14 +150,22 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                 {g.status.includes('terminée') ? g.status : 'Recherche des sources académiques en cours…'}
               </p>
             )}
-            {returnedSources.map(s => (
-              <p key={s.url} className="mt-2">
-                <span className="font-semibold">{s.origin === 'google' ? 'Source Google Search' : 'Notice Crossref'}</span>
-                {' · '}{s.authors ? s.authors + ' · ' : ''}{s.title}
-                <br />
-                <a className="text-primary underline break-all" href={s.url} target="_blank" rel="noopener noreferrer">{s.url}</a>
-              </p>
-            ))}
+            {returnedSources.map(s => {
+              let site = s.domain || '';
+              try { site = site || new URL(s.url).hostname.replace(/^www\\./, ''); } catch {}
+              const favicon = site ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&sz=32` : '';
+              return (
+                <p key={s.url} className="mt-2 border-b border-gray-100 pb-2">
+                  <span className="font-semibold">{s.origin === 'google' ? 'Résultat Google' : 'Notice Crossref'}</span>
+                  {' · '}{s.authors ? s.authors + ' · ' : ''}{s.title}
+                  <br />
+                  <a className="inline-flex items-center gap-1.5 text-primary underline break-all" href={s.url} target="_blank" rel="noopener noreferrer">
+                    {favicon && <img src={favicon} alt="" width={16} height={16} loading="lazy" className="inline-block h-4 w-4 shrink-0 object-contain" />}
+                    <span>{site || s.url}</span>
+                  </a>
+                </p>
+              );
+            })}
           </div>
         )}
 
