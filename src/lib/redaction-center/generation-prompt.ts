@@ -59,7 +59,7 @@ export function buildGenerationPrompt(
       'Traiter exclusivement la rubrique actuellement demandée. Son développement doit couvrir les idées et sous-points prévus dans le plan validé, sans anticiper les rubriques suivantes ni reprendre celles déjà rédigées.',
       'Ne jamais substituer un plan académique standard au plan validé. Si une consigne semble entrer en conflit avec le plan, le plan validé prévaut ; rester dans le périmètre de la rubrique en cours.',
     ].join('\n') : 'ERREUR DE GARDE : aucun plan validé fourni. Ne pas commencer la rédaction.',
-    value(payload, 'context') ? `CONTEXTE DES RUBRIQUES DÉJÀ RÉDIGÉES :\\n${value(payload, 'context')}` : '',
+    value(payload, 'context') ? `CONTEXTE DES RUBRIQUES DÉJÀ RÉDIGÉES :\n${value(payload, 'context')}` : '',
     sources.length ? `SOURCES DOCUMENTAIRES VÉRIFIABLES RETOURNÉES PAR LA RECHERCHE :\n${sources.filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)).map(source => [source.authors, source.year ? `(${source.year})` : '', source.title, source.journal, source.publisher, source.doi ? `DOI: ${source.doi}` : source.url].filter(Boolean).join('. ')).join('\n')}` : '',
   ].filter(Boolean);
 
