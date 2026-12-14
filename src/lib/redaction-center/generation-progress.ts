@@ -154,7 +154,7 @@ export function isBibliographyLine(line: string): boolean {
   return BIBLIO_LINE.test(cleanPlanLine(line));
 }
 
-export function toRomanNumeral(value: number): string {
+function toRomanNumeral(value: number): string {
   const numerals: [number, string][] = [
     [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
     [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
@@ -171,7 +171,7 @@ export function toRomanNumeral(value: number): string {
   return result;
 }
 
-function isPlanApprovalCurrent(
+export function isPlanApprovalCurrent(
   plan: string,
   approved: boolean,
   approvedPlan?: string,
