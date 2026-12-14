@@ -6,6 +6,7 @@ import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { searchPublicWeb, type ResearchSource } from "../../bersa-ai/src/public-web-research";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
+import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -151,7 +152,7 @@ function BersaAIPage() {
 
   async function sendMessage(value = input, historyOverride?: ChatMessage[]) {
     const text = value.trim();
-    if (!text || busy || !activeChat || !engineReady) return;
+    if (!text || busy || !activeChat || (!engineReady && calculateExplicitRequest(text) === null)) return;
     const chatId = activeChat.id;
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: text };
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "" };
@@ -372,10 +373,10 @@ function BersaAIPage() {
           <div className="shrink-0 border-t bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-3 sm:pt-3">
             <div className="mx-auto max-w-3xl">
               <div className="rounded-2xl border bg-card shadow-sm focus-within:border-primary/50">
-                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={engineReady ? "Posez votre question à BERSA AI…" : "Activez d’abord le moteur local…"} disabled={busy || !engineReady} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
+                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={engineReady ? "Posez votre question à BERSA AI…" : "Activez le moteur ou saisissez « Calcule 2 + 2 »…"} disabled={busy || (!engineReady && calculateExplicitRequest(input) === null)} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
                 <div className="flex items-center justify-between gap-2 px-2 pb-2">
                   <div className="flex min-w-0 items-center gap-2"><Button type="button" size="sm" variant={researchEnabled ? "secondary" : "ghost"} className="h-8 gap-1.5 px-2 text-[11px]" onClick={() => setResearchEnabled((enabled) => !enabled)} disabled={busy}><Search className="size-3.5" />{researchEnabled ? "Recherche activée" : "Recherche Internet"}</Button><p className="hidden px-1 text-[10px] text-muted-foreground sm:block">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</p></div>
-                  {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim() || !engineReady} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
+                  {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim() || (!engineReady && calculateExplicitRequest(input) === null)} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
               </div>
               <p className="mt-2 text-center text-[10px] text-muted-foreground">{engineReady ? "Traitement local sur cet appareil · Vérifiez les informations importantes." : "Aucune clé API. Le modèle doit être téléchargé avant le premier échange."}</p>
