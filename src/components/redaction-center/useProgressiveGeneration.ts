@@ -127,6 +127,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   pausedRef.current = paused;
 
   const runningRef = useRef(false);
+  const permanentlyCanceledRef = useRef(false);
   const reformulatingPlanRef = useRef(false);
   const partsRef = useRef(parts);
   partsRef.current = parts;
@@ -322,7 +323,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   }, [data.subject, data.title, data.modelId, data.category, data.academicLevel, data.language, data.country, data.jurisdiction, data.institution, data.wordCount, data.customPages, data.length, data.instructions, data.selectedSections, data.citationStyle, data.attachments]);
 
     const runGenerationLoop = useCallback(async () => {
-    if (runningRef.current) return;
+    if (runningRef.current || permanentlyCanceledRef.current) return;
     runningRef.current = true;
     setBusy(true);
     setError(null);
@@ -867,6 +868,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
   }, []);
 
   const cancel = useCallback(() => {
+    permanentlyCanceledRef.current = true;
     if (abortCtrlRef.current) {
       abortCtrlRef.current.abort();
     }
@@ -880,8 +882,13 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
   }, [data.modelId, data.subject]);
 
   const regeneratePlan = useCallback(() => {
+    if (permanentlyCanceledRef.current) return;
     setApproved(false);
     approvedRef.current = false;
+    setApprovedPlan(undefined);
+    approvedPlanRef.current = undefined;
+    setReformulatedPlan(undefined);
+    reformulatedPlanRef.current = undefined;
     planGenerationCompletedRef.current = false;
     setPlanState('');
     planRef.current = '';
