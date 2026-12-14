@@ -35,6 +35,7 @@ type ProgressiveDraft = {
   sources: ResearchSource[];
   approved: boolean;
   approvedPlan?: string | undefined;
+  reformulatedPlan?: string | undefined;
   generationId: string;
   savedDocId?: string;
   modelId: string;
@@ -133,7 +134,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         // La confirmation est liée au texte exact qui a été approuvé.
         const safeRestoredDraft = {
           ...restoredDraft,
-          approved: isPlanApprovalCurrent(restoredDraft.plan, restoredDraft.approved, restoredDraft.approvedPlan),
+          approved: isPlanApprovalCurrent(restoredDraft.plan, restoredDraft.approved, restoredDraft.approvedPlan, restoredDraft.reformulatedPlan),
         };
         setDraft(safeRestoredDraft);
         draftRef.current = safeRestoredDraft;
@@ -207,7 +208,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           if (!part) { await save(d); break; }
 
           // Arrêt systématique après l'élaboration du plan tant que l'utilisateur n'a pas validé
-          if (!isPlanApprovalCurrent(d.plan, d.approved, d.approvedPlan)
+          if (!isPlanApprovalCurrent(d.plan, d.approved, d.approvedPlan, d.reformulatedPlan)
             && d.parts.some(p => p.kind === 'plan' && p.completed)) {
             setStatus('Plan prêt à valider');
             break;
@@ -396,6 +397,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     plan,
     approved: false,
     approvedPlan: undefined,
+    reformulatedPlan: undefined,
   });
 
   const reformulatePlan = async () => {
@@ -416,8 +418,16 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         'plan',
         getStableGenerationId()
       );
-      if (!abort.signal.aborted) editPlan(result);
-      setStatus('Plan reformulé avec succès.');
+      if (!abort.signal.aborted) {
+        persist({
+          ...draftRef.current,
+          plan: result,
+          approved: false,
+          approvedPlan: undefined,
+          reformulatedPlan: result,
+        });
+      }
+      setStatus('Plan reformulé. Vérifiez-le puis validez-le pour démarrer la rédaction.');
     } catch (e: unknown) {
       if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'Reformulation impossible.');
     } finally {
@@ -430,6 +440,10 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     const currentDraft = draftRef.current;
     if (currentDraft.approved || permanentlyCanceled.current) return;
     const finalPlan = customPlan?.trim() || currentDraft.plan;
+    if (currentDraft.reformulatedPlan?.trim() !== finalPlan.trim()) {
+      setError('Reformulez d’abord le plan, vérifiez la version proposée, puis validez-la pour commencer la rédaction.');
+      return;
+    }
     const titles = planTitles(finalPlan, data.subject || data.title, data.modelId);
     if (!titles.length) {
       setError('Le plan validé ne contient aucun intitulé exploitable.');
@@ -443,6 +457,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       plan: finalPlan,
       approved: true,
       approvedPlan: finalPlan,
+      reformulatedPlan: finalPlan,
       parts: [...initialDone, ...generated]
     };
     persist(updated);
@@ -455,7 +470,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     plan: draft.plan,
     sources: draft.sources,
     approved: draft.approved,
-    planApproved: isPlanApprovalCurrent(draft.plan, draft.approved, draft.approvedPlan),
+    planApproved: isPlanApprovalCurrent(draft.plan, draft.approved, draft.approvedPlan, draft.reformulatedPlan),
+    planReformulated: draft.reformulatedPlan?.trim() === draft.plan.trim() && draft.plan.trim().length > 0,
     stream,
     status,
     error,
@@ -482,7 +498,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     approvePlan,
     regeneratePlan: () => {
       const reset = draft.parts.map(p => p.kind === 'plan' ? { ...p, content: '', completed: false } : p);
-      persist({ ...draft, parts: reset, plan: '', approved: false, approvedPlan: undefined });
+      persist({ ...draft, parts: reset, plan: '', approved: false, approvedPlan: undefined, reformulatedPlan: undefined });
       setPaused(false);
     },
   };

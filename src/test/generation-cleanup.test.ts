@@ -78,18 +78,19 @@ describe('structure de la rédaction', () => {
 
 
 describe('validation obligatoire du plan', () => {
-  it('n’autorise la rédaction qu’après validation du texte exact du plan', () => {
+  it('n’autorise la rédaction qu’après reformulation puis validation du texte exact', () => {
     const plan = 'INTRODUCTION\nI. Contexte\nCHAPITRE I — Cadre';
-    expect(isPlanApprovalCurrent(plan, false, undefined)).toBe(false);
-    expect(isPlanApprovalCurrent(plan, true, undefined)).toBe(false);
-    expect(isPlanApprovalCurrent(plan, true, plan)).toBe(true);
-    expect(isPlanApprovalCurrent(plan, true, `${plan}\nII. Ajout`)).toBe(false);
+    expect(isPlanApprovalCurrent(plan, false, undefined, undefined)).toBe(false);
+    expect(isPlanApprovalCurrent(plan, true, plan, undefined)).toBe(false);
+    expect(isPlanApprovalCurrent(plan, true, plan, plan)).toBe(true);
+    expect(isPlanApprovalCurrent(plan, true, `${plan}\nII. Ajout`, plan)).toBe(false);
   });
 
-  it('révoque la validation si le plan est reformulé ou modifié', () => {
+  it('révoque la reformulation et la validation si le plan est modifié', () => {
     const approvedPlan = 'INTRODUCTION\nI. Contexte\nCHAPITRE I — Cadre';
     const editedPlan = 'INTRODUCTION\nI. Contexte\nII. Problématique\nCHAPITRE I — Cadre';
-    expect(isPlanApprovalCurrent(editedPlan, true, approvedPlan)).toBe(false);
+    expect(isPlanApprovalCurrent(editedPlan, true, approvedPlan, approvedPlan)).toBe(false);
+    expect(isPlanApprovalCurrent(approvedPlan, true, approvedPlan, editedPlan)).toBe(false);
   });
 });
 
