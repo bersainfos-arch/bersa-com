@@ -208,6 +208,14 @@ describe('cohérence académique', () => {
     expect(titles).toContain('1. Intérêt théorique');
   });
 
+  it('sépare les chapitres numérotés en chiffres romains après la clôture de l’introduction', () => {
+    const plan = planTitles('INTRODUCTION\nI. Contexte et état de la question\nII. Problématique\nVIII. Organisation du travail\nI. Cadre théorique et conceptuel\nSection 1. Notions fondamentales\nII. Analyse pratique\nSection 1. Données du terrain\nCONCLUSION GÉNÉRALE', 'Titre du mémoire', 'memoire_fin_etudes');
+    const body = documentParts(plan, true, 'memoire_fin_etudes').filter(part => part.kind === 'body');
+    expect(body.map(part => part.title)).toEqual(['INTRODUCTION', 'I. Cadre théorique et conceptuel', 'II. Analyse pratique', 'CONCLUSION GÉNÉRALE']);
+    expect(body[0]?.outline).toContain('VIII. Organisation du travail');
+    expect(body[1]?.outline).toContain('Section 1. Notions fondamentales');
+  });
+
   it('renumérote les rubriques romaines existantes sans confondre I avec A', () => {
     const titles = planTitles('INTRODUCTION\nII. Contexte\nIV. Problématique\nA. Choix du sujet\nV. Méthodes\nChapitre premier : Cadre');
     expect(titles.slice(1, 3)).toEqual(['I. Contexte', 'II. Problématique']);
