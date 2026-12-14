@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   FileText,
+  BrainCircuit,
   PenLine,
   GraduationCap,
   BookOpen,
@@ -56,6 +57,7 @@ const menuItems: MenuItem[] = [
   { to: "/documents", label: "Documents", icon: FileText },
   { to: "/cv-studio", label: "Modèles CV", icon: User },
   { to: "/anti-plagiat", label: "Anti-plagiat", icon: ShieldAlert },
+  { to: "/bersa-ai", label: "BERSA AI", icon: BrainCircuit },
   { to: "/abonnements", label: "Abonnements", icon: Crown },
   { to: "/parametres", label: "Paramètres", icon: Settings },
   { to: "/gestion", label: "Gestion", icon: ShieldCheck, adminOnly: true },
