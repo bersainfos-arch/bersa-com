@@ -458,7 +458,9 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         let generationAttempt = 0;
 
         // Si Gemini livre trop peu de mots, compléter la même rubrique au lieu de valider un texte trop court.
-        while (currentSectionWords < wordsForSection && generationAttempt < 3) {
+        while (currentSectionWords < wordsForSection && generationAttempt < 6) {
+          while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
+          setStatus(generationAttempt === 0 ? `Rédaction · ${i + 1}/${bodyParts.length} : ${partTitle}` : `Complément de volume · ${partTitle} · tentative ${generationAttempt + 1}/6`);
           const missingWords = wordsForSection - currentSectionWords;
           const isExpansion = currentSectionWords > 0;
           const rawSectionText = await executeStream({
