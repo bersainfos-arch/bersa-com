@@ -95,20 +95,34 @@ function stats(values: unknown[]): NumericStats | null {
   return { count: numbers.length, missing: values.length - numbers.length, sum, min: Math.min(...numbers), max: Math.max(...numbers), average: sum / numbers.length };
 }
 
-function getTable(item: KnowledgeItem): TableData | null {
+type ExcelWorkbook = { __bersaExcelWorkbook: 1; sheets: Array<{ name: string; headers: string[]; rows: Array<Record<string, unknown>> }> };
+
+function getExcelWorkbook(item: KnowledgeItem): ExcelWorkbook | null {
+  if (!item.title.toLowerCase().endsWith(".xlsx")) return null;
+  const parsed: unknown = JSON.parse(item.content);
+  if (!parsed || typeof parsed !== "object" || !("__bersaExcelWorkbook" in parsed) || (parsed as { __bersaExcelWorkbook?: unknown }).__bersaExcelWorkbook !== 1) {
+    throw new Error("Structure de classeur Excel local invalide.");
+  }
+  const workbook = parsed as ExcelWorkbook;
+  return workbook.sheets.length ? workbook : null;
+}
+
+function getTable(item: KnowledgeItem, sheetName?: string): TableData | null {
   const lower = item.title.toLowerCase();
+  if (lower.endsWith(".xlsx")) {
+    const workbook = getExcelWorkbook(item);
+    const sheet = workbook?.sheets.find((entry) => entry.name === sheetName) ?? workbook?.sheets[0];
+    return sheet ? { headers: sheet.headers, rows: sheet.rows } : null;
+  }
   if (lower.endsWith(".json") || item.mimeType.includes("json")) return parseJson(item.content);
   if (lower.endsWith(".csv") || item.mimeType.includes("csv")) return parseCsv(item.content);
   return null;
 }
 
-export function summarizeTabularDocument(item: KnowledgeItem): string {
-  let table: TableData | null;
-  try { table = getTable(item); } catch { return `Le fichier "${item.title}" n’a pas pu être analysé automatiquement : format tabulaire invalide.`; }
-  if (!table) return "";
-  if (!table.headers.length || !table.rows.length) return `Le fichier "${item.title}" ne contient pas de tableau exploitable.`;
+function summarizeTable(item: KnowledgeItem, table: TableData, suffix = ""): string {
+  if (!table.headers.length || !table.rows.length) return `Le tableau "${item.title}${suffix}" ne contient pas de données exploitables.`;
   const lines = [
-    `ANALYSE LOCALE DU FICHIER : ${item.title}`,
+    `ANALYSE LOCALE DU FICHIER : ${item.title}${suffix}`,
     `Nombre de lignes de données : ${table.rows.length}. Colonnes : ${table.headers.join(", ")}.`,
   ];
   for (const header of table.headers) {
@@ -124,8 +138,21 @@ export function summarizeTabularDocument(item: KnowledgeItem): string {
   return lines.join("\n");
 }
 
+export function summarizeTabularDocument(item: KnowledgeItem): string {
+  try {
+    if (item.title.toLowerCase().endsWith(".xlsx")) {
+      const workbook = getExcelWorkbook(item);
+      return workbook?.sheets.map((sheet) => summarizeTable(item, { headers: sheet.headers, rows: sheet.rows }, ` — feuille ${sheet.name}`)).join("\n\n") ?? "";
+    }
+    const table = getTable(item);
+    return table ? summarizeTable(item, table) : "";
+  } catch {
+    return `Le fichier "${item.title}" n’a pas pu être analysé automatiquement : format tabulaire invalide.`;
+  }
+}
+
 export function buildLocalDataAnalysisContext(items: KnowledgeItem[], query: string): string {
-  const candidates = rankKnowledge(items.filter((item) => item.kind === "document" && /\.(csv|json)$/i.test(item.title)), query, 2);
+  const candidates = rankKnowledge(items.filter((item) => item.kind === "document" && /\.(csv|json|xlsx)$/i.test(item.title)), query, 2);
   const summaries = candidates.map(summarizeTabularDocument).filter(Boolean);
   return summaries.length ? "\n\n" + summaries.join("\n\n") : "";
 }
@@ -144,12 +171,16 @@ export type DataColumnAnalysis = {
   median?: number;
   chart: ChartPoint[];
 };
-export type TabularAnalysis = { title: string; rowCount: number; columns: DataColumnAnalysis[]; previewRows: Array<Record<string, unknown>> };
+export type TabularAnalysis = { title: string; rowCount: number; columns: DataColumnAnalysis[]; previewRows: Array<Record<string, unknown>>; sheetNames: string[]; sheetName: string };
 
 /** Parse and compute deterministic descriptive statistics for the local UI. */
-export function analyzeTabularDocument(item: KnowledgeItem): TabularAnalysis | null {
+export function analyzeTabularDocument(item: KnowledgeItem, sheetName?: string): TabularAnalysis | null {
   let table: TableData | null;
-  try { table = getTable(item); } catch { return null; }
+  let sheetNames: string[] = [];
+  try {
+    if (item.title.toLowerCase().endsWith(".xlsx")) sheetNames = getExcelWorkbook(item)?.sheets.map((sheet) => sheet.name) ?? [];
+    table = getTable(item, sheetName);
+  } catch { return null; }
   if (!table || !table.headers.length || !table.rows.length) return null;
   const columns = table.headers.map((name): DataColumnAnalysis => {
     const values = table.rows.map((row) => row[name]);
@@ -174,5 +205,5 @@ export function analyzeTabularDocument(item: KnowledgeItem): TabularAnalysis | n
     const chart = [...frequencies.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([label, value]) => ({ label: label.slice(0, 42), value }));
     return { name, kind: "category", count: values.length, missing: values.filter((value) => value == null || !String(value).trim()).length, distinctCount, chart };
   });
-  return { title: item.title, rowCount: table.rows.length, columns, previewRows: table.rows.slice(0, 8) };
+  return { title: item.title, rowCount: table.rows.length, columns, previewRows: table.rows.slice(0, 8), sheetNames, sheetName: sheetName && sheetNames.includes(sheetName) ? sheetName : sheetNames[0] ?? "" };
 }
