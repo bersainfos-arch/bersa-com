@@ -130,7 +130,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
             streamGeneration(prompt, attachments, abort.signal, text => {
               if (!mounted.current) return;
               const currentText = prefix + text;
-              setStream(part.kind === 'plan' || part.kind === 'final' ? '' : currentText);
+              setStream(part.kind === 'final' ? '' : currentText);
               if (part.kind === 'body' || part.kind === 'references') {
                 persist({ ...draftRef.current, parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, content: currentText } : p) });
               }
@@ -142,7 +142,6 @@ export function useProgressiveGeneration(data: GenerationFormData) {
               ? await generate(`${base}\nConserve exactement ce plan fourni. Corrige les fautes d'orthographe.\n${data.existingPlan}`, '', 'plan')
               : await generate(`${base}\n${getDocumentStructurePrompt(data.modelId, title)}`, '', 'plan');
             content = planTitles(content).join('\n');
-            await wait(Math.max(0, PHASE_SECONDS.plan * 1000 - (Date.now() - start)), abort.signal);
           } else if (part.kind === 'references') {
             setStatus('Classement des références citées…');
             const excerpts = draft.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
@@ -177,8 +176,12 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         if (part.kind === 'plan') { updated.plan = content; setPlan(content); }
         persist(updated);
         setStream('');
+        if (part.kind === 'plan') {
+          // La sauvegarde est secondaire : elle ne doit pas maintenir les boutons de validation bloqués.
+          void save(updated);
+          break;
+        }
         await save(updated);
-        if (part.kind === 'plan') break;
       }
     } catch (issue) {
       if (!abort.signal.aborted && mounted.current) {
