@@ -94,7 +94,7 @@ export function ensurePlanEndMatter(text: string, modelId = ''): string {
   const cleaned = cleanPlanFormatting(text);
   if (/roman/i.test(modelId)) return cleaned;
   const lines = cleaned.split('\n').map(cleanPlanLine).filter(Boolean)
-    .filter(line => !/^(?:(?:[IVXLCDM]+|\\d+)[.)]\\s*)?(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|table des mati[eè]res)$/i.test(line));
+    .filter(line => !/^(?:(?:[IVXLCDM]+|\d+)[.)]\s*)?(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|table des mati[eè]res)$/i.test(line));
   return [...lines, 'BIBLIOGRAPHIE', 'TABLE DES MATIÈRES'].join('\n');
 }
 
@@ -266,7 +266,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   let conclusionSeen = false;
   for (const line of lines) {
     if (conclusionSeen) continue;
-    if (/^conclusion\b/i.test(line)) conclusionSeen = true;
+    if (/^conclusion(?:\s+g[ée]n[ée]rale)?\s*$/i.test(line)) conclusionSeen = true;
     const partial = /partiel/i.test(line);
     const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
     const existing = role ? groups.find(g => g.title.toLowerCase().startsWith(role)) : undefined;
