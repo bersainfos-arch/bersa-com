@@ -52,3 +52,33 @@ export function clearDraft(userId?: string) {
   if (userId) localStorage.removeItem(`${DRAFT_PREFIX}_${userId}`);
   localStorage.removeItem(DRAFT_PREFIX);
 }
+
+
+// Compatibilité avec le format de session utilisé par le rédacteur progressif.
+export interface SavedGenerationSession {
+  modelId: string;
+  subject: string;
+  [key: string]: unknown;
+}
+
+function sessionKey(modelId: string, subject: string, userId: string): string {
+  return DRAFT_PREFIX + '_' + userId + '_' + encodeURIComponent(modelId) + '_' + encodeURIComponent(subject);
+}
+
+export function saveGenerationSession(session: SavedGenerationSession, userId: string | null): void {
+  if (!userId) return;
+  try { localStorage.setItem(sessionKey(session.modelId, session.subject, userId), JSON.stringify(session)); }
+  catch { /* La rédaction continue même si le stockage local est indisponible. */ }
+}
+
+export function readSavedGenerationSession<T extends SavedGenerationSession = SavedGenerationSession>(modelId: string, subject: string, userId: string | null): T | null {
+  if (!userId) return null;
+  try { return JSON.parse(localStorage.getItem(sessionKey(modelId, subject, userId)) ?? 'null') as T | null; }
+  catch { return null; }
+}
+
+export function clearSavedGenerationSession(modelId: string, subject: string, userId: string | null): void {
+  if (!userId) return;
+  try { localStorage.removeItem(sessionKey(modelId, subject, userId)); }
+  catch { /* L'annulation ne doit pas être bloquée par le stockage. */ }
+}
