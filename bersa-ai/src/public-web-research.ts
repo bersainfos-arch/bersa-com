@@ -84,7 +84,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal): Prom
   const context = unique.length
     ? "\n\nRÉSULTATS DE RECHERCHE INTERNET (extraits de sources publiques, à vérifier) :\n" +
       unique.map((source, index) => `[SOURCE ${index + 1}] ${source.title}\nOrigine : ${source.provider}\nURL : ${source.url}\nExtrait : ${source.excerpt}`).join("\n\n") +
-      "\n\nConsignes : utilise uniquement les sources réellement pertinentes, indique les références sous forme [1], [2] dans la réponse et termine par une courte liste des sources avec leurs URL. Distingue les extraits consultés de tes connaissances. Si les résultats ne suffisent pas, dis-le clairement."
+      "\n\nConsignes : utilise uniquement les sources réellement pertinentes, indique les références sous forme [1], [2] dans la réponse. Les URL exactes seront ajoutées automatiquement à la fin de la réponse. Distingue les extraits consultés de tes connaissances. Si les résultats ne suffisent pas, dis-le clairement."
     : "\n\nLa recherche Internet n'a fourni aucune source exploitable. Ne prétends pas avoir vérifié les faits en ligne.";
   return { context, sources: unique, warnings };
 }
