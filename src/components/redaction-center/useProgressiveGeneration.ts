@@ -143,6 +143,11 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   pausedRef.current = paused;
 
   const runningRef = useRef(false);
+  // Une validation peut arriver pendant la fin d'une étape asynchrone.
+  // Dans ce cas, mémoriser explicitement le démarrage demandé au lieu de
+  // perdre silencieusement l'appel parce que le moteur est encore occupé.
+  const startAfterCurrentRef = useRef(false);
+  const runGenerationLoopRef = useRef<(() => Promise<void>) | null>(null);
   const permanentlyCanceledRef = useRef(false);
   const reformulatingPlanRef = useRef(false);
   const partsRef = useRef(parts);
@@ -339,7 +344,11 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   }, [data.subject, data.title, data.modelId, data.category, data.academicLevel, data.language, data.country, data.jurisdiction, data.institution, data.wordCount, data.customPages, data.length, data.instructions, data.selectedSections, data.citationStyle, data.attachments]);
 
     const runGenerationLoop = useCallback(async () => {
-    if (runningRef.current || permanentlyCanceledRef.current) return;
+    if (permanentlyCanceledRef.current) return;
+    if (runningRef.current) {
+      if (approvedRef.current) startAfterCurrentRef.current = true;
+      return;
+    }
     runningRef.current = true;
     setBusy(true);
     setError(null);
@@ -813,8 +822,19 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
     } finally {
       setBusy(false);
       runningRef.current = false;
+      // Si l'utilisateur a validé pendant qu'une requête précédente se terminait,
+      // relancer maintenant le moteur avec le plan approuvé et les rubriques prêtes.
+      if (startAfterCurrentRef.current && !permanentlyCanceledRef.current && approvedRef.current && !pausedRef.current) {
+        startAfterCurrentRef.current = false;
+        queueMicrotask(() => {
+          if (!runningRef.current && !permanentlyCanceledRef.current) {
+            void runGenerationLoopRef.current?.();
+          }
+        });
+      }
     }
   }, [data.subject, data.modelId, data.citationStyle, desiredWords, includeAnnexes, executeStream, persist]);
+  runGenerationLoopRef.current = runGenerationLoop;
 
   useEffect(() => {
     const hasIncompleteWriting = parts.some(part => ['body', 'references', 'annexes', 'final'].includes(part.kind) && !part.completed);
@@ -863,6 +883,10 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
       setError(null);
     }
 
+    // Armer le démarrage avant de libérer l'état React : si une recherche,
+    // une génération de plan ou une autre requête termine encore, le lancement
+    // sera repris automatiquement dans le finally du moteur.
+    startAfterCurrentRef.current = true;
     setApprovedPlan(cur);
     approvedPlanRef.current = cur;
     setApproved(true);
