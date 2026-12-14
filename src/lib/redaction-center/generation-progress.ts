@@ -297,22 +297,29 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const major = hasParts
     ? /^(prologue|épilogue|avant-propos|préface|résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
     : /^(résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
-  const romanTopLevel = /dissertation|article|revue_litterature|travail_pratique|expose|etude_cas|protocole_recherche|rapport_stage|autre_document|autres_docs|compte_rendu|business_plan|projet_recherche|projet_pro|rapport_activite/.test(modelId);
+  const romanTopLevel = /memoire|these|dissertation|article|revue_litterature|travail_pratique|expose|etude_cas|protocole_recherche|rapport_stage|autre_document|autres_docs|compte_rendu|business_plan|projet_recherche|projet_pro|rapport_activite/.test(modelId);
   const isRomanMajor = (line: string) => romanTopLevel && /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-HJ-UW-Z]\.)/i.test(line);
 
   let conclusionSeen = false;
+  let insideIntroduction = false;
   for (const line of lines) {
     if (conclusionSeen) continue;
-    if (/^conclusion(?:\s+g[ée]n[ée]rale)?\s*$/i.test(line)) conclusionSeen = true;
+    if (/^introduction\b/i.test(line)) insideIntroduction = true;
+    if (/^conclusion(?:\s+g[ée]n[ée]rale)?\s*$/i.test(line)) { conclusionSeen = true; insideIntroduction = false; }
     const partial = /partiel/i.test(line);
     const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
     const existing = role ? groups.find(g => g.title.toLowerCase().startsWith(role)) : undefined;
     if (existing) continue;
-    if (((major.test(line) || isRomanMajor(line)) && !partial) || !groups.length) {
+    const isIntroOrganization = /^VIII[.)]\s*Organisation du travail$/i.test(line);
+    const isNewRomanSection = isRomanMajor(line) && !insideIntroduction;
+    if (((major.test(line) || isNewRomanSection) && !partial) || !groups.length) {
       groups.push({ title: line, lines: [] });
     } else {
       groups[groups.length - 1]?.lines.push(line);
     }
+    // Dans un plan de mémoire/thèse, la rubrique VIII clôt l'introduction.
+    // Les rubriques romaines suivantes appartiennent alors au corps du travail.
+    if (isIntroOrganization) insideIntroduction = false;
   }
 
   if (!groups.length) groups.push({ title: 'Synthèse', lines: [] });
