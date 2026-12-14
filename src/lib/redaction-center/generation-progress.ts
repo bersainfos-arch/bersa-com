@@ -50,16 +50,20 @@ export function progressScore(parts: GenerationPart[], activeStream = ''): numbe
 /** A bibliography must contain real entries, not merely a heading or a placeholder. */
 export function bibliographyEntryCount(content: string): number {
   const lines = content.split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const headings = /^(?:[IVXLCDM]+[.)]?\s*)?(?:bibliographie(?:\s+g[ée]n[ée]rale)?|r[ée]f[ée]rences(?:\s+bibliographiques)?|doctrine|jurisprudence|webographie|sources\s+consult[ée]es|instruments\s+juridiques|documents\s+officiels|ouvrages(?:\s+scientifiques)?|articles\s+scientifiques|th[èe]ses(?:\s+et\s+m[ée]moires)?|rapports(?:\s+institutionnels)?)(?:\b.*)?$/i;
+  const metadata = /\b(?:1[5-9]\d{2}|20\d{2}|21\d{2})\b|https?:\/\/|doi\s*:|10\.\d{4,9}\//i;
   return lines.filter(line =>
-    !/^(?:[IVXLCDM]+[.)]?\s*)?(?:bibliographie(?:\s+g[ée]n[ée]rale)?|r[ée]f[ée]rences(?:\s+bibliographiques)?|doctrine|jurisprudence|webographie|sources\s+consult[ée]es|instruments\s+juridiques|documents\s+officiels|ouvrages(?:\s+scientifiques)?|articles\s+scientifiques|th[èe]ses(?:\s+et\s+m[ée]moires)?|rapports(?:\s+institutionnels)?)(?:\b.*)?$/i.test(line)
+    line.length >= 20
+    && !headings.test(line)
     && !/^(?:[A-E][.)]|[1-5][.)])\s*(?:instruments|jurisprudence|doctrine|documents|webographie)/i.test(line)
     && !/^(?:aucune|pas de) (?:source|r[ée]f[ée]rence)/i.test(line)
+    && metadata.test(line)
   ).length;
 }
 
 export function hasUsableBibliography(content: string): boolean {
   const cleaned = content.trim();
-  if (!cleaned || /\b(?:à compléter|r[ée]f[ée]rence vérifiée\.?|aucune source disponible|insérer les références)\b/i.test(cleaned)) return false;
+  if (!cleaned || /\b(?:à compléter|r[ée]f[ée]rence vérifiée\.?|r[ée]f[ée]rence déjà terminée\.?|aucune source disponible|insérer les références|bibliographie à venir)\b/i.test(cleaned)) return false;
   return bibliographyEntryCount(cleaned) >= 1;
 }
 
