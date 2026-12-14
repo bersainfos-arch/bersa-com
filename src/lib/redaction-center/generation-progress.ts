@@ -209,7 +209,7 @@ export function isPlanApprovalCurrent(
       romanIndex = 0;
       return title;
     }
-    if (insideIntroduction && /^(?:chapitre\b|(?:premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me) partie\b|conclusion\b|annexes?\b)/i.test(title)) {
+    if (insideIntroduction && /^(?:VIII[.)]\s*Organisation du travail\b|chapitre\b|(?:premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me) partie\b|conclusion\b|annexes?\b)/i.test(title)) {
       insideIntroduction = false;
     }
     if (!insideIntroduction) return title;
