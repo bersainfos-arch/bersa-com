@@ -10,6 +10,18 @@ describe('nettoyage de la génération', () => {
     const body = documentParts(planTitles(plan), true, 'memoire_fin_etudes').filter(p => p.kind === 'body');
     expect(body.map(p => p.title)).toEqual(['Introduction', 'Chapitre premier : Cadre', 'Chapitre deuxième : Terrain', 'Chapitre troisième : Résultats', 'Conclusion']);
   });
+  it('préserve strictement l’ordre et les intitulés du plan validé', () => {
+    const plan = 'Chapitre premier : Cadre général\nRÉSUMÉ\nINTRODUCTION GÉNÉRALE\nI. Contexte et justification\nA. Délimitation du sujet\nChapitre deuxième : Analyse\nConclusion générale';
+    expect(planTitles(plan, '', 'memoire_fin_etudes')).toEqual([
+      'Chapitre premier : Cadre général',
+      'RÉSUMÉ',
+      'INTRODUCTION GÉNÉRALE',
+      'I. Contexte et justification',
+      'A. Délimitation du sujet',
+      'Chapitre deuxième : Analyse',
+      'Conclusion générale',
+    ]);
+  });
   it('retire le titre répété au début du texte', () => {
     expect(stripDuplicateTitle('**Chapitre premier : Cadre**\nLe texte.', 'Chapitre premier : Cadre')).toBe('Le texte.');
   });
