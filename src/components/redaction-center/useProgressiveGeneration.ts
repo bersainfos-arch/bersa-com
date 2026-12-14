@@ -232,10 +232,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       }));
 
     let attempts = 0;
-    const maxAttempts = 3;
-    while (attempts < maxAttempts) {
+    while (true) {
       try {
-        attempts++;
         result = '';
         await streamGeneration(
           promptText,
@@ -252,8 +250,12 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         break;
       } catch (err: unknown) {
         if (ctrl.signal.aborted) throw err;
-        if (attempts >= maxAttempts) throw err;
-        await new Promise(r => setTimeout(r, attempts * 1200));
+        const message = err instanceof Error ? err.message : '';
+        // Les erreurs de configuration/demande invalide ne sont pas répétables.
+        if (/Erreur (?:HTTP )?(400|401|403|404|413)\b/i.test(message)) throw err;
+        attempts++;
+        // Reprise automatique des coupures réseau, réponses vides, quotas temporaires et erreurs 5xx.
+        await new Promise(r => setTimeout(r, Math.min(12000, 900 * Math.min(attempts, 13))));
       }
     }
     return result;
