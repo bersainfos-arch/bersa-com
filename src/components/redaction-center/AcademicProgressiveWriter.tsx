@@ -140,7 +140,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       {g.error && <div role="alert" className="shrink-0 bg-card text-destructive px-3 py-2 text-xs">{g.error}</div>}
 
       <main className="generation-scroll">
-        {current === 'research' && (
+        {current === 'research' && returnedSources.length > 0 && (
           <div className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4" role="log" aria-label="Sites et notices documentaires consultés">
             <strong>Recherche documentaire · sources consultées</strong>
             {!returnedSources.length && (
