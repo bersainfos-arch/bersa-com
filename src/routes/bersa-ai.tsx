@@ -38,6 +38,7 @@ function BersaAIPage() {
   const { user } = useAuth();
   const storageKey = `bersa-ai-chats-${user?.id ?? "guest"}`;
   const [chats, setChats] = useState<Chat[]>([]);
+  const [loadedKey, setLoadedKey] = useState("");
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,21 +55,24 @@ function BersaAIPage() {
       if (Array.isArray(saved) && saved.length > 0 && saved[0]) {
         setChats(saved);
         setActiveId(saved[0].id);
+        setLoadedKey(storageKey);
       } else {
         const first = newChat();
         setChats([first]);
         setActiveId(first.id);
+        setLoadedKey(storageKey);
       }
     } catch {
       const first = newChat();
       setChats([first]);
       setActiveId(first.id);
+      setLoadedKey(storageKey);
     }
   }, [storageKey]);
 
   useEffect(() => {
-    if (chats.length) localStorage.setItem(storageKey, JSON.stringify(chats.slice(0, 30)));
-  }, [chats, storageKey]);
+    if (loadedKey === storageKey && chats.length) localStorage.setItem(storageKey, JSON.stringify(chats.slice(0, 30)));
+  }, [chats, loadedKey, storageKey]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
