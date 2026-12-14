@@ -97,7 +97,7 @@ B. Techniques de recherche
 2. [Deuxième technique adaptée au domaine]
 3. [Troisième technique adaptée au domaine]
 VII. Difficultés rencontrées
-VIII. Annonce du plan
+VIII. Organisation du travail
 
 CORPS DU MÉMOIRE (2 ou 3 chapitres selon l'architecture choisie) :
 Chapitre premier : [Intitulé thématique précis]
@@ -141,7 +141,7 @@ VI. Méthodes et techniques de recherche
 A. Méthodes de recherche (1. Première méthode ; 2. Deuxième méthode ; 3. Troisième méthode)
 B. Techniques de recherche (1. Première technique ; 2. Deuxième technique ; 3. Troisième technique)
 VII. Difficultés rencontrées
-VIII. Annonce du plan
+VIII. Organisation du travail
 
 PREMIÈRE PARTIE : [Intitulé]
 Chapitre premier : [Intitulé]
@@ -272,7 +272,7 @@ export function sectionDirectives(
   * Ne laisse aucun paragraphe d'analyse sans ancrage doctrinal ou théorique vérifiable.
 - OBLIGATION DE CHAPEAU INTRODUCTIF : Tout titre comportant des subdivisions (parties, chapitres, sections, paragraphes, sous-points) s'ouvre par 1 à 2 paragraphes substantiels qui situent l'objet et annoncent les subdivisions avant d'aborder la première division. Ne saute jamais directement au sous-titre.
 - SOUS-POINTS ET PARAGRAPHES : Développe chaque sous-point (A., B., C., 1., 2., 3.) en plusieurs paragraphes d'idées argumentés, séparés par une ligne vide.
-- Recopie chaque intitulé dans le même ordre, seul sur sa ligne, pour qu'il soit affiché en gras.
+- Recopie chaque intitulé dans le même ordre, seul sur sa ligne, pour qu'il soit affiché en gras, SAUF « VIII. Organisation du travail » : cette dernière rubrique doit être rédigée en paragraphe continu sans aucun titre ni étiquette.
 - INTERDICTION D'ÉTIQUETTE « TRANSITION » : N'écris jamais « Transition : », « [Transition] » ou « Phrase de transition : ». Assure la transition naturellement dans le flux rédactionnel.
 - Discipline et contexte à respecter : ${disciplineContext || 'déduire prudemment du sujet et des consignes'}.`;
 
@@ -306,7 +306,7 @@ INTRODUCTION GÉNÉRALE :
 - VII. DIFFICULTÉS RENCONTRÉES :
   * Analyse des contraintes documentaires ou de terrain et solutions apportées.
 - Dernier paragraphe de l'introduction : rédige directement un paragraphe de liaison fluide qui présente brièvement l'enchaînement logique des chapitres : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
-  * INTERDICTION D'AFFICHER UN TITRE « PLAN », « ANNONCE DU PLAN » ou « VIII. ANNONCE DU PLAN » dans le texte rédigé.
+  * INTERDICTION D'AFFICHER UN TITRE « PLAN », « ANNONCE DU PLAN » ou « VIII. ORGANISATION DU TRAVAIL » dans le texte rédigé. Le dernier paragraphe de l'introduction est directement rédigé en prose, sans titre, liste ni étiquette.
   * N'insère ni liste de chapitres ni copie du plan validé dans ce paragraphe ; explique leur articulation en prose continue, puis passe directement au titre du premier chapitre.
 Intitulés à traiter :
 ${outline}`;
