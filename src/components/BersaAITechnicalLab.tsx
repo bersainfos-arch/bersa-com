@@ -33,10 +33,33 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     let gpuDetail = capability.supported ? "WebGPU est exposé par ce navigateur." : capability.reason || "WebGPU non disponible.";
     if (capability.supported) {
       try {
-        const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu;
+        const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<{ requestDevice?: () => Promise<{ destroy?: () => void }>; features?: Set<string>; limits?: { maxBufferSize?: number; maxStorageBufferBindingSize?: number } } | null> } }).gpu;
         const adapter = await gpu?.requestAdapter();
-        gpuStatus = adapter ? "success" : "warning";
-        gpuDetail = adapter ? "Un adaptateur graphique WebGPU a été obtenu." : "WebGPU existe, mais aucun adaptateur graphique n'est disponible pour cette page.";
+        if (!adapter) {
+          gpuStatus = "warning";
+          gpuDetail = "WebGPU existe, mais aucun adaptateur graphique n'est disponible pour cette page.";
+        } else if (typeof adapter.requestDevice !== "function") {
+          gpuStatus = "warning";
+          gpuDetail = "Adaptateur détecté, mais l'API de création du périphérique graphique est indisponible.";
+        } else {
+          let device: { destroy?: () => void } | undefined;
+          try {
+            device = await adapter.requestDevice();
+            gpuStatus = "success";
+            const features = adapter.features ? Array.from(adapter.features).join(", ") : "non précisées";
+            const maxBuffer = adapter.limits?.maxBufferSize;
+            const maxStorage = adapter.limits?.maxStorageBufferBindingSize;
+            gpuDetail = "Adaptateur et périphérique WebGPU créés. Fonctionnalités : " + features +
+              (maxBuffer ? " · mémoire tampon maximale : " + Math.round(maxBuffer / 1048576) + " Mio" : "") +
+              (maxStorage ? " · stockage maximal : " + Math.round(maxStorage / 1048576) + " Mio" : "") +
+              ". Cela ne garantit pas que la mémoire disponible suffise au modèle IA.";
+          } catch (error) {
+            gpuStatus = "warning";
+            gpuDetail = "Adaptateur détecté, mais création du périphérique impossible : " + (error instanceof Error ? error.message : "erreur WebGPU inconnue");
+          } finally {
+            device?.destroy?.();
+          }
+        }
       } catch (error) {
         gpuStatus = "warning";
         gpuDetail = error instanceof Error ? error.message : "Impossible d'obtenir l'adaptateur graphique.";
