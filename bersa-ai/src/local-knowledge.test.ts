@@ -34,6 +34,11 @@ describe("BERSA AI local knowledge retrieval", () => {
     expect(rankKnowledge(items, "astronomie galactique")).toEqual([]);
   });
 
+  it("normalizes accents in document content", () => {
+    const results = rankKnowledge(items, "references verifiables");
+    expect(results[0]?.id).toBe("2");
+  });
+
   it("limits the number of returned sources", () => {
     expect(rankKnowledge(items, "travail rédaction cultures", 2)).toHaveLength(2);
   });
