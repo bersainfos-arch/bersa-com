@@ -36,9 +36,9 @@ import {
 
 function stripPlanAnnouncementHeading(text: string): string {
   return text
-    .replace(/^\\s*(?:(?:VIII|8)[.)\\-:]\\s*)?(?:ANNONCE\\s+DU\\s+PLAN|ORGANISATION\\s+DU\\s+TRAVAIL|PLAN\\s+DU\\s+TRAVAIL)\\s*:?\\s*$/gim, '')
-    .replace(/^\\s*(?:VIII|8)[.)]\\s*ANNONCE\\s+DU\\s+PLAN\\s*:?\\s*$/gim, '')
-    .replace(/\\n{3,}/g, '\\n\\n')
+    .replace(/^\s*(?:(?:VIII|8)[.)\-:]\s*)?(?:ANNONCE\s+DU\s+PLAN|ORGANISATION\s+DU\s+TRAVAIL|PLAN\s+DU\s+TRAVAIL)\s*:?\s*$/gim, '')
+    .replace(/^\s*(?:VIII|8)[.)]\s*ANNONCE\s+DU\s+PLAN\s*:?\s*$/gim, '')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
@@ -467,7 +467,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           Math.min(wordsForSection, chunkWordLimit),
           data.citationStyle || 'APA',
           i === 0
-        ) + `\\n\\nOBJECTIF TOTAL DE CETTE RUBRIQUE : ${wordsForSection} mots réels. Cette génération est découpée en blocs successifs ; ne résume pas et ne saute aucun sous-point du plan validé. Le bloc courant vise au maximum ${chunkWordLimit} mots, puis les blocs suivants complèteront la même rubrique sans répétition.`;
+        ) + `\n\nOBJECTIF TOTAL DE CETTE RUBRIQUE : ${wordsForSection} mots réels. Cette génération est découpée en blocs successifs ; ne résume pas et ne saute aucun sous-point du plan validé. Le bloc courant vise au maximum ${chunkWordLimit} mots, puis les blocs suivants complèteront la même rubrique sans répétition.`;
 
         let cleanedSection = cleanDocumentText(partItem.content || '');
         if (role === 'introduction') cleanedSection = stripPlanAnnouncementHeading(cleanedSection);
@@ -491,9 +491,9 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             sectionRole: role,
             outlineGroup: partItem.outline,
             directives: isExpansion
-              ? `${directives}\n\nCOMPLÉMENT OBLIGATOIRE : le texte existant contient déjà ${currentSectionWords} mots. Ajoute environ ${missingWords} mots substantiels, sans répéter ni reformuler les paragraphes existants. Développe les sous-points encore insuffisamment traités, conserve exactement le plan validé et poursuis jusqu'à couvrir intégralement la rubrique.`
-              : directives,
-            targetWords: isExpansion ? missingWords : wordsForSection,
+              ? `${directives}\n\nCOMPLÉMENT OBLIGATOIRE : le texte existant contient déjà ${currentSectionWords} mots. Ajoute environ ${chunkTargetWords} mots substantiels pour ce bloc, sans répéter ni reformuler les paragraphes existants. Développe les sous-points encore insuffisamment traités, conserve exactement le plan validé et poursuis la même rubrique jusqu'à atteindre ${wordsForSection} mots au total.`
+              : `${directives}\n\nRÉDIGE UNIQUEMENT LE PREMIER BLOC D'ENVIRON ${chunkTargetWords} MOTS DE CETTE RUBRIQUE. Conserve tous les sous-points du plan pour les blocs suivants ; ne prétends pas que la rubrique entière est terminée.`,
+            targetWords: chunkTargetWords,
             desiredWords,
             citationStyle: data.citationStyle || 'APA',
             context: [prevTexts.join('\n\n').slice(-3500), isExpansion ? `TEXTE DÉJÀ RÉDIGÉ POUR CETTE RUBRIQUE (à compléter sans le recopier) :\n${cleanedSection.slice(-9000)}` : ''].filter(Boolean).join('\n\n').slice(-14000),
