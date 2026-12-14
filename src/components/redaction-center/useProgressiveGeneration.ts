@@ -439,6 +439,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   };
 
   const approvePlan = (customPlan?: string) => {
+    // La validation doit rester immédiate, même pendant une reformulation.
+    // On interrompt cette requête pour figer le plan actuellement affiché.
+    controller.current?.abort();
+    controller.current = null;
+    setBusy(false);
     const currentDraft = draftRef.current;
     if (currentDraft.approved || permanentlyCanceled.current) return;
     const finalPlan = cleanPlanFormatting(customPlan?.trim() || currentDraft.plan);
