@@ -20,6 +20,7 @@ import {
   deduplicateAgainstExisting,
   deduplicateRepeatedParagraphs,
   documentParts,
+  ensurePlanEndMatter,
   initialParts,
   isPlanApprovalCurrent,
   planTitles,
@@ -288,8 +289,66 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                 : await generate(planPrompt, '', 'plan');
               const parsedPlan = planTitles(content, title, data.modelId);
               if (!parsedPlan.length) throw new Error('Le plan reçu est vide ou incomplet. Relancez la génération.');
-              content = parsedPlan.join('\n');
+              content = ensurePlanEndMatter(parsedPlan.join('\n'), data.modelId);
             } else if (part.kind === 'references') {
+              if (!/roman/.test(data.modelId)) {
+                const targetWords = requestedDocumentWordCount(data);
+                const minimumWords = Math.ceil(targetWords * 0.90);
+                let currentWords = countDocumentWords(draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n'));
+                let continuationRound = part.cursor ?? 0;
+
+                while (currentWords < minimumWords && continuationRound < 20 && !abort.signal.aborted) {
+                  const latest = draftRef.current;
+                  const bodyParts = latest.parts.filter(p => p.kind === 'body' && p.content.trim());
+                  const continuationTarget = [...bodyParts].reverse().find(p => sectionRole(p.title) === 'body')
+                    ?? bodyParts.find(p => sectionRole(p.title) === 'introduction')
+                    ?? bodyParts[bodyParts.length - 1];
+                  if (!continuationTarget) throw new Error('Aucune section rédigée disponible pour compléter le volume demandé.');
+
+                  const deficit = minimumWords - currentWords;
+                  const chunkTarget = Math.min(2400, Math.max(700, deficit));
+                  setStatus(`Complément du texte : ${currentWords.toLocaleString('fr-FR')} / ${targetWords.toLocaleString('fr-FR')} mots`);
+                  const existingText = bodyParts.map(p => `## ${p.title}\n${p.content.slice(-2200)}`).join('\n\n').slice(-9000);
+                  const continuationPrompt = `${base}
+OBJECTIF DE VOLUME : le document doit atteindre au moins ${minimumWords} mots dans son corps avant la bibliographie.
+CONTINUATION OBLIGATOIRE : le travail existe déjà. Ne recommence jamais l'introduction, les chapitres ou le document. Ne réécris aucun passage déjà produit. Ajoute uniquement ${chunkTarget} mots environ de nouveaux développements pertinents à la section « ${continuationTarget.title} », en poursuivant exactement le raisonnement existant.
+CONTENU DÉJÀ RÉDIGÉ (à ne pas reproduire) :
+${existingText}
+Dernier passage de la section à prolonger :
+${continuationTarget.content.slice(-3500)}
+Rédige uniquement le complément inédit, sans nouveau titre principal, sans conclusion supplémentaire, sans bibliographie et sans table des matières.`;
+
+                  const addition = await generate(continuationPrompt, '', 'generation');
+                  if (abort.signal.aborted || !addition.trim()) break;
+                  const existingBodies = draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content);
+                  const uniqueAddition = deduplicateAgainstExisting(deduplicateRepeatedParagraphs(addition), existingBodies);
+                  if (!uniqueAddition.trim()) {
+                    continuationRound++;
+                    persist({
+                      ...draftRef.current,
+                      parts: draftRef.current.parts.map(p => p.id === part.id ? { ...p, cursor: continuationRound } : p)
+                    });
+                    continue;
+                  }
+                  const updatedTarget = draftRef.current.parts.find(p => p.id === continuationTarget.id);
+                  if (!updatedTarget) throw new Error('La section à compléter est introuvable. Le texte déjà rédigé est conservé.');
+                  const updatedContent = `${updatedTarget.content.trim()}\n\n${uniqueAddition.trim()}`;
+                  continuationRound++;
+                  persist({
+                    ...draftRef.current,
+                    parts: draftRef.current.parts.map(p => p.id === continuationTarget.id
+                      ? { ...p, content: updatedContent }
+                      : p.id === part.id ? { ...p, cursor: continuationRound } : p)
+                  });
+                  currentWords = countDocumentWords(draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n'));
+                }
+
+                if (abort.signal.aborted) break;
+                if (currentWords < minimumWords) {
+                  throw new Error(`Le texte existant est conservé. Le volume reste inférieur à l'objectif (${currentWords}/${minimumWords} mots) ; relancez la génération pour poursuivre au même endroit, sans recommencer.`);
+                }
+              }
+
               setStatus('Rédaction finale : BIBLIOGRAPHIE GÉNÉRALE…');
               const excerpts = draftRef.current.parts.filter(p => p.kind === 'body').map(p => p.content).join('\n');
               content = await generate(`${base}\n${bibliographyDirectives(data.citationStyle ?? 'APA', `${data.category} ${title} ${data.instructions}`, data.modelId)}\nTexte rédigé :\n${excerpts.slice(-12000)}`);
@@ -420,7 +479,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
         getStableGenerationId()
       );
       if (!abort.signal.aborted) {
-        const cleanedResult = cleanPlanFormatting(result);
+        const cleanedResult = ensurePlanEndMatter(result, data.modelId);
         persist({
           ...draftRef.current,
           plan: cleanedResult,
@@ -446,7 +505,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     setBusy(false);
     const currentDraft = draftRef.current;
     if (currentDraft.approved || permanentlyCanceled.current) return;
-    const finalPlan = cleanPlanFormatting(customPlan?.trim() || currentDraft.plan);
+    const finalPlan = ensurePlanEndMatter(customPlan?.trim() || currentDraft.plan, data.modelId);
     const titles = planTitles(finalPlan, data.subject || data.title, data.modelId);
     if (!titles.length) {
       setError('Le plan validé ne contient aucun intitulé exploitable.');
