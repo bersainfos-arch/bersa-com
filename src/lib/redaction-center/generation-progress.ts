@@ -182,45 +182,18 @@ export function isPlanApprovalCurrent(
     }
     export function planTitles(text: string, documentTitle = '', _modelId = ''): string[] {
   const seen = new Set<string>();
-  const titles = text.split('\n')
+  // Le plan validé est la source d'autorité : ne pas déplacer le résumé ou
+  // l'introduction et ne pas renuméroter automatiquement les rubriques.
+  return text.split('\n')
     .map(cleanPlanLine)
-    .filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\b/i.test(t))
-    .filter(t => {
-      const key = normalize(t);
+    .filter(title => title && !isBibliographyLine(title) && !/^d[ée]veloppement\b/i.test(title))
+    .filter(title => {
+      const key = normalize(title);
       if (documentTitle && key === normalize(documentTitle)) return false;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
-
-  const abstractIndex = titles.findIndex(t => /^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(t));
-  const abstract = abstractIndex >= 0 ? titles.splice(abstractIndex, 1)[0] : undefined;
-  const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
-  if (introIndex > 0) {
-    const intro = titles.splice(introIndex, 1)[0];
-    if (intro) titles.unshift(intro);
-  }
-
-  const ordered = abstract ? [abstract, ...titles] : titles;
-  let insideIntroduction = false;
-  let romanIndex = 0;
-  return ordered.map(title => {
-    if (/^introduction\b/i.test(title)) {
-      insideIntroduction = true;
-      romanIndex = 0;
-      return title;
-    }
-    if (insideIntroduction && /^(?:VIII[.)]\s*Organisation du travail\b|chapitre\b|(?:premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me) partie\b|conclusion\b|annexes?\b)/i.test(title)) {
-      insideIntroduction = false;
-    }
-    if (!insideIntroduction) return title;
-    if (/^[A-HJ-UW-Z]\.\s|^\d+(?:\.\d+)*[.)]\s/.test(title)) return title;
-
-    const withoutRoman = title.replace(/^[IVXLCDM]+[.)]\s*/, '');
-    if (!withoutRoman || (withoutRoman === title && /^(?:A|B|C|D|E|F|G|H)\.\s/.test(title))) return title;
-    romanIndex += 1;
-    return `${toRomanNumeral(romanIndex)}. ${withoutRoman}`;
-  });
 }
 
 export function deduplicateRepeatedParagraphs(content: string): string {
