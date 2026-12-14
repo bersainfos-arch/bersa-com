@@ -35,7 +35,7 @@ export function GenerationPaper({
   const blocks = useMemo(() => {
     return documentBlocks(
       parts,
-      current?.kind === 'body' || current?.kind === 'references' ? stream : '',
+      current?.kind === 'body' || current?.kind === 'references' || current?.kind === 'annexes' ? stream : '',
       current?.title ?? '',
       plan
     );
@@ -67,7 +67,7 @@ export function GenerationPaper({
               </p>
             )
           )}
-          {Boolean(stream && (current?.kind === 'body' || current?.kind === 'references')) && (
+          {Boolean(stream && (current?.kind === 'body' || current?.kind === 'references' || current?.kind === 'annexes')) && (
             <span
               ref={end}
               className="inline-block w-[2.5px] h-[1.2em] bg-blue-700 ml-1 align-baseline animate-pulse"
