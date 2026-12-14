@@ -51,7 +51,7 @@ function BersaAIPage() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || "[]") as Chat[];
-      if (Array.isArray(saved) && saved.length) {
+      if (Array.isArray(saved) && saved.length > 0 && saved[0]) {
         setChats(saved);
         setActiveId(saved[0].id);
       } else {
@@ -186,7 +186,8 @@ function BersaAIPage() {
     const remaining = chats.filter((chat) => chat.id !== chatId);
     if (remaining.length) {
       setChats(remaining);
-      if (activeId === chatId) setActiveId(remaining[0].id);
+      const nextChat = remaining[0];
+      if (activeId === chatId && nextChat) setActiveId(nextChat.id);
     } else {
       const first = newChat();
       setChats([first]);
