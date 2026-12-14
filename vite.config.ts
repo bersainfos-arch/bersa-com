@@ -9,6 +9,16 @@ import { interfaceTranslations } from "./tooling/interface-translations";
 
 export default defineConfig({
   vite: { plugins: [interfaceTranslations()] },
+  // Keep the Workers AI binding in Nitro's generated Wrangler configuration too.
+  // Cloudflare deploys the generated .output/server/wrangler.json, not only
+  // the repository-root wrangler.jsonc.
+  nitro: {
+    cloudflare: {
+      wrangler: {
+        ai: { binding: "AI" },
+      },
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
