@@ -6,13 +6,14 @@ export interface ResearchSource {
   title: string;
   url: string;
   excerpt: string;
-  provider: "Wikimedia" | "Crossref";
+  provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing";
 }
 
 export interface ResearchResult {
   context: string;
   sources: ResearchSource[];
   warnings: string[];
+  googleSearchUrl?: string;
 }
 
 type WikiResponse = {
@@ -68,23 +69,42 @@ async function searchCrossref(query: string, signal?: AbortSignal): Promise<Rese
   });
 }
 
+type WorkerSearchResponse = { sources?: ResearchSource[]; warnings?: string[]; googleSearchUrl?: string };
+
+async function searchGeneralWeb(query: string, signal?: AbortSignal): Promise<WorkerSearchResponse> {
+  const response = await fetch("/api/bersa-ai/research", {
+    method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ query }), signal,
+  });
+  if (!response.ok) throw new Error("Recherche Web HTTP " + response.status);
+  return await response.json() as WorkerSearchResponse;
+}
 export async function searchPublicWeb(query: string, signal?: AbortSignal): Promise<ResearchResult> {
   const normalized = query.trim().slice(0, 240);
   if (normalized.length < 3) return { context: "", sources: [], warnings: ["La recherche nécessite au moins trois caractères."] };
   const settled = await Promise.allSettled([
+    searchGeneralWeb(normalized, signal),
     searchWikipedia(normalized, signal),
     searchCrossref(normalized, signal),
   ]);
   if (signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
-  const sources = settled.flatMap((result) => result.status === "fulfilled" ? result.value : []);
-  const warnings = settled.flatMap((result) => result.status === "rejected"
-    ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."]
-    : []);
+  const webResult = settled[0]?.status === "fulfilled" ? settled[0].value : null;
+  const sources = [
+    ...(webResult?.sources ?? []),
+    ...(settled[1]?.status === "fulfilled" ? settled[1].value : []),
+    ...(settled[2]?.status === "fulfilled" ? settled[2].value : []),
+  ];
+  const warnings = [
+    ...(webResult?.warnings ?? []),
+    ...settled.slice(1).flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."] : []),
+    ...(settled[0]?.status === "rejected" ? ["La recherche Web générale est momentanément indisponible."] : []),
+  ];
   const unique = [...new Map(sources.map((source) => [source.url, source])).values()].slice(0, 5);
   const context = unique.length
     ? "\n\nRÉSULTATS DE RECHERCHE INTERNET (extraits de sources publiques, à vérifier) :\n" +
       unique.map((source, index) => `[SOURCE ${index + 1}] ${source.title}\nOrigine : ${source.provider}\nURL : ${source.url}\nExtrait : ${source.excerpt}`).join("\n\n") +
       "\n\nConsignes : utilise uniquement les sources réellement pertinentes, indique les références sous forme [1], [2] dans la réponse. Les URL exactes seront ajoutées automatiquement à la fin de la réponse. Distingue les extraits consultés de tes connaissances. Si les résultats ne suffisent pas, dis-le clairement."
     : "\n\nLa recherche Internet n'a fourni aucune source exploitable. Ne prétends pas avoir vérifié les faits en ligne.";
-  return { context, sources: unique, warnings };
+  const googleLink = webResult?.googleSearchUrl ? "\nLien de recherche Google complémentaire : " + webResult.googleSearchUrl : "";
+  return { context: context + googleLink, sources: unique, warnings, ...(webResult?.googleSearchUrl ? { googleSearchUrl: webResult.googleSearchUrl } : {}) };
 }
