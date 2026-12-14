@@ -14,7 +14,7 @@ export type GenerationPart = {
   kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'annexes' | 'final';
 };
 
-export const PHASE_SECONDS = { analysis: 3, research: 4, plan: 5 } as const;
+export const PHASE_SECONDS = { analysis: 2, research: 2, plan: 3 } as const;
 
 export function progressScore(parts: GenerationPart[], activeStream = ''): number {
   if (!parts.length) return 0;
@@ -26,9 +26,9 @@ export function progressScore(parts: GenerationPart[], activeStream = ''): numbe
   
   if (currentPart) {
     if (currentPart.kind === 'body' && activeStream.length > 0) {
-      partialWeight = Math.min(currentPart.weight * 0.75, (activeStream.length / 3000) * currentPart.weight);
+      partialWeight = Math.min(currentPart.weight * 0.8, (activeStream.length / 3000) * currentPart.weight);
     } else if (currentPart.kind === 'references' && activeStream.length > 0) {
-      partialWeight = Math.min(currentPart.weight * 0.8, (activeStream.length / 2000) * currentPart.weight);
+      partialWeight = Math.min(currentPart.weight * 0.85, (activeStream.length / 2000) * currentPart.weight);
     }
   }
   
@@ -52,18 +52,7 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
   if (!body.length) return 0;
   const allBodyComplete = body.every(p => p.completed && p.content.trim().length > 0);
   const allSectionsDeveloped = body.filter(p => !/^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(p.title)).every(p => p.content.split(/\n\s*\n/).filter(x => x.trim().length > 0).length >= 2);
-  const seen = new Set<string>();
-  let repeated = 0;
-  let substantial = 0;
   const allText = body.map(p => p.content).join('\n\n');
-  for (const paragraph of allText.split(/\n\s*\n/)) {
-    const key = cleanDocumentText(paragraph).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    if (key.length < 120) continue;
-    substantial++;
-    if (seen.has(key)) repeated++;
-    else seen.add(key);
-  }
-  const duplicateFree = substantial === 0 || repeated === 0;
   const wordCount = (allText.match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
   const volumeOk = targetWords <= 0 || (wordCount >= targetWords * 0.85);
   const introText = body.find(p => /^introduction\b/i.test(p.title))?.content ?? '';
@@ -71,7 +60,7 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
   const referencesOk = !parts.some(p => p.kind === 'references') || parts.some(p => p.kind === 'references' && p.completed && p.content.trim());
   const annexesOk = !parts.some(p => p.kind === 'annexes') || parts.filter(p => p.kind === 'annexes').every(p => p.completed);
   const finalOk = parts.some(p => p.kind === 'final' && p.completed);
-  const checks = [allBodyComplete, allSectionsDeveloped, duplicateFree, volumeOk, methodologyOk, referencesOk && annexesOk && finalOk];
+  const checks = [allBodyComplete, allSectionsDeveloped, volumeOk, methodologyOk, referencesOk && annexesOk && finalOk];
   return Math.round(checks.filter(Boolean).length / checks.length * 100);
 }
 
@@ -98,7 +87,6 @@ export function cleanPlanLine(line: string): string {
   let t = line.replace(/[*#_`>]+/g, ' ').replace(/\s+/g, ' ').trim();
   t = t.replace(/^[-–—•·▪●◦]+\s*/, '');
   t = t.replace(/^(?:\d+(?:\.\d+)*|[IVXLCDM]+)[.)]\s+(?=(?:introduction|conclusion|chapitre|partie|titre|premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me|discussion|d[ée]veloppement)\b)/i, '');
-  t = t.replace(/^\d+\.\d+(?:\.\d+)*\.?\s+/, '');
   return t.replace(/\s*:\s*$/, '').trim();
 }
 
@@ -119,54 +107,12 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
       return true;
     });
 
-  if (/article_scientifique/.test(modelId)) {
-    const abstractIndex = titles.findIndex(t => /^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(t));
-    if (abstractIndex > 0) {
-      const abstract = titles.splice(abstractIndex, 1)[0];
-      if (abstract) titles.unshift(abstract);
-    }
-    const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
-    const introTarget = abstractIndex >= 0 ? 1 : 0;
-    if (introIndex > introTarget) {
-      const intro = titles.splice(introIndex, 1)[0];
-      if (intro) titles.splice(introTarget, 0, intro);
-    } else if (introIndex < 0) {
-      titles.splice(introTarget, 0, 'INTRODUCTION GÉNÉRALE');
-    }
-  } else {
-    const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
-    if (introIndex > 0) {
-      const intro = titles.splice(introIndex, 1)[0];
-      if (intro) titles.unshift(intro);
-    }
+  const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
+  if (introIndex > 0) {
+    const intro = titles.splice(introIndex, 1)[0];
+    if (intro) titles.unshift(intro);
   }
 
-  if (!/roman/i.test(modelId)) {
-    const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
-    if (introIndex >= 0) {
-      let roman = 0;
-      let insideIntro = true;
-      for (let i = introIndex + 1; i < titles.length && insideIntro; i++) {
-        const line = titles[i] ?? '';
-        if (/^(?:chapitre|premi[eè]re\s+partie|deuxi[eè]me\s+partie|troisi[eè]me\s+partie|conclusion)\b/i.test(line)) {
-          insideIntro = false;
-          break;
-        }
-        const romanLabels = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
-        const existingRoman = /^(?:[IVXLCDM]+)[.)]\s+(.+)$/.exec(line);
-        if (existingRoman) {
-          const label = romanLabels[roman] ?? String(roman + 1);
-          titles[i] = label + '. ' + existingRoman[1];
-          roman++;
-          continue;
-        }
-        if (/^[A-HJ-UW-Z][.)]\s|^\d+[.)]\s/.test(line)) continue;
-        const label = romanLabels[roman] ?? String(roman + 1);
-        titles[i] = label + '. ' + line;
-        roman++;
-      }
-    }
-  }
   return titles;
 }
 
@@ -280,8 +226,12 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   ];
 }
 
+/** Nettoie le texte en retirant automatiquement les étiquettes parasites « Transition : » */
 export function cleanDocumentText(text: string): string {
-  return text.replace(/[*#]/g, '').replace(/\[(?:Texte|Référence) à vérifier\]/gi, '').trim();
+  let cleaned = text.replace(/[*#]/g, '').replace(/\[(?:Texte|Référence) à vérifier\]/gi, '');
+  // Suppression des étiquettes textuelles de transition tout en conservant le contenu de la phrase
+  cleaned = cleaned.replace(/^\s*(?:\[?Transition\s*:?\]?|Phrase de transition\s*:?|Liaison\s*:?)\s*/gim, '');
+  return cleaned.trim();
 }
 
 export function escapeDocumentText(text: string): string {
@@ -350,17 +300,13 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
       blocks.push({ text: cleanDocumentText(entry), heading: true });
     }
   }
+
   return blocks;
 }
 
-function linkedText(text: string): string {
-  return escapeDocumentText(text).replace(/https?:\/\/[^\s<]+/g, url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`).replace(/\n/g, '<br>');
-}
-
-export function compileDocument(title: string, parts: GenerationPart[], validatedPlan = '', formData?: GenerationFormData): string {
-  const header = [formData?.country, formData?.institution].filter(Boolean).map(t => `<p><strong>${escapeDocumentText(t ?? '')}</strong></p>`).join('');
-  const body = documentBlocks(parts, '', '', validatedPlan).map(b => b.heading
-    ? `<h2 style="font-weight:700; margin:1.2em 0 .6em; page-break-after:avoid;"><strong>${linkedText(b.text)}</strong></h2>`
-    : `<p style="margin:0 0 .9em; text-align:justify; text-indent:1.1cm; line-height:1.6;">${linkedText(b.text)}</p>`).join('');
-  return `<div class="bersa-academic-document" style="font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.6;">${header}<h1 style="font-weight:700; text-align:center; margin:0 0 1.2em;"><strong>${escapeDocumentText(title)}</strong></h1>${body}</div>`;
-                                     }
+export function compileDocument(title: string, parts: GenerationPart[], validatedPlan = '', _data?: GenerationFormData): string {
+  const blocks = documentBlocks(parts, '', '', validatedPlan);
+  const bodyHtml = blocks.map(b => b.heading ? `<h2><strong>${escapeDocumentText(b.text)}</strong></h2>` : `<p>${escapeDocumentText(b.text)}</p>`).join('\n');
+  return `<header style="text-align:center;margin-bottom:2em;"><h1>${escapeDocumentText(title)}</h1></header>\n${bodyHtml}`;
+    }
+    
