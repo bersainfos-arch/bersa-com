@@ -68,6 +68,8 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
   const requestedWordCount = requestedDocumentWordCount(data);
   const returnedSources = g.sources.filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url));
+  const researchPartExists = g.parts.some(part => part.kind === 'research');
+  const researchPartCompleted = g.parts.some(part => part.kind === 'research' && part.completed);
 
   const open = () => {
     if (!readyToOpen) return;
@@ -142,17 +144,19 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
 
 
       <main className="generation-scroll">
-        {current === 'research' && (
-          <div className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4" role="log" aria-label="Sites et notices documentaires consultés">
+        {researchPartExists && (current === 'research' || researchPartCompleted || returnedSources.length > 0) && (
+          <section className="w-full max-w-[850px] mx-auto text-xs bg-white text-black px-4 sm:px-12 pt-4 pb-3" role="region" aria-label="Sites et notices documentaires consultés">
             <strong>Recherche documentaire · sources effectivement retournées</strong>
             {!returnedSources.length && (
               <p className="mt-2 text-gray-600">
-                {g.status.includes('terminée') ? g.status : 'Recherche des sources académiques en cours…'}
+                {researchPartCompleted
+                  ? 'Aucune notice documentaire vérifiable reçue pour le moment.'
+                  : 'Recherche des sources académiques en cours…'}
               </p>
             )}
             {returnedSources.map(s => {
               let site = s.domain || '';
-              try { site = site || new URL(s.url).hostname.replace(/^www\\./, ''); } catch {}
+              try { site = site || new URL(s.url).hostname.replace(/^www\./, ''); } catch {}
               const favicon = site ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&sz=32` : '';
               return (
                 <p key={s.url} className="mt-2 border-b border-gray-100 pb-2">
@@ -166,7 +170,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
                 </p>
               );
             })}
-          </div>
+          </section>
         )}
 
         {(planReady || planGenerating) && (
