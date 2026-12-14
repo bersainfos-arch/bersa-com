@@ -205,13 +205,21 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   }, [data.modelId, data.subject]);
 
   const setPlan = useCallback((val: string) => {
+    // Le plan affiché est une source stable : l'édition manuelle met à jour
+    // le même plan, sans relancer sa génération.
     setPlanState(val);
     planRef.current = val;
+    const nextParts = partsRef.current.map(part => part.kind === 'plan'
+      ? { ...part, content: val, completed: Boolean(val.trim()) }
+      : part);
+    partsRef.current = nextParts;
+    setParts(nextParts);
     if (approvedPlanRef.current && val.trim() !== approvedPlanRef.current.trim()) {
       setApproved(false);
       approvedRef.current = false;
     }
-  }, []);
+    persist();
+  }, [persist]);
 
   // Le compteur reste strictement à 0 tant que la rédaction réelle (corps, annexes, bibliographie) n'a pas débuté
   const hasWritingStarted = useMemo(() => {
@@ -403,7 +411,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       }
 
       // Le plan approuvé est l’unique source de vérité pour toute la rédaction.
-      let currentPlan = (approvedPlanRef.current || '').trim();
+      // Un plan déjà produit ou restauré doit rester figé en attente d'une
+      // action explicite. Ne jamais se baser uniquement sur approvedPlan :
+      // celui-ci est volontairement vide tant que l'utilisateur n'a pas validé.
+      let currentPlan = (approvedPlanRef.current || planRef.current || '').trim();
       if (approvedRef.current && (!currentPlan || planRef.current.trim() !== currentPlan)) {
         throw new Error('Le plan a été modifié après sa validation. Validez à nouveau le plan avant de poursuivre la rédaction.');
       }
