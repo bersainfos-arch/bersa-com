@@ -232,27 +232,35 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       }));
 
     let attempts = 0;
+    let accumulated = '';
+    let currentPrompt = promptText;
     while (true) {
       try {
         result = '';
         await streamGeneration(
-          promptText,
+          currentPrompt,
           attachments,
           ctrl.signal,
           fullText => {
             if (pausedRef.current) return;
             result = fullText;
-            onDelta(fullText);
+            onDelta([accumulated, fullText].filter(Boolean).join('\\n\\n'));
           },
           payload['phase'] === 'plan' ? 'plan' : 'generation',
           generationIdRef.current
         );
+        result = [accumulated, result].filter(Boolean).join('\\n\\n');
         break;
       } catch (err: unknown) {
         if (ctrl.signal.aborted) throw err;
         const message = err instanceof Error ? err.message : '';
         // Les erreurs de configuration/demande invalide ne sont pas répétables.
         if (/Erreur (?:HTTP )?(400|401|403|404|413)\b/i.test(message)) throw err;
+        if (result.trim()) {
+          accumulated = [accumulated, result].filter(Boolean).join('\\n\\n');
+          currentPrompt = `${promptText}\\n\\nCONTINUATION APRÈS COUPURE : une partie du texte a déjà été reçue et doit être conservée. Ne répète aucun passage du fragment ci-dessous ; poursuis exactement la rubrique et développe uniquement les idées manquantes.\\nFRAGMENT DÉJÀ REÇU :\\n${accumulated.slice(-12000)}`;
+          onDelta(accumulated);
+        }
         attempts++;
         // Reprise automatique des coupures réseau, réponses vides, quotas temporaires et erreurs 5xx.
         await new Promise(r => setTimeout(r, Math.min(12000, 900 * Math.min(attempts, 13))));
