@@ -40,7 +40,7 @@ async function searchWikipedia(query: string, signal?: AbortSignal): Promise<Res
     action: "query", list: "search", srsearch: query, srlimit: "3",
     format: "json", origin: "*",
   }).toString();
-  const response = await fetch(url, { signal, headers: { Accept: "application/json" } });
+  const response = await fetch(url, { ...(signal ? { signal } : {}), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Wikimedia HTTP " + response.status);
   const data = await response.json() as WikiResponse;
   return (data.query?.search ?? []).map((item) => ({
@@ -54,7 +54,7 @@ async function searchWikipedia(query: string, signal?: AbortSignal): Promise<Res
 async function searchCrossref(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.crossref.org/works");
   url.search = new URLSearchParams({ query, rows: "3", select: "title,URL,DOI,abstract,published,author" }).toString();
-  const response = await fetch(url, { signal, headers: { Accept: "application/json" } });
+  const response = await fetch(url, { ...(signal ? { signal } : {}), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Crossref HTTP " + response.status);
   const data = await response.json() as CrossrefResponse;
   return (data.message?.items ?? []).flatMap((item) => {
