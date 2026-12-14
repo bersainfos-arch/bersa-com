@@ -482,7 +482,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     approvePlan,
     regeneratePlan: () => {
       const reset = draft.parts.map(p => p.kind === 'plan' ? { ...p, content: '', completed: false } : p);
-      persist({ ...draft, parts: reset, plan: '', approved: false });
+      persist({ ...draft, parts: reset, plan: '', approved: false, approvedPlan: undefined });
       setPaused(false);
     },
   };
