@@ -7,7 +7,7 @@ export function normalizeOutlineHeading(value: string): string {
     .replace(/^\s{0,3}#{1,6}\s*/, '')
     .replace(/^\s*>\s*/, '')
     .replace(/^\s*(?:[-+*•·▪●◦]\s+)+/, '')
-    .replace(/\*{1,3}|_{1,3}|~{2}|\x60/g, '')
+    .replace(/[\\*_~]/g, '')
     .replace(/^\s*(?:(?:[IVXLCDM]+|\d+(?:\.\d+)*)[.)-]?|[A-H][.)])\s+/i, '')
     .replace(/[.:;]+\s*$/, '')
     .normalize('NFD')
