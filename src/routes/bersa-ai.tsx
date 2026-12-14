@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { AppShell, PageHeader } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,6 +42,7 @@ function BersaAIPage() {
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const engineReady = false;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [copiedId, setCopiedId] = useState("");
   const abortRef = useRef<AbortController | null>(null);
@@ -97,7 +98,7 @@ function BersaAIPage() {
 
   async function sendMessage(value = input, historyOverride?: ChatMessage[]) {
     const text = value.trim();
-    if (!text || busy || !activeChat) return;
+    if (!text || busy || !activeChat || !engineReady) return;
     const chatId = activeChat.id;
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: text };
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "" };
@@ -200,14 +201,13 @@ function BersaAIPage() {
   }
 
   return (
-    <AppShell>
-      <PageHeader title="BERSA AI" subtitle="Votre assistant intelligent — posez vos questions librement" />
-      <div className="mx-auto flex h-[calc(100dvh-7.5rem)] max-w-7xl overflow-hidden border-x bg-background">
+    <AppShell minimal>
+      <div className="mx-auto flex h-[calc(100dvh-3rem)] min-h-0 max-w-7xl overflow-hidden overscroll-none border-x bg-background">
         {sidebarOpen && <button aria-label="Fermer le panneau" className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setSidebarOpen(false)} />}
-        <aside className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r bg-card p-3 pt-16 transition-transform md:static md:z-auto md:w-64 md:translate-x-0 md:pt-3 `}>
+        <aside className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"} fixed bottom-0 left-0 top-12 z-40 flex w-[min(18rem,85vw)] flex-col border-r bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-transform md:static md:z-auto md:w-64 md:translate-x-0 `}>
           <Button onClick={startNewChat} className="w-full justify-start gap-2 rounded-xl"><Plus className="size-4" /> Nouvelle conversation</Button>
           <p className="mb-2 mt-6 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Conversations récentes</p>
-          <ScrollArea className="min-h-0 flex-1">
+          <ScrollArea className="min-h-0 flex-1 overscroll-contain">
             <div className="space-y-1 pr-2">
               {chats.slice().sort((a, b) => b.updatedAt - a.updatedAt).map((chat) => (
                 <div key={chat.id} className={`group flex items-center gap-1 rounded-lg ${activeId === chat.id ? "bg-accent" : "hover:bg-muted"}`}>
@@ -226,8 +226,8 @@ function BersaAIPage() {
           </div>
         </aside>
 
-        <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-12 shrink-0 items-center justify-between border-b px-3">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex h-11 shrink-0 items-center justify-between border-b px-2 sm:px-3">
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSidebarOpen(true)} aria-label="Ouvrir les conversations"><PanelLeft className="size-5" /></Button>
               <div className="grid size-8 place-items-center rounded-xl bg-[#102c68] text-amber-300"><BrainCircuit className="size-5" /></div>
@@ -237,13 +237,13 @@ function BersaAIPage() {
           </div>
 
           <ScrollArea className="min-h-0 flex-1">
-            <div className="mx-auto max-w-3xl px-3 py-6 sm:px-6">
+            <div className="mx-auto max-w-3xl px-3 py-4 sm:px-6 sm:py-6">
               {!activeChat?.messages.length ? (
-                <div className="flex min-h-[48vh] flex-col items-center justify-center text-center">
-                  <div className="mb-5 grid size-16 place-items-center rounded-3xl bg-[#102c68] text-amber-300 shadow-lg"><Sparkles className="size-8" /></div>
-                  <h2 className="text-2xl font-bold tracking-tight">Que souhaitez-vous savoir ?</h2>
-                  <p className="mt-2 max-w-md text-sm text-muted-foreground">Posez une question, demandez une explication, rédigez ou explorez une idée. BERSA AI vous accompagne dans vos échanges.</p>
-                  <div className="mt-7 grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="flex min-h-full flex-col items-center justify-center py-6 text-center">
+                  <div className="mb-4 grid size-14 place-items-center rounded-3xl bg-[#102c68] text-amber-300 shadow-lg sm:mb-5 sm:size-16"><Sparkles className="size-7 sm:size-8" /></div>
+                  <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Que souhaitez-vous savoir ?</h2>
+                  <p className="mt-2 max-w-md px-2 text-sm text-muted-foreground">Un assistant indépendant conçu par BERSA pour répondre à vos questions et vous aider à rédiger.</p>
+                  <div className="mt-5 grid w-full max-w-xl grid-cols-1 gap-2 sm:mt-7 sm:grid-cols-2">
                     {suggestions.map(({ label, icon: Icon, prompt }) => (
                       <button key={label} onClick={() => { setInput(prompt + " "); textareaRef.current?.focus(); }} className="flex items-center gap-3 rounded-xl border bg-card p-3 text-left text-sm transition hover:border-primary/50 hover:bg-accent">
                         <Icon className="size-4 shrink-0 text-primary" /><span>{label}</span>
@@ -276,16 +276,16 @@ function BersaAIPage() {
             </div>
           </ScrollArea>
 
-          <div className="shrink-0 border-t bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
+          <div className="shrink-0 border-t bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-3 sm:pt-3">
             <div className="mx-auto max-w-3xl">
               <div className="rounded-2xl border bg-card shadow-sm focus-within:border-primary/50">
-                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Écrivez votre message à BERSA AI…" disabled={busy} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
+                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Le moteur autonome BERSA est en préparation…" disabled={busy || !engineReady} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
                 <div className="flex items-center justify-between gap-2 px-2 pb-2">
                   <p className="px-2 text-[10px] text-muted-foreground">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</p>
-                  {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim()} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
+                  {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim() || !engineReady} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
               </div>
-              <p className="mt-2 text-center text-[10px] text-muted-foreground">BERSA AI peut parfois se tromper. Vérifiez les informations importantes.</p>
+              <p className="mt-2 text-center text-[10px] text-muted-foreground">{engineReady ? "BERSA AI peut parfois se tromper. Vérifiez les informations importantes." : "Moteur autonome en préparation — aucun fournisseur IA externe n’est utilisé."}</p>
             </div>
           </div>
         </main>
