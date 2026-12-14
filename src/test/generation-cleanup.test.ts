@@ -240,3 +240,27 @@ describe('score de conformité du document', () => {
     expect(qualityScore(parts, 0, true)).toBe(100);
   });
 });
+
+
+describe('reprise et affichage des checkpoints', () => {
+  it('affiche le contenu sauvegardé d’une rubrique inachevée après interruption', () => {
+    const parts = [
+      { id: 'intro', title: 'Introduction', weight: 30, content: 'Introduction complète.', completed: true, kind: 'body' as const },
+      { id: 'chapter', title: 'Chapitre premier : Cadre', weight: 40, content: 'Premier paragraphe sauvegardé.\n\nDeuxième paragraphe sauvegardé.', completed: false, kind: 'body' as const },
+    ];
+    const blocks = documentBlocks(parts, '', 'Chapitre premier : Cadre');
+    expect(blocks.some(block => block.text === 'Premier paragraphe sauvegardé.')).toBe(true);
+    expect(blocks.some(block => block.text === 'Deuxième paragraphe sauvegardé.')).toBe(true);
+  });
+
+  it('ajoute seulement la partie nouvelle du flux au checkpoint visible', () => {
+    const checkpoint = 'Texte déjà sauvegardé.';
+    const fullStream = 'Texte déjà sauvegardé.\n\nSuite nouvellement reçue.';
+    const parts = [
+      { id: 'chapter', title: 'Chapitre premier : Cadre', weight: 40, content: checkpoint, streamCheckpoint: checkpoint, completed: false, kind: 'body' as const },
+    ];
+    const blocks = documentBlocks(parts, fullStream, 'Chapitre premier : Cadre');
+    expect(blocks.filter(block => block.text === 'Texte déjà sauvegardé.')).toHaveLength(1);
+    expect(blocks.some(block => block.text === 'Suite nouvellement reçue.')).toBe(true);
+  });
+});
