@@ -625,7 +625,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             targetWords: 500,
             desiredWords,
             citationStyle: data.citationStyle || 'APA',
-            directives: `CONTRÔLE DE COUVERTURE OBLIGATOIRE. Le plan validé contient des intitulés qui ne figurent pas encore dans le texte. Traite explicitement et dans l'ordre chacun de ces intitulés, en les recopiant exactement sur leur propre ligne, puis développe-les en paragraphes substantiels. Intitulés manquants :\\n${missingTitles.join('\n')}\\nNe répète aucun passage déjà rédigé et n'ajoute aucun titre étranger au plan.`,
+            directives: `CONTRÔLE DE COUVERTURE OBLIGATOIRE. Le plan validé contient des intitulés qui ne figurent pas encore dans le texte. Traite explicitement et dans l'ordre chacun de ces intitulés, en les recopiant exactement sur leur propre ligne, puis développe-les en paragraphes substantiels. Intitulés manquants :\n${missingTitles.join('\n')}\nNe répète aucun passage déjà rédigé et n'ajoute aucun titre étranger au plan.`,
             context: cleanedSection.slice(-12000),
           }, chunk => setStreamText(chunk));
           let repairAddition = cleanDocumentText(repairText);
