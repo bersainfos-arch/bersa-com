@@ -16,7 +16,7 @@ import {
   sectionWordTarget,
 } from '@/lib/redaction-center/academic-prompts';
 import {
-  deduplicateAgainstExisting,
+  cleanPlanFormatting,\n  deduplicateAgainstExisting,
   deduplicateRepeatedParagraphs,
   documentParts,
   initialParts,
@@ -427,7 +427,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
           reformulatedPlan: result,
         });
       }
-      setStatus('Plan reformulé. Vérifiez-le puis validez-le pour démarrer la rédaction.');
+      setStatus('Plan reformulé.');
     } catch (e: unknown) {
       if (!abort.signal.aborted) setError(e instanceof Error ? e.message : 'Reformulation impossible.');
     } finally {
@@ -439,9 +439,9 @@ export function useProgressiveGeneration(data: GenerationFormData) {
   const approvePlan = (customPlan?: string) => {
     const currentDraft = draftRef.current;
     if (currentDraft.approved || permanentlyCanceled.current) return;
-    const finalPlan = customPlan?.trim() || currentDraft.plan;
+    const finalPlan = cleanPlanFormatting(customPlan?.trim() || currentDraft.plan);
     if (currentDraft.reformulatedPlan?.trim() !== finalPlan.trim()) {
-      setError('Reformulez d’abord le plan, vérifiez la version proposée, puis validez-la pour commencer la rédaction.');
+      setError('Reformulez le plan avant de le valider.');
       return;
     }
     const titles = planTitles(finalPlan, data.subject || data.title, data.modelId);
@@ -462,7 +462,7 @@ export function useProgressiveGeneration(data: GenerationFormData) {
     };
     persist(updated);
     setPaused(false);
-    setStatus('Plan validé. Démarrage de la rédaction progressive…');
+    setStatus('Plan validé.');
   };
 
   return {
