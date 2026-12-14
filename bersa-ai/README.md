@@ -49,3 +49,18 @@ Le branchement du chat local et l'interface de chargement sont ajoutés dans une
 3. Raccorder les outils de rédaction existants à l'inférence locale.
 4. Ajouter une recherche documentaire sourcée distincte, sans prétendre que le modèle local consulte le Web.
 5. Tester la stabilité, l'annulation, la reprise, la qualité en français et la confidentialité.
+
+## Modèles locaux et fichiers
+
+Deux profils de modèle WebLLM sont proposés dans l'interface :
+
+- `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` : profil léger, mémoire graphique estimée autour de 945 Mo ; réponses plus simples.
+- `Qwen2.5-1.5B-Instruct-q4f16_1-MLC` : profil équilibré, mémoire graphique estimée autour de 1,6 Go ; modèle par défaut.
+
+Ces valeurs sont des estimations de mémoire publiées par le catalogue WebLLM, pas des tailles exactes de téléchargement ni une garantie de compatibilité. La sélection est conservée dans le navigateur. Pour changer de modèle après activation, il faut recharger la page avant de charger le nouveau profil.
+
+La bibliothèque locale peut extraire du texte depuis PDF, DOCX, TXT, Markdown, CSV, JSON, XML, HTML et images. Tesseract effectue une OCR française/anglaise sur les images et sur les PDF scannés (huit premières pages au maximum). L'OCR extrait les caractères visibles ; elle ne constitue pas une compréhension visuelle générale des images. Le premier chargement des langues nécessite Internet.
+
+La recherche publique facultative interroge Wikipédia en français et Crossref. Elle ne remplace pas un moteur de recherche généraliste et ne garantit pas l'exhaustivité des résultats. Les réponses doivent distinguer les extraits trouvés des connaissances du modèle.
+
+Références techniques : catalogue officiel des modèles WebLLM : https://webllm.mlc.ai/models/.
