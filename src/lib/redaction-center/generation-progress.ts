@@ -94,7 +94,7 @@ export function ensurePlanEndMatter(text: string, modelId = ''): string {
   const cleaned = cleanPlanFormatting(text);
   if (/roman/i.test(modelId)) return cleaned;
   const lines = cleaned.split('\n').map(cleanPlanLine).filter(Boolean)
-    .filter(line => !/^(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|table des mati[eè]res)$/i.test(line));
+    .filter(line => !/^(?:(?:[IVXLCDM]+|\\d+)[.)]\\s*)?(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|table des mati[eè]res)$/i.test(line));
   return [...lines, 'BIBLIOGRAPHIE', 'TABLE DES MATIÈRES'].join('\n');
 }
 
@@ -363,8 +363,8 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
 
   for (const p of parts.filter(p => p.kind === 'body' && p.completed)) append(p.title, p.content, true);
   if (activeText && activeTitle) append(activeTitle, activeText, activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES');
-  for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
   for (const p of parts.filter(p => p.kind === 'annexes' && p.completed)) append(p.title, p.content, false);
+  for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
 
   if (validatedPlan && (parts.some(p => p.kind === 'references' && p.completed) || parts.some(p => p.kind === 'final' && p.completed))) {
     blocks.push({ text: 'TABLE DES MATIÈRES', heading: true });
