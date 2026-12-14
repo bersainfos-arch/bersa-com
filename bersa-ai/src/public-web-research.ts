@@ -1,0 +1,90 @@
+/**
+ * BERSA AI public web research — keyless, opt-in and read-only.
+ * Uses Wikimedia and Crossref public APIs; network access is required.
+ */
+export interface ResearchSource {
+  title: string;
+  url: string;
+  excerpt: string;
+  provider: "Wikimedia" | "Crossref";
+}
+
+export interface ResearchResult {
+  context: string;
+  sources: ResearchSource[];
+  warnings: string[];
+}
+
+type WikiResponse = {
+  query?: { search?: Array<{ title: string; snippet: string; pageid: number }> };
+};
+type CrossrefResponse = {
+  message?: { items?: Array<{
+    title?: string[];
+    URL?: string;
+    DOI?: string;
+    abstract?: string;
+    published?: { "date-parts"?: number[][] };
+    author?: Array<{ family?: string; given?: string }>;
+  }> };
+};
+
+function cleanText(value: string): string {
+  return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+}
+
+async function searchWikipedia(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+  const url = new URL("https://fr.wikipedia.org/w/api.php");
+  url.search = new URLSearchParams({
+    action: "query", list: "search", srsearch: query, srlimit: "3",
+    format: "json", origin: "*",
+  }).toString();
+  const response = await fetch(url, { signal, headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Wikimedia HTTP " + response.status);
+  const data = await response.json() as WikiResponse;
+  return (data.query?.search ?? []).map((item) => ({
+    title: item.title,
+    url: "https://fr.wikipedia.org/?curid=" + item.pageid,
+    excerpt: cleanText(item.snippet).slice(0, 700),
+    provider: "Wikimedia" as const,
+  }));
+}
+
+async function searchCrossref(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+  const url = new URL("https://api.crossref.org/works");
+  url.search = new URLSearchParams({ query, rows: "3", select: "title,URL,DOI,abstract,published,author" }).toString();
+  const response = await fetch(url, { signal, headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Crossref HTTP " + response.status);
+  const data = await response.json() as CrossrefResponse;
+  return (data.message?.items ?? []).flatMap((item) => {
+    const title = item.title?.[0]?.trim();
+    const link = item.URL || (item.DOI ? "https://doi.org/" + item.DOI : "");
+    if (!title || !link) return [];
+    const authors = (item.author ?? []).slice(0, 3).map((author) => [author.given, author.family].filter(Boolean).join(" ")).join(", ");
+    const year = item.published?.["date-parts"]?.[0]?.[0];
+    const excerpt = [authors, year ? String(year) : "", item.abstract ? cleanText(item.abstract).slice(0, 650) : ""].filter(Boolean).join(" · ");
+    return [{ title, url: link, excerpt, provider: "Crossref" as const }];
+  });
+}
+
+export async function searchPublicWeb(query: string, signal?: AbortSignal): Promise<ResearchResult> {
+  const normalized = query.trim().slice(0, 240);
+  if (normalized.length < 3) return { context: "", sources: [], warnings: ["La recherche nécessite au moins trois caractères."] };
+  const settled = await Promise.allSettled([
+    searchWikipedia(normalized, signal),
+    searchCrossref(normalized, signal),
+  ]);
+  if (signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
+  const sources = settled.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+  const warnings = settled.flatMap((result) => result.status === "rejected"
+    ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."]
+    : []);
+  const unique = [...new Map(sources.map((source) => [source.url, source])).values()].slice(0, 5);
+  const context = unique.length
+    ? "\n\nRÉSULTATS DE RECHERCHE INTERNET (extraits de sources publiques, à vérifier) :\n" +
+      unique.map((source, index) => `[SOURCE ${index + 1}] ${source.title}\nOrigine : ${source.provider}\nURL : ${source.url}\nExtrait : ${source.excerpt}`).join("\n\n") +
+      "\n\nConsignes : utilise uniquement les sources réellement pertinentes, indique les références sous forme [1], [2] dans la réponse et termine par une courte liste des sources avec leurs URL. Distingue les extraits consultés de tes connaissances. Si les résultats ne suffisent pas, dis-le clairement."
+    : "\n\nLa recherche Internet n'a fourni aucune source exploitable. Ne prétends pas avoir vérifié les faits en ligne.";
+  return { context, sources: unique, warnings };
+}
