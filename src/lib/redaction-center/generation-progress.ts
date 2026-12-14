@@ -304,7 +304,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   let insideIntroduction = false;
   for (const line of lines) {
     if (conclusionSeen) continue;
-    if (/^introduction\b/i.test(line)) insideIntroduction = true;
+    if (/^introduction\b/i.test(line)) insideIntroduction = /memoire|these/.test(modelId);
     if (/^conclusion(?:\s+g[ée]n[ée]rale)?\s*$/i.test(line)) { conclusionSeen = true; insideIntroduction = false; }
     const partial = /partiel/i.test(line);
     const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
@@ -411,7 +411,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
 
   // Les rubriques interrompues restent visibles après une reprise : leur dernier
   // checkpoint est du contenu réel, même si completed vaut encore false.
-  const activeBodyPart = parts.find(p => p.kind === 'body' && !p.completed && p.title === activeTitle);
+  const activeBodyPart = activeText ? parts.find(p => p.kind === 'body' && !p.completed && p.title === activeTitle) : undefined;
   for (const p of parts.filter(p => p.kind === 'body' && (p.completed || p.content.trim() || p === activeBodyPart))) {
     if (activeText && p === activeBodyPart) {
       // Le flux est cumulatif. N'ajouter que sa partie postérieure au dernier
@@ -427,7 +427,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
   if (activeText && activeTitle && activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES' && !activeBodyPart) {
     append(activeTitle, activeText, true);
   }
-  const activeReference = parts.find(p => p.kind === 'references' && !p.completed && p.title === activeTitle);
+  const activeReference = activeText ? parts.find(p => p.kind === 'references' && !p.completed && p.title === activeTitle) : undefined;
   for (const p of parts.filter(p => p.kind === 'references' && (p.completed || p.content.trim() || p === activeReference))) {
     if (activeText && p === activeReference) {
       const tail = p.streamCheckpoint && activeText.startsWith(p.streamCheckpoint) ? activeText.slice(p.streamCheckpoint.length) : activeText;
@@ -435,7 +435,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
     } else append(p.title, p.content, false);
   }
   if (activeText && activeTitle === 'BIBLIOGRAPHIE' && !activeReference) append(activeTitle, activeText, false);
-  const activeAnnex = parts.find(p => p.kind === 'annexes' && !p.completed && p.title === activeTitle);
+  const activeAnnex = activeText ? parts.find(p => p.kind === 'annexes' && !p.completed && p.title === activeTitle) : undefined;
   for (const p of parts.filter(p => p.kind === 'annexes' && (p.completed || p.content.trim() || p === activeAnnex))) {
     if (activeText && p === activeAnnex) {
       const tail = p.streamCheckpoint && activeText.startsWith(p.streamCheckpoint) ? activeText.slice(p.streamCheckpoint.length) : activeText;
