@@ -278,7 +278,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
               `Longueur : ${desiredWords} mots ; langue : ${data.language}`,
               `Juridiction : ${data.jurisdiction ?? 'non précisée'} ; citation : ${data.citationStyle ?? 'APA'}`,
               'Analyse des consignes et préparation des requêtes documentaires.'
-            ].join('\\n') }
+            ].join('\n') }
           : part);
         partsRef.current = preparation;
         setParts(preparation);
@@ -289,13 +289,13 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       if (researchPart && !researchPart.completed) {
         setStatus('Recherche documentaire · consultation de Crossref et Google…');
         setStreamTitle('Recherche documentaire');
+        // Requête documentaire concise : les métadonnées du formulaire et les consignes
+        // ne doivent pas polluer la recherche bibliographique ni masquer le sujet réel.
         const researchQuery = [
           data.subject || data.title,
-          `Catégorie : ${data.category}`,
-          `Type : ${data.modelId}`,
-          `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
-          `Consignes : ${data.instructions}`,
-        ].join('\\n');
+          data.country ? `Pays : ${data.country}` : '',
+          data.jurisdiction ? `Juridiction : ${data.jurisdiction}` : '',
+        ].filter(Boolean).join('\n');
         const researchController = new AbortController();
         abortCtrlRef.current = researchController;
         researchAbortRef.current = researchController;
