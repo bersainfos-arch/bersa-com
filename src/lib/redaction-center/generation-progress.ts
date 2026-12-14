@@ -18,7 +18,7 @@ export type GenerationPart = {
 
 export const PHASE_SECONDS = {
   analysis: 1,
-  research: 2,
+  research: 4,
   plan: 2,
 } as const;
 
