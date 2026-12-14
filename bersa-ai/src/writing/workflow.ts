@@ -224,9 +224,9 @@ export async function draftRemainingLocalDocument(
     if (!next) return checkpoint;
     options.onSectionStart?.(next);
     const result = await draftNextLocalSection(checkpoint, request, {
-      signal: options.signal,
+      ...(options.signal ? { signal: options.signal } : {}),
       onChunk: (text) => options.onChunk?.(next, text),
-      onPartialCheckpoint: options.onPartialCheckpoint,
+      ...(options.onPartialCheckpoint ? { onPartialCheckpoint: options.onPartialCheckpoint } : {}),
     });
     if (!result) return checkpoint;
     checkpoint = result.checkpoint;
