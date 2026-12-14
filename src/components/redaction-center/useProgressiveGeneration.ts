@@ -698,6 +698,11 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
       setStreamText('');
       persist();
     } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError(null);
+        setStatus('Opération annulée.');
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Une interruption est survenue lors de la rédaction.';
       setError(msg);
       setStatus('Rédaction suspendue. Cliquez sur Réessayer ou Reprendre pour continuer.');
