@@ -59,4 +59,4 @@ Le sous-dossier `src/writing` contient désormais des briques indépendantes :
 
 Le composant de présentation du tableau de bord se trouve dans `src/components/BersaAIDashboardPanel.tsx`. Il n'appelle aucun fournisseur IA et n'ouvre aucune fonction de rédaction. Il indique clairement que BERSA AI est en construction et non connecté à l'Atelier.
 
-Ces briques sont préparatoires : elles ne sont pas encore utilisées par Gemini, Groq ou les fonctionnalités existantes. Le moteur indépendant devra être évalué et testé avant toute intégration.
+Des tests unitaires couvrent le comptage des mots, la validation du plan, le contrôle qualité, la reprise et le verrouillage des consignes de rédaction. Le dossier est inclus dans le périmètre TypeScript du projet.\n\nCes briques sont préparatoires : elles ne sont pas encore utilisées par Gemini, Groq ou les fonctionnalités existantes. Le moteur indépendant devra être évalué et testé avant toute intégration.
