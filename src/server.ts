@@ -68,7 +68,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     return Response.json({ error: "Un message de la conversation est vide ou invalide." }, { status: 400 });
   }
   try {
-    const result = await ai.run("@cf/meta/llama-3.1-8b-instruct", {
+    const result = await ai.run("@cf/meta/llama-3.1-8b-instruct-fast", {
       messages: [
         {
           role: "system",
@@ -97,11 +97,81 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   }
 }
 
+
+type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" };
+
+function decodeSearchHtml(value: string): string {
+  return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'")
+    .replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&#(\\d+);/g, (_match, code) => String.fromCharCode(Number(code)))
+    .replace(/\\s+/g, " ").trim();
+}
+
+async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
+  const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
+  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html" }, signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error("DuckDuckGo HTTP " + response.status);
+  const html = await response.text();
+  const results: WebSearchItem[] = [];
+  const blocks = html.split(/class="result\\b/).slice(1);
+  for (const block of blocks) {
+    const link = block.match(/class="result__a"[^>]*href="([^"]+)"/i)?.[1];
+    const title = block.match(/class="result__a"[^>]*>([\\s\\S]*?)<\\/a>/i)?.[1];
+    const snippet = block.match(/class="result__snippet"[^>]*>([\\s\\S]*?)<\\/[^>]+>/i)?.[1] ?? "";
+    if (!link || !title) continue;
+    let target = link.replace(/&amp;/g, "&");
+    try {
+      const parsed = new URL(target, "https://duckduckgo.com");
+      const redirected = parsed.searchParams.get("uddg");
+      if (redirected) target = decodeURIComponent(redirected);
+    } catch { continue; }
+    if (!/^https?:\\/\\//i.test(target)) continue;
+    results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(snippet).slice(0, 650), provider: "DuckDuckGo" });
+    if (results.length >= 5) break;
+  }
+  return results;
+}
+
+async function searchBing(query: string): Promise<WebSearchItem[]> {
+  const url = "https://www.bing.com/search?format=rss&q=" + encodeURIComponent(query);
+  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "application/rss+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error("Bing HTTP " + response.status);
+  const xml = await response.text();
+  const results: WebSearchItem[] = [];
+  for (const match of xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)) {
+    const item = match[1] ?? "";
+    const title = item.match(/<title><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/title>|<title>([\\s\\S]*?)<\\/title>/i);
+    const link = item.match(/<link>([\\s\\S]*?)<\\/link>/i)?.[1];
+    const description = item.match(/<description><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/description>|<description>([\\s\\S]*?)<\\/description>/i);
+    const cleanUrl = decodeSearchHtml(link ?? "");
+    if (!title || !cleanUrl || !/^https?:\\/\\//i.test(cleanUrl)) continue;
+    results.push({ title: decodeSearchHtml(title[1] ?? title[2] ?? ""), url: cleanUrl, excerpt: decodeSearchHtml(description?.[1] ?? description?.[2] ?? "").slice(0, 650), provider: "Bing" });
+    if (results.length >= 5) break;
+  }
+  return results;
+}
+
+async function handleBersaAIResearch(request: Request): Promise<Response> {
+  if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
+  let payload: { query?: unknown };
+  try { payload = await request.json() as typeof payload; } catch { return Response.json({ error: "Requête de recherche invalide." }, { status: 400 }); }
+  const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 240) : "";
+  if (query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
+  const settled = await Promise.allSettled([searchDuckDuckGo(query), searchBing(query)]);
+  const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
+  const sources = [...new Map(results.map((item) => [item.url, item])).values()].slice(0, 8);
+  const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
+  return Response.json({ sources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
+    headers: { "cache-control": "public, max-age=120", "x-content-type-options": "nosniff" },
+  });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
     const pathname = new URL(request.url).pathname;
     if (pathname === "/api/bersa-ai/chat") return handleBersaAIChat(request, bindings);
+    if (pathname === "/api/bersa-ai/research") return handleBersaAIResearch(request);
     // Keep the same Supabase URL and publishable key as the browser build.
     // Never silently fall back to credentials from an old Supabase project.
     const supabaseUrl =
