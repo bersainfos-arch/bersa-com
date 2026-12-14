@@ -52,7 +52,9 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const g = useProgressiveGeneration(data);
   const [showPlan, setShowPlan] = useState(false);
   const score = progressScore(g.parts, g.stream);
-  const current = getCurrentStep(g.parts);
+  const currentStep = getCurrentStep(g.parts);
+  const planAwaitingApproval = !g.approved && g.parts.some(part => part.kind === 'plan' && part.completed);
+  const current = planAwaitingApproval ? 'plan' : currentStep;
   const visibleSteps = STEPS;
   const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
