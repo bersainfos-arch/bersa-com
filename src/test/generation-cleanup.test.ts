@@ -91,7 +91,7 @@ describe('structure de la rédaction', () => {
     const bodyText = "L’administration est-elle RDC‑2026.\n\nUne seconde idée.";
     const parts = [
       { id: 'body', title: 'Introduction', weight: 70, content: bodyText, completed: true, kind: 'body' as const },
-      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence vérifiée.', completed: true, kind: 'references' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.', completed: true, kind: 'references' as const },
       { id: 'final', title: 'TABLE DES MATIÈRES ET CLÔTURE', weight: 5, content: 'Table.', completed: true, kind: 'final' as const },
     ];
     expect(countDocumentWords(bodyText)).toBe(6);
@@ -154,7 +154,7 @@ describe('annexes et table des matières', () => {
 
   it('n’autorise pas l’ouverture avant la fin des annexes', () => {
     const parts = documentParts(planTitles('Introduction\nChapitre premier : Cadre\nConclusion'), true, 'memoire_fin_etudes', true)
-      .map(part => ({ ...part, completed: true, content: part.kind === 'body' ? 'Premier paragraphe de contenu académique.\n\nDeuxième paragraphe de contenu académique.' : part.kind === 'references' ? 'Référence bibliographique vérifiée.' : part.kind === 'annexes' ? 'Annexe terminée.' : part.content }));
+      .map(part => ({ ...part, completed: true, content: part.kind === 'body' ? 'Premier paragraphe de contenu académique.\n\nDeuxième paragraphe de contenu académique.' : part.kind === 'references' ? 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.' : part.kind === 'annexes' ? 'Annexe terminée.' : part.content }));
     const pending = parts.map(part => part.kind === 'annexes' ? { ...part, completed: false } : part);
     expect(canOpenDocument(pending)).toBe(false);
     expect(canOpenDocument(parts)).toBe(true);
@@ -165,7 +165,7 @@ describe('annexes et table des matières', () => {
   it('ne présente la table des matières qu’après la finalisation des annexes', () => {
     const parts = [
       { id: 'body', title: 'Conclusion générale', weight: 50, content: 'Conclusion terminée.', completed: true, kind: 'body' as const },
-      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence terminée.', completed: true, kind: 'references' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.', completed: true, kind: 'references' as const },
       { id: 'annex', title: 'ANNEXES', weight: 5, content: 'Annexe terminée.', completed: true, kind: 'annexes' as const },
       { id: 'final', title: 'TABLE DES MATIÈRES ET CLÔTURE', weight: 5, content: '', completed: false, kind: 'final' as const },
     ];
@@ -189,7 +189,7 @@ describe('annexes et table des matières', () => {
     const parts = [
       { id: 'intro', title: 'Introduction', weight: 20, content: 'Introduction rédigée.', completed: true, kind: 'body' as const },
       { id: 'conclusion', title: 'Conclusion générale', weight: 20, content: 'Conclusion rédigée.', completed: true, kind: 'body' as const },
-      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence vérifiée.', completed: true, kind: 'references' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.', completed: true, kind: 'references' as const },
       { id: 'annex', title: 'ANNEXES', weight: 5, content: 'Annexe utile.', completed: true, kind: 'annexes' as const },
     ];
     expect(finalizationIssues(parts)).toEqual([]);
