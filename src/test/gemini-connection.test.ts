@@ -54,3 +54,34 @@ it("tries the next free model when one is over quota, without search grounding",
   expect(fetcher).toHaveBeenCalledTimes(3);
   expect(JSON.parse(fetcher.mock.calls[0]?.[1].body).tools).toBeUndefined();
 });
+
+
+it("uses the fast bounded configuration for plan generation", async () => {
+  vi.stubEnv("GEMINI_API_KEY", "test-provider");
+  vi.stubEnv("UDC_GEMINI_BERSA_API_KEY", "");
+  vi.stubEnv("LOVABLE_API_KEY", "");
+  const fetcher = vi.fn().mockResolvedValue(
+    new Response('data: {"candidates":[{"content":{"parts":[{"text":"INTRODUCTION - I. Contexte"}]}}]}\n\n'),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  const { geminiText } = await import("../lib/ai/gemini.server");
+  const result = await geminiText(
+    [{ role: "user", parts: [{ text: "Créer un plan" }] }],
+    "Architecte universitaire",
+    undefined,
+    {
+      grounding: false,
+      maxOutputTokens: 4096,
+      temperature: 0.2,
+      models: ["gemini-flash-lite-latest", "gemini-flash-latest"],
+      retryRateLimit: false,
+    },
+  );
+  expect(result).toContain("INTRODUCTION");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(String(fetcher.mock.calls[0]?.[0])).toContain("/gemini-flash-lite-latest:");
+  expect(JSON.parse(fetcher.mock.calls[0]?.[1].body).generationConfig).toEqual({
+    temperature: 0.2,
+    maxOutputTokens: 4096,
+  });
+});

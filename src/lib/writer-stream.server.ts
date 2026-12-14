@@ -176,7 +176,17 @@ export async function handleWriterStream(request: Request): Promise<Response> {
       ? "Tu es un architecte universitaire d'élite. Tu produis UNIQUEMENT les titres numérotés d'un plan complet et adapté (2, 3, 4 chapitres ou plus), sans jamais rédiger de paragraphe explicatif. Chiffres romains I à VIII pour l'introduction."
       : "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans aucune formule creuse ni salutation. Aucun astérisque (*) ni dièse (#).";
 
-    const userPrompt = `${ACADEMIC_PROMPT_GUIDELINES}
+    const userPrompt = isPlanPhase
+      ? `CONSIGNES COURTES POUR LE PLAN :
+- Construis un plan universitaire complet, cohérent et adapté au type de document et à la discipline.
+- Garde une hiérarchie claire : introduction, parties ou chapitres, sections, paragraphes et sous-points utiles.
+- Pour un mémoire, respecte la structure de deux ou trois chapitres prévue dans la demande.
+- Utilise les informations documentaires fournies, sans inventer de références.
+- Retourne uniquement les intitulés numérotés, sans explications ni bibliographie.
+
+Demande :
+${data.text}`
+      : `${ACADEMIC_PROMPT_GUIDELINES}
 
 ${promptDirectives}
 
@@ -221,7 +231,15 @@ ${data.text}`;
 
           // Google Search reste exécuté dans l'étape dédiée « google-research » en arrière-plan.
           // Le plan utilise le flux Gemini direct pour ne pas attendre une seconde recherche.
-          for await (const chunk of geminiStream(contents, systemPrompt, request.signal, { grounding: false })) {
+          for await (const chunk of geminiStream(contents, systemPrompt, request.signal, isPlanPhase
+            ? {
+                grounding: false,
+                maxOutputTokens: 4096,
+                temperature: 0.2,
+                models: ["gemini-flash-lite-latest", "gemini-flash-latest"],
+                retryRateLimit: false,
+              }
+            : { grounding: false })) {
             // Un seul événement par fragment : le client accepte delta et chunk,
             // mais les deux événements provoquaient une insertion en double.
             emit({ type: "delta", text: chunk });

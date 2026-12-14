@@ -13,6 +13,10 @@ export interface GeminiOptions {
   grounding?: boolean;
   onGrounding?: (metadata: GeminiGroundingMetadata) => void;
   groundingFallback?: boolean;
+  maxOutputTokens?: number;
+  temperature?: number;
+  models?: string[];
+  retryRateLimit?: boolean;
 }
 
 // Modèles officiels actifs sur Google Gemini v1beta
@@ -54,12 +58,12 @@ async function failure(res: Response) {
   return new GeminiError(message, res.status);
 }
 
-function body(contents: GeminiContent[], system?: string, grounding?: boolean) {
+function body(contents: GeminiContent[], system?: string, grounding?: boolean, options?: GeminiOptions) {
   return JSON.stringify({
     contents,
     ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
     ...(grounding ? { tools: [{ googleSearch: {} }] } : {}),
-    generationConfig: { temperature: 0.7, maxOutputTokens: 65536 },
+    generationConfig: { temperature: options?.temperature ?? 0.7, maxOutputTokens: options?.maxOutputTokens ?? 65536 },
   });
 }
 
@@ -86,19 +90,20 @@ export async function* geminiStream(
   const onRequestAbort = () => groundingController?.abort();
 
   // Two passes: per-minute limits clear after pause; automatic fallback if grounding hits quota
-  outer: for (let pass = 0; pass < 2; pass++) {
+  const models = options?.models?.length ? options.models : MODELS;
+  outer: for (let pass = 0; pass < (options?.retryRateLimit === false ? 1 : 2); pass++) {
     if (pass > 0) {
       if (lastError?.status !== 429) break;
       await wait(2500);
       useGrounding = false;
     }
-    for (const model of MODELS) {
+    for (const model of models) {
       const payload = connection.gateway
           ? JSON.stringify({
               model,
               stream: true,
-              temperature: 0.7,
-              max_tokens: 65536,
+              temperature: options?.temperature ?? 0.7,
+              max_tokens: options?.maxOutputTokens ?? 65536,
               messages: [
                 ...(system ? [{ role: "system", content: system }] : []),
                 ...contents.map((c) => ({
@@ -111,7 +116,7 @@ export async function* geminiStream(
                 })),
               ],
             })
-          : body(contents, system, useGrounding);
+          : body(contents, system, useGrounding, options);
 
         groundingController = useGrounding ? new AbortController() : null;
         groundingTimeout = groundingController

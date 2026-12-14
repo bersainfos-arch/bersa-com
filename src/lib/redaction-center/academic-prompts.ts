@@ -259,8 +259,8 @@ export function sectionRole(title: string): SectionRole {
 
 export function sectionWordTarget(role: SectionRole, totalWords: number, chapterCount = 1): number {
   const safeTotal = Math.max(1500, totalWords);
-  const introduction = Math.min(6000, Math.max(1200, Math.round(safeTotal * 0.12)));
-  const conclusion = Math.min(2500, Math.max(550, Math.round(safeTotal * 0.06)));
+  const introduction = Math.min(6000, Math.max(1200, Math.round(safeTotal * 0.15)));
+  const conclusion = Math.min(2500, Math.max(550, Math.round(safeTotal * 0.05)));
   if (role === 'abstract') return Math.min(300, Math.max(150, Math.round(safeTotal * 0.01)));
   if (role === 'introduction') return introduction;
   if (role === 'conclusion') return conclusion;
@@ -366,7 +366,7 @@ ${outline}`;
 
   if (role === 'conclusion') {
     return `CONCLUSION GÉNÉRALE — rédige une conclusion unique et complète, d'environ ${targetWords} mots.
-- Rédige en une seule séquence cohérente et termine définitivement le travail.
+- N'ajoute aucun sous-titre intermédiaire ; rédige une seule séquence cohérente et termine définitivement le travail.
 - N'écris jamais « suite », « suite et approfondissement » ou « deuxième partie ».
 - Réponds clairement à la problématique formulée dans l'introduction.
 - Fais la synthèse analytique des résultats et apports de chaque chapitre sans répétition mécanique.

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import type { Attachment, GenerationFormData, ProgressiveDraft, ResearchSource } from '@/lib/redaction-center/redaction-types';
-import { streamGeneration } from '@/lib/redaction-center/generation-client';
+import type { Attachment } from '@/lib/attachments';
+import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
+import type { ResearchSource } from '@/lib/redaction-center/generation-client';
+import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources } from '@/lib/redaction-center/generation-client';
 import {
   bibliographyDirectives,
   countDocumentWords,
   getDocumentStructurePrompt,
   getDocumentWritingGuidelines,
   outlineGroups,
-  planTitles,
   requestedDocumentWordCount,
   sectionDirectives,
   sectionRole,
@@ -19,12 +20,24 @@ import {
   deduplicateRepeatedParagraphs,
   documentParts,
   initialParts,
+  planTitles,
   shouldIncludeAnnexes,
   stripAccidentalBibliography,
   stripDuplicateTitle,
+  type GenerationPart,
 } from '@/lib/redaction-center/generation-progress';
 import { clearActiveGeneration, readDraft, rememberDraft } from '@/lib/redaction-center/generation-session';
-import { searchGenerationSources, searchGoogleGenerationSources } from '@/lib/redaction-center/academic-search';
+
+type ProgressiveDraft = {
+  parts: GenerationPart[];
+  plan: string;
+  sources: ResearchSource[];
+  approved: boolean;
+  generationId: string;
+  savedDocId?: string;
+  modelId: string;
+  subject: string;
+};
 
 function safeUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -46,7 +59,8 @@ function isValidGenerationId(id?: string | null): boolean {
 async function retryInterrupted<T>(
   fn: () => Promise<T>,
   signal: AbortSignal,
-  onRetry?: (attempt: number) => void
+  onRetry?: (attempt: number) => void,
+  failFastOnPlanTimeout = false
 ): Promise<T> {
   const delays = [600, 1200, 2000, 3000, 4500, 6000, 8000, 10000];
   for (let attempt = 0; attempt <= delays.length; attempt++) {
@@ -55,6 +69,10 @@ async function retryInterrupted<T>(
       return await fn();
     } catch (err: unknown) {
       if (signal.aborted) throw err;
+      const message = err instanceof Error ? err.message : String(err);
+      // Un 524 est un délai dépassé côté serveur : les longues relances successives
+      // ne peuvent pas réparer la requête et ne feraient qu'immobiliser l'écran du plan.
+      if (failFastOnPlanTimeout && /\b524\b/.test(message)) throw err;
       if (attempt === delays.length) throw err;
       const delay = delays[attempt] ?? 2000;
       onRetry?.(attempt + 1);
@@ -74,7 +92,9 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       plan: initialPlan,
       sources: [],
       approved: false, // Toujours false au démarrage pour garantir la validation du plan par l'utilisateur
-      generationId: safeUUID()
+      generationId: safeUUID(),
+      modelId: data.modelId,
+      subject: data.subject || data.title
     };
   });
 
@@ -102,8 +122,11 @@ export function useProgressiveGeneration(data: GenerationFormData) {
       if (!active) return;
       const uid = userRes.user?.id ?? null;
       currentUserId.current = uid;
-      const restoredDraft = readDraft(uid, data.modelId, data.subject || data.title);
-      if (restoredDraft && restoredDraft.parts.length > 0) {
+      if (!uid) return;
+      const restoredDraft = readDraft<ProgressiveDraft>(uid);
+      if (restoredDraft && restoredDraft.parts.length > 0
+        && restoredDraft.modelId === data.modelId
+        && restoredDraft.subject === (data.subject || data.title)) {
         setDraft(restoredDraft);
         draftRef.current = restoredDraft;
         rememberDraft(uid, restoredDraft);
@@ -232,14 +255,26 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                   setStream(prefix + text);
                 }, phase, getStableGenerationId()),
                 abort.signal,
-                attempt => setStatus(`Maintien actif de la connexion rédactionnelle (${attempt}/8)…`)
+                attempt => setStatus(`Maintien actif de la connexion rédactionnelle (${attempt}/8)…`),
+                phase === 'plan'
               );
 
             if (part.kind === 'plan') {
               setStatus('Élaboration du plan universitaire par l’assistant…');
+              const planSources = sourceContext.slice(0, 1200);
+              const planPrompt = [
+                `SUJET : ${title}`,
+                `TYPE DE DOCUMENT : ${data.modelId}`,
+                `CATÉGORIE : ${data.category}`,
+                `DISCIPLINE ET CONSIGNES : ${data.instructions}`,
+                `LANGUE : ${data.language}`,
+                planSources ? `SOURCES DOCUMENTAIRES DISPONIBLES :\n${planSources}` : '',
+                getDocumentStructurePrompt(data.modelId, title),
+                'RÈGLE STRICTE : commence par INTRODUCTION. Ne saute aucune rubrique. Retourne uniquement les intitulés numérotés, sans paragraphe explicatif, dièse ni astérisque.'
+              ].filter(Boolean).join('\n\n');
               content = data.existingPlan?.trim()
                 ? data.existingPlan.trim()
-                : await generate(`${base}\n${getDocumentStructurePrompt(data.modelId, title)}\nRÈGLE STRICTE : commence par INTRODUCTION. Ne saute aucune rubrique. Aucun dièse ni astérisque.`, '', 'plan');
+                : await generate(planPrompt, '', 'plan');
               const parsedPlan = planTitles(content, title, data.modelId);
               if (!parsedPlan.length) throw new Error('Le plan reçu est vide ou incomplet. Relancez la génération.');
               content = parsedPlan.join('\n');
