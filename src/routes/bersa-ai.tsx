@@ -16,7 +16,7 @@ import { loadLocalBersaEngine, streamLocalBersaResponse, checkLocalEngineCapabil
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
-  BookOpen, Languages, Code2, FileText, PencilLine, Library, Search, Wrench
+  BookOpen, Languages, Code2, FileText, PencilLine, Library, Search, Wrench, Menu, Paperclip, Mic
 } from "lucide-react";
 
 export const Route = createFileRoute("/bersa-ai")({
@@ -73,6 +73,10 @@ function BersaAIPage() {
   const engineErrorRef = useRef("");
   const engineActivationRef = useRef<Promise<boolean> | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [voiceListening, setVoiceListening] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const speechRecognitionRef = useRef<any>(null);
   const [copiedId, setCopiedId] = useState("");
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -143,6 +147,18 @@ function BersaAIPage() {
         ? (messages.find((message) => message.role === "user")?.content.slice(0, 48) || "Nouvelle conversation")
         : chat.title }
       : chat));
+  }
+
+  function startVoiceInput() {
+    const speechWindow = window as any;
+    const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!Recognition) { setLibraryError("La saisie vocale n'est pas prise en charge par ce navigateur. Essayez Chrome récent."); setLibraryOpen(true); return; }
+    if (voiceListening) { speechRecognitionRef.current?.stop(); setVoiceListening(false); return; }
+    const recognition = new Recognition(); speechRecognitionRef.current = recognition;
+    recognition.lang = "fr-FR"; recognition.interimResults = true; recognition.continuous = false;
+    recognition.onresult = (event: any) => { const transcript = Array.from(event.results as ArrayLike<any>).map((result: any) => result[0]?.transcript || "").join(" "); setInput((previous) => (previous ? previous + " " : "") + transcript); };
+    recognition.onerror = () => setVoiceListening(false); recognition.onend = () => setVoiceListening(false);
+    try { recognition.start(); setVoiceListening(true); } catch { setVoiceListening(false); }
   }
 
   function startNewChat() {
@@ -340,21 +356,18 @@ function BersaAIPage() {
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="flex h-11 shrink-0 items-center justify-between border-b px-2 sm:px-3">
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSidebarOpen(true)} aria-label="Ouvrir les conversations"><PanelLeft className="size-5" /></Button>
-              <div className="grid size-8 place-items-center rounded-xl bg-[#102c68] text-amber-300"><BrainCircuit className="size-5" /></div>
-              <div><p className="text-sm font-bold">BERSA AI</p><p className="text-[10px] text-muted-foreground">Assistant conversationnel</p></div>
-            </div>
-            <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
-              <Button aria-label="Tests techniques" title="Tests" variant={technicalLabOpen ? "secondary" : "outline"} size="icon" onClick={() => setTechnicalLabOpen((open) => !open)} className="size-9 shrink-0"><Wrench className="size-4" /><span className="sr-only">Tests</span></Button>
-              <Button aria-label="Ouvrir le dossier" title="Dossier" variant="outline" size="icon" onClick={() => setLibraryOpen((open) => !open)} className="size-9 shrink-0"><Library className="size-4" /><span className="sr-only">Dossier {knowledgeItems.length}</span></Button>
-              <Button aria-label="Ouvrir la rédaction" title="Rédaction" variant="outline" size="icon" onClick={() => setWritingMode(true)} className="size-9 shrink-0"><PencilLine className="size-4" /><span className="sr-only">Rédaction</span></Button>
-              <Button aria-label={engineReady ? "Moteur prêt" : "Activer le moteur local"} title={engineReady ? "Moteur prêt" : "Activer le moteur local"} variant={engineReady ? "secondary" : "default"} size="icon" onClick={() => void activateEngine()} disabled={engineLoading || engineReady} className="size-9 shrink-0">{engineLoading ? <RefreshCw className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}<span className="sr-only">{engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer le moteur"}</span></Button>
-              <Button aria-label="Nouvelle conversation" title="Nouveau chat" variant="ghost" size="icon" onClick={startNewChat} disabled={busy} className="size-9 shrink-0"><Plus className="size-4" /><span className="sr-only">Nouveau chat</span></Button>
-            </div>
+          <div className="relative flex h-14 shrink-0 items-center justify-between border-b bg-[#102c68] px-3 text-white sm:px-4">
+            <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" onClick={() => setMenuOpen((open) => !open)} aria-label="Ouvrir le menu"><Menu className="size-6" /></Button>
+            <p className="text-base font-semibold tracking-wide">BERSA AI</p><span className="w-10" aria-hidden="true" />
+            {menuOpen && <div className="absolute left-2 top-14 z-50 w-64 rounded-xl border bg-background p-2 text-foreground shadow-xl">
+              <Button variant="ghost" className="w-full justify-start" onClick={() => { setSidebarOpen(true); setMenuOpen(false); }}><MessageSquare className="mr-2 size-4" />Historique</Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => { setLibraryOpen(true); setMenuOpen(false); }}><Library className="mr-2 size-4" />Dossier documentaire</Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => { setWritingMode(true); setMenuOpen(false); }}><PencilLine className="mr-2 size-4" />Atelier de rédaction</Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => { setTechnicalLabOpen(true); setMenuOpen(false); }}><Wrench className="mr-2 size-4" />Tests techniques</Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => { void activateEngine(); setMenuOpen(false); }} disabled={engineLoading || engineReady}><BrainCircuit className="mr-2 size-4" />{engineReady ? "Moteur prêt" : "Activer le moteur local"}</Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => { startNewChat(); setMenuOpen(false); }} disabled={busy}><Plus className="mr-2 size-4" />Nouvelle conversation</Button>
+            </div>}
           </div>
-
           {!engineReady && engineError && <div role="alert" className="mx-2 mt-2 flex shrink-0 flex-col gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 sm:mx-4"><p className="text-xs font-semibold text-destructive">Le moteur local n'a pas démarré</p><p className="break-words text-xs text-muted-foreground">{engineError}</p><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" className="h-8" onClick={() => void activateEngine()} disabled={engineLoading}>{engineLoading ? "Vérification…" : "Réessayer"}</Button><Button size="sm" variant="ghost" className="h-8" onClick={() => setTechnicalLabOpen(true)}>Ouvrir les tests</Button></div></div>}
           {technicalLabOpen && <BersaAITechnicalLab owner={knowledgeOwner} items={knowledgeItems} engineReady={engineReady} onActivateEngine={() => void activateEngine()} />}
           {libraryOpen && <BersaAILibraryPanel
@@ -414,11 +427,16 @@ function BersaAIPage() {
 
           <div className="sticky bottom-0 z-20 shrink-0 border-t bg-background/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-6 sm:pb-3 sm:pt-3">
             <div className="mx-auto max-w-3xl">
-              <div className="rounded-2xl border bg-card shadow-sm focus-within:border-primary/50">
-                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={engineReady ? "Posez librement votre question à BERSA AI…" : "Écrivez votre question ici. Le moteur local se chargera au premier envoi…"} disabled={busy} rows={2} className="max-h-40 min-h-[72px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
-                <div className="flex items-center justify-between gap-2 px-2 pb-2">
-                  <div className="flex min-w-0 items-center gap-2"><Button type="button" size="sm" variant={researchEnabled ? "secondary" : "ghost"} className="h-8 gap-1.5 px-2 text-[11px]" onClick={() => setResearchEnabled((enabled) => !enabled)} disabled={busy}><Search className="size-3.5" />{researchEnabled ? "Recherche activée" : "Recherche Internet"}</Button><p className="hidden px-1 text-[10px] text-muted-foreground sm:block">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</p></div>
-                  {busy ? <Button size="icon" variant="destructive" className="size-9 rounded-xl" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-9 rounded-xl" onClick={() => void sendMessage()} disabled={!input.trim() || engineLoading} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
+              <div className="rounded-2xl border bg-card px-2 pt-2 shadow-sm focus-within:border-primary/50">
+                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Posez votre question…" disabled={busy} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
+                <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.docx,.txt,.md,.csv,.json,.xml,.html,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.tiff" onChange={(event) => { const file = event.target.files?.[0]; if (file) { void handleDocumentImport(file); setLibraryOpen(true); } event.currentTarget.value = ""; }} />
+                <div className="flex items-center justify-between gap-2 border-t px-1 py-1.5">
+                  <div className="flex items-center gap-1">
+                    <Button type="button" size="icon" variant="ghost" className="size-10 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={busy || libraryBusy} aria-label="Joindre un fichier"><Paperclip className="size-5" /></Button>
+                    <Button type="button" size="icon" variant={voiceListening ? "secondary" : "ghost"} className="size-10 rounded-full" onClick={startVoiceInput} disabled={busy} aria-label={voiceListening ? "Arrêter le microphone" : "Parler au microphone"}><Mic className={`size-5 ${voiceListening ? "text-red-600" : ""}`} /></Button>
+                    <Button type="button" size="sm" variant={researchEnabled ? "secondary" : "ghost"} className="h-9 px-2 text-[11px]" onClick={() => setResearchEnabled((enabled) => !enabled)} disabled={busy}><Search className="mr-1 size-3.5" />Recherche</Button>
+                  </div>
+                  {busy ? <Button size="icon" variant="destructive" className="size-10 rounded-full" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-10 rounded-full bg-[#102c68] hover:bg-[#173b82]" onClick={() => void sendMessage()} disabled={!input.trim() || engineLoading} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
               </div>
               <p className="mt-2 text-center text-[10px] text-muted-foreground">{engineReady ? "Traitement local sur cet appareil · Vérifiez les informations importantes." : "Chat libre · Au premier envoi, le modèle local se charge automatiquement sur cet appareil."}</p>
