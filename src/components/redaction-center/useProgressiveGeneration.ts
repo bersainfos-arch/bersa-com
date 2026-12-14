@@ -152,7 +152,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     let active = true;
     const timeout = setTimeout(() => { if (active) setSessionReady(true); }, 4000);
     supabase.auth.getSession().then(({ data: sessData }) => {
-      if (!active) return;
+      // Si le délai de secours a déjà permis de démarrer, ne jamais écraser le document actif.
+      if (!active || runningRef.current) return;
       const uid = sessData?.session?.user?.id || null;
       currentUserIdRef.current = uid;
       const saved = readSavedGenerationSession(data.modelId, data.subject, uid);
