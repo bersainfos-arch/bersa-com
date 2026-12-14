@@ -191,14 +191,15 @@ export function sectionRole(title: string): SectionRole {
 export function sectionWordTarget(
   role: SectionRole,
   totalWords: number,
-  _chapterCount = 1,
-  sectionRoles: SectionRole[] = [role],
+  chapterCount = 1,
+  sectionRoles?: SectionRole[],
   sectionIndex = 0
 ): number {
   const safeTotal = Math.max(1, Math.floor(totalWords));
-  const hasAbstract = sectionRoles.includes('abstract');
-  const hasIntroduction = sectionRoles.includes('introduction');
-  const hasConclusion = sectionRoles.includes('conclusion');
+  const roles = sectionRoles ?? ['introduction', ...Array.from({ length: Math.max(1, chapterCount) }, () => 'body' as SectionRole), 'conclusion'];
+  const hasAbstract = roles.includes('abstract') || role === 'abstract';
+  const hasIntroduction = roles.includes('introduction') || role === 'introduction';
+  const hasConclusion = roles.includes('conclusion') || role === 'conclusion';
   const abstract = hasAbstract ? Math.max(1, Math.round(safeTotal * 0.01)) : 0;
   const introduction = hasIntroduction ? Math.round(safeTotal * 0.15) : 0;
   const conclusion = hasConclusion ? Math.round(safeTotal * 0.05) : 0;
@@ -206,8 +207,8 @@ export function sectionWordTarget(
   if (role === 'introduction') return introduction;
   if (role === 'conclusion') return conclusion;
 
-  const regularCount = Math.max(1, sectionRoles.filter(item => item !== 'abstract' && item !== 'introduction' && item !== 'conclusion').length);
-  const regularIndex = sectionRoles.slice(0, sectionIndex).filter(item => item !== 'abstract' && item !== 'introduction' && item !== 'conclusion').length;
+  const regularCount = Math.max(1, roles.filter(item => item !== 'abstract' && item !== 'introduction' && item !== 'conclusion').length);
+  const regularIndex = roles.slice(0, sectionIndex).filter(item => item !== 'abstract' && item !== 'introduction' && item !== 'conclusion').length;
   const remaining = Math.max(regularCount, safeTotal - abstract - introduction - conclusion);
   const base = Math.floor(remaining / regularCount);
   const remainder = remaining - base * regularCount;
