@@ -438,7 +438,14 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
         // Crossref fournit le premier retour rapide. Google enrichit ensuite les sources
         // en arrière-plan, sans retarder le plan lorsque des références réelles existent.
-        const crossrefPromise = searchGenerationSources(researchQuery, researchController.signal);
+        const crossrefPromise = searchGenerationSources(researchQuery, researchController.signal)
+          .then(found => {
+            // Les résultats peuvent enrichir la recherche après le délai maximal
+            // sans retarder le passage à l'étape suivante.
+            if (!researchController.signal.aborted) mergeResearchSources(found);
+            return found;
+          })
+          .catch(() => [] as ResearchSource[]);
         const googlePromise = searchGoogleGenerationSources(researchQuery, researchController.signal)
           .then(found => {
             if (!researchController.signal.aborted) mergeResearchSources(found);
@@ -447,10 +454,14 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           .catch(() => [] as ResearchSource[]);
         googleResearchPromiseRef.current = googlePromise;
 
-        const crossrefSources = await crossrefPromise;
+        // Recherche distincte, mais attente plafonnée : une API lente ne bloque
+        // plus la génération du plan. Crossref et Google continuent en arrière-plan.
+        await Promise.race([
+          crossrefPromise,
+          new Promise<ResearchSource[]>(resolve => setTimeout(() => resolve([]), 3000)),
+        ]);
         if (researchController.signal.aborted) throw new DOMException('Recherche annulée.', 'AbortError');
-        mergeResearchSources(crossrefSources);
-        let effectiveSources = sourcesRef.current.filter(source =>
+        const effectiveSources = sourcesRef.current.filter(source =>
           source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
         );
 
