@@ -42,10 +42,66 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+
+async function handleBersaAIChat(request: Request, env: Record<string, unknown>): Promise<Response> {
+  if (request.method !== "POST") {
+    return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
+  }
+  const ai = env["AI"] as { run?: (model: string, input: Record<string, unknown>) => Promise<ReadableStream<Uint8Array> | unknown> } | undefined;
+  if (!ai || typeof ai.run !== "function") {
+    return Response.json({ error: "Le moteur IA hébergé n'est pas encore activé sur ce Worker. Ajoutez la liaison Workers AI puis republiez." }, { status: 503 });
+  }
+  let payload: { messages?: Array<{ role?: string; content?: string }> };
+  try {
+    payload = await request.json() as typeof payload;
+  } catch {
+    return Response.json({ error: "La demande reçue est invalide." }, { status: 400 });
+  }
+  if (!Array.isArray(payload.messages) || payload.messages.length < 1 || payload.messages.length > 12) {
+    return Response.json({ error: "La conversation doit contenir entre 1 et 12 messages." }, { status: 400 });
+  }
+  const messages = payload.messages.map((message) => ({
+    role: message.role,
+    content: typeof message.content === "string" ? message.content.slice(0, 16000) : "",
+  }));
+  if (messages.some((message) => !["user", "assistant", "system"].includes(message.role ?? "") || !message.content.trim())) {
+    return Response.json({ error: "Un message de la conversation est vide ou invalide." }, { status: 400 });
+  }
+  try {
+    const result = await ai.run("@cf/meta/llama-3.1-8b-instruct", {
+      messages: [
+        {
+          role: "system",
+          content: "Tu es BERSA AI, un assistant généraliste francophone, rigoureux, pédagogique et utile. Réponds dans la langue de l'utilisateur. N'invente jamais de références, citations, décisions, statistiques ou liens. Signale les limites et distingue les faits des hypothèses.",
+        },
+        ...messages,
+      ],
+      temperature: 0.5,
+      max_tokens: 2048,
+      stream: true,
+    });
+    if (!(result instanceof ReadableStream)) {
+      return Response.json({ error: "Le service IA n'a pas retourné de flux de réponse." }, { status: 502 });
+    }
+    return new Response(result, {
+      status: 200,
+      headers: {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-cache, no-transform",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  } catch (error) {
+    console.error("BERSA AI hosted inference failed", error);
+    return Response.json({ error: "Le moteur IA hébergé est momentanément indisponible. Réessayez dans quelques instants." }, { status: 503 });
+  }
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
-
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/bersa-ai/chat") return handleBersaAIChat(request, bindings);
     // Keep the same Supabase URL and publishable key as the browser build.
     // Never silently fall back to credentials from an old Supabase project.
     const supabaseUrl =
