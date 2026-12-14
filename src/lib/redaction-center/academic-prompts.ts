@@ -225,10 +225,10 @@ export function outlineHeadingCount(outline: string): number {
 export function requestedDocumentWordCount(data: { length?: string; wordCount?: number }): number {
   if (data.wordCount && data.wordCount > 0) return data.wordCount;
   switch (data.length) {
-    case 'court': return 3000;
-    case 'moyen': return 7000;
-    case 'long': return 15000;
-    case 'tres_long': return 30000;
+    case 'court': return 5000;
+    case 'moyen': return 10000;
+    case 'long': return 25000;
+    case 'tres_long': return 50000;
     default: return 10000;
   }
     }
