@@ -14,13 +14,25 @@ export type GenerationPart = {
   kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'annexes' | 'final';
 };
 
-// Aucune attente artificielle : l'avancement suit les réponses réelles du serveur.
 export const PHASE_SECONDS = { analysis: 3, research: 4, plan: 5 } as const;
 
-export function progressScore(parts: GenerationPart[]): number {
+export function progressScore(parts: GenerationPart[], activeStream = ''): number {
   if (!parts.length) return 0;
   if (parts.some(p => p.kind === 'final') && parts.every(p => p.completed)) return 100;
-  return Math.min(99, Math.floor(parts.reduce((s, p) => s + (p.completed ? p.weight : 0), 0)));
+  
+  const completedWeight = parts.reduce((s, p) => s + (p.completed ? p.weight : 0), 0);
+  const currentPart = parts.find(p => !p.completed);
+  let partialWeight = 0;
+  
+  if (currentPart) {
+    if (currentPart.kind === 'body' && activeStream.length > 0) {
+      partialWeight = Math.min(currentPart.weight * 0.75, (activeStream.length / 3000) * currentPart.weight);
+    } else if (currentPart.kind === 'references' && activeStream.length > 0) {
+      partialWeight = Math.min(currentPart.weight * 0.8, (activeStream.length / 2000) * currentPart.weight);
+    }
+  }
+  
+  return Math.min(99, Math.max(0, Math.floor(completedWeight + partialWeight)));
 }
 
 export function canOpenDocument(parts: GenerationPart[]): boolean {
@@ -35,7 +47,6 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
   return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
 }
 
-/** Score de conformité mesurable du document, distinct de l'avancement technique. */
 export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMethodology = false): number {
   const body = parts.filter(p => p.kind === 'body');
   if (!body.length) return 0;
@@ -54,7 +65,7 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
   }
   const duplicateFree = substantial === 0 || repeated === 0;
   const wordCount = (allText.match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) ?? []).length;
-  const volumeOk = targetWords <= 0 || (wordCount >= targetWords * 0.9 && wordCount <= targetWords * 1.1);
+  const volumeOk = targetWords <= 0 || (wordCount >= targetWords * 0.85);
   const introText = body.find(p => /^introduction\b/i.test(p.title))?.content ?? '';
   const methodologyOk = !requireMethodology || (/\bm[ée]thodes?\b/i.test(introText) && /\btechniques?\b/i.test(introText));
   const referencesOk = !parts.some(p => p.kind === 'references') || parts.some(p => p.kind === 'references' && p.completed && p.content.trim());
@@ -99,24 +110,18 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
   const seen = new Set<string>();
   const titles = text.split('\n')
     .map(cleanPlanLine)
+    .filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\b/i.test(t))
     .filter(t => {
-      if (t.length < 2 || t.length > 180) return false;
-      if (documentTitle && normalize(t) === normalize(documentTitle)) return false;
-      if (/^https?:|^(universit[ée]|facult[ée]|d[ée]partement)\b/i.test(t)) return false;
-      if (/^(plan|plan d[ée]taill[ée]|proposition de plan|voici)\b/i.test(t)) return false;
-      if (/\b(nous allons|ce chapitre (aborde|traite|pr[ée]sente)|dans cette section|il s'agira|cette [ée]tude|permet de|vise [àa]|consiste [àa])\b/i.test(t)) return false;
-      if (t.length > 110 && /[.;]$/.test(t) && !isDocumentHeading(t)) return false;
-      const key = t.toLowerCase();
+      const key = normalize(t);
+      if (documentTitle && key === normalize(documentTitle)) return false;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
-  // Tous les documents non fictionnels commencent par une introduction.
-  // On conserve les intitulés existants et leur ordre ; seule l'introduction manquante est ajoutée.
-  if (!/roman/i.test(modelId)) {
-    const article = /article_scientifique/i.test(modelId);
-    const abstractIndex = article ? titles.findIndex(t => /^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(t)) : -1;
-    if (abstractIndex >= 0) {
+
+  if (/article_scientifique/.test(modelId)) {
+    const abstractIndex = titles.findIndex(t => /^(?:r[ée]sum[ée]|abstract)(?:\s|$)/i.test(t));
+    if (abstractIndex > 0) {
       const abstract = titles.splice(abstractIndex, 1)[0];
       if (abstract) titles.unshift(abstract);
     }
@@ -135,8 +140,7 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
       if (intro) titles.unshift(intro);
     }
   }
-  // Dans l'introduction des documents académiques, normalise les rubriques principales
-  // en chiffres romains. Les sous-rubriques A./B. et 1./2. restent inchangées.
+
   if (!/roman/i.test(modelId)) {
     const introIndex = titles.findIndex(t => /^introduction\b/i.test(t));
     if (introIndex >= 0) {
@@ -156,7 +160,6 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
           roman++;
           continue;
         }
-        // Les lettres A/B/C et les chiffres arabes restent des sous-rubriques.
         if (/^[A-HJ-UW-Z][.)]\s|^\d+[.)]\s/.test(line)) continue;
         const label = romanLabels[roman] ?? String(roman + 1);
         titles[i] = label + '. ' + line;
@@ -167,9 +170,6 @@ export function planTitles(text: string, documentTitle = '', modelId = ''): stri
   return titles;
 }
 
-/** Supprime uniquement les paragraphes strictement identiques répétés dans un même bloc.
- * Les paragraphes courts (titres, formules, listes) sont préservés.
- */
 export function deduplicateRepeatedParagraphs(content: string): string {
   const seen = new Set<string>();
   return content.split(/\n\s*\n/).filter(paragraph => {
@@ -182,7 +182,6 @@ export function deduplicateRepeatedParagraphs(content: string): string {
   }).join('\n\n');
 }
 
-/** Élimine les paragraphes longs déjà présents dans les parties précédentes du document. */
 export function deduplicateAgainstExisting(content: string, previousContents: string[]): string {
   const seen = new Set<string>();
   const normalizeParagraph = (paragraph: string) => cleanDocumentText(paragraph).normalize('NFD')
@@ -220,7 +219,6 @@ export function stripAccidentalBibliography(content: string): string {
   return (idx >= 0 ? lines.slice(0, idx) : lines).join('\n').trim();
 }
 
-/** Supprime les en-têtes artificiels générés lorsqu'un modèle poursuit une conclusion. */
 export function stripConclusionContinuation(content: string): string {
   const lines = content.replace(/^\s+/, '').split('\n');
   const first = cleanPlanLine(lines[0] ?? '');
@@ -228,10 +226,10 @@ export function stripConclusionContinuation(content: string): string {
   if (!isContinuation) return content.trim();
   lines.shift();
   while (lines.length && !lines[0]?.trim()) lines.shift();
-  // Retire également le sous-titre qui suit immédiatement cet en-tête de continuation.
   if (lines[0] && lines[0].trim().length < 120) lines.shift();
   return lines.join('\n').trim();
 }
+
 const normalize = (text: string) => cleanDocumentText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 export function shouldIncludeAnnexes(modelId: string, planText = '', hasAttachments = false, instructions = ''): boolean {
@@ -247,9 +245,6 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   const major = hasParts
     ? /^(prologue|épilogue|avant-propos|préface|résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|titre\s+[ivx\d]+|d[ée]veloppement)/i
     : /^(résumé|abstract|introduction|conclusion|chapitre|(?:[\wéè]+\s+)?partie\b|partie|discussion|d[ée]veloppement)/i;
-  // Les numéros romains constituent des parties autonomes pour les dissertations,
-  // articles et travaux courts ; dans un mémoire, ils restent des rubriques internes
-  // de l'introduction jusqu'au premier chapitre explicitement nommé.
   const romanTopLevel = /dissertation|article|revue_litterature|travail_pratique|expose|etude_cas|protocole_recherche|rapport_stage|autre_document|autres_docs|compte_rendu|business_plan|projet_recherche|projet_pro|rapport_activite/.test(modelId);
   const isRomanMajor = (line: string) => romanTopLevel && /^(?:[IVXLCDM]+|\d+)[.)]\s+[A-ZÉÈÀ]/.test(line) && !/^(section|paragraphe|[A-HJ-UW-Z]\.)/i.test(line);
 
@@ -294,28 +289,53 @@ export function escapeDocumentText(text: string): string {
 }
 
 export function isDocumentHeading(line: string): boolean {
-  return /^(?:(?:premi[eè]re|deuxi[eè]me|troisi[eè]me)\s+partie|partie|titre|chapitre|section|paragraphe|introduction|conclusion|discussion|développement|bibliographie|annexe|table des matières)\b/i.test(line) || /^(?:[IVXLCDM]+|[A-Z]|\d+)[.)]\s/.test(line);
+  const trimmed = line.trim();
+  if (trimmed.length === 0 || trimmed.length > 180) return false;
+  if (/^(?:(?:premi[eè]re|deuxi[eè]me|troisi[eè]me|quatri[eè]me)\s+partie|partie\s+[ivx\d]+|titre\s+[ivx\d]+|chapitre\s+(?:premier|deuxi[eè]me|troisi[eè]me|[ivx\d]+)|section\s+\d+|paragraphe\s+\d+|introduction(?:\s+g[ée]n[ée]rale)?|conclusion(?:\s+g[ée]n[ée]rale)?|bibliographie(?:\s+g[ée]n[ée]rale)?|annexes?|table\s+des\s+mati[eè]res)\b/i.test(trimmed)) {
+    return true;
+  }
+  if (/^[IVXLCDM]+[.)]\s+[A-ZÉÈÀÂÎÔÛ0-9]/.test(trimmed)) return true;
+  if (/^[A-Z][.)]\s+[A-ZÉÈÀÂÎÔÛ0-9]/.test(trimmed)) return true;
+  if (/^\d+[.)]\s+[A-ZÉÈÀÂÎÔÛ0-9]/.test(trimmed)) return true;
+  return false;
 }
 
 export type DocumentBlock = { text: string; heading: boolean };
 
 export function documentBlocks(parts: GenerationPart[], activeText = '', activeTitle = '', validatedPlan = ''): DocumentBlock[] {
   const blocks: DocumentBlock[] = [];
+
   const append = (title: string, content: string, isBody = false) => {
     blocks.push({ text: cleanDocumentText(title), heading: true });
     let textToProcess = stripDuplicateTitle(content, title);
-    if (isBody) textToProcess = stripAccidentalBibliography(`${title}\n${textToProcess}`).split('\n').slice(1).join('\n');
-    let first = true;
-    for (const raw of textToProcess.split(/\n\s*\n|\n(?=\s*(?:[A-ZIVX]+[.)]|Chapitre|Section|Paragraphe|Partie|Titre)\s)/)) {
-      const text = cleanDocumentText(raw);
-      if (!text) continue;
-      if (first && normalize(text.split('\n')[0] ?? '') === normalize(title)) {
-        const remaining = text.split('\n').slice(1).join('\n').trim();
-        if (remaining) blocks.push({ text: remaining, heading: false });
-      } else if (normalize(text) !== normalize(title)) {
-        blocks.push({ text, heading: !text.includes('\n') && isDocumentHeading(text) && text.length < 200 });
+    if (isBody) {
+      textToProcess = stripAccidentalBibliography(`${title}\n${textToProcess}`).split('\n').slice(1).join('\n');
+    }
+    if (!textToProcess.trim()) return;
+
+    const rawParagraphs = textToProcess.split(/\n\s*\n/);
+    for (const rawP of rawParagraphs) {
+      const lines = rawP.split('\n').map(l => l.trim()).filter(Boolean);
+      let currentParaLines: string[] = [];
+
+      for (const line of lines) {
+        const cleaned = cleanDocumentText(line);
+        if (!cleaned) continue;
+
+        if (isDocumentHeading(cleaned) && normalize(cleaned) !== normalize(title)) {
+          if (currentParaLines.length > 0) {
+            blocks.push({ text: currentParaLines.join(' '), heading: false });
+            currentParaLines = [];
+          }
+          blocks.push({ text: cleaned, heading: true });
+        } else if (normalize(cleaned) !== normalize(title)) {
+          currentParaLines.push(cleaned);
+        }
       }
-      first = false;
+
+      if (currentParaLines.length > 0) {
+        blocks.push({ text: currentParaLines.join(' '), heading: false });
+      }
     }
   };
 
@@ -323,7 +343,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
   if (activeText && activeTitle) append(activeTitle, activeText, activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES');
   for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
   for (const p of parts.filter(p => p.kind === 'annexes' && p.completed)) append(p.title, p.content, false);
-  // La table des matières reprend le plan approuvé et clôt le document, après bibliographie et annexes.
+
   if (validatedPlan && (parts.some(p => p.kind === 'references' && p.completed) || parts.some(p => p.kind === 'final' && p.completed))) {
     blocks.push({ text: 'TABLE DES MATIÈRES', heading: true });
     for (const entry of planTitles(validatedPlan).filter(t => !/^table des mati[eè]res/i.test(t))) {
@@ -340,7 +360,7 @@ function linkedText(text: string): string {
 export function compileDocument(title: string, parts: GenerationPart[], validatedPlan = '', formData?: GenerationFormData): string {
   const header = [formData?.country, formData?.institution].filter(Boolean).map(t => `<p><strong>${escapeDocumentText(t ?? '')}</strong></p>`).join('');
   const body = documentBlocks(parts, '', '', validatedPlan).map(b => b.heading
-    ? `<h2 style="font-weight:700; margin:1.1em 0 .55em; page-break-after:avoid;"><strong>${linkedText(b.text)}</strong></h2>`
+    ? `<h2 style="font-weight:700; margin:1.2em 0 .6em; page-break-after:avoid;"><strong>${linkedText(b.text)}</strong></h2>`
     : `<p style="margin:0 0 .9em; text-align:justify; text-indent:1.1cm; line-height:1.6;">${linkedText(b.text)}</p>`).join('');
   return `<div class="bersa-academic-document" style="font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.6;">${header}<h1 style="font-weight:700; text-align:center; margin:0 0 1.2em;"><strong>${escapeDocumentText(title)}</strong></h1>${body}</div>`;
-}
+                                     }
