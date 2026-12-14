@@ -262,7 +262,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       } catch (err: unknown) {
         if (ctrl.signal.aborted) throw err;
         const message = err instanceof Error ? err.message : '';
-        const status = Number(message.match(/Erreur (?:HTTP )?(\\d{3})\\b/i)?.[1] || 0);
+        const status = Number(message.match(/Erreur (?:HTTP )?(\d{3})\b/i)?.[1] || 0);
         // Les erreurs de configuration, d'authentification ou de requête invalide ne doivent pas boucler.
         if ([400, 401, 402, 403, 404, 405, 413, 415, 422].includes(status)) throw err;
         if (status && ![408, 425, 429, 500, 502, 503, 504].includes(status)) throw err;
