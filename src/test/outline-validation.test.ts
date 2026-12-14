@@ -3,7 +3,7 @@ import { missingOutlineHeadings, normalizeOutlineHeading } from '@/lib/redaction
 
 describe('normalizeOutlineHeading', () => {
   it('neutralise les marqueurs Markdown, la numérotation et les accents', () => {
-    expect(normalizeOutlineHeading('### **I. État de la question**')).toBe('etatdel question'.replace(/ /g, ''));
+    expect(normalizeOutlineHeading('### **I. État de la question**')).toBe('etatdelaquestion');
     expect(normalizeOutlineHeading('  **A. Méthodes de recherche**  ')).toBe('methodesderecherche');
   });
 });
