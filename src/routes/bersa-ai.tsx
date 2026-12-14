@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
-  MessageSquare, Sparkles, Menu, X, Bot, User, PanelLeft, Lightbulb,
+  MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
   BookOpen, Languages, Code2, FileText, PencilLine
 } from "lucide-react";
 
@@ -91,13 +91,13 @@ function BersaAIPage() {
     setSidebarOpen(false);
   }
 
-  async function sendMessage(value = input) {
+  async function sendMessage(value = input, historyOverride?: ChatMessage[]) {
     const text = value.trim();
     if (!text || busy || !activeChat) return;
     const chatId = activeChat.id;
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: text };
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "" };
-    const history = [...activeChat.messages, userMessage];
+    const history = [...(historyOverride ?? activeChat.messages), userMessage];
     updateMessages(chatId, [...history, assistantMessage]);
     setInput("");
     setBusy(true);
@@ -176,9 +176,9 @@ function BersaAIPage() {
     if (busy || !activeChat) return;
     const previousUser = [...activeChat.messages].reverse().find((message) => message.role === "user");
     if (!previousUser) return;
-    const trimmed = activeChat.messages.slice(0, activeChat.messages.findIndex((message) => message.id === previousUser.id) + 1);
-    updateMessages(activeChat.id, trimmed.slice(0, -1));
-    void sendMessage(previousUser.content);
+    const historyBeforeLastQuestion = activeChat.messages.slice(0, activeChat.messages.findIndex((message) => message.id === previousUser.id));
+    updateMessages(activeChat.id, historyBeforeLastQuestion);
+    void sendMessage(previousUser.content, historyBeforeLastQuestion);
   }
 
   function deleteChat(chatId: string) {
