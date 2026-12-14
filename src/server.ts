@@ -171,6 +171,44 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
   return results;
 }
 
+function isPublicWebUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol)) return false;
+    const host = url.hostname.toLowerCase();
+    if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return false;
+    if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host)) return false;
+    if (host === "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80:")) return false;
+    return true;
+  } catch { return false; }
+}
+
+async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
+  if (!isPublicWebUrl(source.url)) return source;
+  try {
+    const response = await fetch(source.url, {
+      redirect: "manual",
+      headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html, text/plain;q=0.9" },
+      signal: AbortSignal.timeout(6500),
+    });
+    if (!response.ok || response.status >= 300) return source;
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!contentType.includes("text/html") && !contentType.includes("text/plain")) return source;
+    const html = (await response.text()).slice(0, 220_000);
+    const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
+    const main = html
+      .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/article|\/section)[^>]*>/gi, "\n")
+      .replace(/<[^>]*>/g, " ");
+    const excerpt = decodeSearchHtml(main).slice(0, 2400);
+    if (excerpt.length < 120) return source;
+    return { ...source, title: title ? decodeSearchHtml(title).slice(0, 180) : source.title, excerpt };
+  } catch {
+    return source;
+  }
+}
+
 async function handleBersaAIResearch(request: Request): Promise<Response> {
   if (!allowBersaRequest(request)) return Response.json({ error: "Trop de recherches rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
   if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
@@ -181,8 +219,10 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const settled = await Promise.allSettled([searchDuckDuckGo(query), searchBing(query)]);
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = [...new Map(results.map((item) => [item.url, item])).values()].slice(0, 8);
+  const enrichedSources = await Promise.all(sources.slice(0, 3).map((source) => readSearchPage(source)));
+  const finalSources = [...enrichedSources, ...sources.slice(3)];
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
-  return Response.json({ sources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
+  return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
     headers: { "cache-control": "public, max-age=120", "x-content-type-options": "nosniff" },
   });
 }
