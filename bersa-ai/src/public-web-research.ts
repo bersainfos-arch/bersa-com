@@ -74,7 +74,7 @@ type WorkerSearchResponse = { sources?: ResearchSource[]; warnings?: string[]; g
 async function searchGeneralWeb(query: string, signal?: AbortSignal): Promise<WorkerSearchResponse> {
   const response = await fetch("/api/bersa-ai/research", {
     method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ query }), signal,
+    body: JSON.stringify({ query }), ...(signal ? { signal } : {}),
   });
   if (!response.ok) throw new Error("Recherche Web HTTP " + response.status);
   return await response.json() as WorkerSearchResponse;
