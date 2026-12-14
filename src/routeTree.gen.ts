@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AbonnementsRouteImport } from './routes/abonnements'
 import { Route as AccueilRouteImport } from './routes/accueil'
 import { Route as AntiPlagiatRouteImport } from './routes/anti-plagiat'
+import { Route as BersaAiRouteImport } from './routes/bersa-ai'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BibliothequeRouteImport } from './routes/bibliotheque'
@@ -54,6 +55,11 @@ const AccueilRoute = AccueilRouteImport.update({
 const AntiPlagiatRoute = AntiPlagiatRouteImport.update({
   id: '/anti-plagiat',
   path: '/anti-plagiat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BersaAiRoute = BersaAiRouteImport.update({
+  id: '/bersa-ai',
+  path: '/bersa-ai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/abonnements': typeof AbonnementsRoute
   '/accueil': typeof AccueilRoute
+  '/bersa-ai': typeof BersaAiRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/abonnements': typeof AbonnementsRoute
   '/accueil': typeof AccueilRoute
+  '/bersa-ai': typeof BersaAiRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/abonnements': typeof AbonnementsRoute
   '/accueil': typeof AccueilRoute
+  '/bersa-ai': typeof BersaAiRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
@@ -258,6 +267,7 @@ export interface FileRouteTypes {
     | '/'
     | '/abonnements'
     | '/accueil'
+    | '/bersa-ai'
     | '/anti-plagiat'
     | '/app'
     | '/assistant'
@@ -344,6 +354,7 @@ export interface RootRouteChildren {
   AbonnementsRoute: typeof AbonnementsRoute
   AccueilRoute: typeof AccueilRoute
   AntiPlagiatRoute: typeof AntiPlagiatRoute
+  BersaAiRoute: typeof BersaAiRoute
   AppRoute: typeof AppRoute
   AssistantRoute: typeof AssistantRoute
   BibliothequeRoute: typeof BibliothequeRoute
@@ -396,6 +407,13 @@ declare module '@tanstack/react-router' {
       path: '/anti-plagiat'
       fullPath: '/anti-plagiat'
       preLoaderRoute: typeof AntiPlagiatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bersa-ai': {
+      id: '/bersa-ai'
+      path: '/bersa-ai'
+      fullPath: '/bersa-ai'
+      preLoaderRoute: typeof BersaAiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -560,6 +578,7 @@ const rootRouteChildren: RootRouteChildren = {
   AbonnementsRoute: AbonnementsRoute,
   AccueilRoute: AccueilRoute,
   AntiPlagiatRoute: AntiPlagiatRoute,
+  BersaAiRoute: BersaAiRoute,
   AppRoute: AppRoute,
   AssistantRoute: AssistantRoute,
   BibliothequeRoute: BibliothequeRoute,
