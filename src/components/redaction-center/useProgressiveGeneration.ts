@@ -25,7 +25,8 @@ import {
   deduplicateRepeatedParagraphs,
   type GenerationPart,
 } from '@/lib/redaction-center/generation-progress';
-import { streamGeneration, type ResearchSource } from '@/lib/redaction-center/generation-client';
+import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
+import { buildGenerationPrompt } from '@/lib/redaction-center/generation-prompt';
 import type { Attachment } from '@/lib/attachments';
 import {
   saveGenerationSession,
@@ -102,6 +103,9 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   const [totalGroups, setTotalGroups] = useState(0);
   const [generationId, setGenerationId] = useState<string>(() => safeUUID());
   const [sources, setSources] = useState<ResearchSource[]>([]);
+  const sourcesRef = useRef<ResearchSource[]>(sources);
+  sourcesRef.current = sources;
+  const googleResearchPromiseRef = useRef<Promise<ResearchSource[]> | null>(null);
 
   const currentUserIdRef = useRef<string | null>(null);
   const pausedRef = useRef(false);
@@ -145,10 +149,13 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           setGenerationId(saved.generationId);
         }
         if (Array.isArray(saved.sources)) {
+          sourcesRef.current = saved.sources;
           setSources(saved.sources);
         }
         setStatus('Reprise du document conservé.');
       }
+    }).catch(() => {
+      // La session sert uniquement à restaurer le brouillon ; elle ne bloque jamais Gemini.
     });
   }, [data.modelId, data.subject]);
 
@@ -162,9 +169,9 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       reformulatedPlan: reformulatedPlanRef.current,
       approved: approvedRef.current,
       generationId: generationIdRef.current,
-      sources,
+      sources: sourcesRef.current,
     }, currentUserIdRef.current);
-  }, [data.modelId, data.subject, sources]);
+  }, [data.modelId, data.subject]);
 
   const setPlan = useCallback((val: string) => {
     setPlanState(val);
@@ -209,37 +216,32 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     let result = '';
     const ctrl = new AbortController();
     abortCtrlRef.current = ctrl;
-
-    const bodyPayload = {
-      ...payload,
-      generationId: generationIdRef.current,
-      subject: data.subject,
-      modelId: data.modelId,
-      citationStyle: data.citationStyle || 'APA',
-    };
+    const promptText = buildGenerationPrompt(payload, data, approvedPlanRef.current || '');
+    const attachments: Attachment[] = (data.attachments ?? [])
+      .filter(item => ['text', 'pdf', 'image'].includes(item.type))
+      .map(item => ({
+        name: item.name,
+        type: item.type as Attachment['type'],
+        content: item.content,
+        mediaType: item.type === 'pdf' ? 'application/pdf' : item.type === 'image' ? 'image/*' : 'text/plain',
+      }));
 
     let attempts = 0;
     const maxAttempts = 3;
-
     while (attempts < maxAttempts) {
       try {
         attempts++;
         result = '';
         await streamGeneration(
-          JSON.stringify(bodyPayload),
-          (data.attachments ?? []).map((item): Attachment => ({
-            name: item.name,
-            type: (['text', 'pdf', 'image', 'other'].includes(item.type) ? item.type : 'text') as Attachment['type'],
-            content: item.content,
-            mediaType: item.type === 'pdf' ? 'application/pdf' : item.type === 'image' ? 'image/*' : 'text/plain',
-          })),
+          promptText,
+          attachments,
           ctrl.signal,
           fullText => {
             if (pausedRef.current) return;
             result = fullText;
             onDelta(fullText);
           },
-          payload['phase'] === 'plan' ? 'plan' : 'generation',
+          payload.phase === 'plan' ? 'plan' : 'generation',
           generationIdRef.current
         );
         break;
@@ -249,9 +251,9 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         await new Promise(r => setTimeout(r, attempts * 1200));
       }
     }
-
     return result;
-  }, [data.subject, data.modelId, data.citationStyle, data.attachments]);
+  }, [data, data.subject, data.modelId, data.citationStyle, data.attachments]);
+
     const runGenerationLoop = useCallback(async () => {
     if (runningRef.current) return;
     runningRef.current = true;
@@ -259,6 +261,97 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     setError(null);
 
     try {
+      let preparation = partsRef.current;
+
+      // Étapes de préparation restaurées : analyse, recherche documentaire, puis plan.
+      const analysisPart = preparation.find(part => part.kind === 'analysis');
+      if (analysisPart && !analysisPart.completed) {
+        preparation = preparation.map(part => part.kind === 'analysis'
+          ? { ...part, completed: true, content: [
+              `Sujet analysé : ${data.subject || data.title}`,
+              `Type : ${data.modelId} ; catégorie : ${data.category}`,
+              `Longueur : ${desiredWords} mots ; langue : ${data.language}`,
+              `Juridiction : ${data.jurisdiction ?? 'non précisée'} ; citation : ${data.citationStyle ?? 'APA'}`,
+              'Analyse des consignes et préparation des requêtes documentaires.'
+            ].join('\\n') }
+          : part);
+        partsRef.current = preparation;
+        setParts(preparation);
+        persist();
+      }
+
+      const researchPart = preparation.find(part => part.kind === 'research');
+      if (researchPart && !researchPart.completed) {
+        setStatus('Recherche documentaire · consultation de Crossref et Google…');
+        setStreamTitle('Recherche documentaire');
+        const researchQuery = [
+          data.subject || data.title,
+          `Catégorie : ${data.category}`,
+          `Type : ${data.modelId}`,
+          `Pays : ${data.country ?? 'non précisé'} ; juridiction : ${data.jurisdiction ?? 'non précisée'}`,
+          `Consignes : ${data.instructions}`,
+        ].join('\\n');
+        const researchController = new AbortController();
+        abortCtrlRef.current = researchController;
+        const mergeResearchSources = (incoming: ResearchSource[]) => {
+          const merged = new Map<string, ResearchSource>();
+          for (const source of [...sourcesRef.current, ...incoming]) {
+            if (source.url && !merged.has(source.url)) merged.set(source.url, source);
+          }
+          const nextSources = [...merged.values()];
+          sourcesRef.current = nextSources;
+          setSources(nextSources);
+          saveGenerationSession({
+            modelId: data.modelId,
+            subject: data.subject,
+            parts: partsRef.current,
+            plan: planRef.current,
+            approvedPlan: approvedPlanRef.current,
+            reformulatedPlan: reformulatedPlanRef.current,
+            approved: approvedRef.current,
+            generationId: generationIdRef.current,
+            sources: nextSources,
+          }, currentUserIdRef.current);
+        };
+
+        // Crossref fournit le premier retour rapide. Google enrichit ensuite les sources
+        // en arrière-plan, sans retarder le plan lorsque des références réelles existent.
+        const crossrefPromise = searchGenerationSources(researchQuery, researchController.signal);
+        const googlePromise = searchGoogleGenerationSources(researchQuery, researchController.signal)
+          .then(found => {
+            if (!researchController.signal.aborted) mergeResearchSources(found);
+            return found;
+          })
+          .catch(() => [] as ResearchSource[]);
+        googleResearchPromiseRef.current = googlePromise;
+
+        const crossrefSources = await crossrefPromise;
+        if (researchController.signal.aborted) throw new DOMException('Recherche annulée.', 'AbortError');
+        mergeResearchSources(crossrefSources);
+        let effectiveSources = sourcesRef.current.filter(source =>
+          source.origin !== 'google-query' && /^https?:\\/\\//i.test(source.url)
+        );
+
+        if (effectiveSources.length === 0) {
+          await googlePromise;
+          effectiveSources = sourcesRef.current.filter(source =>
+            source.origin !== 'google-query' && /^https?:\\/\\//i.test(source.url)
+          );
+        }
+        if (effectiveSources.length === 0) {
+          throw new Error('Aucune source documentaire vérifiable n’a été retournée par Crossref ou Google. Le plan reste en attente ; relancez la recherche.');
+        }
+
+        preparation = preparation.map(part => part.kind === 'research'
+          ? { ...part, completed: true, content: `Recherche documentaire terminée : ${effectiveSources.length} source(s) vérifiable(s) effectivement retournée(s).` }
+          : part);
+        partsRef.current = preparation;
+        setParts(preparation);
+        setStreamTitle('');
+        setStatus(`Recherche documentaire terminée : ${effectiveSources.length} source(s) effectivement retournée(s). Le plan peut commencer.`);
+        persist();
+      }
+
       let currentPlan = planRef.current.trim();
 
       if (!currentPlan) {
@@ -273,8 +366,16 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         });
 
         const cleaned = cleanPlanFormatting(generatedPlan);
+        if (!planTitles(cleaned, data.subject, data.modelId).length) {
+          throw new Error('Le plan reçu est vide ou illisible. La génération reste à cette étape ; relancez le plan.');
+        }
         setPlanState(cleaned);
         planRef.current = cleaned;
+        const completedPlanParts = partsRef.current.map(part => part.kind === 'plan'
+          ? { ...part, content: cleaned, completed: true }
+          : part);
+        partsRef.current = completedPlanParts;
+        setParts(completedPlanParts);
         setStreamText('');
         setStreamTitle('');
         setStatus('Plan universitaire généré. Veuillez le vérifier, le reformuler ou le valider.');
