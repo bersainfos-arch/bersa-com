@@ -43,12 +43,12 @@ function stripPlanAnnouncementHeading(text: string): string {
 }
 
 function normalizeOutlineHeading(value: string): string {
-  return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 }
 
 function missingOutlineHeadings(outline: string, content: string, sectionTitle: string): string[] {
   const normalizedContent = normalizeOutlineHeading(content);
-  return outline.split('\\n')
+  return outline.split('\n')
     .map(line => line.trim())
     .filter(Boolean)
     .filter(line => normalizeOutlineHeading(line) !== normalizeOutlineHeading(sectionTitle))
@@ -625,7 +625,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             targetWords: 500,
             desiredWords,
             citationStyle: data.citationStyle || 'APA',
-            directives: `CONTRÔLE DE COUVERTURE OBLIGATOIRE. Le plan validé contient des intitulés qui ne figurent pas encore dans le texte. Traite explicitement et dans l'ordre chacun de ces intitulés, en les recopiant exactement sur leur propre ligne, puis développe-les en paragraphes substantiels. Intitulés manquants :\\n${missingTitles.join('\\n')}\\nNe répète aucun passage déjà rédigé et n'ajoute aucun titre étranger au plan.`,
+            directives: `CONTRÔLE DE COUVERTURE OBLIGATOIRE. Le plan validé contient des intitulés qui ne figurent pas encore dans le texte. Traite explicitement et dans l'ordre chacun de ces intitulés, en les recopiant exactement sur leur propre ligne, puis développe-les en paragraphes substantiels. Intitulés manquants :\\n${missingTitles.join('\n')}\\nNe répète aucun passage déjà rédigé et n'ajoute aucun titre étranger au plan.`,
             context: cleanedSection.slice(-12000),
           }, chunk => setStreamText(chunk));
           let repairAddition = cleanDocumentText(repairText);
@@ -633,7 +633,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           repairAddition = deduplicateAgainstExisting(repairAddition, [cleanedSection]);
           repairAddition = deduplicateRepeatedParagraphs(repairAddition);
           if (repairAddition.trim()) {
-            cleanedSection = [cleanedSection, repairAddition].filter(Boolean).join('\\n\\n').trim();
+            cleanedSection = [cleanedSection, repairAddition].filter(Boolean).join('\n\n').trim();
             currentSectionWords = countDocumentWords(cleanedSection);
             plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, completed: false } : p);
             partsRef.current = plannedParts;
