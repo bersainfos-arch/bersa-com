@@ -222,7 +222,7 @@ function BersaAIPage() {
           webSources = research.sources;
           googleSearchUrl = research.googleSearchUrl ?? "";
           if (research.warnings.length && !research.sources.length) {
-            webContext += "\\n\\nNote : la recherche publique est momentanément indisponible. La réponse sera fondée sur le modèle local et la bibliothèque personnelle.";
+            webContext += "\\n\\nNote : la recherche publique est momentanément indisponible. La réponse sera fondée sur les connaissances du moteur hébergé et votre bibliothèque personnelle.";
           }
         } catch (error) {
           if (error instanceof DOMException && error.name === "AbortError") throw error;
