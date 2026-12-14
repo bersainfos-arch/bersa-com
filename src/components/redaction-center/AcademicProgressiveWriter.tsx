@@ -48,15 +48,14 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
 
+  // Le plan est systématiquement présenté pour reformulation ou validation, sans être court-circuité
   const researchComplete = /roman/.test(data.modelId) || !g.parts.some(p => p.kind === 'research' && !p.completed);
-  const planReady = researchComplete && data.academicPlanMode !== 'start_writing' && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
-  const planGenerating = researchComplete && data.academicPlanMode !== 'start_writing' && !g.approved && currentPart?.kind === 'plan' && g.busy;
+  const planReady = researchComplete && !g.approved && g.parts.some(p => p.kind === 'plan' && p.completed);
+  const planGenerating = researchComplete && !g.approved && currentPart?.kind === 'plan' && g.busy;
   const minimum = current === 'analysis' || current === 'research' || current === 'plan' ? PHASE_SECONDS[current] : 0;
   const title = data.subject || data.title;
   const readyToOpen = canOpenDocument(g.parts);
 
-  // Le compteur totalise toutes les parties rédigées (corps, bibliographie, annexes)
-  // Il reste à 0 tant que la rédaction proprement dite n'a pas commencé.
   const hasWritingStarted = g.parts.some(p => (p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes') && (p.completed || p.content.length > 0)) || Boolean(g.stream && (currentPart?.kind === 'body' || currentPart?.kind === 'references' || currentPart?.kind === 'annexes'));
   
   const countedText = hasWritingStarted ? g.parts.filter(p => p.kind === 'body' || p.kind === 'references' || p.kind === 'annexes').map(p =>
@@ -205,5 +204,5 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
       </Dialog>
     </div>
   );
-}
-  
+            }
+          
