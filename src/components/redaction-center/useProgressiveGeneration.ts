@@ -329,13 +329,13 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         if (researchController.signal.aborted) throw new DOMException('Recherche annulée.', 'AbortError');
         mergeResearchSources(crossrefSources);
         let effectiveSources = sourcesRef.current.filter(source =>
-          source.origin !== 'google-query' && /^https?:\\/\\//i.test(source.url)
+          source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
         );
 
         if (effectiveSources.length === 0) {
           await googlePromise;
           effectiveSources = sourcesRef.current.filter(source =>
-            source.origin !== 'google-query' && /^https?:\\/\\//i.test(source.url)
+            source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)
           );
         }
         if (effectiveSources.length === 0) {
@@ -480,7 +480,20 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         setStatus('Étape Références · Rédaction de la bibliographie après la conclusion…');
         setStreamTitle('BIBLIOGRAPHIE');
 
-        const biblioRules = `${bibliographyDirectives(data.citationStyle || 'APA', data.subject, data.modelId)}\n- Rédige directement la bibliographie à partir des sources réellement citées dans le corps terminé. Aucun commentaire, aucune introduction ni conclusion, aucune recherche supplémentaire à cette étape. Conserve les références distinctes, supprime les doublons et privilégie une présentation compacte mais bibliographiquement complète.`;
+        if (googleResearchPromiseRef.current) {
+          await Promise.race([
+            googleResearchPromiseRef.current,
+            new Promise<ResearchSource[]>(resolve => setTimeout(() => resolve([]), 2500)),
+          ]);
+        }
+        const verifiedSourceContext = sourcesRef.current
+          .filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url))
+          .map(source => [source.authors, source.year ? `(${source.year})` : '', source.title, source.journal, source.publisher, source.doi ? `DOI: ${source.doi}` : source.url].filter(Boolean).join('. '))
+          .join('\\n');
+        const biblioRules = `${bibliographyDirectives(data.citationStyle || 'APA', data.subject, data.modelId)}
+- Sources documentaires effectivement retournées par Crossref et Google (ne citer que celles qui correspondent aux citations du texte) :
+${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
+\n- Rédige directement la bibliographie à partir des sources réellement citées dans le corps terminé. Aucun commentaire, aucune introduction ni conclusion, aucune recherche supplémentaire à cette étape. Conserve les références distinctes, supprime les doublons et privilégie une présentation compacte mais bibliographiquement complète.`;
         const rawRefs = await executeStream({
           phase: 'generation',
           action: 'write_references',
