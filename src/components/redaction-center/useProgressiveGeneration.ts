@@ -742,6 +742,31 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
   const validatePlan = useCallback(() => {
     const cur = planRef.current.trim();
     if (!cur) return;
+
+    // Si un plan déjà approuvé a été remplacé, aucune ancienne rubrique ne
+    // doit être réutilisée : reconstruire uniquement les parties de rédaction
+    // à partir du nouveau plan, tout en conservant l'analyse et la recherche.
+    const previousApproved = (approvedPlanRef.current || '').trim();
+    if (previousApproved && previousApproved !== cur) {
+      const preparation = initialParts(data).map(part => {
+        if (part.kind === 'plan') return { ...part, content: cur, completed: true };
+        const saved = partsRef.current.find(existing => existing.id === part.id);
+        return saved?.completed ? saved : part;
+      });
+      const freshBody = documentParts(
+        planTitles(cur, data.subject, data.modelId),
+        true,
+        data.modelId,
+        includeAnnexes
+      );
+      const resetParts = [...preparation, ...freshBody];
+      partsRef.current = resetParts;
+      setParts(resetParts);
+      setStreamText('');
+      setStreamTitle('');
+      setError(null);
+    }
+
     setApprovedPlan(cur);
     approvedPlanRef.current = cur;
     setApproved(true);
@@ -753,7 +778,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
     // Les références sont mises à jour avant l'appel : le moteur voit donc
     // le plan validé sans attendre un rendu React ou un délai artificiel.
     void runGenerationLoop();
-  }, [runGenerationLoop, persist]);
+  }, [data, includeAnnexes, runGenerationLoop, persist]);
 
   const reformulatePlan = useCallback(async () => {
     // Cette action ne démarre qu'à la suite d'un clic explicite et ne se superpose pas.
