@@ -30,25 +30,27 @@ describe('documentParts', () => {
 
   it('garde les sous-titres attachés à leur rubrique et dans leur ordre', () => {
     const titles = [
+      'INTRODUCTION GÉNÉRALE',
       'CHAPITRE I : PREMIÈRE RUBRIQUE',
       'A. Premier sous-point',
       '1. Première subdivision',
       'B. Deuxième sous-point',
       'CHAPITRE II : DEUXIÈME RUBRIQUE',
       'A. Sous-point suivant',
+      'CONCLUSION GÉNÉRALE',
     ];
 
     const body = documentParts(titles, true, 'memoire_fin_etudes')
       .filter(part => part.kind === 'body');
 
-    expect(body).toHaveLength(2);
-    expect(body[0]?.outline).toBe([
+    expect(body).toHaveLength(4);
+    expect(body[1]?.outline).toBe([
       'CHAPITRE I : PREMIÈRE RUBRIQUE',
       'A. Premier sous-point',
       '1. Première subdivision',
       'B. Deuxième sous-point',
     ].join('\n'));
-    expect(body[1]?.outline).toBe([
+    expect(body[2]?.outline).toBe([
       'CHAPITRE II : DEUXIÈME RUBRIQUE',
       'A. Sous-point suivant',
     ].join('\n'));
