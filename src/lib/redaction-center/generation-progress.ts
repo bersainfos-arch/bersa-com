@@ -11,6 +11,7 @@ export type GenerationPart = {
   kind: 'analysis' | 'research' | 'plan' | 'body' | 'references' | 'annexes' | 'final';
   outline?: string;
   cursor?: number;
+  targetWords?: number;
 };
 
 export const PHASE_SECONDS = {
@@ -400,13 +401,17 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
     }
   };
 
-  for (const p of parts.filter(p => p.kind === 'body' && p.completed)) append(p.title, p.content, true);
+  // Les rubriques interrompues restent visibles après une reprise : leur dernier
+  // checkpoint est du contenu réel, même si completed vaut encore false.
+  for (const p of parts.filter(p => p.kind === 'body' && (p.completed || (p.content.trim() && !(activeText && p.title === activeTitle))))) {
+    append(p.title, p.content, true);
+  }
   if (activeText && activeTitle && activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES') {
     append(activeTitle, activeText, true);
   }
-  for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
+  for (const p of parts.filter(p => p.kind === 'references' && (p.completed || (p.content.trim() && !(activeText && activeTitle === p.title))))) append(p.title, p.content, false);
   if (activeText && activeTitle === 'BIBLIOGRAPHIE') append(activeTitle, activeText, false);
-  for (const p of parts.filter(p => p.kind === 'annexes' && p.completed)) append(p.title, p.content, false);
+  for (const p of parts.filter(p => p.kind === 'annexes' && (p.completed || (p.content.trim() && !(activeText && activeTitle === p.title))))) append(p.title, p.content, false);
   if (activeText && activeTitle === 'ANNEXES') append(activeTitle, activeText, false);
 
   if (validatedPlan && parts.some(p => p.kind === 'final' && p.completed)) {
