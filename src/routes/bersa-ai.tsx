@@ -242,7 +242,7 @@ function BersaAIPage() {
           : chat));
       }
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
-      if (webSources.length) {
+      if (webSources.length || googleSearchUrl) {
         answer += "\n\nSources consultées :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n") + (googleSearchUrl ? "\n\nRecherche Google complémentaire : " + googleSearchUrl : "");
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
