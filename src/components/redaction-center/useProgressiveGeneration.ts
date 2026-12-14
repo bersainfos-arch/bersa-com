@@ -46,7 +46,8 @@ function isValidGenerationId(id?: string | null): boolean {
 async function retryInterrupted<T>(
   fn: () => Promise<T>,
   signal: AbortSignal,
-  onRetry?: (attempt: number) => void
+  onRetry?: (attempt: number) => void,
+  failFastOnPlanTimeout = false
 ): Promise<T> {
   const delays = [600, 1200, 2000, 3000, 4500, 6000, 8000, 10000];
   for (let attempt = 0; attempt <= delays.length; attempt++) {
@@ -55,6 +56,10 @@ async function retryInterrupted<T>(
       return await fn();
     } catch (err: unknown) {
       if (signal.aborted) throw err;
+      const message = err instanceof Error ? err.message : String(err);
+      // Un 524 est un délai dépassé côté serveur : les longues relances successives
+      // ne peuvent pas réparer la requête et ne feraient qu'immobiliser l'écran du plan.
+      if (failFastOnPlanTimeout && /\\b524\\b/.test(message)) throw err;
       if (attempt === delays.length) throw err;
       const delay = delays[attempt] ?? 2000;
       onRetry?.(attempt + 1);
@@ -232,7 +237,8 @@ export function useProgressiveGeneration(data: GenerationFormData) {
                   setStream(prefix + text);
                 }, phase, getStableGenerationId()),
                 abort.signal,
-                attempt => setStatus(`Maintien actif de la connexion rédactionnelle (${attempt}/8)…`)
+                attempt => setStatus(`Maintien actif de la connexion rédactionnelle (${attempt}/8)…`),
+                phase === 'plan'
               );
 
             if (part.kind === 'plan') {
