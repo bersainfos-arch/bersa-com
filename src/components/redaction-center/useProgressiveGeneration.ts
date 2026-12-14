@@ -87,11 +87,15 @@ export type GenerationHookState = {
 };
 
 export function useProgressiveGeneration(data: GenerationFormData): GenerationHookState {
-  const [parts, setParts] = useState<GenerationPart[]>(() => initialParts(data));
-  const [plan, setPlanState] = useState('');
-  const [approvedPlan, setApprovedPlan] = useState<string | undefined>(undefined);
+  const initialPlan = data.existingPlan?.trim() ?? '';
+  const startWriting = data.academicPlanMode === 'start_writing' && Boolean(initialPlan);
+  const [parts, setParts] = useState<GenerationPart[]>(() => initialParts(data).map(part =>
+    part.kind === 'plan' && initialPlan ? { ...part, content: initialPlan, completed: true } : part
+  ));
+  const [plan, setPlanState] = useState(initialPlan);
+  const [approvedPlan, setApprovedPlan] = useState<string | undefined>(startWriting ? initialPlan : undefined);
   const [reformulatedPlan, setReformulatedPlan] = useState<string | undefined>(undefined);
-  const [approved, setApproved] = useState(false);
+  const [approved, setApproved] = useState(startWriting);
   const [status, setStatus] = useState('Initialisation du protocole de rédaction universitaire…');
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -602,6 +606,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
       });
 
       const cleaned = cleanPlanFormatting(newPlan);
+      if (approvedRef.current) return;
       setPlanState(cleaned);
       planRef.current = cleaned;
       setReformulatedPlan(cleaned);
@@ -615,7 +620,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Échec de la reformulation du plan.');
     } finally {
-      setBusy(false);
+      if (!runningRef.current) setBusy(false);
     }
   }, [executeStream, desiredWords, persist]);
 
