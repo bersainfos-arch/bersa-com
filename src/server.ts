@@ -61,10 +61,10 @@ function allowBersaRequest(request: Request): boolean {
 }
 
 async function handleBersaAIChat(request: Request, env: Record<string, unknown>): Promise<Response> {
+  if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "Origine de requête non autorisée." }, { status: 403 });
   if (!allowBersaRequest(request)) return Response.json({ error: "Trop de demandes rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
-  if (request.method !== "POST") {
-    return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
-  }
   const ai = env["AI"] as { run?: (model: string, input: Record<string, unknown>) => Promise<ReadableStream<Uint8Array> | unknown> } | undefined;
   if (!ai || typeof ai.run !== "function") {
     return Response.json({ error: "Le moteur IA hébergé n'est pas encore activé sur ce Worker. Ajoutez la liaison Workers AI puis republiez." }, { status: 503 });
@@ -210,10 +210,16 @@ async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
 }
 
 async function handleBersaAIResearch(request: Request): Promise<Response> {
-  if (!allowBersaRequest(request)) return Response.json({ error: "Trop de recherches rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
   if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "Origine de requête non autorisée." }, { status: 403 });
+  if (!allowBersaRequest(request)) return Response.json({ error: "Trop de recherches rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
   let payload: { query?: unknown };
-  try { payload = await request.json() as typeof payload; } catch { return Response.json({ error: "Requête de recherche invalide." }, { status: 400 }); }
+  try {
+    const rawBody = await request.text();
+    if (rawBody.length > 2000) return Response.json({ error: "La requête de recherche est trop longue." }, { status: 413 });
+    payload = JSON.parse(rawBody) as typeof payload;
+  } catch { return Response.json({ error: "Requête de recherche invalide." }, { status: 400 }); }
   const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 240) : "";
   if (query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
   const settled = await Promise.allSettled([searchDuckDuckGo(query), searchBing(query)]);
