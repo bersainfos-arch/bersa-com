@@ -27,9 +27,26 @@ type WebLLMModule = {
   ): Promise<LocalChatEngine>;
 };
 
-const MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+export const LOCAL_BERSA_MODELS = [
+  {
+    id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+    label: "Léger — 0,5 milliard de paramètres",
+    approximateDownload: "environ 945 Mo",
+    description: "À privilégier sur les téléphones modestes ; réponses plus simples.",
+  },
+  {
+    id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+    label: "Équilibré — 1,5 milliard de paramètres",
+    approximateDownload: "environ 1,6 Go",
+    description: "Meilleur compromis qualité/capacité, demande davantage de mémoire.",
+  },
+] as const;
+
+export type LocalBersaModelId = (typeof LOCAL_BERSA_MODELS)[number]["id"];
+export const DEFAULT_LOCAL_BERSA_MODEL: LocalBersaModelId = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 const MODULE_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
 let enginePromise: Promise<LocalChatEngine> | null = null;
+let loadedModelId: LocalBersaModelId | null = null;
 
 export function checkLocalEngineCapability(): { supported: boolean; reason?: string } {
   if (typeof window === "undefined" || typeof navigator === "undefined") {
@@ -46,16 +63,21 @@ export function checkLocalEngineCapability(): { supported: boolean; reason?: str
 
 export async function loadLocalBersaEngine(
   onProgress: (progress: LocalEngineProgress) => void,
+  modelId: LocalBersaModelId = DEFAULT_LOCAL_BERSA_MODEL,
 ): Promise<void> {
   const capability = checkLocalEngineCapability();
   if (!capability.supported) throw new Error(capability.reason);
-  if (enginePromise) return enginePromise.then(() => undefined);
+  if (enginePromise) {
+    if (loadedModelId !== modelId) throw new Error("Un autre modèle est déjà chargé. Rechargez la page pour changer de modèle.");
+    return enginePromise.then(() => undefined);
+  }
 
   enginePromise = (async () => {
     onProgress({ progress: 0, text: "Préparation du moteur local…" });
     // A pinned ESM CDN build avoids coupling the main app bundle to WebLLM.
     const webllm = await import(/* @vite-ignore */ MODULE_URL) as WebLLMModule;
-    return webllm.CreateMLCEngine(MODEL_ID, {
+    loadedModelId = modelId;
+    return webllm.CreateMLCEngine(modelId, {
       initProgressCallback: (report) => onProgress({
         progress: Math.max(0, Math.min(100, Math.round((report.progress ?? 0) * 100))),
         text: report.text || "Téléchargement et chargement du modèle…",
@@ -67,6 +89,7 @@ export async function loadLocalBersaEngine(
     await enginePromise;
   } catch (error) {
     enginePromise = null;
+    loadedModelId = null;
     throw error;
   }
 }
@@ -104,7 +127,4 @@ export async function* streamLocalBersaResponse(
   }
 }
 
-export const LOCAL_BERSA_MODEL = {
-  id: MODEL_ID,
-  approximateDownload: "environ 1 Go, selon les fichiers du modèle",
-};
+export const LOCAL_BERSA_MODEL = LOCAL_BERSA_MODELS.find((model) => model.id === DEFAULT_LOCAL_BERSA_MODEL)!;
