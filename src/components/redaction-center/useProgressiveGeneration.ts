@@ -948,6 +948,9 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
   }, [runGenerationLoop, approved, sessionReady, parts]);
 
   const validatePlan = useCallback(() => {
+    // Une validation pendant la reformulation annule uniquement cette requête.
+    // La rédaction démarre ensuite avec le plan actuellement affiché.
+    if (reformulatingPlanRef.current) abortCtrlRef.current?.abort();
     const cur = planRef.current.trim();
     if (!cur) return;
 
