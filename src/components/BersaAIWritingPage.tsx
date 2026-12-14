@@ -159,6 +159,7 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
           setLiveDraft("");
         },
         onChunk: (_section, text) => setLiveDraft(text),
+        onPartialCheckpoint: (partial) => setCheckpoint(partial),
         onCheckpoint: (next) => {
           setCheckpoint(next);
           setLiveDraft("");
