@@ -162,6 +162,8 @@ describe('annexes et table des matières', () => {
       { id: 'annex', title: 'ANNEXES', weight: 5, content: 'Annexe utile.', completed: true, kind: 'annexes' as const },
     ];
     expect(finalizationIssues(parts)).toEqual([]);
+    expect(finalizationIssues(parts, 5)).toEqual([]);
+    expect(finalizationIssues(parts, 100)).toContain(expect.stringContaining('Le volume du corps est insuffisant:'));
     const novelParts = [
       { id: 'chapter', title: 'Chapitre final', weight: 20, content: 'Fin du récit.', completed: true, kind: 'body' as const },
       { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence.', completed: true, kind: 'references' as const },
