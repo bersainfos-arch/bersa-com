@@ -303,7 +303,15 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
     if (/^conclusion(?:\s+g[ée]n[ée]rale)?\s*$/i.test(line)) { conclusionSeen = true; insideIntroduction = false; }
     const partial = /partiel/i.test(line);
     const role = partial ? undefined : /^(introduction|conclusion)\b/i.exec(line)?.[1]?.toLowerCase();
-    const existing = groups.find(g => normalize(g.title) === normalize(line));
+    const isGenericRoleTitle = (title: string) => role === 'introduction'
+      ? /^introduction(?:\\s+g[ée]n[ée]rale)?$/i.test(title.trim())
+      : role === 'conclusion'
+        ? /^conclusion(?:\\s+g[ée]n[ée]rale)?$/i.test(title.trim())
+        : false;
+    const existing = groups.find(g =>
+      normalize(g.title) === normalize(line)
+      || (Boolean(role) && isGenericRoleTitle(g.title) && isGenericRoleTitle(line))
+    );
     if (existing) continue;
     const isIntroOrganization = /^VIII[.)]\s*Organisation du travail$/i.test(line);
     const isNewRomanSection = isRomanMajor(line) && !insideIntroduction;
