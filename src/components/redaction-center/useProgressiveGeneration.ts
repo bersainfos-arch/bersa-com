@@ -213,8 +213,11 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     // le même plan, sans relancer sa génération.
     setPlanState(val);
     planRef.current = val;
+    // Une fois le plan initial achevé, conserver son étape comme terminée
+    // même si l'utilisateur efface temporairement le texte pour le corriger.
+    if (val.trim()) planGenerationCompletedRef.current = true;
     const nextParts = partsRef.current.map(part => part.kind === 'plan'
-      ? { ...part, content: val, completed: Boolean(val.trim()) }
+      ? { ...part, content: val, completed: planGenerationCompletedRef.current || Boolean(val.trim()) }
       : part);
     partsRef.current = nextParts;
     setParts(nextParts);
@@ -825,6 +828,9 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
 
       const cleaned = cleanPlanFormatting(newPlan);
       if (approvedRef.current) return;
+      if (!planTitles(cleaned, data.subject, data.modelId).length) {
+        throw new Error('La reformulation n’a pas produit de plan exploitable. Le plan précédent est conservé.');
+      }
       setPlan(cleaned);
       setReformulatedPlan(cleaned);
       reformulatedPlanRef.current = cleaned;
