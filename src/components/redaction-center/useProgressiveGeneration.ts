@@ -530,9 +530,17 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       const sectionRolesForTargets = bodyParts.map(item => sectionRole(item.title));
       // Les objectifs sont fixés une seule fois et sauvegardés avec chaque rubrique.
       // Une reprise ne redistribue donc pas le volume et ne réécrit pas les sections achevées.
-      plannedParts = plannedParts.map((item, index) => item.kind === 'body'
-        ? { ...item, targetWords: item.targetWords || sectionWordTarget(sectionRole(item.title), desiredWords, bodyParts.length, sectionRolesForTargets, index) }
-        : item);
+      let bodyTargetIndex = 0;
+      plannedParts = plannedParts.map(item => {
+        if (item.kind !== 'body') return item;
+        const sectionIndex = bodyTargetIndex++;
+        return {
+          ...item,
+          targetWords: item.targetWords || sectionWordTarget(
+            sectionRole(item.title), desiredWords, bodyParts.length, sectionRolesForTargets, sectionIndex
+          ),
+        };
+      });
       partsRef.current = plannedParts;
       setParts(plannedParts);
       persist();
@@ -611,7 +619,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
               lastCheckpointLength = chunk.length;
               const partial = cleanDocumentText(chunk);
               const checkpoint = [cleanedSection, partial].filter(Boolean).join('\n\n').trim();
-              plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: checkpoint, completed: false } : p);
+              plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: checkpoint, streamCheckpoint: chunk, completed: false } : p);
               partsRef.current = plannedParts;
               setParts(plannedParts);
               persist();
@@ -630,7 +638,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           generationAttempt++;
 
           // Sauvegarde incrémentale : une coupure ne fait jamais perdre les paragraphes reçus.
-          plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, completed: false } : p);
+          plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, streamCheckpoint: undefined, completed: false } : p);
           partsRef.current = plannedParts;
           setParts(plannedParts);
           setStreamText('');
@@ -689,7 +697,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         if (!approvedRef.current || (approvedPlanRef.current || '').trim() !== approvedSnapshot || planRef.current.trim() !== approvedSnapshot) {
           throw new Error('La rédaction est suspendue : le plan validé a changé pendant la génération de la rubrique.');
         }
-        plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, completed: true } : p);
+        plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: cleanedSection, streamCheckpoint: undefined, completed: true } : p);
         setParts(plannedParts);
         partsRef.current = plannedParts;
         setStreamText('');
@@ -726,7 +734,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             lastGlobalCheckpointLength = chunk.length;
             const partial = cleanDocumentText(chunk);
             const checkpoint = [existing, partial].filter(Boolean).join('\n\n').trim();
-            plannedParts = plannedParts.map(p => p.id === targetPart.id ? { ...p, content: checkpoint, completed: false } : p);
+            plannedParts = plannedParts.map(p => p.id === targetPart.id ? { ...p, content: checkpoint, streamCheckpoint: chunk, completed: false } : p);
             partsRef.current = plannedParts;
             setParts(plannedParts);
             persist();
@@ -738,7 +746,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         addition = deduplicateRepeatedParagraphs(addition);
         const nextContent = [existing, addition].filter(Boolean).join('\n\n').trim();
         const nextWords = countDocumentWords(nextContent);
-        plannedParts = plannedParts.map(p => p.id === targetPart.id ? { ...p, content: nextContent, completed: true } : p);
+        plannedParts = plannedParts.map(p => p.id === targetPart.id ? { ...p, content: nextContent, streamCheckpoint: undefined, completed: true } : p);
         partsRef.current = plannedParts;
         setParts(plannedParts);
         setStreamText('');
