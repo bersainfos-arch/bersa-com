@@ -52,6 +52,8 @@ function missingOutlineHeadings(outline: string, content: string, sectionTitle: 
     .map(line => line.trim())
     .filter(Boolean)
     .filter(line => normalizeOutlineHeading(line) !== normalizeOutlineHeading(sectionTitle))
+    // L'organisation du travail est volontairement rédigée en prose sans titre visible.
+    .filter(line => !/^VIII[.)]\\s*Organisation du travail$/i.test(line))
     .filter(line => normalizeOutlineHeading(line).length >= 5)
     .filter(line => !normalizedContent.includes(normalizeOutlineHeading(line)));
 }
