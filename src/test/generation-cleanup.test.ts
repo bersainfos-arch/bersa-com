@@ -125,6 +125,29 @@ describe('annexes et table des matières', () => {
     expect(canOpenDocument(parts.map(part => part.kind === 'final' ? { ...part, completed: false } : part))).toBe(false);
   });
 
+  it('ne présente la table des matières qu’après la finalisation des annexes', () => {
+    const parts = [
+      { id: 'body', title: 'Conclusion générale', weight: 50, content: 'Conclusion terminée.', completed: true, kind: 'body' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence terminée.', completed: true, kind: 'references' as const },
+      { id: 'annex', title: 'ANNEXES', weight: 5, content: 'Annexe terminée.', completed: true, kind: 'annexes' as const },
+      { id: 'final', title: 'TABLE DES MATIÈRES ET CLÔTURE', weight: 5, content: '', completed: false, kind: 'final' as const },
+    ];
+    expect(documentBlocks(parts, '', '', 'Introduction\\nConclusion').some(block => block.text === 'TABLE DES MATIÈRES')).toBe(false);
+    const finalized = parts.map(part => part.kind === 'final' ? { ...part, completed: true } : part);
+    expect(documentBlocks(finalized, '', '', 'Introduction\\nConclusion').some(block => block.text === 'TABLE DES MATIÈRES')).toBe(true);
+  });
+
+  it('affiche la bibliographie avant les annexes même pendant leur génération progressive', () => {
+    const parts = [
+      { id: 'body', title: 'Conclusion générale', weight: 50, content: 'Conclusion terminée.', completed: true, kind: 'body' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Référence déjà terminée.', completed: true, kind: 'references' as const },
+      { id: 'annex', title: 'ANNEXES', weight: 5, content: '', completed: false, kind: 'annexes' as const },
+    ];
+    const blocks = documentBlocks(parts, 'Annexe en cours de rédaction.', 'ANNEXES');
+    expect(blocks.findIndex(block => block.text === 'BIBLIOGRAPHIE')).toBeLessThan(blocks.findIndex(block => block.text === 'ANNEXES'));
+    expect(blocks.findIndex(block => block.text === 'ANNEXES')).toBeLessThan(blocks.findIndex(block => block.text === 'Annexe en cours de rédaction.'));
+  });
+
   it('n’affiche pas une ancienne partie une seconde fois quand le flux actif est vidé', () => {
     const parts = [
       { id: 'chapter1', title: 'Chapitre premier : Cadre', weight: 30, content: 'Développement unique du premier chapitre.', completed: true, kind: 'body' as const },
@@ -135,7 +158,7 @@ describe('annexes et table des matières', () => {
     expect(blocks.filter(block => block.text === 'Chapitre deuxième : Analyse')).toHaveLength(0);
   });
 
-  it('place les annexes avant la bibliographie et la table des matières en toute dernière position', () => {
+  it('place la bibliographie après la conclusion, puis les annexes et la table des matières en dernier', () => {
     const parts = [
       { id: 'intro', title: 'Introduction', weight: 50, content: 'Présentation du sujet.', completed: true, kind: 'body' as const },
       { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'Auteur. (2020). Ouvrage.', completed: true, kind: 'references' as const },

@@ -358,32 +358,6 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         persist();
       }
 
-      // Étape des Annexes : 1 à 2 pages ciblées, exécutée une seule fois
-      if (includeAnnexes) {
-        const annexPart = plannedParts.find(p => p.kind === 'annexes');
-        if (annexPart && (!annexPart.completed || !annexPart.content.trim())) {
-          while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
-          setStatus('Finalisation documentaire · Rédaction des annexes ciblées (1 à 2 pages)…');
-          setStreamTitle('ANNEXES');
-
-          const rawAnnexes = await executeStream({
-            phase: 'generation',
-            action: 'write_annexes',
-            subject: data.subject,
-            directives: 'Rédige 1 à 2 pages ciblées d\'annexes méthodologiques (guide d\'entretien, questionnaire ou grille d\'analyse documentaire). Pas de redondance.',
-          }, chunk => {
-            setStreamText(chunk);
-          });
-
-          const cleanedAnnexes = cleanDocumentText(rawAnnexes);
-          plannedParts = plannedParts.map(p => p.kind === 'annexes' ? { ...p, content: cleanedAnnexes, completed: true } : p);
-          setParts(plannedParts);
-          partsRef.current = plannedParts;
-          setStreamText('');
-          persist();
-        }
-      }
-
       // Étape des Références : Bibliographie générale classée aux normes avec tous les auteurs cités
       const refPart = plannedParts.find(p => p.kind === 'references');
       if (refPart && (!refPart.completed || !refPart.content.trim())) {
@@ -411,8 +385,37 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         persist();
       }
 
-      // Clôture définitive : marque l'étape finale sans jamais réenclencher de seconde passe
-      plannedParts = plannedParts.map(p => p.kind === 'final' ? { ...p, completed: true } : p);
+
+      // Étape des Annexes : 1 à 2 pages ciblées, exécutée une seule fois
+      if (includeAnnexes) {
+        const annexPart = plannedParts.find(p => p.kind === 'annexes');
+        if (annexPart && (!annexPart.completed || !annexPart.content.trim())) {
+          while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
+          setStatus('Finalisation documentaire · Rédaction des annexes ciblées (1 à 2 pages)…');
+          setStreamTitle('ANNEXES');
+
+          const rawAnnexes = await executeStream({
+            phase: 'generation',
+            action: 'write_annexes',
+            subject: data.subject,
+            directives: 'Rédige 1 à 2 pages ciblées d\'annexes méthodologiques (guide d\'entretien, questionnaire ou grille d\'analyse documentaire). Pas de redondance.',
+          }, chunk => {
+            setStreamText(chunk);
+          });
+
+          const cleanedAnnexes = cleanDocumentText(rawAnnexes);
+          plannedParts = plannedParts.map(p => p.kind === 'annexes' ? { ...p, content: cleanedAnnexes, completed: true } : p);
+          setParts(plannedParts);
+          partsRef.current = plannedParts;
+          setStreamText('');
+          persist();
+        }
+      }
+
+      // Finalisation : la table des matières est assemblée après la bibliographie et les annexes. Ne relance jamais le corps du document.
+      setStatus('Finalisation documentaire · Établissement de la table des matières…');
+      setStreamTitle('TABLE DES MATIÈRES');
+      plannedParts = plannedParts.map(p => p.kind === 'final' ? { ...p, completed: true, content: 'Table des matières établie à partir du plan validé.' } : p);
       setParts(plannedParts);
       partsRef.current = plannedParts;
       setStatus('✓ Rédaction universitaire achevée avec succès.');

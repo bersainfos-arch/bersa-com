@@ -1,5 +1,6 @@
 export const ACADEMIC_PROMPT_GUIDELINES = `
 RÈGLES SCIENTIFIQUES ET ACADÉMIQUES :
+- ORDRE FINAL OBLIGATOIRE POUR TOUS LES DOCUMENTS : après la conclusion, rédige d'abord la BIBLIOGRAPHIE, ensuite les ANNEXES, et termine par la TABLE DES MATIÈRES. Aucun chapitre, aucune introduction ni aucun développement ne doit reprendre après la conclusion.
 - Tu es un chercheur et universitaire de haut rang. Tu rédiges avec une très haute tenue intellectuelle et doctrinale.
 - AUCUN message d'introduction conversationnel, aucune salutation, aucun slogan, aucune mention de « Berceau du Savoir ».
 - Rédige des paragraphes abondants, argumentés et riches en littérature scientifique.
@@ -24,8 +25,9 @@ IV. Activités et missions réalisées
 V. Analyse des acquis, difficultés et compétences développées
 VI. Recommandations et perspectives
 CONCLUSION GÉNÉRALE
-ANNEXES (1 à 2 pages : fiches techniques ou attestations)
 BIBLIOGRAPHIE
+ANNEXES (1 à 2 pages : fiches techniques ou attestations)
+TABLE DES MATIÈRES
 Construis des sous-titres adaptés. Uniquement les intitulés numérotés, un par ligne.`;
   }
 
@@ -38,8 +40,9 @@ III. Exposé des faits et données disponibles
 IV. Diagnostic et analyse critique
 V. Options de résolution et recommandations
 CONCLUSION
-ANNEXES (1 à 2 pages : documents de cadrage ou tableaux de données)
 BIBLIOGRAPHIE
+ANNEXES (1 à 2 pages : documents de cadrage ou tableaux de données)
+TABLE DES MATIÈRES
 Détaille les sous-titres adaptés au cas. Uniquement les intitulés, un par ligne.`;
   }
 
@@ -54,8 +57,9 @@ VI. Méthodologie (type d'étude, population, variables, collecte et analyse)
 VII. Considérations éthiques et limites
 VIII. Chronogramme et ressources
 IX. Résultats attendus et valorisation
-ANNEXES (guide d'enquête ou fiche de consentement)
 BIBLIOGRAPHIE
+ANNEXES (guide d'enquête ou fiche de consentement)
+TABLE DES MATIÈRES
 Développe les sous-titres méthodologiques. Uniquement les intitulés, un par ligne.`;
   }
 
@@ -110,14 +114,15 @@ Chapitre deuxième : [Intitulé empirique ou analytique précis]
 (même détail méthodique)
 
 CONCLUSION GÉNÉRALE
-ANNEXES (1 à 2 pages au maximum : guide d'entretien, questionnaire d'enquête ou document juridique de référence)
 BIBLIOGRAPHIE
+ANNEXES (1 à 2 pages au maximum : guide d'entretien, questionnaire d'enquête ou document juridique de référence)
+TABLE DES MATIÈRES
 
 CONSIGNES STRICTES :
 - Uniquement les intitulés numérotés, ligne par ligne.
 - Aucun paragraphe d'explication ni développement pendant la phase de plan.
 - Pas d'astérisques (*), pas de dièses (#).
-- La bibliographie figure impérativement à la toute dernière ligne.`;
+- Ordre final obligatoire : BIBLIOGRAPHIE, ANNEXES, puis TABLE DES MATIÈRES.`;
   }
 
   if (/these/.test(typeId)) {
@@ -154,8 +159,9 @@ DEUXIÈME PARTIE : [Intitulé]
 (même hiérarchie complète)
 
 CONCLUSION GÉNÉRALE
-ANNEXES (1 à 2 pages ciblées : grille méthodologique ou sources primaires)
 BIBLIOGRAPHIE
+ANNEXES (1 à 2 pages ciblées : grille méthodologique ou sources primaires)
+TABLE DES MATIÈRES
 
 CONSIGNES : uniquement les intitulés, un par ligne, sans * ni #.`;
   }
@@ -166,8 +172,9 @@ I. Cadre contextuel et problématique
 II. Méthodes et approche
 III. Résultats et discussions
 CONCLUSION
-ANNEXES (1 à 2 pages ciblées)
 BIBLIOGRAPHIE
+ANNEXES (1 à 2 pages ciblées)
+TABLE DES MATIÈRES
 Uniquement les intitulés numérotés, un par ligne, sans * ni #.`;
 }
 

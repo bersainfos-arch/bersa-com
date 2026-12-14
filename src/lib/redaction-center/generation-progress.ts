@@ -115,8 +115,8 @@ export function cleanPlanFormatting(text: string): string {
 export function ensurePlanEndMatter(text: string, _modelId = ''): string {
   const cleaned = cleanPlanFormatting(text);
   const lines = cleaned.split('\n').map(cleanPlanLine).filter(Boolean)
-    .filter(line => !/^(?:(?:[IVXLCDM]+|\d+)[.)]\s*)?(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|table des mati[eè]res)$/i.test(line));
-  return [...lines, 'BIBLIOGRAPHIE', 'TABLE DES MATIÈRES'].join('\n');
+    .filter(line => !/^(?:(?:[IVXLCDM]+|\d+)[.)]\s*)?(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|annexes?|table des mati[eè]res)$/i.test(line));
+  return [...lines, 'BIBLIOGRAPHIE', 'ANNEXES', 'TABLE DES MATIÈRES'].join('\n');
 }
 
 export function isBibliographyLine(line: string): boolean {
@@ -305,8 +305,8 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
 
   return [
     ...unique.map((g, i) => part(`section_${i}`, g.title, (/roman/.test(modelId) ? 65 : 55) / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
-    ...(includeAnnexes ? [part('annexes', 'ANNEXES', 5, 'annexes')] : []),
     part('references', 'BIBLIOGRAPHIE', 10, 'references'),
+    ...(includeAnnexes ? [part('annexes', 'ANNEXES', 5, 'annexes')] : []),
     part('final', 'TABLE DES MATIÈRES ET CLÔTURE', 5, 'final')
   ];
 }
@@ -373,11 +373,15 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
   };
 
   for (const p of parts.filter(p => p.kind === 'body' && p.completed)) append(p.title, p.content, true);
-  if (activeText && activeTitle) append(activeTitle, activeText, activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES');
-  for (const p of parts.filter(p => p.kind === 'annexes' && p.completed)) append(p.title, p.content, false);
+  if (activeText && activeTitle && activeTitle !== 'BIBLIOGRAPHIE' && activeTitle !== 'ANNEXES') {
+    append(activeTitle, activeText, true);
+  }
   for (const p of parts.filter(p => p.kind === 'references' && p.completed)) append(p.title, p.content, false);
+  if (activeText && activeTitle === 'BIBLIOGRAPHIE') append(activeTitle, activeText, false);
+  for (const p of parts.filter(p => p.kind === 'annexes' && p.completed)) append(p.title, p.content, false);
+  if (activeText && activeTitle === 'ANNEXES') append(activeTitle, activeText, false);
 
-  if (validatedPlan && (parts.some(p => p.kind === 'references' && p.completed) || parts.some(p => p.kind === 'final' && p.completed))) {
+  if (validatedPlan && parts.some(p => p.kind === 'final' && p.completed)) {
     blocks.push({ text: 'TABLE DES MATIÈRES', heading: true });
     for (const entry of planTitles(validatedPlan).filter(t => !/^(?:table des mati[eè]res|bibliographie|annexes?)\b/i.test(t))) {
       blocks.push({ text: cleanDocumentText(entry), heading: true });
