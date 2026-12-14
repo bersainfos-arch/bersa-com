@@ -12,7 +12,7 @@ export type GenerationPart = {
   outline?: string;
   cursor?: number;
   targetWords?: number;
-  streamCheckpoint?: string;
+  streamCheckpoint?: string | undefined;
 };
 
 export const PHASE_SECONDS = {
@@ -412,7 +412,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
   // Les rubriques interrompues restent visibles après une reprise : leur dernier
   // checkpoint est du contenu réel, même si completed vaut encore false.
   const activeBodyPart = parts.find(p => p.kind === 'body' && !p.completed && p.title === activeTitle);
-  for (const p of parts.filter(p => p.kind === 'body' && (p.completed || p.content.trim()))) {
+  for (const p of parts.filter(p => p.kind === 'body' && (p.completed || p.content.trim() || p === activeBodyPart))) {
     if (activeText && p === activeBodyPart) {
       // Le flux est cumulatif. N'ajouter que sa partie postérieure au dernier
       // checkpoint pour ne ni masquer le texte sauvegardé ni le dupliquer.
@@ -428,7 +428,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
     append(activeTitle, activeText, true);
   }
   const activeReference = parts.find(p => p.kind === 'references' && !p.completed && p.title === activeTitle);
-  for (const p of parts.filter(p => p.kind === 'references' && (p.completed || p.content.trim()))) {
+  for (const p of parts.filter(p => p.kind === 'references' && (p.completed || p.content.trim() || p === activeReference))) {
     if (activeText && p === activeReference) {
       const tail = p.streamCheckpoint && activeText.startsWith(p.streamCheckpoint) ? activeText.slice(p.streamCheckpoint.length) : activeText;
       append(p.title, [p.content, tail].filter(Boolean).join('\n\n'), false);
@@ -436,7 +436,7 @@ export function documentBlocks(parts: GenerationPart[], activeText = '', activeT
   }
   if (activeText && activeTitle === 'BIBLIOGRAPHIE' && !activeReference) append(activeTitle, activeText, false);
   const activeAnnex = parts.find(p => p.kind === 'annexes' && !p.completed && p.title === activeTitle);
-  for (const p of parts.filter(p => p.kind === 'annexes' && (p.completed || p.content.trim()))) {
+  for (const p of parts.filter(p => p.kind === 'annexes' && (p.completed || p.content.trim() || p === activeAnnex))) {
     if (activeText && p === activeAnnex) {
       const tail = p.streamCheckpoint && activeText.startsWith(p.streamCheckpoint) ? activeText.slice(p.streamCheckpoint.length) : activeText;
       append(p.title, [p.content, tail].filter(Boolean).join('\n\n'), false);
