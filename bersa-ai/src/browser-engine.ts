@@ -31,13 +31,13 @@ export const LOCAL_BERSA_MODELS = [
   {
     id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
     label: "Léger — 0,5 milliard de paramètres",
-    approximateDownload: "environ 945 Mo",
+    estimatedMemory: "mémoire estimée : 945 Mo",
     description: "À privilégier sur les téléphones modestes ; réponses plus simples.",
   },
   {
     id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
     label: "Équilibré — 1,5 milliard de paramètres",
-    approximateDownload: "environ 1,6 Go",
+    estimatedMemory: "mémoire estimée : 1,6 Go",
     description: "Meilleur compromis qualité/capacité, demande davantage de mémoire.",
   },
 ] as const;
