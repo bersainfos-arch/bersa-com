@@ -48,6 +48,35 @@ describe("BERSA AI deterministic local data analysis", () => {
     expect(analysis?.columns.find((column) => column.name === "Quantité")?.missing).toBe(1);
   });
 
+  it("analyses each worksheet in an imported XLSX workbook", () => {
+    const workbook: KnowledgeItem = {
+      ...json,
+      id: "excel-1",
+      title: "rapport.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      content: JSON.stringify({
+        __bersaExcelWorkbook: 1,
+        sheets: [
+          { name: "Ventes", headers: ["Produit", "Montant"], rows: [{ Produit: "Livre", Montant: "100" }, { Produit: "Stylo", Montant: "50" }] },
+          { name: "Dépenses", headers: ["Poste", "Montant"], rows: [{ Poste: "Transport", Montant: "20" }] },
+        ],
+      }),
+    };
+    const sales = analyzeTabularDocument(workbook, "Ventes");
+    const expenses = analyzeTabularDocument(workbook, "Dépenses");
+    expect(sales?.sheetNames).toEqual(["Ventes", "Dépenses"]);
+    expect(sales?.rowCount).toBe(2);
+    expect(sales?.columns.find((column) => column.name === "Montant")?.sum).toBe(150);
+    expect(expenses?.rowCount).toBe(1);
+    expect(summarizeTabularDocument(workbook)).toContain("feuille Dépenses");
+  });
+
+  it("rejects an invalid XLSX internal representation safely", () => {
+    const invalid = { ...json, title: "broken.xlsx", content: "{}" };
+    expect(analyzeTabularDocument(invalid)).toBeNull();
+    expect(summarizeTabularDocument(invalid)).toContain("format tabulaire invalide");
+  });
+
   it("handles malformed JSON without throwing", () => {
     const invalid = { ...json, content: "{" };
     expect(summarizeTabularDocument(invalid)).toContain("format tabulaire invalide");
