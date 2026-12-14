@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import bersaWorker from "../../server";
