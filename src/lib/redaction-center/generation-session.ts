@@ -78,6 +78,44 @@ export interface SavedGenerationSession {
   sources?: ResearchSource[];
 }
 
+
+const GENERATION_KINDS = new Set([
+  'analysis', 'research', 'plan', 'body', 'references', 'annexes', 'final',
+]);
+
+/** Reject malformed local snapshots before they enter the live generation state. */
+export function isSavedGenerationSession(value: unknown): value is SavedGenerationSession {
+  if (!value || typeof value !== 'object') return false;
+  const session = value as Record<string, unknown>;
+  if (typeof session.modelId !== 'string' || !session.modelId.trim()) return false;
+  if (typeof session.subject !== 'string' || !session.subject.trim()) return false;
+  if (typeof session.plan !== 'string' || !Array.isArray(session.parts)) return false;
+  if (session.approved !== undefined && typeof session.approved !== 'boolean') return false;
+  if (session.approvedPlan !== undefined && typeof session.approvedPlan !== 'string') return false;
+  if (session.reformulatedPlan !== undefined && typeof session.reformulatedPlan !== 'string') return false;
+  if (session.generationId !== undefined && typeof session.generationId !== 'string') return false;
+
+  const validParts = session.parts.every((item: unknown) => {
+    if (!item || typeof item !== 'object') return false;
+    const part = item as Record<string, unknown>;
+    return typeof part.id === 'string'
+      && typeof part.title === 'string'
+      && typeof part.content === 'string'
+      && typeof part.completed === 'boolean'
+      && typeof part.weight === 'number'
+      && Number.isFinite(part.weight)
+      && typeof part.kind === 'string'
+      && GENERATION_KINDS.has(part.kind)
+      && (part.outline === undefined || typeof part.outline === 'string')
+      && (part.cursor === undefined || (typeof part.cursor === 'number' && Number.isFinite(part.cursor)))
+      && (part.targetWords === undefined || (typeof part.targetWords === 'number' && Number.isFinite(part.targetWords) && part.targetWords >= 0))
+      && (part.streamCheckpoint === undefined || typeof part.streamCheckpoint === 'string');
+  });
+  if (!validParts) return false;
+  if (session.sources !== undefined && !Array.isArray(session.sources)) return false;
+  return true;
+}
+
 function sessionKey(modelId: string, subject: string, userId: string): string {
   return DRAFT_PREFIX + '_' + userId + '_' + encodeURIComponent(modelId) + '_' + encodeURIComponent(subject);
 }
@@ -90,8 +128,13 @@ export function saveGenerationSession(session: SavedGenerationSession, userId: s
 
 export function readSavedGenerationSession(modelId: string, subject: string, userId: string | null): SavedGenerationSession | null {
   if (!userId) return null;
-  try { return JSON.parse(localStorage.getItem(sessionKey(modelId, subject, userId)) ?? 'null') as SavedGenerationSession | null; }
-  catch { return null; }
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(sessionKey(modelId, subject, userId)) ?? 'null');
+    if (!isSavedGenerationSession(saved)) return null;
+    // The storage key and payload must agree; never restore another document snapshot.
+    if (saved.modelId !== modelId || saved.subject !== subject) return null;
+    return saved;
+  } catch { return null; }
 }
 
 export function clearSavedGenerationSession(modelId: string, subject: string, userId: string | null): void {
