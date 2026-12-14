@@ -123,7 +123,7 @@ export async function handleWriterStream(request: Request): Promise<Response> {
       : "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans aucune formule creuse ni salutation. Aucun astérisque (*) ni dièse (#).";
 
     const iterator = geminiStream([{ role: "user", parts: content }], systemPrompt, request.signal, {
-      grounding: isPlanPhase,
+      grounding: false,
     });
     const first = await iterator.next();
     if (first.done) return new Response("L’Assistant n’a pas produit de texte.", { status: 422 });
