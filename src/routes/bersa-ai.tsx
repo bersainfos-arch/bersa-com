@@ -365,6 +365,7 @@ function BersaAIPage() {
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setWritingMode(true); setMenuOpen(false); }}><PencilLine className="mr-2 size-4" />Atelier de rédaction</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setTechnicalLabOpen(true); setMenuOpen(false); }}><Wrench className="mr-2 size-4" />Tests techniques</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { void activateEngine(); setMenuOpen(false); }} disabled={engineLoading || engineReady}><BrainCircuit className="mr-2 size-4" />{engineReady ? "Moteur prêt" : "Activer le moteur local"}</Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => { setResearchEnabled((enabled) => !enabled); setMenuOpen(false); }}><Search className="mr-2 size-4" />{researchEnabled ? "Désactiver la recherche" : "Activer la recherche publique"}</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { startNewChat(); setMenuOpen(false); }} disabled={busy}><Plus className="mr-2 size-4" />Nouvelle conversation</Button>
             </div>}
           </div>
@@ -387,20 +388,10 @@ function BersaAIPage() {
           <ScrollArea className="min-h-0 flex-1">
             <div className="mx-auto max-w-3xl px-3 py-4 sm:px-6 sm:py-6">
               {!activeChat?.messages.length ? (
-                <div className="flex min-h-full flex-col items-center justify-center py-6 text-center">
-                  <div className="mb-4 grid size-14 place-items-center rounded-3xl bg-[#102c68] text-amber-300 shadow-lg sm:mb-5 sm:size-16"><Sparkles className="size-7 sm:size-8" /></div>
-                  <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Que souhaitez-vous savoir ?</h2>
-                  <p className="mt-2 max-w-md px-2 text-sm text-muted-foreground">Un assistant indépendant qui exécute son modèle directement sur votre appareil, sans clé API commerciale.</p>
-                  {!engineReady && <div className="mt-4 w-full max-w-md rounded-xl border bg-card p-3 text-left"><label htmlFor="bersa-local-model" className="mb-1 block text-xs font-semibold">Choisir le modèle selon votre appareil</label><select id="bersa-local-model" value={selectedModel} disabled={engineLoading} onChange={(event) => { const value = event.target.value as LocalBersaModelId; setSelectedModel(value); localStorage.setItem("bersa-ai-local-model", value); }} className="mb-2 h-9 w-full rounded-md border bg-background px-2 text-xs">{LOCAL_BERSA_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label} · {model.estimatedMemory}</option>)}</select><p className="mb-3 text-[11px] text-muted-foreground">{LOCAL_BERSA_MODELS.find((model) => model.id === selectedModel)?.description}</p><div className="flex items-center justify-between gap-2 text-xs"><span className="font-semibold">{engineStatus}</span><span>{engineProgress}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${engineProgress}%` }} /></div>{engineError && <p className="mt-2 text-xs text-destructive">{engineError}</p>}<Button className="mt-3 w-full" onClick={() => void activateEngine()} disabled={engineLoading}>{engineLoading ? "Chargement du modèle…" : "Télécharger et activer le modèle local"}</Button><p className="mt-2 text-[11px] text-muted-foreground">La mémoire graphique estimée varie selon le modèle. Le modèle léger demande moins de ressources ; WebGPU et un appareil compatible restent nécessaires.</p></div>}
-                  <div className="mt-5 grid w-full max-w-xl grid-cols-1 gap-2 sm:mt-7 sm:grid-cols-2">
-                    {suggestions.map(({ label, icon: Icon, prompt }) => (
-                      <button key={label} onClick={() => { setInput(prompt + " "); textareaRef.current?.focus(); }} className="flex items-center gap-3 rounded-xl border bg-card p-3 text-left text-sm transition hover:border-primary/50 hover:bg-accent">
-                        <Icon className="size-4 shrink-0 text-primary" /><span>{label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
+                <div className="flex min-h-full flex-col items-center justify-center py-10 text-center">
+                  <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Bonjour, que puis-je faire pour vous ?</h2>
+                  <p className="mt-3 max-w-md text-sm text-muted-foreground">Posez votre question pour commencer.</p>
+                </div>              ) : (
                 <div className="space-y-7">
                   {activeChat.messages.map((message, index) => (
                     <article key={message.id} className="group flex gap-3">
@@ -434,7 +425,6 @@ function BersaAIPage() {
                   <div className="flex items-center gap-1">
                     <Button type="button" size="icon" variant="ghost" className="size-10 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={busy || libraryBusy} aria-label="Joindre un fichier"><Paperclip className="size-5" /></Button>
                     <Button type="button" size="icon" variant={voiceListening ? "secondary" : "ghost"} className="size-10 rounded-full" onClick={startVoiceInput} disabled={busy} aria-label={voiceListening ? "Arrêter le microphone" : "Parler au microphone"}><Mic className={`size-5 ${voiceListening ? "text-red-600" : ""}`} /></Button>
-                    <Button type="button" size="sm" variant={researchEnabled ? "secondary" : "ghost"} className="h-9 px-2 text-[11px]" onClick={() => setResearchEnabled((enabled) => !enabled)} disabled={busy}><Search className="mr-1 size-3.5" />Recherche</Button>
                   </div>
                   {busy ? <Button size="icon" variant="destructive" className="size-10 rounded-full" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-10 rounded-full bg-[#102c68] hover:bg-[#173b82]" onClick={() => void sendMessage()} disabled={!input.trim() || engineLoading} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
