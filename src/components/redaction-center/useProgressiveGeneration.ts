@@ -252,12 +252,12 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           fullText => {
             if (pausedRef.current) return;
             result = fullText;
-            onDelta([accumulated, fullText].filter(Boolean).join('\\n\\n'));
+            onDelta([accumulated, fullText].filter(Boolean).join('\n\n'));
           },
           payload['phase'] === 'plan' ? 'plan' : 'generation',
           generationIdRef.current
         );
-        result = [accumulated, result].filter(Boolean).join('\\n\\n');
+        result = [accumulated, result].filter(Boolean).join('\n\n');
         break;
       } catch (err: unknown) {
         if (ctrl.signal.aborted) throw err;
@@ -504,8 +504,16 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             context: [prevTexts.join('\n\n').slice(-3500), isExpansion ? `TEXTE DÉJÀ RÉDIGÉ POUR CETTE RUBRIQUE (à compléter sans le recopier) :\n${cleanedSection.slice(-9000)}` : ''].filter(Boolean).join('\n\n').slice(-14000),
           }, chunk => {
             setStreamText(chunk);
+            // Point de reprise durable : conserver périodiquement le texte reçu dans la rubrique active.
+            if (chunk.length >= 500) {
+              const partial = cleanDocumentText(chunk);
+              const checkpoint = [cleanedSection, partial].filter(Boolean).join('\n\n').trim();
+              plannedParts = plannedParts.map(p => p.id === partItem.id ? { ...p, content: checkpoint, completed: false } : p);
+              partsRef.current = plannedParts;
+              setParts(plannedParts);
+              persist();
+            }
           });
-
           let addition = cleanDocumentText(rawSectionText);
           if (role === 'introduction') addition = stripPlanAnnouncementHeading(addition);
           addition = stripDuplicateTitle(addition, partTitle);
