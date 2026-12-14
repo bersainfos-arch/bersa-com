@@ -20,7 +20,8 @@ Le moteur applicatif n'aura pas besoin d'une clé API commerciale. Il communique
 
 - `src/types.ts` : contrats communs des messages, requêtes et fournisseurs.
 - `src/provider.ts` : interface minimale d'un fournisseur de modèle.
-- `src/local-provider.ts` : adaptateur serveur pour un modèle auto-hébergé compatible OpenAI.
+- `src/local-provider.ts` : adaptateur serveur historique, non utilisé par le chat local.
+- `src/browser-engine.ts` : adaptateur WebLLM exécuté dans le navigateur, avec vérification WebGPU, chargement du modèle et réponses en flux.
 - `docs/ARCHITECTURE.md` : architecture, sécurité et étapes de réalisation.
 
 ## Configuration future
@@ -34,15 +35,14 @@ Aucune clé Gemini, Groq ou autre clé commerciale n'est requise par cet adaptat
 
 ## État
 
-Phase 1 — fondation isolée : contrats et adaptateur local initial créés.
+Phase 1 — adaptateur de modèle local et branchement du chat réalisés dans la branche de développement. Le chargement réel du modèle et la génération doivent encore être vérifiés dans un navigateur compatible WebGPU et sur des appareils mobiles réels.
 
-Phases suivantes :
-1. Choix et validation du modèle libre adapté aux ressources disponibles.
-2. Mise en place du serveur d'inférence et tests de charge.
-3. Ajout des capacités de rédaction longue, reprise, contrôle du plan et compteur de mots.
-4. Évaluation de qualité en français et sur les corpus juridiques/scientifiques africains.
-5. Tests de sécurité, confidentialité, stabilité et coûts.
-6. Intégration contrôlée dans BERSA, sans retirer Gemini/Groq avant décision explicite.
+Étapes de validation restantes :
+1. Vérifier le chargement du modèle sur Chrome/Edge avec WebGPU et mesurer les limites sur Android.
+2. Tester les réponses en français, la mémoire de conversation, l'annulation et la reprise après rechargement.
+3. Raccorder progressivement les briques de rédaction longue, plan approuvé, compteur de mots et sauvegarde, sans modifier l'Atelier existant.
+4. Ajouter une recherche documentaire sourcée distincte : le modèle local seul ne dispose pas d'un accès Internet en direct.
+5. Tester la confidentialité, les performances et les erreurs de chargement avant publication.
 
 Tant que ces phases ne sont pas validées, ce dossier reste inactif et indépendant.
 
