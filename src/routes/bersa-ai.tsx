@@ -75,6 +75,7 @@ function BersaAIPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
+  const [composerNotice, setComposerNotice] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const speechRecognitionRef = useRef<any>(null);
   const [copiedId, setCopiedId] = useState("");
@@ -117,12 +118,20 @@ function BersaAIPage() {
 
   async function refreshKnowledge() { setKnowledgeItems(await listKnowledge(knowledgeOwner)); }
 
-  async function handleDocumentImport(file?: File) {
-    if (!file) return;
+  async function handleDocumentImport(file?: File): Promise<boolean> {
+    if (!file) return false;
     setLibraryBusy(true); setLibraryError("");
-    try { await importLocalDocument(knowledgeOwner, file); await refreshKnowledge(); }
-    catch (error) { setLibraryError(error instanceof Error ? error.message : "Import du document impossible."); }
-    finally { setLibraryBusy(false); }
+    try {
+      await importLocalDocument(knowledgeOwner, file);
+      await refreshKnowledge();
+      setComposerNotice("Document ajouté au dossier local : " + file.name);
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Import du document impossible.";
+      setLibraryError(message);
+      setComposerNotice("Impossible d'ajouter le document : " + message);
+      return false;
+    } finally { setLibraryBusy(false); }
   }
 
   async function handleMemorySave() {
@@ -155,9 +164,18 @@ function BersaAIPage() {
     if (!Recognition) { setLibraryError("La saisie vocale n'est pas prise en charge par ce navigateur. Essayez Chrome récent."); setLibraryOpen(true); return; }
     if (voiceListening) { speechRecognitionRef.current?.stop(); setVoiceListening(false); return; }
     const recognition = new Recognition(); speechRecognitionRef.current = recognition;
+    const initialText = input.trim();
     recognition.lang = "fr-FR"; recognition.interimResults = true; recognition.continuous = false;
-    recognition.onresult = (event: any) => { const transcript = Array.from(event.results as ArrayLike<any>).map((result: any) => result[0]?.transcript || "").join(" "); setInput((previous) => (previous ? previous + " " : "") + transcript); };
-    recognition.onerror = () => setVoiceListening(false); recognition.onend = () => setVoiceListening(false);
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results as ArrayLike<any>).map((result: any) => result[0]?.transcript || "").join(" ").trim();
+      setInput([initialText, transcript].filter(Boolean).join(" "));
+    };
+    recognition.onerror = (event: any) => {
+      setVoiceListening(false);
+      const reason = event?.error === "not-allowed" ? "Autorisez le microphone dans le navigateur." : "La reconnaissance vocale a été interrompue. Réessayez.";
+      setComposerNotice(reason);
+    };
+    recognition.onend = () => setVoiceListening(false);
     try { recognition.start(); setVoiceListening(true); } catch { setVoiceListening(false); }
   }
 
@@ -419,8 +437,9 @@ function BersaAIPage() {
           <div className="sticky bottom-0 z-20 shrink-0 border-t bg-background/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-6 sm:pb-3 sm:pt-3">
             <div className="mx-auto max-w-3xl">
               <div className="rounded-2xl border bg-card px-2 pt-2 shadow-sm focus-within:border-primary/50">
+                {composerNotice && <div className="flex items-start justify-between gap-2 px-2 pb-2 text-[11px] text-muted-foreground"><span className="min-w-0 break-words">{composerNotice}</span><button type="button" className="shrink-0 font-semibold" onClick={() => setComposerNotice("")} aria-label="Fermer le message">×</button></div>}
                 <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Posez votre question…" disabled={busy} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
-                <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.docx,.txt,.md,.csv,.json,.xml,.html,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.tiff" onChange={(event) => { const file = event.target.files?.[0]; if (file) { void handleDocumentImport(file); setLibraryOpen(true); } event.currentTarget.value = ""; }} />
+                <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.docx,.txt,.md,.csv,.json,.xml,.html,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.tiff" onChange={(event) => { const file = event.target.files?.[0]; if (file) void handleDocumentImport(file); event.currentTarget.value = ""; }} />
                 <div className="flex items-center justify-between gap-2 border-t px-1 py-1.5">
                   <div className="flex items-center gap-1">
                     <Button type="button" size="icon" variant="ghost" className="size-10 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={busy || libraryBusy} aria-label="Joindre un fichier"><Paperclip className="size-5" /></Button>
