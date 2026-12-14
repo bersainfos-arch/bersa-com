@@ -299,7 +299,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   const canOpen = useMemo(() => {
     const bodyParts = parts.filter(p => p.kind === 'body');
     const hasBody = bodyParts.length > 0 && bodyParts.every(p => p.completed && p.content.trim().length > 0);
-    const hasRefs = parts.some(p => p.kind === 'references' && p.completed && p.content.trim().length > 0);
+    const hasRefs = parts.some(p => p.kind === 'references' && p.completed && hasUsableBibliography(p.content));
     const hasAnnexes = !includeAnnexes || parts.filter(p => p.kind === 'annexes').every(p => p.completed && p.content.trim().length > 0);
     const finalComplete = parts.some(p => p.kind === 'final' && p.completed);
     return hasBody && hasRefs && hasAnnexes && finalComplete && !busy;
@@ -806,7 +806,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
 
       // Étape des Références : Bibliographie générale classée aux normes avec tous les auteurs cités
       const refPart = plannedParts.find(p => p.kind === 'references');
-      if (refPart && (!refPart.completed || !refPart.content.trim())) {
+      if (refPart && (!refPart.completed || !hasUsableBibliography(refPart.content))) {
         while (pausedRef.current) await new Promise(r => setTimeout(r, 400));
         setStatus('Étape Références · Rédaction de la bibliographie après la conclusion…');
         setStreamTitle('BIBLIOGRAPHIE');
