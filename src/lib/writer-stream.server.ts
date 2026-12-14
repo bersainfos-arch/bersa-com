@@ -1,4 +1,5 @@
 import { geminiStream, GeminiError, type GeminiPart, type GeminiContent, type GeminiGroundingMetadata } from "@/lib/ai/gemini.server";
+import { readRuntimeEnvironment, firstRuntimeString } from "@/lib/runtime-env.server";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
 
