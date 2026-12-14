@@ -39,3 +39,17 @@ jobs:
             exit 1
           fi
           bun run build
+
+      - name: Vérifier la liaison Workers AI générée
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const path = ".output/server/wrangler.json";
+          const config = JSON.parse(readFileSync(path, "utf8"));
+          if (config.ai?.binding !== "AI") {
+            console.error("La configuration Wrangler générée ne contient pas ai.binding = AI.");
+            console.error("Valeur trouvée :", JSON.stringify(config.ai ?? null));
+            process.exit(1);
+          }
+          console.log("OK : la configuration Wrangler générée contient ai.binding = AI.");
+          NODE
