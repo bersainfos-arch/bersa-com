@@ -495,7 +495,6 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           partsRef.current = plannedParts;
           setStreamText('');
           persist();
-      }
           throw new Error(`Volume insuffisant pour « ${partTitle} » : ${currentSectionWords}/${wordsForSection} mots. La rubrique reste inachevée et doit être complétée.`);
         }
 
@@ -507,6 +506,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         partsRef.current = plannedParts;
         setStreamText('');
         persist();
+      }
 
       const completedBodyWords = countDocumentWords(plannedParts.filter(p => p.kind === 'body').map(p => p.content).join('\n\n'));
       if (completedBodyWords < desiredWords) {
