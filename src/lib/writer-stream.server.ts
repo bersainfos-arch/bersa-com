@@ -44,7 +44,8 @@ async function* writerAIStream(contents: GeminiContent[], system: string, signal
     const parts = item.parts.map(part => "text" in part
       ? { type: "text", text: part.text }
       : { type: "image_url", image_url: { url: "data:" + part.inline_data.mime_type + ";base64," + part.inline_data.data } });
-    const content = parts.length === 1 && parts[0].type === "text" ? parts[0].text : parts;
+    const firstPart = parts[0];
+    const content = parts.length === 1 && firstPart?.type === "text" ? firstPart.text : parts;
     messages.push({ role: item.role === "model" ? "assistant" : "user", content });
   }
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
