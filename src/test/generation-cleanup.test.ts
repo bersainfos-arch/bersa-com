@@ -1,6 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { cleanPlanFormatting, ensurePlanEndMatter, planTitles, documentParts, qualityScore, finalizationIssues, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent } from '@/lib/redaction-center/generation-progress';
 
+describe('bibliographie obligatoire et exploitable', () => {
+  it('refuse une rubrique vide, un simple titre ou un texte de remplacement', () => {
+    expect(hasUsableBibliography('BIBLIOGRAPHIE\\nI. Doctrine\\nII. Webographie')).toBe(false);
+    expect(hasUsableBibliography('Référence vérifiée.')).toBe(false);
+    expect(hasUsableBibliography('')).toBe(false);
+  });
+
+  it('reconnaît une référence réelle et ignore les seuls titres de rubriques', () => {
+    const bibliography = 'I. Instruments juridiques\\nII. Jurisprudence\\nIII. Doctrine\\nDUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.';
+    expect(bibliographyEntryCount(bibliography)).toBe(1);
+    expect(hasUsableBibliography(bibliography)).toBe(true);
+  });
+
+  it('bloque ouverture et finalisation lorsque la bibliographie est absente ou vide', () => {
+    const base = [
+      { id: 'body', title: 'Introduction', weight: 70, content: 'Introduction rédigée.', completed: true, kind: 'body' as const },
+      { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'BIBLIOGRAPHIE\\nI. Doctrine', completed: true, kind: 'references' as const },
+      { id: 'final', title: 'TABLE DES MATIÈRES', weight: 5, content: 'Table.', completed: true, kind: 'final' as const },
+    ];
+    expect(canOpenDocument(base)).toBe(false);
+    expect(finalizationIssues(base)).toContain('La bibliographie doit être terminée et contenir au moins une référence bibliographique exploitable avant la finalisation.');
+    const valid = base.map(part => part.kind === 'references' ? { ...part, content: 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.' } : part);
+    expect(canOpenDocument(valid)).toBe(true);
+    expect(finalizationIssues(valid)).toEqual([]);
+  });
+});
+
 describe('nettoyage de la génération', () => {
   it('supprime les astérisques et marqueurs Markdown du plan affiché', () => {
     expect(cleanPlanFormatting('## **INTRODUCTION**\n* Chapitre premier : **Cadre juridique**')).toBe('INTRODUCTION\nChapitre premier : Cadre juridique');
