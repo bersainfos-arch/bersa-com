@@ -68,6 +68,7 @@ export type GenerationHookState = {
   planApproved: boolean;
   status: string;
   busy: boolean;
+  reformulatingPlan: boolean;
   paused: boolean;
   error: string | null;
   elapsed: number;
@@ -106,6 +107,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   const [approved, setApproved] = useState(startWriting);
   const [status, setStatus] = useState('Initialisation du protocole de rédaction universitaire…');
   const [busy, setBusy] = useState(false);
+  const [reformulatingPlan, setReformulatingPlan] = useState(false);
   const [paused, setPaused] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -125,6 +127,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   pausedRef.current = paused;
 
   const runningRef = useRef(false);
+  const reformulatingPlanRef = useRef(false);
   const partsRef = useRef(parts);
   partsRef.current = parts;
 
@@ -735,6 +738,10 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
   }, [runGenerationLoop, persist]);
 
   const reformulatePlan = useCallback(async () => {
+    // Cette action ne démarre qu'à la suite d'un clic explicite et ne se superpose pas.
+    if (reformulatingPlanRef.current || approvedRef.current) return;
+    reformulatingPlanRef.current = true;
+    setReformulatingPlan(true);
     setBusy(true);
     setError(null);
     setStatus('Reformulation universitaire du plan en cours…');
@@ -765,6 +772,8 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
     } catch (err: unknown) {
       if (!approvedRef.current) setError(err instanceof Error ? err.message : 'Échec de la reformulation du plan.');
     } finally {
+      reformulatingPlanRef.current = false;
+      setReformulatingPlan(false);
       if (!runningRef.current) setBusy(false);
     }
   }, [executeStream, desiredWords, persist]);
@@ -830,6 +839,7 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
     planApproved: approved,
     status,
     busy,
+    reformulatingPlan,
     paused,
     error,
     elapsed,
