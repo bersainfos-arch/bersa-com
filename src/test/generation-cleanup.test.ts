@@ -39,6 +39,12 @@ describe('structure de la rédaction', () => {
     expect(sectionWordTarget(sectionRole('Conclusion générale'), 30000, 5)).toBe(1500);
     expect(sectionWordTarget(sectionRole('body'), 30000, 5)).toBe(4800);
   });
+  it('répartit exactement le volume cible lorsque les rôles des rubriques sont connus', () => {
+    const roles = ['introduction', 'body', 'body', 'conclusion'] as const;
+    const targets = roles.map((role, index) => sectionWordTarget(role, 7000, roles.length, [...roles], index));
+    expect(targets).toEqual([1050, 2800, 2800, 350]);
+    expect(targets.reduce((total, target) => total + target, 0)).toBe(7000);
+  });
   it('impose une conclusion unique sans suite, approfondissement ni sous-titres', () => {
     const directives = sectionDirectives('conclusion', 'CONCLUSION GÉNÉRALE', [], 350);
     expect(directives).toContain('conclusion unique et complète');
