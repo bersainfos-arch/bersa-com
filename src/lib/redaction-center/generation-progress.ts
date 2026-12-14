@@ -125,11 +125,10 @@ export function isPlanApprovalCurrent(
   plan: string,
   approved: boolean,
   approvedPlan?: string,
-  reformulatedPlan?: string
+  _reformulatedPlan?: string
 ): boolean {
   const currentPlan = plan.trim();
   return currentPlan.length > 0
-    && reformulatedPlan?.trim() === currentPlan
     && approved === true
     && approvedPlan?.trim() === currentPlan;
 }
