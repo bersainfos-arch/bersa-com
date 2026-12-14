@@ -266,6 +266,11 @@ export function sectionDirectives(
 
   const common = `RÈGLES DE FOND ET DE FORME :
 - Atteins une cible de ${targetWords} mots réels pour ce bloc (hors titres). Ne t'arrête pas avant d'avoir atteint au minimum cette cible ; vise une marge maximale de 2 % au-dessus.
+- MÉTHODE DE RÉDACTION DE HAUT NIVEAU : construis un raisonnement original, précis et progressif. Chaque paragraphe doit porter une idée directrice identifiable, l'expliquer, l'étayer par une source, une règle, une donnée ou un exemple pertinent, en discuter la portée et la relier à la problématique.
+- DÉMONSTRATION, PAS DE REMPLISSAGE : distingue les faits, les règles applicables, les positions doctrinales, l'analyse personnelle et les conséquences. Compare les thèses concurrentes, expose les limites et objections sérieuses, puis justifie la conclusion retenue.
+- DENSITÉ ET COHÉRENCE : privilégie des paragraphes développés et substantiels, des articulations logiques explicites, des transitions naturelles et une progression sans répétitions. Chaque sous-point doit recevoir un traitement réel, proportionné à son importance.
+- FIDÉLITÉ AU PLAN : traite tous les intitulés de l'outline dans leur ordre exact. Recopie chaque intitulé sans le fusionner, le renommer, le déplacer ou le remplacer. N'anticipe pas une rubrique suivante et ne considère jamais une rubrique comme traitée si son contenu manque.
+- FIABILITÉ DOCUMENTAIRE : ne fabrique jamais un auteur, un ouvrage, une décision, un article de loi, une citation, une date, une page ou une statistique. Si une référence n'est pas vérifiable dans les sources reçues ou dans tes connaissances fiables, formule prudemment l'analyse sans inventer de référence.
 - OBLIGATION ABSOLUE DE CITATIONS AU FIL DU TEXTE :
   * ${citationRule}
   * Dans CHAQUE paragraphe substantiel d'analyse, cite obligatoirement les auteurs majeurs, doctrines, jurisprudences ou textes légaux pertinents.
