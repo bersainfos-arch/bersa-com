@@ -212,12 +212,22 @@ function BersaAIPage() {
       let answer = "";
       let webSources: ResearchSource[] = [];
       let googleSearchUrl = "";
-      const knowledge = await buildLocalKnowledgeContext(knowledgeOwner, text);
-      const dataAnalysis = buildLocalDataAnalysisContext(knowledgeItems, text);
+      // Les enrichissements (bibliothèque, analyse de données et Web) sont
+      // facultatifs : leur panne ne doit jamais empêcher le moteur principal de rédiger.
+      const [knowledgeResult, dataAnalysisResult] = await Promise.allSettled([
+        buildLocalKnowledgeContext(knowledgeOwner, text),
+        Promise.resolve().then(() => buildLocalDataAnalysisContext(knowledgeItems, text)),
+      ]);
+      const knowledge = knowledgeResult.status === "fulfilled"
+        ? knowledgeResult.value
+        : { context: "" };
+      const dataAnalysis = dataAnalysisResult.status === "fulfilled"
+        ? dataAnalysisResult.value
+        : "";
       let webContext = "";
       if (researchEnabled) {
-        // La recherche enrichit la réponse sans bloquer durablement le démarrage
-        // de la génération IA : au-delà de 10 s, on répond sans résultats Web.
+        // La recherche enrichit la réponse sans retarder la génération principale.
+        // Après 3,5 s, elle est annulée et la rédaction continue sans résultats Web.
         const researchController = new AbortController();
         const abortResearch = () => researchController.abort();
         controller.signal.addEventListener("abort", abortResearch, { once: true });
@@ -230,7 +240,7 @@ function BersaAIPage() {
               timeoutId = setTimeout(() => {
                 researchController.abort();
                 resolve(null);
-              }, 10000);
+              }, 3500);
             }),
           ]);
           if (research) {
