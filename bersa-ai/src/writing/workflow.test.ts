@@ -72,14 +72,14 @@ describe("BERSA AI local writing workflow", () => {
       start(controller) {
         controller.enqueue(new TextEncoder().encode(
           'data: {"response":"Premier passage du texte."}\n\n' +
-          'data: {"error":"La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation."}\n\n',
+          'data: {"error":"La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation."}\n\n' +\n          'data: [DONE]\n\n',
         ));
         controller.close();
       },
     });
     const second = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Suite du texte et fin de la rubrique."}\n\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Suite du texte et fin de la rubrique."}\n\n' + 'data: [DONE]\n\n'));
         controller.close();
       },
     });
@@ -120,7 +120,7 @@ describe("BERSA AI local writing workflow", () => {
     };
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Continuation finale."}\n\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Continuation finale."}\n\n' + 'data: [DONE]\n\n'));
         controller.close();
       },
     });
