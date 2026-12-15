@@ -369,3 +369,16 @@ Tests ajoutés : filtrage greedy, filtrage avec température, filtrage en stream
 Une tentative de validation a été effectuée dans un environnement distant isolé après clonage de la branche publique `icon-512.png`. Le dépôt a bien été cloné. Cet environnement fournit Node.js v24.22.1, mais ni Bun ni npm ; il ne peut donc pas installer les dépendances du projet ni lancer Vitest, TypeScript, ESLint ou Vite. La recherche d'une exécution GitHub Actions liée au dernier commit n'a retourné aucun workflow run. En conséquence, les tests restent **non exécutés** et aucun succès de build/typecheck n'est déclaré.
 
 La correction de génération est enregistrée, mais il reste à exécuter sur un environnement Bun autorisé : `bun install --frozen-lockfile`, `bun run test:bersa-model`, `bun run test:bersa-core`, `bun run typecheck`, `bun run lint` et `bun run build`. Aucun déploiement ni migration de base de données n'a été effectué.
+
+
+### Étape 8 — libération du graphe de calcul pendant l'évaluation (15 décembre 2026)
+
+L'audit du chargement actif a confirmé les contrôles déjà présents : empreinte SHA-256 du manifeste et du tokenizer, correspondance de l'architecture et des formes de tenseurs, rapport de validation, limites de taille et prévision mémoire. Le chargement échoue si un de ces éléments manque ou ne correspond pas.
+
+Un défaut de cycle de vie a toutefois été trouvé dans `training-stream-evaluation.ts` : chaque exemple de validation créait un `GradientTape` sans libérer son graphe après calcul de la perte. L'évaluation ne fait aucune rétropropagation ; conserver ces graphes est inutile et peut augmenter la mémoire consommée pendant les évaluations de grands corpus.
+
+Correction appliquée : le calcul de chaque exemple est maintenant placé dans un `try/finally` et appelle `tape.release()` systématiquement, y compris si le calcul de perte échoue. Le résultat numérique reste calculé avant la libération. Fichier relu après écriture.
+
+**État de l'intégration du chat :** le serveur principal `src/server.ts` ne charge pas encore automatiquement `createBersaBrowserEngine` ni le fournisseur natif. Le point d'entrée navigateur existe, mais il est distinct du chemin serveur actuel. Le serveur renvoie encore HTTP 503 si ni `BERSA_AI_BASE_URL`/`BERSA_AI_MODEL` ni le binding `BERSA_NATIVE_COMPUTE` ne sont configurés. Ne pas brancher le moteur 110M sur le chat avant qu'un artefact réel, entraîné et validé soit disponible et qu'un environnement d'exécution compatible soit choisi : le simple fait de créer des poids aléatoires ne constitue pas un modèle conversationnel.
+
+**Validation non exécutée :** le clone de la branche est possible, mais l'environnement distant disponible n'a ni Bun ni npm ; les tests et le build ne peuvent pas être lancés dans cet environnement. Aucun déploiement n'a été effectué.
