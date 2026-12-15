@@ -263,16 +263,19 @@ export async function* streamHostedBersaResponse(
       if (!line.startsWith("data:")) continue;
       const data = line.slice(5).trim();
       if (!data || data === "[DONE]") continue;
+      let parsed: {
+        error?: string;
+        response?: string;
+        choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>;
+      };
       try {
-        const parsed = JSON.parse(data) as {
-          error?: string;
-          response?: string;
-          choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>;
-        };
-        if (typeof parsed.error === "string" && parsed.error) throw new Error(parsed.error);
-        const chunk = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? parsed.response;
-        if (typeof chunk === "string" && chunk) chunks.push(chunk);
-      } catch { /* Ignore SSE comments and keepalive events. */ }
+        parsed = JSON.parse(data) as typeof parsed;
+      } catch {
+        continue; // Ignore SSE comments and keepalive events.
+      }
+      if (typeof parsed.error === "string" && parsed.error) throw new Error(parsed.error);
+      const chunk = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? parsed.response;
+      if (typeof chunk === "string" && chunk) chunks.push(chunk);
     }
     return chunks;
   };
