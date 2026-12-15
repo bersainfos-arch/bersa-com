@@ -45,6 +45,12 @@ describe("BERSA corpus preparation", () => {
     expect(report.records).toHaveLength(2);
     expect(report.records[0]?.split).toBe(report.records[1]?.split);
   });
+  it("rejects oversized documents instead of silently truncating source text", () => {
+    const report = prepareTrainingCorpus([base()], 60);
+    expect(report.records).toHaveLength(0);
+    expect(report.rejected[0]?.reason).toContain("découpage documentaire requis");
+    expect(() => prepareTrainingCorpus([base()], 39)).toThrow("at least 40 characters");
+  });
   it("rejects records that were not explicitly approved for training", () => {
     const report = prepareTrainingCorpus([base({ includeInTraining: false })]);
     expect(report.records).toHaveLength(0);
