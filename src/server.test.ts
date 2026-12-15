@@ -111,6 +111,43 @@ describe("BERSA AI Worker binding", () => {
     });
   });
 
+  it("generates an image through the existing Cloudflare AI binding", async () => {
+    const run = vi.fn().mockResolvedValue({ image: "A".repeat(200) });
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/image", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.46" },
+        body: JSON.stringify({ prompt: "Une illustration d'un livre ouvert sur un bureau", kind: "illustration" }),
+      }),
+      { AI: { run } },
+      {},
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      dataURI: "data:image/jpeg;base64," + "A".repeat(200),
+      kind: "illustration",
+    });
+    expect(run).toHaveBeenCalledWith("@cf/black-forest-labs/flux-1-schnell", {
+      prompt: "Une illustration d'un livre ouvert sur un bureau",
+      steps: 4,
+    });
+  });
+
+  it("rejects invalid image prompts before invoking the model", async () => {
+    const run = vi.fn();
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/image", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.47" },
+        body: JSON.stringify({ prompt: "IA" }),
+      }),
+      { AI: { run } },
+      {},
+    );
+    expect(response.status).toBe(400);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("falls back to the faster model when the primary model fails before streaming", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
