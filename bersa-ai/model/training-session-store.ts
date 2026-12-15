@@ -9,7 +9,8 @@ import type { BersaArtifactStore } from "./artifact-store";
 
 export interface BersaTrainingSessionManifest {
   readonly format: "BERSA-TRAINING-SESSION";
-  readonly version: 1;
+  readonly version: 1 | 2;
+  readonly checkpointChunkKeys?: readonly string[];
   readonly sessionId: string;
   readonly modelName: string;
   readonly status: "running" | "paused" | "completed" | "failed";
@@ -72,7 +73,7 @@ function parseManifest(bytes: Uint8Array): BersaTrainingSessionManifest {
   }
   if (!value || typeof value !== "object") throw new Error("Training session manifest is invalid.");
   const manifest = value as BersaTrainingSessionManifest;
-  if (manifest.format !== "BERSA-TRAINING-SESSION" || manifest.version !== 1
+  if (manifest.format !== "BERSA-TRAINING-SESSION" || ![1, 2].includes(manifest.version)
     || typeof manifest.sessionId !== "string" || typeof manifest.modelName !== "string"
     || !["running", "paused", "completed", "failed"].includes(manifest.status)
     || !Number.isSafeInteger(manifest.revision) || manifest.revision < 1
@@ -91,6 +92,12 @@ function parseManifest(bytes: Uint8Array): BersaTrainingSessionManifest {
   validateSessionId(manifest.sessionId);
   if (!manifest.checkpointKey.startsWith(`training-sessions/${manifest.sessionId}/revisions/`)) {
     throw new Error("Training session checkpoint key escapes its session directory.");
+  }
+  if (manifest.version === 2 && (!Array.isArray(manifest.checkpointChunkKeys)
+    || manifest.checkpointChunkKeys.length === 0
+    || manifest.checkpointChunkKeys.some((key) => typeof key !== "string"
+      || !key.startsWith(`training-sessions/${manifest.sessionId}/revisions/`)))) {
+    throw new Error("Training session chunk manifest is invalid.");
   }
   return manifest;
 }
@@ -146,6 +153,75 @@ export async function saveBersaTrainingSession(
   return manifest;
 }
 
+/**
+ * Persist a checkpoint incrementally. Each chunk is immutable and the session
+ * manifest is advanced only after the complete stream has been stored.
+ * Existing v1 single-blob sessions remain readable.
+ */
+export async function saveBersaTrainingSessionChunks(
+  store: BersaArtifactStore,
+  input: Omit<BersaTrainingSessionSave, "checkpointBytes"> & {
+    readonly checkpointChunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
+  },
+): Promise<BersaTrainingSessionManifest> {
+  const sessionId = validateSessionId(input.sessionId);
+  if (!input.modelName.trim()) throw new Error("Training session model name is required.");
+  const manifestKey = `training-sessions/${sessionId}/session.json`;
+  const previousBytes = await store.get(manifestKey);
+  const previous = previousBytes ? parseManifest(previousBytes) : null;
+  if (previous && previous.corpusFingerprint !== input.corpusFingerprint) {
+    throw new Error("Training session corpus fingerprint changed; create a new session instead of mixing datasets.");
+  }
+  const revision = (previous?.revision ?? 0) + 1;
+  const base = `training-sessions/${sessionId}/revisions/checkpoint-${revision.toString().padStart(8, "0")}`;
+  const keys: string[] = [];
+  let totalBytes = 0;
+  let hash = 0x811c9dc5;
+  let index = 0;
+  const persist = async (chunk: Uint8Array) => {
+    if (!(chunk instanceof Uint8Array) || chunk.length === 0) {
+      throw new Error("Checkpoint stream contains an empty or invalid chunk.");
+    }
+    const key = `${base}/chunk-${index.toString().padStart(6, "0")}.bin`;
+    await store.put(key, chunk, {
+      "content-type": "application/octet-stream",
+      "bersa-format": "training-checkpoint-chunk",
+    });
+    keys.push(key);
+    totalBytes += chunk.length;
+    if (!Number.isSafeInteger(totalBytes)) throw new Error("Checkpoint stream is too large.");
+    for (const byte of chunk) {
+      hash ^= byte;
+      hash = Math.imul(hash, 0x01000193);
+    }
+    index += 1;
+  };
+  const source = input.checkpointChunks;
+  if (Symbol.asyncIterator in Object(source)) {
+    for await (const chunk of source as AsyncIterable<Uint8Array>) await persist(chunk);
+  } else {
+    for (const chunk of source as Iterable<Uint8Array>) await persist(chunk);
+  }
+  if (keys.length === 0) throw new Error("Checkpoint stream is empty.");
+  const manifest: BersaTrainingSessionManifest = {
+    format: "BERSA-TRAINING-SESSION", version: 2, sessionId,
+    modelName: input.modelName, status: input.status ?? "paused", revision,
+    completedEpoch: input.metrics.epoch,
+    completedBatch: input.completedBatch ?? previous?.completedBatch ?? 0,
+    optimizerStep: input.metrics.optimizerStep,
+    checkpointKey: keys[0], checkpointChunkKeys: keys,
+    checkpointBytes: totalBytes, checkpointChecksum: hash >>> 0,
+    updatedAt: input.updatedAt ?? new Date().toISOString(),
+    ...(input.corpusFingerprint ? { corpusFingerprint: input.corpusFingerprint } : {}),
+    latestMetrics: input.metrics, languageMetrics: input.languageMetrics,
+    dossierMetrics: input.dossierMetrics,
+  };
+  await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(manifest)), {
+    "content-type": "application/json", "bersa-format": "training-session-v2",
+  });
+  return manifest;
+}
+
 /** Load the last published revision and verify its bytes before returning it. */
 export async function loadBersaTrainingSession(
   store: BersaArtifactStore,
@@ -156,10 +232,28 @@ export async function loadBersaTrainingSession(
   if (!bytes) throw new Error("BERSA training session was not found.");
   const manifest = parseManifest(bytes);
   if (manifest.sessionId !== sessionId) throw new Error("Training session ID does not match its manifest.");
-  const checkpointBytes = await store.get(manifest.checkpointKey);
-  if (!checkpointBytes || checkpointBytes.length !== manifest.checkpointBytes
-    || checksum(checkpointBytes) !== manifest.checkpointChecksum) {
-    throw new Error("Training session checkpoint is missing or corrupted.");
+  let checkpointBytes: Uint8Array;
+  if (manifest.version === 2 && manifest.checkpointChunkKeys) {
+    checkpointBytes = new Uint8Array(manifest.checkpointBytes);
+    let offset = 0;
+    for (const key of manifest.checkpointChunkKeys) {
+      const chunk = await store.get(key);
+      if (!chunk || offset + chunk.length > checkpointBytes.length) {
+        throw new Error("Training session checkpoint chunk is missing or corrupted.");
+      }
+      checkpointBytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    if (offset !== checkpointBytes.length || checksum(checkpointBytes) !== manifest.checkpointChecksum) {
+      throw new Error("Training session checkpoint stream checksum mismatch.");
+    }
+  } else {
+    const legacyBytes = await store.get(manifest.checkpointKey);
+    if (!legacyBytes || legacyBytes.length !== manifest.checkpointBytes
+      || checksum(legacyBytes) !== manifest.checkpointChecksum) {
+      throw new Error("Training session checkpoint is missing or corrupted.");
+    }
+    checkpointBytes = legacyBytes;
   }
   return { manifest, checkpointBytes };
 }
