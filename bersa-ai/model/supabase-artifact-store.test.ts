@@ -53,7 +53,24 @@ describe("BERSA Supabase artifact store", () => {
     });
     await expect(store.put("models/v1/weights.i8", new Uint8Array([3]), {
       "bersa-mutable": "true",
-    })).rejects.toThrow("Only BERSA model registry control records");
+    })).rejects.toThrow("Only explicitly allowlisted BERSA model or corpus registry control records");
+  });
+
+  it("allows updates only for allowlisted BERSA corpus candidate registry records", async () => {
+    const bucket = makeBucket();
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    const key = "corpus/candidate-registry/science.json";
+    await store.put(key, new Uint8Array([1]), { "bersa-mutable": "true" });
+    await store.put(key, new Uint8Array([2]), { "bersa-mutable": "true" });
+    expect(bucket.upload).toHaveBeenLastCalledWith(key, expect.any(Blob), {
+      contentType: "application/octet-stream", upsert: true,
+    });
+    await expect(store.put("corpus/candidate-registry/unknown.json", new Uint8Array([3]), {
+      "bersa-mutable": "true",
+    })).rejects.toThrow("allowlisted");
+    await expect(store.put("corpus/raw-records/science.json", new Uint8Array([4]), {
+      "bersa-mutable": "true",
+    })).rejects.toThrow("allowlisted");
   });
 
   it("returns null for a missing object and propagates other storage errors", async () => {
