@@ -260,15 +260,19 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
         signal: request.signal,
       });
       const encoder = new TextEncoder();
+      let cancelled = false;
       const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
           try {
             for await (const chunk of iterator) {
+              if (cancelled || request.signal.aborted) return;
               controller.enqueue(encoder.encode("data: " + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + "\n\n"));
             }
+            if (cancelled || request.signal.aborted) return;
             controller.enqueue(encoder.encode("data: [DONE]\n\n"));
             controller.close();
           } catch (error) {
+            if (cancelled || request.signal.aborted) return;
             console.error("BERSA private inference stream failed", error);
             const safeMessage = error instanceof BersaAIError
               ? error.message
@@ -278,7 +282,10 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
             controller.close();
           }
         },
-        cancel() { void iterator.return?.(); },
+        cancel() {
+          cancelled = true;
+          void iterator.return?.();
+        },
       });
       return new Response(stream, {
         status: 200,
