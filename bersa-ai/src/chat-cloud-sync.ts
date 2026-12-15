@@ -213,3 +213,24 @@ export async function deleteCloudChat(
     fetcher,
   );
 }
+
+/** Lists only soft-deleted conversations for the authenticated account. */
+export async function listCloudTrash(accessToken: string, fetcher: typeof fetch = fetch): Promise<Chat[]> {
+  const result = await callApi<{ items?: CloudConversation[] }>("/api/bersa-ai/conversations/trash?limit=50", accessToken, { method: "GET" }, fetcher);
+  if (!Array.isArray(result.items)) throw new BersaChatSyncError("Corbeille BERSA invalide.", 502);
+  return result.items.filter((item) => typeof item.deletedAt === "string" && item.deletedAt).map(toLocalChat).filter((chat): chat is Chat => chat !== null);
+}
+
+/** Restore a tombstoned conversation without changing its identity or messages. */
+export async function restoreCloudChat(chatId: string, accessToken: string, fetcher: typeof fetch = fetch): Promise<Chat> {
+  const result = await callApi<{ conversation?: CloudConversation }>("/api/bersa-ai/conversations/" + encodeURIComponent(chatId) + "/restore", accessToken, { method: "POST" }, fetcher);
+  if (!result.conversation) throw new BersaChatSyncError("Réponse de restauration invalide.", 502);
+  const chat = toLocalChat(result.conversation);
+  if (!chat) throw new BersaChatSyncError("Conversation restaurée invalide.", 502);
+  return chat;
+}
+
+/** Permanent deletion is deliberately a separate, explicit operation. */
+export async function permanentlyDeleteCloudChat(chatId: string, accessToken: string, fetcher: typeof fetch = fetch): Promise<void> {
+  await callApi<{ deleted: boolean; permanent: boolean }>("/api/bersa-ai/conversations/" + encodeURIComponent(chatId) + "/permanent", accessToken, { method: "DELETE" }, fetcher);
+}
