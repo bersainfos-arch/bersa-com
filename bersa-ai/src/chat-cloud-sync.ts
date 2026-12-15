@@ -100,7 +100,7 @@ function toPayload(chat: Chat) {
 export async function listCloudChats(
   accessToken: string,
   fetcher: typeof fetch = fetch,
-): Promise<{ chats: Chat[]; nextCursor: CloudListResponse["nextCursor"] }> {
+): Promise<{ chats: Chat[]; revisions: Record<string, number>; nextCursor: CloudListResponse["nextCursor"] }> {
   const result = await callApi<CloudListResponse>(
     "/api/bersa-ai/conversations?limit=50",
     accessToken,
@@ -111,6 +111,9 @@ export async function listCloudChats(
     chats: (Array.isArray(result.items) ? result.items : [])
       .map(toLocalChat)
       .filter((chat): chat is Chat => chat !== null),
+    revisions: Object.fromEntries((Array.isArray(result.items) ? result.items : [])
+      .filter((item) => typeof item.id === "string" && Number.isSafeInteger(item.revision) && item.revision > 0)
+      .map((item) => [item.id, item.revision])),
     nextCursor: result.nextCursor ?? null,
   };
 }
