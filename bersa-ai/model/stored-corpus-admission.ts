@@ -120,7 +120,7 @@ export async function assessBersaStoredCorpusAdmission(
         if (record.split === "train" || record.split === "validation" || record.split === "test") {
           splitCounts[record.split] += 1;
         } else failures.push(`Partition invalide : ${record.id}.`);
-        dossierCounts[batch.dossierId] += 1;
+        dossierCounts[batch.dossierId] = (dossierCounts[batch.dossierId] ?? 0) + 1;
         const language = record.language?.trim();
         if (!language) failures.push(`Langue absente : ${record.id}.`);
         else {
