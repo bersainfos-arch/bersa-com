@@ -27,9 +27,15 @@ function options(availableMemoryBytes?: number) {
 }
 
 describe("R2-backed BERSA native compute service", () => {
-  it("refuses to start without an explicit host memory budget", () => {
+  it("refuses to start without a positive safe host memory budget", () => {
     expect(() => createBersaR2NativeComputeService(options())).toThrow(
-      "A measured compute-host memory budget is required",
+      "An explicit positive compute-host memory budget is required",
+    );
+    expect(() => createBersaR2NativeComputeService(options(0))).toThrow(
+      "An explicit positive compute-host memory budget is required",
+    );
+    expect(() => createBersaR2NativeComputeService(options(Number.NaN))).toThrow(
+      "An explicit positive compute-host memory budget is required",
     );
   });
 
