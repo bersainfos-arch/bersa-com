@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
+import { decodeBersaModelCheckpoint, encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
 import { getBersaModelCheckpointTensors } from "./model-checkpoint";
 import { writeBersaQuantizedArtifacts, type BersaArtifactStore } from "./artifact-store";
 import { writeBersaTokenizerArtifact } from "./tokenizer-checkpoint";
@@ -41,7 +42,8 @@ describe("active BERSA model loader", () => {
   it("loads the active validated model and its matching tokenizer from owned artifacts", async () => {
     const store = new MemoryStore();
     const prefix = "models/test-v1";
-    const weights = initializeBersaModelWeights(config, { seed: 41 }).weights;
+    const initialized = initializeBersaModelWeights(config, { seed: 41 });
+    const weights = decodeBersaModelCheckpoint(encodeDifferentiableBersaModelCheckpoint(config, initialized.weights), config);
     await writeBersaQuantizedArtifacts(store, getBersaModelCheckpointTensors(weights), {
       prefix, modelName: config.name, shardBytes: 1024,
     });
@@ -81,7 +83,8 @@ describe("active BERSA model loader", () => {
   it("refuses to load when the active version has no tokenizer artifact", async () => {
     const store = new MemoryStore();
     const prefix = "models/test-v2";
-    const weights = initializeBersaModelWeights(config, { seed: 42 }).weights;
+    const initialized = initializeBersaModelWeights(config, { seed: 42 });
+    const weights = decodeBersaModelCheckpoint(encodeDifferentiableBersaModelCheckpoint(config, initialized.weights), config);
     await writeBersaQuantizedArtifacts(store, getBersaModelCheckpointTensors(weights), {
       prefix, modelName: config.name, shardBytes: 1024,
     });
