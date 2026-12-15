@@ -86,3 +86,53 @@ Le Chat ne bascule vers BERSA-LM que si les quatre conditions suivantes sont sim
 4. le runtime privé passe les contrôles de santé, mémoire, sécurité et génération.
 
 Tant que ces conditions ne sont pas remplies, le Chat doit afficher clairement que le moteur natif est en préparation plutôt que d'inventer une réponse ou d'appeler silencieusement un fournisseur tiers.
+
+## Mise à jour d'avancement — 15 décembre 2026, fin de session
+
+### Travaux validés depuis la version précédente du programme
+
+- Fiabilisation du flux SSE, annulation et continuation des réponses interrompues.
+- Validation CI complète du socle chat et du modèle, notamment sur le commit `20e4c72e4bc063318952eb3e2a20712db0cee114`, run `49607970884`.
+- Chargement du manifeste à partir des octets exacts dont l'empreinte a été vérifiée, pour éviter une seconde lecture mutable.
+- Inscription de versions désormais conditionnée à un manifeste v2 valide, au tokenizer présent et aux empreintes SHA-256 obligatoires.
+- Promotion et rollback revérifient les empreintes du manifeste et du tokenizer.
+- Vérification des fragments de tenseurs INT8 (présence, taille, checksum, SHA-256 et confinement sous le préfixe du modèle) ajoutée avant inscription et activation.
+- CI complète réussie sur le commit `d639eac243a800b73ed083299f841c702dde555c`, run `49608328443` : TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement et build de production.
+- Tests supplémentaires du vérificateur de fragments ajoutés dans le commit `ce8e39d127045b676a5e26ad386aea7fc5ebc706`. Leur CI propre reste à confirmer.
+
+### Liste de contrôle restante pour la première version complète
+
+L'expression « première version complète » désigne ici une version exploitable et vérifiée du Chat BERSA connecté à un véritable BERSA-LM entraîné, et non simplement un build vert.
+
+1. **Terminer la validation des changements récents** : CI du commit `ce8e39d127045b676a5e26ad386aea7fc5ebc706`, corriger toute régression, puis obtenir TypeScript, tous les tests et build verts.
+2. **Fermer les points de sécurité du cycle d'artefacts** : examiner la cohérence des écritures de version et du pointeur actif en cas d'échec partiel, tester le rollback, les objets manquants et les écritures concurrentes ; documenter une conversion contrôlée des artefacts v1 historiques si de tels artefacts existent.
+3. **Finaliser le contrat du moteur natif** : santé/version, limites de génération, erreurs structurées, authentification interne, annulation, SSE terminal, reprise, timeout et comportement explicite si moteur indisponible.
+4. **Installer l'hôte privé de calcul BERSA** : hôte contrôlé par BERSA, runtime Node/Bun, ressources CPU/RAM mesurées, réseau privé, secrets côté serveur, journalisation et redémarrage supervisé.
+5. **Connecter le stockage des modèles** : bucket privé R2 ou stockage BERSA équivalent, liaison privée au Worker, politique d'accès et sauvegarde des poids, tokenizer, manifeste, rapports d'évaluation et checkpoints.
+6. **Raccorder la télémétrie réelle** : brancher `createBersaNodeMemorySampler` sur le processus d'inférence et enregistrer RSS, heap, external et ArrayBuffers pendant chargement, préremplissage, génération, annulation et déchargement. Le seuil de 1 Gio n'est accepté qu'après mesures sur l'hôte réel.
+7. **Constituer le corpus autorisé** : inventorier les sources, vérifier droits d'entraînement et provenance, dédoublonner, filtrer la qualité, établir les dossiers et séparer train/validation/test sans fuite. Le volume cible de 100 010 documents reste un objectif, pas un résultat confirmé.
+8. **Finaliser et figer le tokenizer** : apprentissage sur le corpus accepté, tests de couverture linguistique, sérialisation déterministe, empreinte et version liées au dataset.
+9. **Exécuter un entraînement pilote reproductible** : petit lot, checkpoint, interruption, reprise, vérification des pertes, stabilité et consommation mémoire réelle.
+10. **Entraîner BERSA-LM depuis zéro** : journaux de données/configuration, graines, checkpoints, progression et traçabilité des poids. Ne pas déclarer le modèle entraîné avant l'existence d'un artefact produit par cet entraînement.
+11. **Évaluer et accepter le modèle** : tests français et langues prioritaires, connaissances, suivi d'instructions, rédaction longue, factualité, sécurité, biais et hallucinations ; rapport de validation mesurable et critères d'acceptation définis.
+12. **Publier une version immuable** : poids, tokenizer, manifeste, empreintes, rapport d'évaluation et identifiant de version ; inscription, validation, promotion et test de rollback.
+13. **Connecter le Chat au moteur natif** : liaison privée effective, aucun repli silencieux vers un fournisseur tiers, test réel question → génération → réponse dans l'interface existante.
+14. **Recette fonctionnelle du Chat** : invités et comptes connectés selon les règles produit, historique, réponses longues, continuation, mobile, erreurs réseau, surcharge, annulation et reprise.
+15. **Durcissement avant ouverture** : limitation distribuée des requêtes, contrôle d'accès, protection contre abus, gestion des secrets, tests de charge, sauvegarde/restauration, alertes et plan de retour arrière.
+16. **Documentation et mise en service** : guide d'exploitation, versions et limites connues, procédure de mise à jour du modèle, critères d'incident, validation finale et autorisation explicite de déploiement.
+
+### Critères de sortie de la première version
+
+La V1 ne sera déclarée terminée que lorsque les conditions suivantes sont toutes satisfaites :
+
+- le workflow CI complet est vert sur le commit final ;
+- le Chat de l'application existante envoie et reçoit réellement des réponses depuis BERSA-LM, sans moteur tiers caché ;
+- les poids proviennent d'un entraînement BERSA documenté et le tokenizer correspond exactement ;
+- le rapport d'évaluation est accepté et la version active est immuable et vérifiée ;
+- l'hôte privé, le stockage et la liaison sont sécurisés et supervisés ;
+- la mémoire est mesurée en conditions représentatives ; toute promesse de plafond de 1 Gio est étayée par ces mesures ;
+- les tests de conversation longue, flux SSE, annulation, continuation, charge, sécurité et rollback passent ;
+- les procédures d'exploitation et de restauration sont documentées ;
+- le déploiement final est explicitement autorisé.
+
+**Blocages externes majeurs :** disponibilité d'un hôte de calcul adéquat, accès réseau privé et stockage, corpus dont les droits d'entraînement sont confirmés. Les durées d'entraînement et d'évaluation ne peuvent pas être garanties avant le benchmark matériel et le comptage des tokens du corpus.
