@@ -326,4 +326,69 @@ describe("BERSA AI Worker binding", () => {
     });
     expect(run).not.toHaveBeenCalled();
   });
+
+  it("rejects chat requests with a non-JSON content type", async () => {
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: { "content-type": "text/plain", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.121" },
+        body: "not-json",
+      }),
+      {},
+      {},
+    );
+    expect(response.status).toBe(415);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Le format de la demande doit être application/json.",
+    });
+  });
+
+  it("rejects null entries in the chat message list without throwing", async () => {
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.122" },
+        body: JSON.stringify({ messages: [null] }),
+      }),
+      {},
+      {},
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Chaque message doit être un objet valide.",
+    });
+  });
+
+  it("rejects oversized individual chat messages instead of silently truncating them", async () => {
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.123" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "é".repeat(8_001) }] }),
+      }),
+      {},
+      {},
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Un message est vide, invalide ou dépasse 16 000 octets.",
+    });
+  });
+
+  it("rejects empty chat messages before checking private model availability", async () => {
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.124" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "   " }] }),
+      }),
+      {},
+      {},
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Un message est vide, invalide ou dépasse 16 000 octets.",
+    });
+  });
+
 });
