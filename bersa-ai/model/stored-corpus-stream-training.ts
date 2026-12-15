@@ -6,6 +6,9 @@
 import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
+import { GradientTape } from "./autograd";
+import { differentiableBersaForward } from "./autograd-model";
+import { tokenCrossEntropy } from "./training";
 import {
   trainBersaTokenizerFromAsyncSource,
 } from "./tokenizer";
@@ -43,6 +46,7 @@ export interface BersaStoredCorpusTrainingResult extends BersaStreamingTrainingR
   readonly initializationSeed: number;
   readonly trainingRecords: number;
   readonly validationRecords: number;
+  readonly testEvaluation: { readonly loss: number; readonly perplexity: number | null; readonly examples: number; readonly tokens: number };
 }
 
 /**
@@ -118,6 +122,27 @@ export async function trainBersaFromStoredCorpusStreams(
   let validationRecords = 0;
   for await (const _record of readValidationRecords()) validationRecords += 1;
 
+  let testLoss = 0;
+  let testTokens = 0;
+  let testExamples = 0;
+  for await (const example of createExamples(readTestRecords)()) {
+    const tape = new GradientTape();
+    const logits = differentiableBersaForward(tape, example.inputTokenIds, config, initialized.weights);
+    const result = tokenCrossEntropy(
+      logits.value.data, logits.value.rows, logits.value.columns, example.targetTokenIds,
+    );
+    testLoss += result.loss * example.targetTokenIds.length;
+    testTokens += example.targetTokenIds.length;
+    testExamples += 1;
+  }
+  if (!testTokens) throw new Error("BERSA test partition produced no evaluation sequences.");
+  const testEvaluation = {
+    loss: testLoss / testTokens,
+    perplexity: Math.exp(Math.min(testLoss / testTokens, 80)),
+    examples: testExamples,
+    tokens: testTokens,
+  };
+
   return {
     ...training,
     tokenizerArtifactKey,
@@ -125,5 +150,6 @@ export async function trainBersaFromStoredCorpusStreams(
     initializationSeed: initialized.seed,
     trainingRecords,
     validationRecords,
+    testEvaluation,
   };
 }
