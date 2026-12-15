@@ -1,7 +1,11 @@
-import type { BersaProvider } from "./types";
-
 /**
  * Stable provider boundary for BERSA AI.
- * This package is not imported by the existing application runtime yet.
+ * The native provider is an in-process implementation; no inference vendor
+ * or remote model API is required once BERSA model artifacts are available.
  */
-export type { BersaProvider };
+export type { BersaProvider, BersaGenerationRequest, BersaMessage } from "./types";
+export { createNativeBersaProvider } from "./native-provider";
+export type { BersaNativeProviderOptions, BersaLoadedNativeProvider } from "./native-provider";
+export { BersaNativeEngineManager } from "./native-engine-manager";
+export { createBersaNativeSseResponse } from "./native-chat-sse";
+export type { BersaNativeSseOptions } from "./native-chat-sse";
