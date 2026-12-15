@@ -19,7 +19,7 @@ export class GradientTape {
     return node;
   }
 
-  private operation(value: Matrix, parents: readonly ADTensor[], backward: (gradient: Float32Array) => void): ADTensor {
+  recordOperation(value: Matrix, backward: (gradient: Float32Array) => void): ADTensor {
     const node: ADTensor = {
       value,
       grad: null,
@@ -67,7 +67,7 @@ export function adAdd(tape: GradientTape, left: ADTensor, right: ADTensor): ADTe
   for (let i = 0; i < output.data.length; i += 1) {
     output.data[i] = left.value.data[i]! + right.value.data[i]!;
   }
-  return tape["operation"](output, [left, right], (gradient) => {
+  return tape.recordOperation(output, [left, right], (gradient) => {
     accumulate(left, gradient);
     accumulate(right, gradient);
   });
