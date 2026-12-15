@@ -51,3 +51,14 @@ Un test a été ajouté dans `src/server.test.ts` pour vérifier qu'une annulati
 Résultat du workflow : succès pour TypeScript, tests automatisés, tests du cœur conversationnel, tests BERSA-LM/entraînement et build de production.
 
 La phase fonctionnelle reste ouverte : le moteur natif n'est pas raccordé dans l'environnement versionné, et il n'existe donc pas encore de test de bout en bout qui prouve qu'une question utilisateur est traitée par des poids BERSA-LM. La reprise automatique d'un flux déjà interrompu n'est pas non plus prouvée. L'authentification ne doit pas être rendue obligatoire sans décision produit, car le Chat prend actuellement en charge les visiteurs invités ; une revue du contrôle d'accès et des limites anti-abus reste nécessaire.
+## Fermeture sûre des flux SSE annulés — 15 décembre 2026
+
+L'inspection du flux a mis en évidence un risque de tentative d'écriture dans un contrôleur SSE déjà annulé. Les deux chemins concernés ont été corrigés :
+- `src/server.ts` : le flux du fournisseur privé s'arrête proprement si la requête cliente est annulée ;
+- `bersa-ai/src/native-chat-sse.ts` : le flux natif ne tente plus d'émettre d'erreur ni de marqueur final après annulation ou interruption du signal.
+
+Un test couvre désormais la fermeture silencieuse du flux natif lorsque le signal d'annulation arrive pendant la génération. Le test d'intégration du serveur vérifie en complément la propagation du signal jusqu'à l'inférence privée.
+
+**CI vérifiée :** workflow `49597345539`, commit `a45dd209fdcac3b3e116d06eb680020dc6f7b046`, conclusion `success` ; TypeScript, toutes les suites de tests et build réussis.
+
+Limites restantes : pas de reprise automatique garantie si le flux est interrompu après réception partielle ; pas de test bout en bout avec un vrai artefact BERSA-LM ; pas de validation du contrôle d'accès en production. Aucun déploiement n'a été lancé.
