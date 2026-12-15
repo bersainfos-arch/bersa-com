@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GradientTape } from "./autograd";
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
+import { decodeBersaCheckpoint } from "./checkpoint";
 import { decodeBersaAdafactorCheckpoint, encodeBersaAdafactorCheckpoint } from "./adafactor-checkpoint";
 import { createAdafactorState } from "./training";
 import { trainBersaSequenceStepWithAdafactor } from "./train-step";
