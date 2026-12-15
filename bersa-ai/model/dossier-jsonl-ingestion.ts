@@ -13,6 +13,7 @@ import {
 import type { BersaArtifactStore } from "./artifact-store";
 import {
   appendBersaPreparedCorpusBatch,
+  filterBersaCorpusDuplicates,
   readBersaCorpusStoreManifest,
   type BersaCorpusStoreManifest,
   type BersaCorpusStoreOptions,
@@ -79,12 +80,20 @@ export async function ingestBersaDossierJsonlToStore(
     }
 
     const prepared = prepareTrainingCorpus(eligible, maximumCharacters);
-    const accepted: PreparedCorpusRecord[] = prepared.records.map((record) => ({
+    const preparedForDossier: PreparedCorpusRecord[] = prepared.records.map((record) => ({
       ...record,
       dossierId,
     }));
+    const duplicateCheck = await filterBersaCorpusDuplicates(
+      options.store,
+      options.storage,
+      preparedForDossier,
+      latest,
+    );
+    const accepted = duplicateCheck.records;
+    const persistentDuplicates = duplicateCheck.duplicates.length;
     const rejectedCount = batch.issues.length + sourceUrlRejected + prepared.rejected.length
-      + prepared.duplicatesRemoved;
+      + prepared.duplicatesRemoved + persistentDuplicates;
 
     latest = await appendBersaPreparedCorpusBatch(options.store, options.storage, {
       dossierId,
@@ -97,7 +106,7 @@ export async function ingestBersaDossierJsonlToStore(
     importedBatches += 1;
     newlyAcceptedRecords += accepted.length;
     newlyRejectedRecords += rejectedCount;
-    preparationDuplicates += prepared.duplicatesRemoved;
+    preparationDuplicates += prepared.duplicatesRemoved + persistentDuplicates;
   }
 
   // A source with no non-empty lines creates no batch. Return the existing
