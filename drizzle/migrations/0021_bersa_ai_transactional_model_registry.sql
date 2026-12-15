@@ -47,9 +47,9 @@ DECLARE
   v_id text;
 BEGIN
   IF jsonb_typeof(p_record) IS DISTINCT FROM 'object'
-     OR p_record->>'format' <> 'BERSA-MODEL-VERSION'
-     OR p_record->>'schemaVersion' <> '1'
-     OR p_record->>'status' <> 'candidate'
+     OR p_record->>'format' IS DISTINCT FROM 'BERSA-MODEL-VERSION'
+     OR p_record->>'schemaVersion' IS DISTINCT FROM '1'
+     OR p_record->>'status' IS DISTINCT FROM 'candidate'
      OR p_record->'validation' IS DISTINCT FROM 'null'::jsonb THEN
     RAISE EXCEPTION 'Invalid BERSA candidate version record';
   END IF;
@@ -82,7 +82,7 @@ DECLARE
   v_record jsonb;
 BEGIN
   IF jsonb_typeof(p_validation) IS DISTINCT FROM 'object'
-     OR p_validation->>'passed' <> 'true'
+     OR p_validation->>'passed' IS DISTINCT FROM 'true'
      OR jsonb_typeof(p_validation->'languageCoverage') IS DISTINCT FROM 'array'
      OR CASE WHEN jsonb_typeof(p_validation->'languageCoverage') = 'array' THEN jsonb_array_length(p_validation->'languageCoverage') ELSE 0 END < 1
      OR jsonb_typeof(p_validation->'dossierCoverage') IS DISTINCT FROM 'array'
@@ -233,7 +233,7 @@ GRANT EXECUTE ON FUNCTION public.bersa_transition_active_model(text, text, bigin
 GRANT EXECUTE ON FUNCTION public.bersa_get_active_model_version(text) TO service_role;
 
      OR p_expected_revision IS NULL OR p_expected_revision < 0
-     OR p_reason NOT IN ('promotion', 'rollback') THEN
+     OR p_reason IS NULL OR p_reason NOT IN ('promotion', 'rollback') THEN
     RAISE EXCEPTION 'Invalid BERSA model transition arguments';
   END IF;
 
