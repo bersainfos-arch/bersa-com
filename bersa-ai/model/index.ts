@@ -35,6 +35,7 @@ export * from "./runtime-factory";
 export * from "./model-version-registry";
 export * from "./model-quality-gate";
 export * from "./continual-learning";
+export * from "./replay-buffer-store";
 export * from "./dossier-jsonl";
 export * from "./dossier-training-entrypoint";
 export * from "./dossier-jsonl-batches";
