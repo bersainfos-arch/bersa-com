@@ -68,9 +68,10 @@ export function createBersaSupabaseArtifactStore(
       const body = new Blob([new Uint8Array(value)], { type: contentType });
       const mutableRegistryRecord = metadata["bersa-mutable"] === "true"
         && (/^model-versions\/[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}\/version\.json$/.test(key)
-          || /^model-versions\/active\/[a-zA-Z0-9._%-]+\.json$/.test(key));
+          || /^model-versions\/active\/[a-zA-Z0-9._%-]+\.json$/.test(key)
+          || /^corpus\/candidate-registry\/(general|education|science|mathematics|law-governance|history-culture|technology|economy-development|health|environment)\.json$/.test(key));
       if (metadata["bersa-mutable"] === "true" && !mutableRegistryRecord) {
-        throw new Error("Only BERSA model registry control records may be updated.");
+        throw new Error("Only explicitly allowlisted BERSA model or corpus registry control records may be updated.");
       }
       const { error } = await options.bucket.upload(path, body, {
         contentType,
