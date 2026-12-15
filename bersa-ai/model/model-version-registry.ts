@@ -42,6 +42,8 @@ export interface BersaActiveModelPointer {
   readonly versionId: string;
   readonly changedAt: string;
   readonly reason: "promotion" | "rollback";
+  /** Previous pointer target, retained so incomplete archival can be reconciled. */
+  readonly previousVersionId?: string | null;
 }
 
 function validateId(value: string, label: string): string {
@@ -141,7 +143,12 @@ async function readActive(store: BersaArtifactStore, modelName: string): Promise
   if (!bytes) return null;
   const pointer = parseJson<BersaActiveModelPointer>(bytes, "Active model pointer");
   if (pointer.format !== "BERSA-ACTIVE-MODEL" || pointer.schemaVersion !== 1
-    || pointer.modelName !== modelName) throw new Error("BERSA active model pointer is invalid.");
+    || pointer.modelName !== modelName
+    || (pointer.previousVersionId !== undefined && pointer.previousVersionId !== null
+      && (typeof pointer.previousVersionId !== "string"
+        || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(pointer.previousVersionId)))) {
+    throw new Error("BERSA active model pointer is invalid.");
+  }
   return pointer;
 }
 
@@ -259,6 +266,7 @@ export async function promoteBersaModelVersion(
     versionId,
     changedAt,
     reason: "promotion",
+    previousVersionId: previous?.versionId ?? null,
   };
   try {
     await store.put(`model-versions/active/${encodeURIComponent(candidate.modelName)}.json`,
@@ -275,8 +283,12 @@ export async function promoteBersaModelVersion(
     throw error;
   }
   if (previous && previous.versionId !== versionId) {
-    const oldRecord = await readVersion(store, previous.versionId);
-    await writeVersion(store, { ...oldRecord, status: "archived" });
+    try {
+      const oldRecord = await readVersion(store, previous.versionId);
+      await writeVersion(store, { ...oldRecord, status: "archived" });
+    } catch {
+      throw new Error("Promotion committed: the active pointer changed, but previous-version archival is pending registry reconciliation.");
+    }
   }
   return pointer;
 }
@@ -312,6 +324,7 @@ export async function rollbackBersaModelVersion(
     versionId: targetVersionId,
     changedAt,
     reason: "rollback",
+    previousVersionId: previous?.versionId ?? null,
   };
   try {
     await store.put(`model-versions/active/${encodeURIComponent(modelName)}.json`,
@@ -328,10 +341,44 @@ export async function rollbackBersaModelVersion(
     throw error;
   }
   if (previous && previous.versionId !== targetVersionId) {
-    const oldRecord = await readVersion(store, previous.versionId);
-    await writeVersion(store, { ...oldRecord, status: "archived" });
+    try {
+      const oldRecord = await readVersion(store, previous.versionId);
+      await writeVersion(store, { ...oldRecord, status: "archived" });
+    } catch {
+      throw new Error("Rollback committed: the active pointer changed, but previous-version archival is pending registry reconciliation.");
+    }
   }
   return pointer;
+}
+
+/**
+ * Repairs status metadata after a partial promotion/rollback. The active
+ * pointer is authoritative; its previousVersionId identifies the record
+ * that may still need to be archived after an interrupted write.
+ */
+export async function reconcileBersaModelVersionRegistry(
+  store: BersaArtifactStore,
+  modelName: string,
+): Promise<{ pointer: BersaActiveModelPointer; version: BersaModelVersionRecord } | null> {
+  const pointer = await readActive(store, modelName);
+  if (!pointer) return null;
+  const active = await readVersion(store, pointer.versionId);
+  if (active.modelName !== modelName) {
+    throw new Error("Active model pointer references a version for another model.");
+  }
+  if (active.status !== "active") {
+    await writeVersion(store, { ...active, status: "active" });
+  }
+  if (pointer.previousVersionId && pointer.previousVersionId !== pointer.versionId) {
+    const previous = await readVersion(store, pointer.previousVersionId);
+    if (previous.modelName !== modelName) {
+      throw new Error("Previous model pointer references a version for another model.");
+    }
+    if (previous.status === "active") {
+      await writeVersion(store, { ...previous, status: "archived" });
+    }
+  }
+  return getActiveBersaModelVersion(store, modelName);
 }
 
 export async function getActiveBersaModelVersion(
