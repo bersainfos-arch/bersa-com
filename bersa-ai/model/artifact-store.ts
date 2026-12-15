@@ -193,7 +193,7 @@ export async function writeBersaQuantizedArtifacts(
   const encoded = new TextEncoder().encode(JSON.stringify(manifest));
   await store.put(`${prefix}/${MANIFEST_FILE}`, encoded, {
     "content-type": "application/json",
-    "bersa-format": "manifest-v1",
+    "bersa-format": "manifest-v2",
   });
   return manifest;
 }
