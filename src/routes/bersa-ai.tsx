@@ -174,7 +174,7 @@ function BersaAIPage() {
     if (!memoryTitle.trim() || !memoryText.trim() || libraryBusy) return;
     setLibraryBusy(true); setLibraryError("");
     try {
-      const saved = await saveKnowledge(knowledgeOwner, { kind: "memory", title: memoryTitle, content: memoryText, mimeType: "text/plain" });
+      await saveKnowledge(knowledgeOwner, { kind: "memory", title: memoryTitle, content: memoryText, mimeType: "text/plain" });
       if (user?.id) {
         try { await syncUserMemories(user.id); }
         catch { setComposerNotice("Souvenir enregistré sur cet appareil. Synchronisation entre appareils en attente."); }
