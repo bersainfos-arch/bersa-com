@@ -127,7 +127,23 @@ describe("BERSA guest conversation trash", () => {
     expect(loadLocalChatTrash(storage, "guest-history")[0]?.deletedAt).toBe(456);
     const restored = restoreChatFromLocalTrash(storage, "guest-history", "chat-1");
     expect(restored?.messages).toHaveLength(2);
+    expect(loadChatHistory(storage, "guest-history")[0]?.id).toBe("chat-1");
     expect(loadLocalChatTrash(storage, "guest-history")).toEqual([]);
+  });
+
+
+  it("keeps the trash copy when the main history cannot be written", () => {
+    const storage = memoryStorage();
+    expect(moveChatToLocalTrash(storage, "guest-history", sample, 456)).toBe(true);
+    const failingStorage = {
+      getItem: (key: string) => storage.getItem(key),
+      setItem: (key: string, value: string) => {
+        if (key === "guest-history") throw new Error("quota exceeded");
+        storage.setItem(key, value);
+      },
+    };
+    expect(restoreChatFromLocalTrash(failingStorage, "guest-history", "chat-1")).toBeNull();
+    expect(loadLocalChatTrash(storage, "guest-history")[0]?.chat.id).toBe("chat-1");
   });
 
   it("requires an explicit permanent deletion from device trash", () => {
