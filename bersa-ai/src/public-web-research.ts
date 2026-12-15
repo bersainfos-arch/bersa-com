@@ -71,7 +71,7 @@ type EuropePmcResponse = { resultList?: { result?: Array<{ title?: string; autho
 
 async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/works");
-  url.search = new URLSearchParams({ search: query, "per-page": "5", select: "id,doi,title,publication_year,primary_location,authorships" }).toString();
+  url.search = new URLSearchParams({ search: query, "per_page": "5", select: "id,doi,title,publication_year,primary_location,authorships" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAlex HTTP " + response.status);
   const data = await response.json() as OpenAlexResponse;
@@ -86,7 +86,7 @@ async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<Rese
 
 async function searchOpenAlexPublishers(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/publishers");
-  url.search = new URLSearchParams({ search: query, "per-page": "8", select: "id,display_name,homepage_url,country_code,works_count" }).toString();
+  url.search = new URLSearchParams({ search: query, "per_page": "8", select: "id,display_name,homepage_url,country_code,works_count" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAlex Publishers HTTP " + response.status);
   const data = await response.json() as OpenAlexPublisherResponse;
@@ -101,7 +101,7 @@ async function searchOpenAlexPublishers(query: string, signal?: AbortSignal): Pr
 
 async function searchOpenAlexSources(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/sources");
-  url.search = new URLSearchParams({ search: query, "per-page": "8", select: "id,display_name,type,host_organization_name,homepage_url,works_count" }).toString();
+  url.search = new URLSearchParams({ search: query, "per_page": "8", select: "id,display_name,type,host_organization_name,homepage_url,works_count" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAlex Sources HTTP " + response.status);
   const data = await response.json() as OpenAlexSourceResponse;
