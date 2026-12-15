@@ -36,6 +36,7 @@ export * from "./model-version-registry";
 export * from "./model-quality-gate";
 export * from "./continual-learning";
 export * from "./replay-buffer-store";
+export * from "./continual-training-session";
 export * from "./knowledge-index";
 export * from "./language-profile";
 export * from "./dossier-jsonl";
