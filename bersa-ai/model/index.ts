@@ -37,6 +37,7 @@ export * from "./artifact-model-loader";
 export * from "./runtime-factory";
 export * from "./active-model-loader";
 export * from "./model-version-registry";
+export * from "./supabase-model-registry";
 export * from "./model-quality-gate";
 export * from "./continual-learning";
 export * from "./replay-buffer-store";
