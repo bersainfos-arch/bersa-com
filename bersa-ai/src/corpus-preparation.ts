@@ -109,7 +109,7 @@ function sourceGroupFingerprint(sourceUrl: string): string {
   const source = new URL(sourceUrl);
   source.hash = "";
   source.hostname = source.hostname.toLowerCase();
-  if (source.pathname.length > 1) source.pathname = source.pathname.replace(/\\/+$/, "");
+  if (source.pathname.length > 1) source.pathname = source.pathname.replace(/\/+$/, "");
   for (const key of [...source.searchParams.keys()]) {
     if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) source.searchParams.delete(key);
   }
