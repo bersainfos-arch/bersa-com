@@ -33,7 +33,7 @@ describe("BERSA tokenizer artifacts", () => {
       snapshot.merges.push({ ...snapshot.merges[0] });
       snapshot.tokens.splice(4 + snapshot.merges.length - 1, 0, "invalid-extra");
       expect(() => decodeBersaTokenizer(new TextEncoder().encode(JSON.stringify(snapshot))))
-        .toThrow("merge table");
+        .toThrow("base vocabulary");
     }
     const malformed = JSON.parse(new TextDecoder().decode(encodeBersaTokenizer(original)));
     malformed.tokens[4] = "<not-a-base-symbol>";
