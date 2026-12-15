@@ -91,12 +91,13 @@ export async function trainBersaModelWithDurableCheckpoints(
       tokenCount += result.tokenCount;
     }
     if (!tokenCount) throw new Error("Durable training epoch produced no target tokens.");
-    const validation = evaluateBersaExamples(validationExamples, config, weights);
+    const validation = validationExamples.length
+      ? evaluateBersaExamples(validationExamples, config, weights) : null;
     const metrics: BersaEpochMetrics = {
       epoch: epochIndex + 1,
       trainingLoss: weightedLoss / tokenCount,
-      validationLoss: validationExamples.length ? validation.loss : null,
-      validationPerplexity: validationExamples.length ? validation.perplexity : null,
+      validationLoss: validation?.loss ?? null,
+      validationPerplexity: validation?.perplexity ?? null,
       examplesTrained: selected.length,
       optimizerStep: optimizerState.step,
     };
@@ -204,7 +205,7 @@ export async function resumeBersaModelTrainingFromLatestCheckpoint(
         ? { maxTrainingExamplesPerEpoch: options.maxTrainingExamplesPerEpoch } : {}),
       optimizerConfig: restored.optimizerConfig,
       optimizerState: restored.optimizerState,
-      onEpochSaved: options.onEpochSaved,
+      ...(options.onEpochSaved ? { onEpochSaved: options.onEpochSaved } : {}),
     },
   );
   return {
