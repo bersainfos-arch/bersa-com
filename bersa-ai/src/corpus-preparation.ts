@@ -114,10 +114,11 @@ export function prepareTrainingCorpus(
     if (!hasAllowedAuthorization(input)) { rejected.push({ id, reason: "Droits inconnus, restreints ou consentement explicite absent." }); continue; }
     if (!title || text.length < 40) { rejected.push({ id, reason: "Titre absent ou texte trop court (minimum 40 caractères)." }); continue; }
     if (!validLanguage(language)) { rejected.push({ id, reason: "Code de langue invalide (ex. fr, en, sw)." }); continue; }
-
-    const fingerprint = corpusFingerprint(text);
-    if (seen.has(fingerprint)) { duplicatesRemoved += 1; continue; }
-    seen.add(fingerprint);
+    const attribution = input.attribution?.trim();
+    if (!attribution) {
+      rejected.push({ id, reason: "Provenance/attribution absente : chaque document doit être traçable." });
+      continue;
+    }
 
     const sourceUrl = input.sourceUrl?.trim();
     if (sourceUrl) {
@@ -133,6 +134,10 @@ export function prepareTrainingCorpus(
       }
     }
 
+    const fingerprint = corpusFingerprint(text);
+    if (seen.has(fingerprint)) { duplicatesRemoved += 1; continue; }
+    seen.add(fingerprint);
+
     records.push({
       id,
       title,
@@ -140,7 +145,7 @@ export function prepareTrainingCorpus(
       language,
       authorization: input.authorization as PreparedCorpusRecord["authorization"],
       ...(sourceUrl ? { sourceUrl } : {}),
-      ...(input.attribution?.trim() ? { attribution: input.attribution.trim().slice(0, 500) } : {}),
+      attribution: attribution.slice(0, 500),
       ...(input.dossierId?.trim() ? { dossierId: input.dossierId.trim() } : {}),
       contentFingerprint: fingerprint,
       split: selectSplit(fingerprint),
