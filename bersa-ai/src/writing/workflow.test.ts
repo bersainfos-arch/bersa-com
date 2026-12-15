@@ -120,7 +120,7 @@ describe("BERSA AI local writing workflow", () => {
     };
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Continuation finale."}\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Continuation finale."}\n\n'));
         controller.close();
       },
     });
