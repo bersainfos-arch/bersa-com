@@ -29,6 +29,7 @@ export interface StoredWebSource {
   provider: ResearchSource["provider"];
   publishedAt?: string;
   updatedAt?: string;
+  collectedAt?: number;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -108,6 +109,7 @@ export async function saveResearchSources(owner: string, sources: readonly Store
       excerpt: source.excerpt.trim().slice(0, 3000), provider: source.provider,
       ...(source.publishedAt ? { publishedAt: source.publishedAt.slice(0, 80) } : {}),
       ...(source.updatedAt ? { updatedAt: source.updatedAt.slice(0, 80) } : {}),
+      collectedAt: now,
     };
     const previous = byUrl.get(url);
     const now = Date.now();
@@ -151,7 +153,7 @@ export async function retrieveResearchSources(owner: string, query: string, limi
       const bodyTokens = normalizeTokens(source.excerpt);
       const score = terms.reduce((total, term) => total + (titleTokens.includes(term) ? 5 : 0)
         + Math.min(2, bodyTokens.filter((token) => token === term).length), 0);
-      return { source, score, updatedAt: item.updatedAt };
+      return { source: { ...source, collectedAt: source.collectedAt ?? item.updatedAt }, score, updatedAt: item.updatedAt };
     } catch { return null; }
   }).filter((entry): entry is { source: StoredWebSource; score: number; updatedAt: number } => Boolean(entry && entry.score > 0))
     .sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt)
