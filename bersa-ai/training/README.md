@@ -36,3 +36,20 @@ L'API `trainBersaFromDossiers` dans `bersa-ai/model/training-dossiers.ts` regrou
 ## État actuel
 
 L'architecture des dossiers et l'orchestration logicielle sont préparées. Aucun corpus réel n'est fourni dans ce dépôt et aucun entraînement du modèle 111M n'a été lancé. Il faut d'abord constituer et vérifier les corpus, puis exécuter les essais sur un modèle de petite taille avant d'engager le calcul du modèle cible.
+
+## Import JSONL
+
+Le module sans dépendance de système de fichiers `bersa-ai/model/dossier-jsonl.ts` expose :
+
+- `importBersaDossierJsonl(dossierId, contenu)` pour importer un dossier ;
+- `importBersaDossierJsonlBatch({ science: contenu, education: contenu })` pour importer plusieurs dossiers et contrôler l'unicité globale des identifiants.
+
+Exemple d'une ligne JSONL (une seule ligne par document) :
+
+```json
+{"id":"science-0001","title":"Titre du document","text":"Texte autorisé de longueur suffisante...","language":"fr","authorization":"cc-by","sourceUrl":"https://exemple.org/document","attribution":"Auteur, titre, licence CC BY","includeInTraining":true}
+```
+
+Valeurs possibles pour `authorization` : `public-domain`, `cc0`, `cc-by`, `cc-by-sa`, `user-authorized`, `unknown`, `restricted`. Pour `user-authorized`, ajouter `"userConsent":true`. Les valeurs `unknown` et `restricted`, ou l'absence de consentement, seront refusées par la préparation du corpus en aval. L'importateur ne certifie pas lui-même une licence : la vérification des droits reste une étape humaine obligatoire.
+
+Les limites d'importation peuvent être ajustées via `maxLineCharacters` et `maxRecords`. Le parseur ne lit aucun fichier local et ne déclenche aucun entraînement ; il prépare les données à transmettre au pipeline existant.
