@@ -141,6 +141,26 @@ describe("BERSA AI Worker binding", () => {
     );
   });
 
+  it("checks readiness through the private native compute service binding", async () => {
+    const serviceFetch = vi.fn(async (request: Request) => {
+      expect(new URL(request.url).pathname).toBe("/internal/bersa-ai/health");
+      expect(request.headers.get("x-bersa-internal-protocol")).toBe("1");
+      return Response.json({ ready: true, model: "BERSA-LM-110M" });
+    });
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/health"),
+      { BERSA_NATIVE_COMPUTE: { fetch: serviceFetch } },
+      {},
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      status: "ready",
+      inference: "self-hosted",
+      privateServerConfigured: true,
+    });
+    expect(serviceFetch).toHaveBeenCalledOnce();
+  });
+
   it("generates an image through the existing Cloudflare AI binding", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "user-image-test" })));
     const run = vi.fn().mockResolvedValue({ image: "A".repeat(200) });
