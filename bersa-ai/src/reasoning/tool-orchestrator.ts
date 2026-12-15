@@ -144,9 +144,16 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<ToolLoopRes
     }
 
     throwIfAborted(options.signal);
-    const rawResult = await tool.execute(decision.input, options.signal);
-    throwIfAborted(options.signal);
-    const result = serializeToolResult(rawResult, maxResultChars);
+    let result: string;
+    try {
+      const rawResult = await tool.execute(decision.input, options.signal);
+      throwIfAborted(options.signal);
+      result = serializeToolResult(rawResult, maxResultChars);
+    } catch {
+      // Do not expose provider exceptions, credentials, or internal URLs to the model.
+      throwIfAborted(options.signal);
+      result = "Outil momentanément indisponible. Poursuis avec les autres éléments et signale toute limite utile.";
+    }
     calls.push({ name: tool.name, input: decision.input, result });
     messages.push({
       role: "assistant",
