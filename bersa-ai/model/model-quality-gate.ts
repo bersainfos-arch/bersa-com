@@ -8,6 +8,8 @@ import type { BersaModelValidationReport } from "./model-version-registry";
 
 export interface BersaModelQualityPolicy {
   readonly minimumValidationExamples: number;
+  /** Minimum held-out examples required independently for every promoted group. */
+  readonly minimumGroupValidationExamples?: number;
   readonly maximumValidationLoss: number;
   readonly maximumValidationPerplexity: number;
   readonly maximumGroupLoss: number;
@@ -86,6 +88,8 @@ export function assessBersaModelQuality(input: {
 }): BersaModelQualityAssessment {
   const { overall, languageMetrics, dossierMetrics, policy } = input;
   requirePositiveInteger(policy.minimumValidationExamples, "Minimum validation examples");
+  const minimumGroupExamples = policy.minimumGroupValidationExamples ?? 1;
+  requirePositiveInteger(minimumGroupExamples, "Minimum group validation examples");
   for (const [value, label] of [
     [policy.maximumValidationLoss, "Maximum validation loss"],
     [policy.maximumValidationPerplexity, "Maximum validation perplexity"],
@@ -127,6 +131,8 @@ export function assessBersaModelQuality(input: {
     const metric = languageById.get(language);
     if (!metric) {
       failures.push(`Missing required language evaluation: ${language}.`);
+    } else if (metric.examplesEvaluated < minimumGroupExamples) {
+      failures.push(`Insufficient validation examples for language: ${language}.`);
     } else if (metric.loss > policy.maximumGroupLoss || metric.perplexity > policy.maximumGroupPerplexity) {
       failures.push(`Language quality threshold failed: ${language}.`);
     }
@@ -135,6 +141,8 @@ export function assessBersaModelQuality(input: {
     const metric = dossierById.get(dossier);
     if (!metric) {
       failures.push(`Missing required dossier evaluation: ${dossier}.`);
+    } else if (metric.examplesEvaluated < minimumGroupExamples) {
+      failures.push(`Insufficient validation examples for dossier: ${dossier}.`);
     } else if (metric.loss > policy.maximumGroupLoss || metric.perplexity > policy.maximumGroupPerplexity) {
       failures.push(`Dossier quality threshold failed: ${dossier}.`);
     }
