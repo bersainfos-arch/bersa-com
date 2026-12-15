@@ -133,8 +133,108 @@ DECLARE
   v_target public.bersa_ai_model_versions%ROWTYPE;
   v_pointer jsonb;
 BEGIN
-  IF p_reason NOT IN ('promotion', 'rollback') THEN
-    RAISE EXCEPTION 'Unsupported BERSA model transition reason';
+  IF p_model_name IS NULL OR length(p_model_name) NOT BETWEEN 1 AND 120
+     OR p_version_id IS NULL OR p_version_id !~ '^[A-Za-z0-9][A-Za-z0-9._-]{2,79}
+
+  INSERT INTO public.bersa_ai_model_registry(model_name)
+  VALUES (p_model_name) ON CONFLICT (model_name) DO NOTHING;
+
+  SELECT revision, active_version_id
+    INTO v_revision, v_previous
+  FROM public.bersa_ai_model_registry
+  WHERE model_name = p_model_name
+  FOR UPDATE;
+
+  IF v_revision <> p_expected_revision THEN
+    RAISE EXCEPTION 'BERSA model registry revision conflict: expected %, actual %',
+      p_expected_revision, v_revision
+      USING ERRCODE = '40001';
+  END IF;
+
+  SELECT * INTO v_target
+  FROM public.bersa_ai_model_versions
+  WHERE model_name = p_model_name AND version_id = p_version_id
+  FOR UPDATE;
+
+  IF NOT FOUND OR v_target.record->'validation'->>'passed' <> 'true'
+     OR (p_reason = 'promotion' AND v_target.status <> 'validated')
+     OR (p_reason = 'rollback' AND v_target.status NOT IN ('validated', 'archived', 'active')) THEN
+    RAISE EXCEPTION 'BERSA target must be a validated version of this model';
+  END IF;
+
+  IF v_previous IS NOT NULL AND v_previous <> p_version_id THEN
+    UPDATE public.bersa_ai_model_versions
+    SET status = 'archived',
+        record = record || jsonb_build_object('status', 'archived'),
+        updated_at = now()
+    WHERE model_name = p_model_name AND version_id = v_previous AND status = 'active';
+  END IF;
+
+  UPDATE public.bersa_ai_model_versions
+  SET status = 'active',
+      record = record || jsonb_build_object('status', 'active'),
+      updated_at = now()
+  WHERE model_name = p_model_name AND version_id = p_version_id;
+
+  UPDATE public.bersa_ai_model_registry
+  SET active_version_id = p_version_id,
+      active_reason = p_reason,
+      revision = revision + 1,
+      updated_at = now()
+  WHERE model_name = p_model_name
+  RETURNING jsonb_build_object(
+    'format', 'BERSA-ACTIVE-MODEL',
+    'schemaVersion', 1,
+    'modelName', model_name,
+    'versionId', active_version_id,
+    'changedAt', updated_at,
+    'reason', p_reason,
+    'previousVersionId', v_previous,
+    'revision', revision
+  ) INTO v_pointer;
+
+  RETURN v_pointer;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.bersa_get_active_model_version(p_model_name text)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $
+  SELECT jsonb_build_object(
+    'pointer', CASE WHEN r.active_version_id IS NULL THEN NULL ELSE jsonb_build_object(
+      'format', 'BERSA-ACTIVE-MODEL',
+      'schemaVersion', 1,
+      'modelName', r.model_name,
+      'versionId', r.active_version_id,
+      'changedAt', r.updated_at,
+      'reason', r.active_reason,
+      'revision', r.revision
+    ) END,
+    'version', v.record,
+    'revision', r.revision
+  )
+  FROM public.bersa_ai_model_registry r
+  LEFT JOIN public.bersa_ai_model_versions v
+    ON v.model_name = r.model_name AND v.version_id = r.active_version_id
+  WHERE r.model_name = p_model_name;
+$;
+
+REVOKE ALL ON FUNCTION public.bersa_register_model_version(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bersa_validate_model_version(text, text, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bersa_transition_active_model(text, text, bigint, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bersa_get_active_model_version(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.bersa_register_model_version(jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.bersa_validate_model_version(text, text, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.bersa_transition_active_model(text, text, bigint, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.bersa_get_active_model_version(text) TO service_role;
+
+     OR p_expected_revision IS NULL OR p_expected_revision < 0
+     OR p_reason NOT IN ('promotion', 'rollback') THEN
+    RAISE EXCEPTION 'Invalid BERSA model transition arguments';
   END IF;
 
   INSERT INTO public.bersa_ai_model_registry(model_name)
