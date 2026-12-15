@@ -48,8 +48,8 @@ describe("BERSA chunk-streaming JSONL ingestion", () => {
     const batches = [];
     for await (const batch of streamBersaDossierJsonlChunks(
       "science",
-      chunks(["x".repeat(60) + "\n" + row("valid")]),
-      { maxLineCharacters: 50, recordsPerBatch: 1 },
+      chunks(["x".repeat(row("valid").length + 20) + "\n" + row("valid")]),
+      { maxLineCharacters: row("valid").length + 5, recordsPerBatch: 1 },
     )) batches.push(batch);
 
     expect(batches[0]?.records).toHaveLength(0);
