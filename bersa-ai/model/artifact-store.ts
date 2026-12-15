@@ -198,6 +198,17 @@ export async function writeBersaQuantizedArtifacts(
   return manifest;
 }
 
+/** Decodes and validates the exact manifest bytes supplied by the caller. */
+export function decodeBersaArtifactManifest(bytes: Uint8Array): BersaArtifactManifest {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error("BERSA artifact manifest is not valid JSON.");
+  }
+  return validateManifest(parsed);
+}
+
 /** Reads and validates the manifest without loading any model tensor payload. */
 export async function readBersaArtifactManifest(
   store: BersaArtifactStore,
@@ -206,13 +217,7 @@ export async function readBersaArtifactManifest(
   const prefix = validatePrefix(prefixValue);
   const bytes = await store.get(`${prefix}/${MANIFEST_FILE}`);
   if (!bytes) throw new Error("BERSA artifact manifest was not found.");
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    throw new Error("BERSA artifact manifest is not valid JSON.");
-  }
-  return validateManifest(parsed);
+  return decodeBersaArtifactManifest(bytes);
 }
 
 /**
