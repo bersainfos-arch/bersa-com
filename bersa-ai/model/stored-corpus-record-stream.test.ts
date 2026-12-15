@@ -18,6 +18,13 @@ function input(id: string): CorpusInputRecord {
     text: "Contenu scientifique suffisamment long pour vérifier le flux documentaire " + id + ".",
     language: "fr", authorization: "cc-by", includeInTraining: true,
     attribution: "Source attribuée", sourceUrl: "https://example.org/" + id,
+    rightsReview: {
+      reviewId: "review-" + id, reviewerId: "test-reviewer",
+      reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
+      evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+      evidenceDescription: "Synthetic test fixture; license evidence is mocked.",
+      commercialUseConfirmed: true, derivativeUseConfirmed: true,
+    },
   };
 }
 describe("BERSA stored corpus record stream", () => {
