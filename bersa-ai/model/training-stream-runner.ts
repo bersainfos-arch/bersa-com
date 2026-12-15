@@ -136,6 +136,10 @@ export async function resumeBersaStreamingBatches(
     throw new Error("Training corpus changed; streaming resume was refused.");
   }
   const restored = decodeBersaTrainingCheckpoint(saved.checkpointBytes, config, new GradientTape());
+  if (restored.completedEpoch !== saved.manifest.completedEpoch
+    || restored.optimizerState.step !== saved.manifest.optimizerStep) {
+    throw new Error("Training session manifest and checkpoint progress do not match; resume was refused.");
+  }
   return runBersaStreamingBatches(store, readTrainingExamples, readValidationExamples, config, restored.weights,
     { ...options, sessionId, modelName: saved.manifest.modelName,
       optimizerConfig: options.optimizerConfig ?? restored.optimizerConfig },
