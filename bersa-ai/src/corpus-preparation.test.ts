@@ -69,6 +69,6 @@ describe("BERSA corpus preparation", () => {
   it("rejects malformed provenance URLs", () => {
     const report = prepareTrainingCorpus([base({ sourceUrl: "javascript:alert(1)" })]);
     expect(report.records).toHaveLength(0);
-    expect(report.rejected[0].reason).toContain("URL de provenance");
+    expect(report.rejected[0]?.reason).toContain("URL de provenance");
   });
 });
