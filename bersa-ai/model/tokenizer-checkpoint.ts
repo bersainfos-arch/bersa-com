@@ -3,7 +3,7 @@
  * Preserves vocabulary IDs and merge order so inference reproduces training tokenization.
  */
 import { BERSA_SPECIAL_TOKENS, type BersaBpeMerge, type BersaTokenizer } from "./tokenizer";
-import type { BersaArtifactStore } from "./artifact-store";
+import { computeBersaSha256, type BersaArtifactStore } from "./artifact-store";
 
 export interface BersaTokenizerSnapshot {
   readonly formatVersion: 1;
@@ -121,6 +121,31 @@ export async function writeBersaTokenizerArtifact(
   await store.put(key, bytes, {
     "content-type": "application/json",
     "bersa-format": "tokenizer-v1",
+  });
+
+  const manifestKey = `${prefix}/manifest.json`;
+  const manifestBytes = await store.get(manifestKey);
+  if (!manifestBytes) throw new Error("Cannot seal a BERSA bundle without its model manifest.");
+  let manifest: { modelName?: unknown; version?: unknown };
+  try {
+    manifest = JSON.parse(new TextDecoder().decode(manifestBytes)) as typeof manifest;
+  } catch {
+    throw new Error("Cannot seal a BERSA bundle with an invalid model manifest.");
+  }
+  if (manifest.version !== 2 || typeof manifest.modelName !== "string" || !manifest.modelName.trim()) {
+    throw new Error("Cannot seal a BERSA bundle without a valid SHA-256 protected model manifest.");
+  }
+  const integrity = {
+    format: "BERSA-BUNDLE-INTEGRITY",
+    version: 1,
+    modelName: manifest.modelName,
+    createdAt: new Date().toISOString(),
+    manifestSha256: await computeBersaSha256(manifestBytes),
+    tokenizerSha256: await computeBersaSha256(bytes),
+  };
+  await store.put(`${prefix}/bundle-integrity.json`, new TextEncoder().encode(JSON.stringify(integrity)), {
+    "content-type": "application/json",
+    "bersa-format": "bundle-integrity-v1",
   });
   return key;
 }
