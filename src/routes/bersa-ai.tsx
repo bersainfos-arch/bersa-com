@@ -231,7 +231,7 @@ function BersaAIPage() {
         const researchTask = searchPublicWeb(text, controller.signal).catch(() => null);
         const earlyResearch = await Promise.race([
           researchTask,
-          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 700)),
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 1500)),
         ]);
         if (earlyResearch?.context) researchContext = earlyResearch.context;
       }
