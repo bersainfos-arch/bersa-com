@@ -60,3 +60,10 @@ Ce registre est actuellement une logique TypeScript en mémoire : il ne constitu
 ## Journal d'audit chaîné
 
 `corpus-ledger.ts` sérialise les enregistrements et décisions sous forme d'événements ordonnés, chacun lié cryptographiquement au précédent par SHA-256. Le vérificateur détecte les modifications, suppressions, réordonnancements et ruptures de chaîne. Il s'agit d'un format de journal vérifiable, pas encore d'une base persistante : aucun stockage distant ni migration de production n'a été ajouté. Le futur adaptateur de stockage devra conserver les événements sans les réécrire et vérifier la chaîne à la lecture.
+
+
+## Manifeste versionné du corpus
+
+`corpus-manifest.ts` produit un manifeste `BERSA-IMAGE-CORPUS-MANIFEST-V1` à partir des seules entrées explicitement approuvées. Il conserve les identifiants, empreintes SHA-256, sources, légendes, créateurs, titulaires de droits, licences, preuves, attributions et informations de revue. Le manifeste est trié de manière déterministe et porte sa propre empreinte SHA-256, vérifiable avant une future tâche d'entraînement.
+
+Le manifeste ne télécharge pas les images et ne prouve pas à lui seul la validité juridique des licences. Il ne constitue pas encore un corpus binaire, un stockage durable ou un outil de téléchargement.
