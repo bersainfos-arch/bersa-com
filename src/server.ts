@@ -391,12 +391,16 @@ async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
     };
     const publishedAt = extractDate([/<meta[^>]+(?:property|name)=["\x27](?:article:published_time|datePublished|date|pubdate)["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]/i, /<time[^>]+datetime=["\x27]([^"\x27]+)["\x27]/i]);
     const updatedAt = extractDate([/<meta[^>]+(?:property|name)=["\x27](?:article:modified_time|dateModified|last-modified|lastmod)["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]/i]);
-    const main = html
-      .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside)[^>]*>[\s\S]*?<\/\1>/gi, " ")
-      .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/article|\/section)[^>]*>/gi, "\n")
+    // Prefer the semantic article/main region; fall back to the full page.
+    // Page scripts are never executed and links are never followed.
+    const articleRegion = html.match(/<(?:article|main)\\b[^>]*>([\\s\\S]*?)<\\/(?:article|main)>/i)?.[1];
+    const candidate = articleRegion && articleRegion.length > 500 ? articleRegion : html;
+    const main = candidate
+      .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside|iframe|template)[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
+      .replace(/<!--[\\s\\S]*?-->/g, " ")
+      .replace(/<(br|\\/p|\\/div|\\/li|\\/h[1-6]|\\/article|\\/section|\\/main)[^>]*>/gi, "\\n")
       .replace(/<[^>]*>/g, " ");
-    const excerpt = decodeSearchHtml(main).slice(0, 2400);
+    const excerpt = decodeSearchHtml(main).replace(/\\s+/g, " ").trim().slice(0, 3600);
     if (excerpt.length < 120) return source;
     return { ...source, title: title ? decodeSearchHtml(title).slice(0, 180) : source.title, excerpt, ...(publishedAt ? { publishedAt } : {}), ...(updatedAt ? { updatedAt } : {}) };
   } catch {
@@ -428,7 +432,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // Read only the two strongest pages in parallel: richer evidence without
   // letting slow publisher sites hold up the answer.
   const enrichedSources = await Promise.all(sources.slice(0, 2).map((source) => readSearchPage(source)));
-  const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(7)], query, 12);
+  // Keep every ranked result; only the first two carry a fetched page excerpt.\n  const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(2)], query, 12);
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
     headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
