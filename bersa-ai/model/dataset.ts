@@ -77,7 +77,10 @@ export function buildBersaDataset(
   if (trainingRecords.length === 0) {
     throw new Error("At least one authorized training-split record is required to train the tokenizer.");
   }
-  const tokenizer = trainBersaTokenizerFromSource(\n    function* () { for (const record of trainingRecords) yield record.text; },\n    vocabularySize,\n  );
+  const tokenizer = trainBersaTokenizerFromSource(
+    function* () { for (const record of trainingRecords) yield record.text; },
+    vocabularySize,
+  );
   const validationRecords = records.filter((record) => record.split === "validation");
   const testRecords = records.filter((record) => record.split === "test");
   const splits: Record<CorpusSplit, BersaDatasetSplit> = {
