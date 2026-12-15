@@ -93,7 +93,7 @@ export async function runReasoningCycle(options: ReasoningRunOptions): Promise<R
   assertNotAborted(options.signal);
   const planRaw = await options.generate({
     stage: "plan",
-    signal: options.signal,
+    ...(options.signal ? { signal: options.signal } : {}),
     maxTokens: 500,
     messages: [
       { role: "system", content: "Prépare un plan de résolution bref et vérifiable. Retourne uniquement un JSON valide de la forme {\"steps\":[\"...\"]}. Ne fournis aucun raisonnement privé détaillé." },
@@ -106,7 +106,7 @@ export async function runReasoningCycle(options: ReasoningRunOptions): Promise<R
   assertNotAborted(options.signal);
   const draft = await options.generate({
     stage: "draft",
-    signal: options.signal,
+    ...(options.signal ? { signal: options.signal } : {}),
     maxTokens: depth === "deep" ? 3_000 : 1_800,
     messages: [
       { role: "system", content: "Réponds à la question en suivant le plan. Vérifie les prémisses, distingue les faits des hypothèses et signale les incertitudes. Ne révèle pas de raisonnement privé étape par étape." },
@@ -122,7 +122,7 @@ export async function runReasoningCycle(options: ReasoningRunOptions): Promise<R
     assertNotAborted(options.signal);
     const reviewRaw = await options.generate({
       stage: "review",
-      signal: options.signal,
+      ...(options.signal ? { signal: options.signal } : {}),
       maxTokens: 500,
       messages: [
         { role: "system", content: "Évalue la réponse pour sa pertinence, sa cohérence, ses omissions et les affirmations non étayées. Retourne uniquement {\"accepted\":true|false,\"issues\":[\"...\"]}. Accepte si aucune correction importante n'est nécessaire." },
@@ -136,7 +136,7 @@ export async function runReasoningCycle(options: ReasoningRunOptions): Promise<R
       assertNotAborted(options.signal);
       const revised = await options.generate({
         stage: "revise",
-        signal: options.signal,
+        ...(options.signal ? { signal: options.signal } : {}),
         maxTokens: 3_000,
         messages: [
           { role: "system", content: "Améliore la réponse en corrigeant uniquement les problèmes importants signalés. N'invente aucune preuve et ne révèle pas de raisonnement privé." },
