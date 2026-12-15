@@ -71,3 +71,4 @@ export * from "./retrieve-extract-pipeline";
 export * from "./approved-review-admission";
 export * from "./approved-review-persistence";
 export * from "./stored-corpus-progress";
+export * from "./stored-corpus-training";
