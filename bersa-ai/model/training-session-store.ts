@@ -83,7 +83,7 @@ function parseManifest(bytes: Uint8Array): BersaTrainingSessionManifest {
       && (!Number.isSafeInteger(manifest.completedBatch) || manifest.completedBatch < 0))
     || typeof manifest.checkpointKey !== "string"
     || !Number.isSafeInteger(manifest.checkpointBytes) || manifest.checkpointBytes <= 0
-    || !Number.isSafeInteger(manifest.checkpointChecksum)
+    || !Number.isSafeInteger(manifest.checkpointChecksum) || manifest.checkpointChecksum < 0 || manifest.checkpointChecksum > 0xffffffff
     || !Array.isArray(manifest.languageMetrics) || !Array.isArray(manifest.dossierMetrics)
     || (manifest.corpusFingerprint !== undefined
       && !/^[a-f0-9]{8}(?:[a-f0-9]{8})?$/.test(manifest.corpusFingerprint))) {
@@ -93,11 +93,16 @@ function parseManifest(bytes: Uint8Array): BersaTrainingSessionManifest {
   if (!manifest.checkpointKey.startsWith(`training-sessions/${manifest.sessionId}/revisions/`)) {
     throw new Error("Training session checkpoint key escapes its session directory.");
   }
-  if (manifest.version === 2 && (!Array.isArray(manifest.checkpointChunkKeys)
-    || manifest.checkpointChunkKeys.length === 0
-    || manifest.checkpointChunkKeys.some((key) => typeof key !== "string"
-      || !key.startsWith(`training-sessions/${manifest.sessionId}/revisions/`)))) {
-    throw new Error("Training session chunk manifest is invalid.");
+  const revisionPrefix = `training-sessions/${manifest.sessionId}/revisions/checkpoint-${manifest.revision.toString().padStart(8, "0")}`;
+  if (manifest.version === 2) {
+    const keys = manifest.checkpointChunkKeys;
+    if (!Array.isArray(keys) || keys.length === 0 || keys[0] !== manifest.checkpointKey
+      || keys.some((key, index) => typeof key !== "string"
+        || key !== `${revisionPrefix}/chunk-${index.toString().padStart(6, "0")}.bin`)) {
+      throw new Error("Training session chunk manifest is invalid.");
+    }
+  } else if (manifest.checkpointKey !== `${revisionPrefix}.bin`) {
+    throw new Error("Training session checkpoint key is invalid.");
   }
   return manifest;
 }
