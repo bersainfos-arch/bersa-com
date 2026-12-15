@@ -55,3 +55,8 @@ A passing candidate is **not automatically admitted**: every candidate still req
 `corpus-registry.ts` ajoute une étape distincte après le contrôle automatique : chaque candidat reste `pending` jusqu'à une décision explicite d'un réviseur identifié, avec motif et horodatage. Un candidat non éligible ne peut pas être approuvé. Seuls les candidats approuvés peuvent être sélectionnés pour un futur manifeste d'entraînement, et les empreintes identiques sont bloquées.
 
 Ce registre est actuellement une logique TypeScript en mémoire : il ne constitue pas encore un stockage persistant, une interface de revue, ni un manifeste signé. Ces éléments restent à construire avant toute constitution effective du corpus.
+
+
+## Journal d'audit chaîné
+
+`corpus-ledger.ts` sérialise les enregistrements et décisions sous forme d'événements ordonnés, chacun lié cryptographiquement au précédent par SHA-256. Le vérificateur détecte les modifications, suppressions, réordonnancements et ruptures de chaîne. Il s'agit d'un format de journal vérifiable, pas encore d'une base persistante : aucun stockage distant ni migration de production n'a été ajouté. Le futur adaptateur de stockage devra conserver les événements sans les réécrire et vérifier la chaîne à la lecture.
