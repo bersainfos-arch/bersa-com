@@ -111,7 +111,7 @@ export function generateBersaTokens(
   const generatedTokenIds: number[] = [];
   const allTokenIds = [...promptTokenIds];
   let cache = createBersaModelKVCache(config);
-  let lastLogits = new Float32Array(config.vocabularySize);
+  let lastLogits: ReturnType<typeof bersaStep> = new Float32Array(config.vocabularySize);
   for (let position = 0; position < promptTokenIds.length; position += 1) {
     lastLogits = bersaStep(promptTokenIds[position]!, position, config, weights, cache);
   }
@@ -184,7 +184,7 @@ export async function* streamBersaTokens(
   const generatedTokenIds: number[] = [];
   const allTokenIds = [...promptTokenIds];
   let cache = createBersaModelKVCache(config);
-  let lastLogits = new Float32Array(config.vocabularySize);
+  let lastLogits: ReturnType<typeof bersaStep> = new Float32Array(config.vocabularySize);
   for (let position = 0; position < promptTokenIds.length; position += 1) {
     throwIfGenerationAborted(options.signal);
     lastLogits = bersaStep(promptTokenIds[position]!, position, config, weights, cache);
