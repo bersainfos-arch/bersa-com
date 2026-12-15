@@ -74,7 +74,7 @@ describe("BERSA text generation integration", () => {
     };
     const pieces: string[] = [];
     const stream = streamBersaText("Le savoir", tokenizer, config, raw, {
-      maxNewTokens: 3, yieldControl: async () => {},
+      maxNewTokens: 3, eosTokenId: 0, yieldControl: async () => {},
     });
     let finalResult;
     while (true) {
