@@ -129,9 +129,9 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
       const heading = value.match(/^#{1,3}\s+(.+)$/);
       if (heading) {
         const level = Math.min(3, value.match(/^#+/)?.[0].length ?? 2);
-        return \`<h\${level}>\${escapeHtml(heading[1] ?? "")}</h\${level}>\`;
+        return "<h" + level + ">" + escapeHtml(heading[1] ?? "") + "</h" + level + ">";
       }
-      return \`<p>\${escapeHtml(value)}</p>\`;
+      return "<p>" + escapeHtml(value) + "</p>";
     }).join("");
     try {
       sessionStorage.setItem("bersa-document-title", request.subject.trim().slice(0, 120) || "Document BERSA AI");
