@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildBersaDataset, prepareBersaDatasetStream, prepareBersaAsyncDatasetStream, streamBersaDatasetExamples } from "./dataset";
 import type { PreparedCorpusRecord } from "../src/corpus-preparation";
+import type { BersaTrainingExample } from "./dataset";
 
 function record(id: string, text: string, split: PreparedCorpusRecord["split"]): PreparedCorpusRecord {
   return {
