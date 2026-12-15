@@ -151,22 +151,47 @@ export async function draftNextHostedSection(
     userRequirements: request.userRequirements ?? [], sourceNotes: request.sourceNotes ?? [],
   });
   const existingDraft = checkpoint.sectionDrafts[next.id]?.trim() ?? "";
-  const prompt = existingDraft
-    ? `${basePrompt}\n\nTEXTE DÉJÀ PRODUIT POUR CETTE RUBRIQUE — À CONSERVER :\n${existingDraft}\n\nPoursuis exactement à partir de la dernière phrase. Ne répète pas le texte déjà produit et ne recommence pas la rubrique.`
-    : basePrompt;
-  let sectionText = existingDraft ? `${existingDraft}\n\n` : "";
+  let sectionText = existingDraft ? existingDraft + "\n\n" : "";
   let partialCheckpoint = checkpoint;
   let chunkCount = 0;
-  for await (const chunk of streamHostedBersaResponse(
-    [{ role: "user", content: prompt }], options.signal, 0,
-    { maxTokens: 3072, temperature: 0.35 },
-  )) {
-    sectionText += chunk;
-    chunkCount += 1;
-    options.onChunk?.(sectionText);
-    if (chunkCount % 8 === 0) {
-      partialCheckpoint = mergeSectionDraft(partialCheckpoint, next.id, sectionText, false);
+  let completedStream = false;
+
+  // A section is never validated when the model reports an output-limit stop.
+  // Continue from the saved partial text instead of restarting the section.
+  for (let continuation = 0; continuation < 3 && !completedStream; continuation += 1) {
+    const prompt = continuation === 0
+      ? (sectionText
+        ? basePrompt + "\n\nTEXTE DÉJÀ PRODUIT POUR CETTE RUBRIQUE — À CONSERVER :\n" + sectionText + "\n\nPoursuis exactement à partir de la dernière phrase. Ne répète pas le texte déjà produit et ne recommence pas la rubrique."
+        : basePrompt)
+      : [
+          "Tu poursuis une rubrique de document BERSA interrompue parce que la limite de sortie a été atteinte.",
+          "SUJET : " + request.subject,
+          "RUBRIQUE EN COURS : " + next.title,
+          "Conserve intégralement le texte déjà produit. Ne le réécris pas, ne le résume pas et ne répète aucune phrase.",
+          "Continue immédiatement à partir de la dernière phrase, dans le même style et avec la même terminologie. Termine la rubrique de façon complète.",
+          "TEXTE DÉJÀ PRODUIT :",
+          sectionText,
+        ].join("\n\n");
+
+    try {
+      for await (const chunk of streamHostedBersaResponse(
+        [{ role: "user", content: prompt }], options.signal, 0,
+        { maxTokens: 3072, temperature: 0.35 },
+      )) {
+        sectionText += chunk;
+        chunkCount += 1;
+        options.onChunk?.(sectionText);
+        if (chunkCount % 8 === 0) {
+          partialCheckpoint = mergeSectionDraft(partialCheckpoint, next.id, sectionText, false);
+          options.onPartialCheckpoint?.(partialCheckpoint);
+        }
+      }
+      completedStream = true;
+    } catch (error) {
+      partialCheckpoint = mergeSectionDraft(partialCheckpoint, next.id, sectionText.trim(), false);
       options.onPartialCheckpoint?.(partialCheckpoint);
+      const wasOutputLimit = error instanceof Error && error.message.toLocaleLowerCase("fr").includes("limite de sortie");
+      if (!wasOutputLimit || continuation === 2) throw error;
     }
   }
   if (!sectionText.trim()) throw new Error(`La rubrique « ${next.title} » n'a produit aucun texte. Elle reste à rédiger.`);
