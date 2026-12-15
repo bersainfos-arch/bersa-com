@@ -554,7 +554,28 @@ function BersaAIPage() {
           seenSourceUrls.add(key);
         }
       }
-      const sourceContext = combinedSources.slice(0, 8).map((source, index) =>
+      const visibleSources = combinedSources.slice(0, 8).filter((source) => {
+        try {
+          const url = new URL(source.url);
+          return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
+        } catch { return false; }
+      }).map((source) => ({
+        title: source.title.slice(0, 220),
+        url: source.url,
+        excerpt: (source.excerpt || "").slice(0, 900),
+        provider: source.provider,
+        ...(source.publishedAt ? { publishedAt: source.publishedAt } : {}),
+        ...(source.updatedAt ? { updatedAt: source.updatedAt } : {}),
+        ...(source.contentFetched ? { contentFetched: true } : {}),
+      }));
+      if (visibleSources.length) {
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id
+              ? { ...message, researchSources: visibleSources }
+              : message), updatedAt: Date.now() }
+          : chat));
+      }
+      const sourceContext = visibleSources.map((source, index) =>
         `[${index + 1}] ${source.title}\nURL : ${source.url}\nExtrait : ${source.excerpt || "Aucun extrait disponible."}`
       ).join("\n\n");
       const contextualPrompt = [
@@ -875,6 +896,36 @@ function BersaAIPage() {
                     <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full max-w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`min-w-0 ${message.role === "user" ? "w-fit max-w-[min(92%,38rem)] break-words rounded-2xl bg-muted/90 px-3.5 py-2.5 sm:px-4 sm:py-3" : "w-full max-w-full overflow-hidden rounded-2xl border bg-card px-3 py-3 shadow-sm sm:px-4 sm:py-4"}`}>
                         <div className="w-full max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] [word-break:break-word] text-sm leading-7 text-foreground sm:text-[15px]">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domains: Record<string, string> = { Wikimedia: "wikipedia.org", Crossref: "crossref.org", "Google News": "news.google.com", OpenAlex: "openalex.org", "Open Library": "openlibrary.org", "Europe PMC": "europepmc.org", arXiv: "arxiv.org", GDELT: "gdeltproject.org", "OpenAlex Publishers": "openalex.org", "OpenAlex Sources": "openalex.org", "Crossref Members": "crossref.org", DuckDuckGo: "duckduckgo.com", Bing: "bing.com", Google: "google.com" }; const domain = domains[provider] ?? "wikipedia.org"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
+                        {message.role === "assistant" && (message.researchSources?.length ?? 0) > 0 && (
+                          <section className="mt-4 border-t border-border/50 pt-3" aria-label="Sources documentaires">
+                            <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                              <BookOpen className="size-3.5" />
+                              Sources consultées ({message.researchSources!.length})
+                            </h3>
+                            <div className="grid min-w-0 gap-2">
+                              {message.researchSources!.map((source, sourceIndex) => {
+                                let domain = "";
+                                try { domain = new URL(source.url).hostname.replace(/^www\./, ""); } catch { domain = source.provider; }
+                                return (
+                                  <div key={source.url + sourceIndex} className="min-w-0 rounded-lg border bg-muted/20 p-2.5">
+                                    <a href={source.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-start gap-2 text-sm font-medium text-primary underline-offset-2 hover:underline">
+                                      <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`} alt="" className="mt-0.5 size-4 shrink-0 rounded-sm" loading="lazy" />
+                                      <span className="min-w-0 break-words">{source.title}</span>
+                                    </a>
+                                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
+                                      <span>{domain}</span>
+                                      <span>·</span>
+                                      <span>{source.provider}</span>
+                                      {source.publishedAt && <><span>·</span><span>Publié : {source.publishedAt}</span></>}
+                                      {source.contentFetched && <><span>·</span><span>Extrait de page récupéré</span></>}
+                                    </div>
+                                    {source.excerpt && <p className="mt-1.5 break-words text-xs leading-5 text-muted-foreground">{source.excerpt}</p>}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </section>
+                        )}
                         {message.role === "user" && (
                           <div className="mt-1 flex min-w-0 justify-end">
                             <Button type="button" variant="ghost" size="icon" className="size-8 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground" onClick={() => editUserMessage(message)} disabled={busy} aria-label="Modifier votre demande" title="Modifier votre demande">
