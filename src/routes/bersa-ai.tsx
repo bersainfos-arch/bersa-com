@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { loadLocalBersaEngine, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
 import {
-  BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
+  BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Share2, Trash2,
   MessageSquare, Sparkles, PanelLeft, Lightbulb,
   BookOpen, Languages, Code2, FileText, PencilLine, Library, Search, Wrench, Menu, Paperclip, Mic, ImagePlus, Shapes
 } from "lucide-react";
@@ -544,7 +544,24 @@ function BersaAIPage() {
       await navigator.clipboard.writeText(message.role === "assistant" ? cleanAssistantText(message.content) : message.content);
       setCopiedId(message.id);
       window.setTimeout(() => setCopiedId(""), 1600);
-    } catch { /* Clipboard permission may be unavailable on some browsers. */ }
+    } catch {
+      setComposerNotice("Copie indisponible dans ce navigateur.");
+    }
+  }
+
+  async function shareMessage(message: ChatMessage) {
+    const text = cleanAssistantText(message.content);
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: "Réponse BERSA AI", text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        setComposerNotice("Partage non pris en charge ici : la réponse a été copiée. Vous pouvez la coller dans votre application.");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setComposerNotice("Le partage n'est pas disponible sur cet appareil.");
+    }
   }
 
   function regenerate() {
@@ -684,13 +701,23 @@ function BersaAIPage() {
                 <div className="space-y-8">
                   {activeChat.messages.map((message, index) => (
                     <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-                      <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full"}`}>
+                      <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full rounded-2xl border bg-card px-3 py-3 shadow-sm sm:px-4 sm:py-4"}`}>
                         <div className="max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domains: Record<string, string> = { Wikimedia: "wikipedia.org", Crossref: "crossref.org", "Google News": "news.google.com", OpenAlex: "openalex.org", "Open Library": "openlibrary.org", "Europe PMC": "europepmc.org", arXiv: "arxiv.org", GDELT: "gdeltproject.org", "OpenAlex Publishers": "openalex.org", "OpenAlex Sources": "openalex.org", "Crossref Members": "crossref.org", DuckDuckGo: "duckduckgo.com", Bing: "bing.com", Google: "google.com" }; const domain = domains[provider] ?? "wikipedia.org"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
                         {message.imageUrl && <div className="mt-3 max-w-full overflow-hidden rounded-xl border bg-muted/20"><img src={message.imageUrl} alt={message.content || "Visuel créé par BERSA AI"} className="h-auto max-h-[70vh] w-full object-contain" loading="lazy" /><a href={message.imageUrl} download="bersa-visuel.jpg" className="block px-3 py-2 text-center text-xs font-medium text-primary">Enregistrer le visuel</a></div>}
                         {message.role === "assistant" && message.content && (
-                          <div className="mt-2 flex flex-wrap items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
-                            <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={() => void copyMessage(message)}>{copiedId === message.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{copiedId === message.id ? "Copié" : "Copier"}</Button>
-                            {index === activeChat.messages.length - 1 && !busy && <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={regenerate}><RefreshCw className="size-3.5" /> Réessayer</Button>}
+                          <div className="mt-4 grid w-full min-w-0 grid-cols-3 gap-1.5 border-t pt-3 sm:gap-2">
+                            <Button type="button" variant="outline" size="sm" className="h-9 min-w-0 gap-1 rounded-xl px-1.5 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={() => void copyMessage(message)} aria-label="Copier la réponse">
+                              {copiedId === message.id ? <Check className="size-3.5 shrink-0" /> : <Copy className="size-3.5 shrink-0" />}
+                              <span className="truncate">{copiedId === message.id ? "Copié" : "Copier"}</span>
+                            </Button>
+                            {index === activeChat.messages.length - 1 && !busy ? (
+                              <Button type="button" variant="outline" size="sm" className="h-9 min-w-0 gap-1 rounded-xl px-1.5 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={regenerate} aria-label="Réessayer la réponse">
+                                <RefreshCw className="size-3.5 shrink-0" /><span className="truncate">Réessayer</span>
+                              </Button>
+                            ) : <span aria-hidden="true" />}
+                            <Button type="button" variant="outline" size="sm" className="h-9 min-w-0 gap-1 rounded-xl px-1.5 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={() => void shareMessage(message)} aria-label="Partager la réponse">
+                              <Share2 className="size-3.5 shrink-0" /><span className="truncate">Partager</span>
+                            </Button>
                           </div>
                         )}
                       </div>
