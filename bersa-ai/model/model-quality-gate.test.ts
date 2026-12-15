@@ -54,6 +54,26 @@ describe("BERSA model quality gate", () => {
     expect(result.failures).toContain("Language quality threshold failed: ln.");
   });
 
+  it("blocks a subgroup whose held-out sample count is below policy", () => {
+    const sparseLanguages = [
+      { ...languages[0]!, examplesEvaluated: 1, tokenCount: 10 },
+      { ...languages[1]!, examplesEvaluated: 29, tokenCount: 290 },
+    ];
+    const result = assessBersaModelQuality({
+      overall, languageMetrics: sparseLanguages, dossierMetrics: dossiers,
+      policy: { ...policy, minimumGroupValidationExamples: 5 },
+    });
+    expect(result.passed).toBe(false);
+    expect(result.failures).toContain("Insufficient validation examples for language: fr.");
+  });
+
+  it("rejects a non-positive subgroup sample threshold", () => {
+    expect(() => assessBersaModelQuality({
+      overall, languageMetrics: languages, dossierMetrics: dossiers,
+      policy: { ...policy, minimumGroupValidationExamples: 0 },
+    })).toThrow("Minimum group validation examples");
+  });
+
   it("blocks insufficient or empty validation data", () => {
     const result = assessBersaModelQuality({
       overall: { loss: 0, perplexity: 1, examplesEvaluated: 0, tokenCount: 0 },
