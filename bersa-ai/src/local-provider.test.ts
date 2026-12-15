@@ -77,8 +77,9 @@ describe("BERSA private inference provider", () => {
       model: "bersa-core",
       internalToken: "never-return-this",
     });
-    await provider.generate({ messages: [{ role: "user", content: "Test" }] });
+    const answer = await provider.generate({ messages: [{ role: "user", content: "Test" }] });
 
-    expect(fetchMock.mock.results[0]).toBeDefined();
+    expect(answer).toBe("Réponse sans secret.");
+    expect(answer).not.toContain("never-return-this");
   });
 });
