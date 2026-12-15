@@ -26,5 +26,5 @@ export function targetWordsForNextSection(
 ): number {
   const remainingWords = Math.max(0, clampDocumentWords(totalWords) - wordsAlreadyWritten);
   if (!remainingWords || remainingSections <= 0) return 0;
-  return Math.max(250, Math.min(MAX_WORDS_PER_SECTION, Math.ceil(remainingWords / remainingSections)));
+  return Math.min(remainingWords, Math.max(250, Math.min(MAX_WORDS_PER_SECTION, Math.ceil(remainingWords / remainingSections))));
 }
