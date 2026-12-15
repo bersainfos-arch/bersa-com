@@ -141,6 +141,7 @@ describe("BERSA AI Worker binding", () => {
   });
 
   it("generates an image through the existing Cloudflare AI binding", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "user-image-test" })));
     const run = vi.fn().mockResolvedValue({ image: "A".repeat(200) });
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/image", {
@@ -148,7 +149,11 @@ describe("BERSA AI Worker binding", () => {
         headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.46" },
         body: JSON.stringify({ prompt: "Une illustration d'un livre ouvert sur un bureau", kind: "illustration" }),
       }),
-      { AI: { run } },
+      {
+        AI: { run },
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
       {},
     );
     expect(response.status).toBe(200);
@@ -163,6 +168,7 @@ describe("BERSA AI Worker binding", () => {
   });
 
   it("rejects invalid image prompts before invoking the model", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "user-image-test" })));
     const run = vi.fn();
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/image", {
