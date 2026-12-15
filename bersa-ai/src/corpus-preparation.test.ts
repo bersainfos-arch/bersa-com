@@ -71,4 +71,22 @@ describe("BERSA corpus preparation", () => {
     expect(report.records).toHaveLength(0);
     expect(report.rejected[0]?.reason).toContain("URL de provenance");
   });
+
+  it("rejects records without explicit attribution", () => {
+    const report = prepareTrainingCorpus([base({ attribution: "   " })]);
+    expect(report.records).toHaveLength(0);
+    expect(report.rejected[0]?.reason).toContain("Provenance/attribution absente");
+  });
+
+  it("does not let an invalid URL reserve a duplicate fingerprint", () => {
+    const text = "Même texte de référence suffisamment long pour vérifier la déduplication du corpus BERSA.";
+    const report = prepareTrainingCorpus([
+      base({ id: "invalid-first", text, sourceUrl: "javascript:alert(1)" }),
+      base({ id: "valid-second", text, sourceUrl: "https://example.org/valid" }),
+    ]);
+    expect(report.records).toHaveLength(1);
+    expect(report.records[0]?.id).toBe("valid-second");
+    expect(report.duplicatesRemoved).toBe(0);
+    expect(report.rejected[0]?.id).toBe("invalid-first");
+  });
 });
