@@ -95,11 +95,19 @@ export async function handleBersaConversations(
   const suffix = url.pathname.slice(COLLECTION_PATH.length);
 
   try {
+    if (suffix === "/trash" && request.method === "GET") {
+      const result = await repository.listDeleted(authentication.identity.userId, { limit: 50 });
+      return json(result);
+    }
     let id = "";
-    try { id = suffix.startsWith("/") ? decodeURIComponent(suffix.slice(1)) : ""; }
-    catch { return json({ error: "Identifiant de conversation invalide." }, 400); }
+    let action = "";
+    try {
+      const parts = suffix.split("/").filter(Boolean);
+      id = parts[0] ? decodeURIComponent(parts[0]) : "";
+      action = parts[1] ?? "";
+    } catch { return json({ error: "Identifiant de conversation invalide." }, 400); }
     if (!id && !["GET", "POST"].includes(request.method)) return json({ error: "Méthode non autorisée." }, 405, { Allow: "GET, POST" });
-    if (id && !(action === "restore" ? request.method === "POST" : action === "permanent" ? request.method === "DELETE" : ["GET", "PUT", "DELETE"].includes(request.method))) return json({ error: "Méthode non autorisée." }, 405, { Allow: "GET, PUT, DELETE" });
+    if (id && !(action === "restore" ? request.method === "POST" : action === "permanent" ? request.method === "DELETE" : !action && ["GET", "PUT", "DELETE"].includes(request.method))) return json({ error: "Méthode non autorisée." }, 405, { Allow: "GET, PUT, DELETE" });
     if (!id && request.method === "GET") {
       const rawLimit = url.searchParams.get("limit");
       const limit = rawLimit === null ? undefined : Number(rawLimit);
@@ -140,7 +148,16 @@ export async function handleBersaConversations(
       return json({ conversation }, 201);
     }
 
-    if (!id || id.includes("/")) return json({ error: "Conversation introuvable." }, 404);\n    if (action === "restore" && request.method === "POST") {\n      const conversation = await repository.restore(authentication.identity.userId, id);\n      return json({ conversation, restored: true });\n    }\n    if (action === "permanent" && request.method === "DELETE") {\n      const deleted = await repository.permanentlyDelete(authentication.identity.userId, id);\n      return deleted ? json({ deleted: true, permanent: true }) : json({ error: "Élément introuvable dans la corbeille." }, 404);\n    }\n    if (action) return json({ error: "Action de corbeille non autorisée." }, 405);
+    if (!id || id.includes("/")) return json({ error: "Conversation introuvable." }, 404);
+    if (action === "restore" && request.method === "POST") {
+      const conversation = await repository.restore(authentication.identity.userId, id);
+      return json({ conversation, restored: true });
+    }
+    if (action === "permanent" && request.method === "DELETE") {
+      const deleted = await repository.permanentlyDelete(authentication.identity.userId, id);
+      return deleted ? json({ deleted: true, permanent: true }) : json({ error: "Élément introuvable dans la corbeille." }, 404);
+    }
+    if (action) return json({ error: "Action de corbeille non autorisée." }, 405);\n    if (action === "restore" && request.method === "POST") {\n      const conversation = await repository.restore(authentication.identity.userId, id);\n      return json({ conversation, restored: true });\n    }\n    if (action === "permanent" && request.method === "DELETE") {\n      const deleted = await repository.permanentlyDelete(authentication.identity.userId, id);\n      return deleted ? json({ deleted: true, permanent: true }) : json({ error: "Élément introuvable dans la corbeille." }, 404);\n    }\n    if (action) return json({ error: "Action de corbeille non autorisée." }, 405);
     if (request.method === "GET") {
       const conversation = await repository.get(authentication.identity.userId, id);
       return conversation ? json({ conversation }) : json({ error: "Conversation introuvable." }, 404);
