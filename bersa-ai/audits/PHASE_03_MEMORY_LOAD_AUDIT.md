@@ -60,3 +60,19 @@ Sur le commit `532b2462d7545f08f701bffff414d80900fc3cfc`, le workflow principal 
 - étapes de configuration et migrations du workflow.
 
 Cette réussite confirme les contrôles automatisés du dépôt sur ce commit. Elle ne prouve ni un déploiement, ni l'existence de poids entraînés, ni le fonctionnement d'un hôte privé, ni le respect réel d'un plafond de 1 Gio.
+
+
+## Addendum — mémoire d'inférence et génération gloutonne
+
+Le runtime utilise un cache KV de taille fixe correspondant à la fenêtre maximale, même si le prompt est plus court. Pour la configuration BERSA-LM-110M :
+- cache clés + valeurs : 2 × 12 couches × 2 048 positions × 768 dimensions × 4 octets = **150 994 944 octets (144 Mio)** ;
+- buffers scores + probabilités d'attention : 2 × 12 × 2 048 × 4 = **196 608 octets** ;
+- vecteur logits : 32 000 × 4 = **128 000 octets**.
+
+Un précontrôle distinct a été ajouté dans `bersa-ai/model/inference-memory-budget.ts`, avec tests dans `inference-memory-budget.test.ts`. Il additionne ces buffers connus et une réserve runtime fournie par l'exploitant. La réserve doit être calibrée par mesure ; elle ne prouve pas à elle seule le pic RSS réel.
+
+L'estimateur de chargement précédent ne couvrait pas ce cache d'inférence. Les deux budgets sont désormais séparés : chargement des poids d'une part, buffers de génération d'autre part.
+
+Optimisation ajoutée dans `bersa-ai/model/generation.ts` : en décodage glouton (température zéro), la sélection du prochain token parcourt directement le vecteur logits au lieu de créer puis trier un tableau de tous les identifiants du vocabulaire à chaque token. Le chemin d'échantillonnage température/top-k reste distinct.
+
+**Limite restante :** les activations temporaires des opérations matricielles, les allocations internes du runtime JavaScript, les structures de sortie et la mémoire de l'hôte doivent encore être mesurées sur l'infrastructure cible. Aucun benchmark RSS n'a été exécuté ici.
