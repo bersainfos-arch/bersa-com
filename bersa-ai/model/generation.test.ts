@@ -71,6 +71,21 @@ describe("BERSA autoregressive generation", () => {
       .toThrow("Prompt exceeds");
   });
 
+
+  it("emits each generated token progressively, including the EOS token", () => {
+    const events: Array<{ token: number; generated: number[] }> = [];
+    const result = generateBersaTokens([0], config, weights(), {
+      maxNewTokens: 4,
+      eosTokenId: 1,
+      onToken: (tokenId, generatedTokenIds) => {
+        events.push({ token: tokenId, generated: [...generatedTokenIds] });
+      },
+    });
+    expect(events).toHaveLength(result.generatedTokenIds.length);
+    expect(events.map((event) => event.token)).toEqual(result.generatedTokenIds);
+    expect(events.at(-1)?.generated).toEqual(result.generatedTokenIds);
+  });
+
   it("rejects an invalid top-k", () => {
     expect(() => generateBersaTokens([0], config, weights(), { maxNewTokens: 1, topK: 5 }))
       .toThrow("Top-k");
