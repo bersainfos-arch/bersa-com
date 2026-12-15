@@ -545,3 +545,35 @@ Tests ajoutés : hôte suffisamment dimensionné, blocage du profil 110M avec 1 
 
 **Portée et limites :** ce préflight est une fonction d'évaluation de mesures fournies par l'opérateur. Il ne détecte pas lui-même le matériel, ne réserve aucune ressource, ne crée pas de serveur et ne prouve pas qu'un entraînement est rapide. Aucun serveur de calcul n'a encore été fourni ; aucun modèle n'a été entraîné ou activé. La configuration Cloudflare et le chat public restent inchangés.
 
+
+
+## Reprise vérifiée — étape 2, contrôle CI du correctif de sérialisation (15 décembre 2026)
+
+Le commit `3643f78e7a8712ba0ec85f4d4e0a4cff6abf8828` a maintenant un résultat GitHub Actions consultable sur la branche `icon-512.png` :
+
+- Workflow `CI — TypeScript, tests et build`, run `49638192247` : terminé avec succès.
+- Job `verify` : TypeScript, tests automatisés, tests du cœur conversationnel, tests du modèle et de l'entraînement BERSA, build de production et contrôle de la liaison Workers AI : réussis.
+- Étape de migration privée des mémoires : ignorée, conformément à l'exigence d'autorisation explicite.
+- Workflow `Surveillance BERSA AI en production`, run `49638191991` : terminé avec succès. Ce workflow de surveillance ne constitue ni un déploiement ni une preuve d'inférence par BERSA-LM.
+
+Le correctif du test de sérialisation est donc **validé par la CI**. Cette validation ne doit pas être étendue à la disponibilité du modèle.
+
+### Contrôle matériel des artefacts sur la branche
+
+L'inspection du contenu de `bersa-ai/model/` confirme que les sources et tests d'export sont présents, notamment `candidate-export.ts` et `candidate-export.integration.test.ts`. En revanche, les chemins de publication attendus `bersa-ai/model/manifests/`, `bersa-ai/model/weights/` et `bersa-ai/model/checkpoints/` sont absents. Aucun pointeur de version active n'a été trouvé.
+
+Le test d'intégration existant entraîne une architecture jouet synthétique. Il prouve le raccordement logiciel entraînement → checkpoint/tokenizer → export INT8 → vérification des shards ; il ne produit pas les poids BERSA-LM-110M.
+
+### État précis de l'étape 2 après ce contrôle
+
+- [x] CI du correctif de sérialisation : réussie.
+- [x] Tests et build du dépôt sur ce commit : réussis.
+- [x] Lecteur GitHub public en lecture seule et chargeur navigateur paresseux : présents dans le code.
+- [x] Exporteur candidat et test d'intégration sur modèle jouet : présents.
+- [ ] Artefacts réels BERSA-LM-110M : absents.
+- [ ] Tokenizer final correspondant au corpus de production : absent.
+- [ ] Rapport d'évaluation indépendant du modèle 110M : absent.
+- [ ] Version active publiée et test de chargement navigateur réel : impossibles tant que les artefacts validés n'existent pas.
+- [ ] Raccordement du chat principal au runtime natif : non effectué.
+
+**Décision :** ne pas créer de faux manifeste, de poids aléatoires, de pointeur actif ou de rapport de validation. Le prochain travail logiciel utile est de préparer la publication reproductible du vrai candidat issu d'un corpus autorisé et d'un entraînement réel ; l'exécution de cet entraînement nécessite des ressources de calcul effectives et ne peut pas être remplacée par un commit documentaire.
