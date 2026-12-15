@@ -102,6 +102,7 @@ export function prepareTrainingCorpus(
   const records: PreparedCorpusRecord[] = [];
   const rejected: Array<{ id: string; reason: string }> = [];
   const seen = new Set<string>();
+  const seenIds = new Set<string>();
   let duplicatesRemoved = 0;
 
   for (const input of inputs) {
@@ -135,9 +136,15 @@ export function prepareTrainingCorpus(
       }
     }
 
+    if (seenIds.has(id)) {
+      rejected.push({ id, reason: "Identifiant déjà utilisé par un autre document accepté." });
+      continue;
+    }
+
     const fingerprint = corpusFingerprint(text);
     if (seen.has(fingerprint)) { duplicatesRemoved += 1; continue; }
     seen.add(fingerprint);
+    seenIds.add(id);
 
     records.push({
       id,
