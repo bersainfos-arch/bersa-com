@@ -229,7 +229,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     if (!answer.trim()) throw inferenceError ?? new Error("Aucun modèle Workers AI n'a produit de réponse.");
     const encoder = new TextEncoder();
     const safeAnswer = answer.replace(/\r/g, "");
-    const event = "data: " + JSON.stringify({ response: safeAnswer }) + "\\n\\n" + "data: [DONE]\\n\\n";
+    const event = "data: " + JSON.stringify({ response: safeAnswer }) + "\n\n" + "data: [DONE]\n\n";
     return new Response(encoder.encode(event), {
       status: 200,
       headers: {
