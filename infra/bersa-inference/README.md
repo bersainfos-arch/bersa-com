@@ -24,13 +24,13 @@ Le serveur vLLM expose une API compatible OpenAI. L'adaptateur `bersa-ai/src/loc
    - éventuellement `HUGGING_FACE_HUB_TOKEN` si le dépôt du modèle l'exige.
 2. Le cache des poids est conservé dans le volume Docker `bersa-model-cache` : le téléchargement initial ne sera pas répété à chaque redémarrage, sauf changement de modèle ou suppression du volume.
 3. Lancer `docker compose up -d`.
-3. Vérifier localement `http://127.0.0.1:8000/health` et `/v1/models`.
-4. Placer obligatoirement un accès HTTPS authentifié entre Cloudflare et vLLM. Le port du modèle reste lié à localhost ; ne pas l'exposer directement à Internet.
-5. Configurer dans l'environnement secret du Worker :
+4. Vérifier localement `http://127.0.0.1:8000/health` et `/v1/models`.
+5. Placer obligatoirement un accès HTTPS authentifié entre Cloudflare et vLLM. Le port du modèle reste lié à localhost ; ne pas l'exposer directement à Internet.
+6. Configurer dans l'environnement secret du Worker :
    - `BERSA_AI_BASE_URL` = URL HTTPS du point d'accès protégé, sans chemin `/v1`.
    - `BERSA_AI_MODEL=bersa-core`.
    - `BERSA_AI_INTERNAL_TOKEN` = même secret que vLLM.
-6. Redémarrer/redéployer le Worker puis tester une conversation réelle et consulter les journaux serveur.
+7. Redémarrer/redéployer le Worker puis tester une conversation réelle et consulter les journaux serveur.
 
 ## Sécurité et limites
 
