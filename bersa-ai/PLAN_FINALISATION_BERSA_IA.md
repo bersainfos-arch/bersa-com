@@ -501,3 +501,16 @@ Un test vérifie qu'aucune préparation n'est permise sans manifeste de corpus a
 
 **Limites restantes :** le lanceur d'entraînement existant consomme encore des sources synchrones ; le pont durable asynchrone n'est donc pas encore raccordé au calcul d'optimisation. La source doit être immuable pendant toute la session, et un changement de manifeste bloque les lectures suivantes. Les tests, le typage et le build n'ont pas été exécutés ici ; aucun corpus réel ni modèle entraîné n'est disponible.
 
+### Phase 18 — raccordement au véritable lanceur natif asynchrone (15 décembre 2026)
+
+Audit complémentaire : le dépôt possédait déjà `streaming-durable-training.ts` et `stored-corpus-training.ts`. Le premier effectue un échantillonnage réservoir borné par époque et sauvegarde poids + moments AdamW ; le second, ancien point d'entrée, matérialisait encore tous les textes en mémoire. La phase a donc réutilisé le lanceur asynchrone existant au lieu de maintenir un second entraîneur concurrent.
+
+Modifications :
+- `trainBersaStreamingFromStoredCorpus` ajouté dans `stored-corpus-training.ts` : admission obligatoire, lecture durable par lots, préparation tokenizer/partitions asynchrones, initialisation native, entraînement sur train uniquement, validation sur validation uniquement, puis évaluation finale du test uniquement.
+- Les checkpoints de cette voie sont placés sous un sous-répertoire portant l'empreinte du manifeste admis ; un autre snapshot de corpus ne réutilise donc pas le même préfixe.
+- `evaluateBersaAsyncExamples` est désormais exportée et libère systématiquement son `GradientTape` dans un `finally`, évitant l'accumulation du graphe pendant validation et test.
+- Contrôle ajouté : arrêt avant initialisation du modèle si le corpus durable n'est pas admis.
+- Un fichier de lanceur expérimental redondant créé pendant l'audit a été supprimé au profit du composant streaming déjà présent.
+
+**Limites :** le lanceur utilise un réservoir borné par époque, donc il parcourt le flux d'entraînement pour sélectionner un sous-ensemble plafonné ; il ne garantit pas encore un passage d'optimisation sur chaque exemple du corpus à chaque époque. Le point d'entrée historique `trainBersaFromStoredCorpus` reste disponible et conserve son comportement matérialisant les textes. Le nouveau point d'entrée streaming est distinct et doit être appelé explicitement. Aucun corpus réel n'a été admis ni entraîné. Les tests/typecheck/build ne sont pas déclarés réussis avant la fin de la CI.
+
