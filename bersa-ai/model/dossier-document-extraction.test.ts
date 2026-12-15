@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { extractBersaDocumentText } from "./dossier-document-extraction";
+
+describe("BERSA dossier document extraction", () => {
+  it("extracts scholarly JATS XML body and citation metadata without enabling training", () => {
+    const xml = '<?xml version="1.0"?><article><front><article-meta><title-group><article-title>Étude sur la pédagogie</article-title></title-group><contrib-group><contrib><name><surname>Kasongo</surname><given-names>Marie</given-names></name></contrib></contrib-group><pub-date><year>2024</year></pub-date><article-id pub-id-type="doi">10.1234/bersa.2024.01</article-id><abstract><p>Résumé de cette étude scientifique sur les méthodes pédagogiques.</p></abstract></article-meta></front><body><sec><title>Introduction</title><p>Cette recherche examine les pratiques pédagogiques dans plusieurs établissements scolaires et leurs effets mesurables sur les apprentissages.</p><p>Les résultats sont discutés au regard des travaux scientifiques antérieurs et des limites méthodologiques.</p></sec></body></article>';
+    const result = extractBersaDocumentText(xml, "application/xml");
+    expect(result.format).toBe("jats-xml");
+    expect(result.title).toContain("Étude sur la pédagogie");
+    expect(result.doi).toBe("10.1234/bersa.2024.01");
+    expect(result.text).toContain("pratiques pédagogiques");
+    expect(result.extractionStatus).toBe("extracted");
+    expect(result.trainingEligible).toBe(false);
+  });
+
+  it("extracts visible main article text from HTML and ignores scripts/styles", () => {
+    const html = '<html><head><title>Article public</title><meta name="citation_author" content="A. Auteur"></head><body><nav>Menu</nav><main><h1>Analyse</h1><p>Un contenu scientifique suffisamment détaillé pour être extrait et vérifié avant toute utilisation éventuelle.</p><script>secretInstruction()</script><style>.hidden{display:none}</style></main></body></html>';
+    const result = extractBersaDocumentText(html, "text/html");
+    expect(result.format).toBe("html");
+    expect(result.title).toBe("Article public");
+    expect(result.authors).toContain("A. Auteur");
+    expect(result.text).toContain("contenu scientifique");
+    expect(result.text).not.toContain("secretInstruction");
+    expect(result.trainingEligible).toBe(false);
+  });
+
+  it("extracts TEI XML and normalizes paragraph text", () => {
+    const xml = '<TEI><teiHeader><fileDesc><titleStmt><title>Chronique historique</title><author>Jean Exemple</author></titleStmt></fileDesc></teiHeader><text><body><p>Ce passage historique documente les transformations institutionnelles et sociales d’une région sur plusieurs décennies.</p></body></text></TEI>';
+    const result = extractBersaDocumentText(xml, "application/tei+xml");
+    expect(result.format).toBe("tei-xml");
+    expect(result.title).toContain("Chronique historique");
+    expect(result.text).toContain("transformations institutionnelles");
+  });
+
+  it("rejects unsupported binary-like content and oversized inputs", () => {
+    expect(extractBersaDocumentText("%PDF-1.7", "application/pdf").extractionStatus).toBe("unsupported");
+    expect(extractBersaDocumentText("x".repeat(1500), "text/plain", { maximumInputCharacters: 1000 }).extractionStatus).toBe("unsupported");
+  });
+
+  it("keeps short extracts out of training", () => {
+    const result = extractBersaDocumentText("<article><body><p>Texte bref.</p></body></article>", "application/xml");
+    expect(result.extractionStatus).toBe("insufficient_text");
+    expect(result.trainingEligible).toBe(false);
+  });
+});
