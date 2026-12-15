@@ -199,8 +199,9 @@ export async function resumeBersaModelTrainingFromLatestCheckpoint(
       checkpointPrefix: prefix,
       epochs: options.epochs,
       startingEpoch: restored.completedEpoch,
-      shuffleSeed: options.shuffleSeed,
-      maxTrainingExamplesPerEpoch: options.maxTrainingExamplesPerEpoch,
+      ...(options.shuffleSeed !== undefined ? { shuffleSeed: options.shuffleSeed } : {}),
+      ...(options.maxTrainingExamplesPerEpoch !== undefined
+        ? { maxTrainingExamplesPerEpoch: options.maxTrainingExamplesPerEpoch } : {}),
       optimizerConfig: restored.optimizerConfig,
       optimizerState: restored.optimizerState,
       onEpochSaved: options.onEpochSaved,
