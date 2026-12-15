@@ -47,11 +47,11 @@ function parseDecision(raw: string): ModelDecision {
   const trimmed = raw.trim();
   try {
     const parsed = JSON.parse(trimmed) as Record<string, unknown>;
-    if (parsed.type === "final" && typeof parsed.answer === "string") {
-      return { type: "final", answer: parsed.answer.trim() };
+    if (parsed["type"] === "final" && typeof parsed["answer"] === "string") {
+      return { type: "final", answer: parsed["answer"].trim() };
     }
-    if (parsed.type === "tool_call" && typeof parsed.name === "string" && "input" in parsed) {
-      return { type: "tool_call", name: parsed.name, input: parsed.input };
+    if (parsed["type"] === "tool_call" && typeof parsed["name"] === "string" && "input" in parsed) {
+      return { type: "tool_call", name: parsed["name"], input: parsed["input"] };
     }
   } catch {
     // A plain-text response is accepted as a final answer for compatibility.
