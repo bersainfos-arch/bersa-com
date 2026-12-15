@@ -112,7 +112,7 @@ describe("BERSA AI local writing workflow", () => {
       ],
     }));
     const checkpoint = createDraftCheckpoint("long-resume-test", plan, 1000);
-    const savedPrefix = "Texte antérieur conservé. ".repeat(1200);
+    const savedPrefix = "MARQUEUR_DEBUT_NE_PAS_TRANSMETTRE_9F2A. " + "Texte antérieur conservé. ".repeat(1200);
     const resumedCheckpoint = {
       ...checkpoint,
       sectionDrafts: { [plan[0]!.id]: savedPrefix },
