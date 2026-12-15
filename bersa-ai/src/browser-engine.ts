@@ -264,7 +264,12 @@ export async function* streamHostedBersaResponse(
       const data = line.slice(5).trim();
       if (!data || data === "[DONE]") continue;
       try {
-        const parsed = JSON.parse(data) as { response?: string; choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }> };
+        const parsed = JSON.parse(data) as {
+          error?: string;
+          response?: string;
+          choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>;
+        };
+        if (typeof parsed.error === "string" && parsed.error) throw new Error(parsed.error);
         const chunk = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? parsed.response;
         if (typeof chunk === "string" && chunk) chunks.push(chunk);
       } catch { /* Ignore SSE comments and keepalive events. */ }
