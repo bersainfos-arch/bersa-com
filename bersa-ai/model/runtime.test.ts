@@ -77,6 +77,41 @@ describe("BERSA bounded inference runtime", () => {
     })).toThrow("non-finite parameter");
   });
 
+  it("streams generated tokens and releases the single-request lock", async () => {
+    const runtime = createRuntime();
+    const events: number[] = [];
+    const iterator = runtime.stream([1, 4, 5], {
+      maxNewTokens: 2,
+      temperature: 0,
+      yieldControl: async () => undefined,
+    });
+    for await (const event of iterator) events.push(event.tokenId);
+    expect(events.length).toBeGreaterThan(0);
+    expect(runtime.status()).toMatchObject({
+      loaded: true,
+      activeRequests: 0,
+      completedRequests: 1,
+      rejectedRequests: 0,
+    });
+  });
+
+  it("releases the request lock when a streamed generation is cancelled", async () => {
+    const runtime = createRuntime();
+    const controller = new AbortController();
+    controller.abort();
+    const iterator = runtime.stream([1, 4], {
+      maxNewTokens: 2,
+      signal: controller.signal,
+      yieldControl: async () => undefined,
+    });
+    await expect(iterator.next()).rejects.toThrow("cancelled");
+    expect(runtime.status()).toMatchObject({
+      activeRequests: 0,
+      completedRequests: 0,
+      rejectedRequests: 1,
+    });
+  });
+
   it("estimates Float32 weight bytes from the architecture", () => {
     expect(estimateBersaRuntimeWeightBytes(config)).toBeGreaterThan(0);
   });
