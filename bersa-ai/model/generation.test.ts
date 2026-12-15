@@ -133,6 +133,20 @@ describe("BERSA autoregressive generation", () => {
     await expect(stream.next()).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  it("rejects prompt token IDs outside the model vocabulary before inference", () => {
+    expect(() => generateBersaTokens([0, 4], config, weights(), { maxNewTokens: 1 }))
+      .toThrow("outside the BERSA model vocabulary");
+    expect(() => generateBersaTokens([-1], config, weights(), { maxNewTokens: 1 }))
+      .toThrow("outside the BERSA model vocabulary");
+  });
+
+  it("stops generation when model logits contain non-finite values", () => {
+    const corrupted = weights();
+    corrupted.tokenEmbeddings.data[0] = Number.NaN;
+    expect(() => generateBersaTokens([0], config, corrupted, { maxNewTokens: 1 }))
+      .toThrow("non-finite logits");
+  });
+
   it("rejects an invalid top-k", () => {
     expect(() => generateBersaTokens([0], config, weights(), { maxNewTokens: 1, topK: 5 }))
       .toThrow("Top-k");
