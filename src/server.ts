@@ -219,6 +219,8 @@ async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
     const link = block.match(/class="result__a"[^>]*href="([^"]+)"/i)?.[1];
     const title = block.match(/class="result__a"[^>]*>([\s\S]*?)<\/a>/i)?.[1];
     const snippet = block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1] ?? "";
+    const dateText = block.match(/class="result__timestamp"[^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1];
+    const parsedDate = dateText ? Date.parse(decodeSearchHtml(dateText)) : NaN;
     if (!link || !title) continue;
     let target = link.replace(/&amp;/g, "&");
     try {
@@ -244,6 +246,8 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
     const title = item.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>|<title>([\s\S]*?)<\/title>/i);
     const link = item.match(/<link>([\s\S]*?)<\/link>/i)?.[1];
     const description = item.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>|<description>([\s\S]*?)<\/description>/i);
+    const pubDate = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1];
+    const publishedTimestamp = pubDate ? Date.parse(decodeSearchHtml(pubDate)) : NaN;
     const cleanUrl = decodeSearchHtml(link ?? "");
     if (!title || !cleanUrl || !/^https?:\/\//i.test(cleanUrl)) continue;
     results.push({ title: decodeSearchHtml(title[1] ?? title[2] ?? ""), url: cleanUrl, excerpt: decodeSearchHtml(description?.[1] ?? description?.[2] ?? "").slice(0, 650), provider: "Bing", ...(Number.isFinite(publishedTimestamp) ? { publishedAt: new Date(publishedTimestamp).toISOString() } : {}) });
@@ -305,6 +309,17 @@ async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
     if (!contentType.includes("text/html") && !contentType.includes("text/plain")) return source;
     const html = await readTextWithLimit(response, 220_000);
     const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
+    const extractDate = (patterns: RegExp[]) => {
+      for (const pattern of patterns) {
+        const value = html.match(pattern)?.[1];
+        if (!value) continue;
+        const timestamp = Date.parse(value);
+        if (Number.isFinite(timestamp) && timestamp <= Date.now() + 86_400_000) return new Date(timestamp).toISOString();
+      }
+      return undefined;
+    };
+    const publishedAt = extractDate([/<meta[^>]+(?:property|name)=["\x27](?:article:published_time|datePublished|date|pubdate)["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]/i, /<time[^>]+datetime=["\x27]([^"\x27]+)["\x27]/i]);
+    const updatedAt = extractDate([/<meta[^>]+(?:property|name)=["\x27](?:article:modified_time|dateModified|last-modified|lastmod)["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]/i]);
     const main = html
       .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside)[^>]*>[\s\S]*?<\/\1>/gi, " ")
       .replace(/<!--[\s\S]*?-->/g, " ")
