@@ -91,3 +91,19 @@ Commits : `873c3205c34dbe53aa9b5923f14c3ba20051ef8a`, `cc0f7e975e302d4587950330f
 **Validation complète :** commit `978b556ea22cc9a4f69cd660690d128d7c0bb73a`, CI run `49610921805` — TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement, build et contrôles finaux réussis.
 
 Ce résultat valide le contrat logiciel et les tests. Il ne signifie pas que le serveur privé ou un modèle entraîné sont déjà disponibles.
+
+## Addendum — Cloudflare Containers considered for the compute host
+
+The current Cloudflare Containers platform offers a possible alternative to provisioning a separate Linux server: a compute Worker can manage a Container through a Durable Object, and the existing BERSA application Worker can call the compute Worker through a private Service Binding. Current published sizes reach 12 GiB RAM, 4 vCPU and 20 GB disk, but require Workers Paid. Container local disk is ephemeral, so model weights and checkpoints still need persistent storage such as R2.
+
+The platform documentation currently lists CPU, RAM and disk instance resources; it does not list a GPU instance option. This is therefore a candidate for CPU inference after benchmarking, not a confirmed training platform for BERSA-LM. The 1 GiB peak-memory target remains unproven.
+
+No Cloudflare Containers or Durable Object configuration was added to the existing application. The repository's current `wrangler.jsonc` has no container, Durable Object or native compute Service Binding declaration. No account plan, bucket, service name or resource allocation is assumed.
+
+Official sources:
+- https://developers.cloudflare.com/containers/
+- https://developers.cloudflare.com/containers/platform/limits/
+- https://developers.cloudflare.com/containers/api/durable-object-container/
+- https://developers.cloudflare.com/containers/platform/pricing/
+
+**Étape 4 reste bloquée** jusqu'à confirmation d'un environnement de calcul réel : Workers Paid avec Containers et budget accepté, ou serveur Linux BERSA dédié.
