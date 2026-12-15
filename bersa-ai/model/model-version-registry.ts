@@ -146,7 +146,7 @@ export async function registerBersaModelVersion(
     throw new Error("Model name and artifact references are required.");
   }
   if (await store.get(keyFor(versionId))) throw new Error("BERSA model version IDs are immutable and cannot be reused.");
-  const expectedManifestKey = `${input.artifactPrefix.replace(/\\/+$/g, "")}/manifest.json`;
+  const expectedManifestKey = `${input.artifactPrefix.replace(/\/+$/g, "")}/manifest.json`;
   if (input.artifactManifestKey !== expectedManifestKey) {
     throw new Error("The model manifest key must match the artifact prefix.");
   }
@@ -166,7 +166,7 @@ export async function registerBersaModelVersion(
   const artifactManifestSha256 = Array.from(new Uint8Array(
     await crypto.subtle.digest("SHA-256", manifestDigestInput.buffer),
   )).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  const tokenizerBytes = await store.get(input.artifactPrefix.replace(/\\/+$/g, "") + "/tokenizer.json");
+  const tokenizerBytes = await store.get(input.artifactPrefix.replace(/\/+$/g, "") + "/tokenizer.json");
   if (!tokenizerBytes || tokenizerBytes.byteLength === 0) {
     throw new Error("The tokenizer artifact must exist before a BERSA model version can be registered.");
   }
