@@ -173,3 +173,9 @@ Références officielles :
 - https://developers.cloudflare.com/containers/platform/limits/
 - https://developers.cloudflare.com/containers/api/durable-object-container/
 - https://developers.cloudflare.com/containers/platform/pricing/
+
+### Étape 4 — prévalidation logicielle du budget mémoire : TERMINÉE
+
+Le service natif R2 et le service storage-neutral exigent maintenant un budget mémoire explicite, entier sûr et strictement positif. Les tests couvrent les valeurs absentes, nulles et non finies. CI complète réussie sur le commit `1953bd6c36e8b1d270ce661b4f11800ea4aa4b4d`, run `49611353736`.
+
+**Étape 4 — installation réelle de l'hôte : TOUJOURS BLOQUÉE.** Le contrôle ci-dessus valide seulement la configuration logicielle du budget ; il ne mesure pas la RAM de la machine. L'hôte, sa limite mémoire, le stockage persistant et le réseau privé doivent encore être fournis et vérifiés.
