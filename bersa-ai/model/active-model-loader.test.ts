@@ -162,6 +162,7 @@ describe("active BERSA model loader", () => {
     await writeBersaQuantizedArtifacts(store, getBersaModelCheckpointTensors(weights), {
       prefix, modelName: config.name, shardBytes: 1024,
     });
+    await writeBersaTokenizerArtifact(store, prefix, tokenizer);
     await registerBersaModelVersion(store, {
       versionId: "test-version-2",
       modelName: config.name,
@@ -178,6 +179,7 @@ describe("active BERSA model loader", () => {
       dossierCoverage: ["general"],
     });
     await promoteBersaModelVersion(store, "test-version-2");
+    store.values.delete(`${prefix}/tokenizer.json`);
 
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
