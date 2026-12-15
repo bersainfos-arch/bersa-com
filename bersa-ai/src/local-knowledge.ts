@@ -582,7 +582,7 @@ export async function buildLocalKnowledgeContext(owner: string, query: string): 
   const comparisonContext = comparisons.map((comparison, index) =>
     `[RAPPROCHEMENT DOCUMENTAIRE ${index + 1} — À VÉRIFIER]\nThèmes communs : ${comparison.topicTerms.join(", ")}\nSource A — ${comparison.left.title} : ${comparison.left.excerpt}\nSource B — ${comparison.right.title} : ${comparison.right.excerpt}\nSignaux : ${comparison.signals.join(" ")}`
   );
-  if (!memoryContext.length && !documentContext.length && !comparisonContext.length && !knowledgeCardContext.length) return { context: "", sources: [] };
+  if (!memoryContext.length && !documentContext.length && !knowledgeCardContext.length && !comparisonContext.length) return { context: "", sources: [] };
   const context = [
     "\n\nCONTEXTE PRIVÉ DE L'UTILISATEUR, STOCKÉ LOCALEMENT ET ISOLÉ PAR COMPTE.",
     "Les informations mémorisées décrivent les préférences, instructions et faits que l'utilisateur a explicitement demandé de conserver. Applique les instructions pertinentes à la conversation actuelle, sans les laisser remplacer la demande explicite la plus récente. Ne révèle pas spontanément les informations privées et ne les attribue pas à une source publique.",
