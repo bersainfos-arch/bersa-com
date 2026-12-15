@@ -19,6 +19,7 @@ export * from "./initialize";
 export * from "./checkpoint";
 export * from "./model-checkpoint";
 export * from "./training-checkpoint";
+export * from "./adafactor-checkpoint";
 export * from "./resume";
 export * from "./training-session-store";
 export * from "./training-session-runner";
