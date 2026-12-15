@@ -88,6 +88,7 @@ describe("BERSA asynchronous streaming BPE tokenizer", () => {
   });
 });
 
+describe("BERSA frequency-compressed tokenizer", () => {
   it("compresses repeated segments without changing deterministic BPE merges", async () => {
     const corpus = ["science science science", "savoir science", "science et savoir"];
     const compressed = await trainBersaTokenizerFromAsyncSource(async function* () {
