@@ -308,3 +308,13 @@ This is a reusable compute-service composition layer, not a running server or a 
 `src/file-artifact-store.ts` now implements the same artifact-store contract for a BERSA-controlled compute machine. It confines keys to a configured root directory, rejects absolute/traversal/empty path segments, returns `null` for missing artifacts, writes with restrictive file permissions and publishes each file through a same-volume atomic rename. Tests cover binary round-trips, missing objects, traversal rejection and replacement.
 
 The storage root must be owned by the BERSA service account and not writable by untrusted users. This adapter supplies durable local artifact access; it does not provision the machine, create trained weights or expose a network listener. The compute host must still be deployed and connected through a separately secured private transport.
+
+## Contract hardening — validation CI
+
+The internal health endpoint now returns HTTP 503 unless the native provider is healthy and the active version ID is valid. JSON content types are case-insensitive and may include MIME parameters. Null/array payloads, non-JSON bodies, malformed messages, invalid generation parameters and oversized requests are rejected before engine startup.
+
+The default request body limit is 256,000 bytes to support bounded multi-message context. The handler's requested-token ceiling is aligned to 4,096 with the application Service Binding adapter; the loaded runtime's own `maximumNewTokens` remains the effective cap. This is a request ceiling, not a promise that the model can emit 4,096 tokens.
+
+The native compute service tests and all existing project checks passed on commit `978b556ea22cc9a4f69cd660690d128d7c0bb73a`, CI run `49610921805` (TypeScript, automated tests, conversation tests, BERSA-LM/training tests, production build and final workflow checks).
+
+The host, private network binding, trained weights and active model are still external deployment prerequisites. No production deployment was performed.
