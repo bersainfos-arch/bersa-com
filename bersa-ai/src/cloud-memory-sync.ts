@@ -43,7 +43,18 @@ export async function syncUserMemories(userId: string): Promise<number> {
       .range(offset, offset + 199);
     if (error) throw new Error("La synchronisation de la mémoire n'est pas encore disponible. Vos souvenirs locaux sont conservés.");
     const page = (Array.isArray(data) ? data : []) as CloudMemoryRow[];
-    remoteRows.push(...page);
+    // Defense in depth: never import a row that does not belong to the requested
+    // account, even if an upstream query or mock unexpectedly returns mixed data.
+    const ownedRows = page.filter((row) =>
+      row && row.user_id === userId &&
+      typeof row.id === "string" && row.id.trim().length > 0 &&
+      typeof row.title === "string" && row.title.trim().length > 0 &&
+      typeof row.content === "string" && row.content.trim().length > 0 &&
+      typeof row.created_at === "string" && Number.isFinite(Date.parse(row.created_at)) &&
+      typeof row.updated_at === "string" && Number.isFinite(Date.parse(row.updated_at)) &&
+      (row.deleted_at === null || (typeof row.deleted_at === "string" && Number.isFinite(Date.parse(row.deleted_at))))
+    );
+    remoteRows.push(...ownedRows);
     if (page.length < 200) break;
   }
   const localItems = (await listKnowledge(userId)).filter((item) => item.kind === "memory");
