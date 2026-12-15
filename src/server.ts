@@ -172,11 +172,20 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   const selfHostedBaseUrl = typeof env["BERSA_AI_BASE_URL"] === "string" ? String(env["BERSA_AI_BASE_URL"]).trim() : "";
   const selfHostedModel = typeof env["BERSA_AI_MODEL"] === "string" ? String(env["BERSA_AI_MODEL"]).trim() : "";
   const selfHostedToken = typeof env["BERSA_AI_INTERNAL_TOKEN"] === "string" ? String(env["BERSA_AI_INTERNAL_TOKEN"]) : "";
-  const selfHostedConfigured = Boolean(selfHostedBaseUrl && selfHostedModel);
+  const hasPrivateBaseUrl = Boolean(selfHostedBaseUrl);
+  const hasPrivateModel = Boolean(selfHostedModel);
+  const selfHostedConfigured = hasPrivateBaseUrl && hasPrivateModel;
 
-  // Workers AI reste un secours transitoire tant que l'infrastructure privée BERSA
-  // n'est pas raccordée. Dès que BERSA_AI_BASE_URL et BERSA_AI_MODEL existent,
-  // le chat utilise exclusivement le serveur privé BERSA.
+  // Une configuration privée commencée mais incomplète doit échouer fermement :
+  // ne jamais basculer silencieusement vers un fournisseur de secours.
+  if (hasPrivateBaseUrl !== hasPrivateModel) {
+    return Response.json({
+      error: "La configuration du moteur privé BERSA est incomplète.",
+    }, { status: 503, headers: { "cache-control": "no-store" } });
+  }
+
+  // Workers AI reste un secours transitoire uniquement tant que le serveur privé
+  // n'a pas commencé à être configuré. Une configuration privée complète est exclusive.
   const ai = selfHostedConfigured ? undefined : await resolveWorkersAI(env);
   if (!selfHostedConfigured && !ai) {
     return Response.json({ error: "Le serveur privé BERSA n'est pas encore configuré. Le moteur de secours est également indisponible." }, { status: 503 });
