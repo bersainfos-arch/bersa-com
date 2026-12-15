@@ -99,7 +99,7 @@ export async function handleBersaConversations(
     try { id = suffix.startsWith("/") ? decodeURIComponent(suffix.slice(1)) : ""; }
     catch { return json({ error: "Identifiant de conversation invalide." }, 400); }
     if (!id && !["GET", "POST"].includes(request.method)) return json({ error: "Méthode non autorisée." }, 405, { Allow: "GET, POST" });
-    if (id && !["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "Méthode non autorisée." }, 405, { Allow: "GET, PUT, DELETE" });
+    if (id && !(action === "restore" ? request.method === "POST" : action === "permanent" ? request.method === "DELETE" : ["GET", "PUT", "DELETE"].includes(request.method))) return json({ error: "Méthode non autorisée." }, 405, { Allow: "GET, PUT, DELETE" });
     if (!id && request.method === "GET") {
       const rawLimit = url.searchParams.get("limit");
       const limit = rawLimit === null ? undefined : Number(rawLimit);
