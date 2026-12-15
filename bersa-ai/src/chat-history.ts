@@ -264,3 +264,50 @@ export function permanentlyDeleteLocalTrashChat(storage: Pick<Storage, "getItem"
   if (!entries.some((item) => item.chat.id === chatId)) return false;
   return saveLocalTrash(storage, key, entries.filter((item) => item.chat.id !== chatId));
 }
+
+export type RemoteChatSnapshot = {
+  chat: Chat;
+  revision: number;
+};
+
+export type ChatHistoryMergeResult = {
+  chats: Chat[];
+  conflicts: Array<{
+    chatId: string;
+    local: Chat;
+    remote: RemoteChatSnapshot;
+  }>;
+};
+
+/**
+ * Merge a remote snapshot into local history without overwriting local edits.
+ * Local copies win on ID collisions; divergent copies are returned as conflicts.
+ */
+export function mergeChatHistoryWithoutDataLoss(
+  localChats: Chat[],
+  remoteSnapshots: RemoteChatSnapshot[],
+): ChatHistoryMergeResult {
+  const localById = new Map(localChats.map((chat) => [chat.id, chat]));
+  const merged = [...localChats];
+  const conflicts: ChatHistoryMergeResult["conflicts"] = [];
+
+  for (const remote of remoteSnapshots) {
+    const local = localById.get(remote.chat.id);
+    if (!local) {
+      merged.push(remote.chat);
+      continue;
+    }
+
+    if (
+      local.title !== remote.chat.title ||
+      local.updatedAt !== remote.chat.updatedAt ||
+      JSON.stringify(local.messages) !== JSON.stringify(remote.chat.messages)
+    ) {
+      conflicts.push({ chatId: local.id, local, remote });
+    }
+  }
+
+  merged.sort((a, b) => b.updatedAt - a.updatedAt);
+  return { chats: merged.slice(0, MAX_CHATS), conflicts };
+}
+
