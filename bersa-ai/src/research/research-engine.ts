@@ -28,14 +28,14 @@ export function buildResearchQueries(query: string): string[] {
   const normalized = query.trim().replace(/\s+/g, " ").slice(0, 240);
   if (!normalized) return [];
   const queries = [normalized];
-  if (LEGAL_TERMS.test(normalized)) {
+  if (STATISTICS_TERMS.test(normalized)) {
+    queries.push(normalized + " statistiques officielles données récentes (site:worldbank.org OR site:imf.org OR site:afdb.org OR site:unstats.un.org)");
+    queries.push(normalized + " rapport institut national statistiques RDC (site:ins.gouv.cd OR site:nsdp.bcc.cd OR site:worldbank.org OR site:un.org)");
+    queries.push(normalized + " Banque mondiale ONU données");
+  } else if (LEGAL_TERMS.test(normalized)) {
     queries.push(normalized + " texte officiel loi décision jurisprudence source primaire");
     queries.push(normalized + " RDC Journal officiel cour tribunal doctrine universitaire (site:journalofficiel.cd OR site:justice.gouv.cd OR site:courconstitutionnelle.cd OR site:assemblee-nationale.cd OR site:senat.cd OR site:ohada.org)");
     queries.push(normalized + " analyse comparative étude universitaire sources primaires (site:icc-cpi.int OR site:icj-cij.org OR site:curia.europa.eu OR site:un.org)");
-  } else if (STATISTICS_TERMS.test(normalized)) {
-    queries.push(normalized + " statistiques officielles données récentes (site:worldbank.org OR site:imf.org OR site:afdb.org OR site:unstats.un.org)");
-    queries.push(normalized + " rapport institut national statistiques RDC (site:ins.gouv.cd OR site:worldbank.org OR site:un.org)");
-    queries.push(normalized + " Banque mondiale ONU données");
   } else if (SCIENTIFIC_TERMS.test(normalized)) {
     queries.push(normalized + " article scientifique revue DOI publication (site:pubmed.ncbi.nlm.nih.gov OR site:openalex.org OR site:arxiv.org OR site:doi.org OR site:recol.cd OR site:ajol.info OR site:doaj.org)");
     queries.push(normalized + " rapport institutionnel étude données (site:who.int OR site:unesco.org OR site:worldbank.org OR site:afdb.org)");
