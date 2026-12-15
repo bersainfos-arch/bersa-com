@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BERSA_TRAINING_DOSSIERS, validateBersaDossierInputs } from "./training-dossiers";
+import { BERSA_TRAINING_DOSSIERS, BERSA_MIN_RECORDS_PER_DOSSIER, assessBersaCorpusCoverage, assertBersaCorpusReady, validateBersaDossierInputs } from "./training-dossiers";
+import type { PreparedCorpusRecord } from "../src/corpus-preparation";
 
 const record = {
   id: "doc-1",
@@ -44,5 +45,49 @@ describe("BERSA multi-dossier training registry", () => {
 
   it("rejects an empty multi-dossier submission", () => {
     expect(() => validateBersaDossierInputs({})).toThrow("At least one dossier");
+  });
+});
+
+
+describe("BERSA corpus volume readiness", () => {
+  const prepared = (id: string, dossierId: string, language = "fr") => ({
+    id,
+    title: "Corpus autorisé",
+    text: "Texte réel préparé pour l'entraînement BERSA et suffisamment long.",
+    language,
+    authorization: "cc-by" as const,
+    dossierId,
+    contentFingerprint: id,
+    split: "train" as const,
+    characterCount: 70,
+  }) satisfies PreparedCorpusRecord;
+
+  it("sets a target above ten thousand accepted records per dossier", () => {
+    expect(BERSA_MIN_RECORDS_PER_DOSSIER).toBe(10_001);
+  });
+
+  it("reports exact per-dossier shortages without inventing corpus records", () => {
+    const report = assessBersaCorpusCoverage([
+      prepared("g-1", "general"),
+      prepared("g-2", "general", "ln"),
+    ]);
+    expect(report.requiredTotal).toBe(100_010);
+    expect(report.acceptedTotal).toBe(2);
+    expect(report.dossiers).toHaveLength(10);
+    expect(report.dossiers.find((item) => item.dossierId === "general")?.missingRecords)
+      .toBe(9_999);
+    expect(report.ready).toBe(false);
+  });
+
+  it("blocks full training until every dossier meets the minimum", () => {
+    expect(() => assertBersaCorpusReady([])).toThrow("full training blocked");
+  });
+
+  it("allows a reduced target for controlled tests when every dossier meets it", () => {
+    const records = BERSA_TRAINING_DOSSIERS.flatMap((dossier) => [
+      prepared(dossier.id + "-1", dossier.id),
+      prepared(dossier.id + "-2", dossier.id),
+    ]);
+    expect(assertBersaCorpusReady(records, 2).ready).toBe(true);
   });
 });
