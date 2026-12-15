@@ -10,7 +10,7 @@ function makeManager(provider: BersaProvider, state: "ready" | "unavailable" = "
   } as unknown as BersaNativeEngineManager;
 }
 
-function makeProvider(): BersaProvider {
+function makeProvider(healthy = true): BersaProvider {
   return {
     kind: "self-hosted",
     generate: async () => "not used",
@@ -18,7 +18,7 @@ function makeProvider(): BersaProvider {
       yield "Réponse ";
       yield "BERSA";
     },
-    health: async () => true,
+    health: async () => healthy,
   };
 }
 
@@ -55,6 +55,20 @@ describe("private BERSA native compute handler", () => {
     expect(ensureReady).toHaveBeenCalledOnce();
   });
 
+  it("returns HTTP 503 when the loaded provider fails its health check", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider(false)),
+      ensureReady: async () => {},
+    });
+    const response = await handler(request("/internal/bersa-ai/health"));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      ready: false,
+      model: "",
+      versionId: null,
+    });
+  });
+
   it("returns not-ready when model startup fails", async () => {
     const handler = createBersaNativeComputeHandler({
       manager: makeManager(makeProvider(), "unavailable"),
@@ -81,6 +95,40 @@ describe("private BERSA native compute handler", () => {
     expect(body).toContain('"content":"Réponse "');
     expect(body).toContain('"content":"BERSA"');
     expect(body).toContain("data: [DONE]");
+  });
+
+  it("accepts case-insensitive JSON content types with charset parameters", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+    });
+    const response = await handler(new Request("https://compute.internal/internal/bersa-ai/chat", {
+      method: "POST",
+      headers: {
+        "x-bersa-internal-protocol": "1",
+        "content-type": "Application/JSON; charset=utf-8",
+      },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour" }] }),
+    }));
+    expect(response.status).toBe(200);
+  });
+
+  it("rejects non-JSON content types before parsing the body", async () => {
+    const ensureReady = vi.fn(async () => {});
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady,
+    });
+    const response = await handler(new Request("https://compute.internal/internal/bersa-ai/chat", {
+      method: "POST",
+      headers: {
+        "x-bersa-internal-protocol": "1",
+        "content-type": "text/plain",
+      },
+      body: "{}",
+    }));
+    expect(response.status).toBe(415);
+    expect(ensureReady).not.toHaveBeenCalled();
   });
 
   it("rejects malformed message content before starting inference", async () => {
