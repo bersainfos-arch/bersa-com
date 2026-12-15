@@ -132,6 +132,24 @@ describe("BERSA model version registry", () => {
       .rejects.toThrow("artifact manifest is missing");
   });
 
+  it("refuses promotion if the registered manifest or tokenizer changes", async () => {
+    const manifestStore = new MemoryStore();
+    await candidate(manifestStore, "changed-manifest");
+    const manifestKey = "artifacts/changed-manifest/manifest.json";
+    manifestStore.values.set(manifestKey, new TextEncoder().encode("{}"));
+    await expect(promoteBersaModelVersion(manifestStore, "changed-manifest"))
+      .rejects.toThrow("manifest changed after registration");
+
+    const tokenizerStore = new MemoryStore();
+    await candidate(tokenizerStore, "changed-tokenizer");
+    tokenizerStore.values.set(
+      "artifacts/changed-tokenizer/tokenizer.json",
+      new TextEncoder().encode("{\"tokens\":[]}"),
+    );
+    await expect(promoteBersaModelVersion(tokenizerStore, "changed-tokenizer"))
+      .rejects.toThrow("tokenizer artifact is missing or changed");
+  });
+
   it("refuses registration when the tokenizer artifact is missing", async () => {
     const store = new MemoryStore();
     const artifacts = await publishTestArtifacts(store, "missing-tokenizer");
