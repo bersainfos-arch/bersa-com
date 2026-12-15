@@ -4,6 +4,13 @@ on:
   push:
     branches: [icon-512.png, main, master]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      apply_memory_migration:
+        description: "Autoriser explicitement la migration privée des mémoires"
+        required: true
+        type: boolean
+        default: false
 
 jobs:
   verify:
@@ -47,7 +54,7 @@ jobs:
           bun run build
 
       - name: Appliquer la migration privée des mémoires (push uniquement)
-        if: github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch' && inputs.apply_memory_migration == true
         env:
           LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
         run: node .github/scripts/apply-ai-memory-migration.mjs
