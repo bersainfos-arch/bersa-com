@@ -247,3 +247,13 @@ La recherche multi-sources existe déjà dans `bersa-ai/src/public-web-research.
 Le chat n'est pas encore certifié opérationnel avec BERSA-LM : le code du runtime natif et du fournisseur existe, mais les poids réellement entraînés et évalués ne sont pas établis, et le chemin navigateur utilise encore un prototype WebLLM/Qwen tandis que le chemin hébergé dépend d'un moteur privé non configuré. Il faut donc terminer le raccordement navigateur, le stockage GitHub sécurisé, les sources visibles et l'entraînement/validation avant de déclarer le chat pleinement opérationnel.
 
 Les étapes A à L de `bersa-ai/docs/ARCHITECTURE_GITHUB_BROWSER.md` remplacent l'ancien ordre des phases lorsque celui-ci mentionne une machine, un serveur privé, R2 ou Supabase comme prérequis. Aucune production n'est déployée dans le cadre de cette mise à jour.
+
+
+## Mise à jour de construction — stockage GitHub et sources du chat
+
+- Le dépôt `bersainfos-arch/bersa-com` est actuellement public. Les données personnelles, conversations privées et corpus confidentiels ne doivent pas y être enregistrés.
+- Le lecteur GitHub public `bersa-ai/src/github-artifact-store.ts` a été ajouté. Il valide les chemins, borne la taille des fichiers et refuse toute écriture anonyme depuis le navigateur. Il est exposé par `bersa-ai/src/provider.ts`.
+- L'adaptateur de stockage disque local et son export public ont été supprimés après vérification des références. Aucun stockage local sur une machine serveur n'est retenu.
+- Les sources de recherche sont maintenant conservées dans l'historique du message assistant et la section de liens « Sources consultées » a été ajoutée à l'interface. Un test de persistance des sources a été ajouté.
+- **Validation encore requise :** la CI du dernier commit n'a pas retourné de run consultable dans cette session ; les tests TypeScript/Vitest/build ne sont donc pas déclarés réussis. Les essais Chrome, Edge et Android restent à effectuer.
+- **Reste majeur :** le lecteur GitHub est en lecture seule. L'écriture de données privées dans GitHub exige un dépôt privé et une authentification sûre côté serveur/Actions ; aucun jeton ne sera exposé dans le navigateur. Le stockage des conversations, du corpus, des checkpoints et des poids n'a pas encore été migré intégralement vers GitHub.
