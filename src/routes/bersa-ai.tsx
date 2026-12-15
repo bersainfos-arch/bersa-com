@@ -907,10 +907,10 @@ function BersaAIPage() {
                       <div className={`min-w-0 ${message.role === "user" ? "w-fit max-w-[min(92%,38rem)] break-words rounded-2xl bg-muted/90 px-3.5 py-2.5 sm:px-4 sm:py-3" : "w-full max-w-full overflow-hidden rounded-2xl border bg-card px-3 py-3 shadow-sm sm:px-4 sm:py-4"}`}>
                         <div className="w-full max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] [word-break:break-word] text-sm leading-7 text-foreground sm:text-[15px]">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domains: Record<string, string> = { Wikimedia: "wikipedia.org", Crossref: "crossref.org", "Google News": "news.google.com", OpenAlex: "openalex.org", "Open Library": "openlibrary.org", "Europe PMC": "europepmc.org", arXiv: "arxiv.org", GDELT: "gdeltproject.org", "OpenAlex Publishers": "openalex.org", "OpenAlex Sources": "openalex.org", "Crossref Members": "crossref.org", DuckDuckGo: "duckduckgo.com", Bing: "bing.com", Google: "google.com" }; const domain = domains[provider] ?? "wikipedia.org"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
                         {message.role === "assistant" && (message.researchSources?.length ?? 0) > 0 && (
-                          <section className="mt-4 border-t border-border/50 pt-3" aria-label="Sources documentaires">
+                          <section className="mt-4 border-t border-border/50 pt-3" aria-label="Références documentaires">
                             <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                               <BookOpen className="size-3.5" />
-                              Sources consultées ({message.researchSources!.length})
+                              Références documentaires ({message.researchSources!.length})
                             </h3>
                             <div className="grid min-w-0 gap-2">
                               {message.researchSources!.map((source, sourceIndex) => {
@@ -929,7 +929,6 @@ function BersaAIPage() {
                                       {source.publishedAt && <><span>·</span><span>Publié : {source.publishedAt}</span></>}
                                       {source.contentFetched && <><span>·</span><span>Extrait de page récupéré</span></>}
                                     </div>
-                                    {source.excerpt && <p className="mt-1.5 break-words text-xs leading-5 text-muted-foreground">{source.excerpt}</p>}
                                   </div>
                                 );
                               })}
