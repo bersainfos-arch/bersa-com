@@ -5,6 +5,22 @@ import {
   type BersaProviderConfig,
 } from "./types";
 
+function parseStreamLine(line: string): string | undefined {
+  const normalized = line.endsWith("\r") ? line.slice(0, -1) : line;
+  if (!normalized.startsWith("data:")) return undefined;
+  const data = normalized.slice(5).trim();
+  if (!data || data === "[DONE]") return undefined;
+  try {
+    const event = JSON.parse(data) as {
+      choices?: Array<{ delta?: { content?: string } }>;
+    };
+    const chunk = event.choices?.[0]?.delta?.content;
+    return typeof chunk === "string" && chunk ? chunk : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function normalizeBaseUrl(value: string): string {
   const trimmed = value.trim().replace(/\/+$/, "");
   let parsed: URL;
@@ -136,20 +152,17 @@ export function createLocalBersaProvider(config: BersaProviderConfig): BersaProv
             const lines = buffer.split("\n");
             buffer = lines.pop() ?? "";
             for (const line of lines) {
-              if (!line.startsWith("data:")) continue;
-              const data = line.slice(5).trim();
-              if (!data || data === "[DONE]") continue;
-              let event: {
-                choices?: Array<{ delta?: { content?: string } }>;
-              };
-              try {
-                event = JSON.parse(data);
-              } catch {
-                continue;
-              }
-              const chunk = event.choices?.[0]?.delta?.content;
-              if (typeof chunk === "string" && chunk) yield chunk;
+              const chunk = parseStreamLine(line);
+              if (chunk) yield chunk;
             }
+          }
+          // Flush the decoder and process a final SSE data line even when the
+          // upstream closes without a trailing newline.
+          buffer += decoder.decode();
+          if (buffer) {
+            const chunk = parseStreamLine(buffer);
+            if (chunk) yield chunk;
+          }
           }
         } finally {
           reader.releaseLock();
