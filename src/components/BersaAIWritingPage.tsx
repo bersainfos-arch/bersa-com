@@ -234,7 +234,8 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress.completion}%` }} /></div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => void startDrafting()} disabled={!engineReady || busy || progress.remainingSections === 0} className="gap-2">{busy ? <LoaderCircle className="size-4 animate-spin" /> : <Play className="size-4" />}{busy ? "Rédaction en cours…" : progress.remainingSections ? "Continuer la rédaction" : "Document terminé"}</Button>
-            <Button variant="outline" onClick={resetDocument} disabled={busy} className="gap-2"><RotateCcw className="size-4" /> Nouveau document</Button>\n            <Button variant="outline" onClick={transferToWordEditor} disabled={!progress.text || busy}>Ouvrir dans Mon atelier Word A4</Button>
+            <Button variant="outline" onClick={resetDocument} disabled={busy} className="gap-2"><RotateCcw className="size-4" /> Nouveau document</Button>
+            <Button variant="outline" onClick={transferToWordEditor} disabled={!progress.text || busy}>Ouvrir dans Mon atelier Word A4</Button>
           </div>
           {currentSection && <p className="mt-3 text-sm font-medium">Rubrique en cours : {currentSection}</p>}
           {liveDraft && <div className="mt-3 max-h-72 overflow-auto rounded-lg border bg-background p-3 text-sm leading-7 whitespace-pre-wrap">{liveDraft}</div>}
