@@ -185,7 +185,7 @@ export type LocalChatTrashEntry = {
 };
 
 function parseLocalTrash(raw: string | null): LocalChatTrashEntry[] | null {
-  if (!raw) return [];
+  if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return null;
