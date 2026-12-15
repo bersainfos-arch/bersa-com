@@ -57,7 +57,9 @@ describe("BERSA stored corpus record stream", () => {
       records, rejectedCount: 0,
     });
     const manifestKey = "corpus/bad-key-test/manifest.json";
-    const manifest = JSON.parse(new TextDecoder().decode(await store.get(manifestKey)!));
+    const manifestBytes = await store.get(manifestKey);
+    if (!manifestBytes) throw new Error("Test manifest was not persisted.");
+    const manifest = JSON.parse(new TextDecoder().decode(manifestBytes));
     manifest.batches[0].contentKey = "corpus/other/batches/general/00000001.json";
     await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(manifest)));
     await expect(async () => {
