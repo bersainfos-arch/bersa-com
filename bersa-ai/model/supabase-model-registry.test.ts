@@ -70,11 +70,24 @@ describe("Supabase BERSA model registry adapter", () => {
   });
 
   it("registers, validates, and transitions through transactional SQL RPCs", async () => {
-    const rpc = vi.fn()
-      .mockResolvedValueOnce({ data: {}, error: null })
-      .mockResolvedValueOnce({ data: {}, error: null })
-      .mockResolvedValueOnce({ data: { revision: 0, pointer: null, version: null }, error: null })
-      .mockResolvedValueOnce({ data: { ...activeResult.pointer, reason: "promotion", revision: 1 }, error: null });
+    const transitionPointer = {
+      format: "BERSA-ACTIVE-MODEL",
+      schemaVersion: 1,
+      modelName: "BERSA-LM-110M",
+      versionId: "version-001",
+      changedAt: "2026-12-15T12:00:00.000Z",
+      reason: "promotion",
+      revision: 1,
+    };
+    const rpc = vi.fn(async (functionName: string) => {
+      if (functionName === "bersa_get_active_model_version") {
+        return { data: { revision: 0, pointer: null, version: null }, error: null };
+      }
+      if (functionName === "bersa_transition_active_model") {
+        return { data: transitionPointer, error: null };
+      }
+      return { data: {}, error: null };
+    });
     const registry = createBersaSupabaseModelRegistry({ rpc });
     const candidateRecord = { ...activeResult.version, status: "candidate", validation: null };
     await registry.registerVersion(candidateRecord as never);
