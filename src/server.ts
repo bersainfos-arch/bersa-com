@@ -179,7 +179,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "Origine de requête non autorisée." }, { status: 403 });
   const contentType = request.headers.get("content-type") ?? "";
-  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
     return Response.json({ error: "Le format de la demande doit être application/json." }, { status: 415, headers: { "cache-control": "no-store" } });
   }
   if (!allowBersaRequest(request)) return Response.json({ error: "Trop de demandes rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
