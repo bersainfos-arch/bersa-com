@@ -1,3 +1,7 @@
+> **AVIS DE DÉPRÉCIATION — CE DOCUMENT CONTIENT DES CONTRATS HISTORIQUES.**  
+> La cible actuelle confirmée est **GitHub + navigateur utilisateur**. Les passages ci-dessous qui proposent Supabase Storage, R2, un hôte Linux/Node/Bun, un serveur privé, Cloudflare Containers ou une machine dédiée sont des descriptions de prototypes/anciennes options, et ne sont PAS des exigences de l'architecture cible. Ne pas provisionner ces services et ne pas les présenter comme étapes obligatoires. Les composants concernés restent du code historique à isoler puis à retirer du parcours cible après vérification de leurs références. Le modèle final doit charger ses ressources autorisées depuis le dépôt GitHub (dans les limites de GitHub), vérifier manifestes et SHA-256, puis exécuter l'inférence dans le navigateur. Les écritures dans un dépôt privé nécessitent un flux d'autorisation sécurisé côté serveur/Actions ; aucun jeton ne doit être livré au navigateur. Les conversations privées ne doivent jamais être écrites dans le dépôt public.  
+> Ce document n'autorise aucun déploiement et ne prouve ni l'existence d'un modèle entraîné, ni la disponibilité d'un moteur d'inférence.
+
 # BERSA private compute service contract
 
 ## Purpose
@@ -380,3 +384,18 @@ CI succeeded on commit `95247f012f169239179644834da5f2ef220875b3` (run `49613276
 The code repository is the source of truth for implementation; Supabase is the persistent data layer. `../model/supabase-artifact-store.ts` implements the `BersaArtifactStore` contract over a Supabase Storage bucket, with a configurable prefix, binary download/upload, upsert, missing-object handling and path traversal rejection. `../src/supabase-native-compute-service.ts` composes it with the existing native service. A server-authorized bucket client must be injected by the runtime. Never embed a service-role key in GitHub source or browser bundles; use RLS/user-scoped access or a server-side secret. Model weights/checkpoints are binary data and belong in Supabase Storage, not Git commits.
 
 No physical BERSA server is required by this design. The app's existing serverless runtime performs execution. This is not unlimited compute: before enabling full inference/training, benchmark actual CPU time, memory, request duration, artifact transfer sizes and free-tier quotas. If the runtime cannot sustain the operation, split the work into bounded resumable jobs and use client-side WebGPU/WebAssembly only as an optional compute path where supported; do not silently add paid infrastructure.
+
+
+## Mise à jour de pilotage — décision GitHub + navigateur (15 décembre 2026)
+
+Cette décision remplace les propositions historiques de ce document qui exigent un hôte Linux/Node/Bun, un système de fichiers serveur, R2, Supabase Storage ou Cloudflare Containers :
+
+- GitHub est la source de vérité du code et des ressources techniques versionnées compatibles avec ses limites ; le lecteur navigateur GitHub demeure en lecture seule et vérifie les tailles/chemins, tandis que le chargeur vérifie les SHA-256.
+- BERSA-LM doit s'exécuter sur l'appareil de l'utilisateur dans le navigateur : WebGPU en priorité, puis WASM/JavaScript si l'appareil le permet.
+- Aucun serveur physique, service d'inférence tiers, stockage R2/Supabase, ni disque local serveur ne constitue un prérequis de la cible.
+- GitHub Actions peut exécuter des tâches ponctuelles dans les limites de quotas ; il ne remplace pas un moteur d'inférence permanent et ne garantit pas une capacité GPU ou un entraînement complet.
+- Le dépôt actuellement public ne doit contenir aucune conversation, donnée personnelle ou document confidentiel. Les écritures dans un dépôt privé ne sont pas disponibles depuis le navigateur sans un flux d'autorisation sûr ; aucun jeton ne doit être exposé côté client.
+- Les modules R2, Supabase Storage, filesystem et service privé sont des prototypes historiques. Ils ne doivent pas être activés comme chemin obligatoire. Leur retrait du graphe de dépendances fera l'objet d'une modification séparée, après vérification des imports et tests.
+- La présence du code natif ne prouve pas l'existence de poids entraînés. L'inférence réelle, la mémoire et la compatibilité doivent être mesurées sur appareils réels.
+
+**Statut de ce document : référence historique pour les contrats de service privé ; non applicable comme procédure de déploiement de la cible actuelle.** Pour la décision en vigueur, suivre docs/ARCHITECTURE_GITHUB_BROWSER.md.
