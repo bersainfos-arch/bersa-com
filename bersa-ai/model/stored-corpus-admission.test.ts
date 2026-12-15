@@ -41,6 +41,35 @@ describe("BERSA stored corpus admission", () => {
     expect(report.requiredRecords).toBe(10);
     await expect(assertBersaStoredCorpusAdmitted(store, storage, options)).resolves.toMatchObject({ passed: true });
   });
+  it("rejects a manifest that points a batch outside its corpus namespace", async () => {
+    const values = new Map<string, Uint8Array>();
+    const store: BersaArtifactStore = {
+      get: async (key) => values.get(key)?.slice() ?? null,
+      put: async (key, value) => { values.set(key, value.slice()); },
+    };
+    const storage = { prefix: "corpus", corpusId: "tampered-path" };
+    const dossier = BERSA_TRAINING_DOSSIERS[0]!;
+    const prepared = prepareTrainingCorpus([record("tampered-doc", dossier.id)]).records
+      .map((item) => ({ ...item, dossierId: dossier.id }));
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: prepared, rejectedCount: 0,
+    });
+    const manifestKey = "corpus/tampered-path/manifest.json";
+    const manifest = JSON.parse(new TextDecoder().decode(values.get(manifestKey)!));
+    manifest.batches[0].contentKey = "other-corpus/batches/science/00000001.json";
+    values.set(manifestKey, new TextEncoder().encode(JSON.stringify(manifest)));
+    values.set("other-corpus/batches/science/00000001.json",
+      new TextEncoder().encode(JSON.stringify(prepared)));
+
+    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+      minimumRecordsPerDossier: 0, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0,
+    });
+    expect(report.passed).toBe(false);
+    expect(report.failures.some((failure) => failure.includes("Chemin de stockage incohérent"))).toBe(true);
+  });
+
   it("blocks when a dossier is below threshold", async () => {
     const store = memoryStore();
     const storage = { prefix: "corpus", corpusId: "incomplete-test" };
