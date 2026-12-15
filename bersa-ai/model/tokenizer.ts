@@ -165,3 +165,90 @@ export function trainBersaTokenizer(
 ): BersaTokenizer {
   return trainBersaTokenizerFromSource(() => texts, vocabularyLimit);
 }
+
+/**
+ * Async counterpart for durable stores. Reopens the source for every BPE
+ * pass and retains only base symbols, the vocabulary and bounded pair counts.
+ * Validation/test splits must never be yielded by readTrainingTexts().
+ */
+export async function trainBersaTokenizerFromAsyncSource(
+  readTrainingTexts: () => AsyncIterable<string>,
+  vocabularyLimit = 32_000,
+  maximumPairCandidates = 250_000,
+): Promise<BersaTokenizer> {
+  if (!Number.isSafeInteger(vocabularyLimit)
+    || vocabularyLimit < BERSA_SPECIAL_TOKENS.length + 1
+    || vocabularyLimit > 100_000) {
+    throw new Error("Tokenizer vocabulary limit is outside the supported range.");
+  }
+  if (!Number.isSafeInteger(maximumPairCandidates) || maximumPairCandidates < 1) {
+    throw new Error("Tokenizer pair-candidate memory limit must be a positive integer.");
+  }
+
+  const baseSymbols = new Set<string>();
+  let hasText = false;
+  for await (const text of readTrainingTexts()) {
+    if (typeof text !== "string") throw new Error("Tokenizer source must yield text strings.");
+    hasText ||= text.length > 0;
+    for (const segment of splitSegments(text)) {
+      for (const symbol of Array.from(segment)) baseSymbols.add(symbol);
+    }
+  }
+  if (!hasText || baseSymbols.size === 0) {
+    throw new Error("Tokenizer training requires at least one text symbol.");
+  }
+  if (baseSymbols.size + BERSA_SPECIAL_TOKENS.length > vocabularyLimit) {
+    throw new Error("Training corpus contains more distinct base symbols than the tokenizer vocabulary allows.");
+  }
+
+  const tokens = [...BERSA_SPECIAL_TOKENS, ...Array.from(baseSymbols).sort()];
+  const tokenSet = new Set(tokens);
+  const merges: BersaBpeMerge[] = [];
+  while (tokens.length < vocabularyLimit) {
+    const counts = new Map<string, { left: string; right: string; count: number }>();
+    for await (const text of readTrainingTexts()) {
+      for (const segment of splitSegments(text)) {
+        const symbols = applyMerges(segment, merges);
+        for (let index = 0; index + 1 < symbols.length; index += 1) {
+          const left = symbols[index]!;
+          const right = symbols[index + 1]!;
+          const key = pairKey(left, right);
+          const current = counts.get(key);
+          if (current) current.count += 1;
+          else {
+            if (counts.size >= maximumPairCandidates) {
+              throw new Error("Tokenizer pair statistics exceeded the configured memory limit.");
+            }
+            counts.set(key, { left, right, count: 1 });
+          }
+        }
+      }
+    }
+    let best: { left: string; right: string; count: number } | undefined;
+    for (const candidate of counts.values()) {
+      if (candidate.count < 2) continue;
+      if (!best || candidate.count > best.count
+        || (candidate.count === best.count
+          && pairKey(candidate.left, candidate.right) < pairKey(best.left, best.right))) {
+        best = candidate;
+      }
+    }
+    if (!best) break;
+    const result = best.left + best.right;
+    if (tokenSet.has(result)) break;
+    merges.push({ left: best.left, right: best.right, result });
+    tokens.push(result);
+    tokenSet.add(result);
+  }
+  let unusedIndex = 0;
+  while (tokens.length < vocabularyLimit) {
+    const unusedToken = `<unused_${unusedIndex}>`;
+    unusedIndex += 1;
+    if (!tokenSet.has(unusedToken)) {
+      tokens.push(unusedToken);
+      tokenSet.add(unusedToken);
+    }
+  }
+  return createTokenizer(tokens, merges);
+}
+
