@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getStore, syncRegistry } = vi.hoisted(() => ({
-  getStore: vi.fn(() => ({ get: vi.fn(), put: vi.fn() })),
-  syncRegistry: vi.fn(async () => []),
-}));
+const { store, getStore, syncRegistry } = vi.hoisted(() => {
+  const store = { get: vi.fn(), put: vi.fn() };
+  return { store, getStore: vi.fn(() => store), syncRegistry: vi.fn(async () => []) };
+});
 vi.mock("./supabase-artifact-store.server", () => ({
   getBersaServerSupabaseArtifactStore: getStore,
 }));
@@ -13,13 +13,17 @@ vi.mock("./dossier-source-registry-sync", () => ({
 
 import { syncBersaDossierSourcesToSupabaseRegistry } from "./dossier-source-registry-supabase.server";
 
+beforeEach(() => {
+  vi.clearAllMocks();
+  getStore.mockImplementation(() => store);
+  syncRegistry.mockResolvedValue([]);
+});
+
 describe("BERSA server corpus registry composition", () => {
   it("resolves the private store before starting discovery and delegates explicit options", async () => {
-    const store = getStore();
     const registryOptions = { prefix: "corpus/candidate-registry" };
     const syncOptions = { dossierIds: ["science"], maximumCandidatesPerDossier: 25 };
     await syncBersaDossierSourcesToSupabaseRegistry(registryOptions, syncOptions);
-
     expect(getStore).toHaveBeenCalledOnce();
     expect(syncRegistry).toHaveBeenCalledOnce();
     expect(syncRegistry).toHaveBeenCalledWith(store, registryOptions, syncOptions);
