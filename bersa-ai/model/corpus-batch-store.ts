@@ -54,7 +54,7 @@ function safePart(value: string): string {
   return part;
 }
 
-const BERSA_DOSSIER_IDS = new Set([\n  "general", "education", "science", "mathematics", "law-governance",\n  "history-culture", "technology", "economy-development", "health", "environment",\n]);\n\nfunction parseManifest(bytes: Uint8Array, corpusId: string): BersaCorpusStoreManifest {
+const BERSA_DOSSIER_IDS = new Set([\n  "general", "education", "science", "mathematics", "law-governance",\n  "history-culture", "technology", "economy-development", "health", "environment",\n]);\n\nfunction parseManifest(bytes: Uint8Array, corpusId: string, prefix: string): BersaCorpusStoreManifest {
   let value: unknown;
   try {
     value = JSON.parse(new TextDecoder().decode(bytes));
@@ -79,7 +79,7 @@ const BERSA_DOSSIER_IDS = new Set([\n  "general", "education", "science", "mathe
       || !Number.isSafeInteger(batch.rejectedCount) || batch.rejectedCount < 0
       || !Number.isSafeInteger(batch.firstLine) || batch.firstLine < 1
       || !Number.isSafeInteger(batch.lastLine) || batch.lastLine < batch.firstLine
-      || typeof batch.contentKey !== "string" || keys.has(batch.contentKey)\n      || batch.contentKey !== `${safePart("corpus")}/${safePart(corpusId)}/batches/${batch.dossierId}/${String(batch.batchNumber).padStart(8, "0")}.json`\n      || batchIds.has(`${batch.dossierId}:${batch.batchNumber}`)) {
+      || typeof batch.contentKey !== "string" || keys.has(batch.contentKey)\n      || batch.contentKey !== `${${safePart(prefix)}/${safePart(corpusId)}/batches/${batch.dossierId}/${String(batch.batchNumber).padStart(8, "0")}.json`\n      || batchIds.has(`${batch.dossierId}:${batch.batchNumber}`)) {
       throw new Error("Invalid BERSA corpus batch metadata.");
     }
     keys.add(batch.contentKey);
@@ -146,7 +146,7 @@ export async function readBersaCorpusStoreManifest(
   const prefix = safePart(options.prefix);
   const corpusId = safePart(options.corpusId);
   const bytes = await store.get(`${prefix}/${corpusId}/manifest.json`);
-  return bytes ? parseManifest(bytes, corpusId) : null;
+  return bytes ? parseManifest(bytes, corpusId, prefix) : null;
 }
 
 /**
@@ -183,7 +183,7 @@ export async function appendBersaPreparedCorpusBatch(
 
   const manifestKey = `${prefix}/${corpusId}/manifest.json`;
   const currentBytes = await store.get(manifestKey);
-  const current = currentBytes ? parseManifest(currentBytes, corpusId) : null;
+  const current = currentBytes ? parseManifest(currentBytes, corpusId, prefix) : null;
   const previous = current?.batches ?? [];
   const existingBatch = previous.find((batch) =>
     batch.dossierId === dossierId && batch.batchNumber === input.batchNumber);
