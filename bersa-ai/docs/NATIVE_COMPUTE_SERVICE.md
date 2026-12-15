@@ -168,3 +168,12 @@ The audit checkpoint (sequence and final event hash) is the trust anchor. BERSA 
 R2 alone cannot provide immutable or atomic append-only semantics. The current adapter uses read-then-write and therefore assumes a single controlled writer; concurrent writers require a serialized release coordinator or a storage primitive with conditional writes. A crash after event/head write but before external checkpoint update requires an explicit recovery procedure; do not silently reset the checkpoint. The audit log is tamper-evident relative to the external checkpoint, not independently immutable.
 
 Tests cover a valid multi-event chain, altered event content, mismatched checkpoints, stale append attempts and revoked signing keys. Tests are authored but have not been executed. The audit API is not yet automatically invoked by model registry operations, and no external checkpoint store or release coordinator is configured.
+
+
+## Inference memory and cancellation guard (Phase 23)
+
+The bounded runtime now estimates the fixed Float32 memory used by one request's KV cache, attention scratch arrays and final vocabulary logits. It exposes both the estimate and configured generation-memory ceiling in runtime status, and refuses construction when the estimate exceeds that ceiling. The optional `maximumGenerationMemoryBytes` runtime setting defaults to `maximumWeightBytes` for compatibility; compute deployments should set a separately measured and deliberately budgeted value. This estimate does not include JavaScript object overhead, transient matrix allocations, garbage-collector headroom or host-level contention; the compute host must reserve additional memory.
+
+The asynchronous token generator now checks cancellation while rebuilding the sliding KV cache and immediately before additional model steps, in addition to its existing checks between tokens and during prompt processing. The runtime continues to enforce one concurrent request, bounded prompt context and maximum generated tokens. Cancellation is cooperative: a synchronous matrix operation already in progress cannot be preempted until it returns.
+
+Regression tests cover the memory estimate, runtime status reporting and fail-closed rejection when the generation memory budget is too small. Existing streaming cancellation tests remain in place. Tests have been authored but have not been executed.
