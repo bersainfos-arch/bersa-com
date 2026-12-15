@@ -220,3 +220,12 @@ The existing `src/routes/bersa-ai.tsx` now imports the reconciliation adapter an
 Synchronization is manual and opt-in; it does not run on page load, during generation, or for guest sessions. The local history remains persisted through the existing localStorage mechanism. A failed API call leaves that local history intact and displays a status message. Revision conflicts are reported rather than silently overwritten. The state merge also keeps any local conversation modified while a sync request was in flight. Local image attachments are retained in memory when a newer cloud text version is downloaded; image data itself is not uploaded to D1.
 
 Added a test that checks local image attachment preservation during a cloud download. The UI integration has been committed but not built or browser-tested. D1 is still not provisioned/configured, so the manual action will report the controlled API 503 until the binding exists. No deployment was performed or checked.
+
+
+### Phase 34 — D1 revision integrity migration
+
+Added `migrations/0002_bersa_conversations_revision_guard.sql`. It replaces the v1 automatic AFTER trigger with a strict BEFORE UPDATE guard aligned with the repository's compare-and-swap statement. A content update must advance the revision by exactly one; metadata-only updates cannot alter the revision. Revision rollback, jumps, content updates without a revision increment, and metadata-only revision tampering are rejected by SQLite.
+
+The migration is additive and must be applied after `0001_bersa_conversations.sql`. It does not provision a D1 database, add a Wrangler binding, or change the existing Worker configuration. The current repository update already increments the revision and updates `updated_at` in the same SQL statement, so no application behavior or API contract was changed.
+
+Validation performed: an isolated local SQLite simulation applied the v1 schema/trigger and the v2 migration, confirmed a repository-style update succeeds, and confirmed the three invalid revision transitions are rejected. This is a local SQL simulation only—not a test against a provisioned Cloudflare D1 database. Automated project tests, build, and deployment were not run.
