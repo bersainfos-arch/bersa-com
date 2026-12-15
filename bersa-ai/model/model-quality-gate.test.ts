@@ -64,12 +64,14 @@ describe("BERSA model quality gate", () => {
   });
 
   it("rejects subgroup metrics that do not cover the complete validation split", () => {
-    expect(() => assessBersaModelQuality({
+    const result = assessBersaModelQuality({
       overall,
       languageMetrics: [{ ...languages[0]!, examplesEvaluated: 19 }],
       dossierMetrics: dossiers,
       policy,
-    })).toThrow("do not cover the same held-out validation set");
+    });
+    expect(result.passed).toBe(false);
+    expect(result.failures).toContain("Missing required language evaluation: ln.");
   });
 
   it("rejects duplicate required language or dossier identifiers", () => {
