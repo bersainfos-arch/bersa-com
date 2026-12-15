@@ -83,6 +83,80 @@ export function encodeBersaCheckpoint(checkpoint: BersaCheckpoint): Uint8Array {
   return result;
 }
 
+
+/**
+ * Encodes a checkpoint as bounded byte chunks. The checksum is calculated
+ * incrementally, so callers can persist each yielded chunk without allocating
+ * the complete serialized checkpoint in memory.
+ *
+ * Concatenating all yielded chunks produces the exact v1 byte format accepted
+ * by decodeBersaCheckpoint.
+ */
+export function* encodeBersaCheckpointChunks(
+  checkpoint: BersaCheckpoint,
+  chunkBytes = 1024 * 1024,
+): Generator<Uint8Array, void, void> {
+  if (!Number.isSafeInteger(chunkBytes) || chunkBytes < 4 || chunkBytes > 16 * 1024 * 1024) {
+    throw new Error("Checkpoint chunk size must be between 4 bytes and 16 MiB.");
+  }
+  if (checkpoint.formatVersion !== VERSION || !checkpoint.modelName.trim()) {
+    throw new Error("Unsupported or incomplete BERSA checkpoint metadata.");
+  }
+  const names = new Set<string>();
+  let floatCount = 0;
+  for (const tensor of checkpoint.tensors) {
+    if (!tensor.name.trim() || names.has(tensor.name)) throw new Error("Tensor names must be non-empty and unique.");
+    names.add(tensor.name);
+    if (elementCount(tensor.shape) !== tensor.values.length) throw new Error(`Tensor shape mismatch: ${tensor.name}.`);
+    floatCount += tensor.values.length;
+    if (!Number.isSafeInteger(floatCount)) throw new Error("Checkpoint is too large.");
+  }
+
+  const metadata = new TextEncoder().encode(JSON.stringify({
+    formatVersion: checkpoint.formatVersion,
+    modelName: checkpoint.modelName,
+    createdAt: checkpoint.createdAt,
+    metadata: checkpoint.metadata,
+    tensors: checkpoint.tensors.map(({ name, shape, values }) => ({ name, shape, count: values.length })),
+  }));
+  const header = new Uint8Array(HEADER_BYTES);
+  header.set(MAGIC, 0);
+  const headerView = new DataView(header.buffer);
+  headerView.setUint32(8, VERSION, true);
+  headerView.setUint32(12, metadata.length, true);
+
+  let hash = 0x811c9dc5;
+  const emit = (bytes: Uint8Array): Uint8Array => {
+    for (const byte of bytes) {
+      hash ^= byte;
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return bytes;
+  };
+  yield emit(header);
+  yield emit(metadata);
+
+  const alignedChunkBytes = Math.max(4, Math.floor(chunkBytes / 4) * 4);
+  let pending = new Uint8Array(alignedChunkBytes);
+  let used = 0;
+  const view = new DataView(pending.buffer);
+  for (const tensor of checkpoint.tensors) {
+    for (const value of tensor.values) {
+      view.setFloat32(used, value, true);
+      used += 4;
+      if (used === pending.length) {
+        yield emit(pending);
+        pending = new Uint8Array(alignedChunkBytes);
+        used = 0;
+      }
+    }
+  }
+  if (used > 0) yield emit(pending.slice(0, used));
+  const trailer = new Uint8Array(4);
+  new DataView(trailer.buffer).setUint32(0, hash >>> 0, true);
+  yield trailer;
+}
+
 export function decodeBersaCheckpoint(bytes: Uint8Array): BersaCheckpoint {
   if (bytes.length < HEADER_BYTES + 4) throw new Error("Checkpoint is truncated.");
   for (let index = 0; index < MAGIC.length; index += 1) {
