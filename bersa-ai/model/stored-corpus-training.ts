@@ -24,6 +24,7 @@ import { prepareBersaStoredCorpusDataset, type BersaStoredDatasetOptions } from 
 import { trainBersaModelFromAsyncStreams, resumeBersaStreamingTrainingFromLatestCheckpoint, evaluateBersaAsyncExamples, type BersaStreamingTrainingOptions, type BersaStreamingTrainingResult } from "./streaming-durable-training";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
+import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
 
 export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
   readonly store: BersaArtifactStore;
@@ -77,7 +78,64 @@ export async function trainBersaFromStoredCorpus(
 }
 
 
+
+/** Recheck every persisted source against the current append-only rights ledger. */
+async function assertStoredCorpusRightsCurrent(
+  store: BersaArtifactStore,
+  storage: BersaCorpusStoreOptions,
+  provider: BersaApprovedRightsEvidenceProvider | undefined,
+): Promise<void> {
+  if (!provider) {
+    throw new Error("BERSA training blocked: trusted current rights-ledger provider is required.");
+  }
+  const manifest = await readBersaCorpusStoreManifest(store, storage);
+  if (!manifest) throw new Error("BERSA training blocked: persisted corpus manifest is missing.");
+  for (const batch of manifest.batches) {
+    const records = await readBersaPreparedCorpusBatch(store, batch.contentKey);
+    for (const record of records) {
+      if (!record.sourceUrl || !record.dossierId || !record.rightsReview) {
+        throw new Error(`BERSA training blocked: missing rights provenance for ${record.id}.`);
+      }
+      const source = new URL(record.sourceUrl);
+      if (!["http:", "https:"].includes(source.protocol) || source.username || source.password) {
+        throw new Error(`BERSA training blocked: invalid source URL for ${record.id}.`);
+      }
+      source.hash = "";
+      for (const key of [...source.searchParams.keys()]) {
+        if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) source.searchParams.delete(key);
+      }
+      source.hostname = source.hostname.toLowerCase();
+      if (source.pathname.length > 1) source.pathname = source.pathname.replace(/\\/+$/, "");
+      source.searchParams.sort();
+      const bytes = new TextEncoder().encode(record.dossierId + "\\n" + source.toString());
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const candidateId = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+      let current: Awaited<ReturnType<BersaApprovedRightsEvidenceProvider["getApprovedCorpusEvidence"]>>;
+      try {
+        current = await provider.getApprovedCorpusEvidence(record.dossierId, candidateId);
+      } catch {
+        throw new Error(`BERSA training blocked: current approval is absent or revoked for ${record.id}.`);
+      }
+      const saved = record.rightsReview;
+      if (current.reviewId !== saved.reviewId
+        || current.reviewerId !== saved.reviewerId
+        || current.reviewedAt !== saved.reviewedAt
+        || current.authorization !== saved.authorization
+        || current.evidenceUrl !== saved.evidenceUrl
+        || current.evidenceDescription !== saved.evidenceDescription
+        || current.commercialUseConfirmed !== true
+        || current.derivativeUseConfirmed !== true
+        || (current.jurisdiction ?? "") !== (saved.jurisdiction ?? "")
+        || current.authorization !== record.authorization) {
+        throw new Error(`BERSA training blocked: persisted rights decision is stale or altered for ${record.id}.`);
+      }
+    }
+  }
+}
+
 export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
+  /** Current, trusted PostgreSQL rights-ledger lookup. Required before any real training. */
+  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
@@ -158,6 +216,8 @@ export async function trainBersaStreamingFromStoredCorpus(
 
 
 export interface BersaStreamingStoredCorpusResumeOptions extends BersaStoredCorpusAdmissionOptions {
+  /** Current, trusted PostgreSQL rights-ledger lookup. Required before any checkpoint resume. */
+  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
@@ -182,7 +242,7 @@ export async function resumeBersaStreamingFromStoredCorpus(
     || (datasetOptions.sequenceLength ?? options.config.maximumSequenceLength) > options.config.maximumSequenceLength) {
     throw new Error("BERSA resume dataset vocabulary or sequence length is incompatible with the model.");
   }
-  const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
+  await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);\n  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);\n  const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
   const basePrefix = options.training.checkpointPrefix.replace(/^\/+|\/+$/g, "");
   if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\")) {
     throw new Error("Invalid BERSA stored-corpus checkpoint prefix.");
