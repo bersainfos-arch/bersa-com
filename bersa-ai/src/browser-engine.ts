@@ -220,8 +220,13 @@ export async function* streamHostedBersaResponse(
       if (response.ok) break;
       let message = "Le moteur IA hébergé a refusé la demande (" + response.status + ").";
       try {
-        const payload = await response.json() as { error?: string };
+        const payload = await response.json() as { error?: string; diagnostic?: string };
         if (payload.error) message = payload.error;
+        // Le diagnostic sûr du Worker reste destiné aux journaux techniques :
+        // il n'est jamais affiché directement dans la conversation.
+        if (payload.diagnostic) {
+          message += " [Diagnostic moteur : " + payload.diagnostic.slice(0, 240) + "]";
+        }
       } catch { /* Keep the HTTP fallback message. */ }
       const retryable = response.status === 429 || response.status >= 500;
       if (attempt === 0 && retryable) {
