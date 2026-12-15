@@ -6,7 +6,7 @@ import type { BersaModelConfig } from "./architecture";
 import { GradientTape, type ADTensor } from "./autograd";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import { differentiableBersaForward } from "./autograd-model";
-import { adamWStep, createAdamWState, type AdamWConfig, type AdamWState, type AdafactorParameter, type TrainableParameter, adafactorStep, createAdafactorState, type AdafactorConfig, type AdafactorState, tokenCrossEntropy } from "./training";
+import { adamWStep, createAdamWState, type AdamWConfig, type AdamWState, type AdafactorParameter, adafactorStep, createAdafactorState, type AdafactorConfig, type AdafactorState, tokenCrossEntropy } from "./training";
 
 export interface BersaTrainingStepResult {
   readonly loss: number;
@@ -82,12 +82,17 @@ export function trainBersaSequenceStepWithAdafactor(
   }
   resetModelGradients(weights);
   const tape = new GradientTape();
-  const logits = differentiableBersaForward(tape, tokenIds, config, weights);
-  const loss = tokenCrossEntropy(logits.value.data, logits.value.rows, logits.value.columns, targetTokenIds);
-  tape.backward(logits, loss.gradient);
-  const update = adafactorStep(getBersaTrainableParameters(weights), optimizerState, optimizerConfig);
-  return { loss: loss.loss, gradientNorm: update.gradientNorm,
-    appliedGradientNorm: update.appliedGradientNorm, optimizerStep: update.step, tokenCount: tokenIds.length };
+  try {
+    const logits = differentiableBersaForward(tape, tokenIds, config, weights);
+    const loss = tokenCrossEntropy(logits.value.data, logits.value.rows, logits.value.columns, targetTokenIds);
+    tape.backward(logits, loss.gradient);
+    const update = adafactorStep(getBersaTrainableParameters(weights), optimizerState, optimizerConfig);
+    return { loss: loss.loss, gradientNorm: update.gradientNorm,
+      appliedGradientNorm: update.appliedGradientNorm, optimizerStep: update.step, tokenCount: tokenIds.length };
+  } finally {
+    // The optimizer has consumed the gradients; release captured activations deterministically.
+    tape.release();
+  }
 }
 
 export function trainBersaSequenceStep(
@@ -103,20 +108,25 @@ export function trainBersaSequenceStep(
   }
   resetModelGradients(weights);
   const tape = new GradientTape();
-  const logits = differentiableBersaForward(tape, tokenIds, config, weights);
-  const loss = tokenCrossEntropy(
-    logits.value.data,
-    logits.value.rows,
-    logits.value.columns,
-    targetTokenIds,
-  );
-  tape.backward(logits, loss.gradient);
-  const update = adamWStep(getBersaTrainableParameters(weights), optimizerState, optimizerConfig);
-  return {
-    loss: loss.loss,
-    gradientNorm: update.gradientNorm,
-    appliedGradientNorm: update.appliedGradientNorm,
-    optimizerStep: update.step,
-    tokenCount: tokenIds.length,
-  };
+  try {
+    const logits = differentiableBersaForward(tape, tokenIds, config, weights);
+    const loss = tokenCrossEntropy(
+      logits.value.data,
+      logits.value.rows,
+      logits.value.columns,
+      targetTokenIds,
+    );
+    tape.backward(logits, loss.gradient);
+    const update = adamWStep(getBersaTrainableParameters(weights), optimizerState, optimizerConfig);
+    return {
+      loss: loss.loss,
+      gradientNorm: update.gradientNorm,
+      appliedGradientNorm: update.appliedGradientNorm,
+      optimizerStep: update.step,
+      tokenCount: tokenIds.length,
+    };
+  } finally {
+    // The optimizer has consumed the gradients; release captured activations deterministically.
+    tape.release();
+  }
 }
