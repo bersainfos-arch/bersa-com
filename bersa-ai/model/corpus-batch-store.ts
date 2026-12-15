@@ -137,6 +137,18 @@ export async function appendBersaPreparedCorpusBatch(
     "bersa-format": "prepared-corpus-batch-v1",
   });
 
+  // Publish index markers before the manifest. A marker is effective only
+  // after its contentKey appears in the manifest, making crash recovery safe.
+  for (const record of input.records) {
+    const marker = new TextEncoder().encode(JSON.stringify({ contentKey }));
+    await store.put(indexKey(prefix, corpusId, "ids", record.id), marker, {
+      "content-type": "application/json", "bersa-format": "corpus-index-v1",
+    });
+    await store.put(indexKey(prefix, corpusId, "content", record.contentFingerprint), marker, {
+      "content-type": "application/json", "bersa-format": "corpus-index-v1",
+    });
+  }
+
   const now = new Date().toISOString();
   const batch: BersaCorpusStoredBatch = {
     dossierId,
