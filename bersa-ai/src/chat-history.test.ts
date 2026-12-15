@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConversationRecallContext, loadChatHistory, saveChatHistory, type Chat } from "./chat-history";
+import { buildConversationRecallContext, loadChatHistory, saveChatHistory, loadLocalChatTrash, moveChatToLocalTrash, restoreChatFromLocalTrash, permanentlyDeleteLocalTrashChat, type Chat } from "./chat-history";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -107,5 +107,32 @@ describe("BERSA AI conversation recall", () => {
     }];
     expect(buildConversationRecallContext(chats, sample.id, [], "continuer")).toBe("");
     expect(buildConversationRecallContext(chats, sample.id, [], "BERSA moteur indépendant", 500).length).toBeLessThanOrEqual(500);
+  });
+});
+
+
+describe("BERSA guest conversation trash", () => {
+  it("moves a conversation to device trash and restores all its messages", () => {
+    const storage = memoryStorage();
+    expect(moveChatToLocalTrash(storage, "guest-history", sample, 456)).toBe(true);
+    expect(loadLocalChatTrash(storage, "guest-history")[0]?.deletedAt).toBe(456);
+    const restored = restoreChatFromLocalTrash(storage, "guest-history", "chat-1");
+    expect(restored?.messages).toHaveLength(2);
+    expect(loadLocalChatTrash(storage, "guest-history")).toEqual([]);
+  });
+
+  it("requires an explicit permanent deletion from device trash", () => {
+    const storage = memoryStorage();
+    moveChatToLocalTrash(storage, "guest-history", sample, 789);
+    expect(permanentlyDeleteLocalTrashChat(storage, "guest-history", "chat-1")).toBe(true);
+    expect(loadLocalChatTrash(storage, "guest-history")).toEqual([]);
+  });
+
+  it("recovers a damaged guest trash record from its backup", () => {
+    const storage = memoryStorage({
+      "guest-history:trash": "{",
+      "guest-history:trash:backup": JSON.stringify([{ chat: sample, deletedAt: 999 }]),
+    });
+    expect(loadLocalChatTrash(storage, "guest-history")[0]?.chat.id).toBe("chat-1");
   });
 });
