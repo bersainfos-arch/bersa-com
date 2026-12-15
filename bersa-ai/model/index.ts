@@ -47,6 +47,7 @@ export * from "./stored-corpus-admission";
 export * from "./training-batches";
 export * from "./training-batch-runner";
 export * from "./adafactor-batch-runner";
+export * from "./adafactor-memory-budget";
 export * from "./conversation-memory";
 export * from "./long-term-memory";
 export * from "./memory-management";
