@@ -33,7 +33,7 @@ export const Route = createFileRoute("/bersa-ai")({
 
 import { loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
 import { synchronizeChatHistory } from "../../bersa-ai/src/chat-history-sync";
-import { BersaChatSyncError, deleteCloudChat } from "../../bersa-ai/src/chat-cloud-sync";
+import { BersaChatSyncError, deleteCloudChat, listCloudTrash, restoreCloudChat, permanentlyDeleteCloudChat } from "../../bersa-ai/src/chat-cloud-sync";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -81,7 +81,7 @@ function BersaAIPage() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [loadedKey, setLoadedKey] = useState("");
   const [chatSyncBusy, setChatSyncBusy] = useState(false);
-  const [chatSyncMessage, setChatSyncMessage] = useState("");
+  const [chatSyncMessage, setChatSyncMessage] = useState("");\n  const [trashChats, setTrashChats] = useState<Chat[]>([]);\n  const [trashOpen, setTrashOpen] = useState(false);\n  const [trashBusy, setTrashBusy] = useState(false);
   const chatSyncInFlightRef = useRef(false);
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
@@ -251,6 +251,64 @@ function BersaAIPage() {
       chatSyncInFlightRef.current = false;
       setChatSyncBusy(false);
     }
+  }
+
+
+  async function openTrash() {
+    if (!user?.id || loadedKey !== storageKey || trashBusy) {
+      setChatSyncMessage("Connectez-vous pour consulter la corbeille synchronisée.");
+      return;
+    }
+    setTrashBusy(true);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token || data.session?.user?.id !== user.id) throw new BersaChatSyncError("Session invalide. Reconnectez-vous.", 401);
+      const items = await listCloudTrash(token);
+      const { data: latest } = await supabase.auth.getSession();
+      if (latest.session?.user?.id !== user.id) throw new BersaChatSyncError("Le compte a changé pendant la lecture de la corbeille.", 401);
+      setTrashChats(items);
+      setTrashOpen(true);
+    } catch (error) {
+      setChatSyncMessage(error instanceof Error ? error.message : "Corbeille indisponible. L'historique local reste intact.");
+    } finally { setTrashBusy(false); }
+  }
+
+  async function restoreChat(chatId: string) {
+    if (!user?.id || trashBusy || loadedKey !== storageKey) return;
+    setTrashBusy(true);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token || data.session?.user?.id !== user.id) throw new BersaChatSyncError("Reconnectez-vous avant de restaurer.", 401);
+      const restored = await restoreCloudChat(chatId, token);
+      const { data: latest } = await supabase.auth.getSession();
+      if (latest.session?.user?.id !== user.id || loadedKey !== storageKey) throw new BersaChatSyncError("Le compte a changé. La restauration cloud est conservée; rechargez l'historique.", 401);
+      setChats((current) => [restored, ...current.filter((item) => item.id !== restored.id)].sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 30));
+      setActiveId(restored.id);
+      setTrashChats((current) => current.filter((item) => item.id !== chatId));
+      setChatSyncMessage("Conversation restaurée.");
+    } catch (error) {
+      setChatSyncMessage(error instanceof Error ? error.message : "Restauration impossible.");
+    } finally { setTrashBusy(false); }
+  }
+
+  async function permanentlyDeleteChat(chatId: string) {
+    if (!user?.id || trashBusy || loadedKey !== storageKey) return;
+    if (!window.confirm("Effacer définitivement cette conversation ? Cette action est irréversible.")) return;
+    setTrashBusy(true);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token || data.session?.user?.id !== user.id) throw new BersaChatSyncError("Reconnectez-vous avant l'effacement définitif.", 401);
+      await permanentlyDeleteCloudChat(chatId, token);
+      const { data: latest } = await supabase.auth.getSession();
+      if (latest.session?.user?.id !== user.id) throw new BersaChatSyncError("Le compte a changé après l'effacement. Actualisez la corbeille.", 401);
+      setTrashChats((current) => current.filter((item) => item.id !== chatId));
+      setChatSyncMessage("Conversation effacée définitivement.");
+    } catch (error) {
+      setChatSyncMessage(error instanceof Error ? error.message : "Effacement définitif impossible.");
+    } finally { setTrashBusy(false); }
   }
 
   function updateMessages(chatId: string, messages: ChatMessage[]) {
@@ -647,12 +705,12 @@ function BersaAIPage() {
         {sidebarOpen && <button aria-label="Fermer le panneau" className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setSidebarOpen(false)} />}
         <aside className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"} fixed bottom-0 left-0 top-12 z-40 flex w-[min(18rem,85vw)] flex-col border-r bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-transform md:static md:z-auto md:w-64 md:translate-x-0 `}>
           <Button onClick={startNewChat} className="w-full justify-start gap-2 rounded-xl"><Plus className="size-4" /> Nouvelle conversation</Button>
-          <p className="mb-2 mt-6 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Conversations récentes</p>
+          <div className="mb-2 mt-6 flex items-center justify-between px-2"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Conversations récentes</p><button type="button" onClick={() => void openTrash()} disabled={!user?.id || trashBusy} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50" aria-label="Ouvrir la corbeille"><Trash2 className="size-3.5" /> Corbeille</button></div>
           <Button variant="outline" className="mt-2 w-full justify-start gap-2" onClick={() => void handleChatHistorySync()} disabled={!user?.id || loadedKey !== storageKey || chatSyncBusy || busy}>
             <RefreshCw className={`size-4 ${chatSyncBusy ? "animate-spin" : ""}`} />
             {chatSyncBusy ? "Synchronisation…" : "Synchroniser l'historique"}
           </Button>
-          {chatSyncMessage && <p role="status" className="mt-2 break-words px-2 text-xs text-muted-foreground">{chatSyncMessage}</p>}
+          {chatSyncMessage && <p role="status" className="mt-2 break-words px-2 text-xs text-muted-foreground">{chatSyncMessage}</p>}\n          {trashOpen && <section className="mb-3 rounded-xl border bg-background p-2" aria-label="Corbeille BERSA"><div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold">Corbeille BERSA</p><button type="button" onClick={() => setTrashOpen(false)} className="rounded px-2 py-1 text-xs text-muted-foreground">Fermer</button></div>{trashChats.length === 0 ? <p className="px-1 py-3 text-xs text-muted-foreground">Aucune conversation supprimée.</p> : <div className="max-h-52 space-y-2 overflow-y-auto">{trashChats.map((item) => <div key={item.id} className="rounded-lg bg-muted/50 p-2"><p className="truncate text-xs font-medium">{item.title || "Conversation sans titre"}</p><div className="mt-2 flex gap-2"><button type="button" disabled={trashBusy} onClick={() => void restoreChat(item.id)} className="text-xs font-semibold text-primary">Restaurer</button><button type="button" disabled={trashBusy} onClick={() => void permanentlyDeleteChat(item.id)} className="text-xs text-destructive">Effacer définitivement</button></div></div>)}</div>}</section>}
           <ScrollArea className="min-h-0 flex-1 overscroll-contain">
             <div className="space-y-1 pr-2">
               {chats.slice().sort((a, b) => b.updatedAt - a.updatedAt).map((chat) => (
