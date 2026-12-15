@@ -106,3 +106,10 @@ Regression tests were added for missing memory budget, malformed tokenizer merge
 Before loading the tokenizer or allocating model weights, the active loader now compares the INT8 manifest against the selected architecture. It requires the exact expected parameter count, exact tensor count, every expected tensor name, and every tensor shape for embeddings, positional embeddings, normalization, attention and feed-forward layers. Unknown, missing, duplicated or mis-shaped tensors are rejected even when the manifest's own byte lengths and shard checksums are internally consistent.
 
 A regression test changes the token-embedding descriptor to a different shape with the same element count; the artifact remains structurally valid but must fail the architecture gate. Tests have been authored but not executed.
+
+
+## Cryptographic shard integrity (manifest v2)
+
+New INT8 artifact bundles are written as manifest version 2. Each shard carries both the legacy 32-bit corruption check and a lowercase SHA-256 digest of its exact bytes. The loader verifies the byte length, legacy checksum and SHA-256 digest before accepting each shard; an altered shard is rejected before dequantization. The active-model loader refuses older manifest versions so an unprotected legacy bundle cannot be activated accidentally.
+
+This protects shard payload integrity in transit and at rest. It does not authenticate who published a manifest, prove corpus licensing, validate model quality, or replace access controls and signed release provenance. A separate signed bundle/release attestation remains a future hardening step. SHA-256 regression tests have been added but have not been executed.
