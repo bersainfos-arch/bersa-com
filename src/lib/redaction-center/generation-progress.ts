@@ -3,6 +3,60 @@ import { countDocumentWords } from './academic-prompts';
 
 export type StepKey = 'analysis' | 'research' | 'plan' | 'writing' | 'references' | 'annexes' | 'final';
 
+/**
+ * Builds a compact, deterministic continuity memory from completed sections.
+ * Full section text remains in the saved session; only these anchors enter the
+ * next prompt, keeping long-document context bounded without an AI dependency.
+ */
+export function buildSectionContinuityMemory(
+  parts: Pick<GenerationPart, 'title' | 'content' | 'completed' | 'kind'>[],
+  maxChars = 5200
+): string {
+  if (!Number.isFinite(maxChars) || maxChars <= 0) return '';
+  const completed = parts.filter(part =>
+    part.kind === 'body' && part.completed && part.content.trim()
+  );
+  const blocks = completed.map(part => {
+    const paragraphs = part.content
+      .split(/\\n\\s*\\n/)
+      .map(value => value.replace(/\\s+/g, ' ').trim())
+      .filter(value => value.length >= 45 && !/^#{1,6}\\s/.test(value));
+    const headings = part.content.split(/\\n/)
+      .map(line => line.trim().replace(/^#{1,6}\\s*/, ''))
+      .filter(line => line.length >= 5 && line.length <= 140 && (
+        /^(?:[IVXLCDM]+|\\d+(?:\\.\\d+)*)[.)\\-:]\\s+/.test(line)
+        || /^(?:section|sous-section|paragraphe)\\b/i.test(line)
+      ))
+      .slice(0, 4);
+    const opening = paragraphs[0]?.slice(0, 360) ?? '';
+    const closing = paragraphs.length > 1
+      ? paragraphs[paragraphs.length - 1]?.slice(-360) ?? ''
+      : '';
+    return [
+      `RUBRIQUE ACHEVÉE : ${part.title}`,
+      headings.length ? `Repères traités : ${headings.join(' ; ')}` : '',
+      opening ? `Acquis principaux : ${opening}` : '',
+      closing && closing !== opening ? `Dernière articulation : ${closing}` : '',
+    ].filter(Boolean).join('\\n');
+  });
+  const selected: string[] = [];
+  let used = 0;
+  for (let index = blocks.length - 1; index >= 0; index--) {
+    const block = blocks[index];
+    if (!block) continue;
+    const cost = block.length + 2;
+    if (used + cost > maxChars) {
+      if (selected.length === 0) {
+        selected.push(block.slice(0, Math.max(0, maxChars - 1)) + '…');
+      }
+      break;
+    }
+    selected.push(block);
+    used += cost;
+  }
+  return selected.reverse().join('\\n\\n');
+}
+
 export type GenerationPart = {
   id: string;
   title: string;
