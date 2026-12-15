@@ -27,3 +27,4 @@ export * from "./quantization";
 export * from "./artifact-store";
 export * from "./cloudflare-r2-store";
 export * from "./runtime";
+export * from "./artifact-model-loader";
