@@ -427,7 +427,12 @@ function BersaAIPage() {
         }
       }
 
-      for await (const chunk of streamHostedBersaResponse(modelHistory, controller.signal)) {
+      for await (const chunk of streamHostedBersaResponse(
+        modelHistory,
+        controller.signal,
+        0,
+        { maxTokens: 3072, temperature: 0.5 },
+      )) {
         answer += chunk;
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
