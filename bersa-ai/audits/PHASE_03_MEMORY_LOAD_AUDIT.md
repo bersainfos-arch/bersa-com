@@ -138,3 +138,19 @@ Le chargeur lit désormais le manifeste authentifié, calcule la taille du plus 
 Cette modification évite de compter systématiquement deux fois une limite administrative très supérieure à la taille réelle des tenseurs. Un test utilise volontairement une limite configurée de 64 Mio, un manifeste dont les tenseurs sont beaucoup plus petits et un budget de 70 Mio : le chargement doit réussir sur la base des dimensions réellement publiées, tout en conservant la limite de 64 Mio.
 
 Il s'agit d'une estimation plus précise du **chargement des poids**, pas d'une preuve que la génération complète tient dans 1 Gio. Le tokenizer, la réserve runtime et les allocations transitoires restent comptés ou à mesurer selon les limites décrites ci-dessus.
+
+
+### Addendum 7 — cohérence entre empreinte du manifeste et chargement des tenseurs
+
+Une revue du chemin de chargement a identifié une fenêtre de type *time-of-check/time-of-use* : le chargeur actif vérifiait l'empreinte SHA-256 d'un manifeste, puis un composant en aval relisait le même objet depuis le stockage. Dans un stockage mutable, les octets relus pouvaient différer de ceux qui venaient d'être authentifiés.
+
+Correction appliquée :
+- ajout de `decodeBersaArtifactManifest(bytes)`, qui valide directement les octets fournis ;
+- le chargeur actif transmet maintenant au runtime les mêmes octets de manifeste après vérification SHA-256 ;
+- le lecteur progressif des tenseurs utilise ces octets validés et ne relit pas le manifeste ;
+- le chemin générique conserve la lecture habituelle du manifeste lorsqu'aucun octet pré-authentifié n'est fourni ;
+- un test simule le remplacement du manifeste immédiatement après sa première lecture et vérifie qu'un seul accès au manifeste est effectué pendant le chargement actif.
+
+Commits de correction : `a758bb8f74cbc6f8e05f2b2821f272cd0f95ff16`, `f67f73288148d9f4fa734ed19ef1d3f9e26e9af5`, `e713a40930ba229e4c79f6241a9be9e4cf8cac7e`, `0aa18dc4c94955f6c0c0140b9bb42181730e68fa`, `3ab2e943ceb06b1b4ae456968e0cacb6e66a0eba`, avec test dédié dans `af2b4996d1cb39685a1404007ba859590d5fe093`.
+
+**État de validation :** le dépôt ne rapporte pas encore de statut CI associé au dernier commit de correction. Le test a été ajouté, mais TypeScript, la suite complète et le build doivent encore être confirmés par une exécution CI. Aucun déploiement n'a été lancé.
