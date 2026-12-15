@@ -51,3 +51,5 @@ export * from "./language-profile";
 export * from "./dossier-jsonl";
 export * from "./dossier-training-entrypoint";
 export * from "./dossier-jsonl-batches";
+export * from "./training-stream-fingerprint";
+export * from "./training-stream-runner";
