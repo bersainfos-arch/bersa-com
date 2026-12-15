@@ -6,6 +6,7 @@ type CloudConversation = {
   payload: unknown;
   revision: number;
   updatedAt: string;
+  deletedAt?: string | null;
 };
 
 type CloudListResponse = {
@@ -100,7 +101,7 @@ function toPayload(chat: Chat) {
 export async function listCloudChats(
   accessToken: string,
   fetcher: typeof fetch = fetch,
-): Promise<{ chats: Chat[]; revisions: Record<string, number>; nextCursor: CloudListResponse["nextCursor"] }> {
+): Promise<{ chats: Chat[]; revisions: Record<string, number>; deletedIds: string[]; nextCursor: CloudListResponse["nextCursor"] }> {
   const allItems: CloudConversation[] = [];
   const seenCursors = new Set<string>();
   let cursor: CloudListResponse["nextCursor"] = null;
@@ -139,11 +140,16 @@ export async function listCloudChats(
   } while (cursor);
 
   const uniqueItems = [...new Map(allItems.map((item) => [item.id, item])).values()];
+  const deletedIds = uniqueItems
+    .filter((item) => typeof item.deletedAt === "string" && item.deletedAt.length > 0)
+    .map((item) => item.id);
+  const activeItems = uniqueItems.filter((item) => !deletedIds.includes(item.id));
   return {
-    chats: uniqueItems
+    chats: activeItems
       .map(toLocalChat)
       .filter((chat): chat is Chat => chat !== null),
-    revisions: Object.fromEntries(uniqueItems
+    deletedIds,
+    revisions: Object.fromEntries(activeItems
       .filter((item) => typeof item.id === "string" && Number.isSafeInteger(item.revision) && item.revision > 0)
       .map((item) => [item.id, item.revision])),
     nextCursor: null,
