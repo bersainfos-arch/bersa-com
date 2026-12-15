@@ -71,7 +71,17 @@ export function selectApprovedBersaImageCandidates(
   );
   const digests = new Set<string>();
   for (const entry of selected) {
-    const digest = entry.eligibility.assetSha256;
+    const recalculated = evaluateBersaImageCorpusCandidate(entry.candidate);
+    if (!recalculated.admitted
+      || recalculated.candidateId !== entry.eligibility.candidateId
+      || recalculated.assetSha256 !== entry.eligibility.assetSha256) {
+      throw new Error("Approved BERSA Image candidate metadata no longer matches its admission decision.");
+    }
+    if (!entry.reviewerId?.trim() || !entry.reviewNote?.trim()
+      || !entry.reviewedAt || !Number.isFinite(new Date(entry.reviewedAt).getTime())) {
+      throw new Error("Approved BERSA Image candidate is missing valid review evidence.");
+    }
+    const digest = recalculated.assetSha256;
     if (digests.has(digest)) {
       throw new Error(`Duplicate approved BERSA Image asset: ${digest}`);
     }
