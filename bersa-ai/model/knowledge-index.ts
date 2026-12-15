@@ -125,8 +125,8 @@ export function buildBersaKnowledgeIndex(
     sources: input.sources.map((source) => ({ ...source })),
     concepts: input.concepts.map((concept) => ({
       ...concept,
-      aliases: concept.aliases ? [...concept.aliases] : undefined,
-      tags: concept.tags ? [...concept.tags] : undefined,
+      ...(concept.aliases ? { aliases: [...concept.aliases] } : {}),
+      ...(concept.tags ? { tags: [...concept.tags] } : {}),
       sourceIds: [...concept.sourceIds],
     })),
     relations: input.relations.map((relation) => ({ ...relation, sourceIds: [...relation.sourceIds] })),
