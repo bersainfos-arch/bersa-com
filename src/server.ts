@@ -101,8 +101,24 @@ type WorkersAI = {
  * Le binding doit être lu depuis l'objet env du Worker.
  */
 async function resolveWorkersAI(env: Record<string, unknown>): Promise<WorkersAI | undefined> {
-  const binding = env["AI"] as WorkersAI | undefined;
-  return binding && typeof binding.run === "function" ? binding : undefined;
+  // Chemin prioritaire : l'environnement fourni au handler fetch par Cloudflare.
+  const requestBinding = env["AI"] as WorkersAI | undefined;
+  if (requestBinding && typeof requestBinding.run === "function") return requestBinding;
+
+  // Certains adaptateurs SSR/Nitro encapsulent l'environnement du Worker.
+  // Cloudflare expose officiellement le même environnement via cloudflare:workers.
+  // L'import dynamique reste facultatif afin de préserver les tests et l'exécution hors Cloudflare.
+  try {
+    const cloudflareRuntime = await import("cloudflare:workers") as {
+      env?: Record<string, unknown>;
+    };
+    const runtimeBinding = cloudflareRuntime.env?.["AI"] as WorkersAI | undefined;
+    if (runtimeBinding && typeof runtimeBinding.run === "function") return runtimeBinding;
+  } catch {
+    // Hors Workers Cloudflare, le module natif n'existe pas : conserver le chemin normal.
+  }
+
+  return undefined;
 }
 
 async function handleBersaAIChat(request: Request, env: Record<string, unknown>): Promise<Response> {
