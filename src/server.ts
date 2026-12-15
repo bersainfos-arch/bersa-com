@@ -105,35 +105,6 @@ async function readRequestBodyWithLimit(request: Request, maxBytes: number): Pro
   }
 }
 
-type WorkersAI = {
-  run: (model: string, input: Record<string, unknown>) => Promise<ReadableStream<Uint8Array> | unknown>;
-};
-
-/**
- * Résout la liaison Workers AI transmise au Worker par Cloudflare.
- * Le binding doit être lu depuis l'objet env du Worker.
- */
-async function resolveWorkersAI(env: Record<string, unknown>): Promise<WorkersAI | undefined> {
-  // Chemin prioritaire : l'environnement fourni au handler fetch par Cloudflare.
-  const requestBinding = env["AI"] as WorkersAI | undefined;
-  if (requestBinding && typeof requestBinding.run === "function") return requestBinding;
-
-  // Certains adaptateurs SSR/Nitro encapsulent l'environnement du Worker.
-  // Cloudflare expose officiellement le même environnement via cloudflare:workers.
-  // L'import dynamique reste facultatif afin de préserver les tests et l'exécution hors Cloudflare.
-  try {
-    const cloudflareRuntime = await import("cloudflare:workers") as {
-      env?: Record<string, unknown>;
-    };
-    const runtimeBinding = cloudflareRuntime.env?.["AI"] as WorkersAI | undefined;
-    if (runtimeBinding && typeof runtimeBinding.run === "function") return runtimeBinding;
-  } catch {
-    // Hors Workers Cloudflare, le module natif n'existe pas : conserver le chemin normal.
-  }
-
-  return undefined;
-}
-
 async function handleBersaAIImage(request: Request, env: Record<string, unknown>): Promise<Response> {
   if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   const origin = request.headers.get("origin");
@@ -147,9 +118,8 @@ async function handleBersaAIImage(request: Request, env: Record<string, unknown>
     );
   }
   if (!allowBersaRequest(request)) return Response.json({ error: "Trop de générations rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
-  const ai = await resolveWorkersAI(env);
-  if (!ai) return Response.json({ error: "La création d'images nécessite la liaison Workers AI de Cloudflare." }, { status: 503 });
-  let payload: { prompt?: unknown; kind?: unknown };
+
+  let payload: { prompt?: unknown; kind?: unknown; width?: unknown; height?: unknown };
   try {
     const rawBody = await readRequestBodyWithLimit(request, 2_500);
     payload = JSON.parse(rawBody) as typeof payload;
@@ -160,24 +130,68 @@ async function handleBersaAIImage(request: Request, env: Record<string, unknown>
   const prompt = typeof payload.prompt === "string" ? payload.prompt.trim().slice(0, 1_800) : "";
   const kind = payload.kind === "icon" ? "icon" : "illustration";
   if (prompt.length < 5) return Response.json({ error: "Décrivez l'image à créer en au moins cinq caractères." }, { status: 400 });
-  const fullPrompt = kind === "icon"
-    ? "Create a clean, original, recognizable standalone icon. Simple composition, clear silhouette, balanced spacing, no text, no watermark. " + prompt
-    : prompt;
+
+  // BERSA Image est un moteur privé distinct, développé et exploité par BERSA.
+  // Aucun binding Workers AI ni fournisseur d'images tiers n'est utilisé ici.
+  const imageBaseUrl = typeof env["BERSA_IMAGE_BASE_URL"] === "string" ? String(env["BERSA_IMAGE_BASE_URL"]).trim() : "";
+  const imageModel = typeof env["BERSA_IMAGE_MODEL"] === "string" ? String(env["BERSA_IMAGE_MODEL"]).trim() : "";
+  const imageToken = typeof env["BERSA_IMAGE_INTERNAL_TOKEN"] === "string" ? String(env["BERSA_IMAGE_INTERNAL_TOKEN"]) : "";
+  if (!imageBaseUrl || !imageModel) {
+    return Response.json(
+      { error: "Le moteur indépendant BERSA Image est en cours de construction et n'est pas encore raccordé." },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
+  }
+
+  let endpoint: URL;
   try {
-    const generated = await ai.run("@cf/black-forest-labs/flux-1-schnell", {
-      prompt: fullPrompt,
-      steps: 4,
-    }) as { image?: unknown };
-    if (typeof generated?.image !== "string" || generated.image.length < 100 || generated.image.length > 4_000_000) {
-      throw new Error("Invalid image model response");
+    endpoint = new URL("/v1/images/generations", imageBaseUrl);
+    if (!["https:", "http:"].includes(endpoint.protocol) || endpoint.username || endpoint.password) throw new Error("Invalid image endpoint");
+  } catch {
+    return Response.json({ error: "La configuration du moteur BERSA Image est invalide." }, { status: 503 });
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 120_000);
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+        ...(imageToken ? { authorization: "Bearer " + imageToken } : {}),
+        "x-bersa-internal-protocol": "1",
+      },
+      body: JSON.stringify({
+        model: imageModel,
+        prompt: kind === "icon"
+          ? "Create a clean, original, recognizable standalone icon. Simple composition, clear silhouette, balanced spacing, no text, no watermark. " + prompt
+          : prompt,
+        ...(Number.isInteger(payload.width) && Number(payload.width) >= 256 && Number(payload.width) <= 2048 ? { width: Number(payload.width) } : {}),
+        ...(Number.isInteger(payload.height) && Number(payload.height) >= 256 && Number(payload.height) <= 2048 ? { height: Number(payload.height) } : {}),
+        response_format: "b64_json",
+      }),
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      console.error("BERSA Image private engine returned", response.status);
+      return Response.json({ error: "Le moteur BERSA Image n'a pas pu terminer la création." }, { status: 503, headers: { "cache-control": "no-store" } });
+    }
+    const result = await response.json() as { data?: Array<{ b64_json?: unknown; url?: unknown }> };
+    const image = result.data?.[0]?.b64_json;
+    if (typeof image !== "string" || image.length < 100 || image.length > 12_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) {
+      return Response.json({ error: "Le moteur BERSA Image a retourné un résultat invalide." }, { status: 502 });
     }
     return Response.json(
-      { dataURI: "data:image/jpeg;base64," + generated.image, kind },
+      { dataURI: "data:image/png;base64," + image, kind },
       { headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
     );
   } catch (error) {
-    console.error("BERSA image generation failed", error);
-    return Response.json({ error: "La création de l'image est momentanément indisponible. Réessayez plus tard." }, { status: 503, headers: { "cache-control": "no-store" } });
+    console.error("BERSA Image private engine failed", error);
+    return Response.json({ error: "Le moteur BERSA Image est momentanément indisponible." }, { status: 503, headers: { "cache-control": "no-store" } });
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
