@@ -82,7 +82,10 @@ describe("BERSA stored corpus admission", () => {
     const storage = { prefix: "corpus", corpusId: "missing-rights-proof" };
     const dossier = BERSA_TRAINING_DOSSIERS[0]!;
     const prepared = prepareTrainingCorpus([record("unreviewed-doc", dossier.id)]).records
-      .map((item) => ({ ...item, dossierId: dossier.id, rightsReview: undefined }));
+      .map((item) => {
+        const { rightsReview: _rightsReview, ...withoutRightsReview } = item;
+        return { ...withoutRightsReview, dossierId: dossier.id };
+      });
     await appendBersaPreparedCorpusBatch(store, storage, {
       dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
       records: prepared, rejectedCount: 0,
