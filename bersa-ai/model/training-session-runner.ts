@@ -66,9 +66,11 @@ export async function runBersaTrainingSession(
       weights,
       {
         epochs: 1,
-        shuffleSeed: options.shuffleSeed,
-        maxTrainingExamplesPerEpoch: options.maxTrainingExamplesPerEpoch,
-        optimizerConfig: options.optimizerConfig,
+        ...(options.shuffleSeed !== undefined ? { shuffleSeed: options.shuffleSeed } : {}),
+        ...(options.maxTrainingExamplesPerEpoch !== undefined
+          ? { maxTrainingExamplesPerEpoch: options.maxTrainingExamplesPerEpoch }
+          : {}),
+        ...(options.optimizerConfig !== undefined ? { optimizerConfig: options.optimizerConfig } : {}),
         startingEpoch: completedEpoch,
         onEpochEnd: (value) => { snapshots.push(value); },
       },
