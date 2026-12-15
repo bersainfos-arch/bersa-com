@@ -29,7 +29,7 @@ describe("BERSA corpus admission", () => {
   it("fails when required provenance is missing", () => {
     const prepared = prepareTrainingCorpus([
       input("one", "Un contenu scientifique assez long pour constituer un document exploitable.", {
-        attribution: undefined, sourceUrl: undefined,
+        attribution: "", sourceUrl: "",
       }),
     ]).records;
     const report = assessBersaCorpusAdmission(prepared, policy);
