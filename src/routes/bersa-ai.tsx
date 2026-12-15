@@ -17,7 +17,6 @@ import { deleteCloudMemory, syncUserMemories } from "../../bersa-ai/src/cloud-me
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { loadLocalBersaEngine, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Share2, Trash2,
   MessageSquare, Sparkles, PanelLeft, Lightbulb,
@@ -91,18 +90,7 @@ function BersaAIPage() {
   const [input, setInput] = useState("");
   const [editingMessageId, setEditingMessageId] = useState("");
   const [busy, setBusy] = useState(false);
-  const [engineReady, setEngineReady] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<LocalBersaModelId>(() => {
-    if (typeof window === "undefined") return DEFAULT_LOCAL_BERSA_MODEL;
-    const saved = localStorage.getItem("bersa-ai-local-model");
-    return LOCAL_BERSA_MODELS.some((model) => model.id === saved) ? saved as LocalBersaModelId : DEFAULT_LOCAL_BERSA_MODEL;
-  });
-  const [engineLoading, setEngineLoading] = useState(false);
-  const [engineProgress, setEngineProgress] = useState(0);
-  const [engineStatus, setEngineStatus] = useState("Le moteur local doit être chargé une première fois.");
-  const [engineError, setEngineError] = useState("");
-  const engineErrorRef = useRef("");
-  const engineActivationRef = useRef<Promise<boolean> | null>(null);
+  const engineReady = false; // L'inférence sur appareil est volontairement désactivée.
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
@@ -682,50 +670,6 @@ function BersaAIPage() {
     }
   }
 
-  function activateEngine(): Promise<boolean> {
-    if (engineReady) return Promise.resolve(true);
-    if (engineActivationRef.current) return engineActivationRef.current;
-
-    setEngineLoading(true);
-    setEngineError("");
-    engineErrorRef.current = "";
-
-    const activation = (async (): Promise<boolean> => {
-      const capability = checkLocalEngineCapability();
-      if (!capability.supported) {
-        const reason = capability.reason || "WebGPU n'est pas disponible dans ce navigateur.";
-        engineErrorRef.current = reason;
-        setEngineError(reason);
-        setEngineStatus("Appareil ou navigateur non compatible.");
-        return false;
-      }
-      try {
-        await loadLocalBersaEngine(({ progress, text }) => {
-          setEngineProgress(progress);
-          setEngineStatus(text);
-        }, selectedModel);
-        setEngineReady(true);
-        setEngineProgress(100);
-        setEngineStatus("Modèle chargé sur cet appareil. Les réponses sont générées localement.");
-        return true;
-      } catch (error) {
-        const reason = error instanceof Error
-          ? error.message
-          : typeof error === "string" ? error : "Erreur inconnue pendant le chargement du modèle local.";
-        engineErrorRef.current = reason;
-        setEngineError(reason);
-        setEngineStatus("Échec du chargement : " + reason);
-        return false;
-      }
-    })();
-
-    engineActivationRef.current = activation;
-    void activation.finally(() => {
-      if (engineActivationRef.current === activation) engineActivationRef.current = null;
-      setEngineLoading(false);
-    });
-    return activation;
-  }
 
   function stopGeneration() {
     // Keep the composer locked until the aborted stream reaches finally.
@@ -860,13 +804,12 @@ function BersaAIPage() {
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setLibraryOpen(true); setMenuOpen(false); }}><Library className="mr-2 size-4" />Dossier documentaire</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setWritingMode(true); setMenuOpen(false); }}><PencilLine className="mr-2 size-4" />Atelier de rédaction</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setTechnicalLabOpen(true); setMenuOpen(false); }}><Wrench className="mr-2 size-4" />Tests techniques</Button>
-              <Button variant="ghost" className="w-full justify-start" onClick={() => { void activateEngine(); setMenuOpen(false); }} disabled={engineLoading || engineReady}><BrainCircuit className="mr-2 size-4" />{engineReady ? "Moteur local de test prêt" : "Tester le moteur local (facultatif)"}</Button>
               <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground"><Search className="size-4" />Recherche documentaire automatique</div>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { startNewChat(); setMenuOpen(false); }} disabled={busy}><Plus className="mr-2 size-4" />Nouvelle conversation</Button>
             </div>}
           </div>
-          {!engineReady && engineError && <div role="alert" className="mx-2 mt-2 flex shrink-0 flex-col gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 sm:mx-4"><p className="text-xs font-semibold text-destructive">Le moteur local n'a pas démarré</p><p className="break-words text-xs text-muted-foreground">{engineError}</p><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" className="h-8" onClick={() => void activateEngine()} disabled={engineLoading}>{engineLoading ? "Vérification…" : "Réessayer"}</Button><Button size="sm" variant="ghost" className="h-8" onClick={() => setTechnicalLabOpen(true)}>Ouvrir les tests</Button></div></div>}
-          {technicalLabOpen && <BersaAITechnicalLab owner={knowledgeOwner} items={knowledgeItems} engineReady={engineReady} onActivateEngine={() => void activateEngine()} />}
+
+          {technicalLabOpen && <BersaAITechnicalLab owner={knowledgeOwner} items={knowledgeItems} engineReady={engineReady} onActivateEngine={() => setComposerNotice("L’inférence locale est désactivée ; aucun modèle ne sera téléchargé sur cet appareil.")} />}
           {libraryOpen && <BersaAILibraryPanel
             items={knowledgeItems} busy={libraryBusy} error={libraryError}
             title={memoryTitle} text={memoryText}
