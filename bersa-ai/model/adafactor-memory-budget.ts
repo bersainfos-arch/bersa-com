@@ -18,6 +18,8 @@ export interface BersaTrainingMemoryPlan {
   readonly logitsGradientBytes: number;
   readonly attentionWorkspaceBytes: number;
   readonly checkpointedActivationBytes: number;
+  readonly checkpointBytes: number;
+  readonly checkpointPeakBytes: number;
   readonly runtimeReserveBytes: number;
   readonly estimatedPeakBytes: number;
   readonly fits: boolean;
@@ -56,13 +58,19 @@ export function estimateBersaAdafactorTrainingMemory(
   // Allow eight hidden-width activation planes per layer for recomputation/backward workspaces.
   const checkpointedActivationBytes = config.layerCount * sequenceLength
     * config.hiddenSize * Float32Array.BYTES_PER_ELEMENT * 8;
-  const estimatedPeakBytes = weightsBytes + gradientsBytes + optimizerBytes
+  const trainingPeakBytes = weightsBytes + gradientsBytes + optimizerBytes
     + logitsBytes + logitsGradientBytes + attentionWorkspaceBytes
     + checkpointedActivationBytes + RUNTIME_RESERVE_BYTES;
+  // A checkpoint contains model weights and Adafactor statistics. Add 1 MiB
+  // for tensor descriptors and metadata; the session store must not clone it.
+  const checkpointBytes = weightsBytes + optimizerBytes + MIB;
+  const checkpointPeakBytes = weightsBytes + optimizerBytes + checkpointBytes + RUNTIME_RESERVE_BYTES;
+  const estimatedPeakBytes = Math.max(trainingPeakBytes, checkpointPeakBytes);
   return {
     budgetBytes, sequenceLength, weightsBytes, gradientsBytes, optimizerBytes,
     logitsBytes, logitsGradientBytes, attentionWorkspaceBytes,
-    checkpointedActivationBytes, runtimeReserveBytes: RUNTIME_RESERVE_BYTES,
+    checkpointedActivationBytes, checkpointBytes, checkpointPeakBytes,
+    runtimeReserveBytes: RUNTIME_RESERVE_BYTES,
     estimatedPeakBytes, fits: estimatedPeakBytes <= budgetBytes,
   };
 }
