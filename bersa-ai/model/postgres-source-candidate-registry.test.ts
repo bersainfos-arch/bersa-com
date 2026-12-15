@@ -6,7 +6,7 @@ const candidate: BersaSourceCandidate = {
   dossierId: "science",
   title: "Open science paper",
   url: "https://EXAMPLE.org/paper?utm_source=feed#abstract",
-  provider: "openalex",
+  provider: "OpenAlex",
   excerpt: "Bibliographic abstract only.",
   discoveryStatus: "candidate_only",
   rightsStatus: "not_assessed",
@@ -16,7 +16,7 @@ const candidate: BersaSourceCandidate = {
 
 describe("BERSA PostgreSQL source candidate registry", () => {
   it("normalizes URLs and submits only quarantined metadata to the transactional RPC", async () => {
-    const rpc = vi.fn(async () => ({
+    const rpc = vi.fn(async (_functionName: string, _args: Readonly<Record<string, unknown>>) => ({
       data: { dossierId: "science", total: 1, trainingEligible: false },
       error: null,
     }));
@@ -30,7 +30,7 @@ describe("BERSA PostgreSQL source candidate registry", () => {
       dossierId: "science", processed: 1, total: 1, trainingEligible: false,
     });
     expect(rpc).toHaveBeenCalledOnce();
-    const [name, args] = rpc.mock.calls[0];
+    const [name, args] = rpc.mock.calls[0]!;
     expect(name).toBe("bersa_sync_source_candidates");
     expect(args.p_dossier_id).toBe("science");
     expect(args.p_maximum).toBe(50_000);
