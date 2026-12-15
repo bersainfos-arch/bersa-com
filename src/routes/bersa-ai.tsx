@@ -7,7 +7,7 @@ import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
-import { toPlainAssistantText } from "../../bersa-ai/src/assistant-text";
+import { cleanAssistantText, toPlainAssistantText } from "../../bersa-ai/src/assistant-text";
 import { shouldResearchBersaMessage, streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
 import { appendContinuationText, buildContinuationMessages } from "../../bersa-ai/src/continuation";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
