@@ -97,6 +97,18 @@ export async function saveOrUpdateMemory(owner: string, input: Pick<KnowledgeIte
   return updated;
 }
 
+/** Insert or update a record received from the authenticated cloud memory store. */
+export async function upsertLocalKnowledgeItem(item: KnowledgeItem): Promise<void> {
+  if (!item.owner.trim() || !item.id.trim() || !item.title.trim() || !item.content.trim()) {
+    throw new Error("Souvenir local invalide.");
+  }
+  await transact<void>("readwrite", (store, resolve, reject) => {
+    const request = store.put({ ...item, content: item.content.slice(0, MAX_ITEM_CHARS) });
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
 export async function deleteKnowledge(owner: string, id: string): Promise<void> {
   await transact<void>("readwrite", (store, resolve, reject) => {
     const get = store.get(id);
