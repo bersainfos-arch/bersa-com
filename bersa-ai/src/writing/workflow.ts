@@ -158,7 +158,7 @@ export async function draftNextHostedSection(
   // model when resuming. This prevents long sections from exhausting context after
   // a reload while preserving every previously generated character locally.
   const resumeContext = existingDraft.length > 16_000
-    ? "[Début de la rubrique déjà sauvegardé et conservé localement. Extrait final pour assurer la continuité :]\\n"
+    ? "[Début de la rubrique déjà sauvegardé et conservé localement. Extrait final pour assurer la continuité :]\n"
       + existingDraft.slice(-16_000)
     : existingDraft;
   let sectionText = existingDraft ? existingDraft + "\n\n" : "";
