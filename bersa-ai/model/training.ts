@@ -38,7 +38,7 @@ export function createAdamWState(): AdamWState {
   return { firstMoments: new Map(), secondMoments: new Map(), step: 0 };
 }
 
-export export function validateAdamWConfig(config: AdamWConfig): void {
+export function validateAdamWConfig(config: AdamWConfig): void {
   if (![config.learningRate, config.beta1, config.beta2, config.epsilon,
     config.weightDecay, config.maxGradientNorm].every(Number.isFinite)) {
     throw new Error("AdamW settings must all be finite numbers.");
