@@ -26,7 +26,9 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
 import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
 
-export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {\n  /** Current trusted PostgreSQL rights-ledger lookup; required for training. */\n  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
+export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
+  /** Current trusted PostgreSQL rights-ledger lookup; required for training. */
+  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
@@ -165,6 +167,8 @@ export interface BersaStreamingStoredCorpusTrainingResult extends BersaStreaming
 export async function trainBersaStreamingFromStoredCorpus(
   options: BersaStreamingStoredCorpusTrainingOptions,
 ): Promise<BersaStreamingStoredCorpusTrainingResult> {
+  await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
+  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
   const datasetOptions: BersaStoredDatasetOptions = {
     ...options,
     ...(options.dataset ?? {}),
