@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import type { BersaModelConfig } from "./architecture";
+import { initializeBersaModelWeights } from "./initialize";
+import { getBersaModelCheckpointTensors } from "./model-checkpoint";
+import { writeBersaQuantizedArtifacts, type BersaArtifactStore } from "./artifact-store";
+import { writeBersaTokenizerArtifact } from "./tokenizer-checkpoint";
+import { registerBersaModelVersion, validateBersaModelVersion, promoteBersaModelVersion } from "./model-version-registry";
+import { loadActiveBersaModel } from "./active-model-loader";
+import type { BersaTokenizer } from "./tokenizer";
+
+class MemoryStore implements BersaArtifactStore {
+  readonly values = new Map<string, Uint8Array>();
+  async get(key: string) { return this.values.get(key) ?? null; }
+  async put(key: string, value: Uint8Array) { this.values.set(key, value.slice()); }
+}
+
+const config: BersaModelConfig = {
+  name: "BERSA-LM-TEST",
+  architecture: "decoder-only-transformer",
+  vocabularySize: 5,
+  hiddenSize: 4,
+  layerCount: 1,
+  attentionHeadCount: 2,
+  feedForwardSize: 8,
+  maximumSequenceLength: 8,
+  tiedTokenEmbeddings: true,
+  normalization: "layernorm",
+  positionEncoding: "learned",
+  parameterDtype: "float32",
+};
+
+const tokenizer: BersaTokenizer = {
+  tokens: ["<pad>", "<unk>", "<bos>", "<eos>", "a"],
+  merges: [],
+  unknownTokenId: 1,
+  encode: (value) => Array.from(value, (character) => character === "a" ? 4 : 1),
+  decode: (ids) => ids.map((id) => id === 4 ? "a" : "�").join(""),
+};
+
+describe("active BERSA model loader", () => {
+  it("loads the active validated model and its matching tokenizer from owned artifacts", async () => {
+    const store = new MemoryStore();
+    const prefix = "models/test-v1";
+    const weights = initializeBersaModelWeights(config, { seed: 41 }).weights;
+    await writeBersaQuantizedArtifacts(store, getBersaModelCheckpointTensors(weights), {
+      prefix, modelName: config.name, shardBytes: 1024,
+    });
+    await writeBersaTokenizerArtifact(store, prefix, tokenizer);
+    await registerBersaModelVersion(store, {
+      versionId: "test-version-1",
+      modelName: config.name,
+      artifactPrefix: prefix,
+      artifactManifestKey: `${prefix}/manifest.json`,
+    });
+    await validateBersaModelVersion(store, "test-version-1", {
+      passed: true,
+      evaluatedAt: new Date().toISOString(),
+      validationExamples: 12,
+      validationLoss: 1.2,
+      validationPerplexity: Math.exp(1.2),
+      languageCoverage: ["fr"],
+      dossierCoverage: ["general"],
+    });
+    await promoteBersaModelVersion(store, "test-version-1");
+
+    const loaded = await loadActiveBersaModel(store, {
+      modelName: config.name,
+      config,
+      artifacts: {
+        maximumArtifactBytes: 1_000_000,
+        maximumTensorArtifactBytes: 1_000_000,
+        maximumFloat32WeightBytes: 1_000_000,
+      },
+      runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
+    });
+    expect(loaded.versionId).toBe("test-version-1");
+    expect(loaded.tokenizer.tokens).toEqual(tokenizer.tokens);
+    expect(loaded.runtime.status().loaded).toBe(true);
+  });
+
+  it("refuses to load when the active version has no tokenizer artifact", async () => {
+    const store = new MemoryStore();
+    const prefix = "models/test-v2";
+    const weights = initializeBersaModelWeights(config, { seed: 42 }).weights;
+    await writeBersaQuantizedArtifacts(store, getBersaModelCheckpointTensors(weights), {
+      prefix, modelName: config.name, shardBytes: 1024,
+    });
+    await registerBersaModelVersion(store, {
+      versionId: "test-version-2",
+      modelName: config.name,
+      artifactPrefix: prefix,
+      artifactManifestKey: `${prefix}/manifest.json`,
+    });
+    await validateBersaModelVersion(store, "test-version-2", {
+      passed: true,
+      evaluatedAt: new Date().toISOString(),
+      validationExamples: 12,
+      validationLoss: 1.2,
+      validationPerplexity: Math.exp(1.2),
+      languageCoverage: ["fr"],
+      dossierCoverage: ["general"],
+    });
+    await promoteBersaModelVersion(store, "test-version-2");
+
+    await expect(loadActiveBersaModel(store, {
+      modelName: config.name,
+      config,
+      artifacts: {
+        maximumArtifactBytes: 1_000_000,
+        maximumTensorArtifactBytes: 1_000_000,
+        maximumFloat32WeightBytes: 1_000_000,
+      },
+      runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
+    })).rejects.toThrow("missing its tokenizer artifact");
+  });
+});
