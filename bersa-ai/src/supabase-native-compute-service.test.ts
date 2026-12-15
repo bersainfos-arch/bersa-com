@@ -1,4 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+
+const getActive = vi.fn(async () => null);
+vi.mock("../model/supabase-model-registry.server", () => ({
+  getServerBersaModelRegistry: () => ({ getActive }),
+}));
 import { BERSA_110M_CONFIG } from "../model/architecture";
 import { createBersaSupabaseNativeComputeService } from "./supabase-native-compute-service";
 
@@ -30,7 +35,7 @@ describe("BERSA Supabase native compute composition", () => {
     expect(config.bucket.download).not.toHaveBeenCalled();
   });
 
-  it("remains not-ready until a validated active model exists in Supabase Storage", async () => {
+  it("fails closed when PostgreSQL has no active model without falling back to Storage", async () => {
     const config = options();
     const service = createBersaSupabaseNativeComputeService(config);
     const response = await service.fetch(new Request(
@@ -38,7 +43,8 @@ describe("BERSA Supabase native compute composition", () => {
       { headers: { "x-bersa-internal-protocol": "1" } },
     ));
     expect(response.status).toBe(503);
-    expect(config.bucket.download).toHaveBeenCalled();
+    expect(getActive).toHaveBeenCalledWith(BERSA_110M_CONFIG.name);
+    expect(config.bucket.download).not.toHaveBeenCalled();
   });
 
   it("still validates the configured runtime memory budget", () => {
