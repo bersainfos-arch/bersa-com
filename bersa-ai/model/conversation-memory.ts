@@ -90,7 +90,9 @@ export async function loadBersaConversationMemory(
   const limits = validateLimits(options);
   const bytes = await store.get(memoryKey(id));
   if (!bytes) return null;
-  if (bytes.byteLength > limits.maximumTotalCharacters * 4) {
+  const maximumSerializedBytes = limits.maximumTotalCharacters * 4
+    + limits.maximumMessages * 512 + 2_048;
+  if (bytes.byteLength > maximumSerializedBytes) {
     throw new Error("BERSA conversation memory exceeds its loading limit.");
   }
   let parsed: unknown;
