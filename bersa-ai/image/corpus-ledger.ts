@@ -78,16 +78,33 @@ export function appendBersaImageCorpusLedgerEvent(
 export function verifyBersaImageCorpusLedger(
   events: readonly BersaImageCorpusLedgerEvent[],
 ): boolean {
-  let previousHash = GENESIS_HASH;
-  for (let index = 0; index < events.length; index += 1) {
-    const event = events[index];
-    if (!event) return false;
-    if (event.sequence !== index + 1 || event.previousHash !== previousHash) return false;
-    if (!Number.isFinite(new Date(event.occurredAt).getTime())) return false;
-    if (!/^[a-f0-9]{64}$/.test(event.eventHash)) return false;
-    const { eventHash: _eventHash, ...unsigned } = event;
-    if (sha256(canonicalEvent(unsigned)) !== event.eventHash) return false;
-    previousHash = event.eventHash;
+  try {
+    if (!Array.isArray(events)) return false;
+    let previousHash = GENESIS_HASH;
+    for (let index = 0; index < events.length; index += 1) {
+      const event = events[index];
+      if (!event || typeof event !== "object"
+        || event.sequence !== index + 1
+        || !["candidate-registered", "candidate-reviewed"].includes(event.eventType)
+        || typeof event.candidateId !== "string" || !event.candidateId.trim()
+        || !["pending", "approved", "rejected"].includes(event.reviewStatus)
+        || (event.eventType === "candidate-registered" && event.reviewStatus !== "pending")
+        || (event.eventType === "candidate-reviewed"
+          && (event.reviewStatus === "pending"
+            || typeof event.reviewerId !== "string" || !event.reviewerId.trim()))
+        || (event.reviewerId !== null && typeof event.reviewerId !== "string")
+        || (event.eventType === "candidate-registered" && event.reviewerId !== null)
+        || typeof event.occurredAt !== "string"
+        || !Number.isFinite(new Date(event.occurredAt).getTime())
+        || event.previousHash !== previousHash
+        || typeof event.eventHash !== "string"
+        || !/^[a-f0-9]{64}$/.test(event.eventHash)) return false;
+      const { eventHash: _eventHash, ...unsigned } = event;
+      if (sha256(canonicalEvent(unsigned)) !== event.eventHash) return false;
+      previousHash = event.eventHash;
+    }
+    return true;
+  } catch {
+    return false;
   }
-  return true;
 }
