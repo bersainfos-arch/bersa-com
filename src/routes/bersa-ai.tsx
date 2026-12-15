@@ -30,7 +30,7 @@ export const Route = createFileRoute("/bersa-ai")({
   component: BersaAIPage,
 });
 
-import { getChatHistoryStorageKey, loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
+import { getChatHistoryStorageKey, isCurrentChatRequest, loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -107,10 +107,11 @@ function BersaAIPage() {
   const activeChat = chats.find((chat) => chat.id === activeId);
 
   useEffect(() => {
-    // A switch of authenticated identity ends the previous account's in-flight
-    // generation before another account's conversation is restored.
-    abortRef.current?.abort();
+    // Detach the previous request before aborting it. Its finally block must
+    // never clear the busy/controller state of a request started by the next account.
+    const previousRequest = abortRef.current;
     abortRef.current = null;
+    previousRequest?.abort();
     setBusy(false);
     setInput("");
     setChats([]);
@@ -127,8 +128,9 @@ function BersaAIPage() {
     }
     setLoadedKey(storageKey);
     return () => {
-      abortRef.current?.abort();
+      const currentRequest = abortRef.current;
       abortRef.current = null;
+      currentRequest?.abort();
     };
   }, [storageKey]);
 
@@ -294,9 +296,13 @@ function BersaAIPage() {
           : chat));
       }
     } finally {
-      setBusy(false);
-      abortRef.current = null;
-      textareaRef.current?.focus();
+      // An older request may finish after an account switch and after a new
+      // request has started. Only its own controller may release the UI lock.
+      if (isCurrentChatRequest(abortRef.current, controller)) {
+        setBusy(false);
+        abortRef.current = null;
+        textareaRef.current?.focus();
+      }
     }
   }
 
@@ -441,9 +447,13 @@ function BersaAIPage() {
         if (answer.trim()) showResponseStartRef.current = true;
       }
     } finally {
-      setBusy(false);
-      abortRef.current = null;
-      textareaRef.current?.focus();
+      // An older request may finish after an account switch and after a new
+      // request has started. Only its own controller may release the UI lock.
+      if (isCurrentChatRequest(abortRef.current, controller)) {
+        setBusy(false);
+        abortRef.current = null;
+        textareaRef.current?.focus();
+      }
     }
   }
 
