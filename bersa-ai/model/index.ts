@@ -75,3 +75,4 @@ export * from "./stored-corpus-training";
 export * from "./durable-training-runner";
 
 export * from "./streaming-durable-training";
+export * from "./stored-corpus-record-stream";
