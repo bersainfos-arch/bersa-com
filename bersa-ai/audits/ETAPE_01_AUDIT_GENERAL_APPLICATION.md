@@ -255,3 +255,14 @@ La recherche du dépôt n'a trouvé aucun artefact publié correspondant à un p
 6. Exécuter `bun run test:bersa-core`, `bun run test:bersa-model`, `bun run typecheck`, `bun run lint` et `bun run build` dans un environnement du dépôt.
 
 **État exact :** premier incrément de code de l'étape 2 ajouté ; étape 2 toujours en cours. Aucun modèle entraîné ni chat BERSA-LM opérationnel n'est annoncé.
+
+
+## 14. Étape 2 — contrat de publication GitHub précisé (15 décembre 2026)
+
+Un document de publication versionnée a été ajouté : `bersa-ai/docs/GITHUB_MODEL_ARTIFACT_PUBLICATION.md`. Il fixe l'arborescence des poids, du tokenizer, des versions et du pointeur actif ; l'ordre de publication ; le format INT8 manifeste v2 ; la politique d'immutabilité ; les limites de taille ; la confidentialité ; et l'interdiction de promouvoir un checkpoint aléatoire ou non évalué.
+
+La cible retenue est de 4 MiB par shard. Le writer autorise jusqu'à 16 MiB ; le lecteur GitHub accepte 32 MiB par défaut et au maximum 64 MiB par objet. Cette marge réduit les risques de gros fichiers et permet de vérifier chaque shard indépendamment.
+
+Deux tests ont été ajoutés à `bersa-ai/src/github-artifact-store.test.ts` : limite de taille pendant la lecture du flux même sans en-tête Content-Length, et distinction entre 404 (fichier absent) et erreur HTTP 503 (échec de lecture). Les tests n'ont pas été exécutés dans cette session.
+
+L'étape 2 reste en cours : aucun vrai checkpoint entraîné, tokenizer publié, manifeste de production, enregistrement de version ou pointeur actif validé n'a été trouvé. Le lecteur GitHub ne peut pas publier lui-même ; une publication future nécessitera un environnement d'écriture autorisé, sans jeton dans le navigateur.
