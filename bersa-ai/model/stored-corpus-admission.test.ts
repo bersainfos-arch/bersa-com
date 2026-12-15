@@ -18,6 +18,13 @@ function record(id: string, dossierId: string): CorpusInputRecord {
     text: "Contenu scientifique suffisamment long pour le dossier " + dossierId + ", référence " + id + ".",
     language: "fr", authorization: "cc-by", includeInTraining: true,
     attribution: "Source ouverte attribuée", sourceUrl: "https://example.org/" + id,
+    rightsReview: {
+      reviewId: "review-" + id, reviewerId: "human-reviewer",
+      reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
+      evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+      evidenceDescription: "Licence consultée et conditions d'utilisation vérifiées.",
+      commercialUseConfirmed: true, derivativeUseConfirmed: true,
+    },
   };
 }
 describe("BERSA stored corpus admission", () => {
@@ -68,6 +75,24 @@ describe("BERSA stored corpus admission", () => {
     });
     expect(report.passed).toBe(false);
     expect(report.failures.some((failure) => failure.includes("Chemin de stockage incohérent"))).toBe(true);
+  });
+
+  it("blocks documents without a human rights-evidence record", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "missing-rights-proof" };
+    const dossier = BERSA_TRAINING_DOSSIERS[0]!;
+    const prepared = prepareTrainingCorpus([record("unreviewed-doc", dossier.id)]).records
+      .map((item) => ({ ...item, dossierId: dossier.id, rightsReview: undefined }));
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: prepared, rejectedCount: 0,
+    });
+    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+      minimumRecordsPerDossier: 0, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0,
+    });
+    expect(report.passed).toBe(false);
+    expect(report.failures.some((failure) => failure.includes("Preuve de droits"))).toBe(true);
   });
 
   it("blocks when a dossier is below threshold", async () => {
