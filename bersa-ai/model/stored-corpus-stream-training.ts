@@ -69,10 +69,14 @@ export async function trainBersaFromStoredCorpusStreams(
     options.corpus,
   );
 
-  const streamOptions = { ...options.corpus, auditBeforeEachPass: false };
   const corpusManifest = await readBersaCorpusStoreManifest(options.store, options.corpus.storage);
   if (!corpusManifest) throw new Error("BERSA persisted corpus manifest is missing.");
   const corpusGenerationFingerprint = fingerprintBersaCorpusManifest(corpusManifest);
+  const streamOptions = {
+    ...options.corpus,
+    auditBeforeEachPass: false,
+    expectedManifestFingerprint: corpusGenerationFingerprint,
+  };
   const readTrainingRecords = createBersaStoredCorpusRecordReader(streamOptions, "train");
   const readValidationRecords = createBersaStoredCorpusRecordReader(streamOptions, "validation");
   const readTestRecords = createBersaStoredCorpusRecordReader(streamOptions, "test");
