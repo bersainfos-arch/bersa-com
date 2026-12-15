@@ -124,7 +124,7 @@ export async function resumeBersaStreamingBatches(
   store: BersaArtifactStore,
   sessionId: string,
   readTrainingExamples: () => Iterable<BersaTrainingExample>,
-  validationExamples: readonly BersaTrainingExample[],
+  readValidationExamples: () => Iterable<BersaTrainingExample>,
   config: BersaModelConfig,
   options: Omit<BersaStreamingBatchOptions, "sessionId" | "modelName">,
 ): Promise<BersaStreamingBatchResult> {
