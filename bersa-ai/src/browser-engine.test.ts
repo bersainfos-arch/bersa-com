@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LOCAL_BERSA_MODEL, LOCAL_BERSA_MODELS } from "./browser-engine";
+import { DEFAULT_LOCAL_BERSA_MODEL, LOCAL_BERSA_MODELS, streamHostedBersaResponse } from "./browser-engine";
 
 describe("BERSA AI local model profiles", () => {
   it("offers a lightweight model and a balanced model", () => {
@@ -19,5 +19,32 @@ describe("BERSA AI local model profiles", () => {
       expect(model.estimatedMemory.length).toBeGreaterThan(0);
       expect(model.description.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("BERSA hosted response transport", () => {
+  it("retries a temporary server failure before reading the answer", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse rétablie"}\n\n'));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ error: "Service temporairement indisponible" }, { status: 503 }))
+      .mockResolvedValueOnce(new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const chunks: string[] = [];
+    for await (const chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) chunks.push(chunk);
+    expect(chunks.join("")).toBe("Réponse rétablie");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports an empty successful stream instead of silently returning no text", async () => {
+    const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(stream, { status: 200 })));
+    await expect(async () => {
+      for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) { /* consume */ }
+    }).rejects.toThrow("sans fournir de texte");
   });
 });
