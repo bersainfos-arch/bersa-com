@@ -23,7 +23,7 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 
 ## Public API
 
-Import the native model primitives through `bersa-ai/model/index.ts`. This entry point exports the architecture, tokenizer, dataset builder, initialization, forward inference, reverse-mode training, checkpoint, text-generation and quantization APIs.
+Import the native model primitives through `bersa-ai/model/index.ts`. This entry point exports the architecture, tokenizer, dataset builder, initialization, forward inference, reverse-mode training, checkpoint, text-generation, quantization and progressive artifact-storage APIs.
 
 ## What is implemented
 
@@ -60,12 +60,12 @@ Therefore:
 - Do not load or train BERSA-LM-110M inside the production Worker.
 - Do not replace or interrupt the currently deployed BERSA chat path with this untrained model.
 - Keep the current Cloudflare application and its existing features operational while model development proceeds separately.
-- Use Cloudflare-compatible storage/transport for versioned model artifacts only after a deployment design and size limits are validated.
+- The model artifact module exposes a provider-neutral get/put storage contract. A Cloudflare R2 adapter can implement this contract later; no production bucket binding or live artifact route is configured by these model-core changes. Store shards under immutable versioned prefixes and publish the manifest only after every shard has been written.
 - A future BERSA-controlled inference runtime must be benchmarked independently, then connected through a small, versioned interface. It must not silently introduce Gemini, Supabase, or another hosted AI provider as the model itself.
 
 ## What is not yet implemented
 
-The repository does not yet contain trained BERSA weights, a large-scale corpus batching/streaming scheduler, a production tokenizer-to-model serving integration, full distributed optimizer-state checkpointing for multi-worker training resume, a production sampling policy or inference server. Basic greedy/temperature/top-k token generation is implemented, but conversation-level prompting and production serving are not. The orchestration path is currently a correctness prototype and must not be used to attempt full 110M-parameter training on Cloudflare Workers or memory-limited devices. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
+The repository does not yet contain trained BERSA weights, a large-scale corpus batching/streaming scheduler, a concrete Cloudflare R2 adapter and production artifact endpoint, a production tokenizer-to-model serving integration, full distributed optimizer-state checkpointing for multi-worker training resume, a production sampling policy or inference server. Basic greedy/temperature/top-k token generation is implemented, but conversation-level prompting and production serving are not. The orchestration path is currently a correctness prototype and must not be used to attempt full 110M-parameter training on Cloudflare Workers or memory-limited devices. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
 
 ## Compute reality
 
