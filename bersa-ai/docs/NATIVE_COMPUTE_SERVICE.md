@@ -153,3 +153,18 @@ Controlled rotation procedure:
 6. Retain the old private key only as required by BERSA's controlled archival policy; never re-enable a compromised key.
 
 The trust policy itself must be version-controlled and deployed through a protected BERSA configuration/release process, not loaded from R2, a model artifact, or a browser request. Revocation cannot take effect until the compute service receives the updated policy. The implementation currently has no remote revocation service or automated key-management vault. Tests cover overlapping-key rotation, rejected keys, and revoked keys; they are authored but have not been executed.
+
+
+## Signed release audit trail (Phase 22)
+
+`model/release-audit.ts` adds a provider-neutral audit log for BERSA model lifecycle events. Each event records the model, monotonically increasing sequence, lifecycle action, version ID, timestamp, previous event hash and signing key ID. The event hash is SHA-256 over a deterministic, domain-separated representation; ECDSA P-256 signs that hash. Verification checks every event from genesis, chain continuity, event hashes, signatures, accepted keys and revocations.
+
+Supported event labels include version registration, validation, promotion, rollback and revocation. The audit API is exported from the model package. It is deliberately separate from the registry's existing promotion/rollback functions at this stage: callers must explicitly append the corresponding event after the lifecycle operation. Automatic transactional coupling to registry changes is not claimed.
+
+### External checkpoint requirement
+
+The audit checkpoint (sequence and final event hash) is the trust anchor. BERSA must keep the latest checkpoint outside the artifact bucket, in protected deployment/release configuration or another independently controlled store. After appending an event, persist the returned checkpoint externally before the next append. Append refuses a stale checkpoint if the R2 head has advanced. Verification requires the externally trusted checkpoint and rejects a missing, modified, reordered or truncated chain.
+
+R2 alone cannot provide immutable or atomic append-only semantics. The current adapter uses read-then-write and therefore assumes a single controlled writer; concurrent writers require a serialized release coordinator or a storage primitive with conditional writes. A crash after event/head write but before external checkpoint update requires an explicit recovery procedure; do not silently reset the checkpoint. The audit log is tamper-evident relative to the external checkpoint, not independently immutable.
+
+Tests cover a valid multi-event chain, altered event content, mismatched checkpoints, stale append attempts and revoked signing keys. Tests are authored but have not been executed. The audit API is not yet automatically invoked by model registry operations, and no external checkpoint store or release coordinator is configured.
