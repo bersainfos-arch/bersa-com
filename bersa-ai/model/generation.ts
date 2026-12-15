@@ -208,7 +208,7 @@ export async function* streamBersaTokens(
 ): AsyncGenerator<BersaTokenStreamEvent, BersaGenerationResult, void> {
   throwIfGenerationAborted(options.signal);
   validatePromptTokens(promptTokenIds, config);
-  const { temperature, topK, eosTokenId, seed } = validateGenerationOptions(config, options);
+  const { temperature, topK, eosTokenId, seed, bannedTokenIds } = validateGenerationOptions(config, options);
 
   const yieldControl = options.yieldControl
     ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
@@ -225,7 +225,7 @@ export async function* streamBersaTokens(
   let stopReason: BersaGenerationResult["stopReason"] = "length";
   for (let step = 0; step < options.maxNewTokens; step += 1) {
     throwIfGenerationAborted(options.signal);
-    const nextToken = sampleToken(lastLogits, temperature, topK, random);
+    const nextToken = sampleToken(lastLogits, temperature, topK, random, bannedTokenIds);
     generatedTokenIds.push(nextToken);
     allTokenIds.push(nextToken);
     yield {
