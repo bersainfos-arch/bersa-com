@@ -110,7 +110,12 @@ function validateDocument(value: unknown, dossierId: string): RegistryDocument {
 }
 
 function registryKey(prefix: string, dossierId: string): string {
-  return safeSegment(prefix) + "/" + safeSegment(dossierId) + ".json";
+  const normalized = prefix.replace(/^\\/+|\\/+$/g, "");
+  const segments = normalized.split("/");
+  if (!normalized || segments.some((segment) => !segment || segment === "." || segment === "..")) {
+    throw new Error("Invalid BERSA candidate-registry prefix.");
+  }
+  return segments.map(safeSegment).join("/") + "/" + safeSegment(dossierId) + ".json";
 }
 
 /** Read the current dossier registry; a missing key is an empty registry. */
