@@ -72,7 +72,8 @@ describe("BERSA AI local writing workflow", () => {
       start(controller) {
         controller.enqueue(new TextEncoder().encode(
           'data: {"response":"Premier passage du texte."}\n\n' +
-          'data: {"error":"La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation."}\n\n' +\n          'data: [DONE]\n\n',
+          'data: {"error":"La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation."}\n\n' +
+          'data: [DONE]\n\n',
         ));
         controller.close();
       },
