@@ -27,7 +27,7 @@ const record: PreparedCorpusRecord = {
     commercialUseConfirmed: true, derivativeUseConfirmed: true,
   },
   split: "train",
-  characterCount: 105,
+  characterCount: "Un contenu scientifique suffisamment long, vérifié et autorisé pour constituer une donnée du corpus BERSA.".length,
 };
 
 describe("BERSA durable corpus batch store", () => {
