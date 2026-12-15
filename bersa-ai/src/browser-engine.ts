@@ -187,24 +187,44 @@ export async function* streamHostedBersaResponse(
   messages: Array<{ role: "user" | "assistant"; content: string }>,
   signal?: AbortSignal,
 ): AsyncGenerator<string, void, unknown> {
-  const response = await fetch("/api/bersa-ai/chat", {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "text/event-stream" },
-    body: JSON.stringify({ messages: messages.slice(-12) }),
-    ...(signal ? { signal } : {}),
-  });
-  if (!response.ok) {
-    let message = "Le moteur IA hébergé a refusé la demande (" + response.status + ").";
+  let response: Response | undefined;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
     try {
-      const payload = await response.json() as { error?: string };
-      if (payload.error) message = payload.error;
-    } catch { /* Keep the HTTP fallback message. */ }
-    throw new Error(message);
+      response = await fetch("/api/bersa-ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "text/event-stream" },
+        body: JSON.stringify({ messages: messages.slice(-12) }),
+        cache: "no-store",
+        ...(signal ? { signal } : {}),
+      });
+      if (response.ok) break;
+      let message = "Le moteur IA hébergé a refusé la demande (" + response.status + ").";
+      try {
+        const payload = await response.json() as { error?: string };
+        if (payload.error) message = payload.error;
+      } catch { /* Keep the HTTP fallback message. */ }
+      const retryable = response.status === 429 || response.status >= 500;
+      if (attempt === 0 && retryable) {
+        lastError = new Error(message);
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        continue;
+      }
+      throw new Error(message);
+    } catch (error) {
+      if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+      lastError = error;
+      if (attempt > 0) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
   }
+  if (!response?.ok) throw lastError instanceof Error ? lastError : new Error("Le service IA n'a pas répondu après une nouvelle tentative.");
   if (!response.body) throw new Error("Le serveur n'a retourné aucun flux de réponse.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let receivedChunks = 0;
   const consumeEvent = (event: string): string[] => {
     const chunks: string[] = [];
     for (const line of event.split(/\r?\n/)) {
@@ -228,13 +248,20 @@ export async function* streamHostedBersaResponse(
       const events = buffer.split(/\r?\n\r?\n/);
       buffer = events.pop() ?? "";
       for (const event of events) {
-        for (const chunk of consumeEvent(event)) yield chunk;
+        for (const chunk of consumeEvent(event)) {
+          receivedChunks++;
+          yield chunk;
+        }
       }
     }
     buffer += decoder.decode();
     if (buffer.trim()) {
-      for (const chunk of consumeEvent(buffer)) yield chunk;
+      for (const chunk of consumeEvent(buffer)) {
+        receivedChunks++;
+        yield chunk;
+      }
     }
+    if (receivedChunks === 0) throw new Error("Le moteur IA a fermé le flux sans fournir de texte.");
   } finally {
     reader.releaseLock();
   }
