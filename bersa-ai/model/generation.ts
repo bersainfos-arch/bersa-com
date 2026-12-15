@@ -12,6 +12,8 @@ export interface BersaGenerationOptions {
   readonly temperature?: number;
   readonly topK?: number;
   readonly eosTokenId?: number;
+  /** Token IDs that must never be sampled (e.g. PAD, BOS and unused vocabulary slots). */
+  readonly bannedTokenIds?: readonly number[];
   readonly seed?: number;
   /** Called synchronously after each token is appended, including EOS. */
   readonly onToken?: (tokenId: number, generatedTokenIds: readonly number[]) => void;
@@ -49,7 +51,7 @@ function validatePromptTokens(promptTokenIds: readonly number[], config: BersaMo
 function validateGenerationOptions(
   config: BersaModelConfig,
   options: BersaGenerationOptions,
-): { temperature: number; topK: number; eosTokenId: number; seed: number } {
+): { temperature: number; topK: number; eosTokenId: number; seed: number; bannedTokenIds: ReadonlySet<number> } {
   if (!Number.isSafeInteger(options.maxNewTokens) || options.maxNewTokens <= 0) {
     throw new Error("Maximum generated token count must be a positive integer.");
   }
@@ -67,7 +69,18 @@ function validateGenerationOptions(
     throw new Error("EOS token ID is outside the model vocabulary.");
   }
   if (!Number.isSafeInteger(seed)) throw new Error("Generation seed must be a safe integer.");
-  return { temperature, topK, eosTokenId, seed };
+  const bannedTokenIds = new Set<number>();
+  for (const tokenId of options.bannedTokenIds ?? []) {
+    if (!Number.isSafeInteger(tokenId) || tokenId < 0 || tokenId >= config.vocabularySize) {
+      throw new Error("A banned token ID is outside the model vocabulary.");
+    }
+    if (tokenId === eosTokenId) continue;
+    bannedTokenIds.add(tokenId);
+  }
+  if (bannedTokenIds.size >= config.vocabularySize - 1) {
+    throw new Error("Generation must leave at least one non-banned token available.");
+  }
+  return { temperature, topK, eosTokenId, seed, bannedTokenIds };
 }
 
 function sampleToken(
@@ -75,6 +88,7 @@ function sampleToken(
   temperature: number,
   topK: number,
   random: () => number,
+  bannedTokenIds: ReadonlySet<number>,
 ): number {
   if (logits.length === 0) throw new Error("Model returned an empty logits vector.");
   for (const logit of logits) {
@@ -83,24 +97,28 @@ function sampleToken(
   // Greedy decoding is the default path: scan logits in place instead of
   // allocating and sorting a vocabulary-sized candidate array on every token.
   if (temperature === 0) {
-    let bestToken = 0;
-    let bestLogit = logits[0]!;
-    for (let tokenId = 1; tokenId < logits.length; tokenId += 1) {
+    let bestToken = -1;
+    let bestLogit = Number.NEGATIVE_INFINITY;
+    for (let tokenId = 0; tokenId < logits.length; tokenId += 1) {
+      if (bannedTokenIds.has(tokenId)) continue;
       const logit = logits[tokenId]!;
-      if (logit > bestLogit) {
+      if (bestToken < 0 || logit > bestLogit) {
         bestLogit = logit;
         bestToken = tokenId;
       }
     }
+    if (bestToken < 0) throw new Error("No permitted token remains for BERSA generation.");
     return bestToken;
   }
 
   const candidates = Array.from({ length: logits.length }, (_, tokenId) => tokenId)
+    .filter((tokenId) => !bannedTokenIds.has(tokenId))
     .sort((left, right) => {
       const difference = logits[right]! - logits[left]!;
       return difference === 0 ? left - right : difference;
     })
     .slice(0, topK);
+  if (candidates.length === 0) throw new Error("No permitted token remains for BERSA generation.");
 
   const maximum = logits[candidates[0]!]! / temperature;
   const weights = candidates.map((tokenId) => Math.exp(logits[tokenId]! / temperature - maximum));
@@ -120,7 +138,7 @@ export function generateBersaTokens(
   options: BersaGenerationOptions,
 ): BersaGenerationResult {
   validatePromptTokens(promptTokenIds, config);
-  const { temperature, topK, eosTokenId, seed } = validateGenerationOptions(config, options);
+  const { temperature, topK, eosTokenId, seed, bannedTokenIds } = validateGenerationOptions(config, options);
   const random = randomGenerator(seed);
   const generatedTokenIds: number[] = [];
   const allTokenIds = [...promptTokenIds];
@@ -132,7 +150,7 @@ export function generateBersaTokens(
   let stopReason: BersaGenerationResult["stopReason"] = "length";
 
   for (let step = 0; step < options.maxNewTokens; step += 1) {
-    const nextToken = sampleToken(lastLogits, temperature, topK, random);
+    const nextToken = sampleToken(lastLogits, temperature, topK, random, bannedTokenIds);
     generatedTokenIds.push(nextToken);
     allTokenIds.push(nextToken);
     options.onToken?.(nextToken, [...generatedTokenIds]);
