@@ -129,9 +129,7 @@ export async function loadActiveBersaModel(
   const active = await getActiveBersaModelVersion(store, options.modelName);
   if (!active) throw new Error("No active BERSA model version is registered.");
   const { version } = active;
-  if (!version.validation?.passed || version.validation.validationExamples <= 0) {
-    throw new Error("Active BERSA model version has no passing held-out validation report.");
-  }
+  validateActiveValidationReport(version.validation);
   const expectedManifestKey = `${version.artifactPrefix.replace(/\/+$/g, "")}/manifest.json`;
   if (version.artifactManifestKey !== expectedManifestKey) {
     throw new Error("Active BERSA model manifest key does not match its artifact prefix.");
