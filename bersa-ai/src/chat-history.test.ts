@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadChatHistory, saveChatHistory, type Chat } from "./chat-history";
+import { buildConversationRecallContext, loadChatHistory, saveChatHistory, type Chat } from "./chat-history";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -64,5 +64,43 @@ describe("BERSA AI chat history persistence", () => {
   it("reports storage quota failures instead of throwing into the chat", () => {
     const fullStorage = { setItem: () => { throw new Error("quota exceeded"); } };
     expect(saveChatHistory(fullStorage, "history", [sample], sample.id)).toBe(false);
+  });
+});
+
+describe("BERSA AI conversation recall", () => {
+  it("retrieves relevant older exchanges and respects the current recent-message window", () => {
+    const chats: Chat[] = [
+      {
+        id: "active",
+        title: "Projet BERSA",
+        updatedAt: 200,
+        messages: [
+          { id: "old-user", role: "user", content: "Nous construisons un moteur indépendant pour BERSA sans fournisseur commercial." },
+          { id: "recent-user", role: "user", content: "Continuer le travail." },
+        ],
+      },
+      {
+        id: "other",
+        title: "Autre sujet",
+        updatedAt: 100,
+        messages: [
+          { id: "other-user", role: "user", content: "Explique la photosynthèse des plantes vertes." },
+        ],
+      },
+    ];
+    const context = buildConversationRecallContext(chats, "active", ["recent-user"], "Comment poursuivre le moteur indépendant BERSA ?");
+    expect(context).toContain("moteur indépendant");
+    expect(context).toContain("Projet BERSA");
+    expect(context).not.toContain("photosynthèse");
+    expect(context).not.toContain("Continuer le travail");
+  });
+
+  it("returns no recall for vague queries and enforces the context budget", () => {
+    const chats: Chat[] = [{
+      ...sample,
+      messages: [{ id: "long", role: "assistant", content: "BERSA moteur indépendant architecture " + "détail ".repeat(500) }],
+    }];
+    expect(buildConversationRecallContext(chats, sample.id, [], "continuer")).toBe("");
+    expect(buildConversationRecallContext(chats, sample.id, [], "BERSA moteur indépendant", 500).length).toBeLessThanOrEqual(500);
   });
 });
