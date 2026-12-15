@@ -1,11 +1,11 @@
 /**
- * BERSA AI — independent, local document-writing workflow.
+ * BERSA AI — hosted document-writing workflow.
  *
- * This orchestration layer connects the existing plan, drafting, checkpoint
- * and word-count modules to the on-device WebLLM adapter. It never calls the
- * application's Gemini/Groq writer or any server API.
+ * Plan generation and sequential drafting use the same Cloudflare Workers AI
+ * stream as the main chat. This avoids requiring WebGPU or downloading a model
+ * onto the user's phone while preserving the approved-plan checkpoints.
  */
-import { streamLocalBersaResponse } from "../browser-engine";
+import { streamHostedBersaResponse } from "../browser-engine";
 import type { BersaDocumentKind } from "./document-blueprints";
 import { buildSectionDraftingInstructions } from "./drafting-instructions";
 import {
@@ -90,13 +90,13 @@ export function parseGeneratedPlan(raw: string): PlanSection[] {
   return validation.sections;
 }
 
-export async function generateLocalPlan(
+export async function generateHostedPlan(
   request: WritingRequest,
   signal?: AbortSignal,
 ): Promise<PlanSection[]> {
   if (!request.subject.trim()) throw new Error("Indiquez le sujet du document.");
   const chunks: string[] = [];
-  for await (const chunk of streamLocalBersaResponse(
+  for await (const chunk of streamHostedBersaResponse(
     [{ role: "user", content: buildPlanGenerationPrompt(request) }],
     signal,
   )) chunks.push(chunk);
@@ -138,7 +138,7 @@ export function getWritingProgress(checkpoint: DraftCheckpoint) {
   };
 }
 
-export async function draftNextLocalSection(
+export async function draftNextHostedSection(
   checkpoint: DraftCheckpoint,
   request: WritingRequest,
   options: {
@@ -173,7 +173,7 @@ export async function draftNextLocalSection(
   let sectionText = existingDraft ? `${existingDraft}\n\n` : "";
   let partialCheckpoint = checkpoint;
   let chunkCount = 0;
-  for await (const chunk of streamLocalBersaResponse(
+  for await (const chunk of streamHostedBersaResponse(
     [{ role: "user", content: prompt }],
     options.signal,
   )) {
@@ -202,8 +202,8 @@ export async function draftNextLocalSection(
   };
 }
 
-/** Sequential drafting guarantees the approved plan order and persists each section. */
-export async function draftRemainingLocalDocument(
+/** Sequential hosted drafting guarantees approved-plan order and persists each section. */
+export async function draftRemainingHostedDocument(
   initialCheckpoint: DraftCheckpoint,
   request: WritingRequest,
   options: {
@@ -223,7 +223,7 @@ export async function draftRemainingLocalDocument(
     );
     if (!next) return checkpoint;
     options.onSectionStart?.(next);
-    const result = await draftNextLocalSection(checkpoint, request, {
+    const result = await draftNextHostedSection(checkpoint, request, {
       ...(options.signal ? { signal: options.signal } : {}),
       onChunk: (text) => options.onChunk?.(next, text),
       ...(options.onPartialCheckpoint ? { onPartialCheckpoint: options.onPartialCheckpoint } : {}),
