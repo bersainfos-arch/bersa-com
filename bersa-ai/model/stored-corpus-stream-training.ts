@@ -52,18 +52,19 @@ export interface BersaStoredCorpusTrainingResult extends BersaStreamingTrainingR
 }
 
 /**
- * Audits once, trains the tokenizer only on the train partition, persists it,
- * initializes native weights, then feeds repeatable train/validation streams
- * into the checkpointed optimizer.
- */
 function validateArtifactPrefix(value: string, label: string): string {
   const prefix = value.replace(/^\\/+|\\/+$/g, "");
-  if (!prefix || prefix.length > 150 || prefix.includes("..") || prefix.includes("\\\\")) {
+  if (!prefix || prefix.length > 110 || prefix.includes("..") || prefix.includes("\\\\")) {
     throw new Error(`Invalid BERSA ${label} prefix.`);
   }
   return prefix;
 }
 
+/**
+ * Audits once, trains the tokenizer only on the train partition, persists it,
+ * initializes native weights, then feeds repeatable train/validation streams
+ * into corpus-fingerprinted checkpoints.
+ */
 export async function trainBersaFromStoredCorpusStreams(
   config: BersaModelConfig,
   options: BersaStoredCorpusStreamTrainingOptions,
