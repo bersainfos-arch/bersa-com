@@ -92,6 +92,7 @@ export function trainBersaSequenceStepWithAdafactor(
   } finally {
     // The optimizer has consumed the gradients; release captured activations deterministically.
     tape.release();
+    resetModelGradients(weights);
   }
 }
 
@@ -128,5 +129,6 @@ export function trainBersaSequenceStep(
   } finally {
     // The optimizer has consumed the gradients; release captured activations deterministically.
     tape.release();
+    resetModelGradients(weights);
   }
 }
