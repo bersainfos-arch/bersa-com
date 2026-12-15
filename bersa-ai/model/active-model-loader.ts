@@ -195,7 +195,11 @@ export async function loadActiveBersaModel(
   const runtime = await loadBersaRuntimeFromArtifacts(
     store,
     options.config,
-    { ...options.artifacts, prefix: version.artifactPrefix },
+    {
+      ...options.artifacts,
+      prefix: version.artifactPrefix,
+      manifestBytes,
+    },
     options.runtime,
   );
   return { versionId: version.versionId, runtime, tokenizer };
