@@ -132,9 +132,11 @@ export function generateBersaTokens(
       const context = allTokenIds.slice(-config.maximumSequenceLength);
       cache = createBersaModelKVCache(config);
       for (let position = 0; position < context.length; position += 1) {
+        throwIfGenerationAborted(options.signal);
         lastLogits = bersaStep(context[position]!, position, config, weights, cache);
       }
     } else {
+      throwIfGenerationAborted(options.signal);
       lastLogits = bersaStep(nextToken, cache.length, config, weights, cache);
     }
   }
