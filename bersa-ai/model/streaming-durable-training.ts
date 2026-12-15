@@ -219,19 +219,19 @@ export async function resumeBersaStreamingTrainingFromLatestCheckpoint(
     throw new Error("BERSA streaming training journal has an invalid structure.");
   }
   const entry = journal as Record<string, unknown>;
-  if (entry.format !== "BERSA-TRAINING-JOURNAL" || entry.version !== 1
-    || !Number.isSafeInteger(entry.completedEpoch) || (entry.completedEpoch as number) < 1
-    || !Number.isSafeInteger(entry.optimizerStep) || (entry.optimizerStep as number) < 1
-    || typeof entry.checkpointKey !== "string") {
+  if (entry["format"] !== "BERSA-TRAINING-JOURNAL" || entry["version"] !== 1
+    || !Number.isSafeInteger(entry["completedEpoch"]) || (entry["completedEpoch"] as number) < 1
+    || !Number.isSafeInteger(entry["optimizerStep"]) || (entry["optimizerStep"] as number) < 1
+    || typeof entry["checkpointKey"] !== "string") {
     throw new Error("BERSA streaming training journal metadata is invalid.");
   }
-  const checkpointKey = entry.checkpointKey;
+  const checkpointKey = entry["checkpointKey"];
   if (!checkpointKey.startsWith(`${prefix}/epoch-`) || !checkpointKey.endsWith(".bersackp")) {
     throw new Error("BERSA streaming journal checkpoint path is invalid.");
   }
   const bytes = await readBersaDurableTrainingCheckpoint(options.store, checkpointKey);
   const restored = decodeBersaTrainingCheckpoint(bytes, config, new GradientTape());
-  if (restored.completedEpoch !== entry.completedEpoch || restored.optimizerState.step !== entry.optimizerStep) {
+  if (restored.completedEpoch !== entry["completedEpoch"] || restored.optimizerState.step !== entry["optimizerStep"]) {
     throw new Error("BERSA streaming checkpoint and journal are inconsistent.");
   }
   const resumed = await trainBersaModelFromAsyncStreams(
