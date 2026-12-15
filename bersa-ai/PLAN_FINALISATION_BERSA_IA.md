@@ -606,3 +606,18 @@ La phase de conception de l'étape 1 est clôturée par une décision « no-go �
 - La clôture concerne la **décision d'architecture**, pas la mise en service : l'inférence réelle reste bloquée faute de capacité de calcul conforme. Aucun changement applicatif ni déploiement n'a été effectué.
 
 Le travail préparatoire sur le corpus peut être planifié séparément, mais ne doit pas être présenté comme entraînement ou activation du modèle. Les étapes de génération réelle restent conditionnées à l'obtention d'un calcul conforme aux exigences initiales.
+
+
+## Audit de gouvernance du corpus — 15 décembre 2026
+
+L'audit du code de découverte, vérification des droits, extraction, revue humaine et préparation du corpus est consigné dans `bersa-ai/audits/AUDIT_GOUVERNANCE_CORPUS_ET_DROITS_2026-12-15.md` (commit `3ad0534267ca2a68de7898dcebb12432fcd01335`).
+
+**Résultat : audit du code terminé, admission de données réelles non autorisée.** Le dépôt possède un parcours de candidats non éligibles, de vérification indicative, d'extraction, de revue humaine et de préparation avec attribution. Aucun corpus de production réel n'a été identifié ; les tests synthétiques ne constituent pas des données d'entraînement.
+
+**Corrections bloquantes avant toute admission réelle :**
+- Propager la preuve de revue structurée (réviseur, date, fondement, URL et description de la preuve, juridiction) de la fiche approuvée jusqu'aux enregistrements du corpus préparé ; elle est actuellement perdue lors de la conversion vers `CorpusInputRecord`.
+- Renforcer la protection SSRF au niveau réseau : le contrôle actuel du nom d'hôte et des redirections ne démontre pas une protection contre les résolutions DNS privées / DNS rebinding.
+- Confirmer le stockage privé, les contrôles d'accès et la séparation des rôles pour les documents de revue.
+- Vérifier individuellement les droits couvrant le texte complet, les figures, les annexes, les conditions de l'éditeur et les usages prévus.
+
+Aucune source n'a été déclarée juridiquement autorisée ; aucun corpus, tokenizer final ou poids réels n'a été créé. L'étape de génération demeure bloquée par l'absence d'un calcul conforme aux exigences initiales.
