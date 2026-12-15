@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
-import { trainBersaModelFromAsyncStreams } from "./streaming-durable-training";
+import {
+  resumeBersaStreamingTrainingFromLatestCheckpoint,
+  trainBersaModelFromAsyncStreams,
+} from "./streaming-durable-training";
 
 class MemoryStore implements BersaArtifactStore {
   private readonly values = new Map<string, Uint8Array>();
