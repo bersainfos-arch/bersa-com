@@ -1,6 +1,7 @@
 /**
  * Dependency-free deterministic BPE tokenizer for BERSA-LM.
- * Training is performed only from the text explicitly supplied by the caller.
+ * The source-based trainer makes repeated passes over a re-readable corpus,
+ * retaining vocabulary statistics rather than every corpus token in memory.
  */
 export const BERSA_SPECIAL_TOKENS = ["<pad>", "<unk>", "<bos>", "<eos>"] as const;
 
@@ -19,101 +20,34 @@ export interface BersaTokenizer {
 }
 
 function splitSegments(text: string): string[] {
-  return text.normalize("NFC").match(/\s+|[\p{L}\p{M}\p{N}]+|[^\s\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return text.normalize("NFC").match(/\\s+|[\\p{L}\\p{M}\\p{N}]+|[^\\s\\p{L}\\p{M}\\p{N}]+/gu) ?? [];
 }
 
 function pairKey(left: string, right: string): string {
   return JSON.stringify([left, right]);
 }
 
-export function trainBersaTokenizer(texts: readonly string[], vocabularyLimit = 32_000): BersaTokenizer {
-  if (!Number.isSafeInteger(vocabularyLimit)
-    || vocabularyLimit < BERSA_SPECIAL_TOKENS.length + 1
-    || vocabularyLimit > 100_000) {
-    throw new Error("Tokenizer vocabulary limit is outside the supported range.");
-  }
-  const sequences = texts.flatMap((text) => splitSegments(text).map((segment) => Array.from(segment)));
-  const baseSymbols = new Set<string>();
-  for (const sequence of sequences) for (const symbol of sequence) baseSymbols.add(symbol);
-  if (baseSymbols.size === 0) throw new Error("Tokenizer training requires at least one text symbol.");
-
-  if (baseSymbols.size + BERSA_SPECIAL_TOKENS.length > vocabularyLimit) {
-    throw new Error("Training corpus contains more distinct base symbols than the tokenizer vocabulary allows.");
-  }
-  const tokens = [...BERSA_SPECIAL_TOKENS, ...Array.from(baseSymbols).sort()];
-  const tokenSet = new Set(tokens);
-  const merges: BersaBpeMerge[] = [];
-
-  while (tokens.length < vocabularyLimit) {
-    const counts = new Map<string, { left: string; right: string; count: number }>();
-    for (const sequence of sequences) {
-      for (let index = 0; index + 1 < sequence.length; index += 1) {
-        const left = sequence[index]!;
-        const right = sequence[index + 1]!;
-        const key = pairKey(left, right);
-        const current = counts.get(key);
-        if (current) current.count += 1;
-        else counts.set(key, { left, right, count: 1 });
-      }
-    }
-    let best: { left: string; right: string; count: number } | undefined;
-    for (const candidate of counts.values()) {
-      if (candidate.count < 2) continue;
-      if (!best || candidate.count > best.count
-        || (candidate.count === best.count
-          && pairKey(candidate.left, candidate.right) < pairKey(best.left, best.right))) {
-        best = candidate;
-      }
-    }
-    if (!best) break;
-
-    const result = best.left + best.right;
-    if (tokenSet.has(result)) {
-      // A duplicate merge result cannot add vocabulary capacity; stop deterministically.
-      break;
-    }
-    merges.push({ left: best.left, right: best.right, result });
-    tokens.push(result);
-    tokenSet.add(result);
-
-    for (const sequence of sequences) {
-      for (let index = 0; index + 1 < sequence.length;) {
-        if (sequence[index] === best.left && sequence[index + 1] === best.right) {
-          sequence.splice(index, 2, result);
-        } else {
-          index += 1;
-        }
-      }
+function applyMerges(segment: string, merges: readonly BersaBpeMerge[]): string[] {
+  const symbols = Array.from(segment);
+  for (const merge of merges) {
+    for (let index = 0; index + 1 < symbols.length;) {
+      if (symbols[index] === merge.left && symbols[index + 1] === merge.right) {
+        symbols.splice(index, 2, merge.result);
+      } else index += 1;
     }
   }
+  return symbols;
+}
 
-  // Reserve stable unused IDs so the tokenizer can match the model's fixed vocabulary size.
-  let unusedIndex = 0;
-  while (tokens.length < vocabularyLimit) {
-    const unusedToken = `<unused_${unusedIndex}>`;
-    unusedIndex += 1;
-    if (!tokenSet.has(unusedToken)) {
-      tokens.push(unusedToken);
-      tokenSet.add(unusedToken);
-    }
-  }
-
+function createTokenizer(tokens: string[], merges: BersaBpeMerge[]): BersaTokenizer {
   const tokenToId = new Map(tokens.map((token, index) => [token, index]));
   const unknownTokenId = tokenToId.get("<unk>")!;
   const encode = (text: string, addBoundaryTokens = false): number[] => {
     const output: number[] = [];
     for (const segment of splitSegments(text)) {
-      let symbols = Array.from(segment);
-      for (const merge of merges) {
-        for (let index = 0; index + 1 < symbols.length;) {
-          if (symbols[index] === merge.left && symbols[index + 1] === merge.right) {
-            symbols.splice(index, 2, merge.result);
-          } else {
-            index += 1;
-          }
-        }
+      for (const symbol of applyMerges(segment, merges)) {
+        output.push(tokenToId.get(symbol) ?? unknownTokenId);
       }
-      for (const symbol of symbols) output.push(tokenToId.get(symbol) ?? unknownTokenId);
     }
     return addBoundaryTokens
       ? [tokenToId.get("<bos>")!, ...output, tokenToId.get("<eos>")!]
@@ -131,6 +65,103 @@ export function trainBersaTokenizer(texts: readonly string[], vocabularyLimit = 
     }
     return result;
   };
-
   return { tokens, merges, unknownTokenId, encode, decode };
+}
+
+/**
+ * Train BPE from a re-readable source. readTexts() is called once to collect
+ * base symbols and once per merge to count pairs. The corpus itself is never
+ * accumulated in memory. The source must return the same training split each
+ * time; validation and test data must not be included.
+ */
+export function trainBersaTokenizerFromSource(
+  readTexts: () => Iterable<string>,
+  vocabularyLimit = 32_000,
+  maximumPairCandidates = 250_000,
+): BersaTokenizer {
+  if (!Number.isSafeInteger(vocabularyLimit)
+    || vocabularyLimit < BERSA_SPECIAL_TOKENS.length + 1
+    || vocabularyLimit > 100_000) {
+    throw new Error("Tokenizer vocabulary limit is outside the supported range.");
+  }
+  if (!Number.isSafeInteger(maximumPairCandidates) || maximumPairCandidates < 1) {
+    throw new Error("Tokenizer pair-candidate memory limit must be a positive integer.");
+  }
+
+  const baseSymbols = new Set<string>();
+  let hasText = false;
+  for (const text of readTexts()) {
+    if (typeof text !== "string") throw new Error("Tokenizer source must yield text strings.");
+    hasText ||= text.length > 0;
+    for (const segment of splitSegments(text)) {
+      for (const symbol of Array.from(segment)) baseSymbols.add(symbol);
+    }
+  }
+  if (!hasText || baseSymbols.size === 0) {
+    throw new Error("Tokenizer training requires at least one text symbol.");
+  }
+  if (baseSymbols.size + BERSA_SPECIAL_TOKENS.length > vocabularyLimit) {
+    throw new Error("Training corpus contains more distinct base symbols than the tokenizer vocabulary allows.");
+  }
+
+  const tokens = [...BERSA_SPECIAL_TOKENS, ...Array.from(baseSymbols).sort()];
+  const tokenSet = new Set(tokens);
+  const merges: BersaBpeMerge[] = [];
+
+  while (tokens.length < vocabularyLimit) {
+    const counts = new Map<string, { left: string; right: string; count: number }>();
+    for (const text of readTexts()) {
+      for (const segment of splitSegments(text)) {
+        const symbols = applyMerges(segment, merges);
+        for (let index = 0; index + 1 < symbols.length; index += 1) {
+          const left = symbols[index]!;
+          const right = symbols[index + 1]!;
+          const key = pairKey(left, right);
+          const current = counts.get(key);
+          if (current) current.count += 1;
+          else {
+            if (counts.size >= maximumPairCandidates) {
+              throw new Error("Tokenizer pair statistics exceeded the configured memory limit; increase the limit or reduce the training corpus.");
+            }
+            counts.set(key, { left, right, count: 1 });
+          }
+        }
+      }
+    }
+
+    let best: { left: string; right: string; count: number } | undefined;
+    for (const candidate of counts.values()) {
+      if (candidate.count < 2) continue;
+      if (!best || candidate.count > best.count
+        || (candidate.count === best.count
+          && pairKey(candidate.left, candidate.right) < pairKey(best.left, best.right))) {
+        best = candidate;
+      }
+    }
+    if (!best) break;
+    const result = best.left + best.right;
+    if (tokenSet.has(result)) break;
+    merges.push({ left: best.left, right: best.right, result });
+    tokens.push(result);
+    tokenSet.add(result);
+  }
+
+  let unusedIndex = 0;
+  while (tokens.length < vocabularyLimit) {
+    const unusedToken = `<unused_${unusedIndex}>`;
+    unusedIndex += 1;
+    if (!tokenSet.has(unusedToken)) {
+      tokens.push(unusedToken);
+      tokenSet.add(unusedToken);
+    }
+  }
+  return createTokenizer(tokens, merges);
+}
+
+/** Convenience wrapper for callers that already hold a small corpus in memory. */
+export function trainBersaTokenizer(
+  texts: readonly string[],
+  vocabularyLimit = 32_000,
+): BersaTokenizer {
+  return trainBersaTokenizerFromSource(() => texts, vocabularyLimit);
 }
