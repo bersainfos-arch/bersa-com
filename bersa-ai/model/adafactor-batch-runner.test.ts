@@ -49,6 +49,33 @@ describe("BERSA durable Adafactor batches", () => {
     expect(resumed.optimizerState.step).toBe(1);
   });
 
+  it("advances optimizer state once per example inside a multi-example batch", async () => {
+    const store = new MemoryStore();
+    const initialized = initializeBersaModelWeights(config, { seed: 19 });
+    const secondExample: BersaTrainingExample = {
+      ...example,
+      recordId: "doc-fr-002",
+      inputTokenIds: [2, 3],
+      targetTokenIds: [3, 4],
+    };
+    const result = await runBersaAdafactorTrainingBatches(
+      store, [example, secondExample], [example], config, initialized.weights,
+      { sessionId: "adafactor-fr-003", modelName: "BERSA-LM-test", batchSize: 2 },
+    );
+
+    expect(result.batchesCompleted).toBe(1);
+    expect(result.optimizerState.step).toBe(2);
+    expect(result.manifest.optimizerStep).toBe(2);
+    expect(result.manifest.latestMetrics?.examplesTrained).toBe(2);
+    expect(result.manifest.latestMetrics?.optimizerStep).toBe(2);
+
+    const resumed = await resumeBersaAdafactorTrainingBatches(
+      store, "adafactor-fr-003", [example, secondExample], [example], config, { batchSize: 2 },
+    );
+    expect(resumed.nextBatch).toBe(1);
+    expect(resumed.optimizerState.step).toBe(2);
+  });
+
   it("refuses to resume if the corpus changes", async () => {
     const store = new MemoryStore();
     const initialized = initializeBersaModelWeights(config, { seed: 18 });
