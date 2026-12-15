@@ -41,7 +41,7 @@ describe("BERSA private compute Service Binding provider", () => {
   });
 
   it("reports healthy only when the bound BERSA engine is ready", async () => {
-    const fetch = vi.fn(async () => Response.json({ ready: true, model: "BERSA-LM-110M" }));
+    const fetch = vi.fn(async () => Response.json({ ready: true, model: "BERSA-LM-110M", versionId: "version-110m-001" }));
     const provider = createBersaServiceBindingProvider({ service: { fetch } });
     await expect(provider.health()).resolves.toBe(true);
     expect(fetch).toHaveBeenCalledOnce();
