@@ -99,6 +99,8 @@ jobs:
           BASE_URL: https://bersa.comai.workers.dev
         run: |
           set -euo pipefail
+          # Laisser le temps au déploiement Cloudflare déclenché par GitHub de se terminer.
+          sleep 45
           response_file="$(mktemp)"
           status="$(curl --silent --show-error --location --no-buffer \
             --connect-timeout 10 --max-time 90 \
