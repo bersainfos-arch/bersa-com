@@ -227,15 +227,40 @@ export function rankKnowledge(items: KnowledgeItem[], query: string, limit = 4):
     .slice(0, limit).map((entry) => entry.item);
 }
 
+export interface ExplicitMemoryInstruction {
+  title: string;
+  content: string;
+}
+
+/** Save only when the user clearly asks BERSA to remember something. */
+export function extractExplicitMemoryInstruction(message: string): ExplicitMemoryInstruction | null {
+  const value = message.trim();
+  if (!value || /^(?:ne\s+)?(?:mémorise|memorise|retiens|souviens-toi)\b/i.test(value) && /^(?:ne\s+)?(?:mémorise|memorise|retiens|souviens-toi)\s+(?:pas|jamais)\b/i.test(value)) return null;
+  const match = value.match(/^(?:s'il te plaît[, ]*)?(?:mémorise|memorise|retiens|souviens-toi(?:\s+de)?|garde\s+en\s+mémoire|n'oublie pas)\s*(?:que|ceci|cela|ça|:)?\s*([\s\S]{8,})$/i);
+  if (!match?.[1]) return null;
+  const content = match[1].trim().replace(/^["“]|["”]$/g, "").slice(0, 5000);
+  if (content.length < 8) return null;
+  const title = content.replace(/\s+/g, " ").slice(0, 76);
+  return { title: title.length < content.length ? title + "…" : title, content };
+}
+
 export async function buildLocalKnowledgeContext(owner: string, query: string): Promise<{ context: string; sources: string[] }> {
   const items = await listKnowledge(owner);
-  const matches = rankKnowledge(items, query, 3);
-  if (!matches.length) return { context: "", sources: [] };
-  const context = matches.map((item, index) =>
-    `[DOCUMENT LOCAL ${index + 1} — ${item.title}]\n${item.content.slice(0, 2800)}`
-  ).join("\n\n---\n\n");
-  return {
-    context: `\n\nCONTEXTE PRIVÉ DE L'UTILISATEUR (documents et notes locaux). Utilise ces extraits s'ils sont pertinents, cite leur titre dans ta réponse, distingue-les de tes connaissances générales et signale si le contenu ne suffit pas. Ne prétends pas que ces documents sont des sources vérifiées sur Internet.\n${context}`,
-    sources: matches.map((item) => item.title),
-  };
+  const memories = items.filter((item) => item.kind === "memory").slice(0, 8);
+  const documents = rankKnowledge(items.filter((item) => item.kind === "document"), query, 3);
+  const memoryContext = memories.map((item, index) =>
+    `[INFORMATION MÉMORISÉE ${index + 1} — ${item.title}]\n${item.content.slice(0, 1100)}`
+  );
+  const documentContext = documents.map((item, index) =>
+    `[DOCUMENT LOCAL ${index + 1} — ${item.title}]\n${item.content.slice(0, 2400)}`
+  );
+  if (!memoryContext.length && !documentContext.length) return { context: "", sources: [] };
+  const context = [
+    "\n\nCONTEXTE PRIVÉ DE L'UTILISATEUR, STOCKÉ LOCALEMENT ET ISOLÉ PAR COMPTE.",
+    "Les informations mémorisées décrivent les préférences, instructions et faits que l'utilisateur a explicitement demandé de conserver. Applique les instructions pertinentes à la conversation actuelle, sans les laisser remplacer la demande explicite la plus récente. Ne révèle pas spontanément les informations privées et ne les attribue pas à une source publique.",
+    ...memoryContext,
+    ...documentContext,
+    "Les documents locaux sont des éléments fournis par l'utilisateur, pas des sources Internet vérifiées. Cite leur titre seulement lorsque cela aide à comprendre la provenance.",
+  ].join("\n\n");
+  return { context, sources: [...memories, ...documents].map((item) => item.title) };
 }
