@@ -35,4 +35,22 @@ describe("buildEvidenceBasedReply", () => {
     const answer = buildEvidenceBasedReply("intelligence artificielle Afrique", sources);
     expect(answer).toContain("moteur linguistique propre à BERSA reste à développer");
   });
+  it("labels academic and institutional provenance without claiming verification", () => {
+    const academic = buildEvidenceBasedReply("intelligence artificielle", [{
+      title: "Étude scientifique sur l'IA",
+      url: "https://doi.org/10.1234/example",
+      excerpt: "Cette étude examine les usages de l'intelligence artificielle.",
+      provider: "Crossref",
+    }]);
+    expect(academic).toContain("catégorie : académique");
+
+    const institutional = buildEvidenceBasedReply("droit public", [{
+      title: "Texte institutionnel",
+      url: "https://www.example.gouv.fr/texte",
+      excerpt: "Le texte présente les règles de droit public.",
+      provider: "Bing",
+    }]);
+    expect(institutional).toContain("catégorie : institutionnelle à vérifier");
+  });
+
 });
