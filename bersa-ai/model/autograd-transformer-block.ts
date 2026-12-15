@@ -84,23 +84,34 @@ export function differentiableTransformerBlockCheckpointedForward(
 ): ADTensor {
   const forwardTape = new GradientTape();
   const forwardInput = forwardTape.variable(input.value);
-  const forwardOutput = differentiableTransformerBlockForward(
-    forwardTape, forwardInput, weights, attentionHeadCount,
-  );
+  let forwardOutput: ADTensor;
+  try {
+    forwardOutput = differentiableTransformerBlockForward(
+      forwardTape, forwardInput, weights, attentionHeadCount,
+    );
+  } finally {
+    // Only the output matrix is retained by the outer tape; discard forward activations.
+    forwardTape.release();
+  }
 
   return tape.recordOperation(forwardOutput.value, (gradient) => {
     const recomputeTape = new GradientTape();
     const recomputeInput = recomputeTape.variable(input.value);
-    const recomputedOutput = differentiableTransformerBlockForward(
-      recomputeTape, recomputeInput, weights, attentionHeadCount,
-    );
-    recomputeTape.backward(recomputedOutput, gradient);
+    try {
+      const recomputedOutput = differentiableTransformerBlockForward(
+        recomputeTape, recomputeInput, weights, attentionHeadCount,
+      );
+      recomputeTape.backward(recomputedOutput, gradient);
 
-    const inputGradient = recomputeInput.grad;
-    if (!inputGradient) return;
-    if (!input.grad) input.grad = new Float32Array(inputGradient.length);
-    for (let index = 0; index < inputGradient.length; index += 1) {
-      input.grad[index] = input.grad[index]! + inputGradient[index]!;
+      const inputGradient = recomputeInput.grad;
+      if (!inputGradient) return;
+      if (!input.grad) input.grad = new Float32Array(inputGradient.length);
+      for (let index = 0; index < inputGradient.length; index += 1) {
+        input.grad[index] = input.grad[index]! + inputGradient[index]!;
+      }
+    } finally {
+      // Parameter/input gradients have been accumulated; captured scratch buffers are disposable.
+      recomputeTape.release();
     }
   });
 }
