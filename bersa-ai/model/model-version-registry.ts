@@ -86,6 +86,7 @@ async function writeVersion(store: BersaArtifactStore, record: BersaModelVersion
   await store.put(keyFor(record.versionId), new TextEncoder().encode(JSON.stringify(record)), {
     "content-type": "application/json",
     "bersa-format": "model-version-v1",
+    "bersa-mutable": "true",
   });
 }
 
@@ -273,6 +274,7 @@ export async function promoteBersaModelVersion(
       new TextEncoder().encode(JSON.stringify(pointer)), {
         "content-type": "application/json",
         "bersa-format": "active-model-v1",
+        "bersa-mutable": "true",
       });
   } catch (error) {
     try {
@@ -331,6 +333,7 @@ export async function rollbackBersaModelVersion(
       new TextEncoder().encode(JSON.stringify(pointer)), {
         "content-type": "application/json",
         "bersa-format": "active-model-v1",
+        "bersa-mutable": "true",
       });
   } catch (error) {
     try {
