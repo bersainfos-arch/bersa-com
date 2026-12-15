@@ -24,6 +24,12 @@ jobs:
       - name: Tests automatisés
         run: bunx vitest run
 
+      - name: Tests du cœur conversationnel BERSA
+        run: bun run test:bersa-core
+
+      - name: Tests du modèle et de l'entraînement BERSA
+        run: bun run test:bersa-model
+
       - name: Build de production
         env:
           VITE_SUPABASE_URL: https://ccjpusegbsguqczyinuu.supabase.co
