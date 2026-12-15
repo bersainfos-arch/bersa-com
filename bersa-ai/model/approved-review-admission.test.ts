@@ -28,11 +28,11 @@ describe("approved BERSA review admission", () => {
     expect(record.sourceUrl).toBe(approved.sourceUrl);
     expect(record.rightsReview).toEqual({
       reviewId: approved.reviewId,
-      reviewerId: approved.decision.reviewerId,
-      reviewedAt: approved.decision.reviewedAt,
-      authorization: approved.decision.authorization,
-      evidenceUrl: approved.decision.evidenceUrl,
-      evidenceDescription: approved.decision.evidenceDescription,
+      reviewerId: "reviewer-1",
+      reviewedAt: "2026-01-02T00:00:00.000Z",
+      authorization: "cc-by",
+      evidenceUrl: "https://example.org/license",
+      evidenceDescription: "Licence CC BY vérifiée",
       commercialUseConfirmed: true,
       derivativeUseConfirmed: true,
     });
