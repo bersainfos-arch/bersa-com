@@ -1,0 +1,64 @@
+import { describe, expect, it, vi } from "vitest";
+import type { BersaProvider } from "./types";
+import { createBersaNativeSseResponse } from "./native-chat-sse";
+
+function providerFrom(
+  streamFactory: BersaProvider["stream"],
+): BersaProvider {
+  return {
+    kind: "self-hosted",
+    generate: async () => "unused",
+    stream: streamFactory,
+    health: async () => true,
+  };
+}
+
+describe("native BERSA chat SSE adapter", () => {
+  it("preserves the existing chat delta and done event format", async () => {
+    const stream = vi.fn(async function* () {
+      yield "Bonjour ";
+      yield "depuis BERSA.";
+    });
+    const response = createBersaNativeSseResponse(providerFrom(stream), {
+      messages: [{ role: "user", content: "Bonjour" }],
+      maxTokens: 128,
+    });
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+
+    const body = await response.text();
+    expect(body).toContain('{"choices":[{"delta":{"content":"Bonjour "}}]}');
+    expect(body).toContain('{"choices":[{"delta":{"content":"depuis BERSA."}}]}');
+    expect(body.trimEnd().endsWith("data: [DONE]")).toBe(true);
+    expect(stream).toHaveBeenCalledOnce();
+  });
+
+  it("returns a safe SSE error without exposing internal exceptions", async () => {
+    const response = createBersaNativeSseResponse(providerFrom(async function* () {
+      yield "partiel";
+      throw new Error("private bucket key / secret token");
+    }), {
+      messages: [{ role: "user", content: "Test" }],
+    });
+    const body = await response.text();
+    expect(body).toContain("partiel");
+    expect(body).toContain("La génération du texte BERSA a été interrompue");
+    expect(body).not.toContain("private bucket key");
+    expect(body).not.toContain("secret token");
+    expect(body.trimEnd().endsWith("data: [DONE]")).toBe(true);
+  });
+
+  it("forwards the request abort signal to the provider", async () => {
+    const controller = new AbortController();
+    let receivedSignal: AbortSignal | undefined;
+    const stream = vi.fn(async function* (request) {
+      receivedSignal = request.signal;
+      if (!request.signal?.aborted) yield "ok";
+    });
+    const response = createBersaNativeSseResponse(providerFrom(stream), {
+      messages: [{ role: "user", content: "Test" }],
+      signal: controller.signal,
+    });
+    await response.text();
+    expect(receivedSignal).toBe(controller.signal);
+  });
+});
