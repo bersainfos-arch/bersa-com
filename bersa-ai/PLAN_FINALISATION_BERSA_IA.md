@@ -469,3 +469,15 @@ Fichiers modifiés :
 
 **Limites :** le stockage exige toujours un seul écrivain par préfixe de corpus. Cette reprise sécurise les répétitions du même lot, mais ne permet pas de reprendre aveuglément un flux source différent ni de résoudre une concurrence multi-écrivains. Les tests et le build n'ont pas été exécutés dans cet environnement. Aucun corpus réel n'a été importé.
 
+### Phase 15 — durcissement de l'audit d'admission (15 décembre 2026)
+
+L'audit du corpus stocké vérifie désormais que chaque lot du manifeste pointe exactement vers le chemin déterministe correspondant au préfixe, à l'identifiant du corpus, au dossier et au numéro du lot. Il rejette aussi les déclarations répétées d'un même lot, les titres contenant des caractères de contrôle et les codes de langue ne respectant pas le format attendu (ex. `fr`, `en`, `sw`, `fr-CD`). Un test de falsification du chemin de stockage vérifie que le contrôle échoue fermé.
+
+Fichiers modifiés :
+- `bersa-ai/model/stored-corpus-admission.ts`
+- `bersa-ai/model/stored-corpus-admission.test.ts`
+
+**Portée :** cet audit vérifie la cohérence et la traçabilité des données préparées ; il ne certifie ni la véracité scientifique des documents, ni la validité juridique réelle des licences, ni l'absence de contenus malveillants. Ces validations nécessitent une revue humaine et des preuves externes conservées avec les sources.
+
+**Limites :** tests, typecheck et build non exécutés dans cet environnement. Aucun corpus réel importé et aucun entraînement lancé.
+
