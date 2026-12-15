@@ -177,3 +177,14 @@ The bounded runtime now estimates the fixed Float32 memory used by one request's
 The asynchronous token generator now checks cancellation while rebuilding the sliding KV cache and immediately before additional model steps, in addition to its existing checks between tokens and during prompt processing. The runtime continues to enforce one concurrent request, bounded prompt context and maximum generated tokens. Cancellation is cooperative: a synchronous matrix operation already in progress cannot be preempted until it returns.
 
 Regression tests cover the memory estimate, runtime status reporting and fail-closed rejection when the generation memory budget is too small. Existing streaming cancellation tests remain in place. Tests have been authored but have not been executed.
+
+
+## Conversation isolation and temporary-data boundary (Phase 24)
+
+The chat archive key is now derived through `getChatHistoryStorageKey(ownerId)`. Authenticated account IDs are URL-encoded into distinct localStorage namespaces, avoiding accidental key collisions and preventing one signed-in account from restoring another account's archive on the same browser profile. The legacy key format is preserved for ordinary UUID-style account IDs, so existing signed-in archives remain readable. The unauthenticated `guest` namespace remains device/browser-local and is shared by guest use in that browser; it is not an identity boundary between different people using the same browser.
+
+When the authenticated account namespace changes, the chat page aborts the previous in-flight generation, clears transient composer/loading state, and only then restores the selected namespace. This reduces cross-account UI carry-over. Generation cancellation remains cooperative and does not erase already persisted chat history. Chat persistence continues to exclude generated image payloads.
+
+The existing local knowledge store scopes reads and writes by its `owner` field and checks ownership before deleting an item. Conversation recall is a pure function over the chat list supplied by its caller; the route must continue to supply only the current account's chats. These browser-side controls do not replace server-side authorization. Any future server conversation endpoint must derive the owner from a verified session and must never trust a caller-supplied user ID.
+
+Regression coverage has been added for distinct account storage keys, encoded-key collision resistance, and the preserved guest namespace. Tests are authored but have not been executed. This phase does not add a remote conversation store, cross-device chat synchronization, automatic retention expiry, or server-side deletion; those require an explicit data-retention and authenticated API design.
