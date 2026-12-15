@@ -1,0 +1,134 @@
+# Étape 1 — Audit général de l'application BERSA IA
+
+Date : 15 décembre 2026  
+Branche examinée : `icon-512.png`  
+Périmètre : inspection statique des fichiers versionnés. Aucun déploiement, aucune modification de production et aucun test d'exécution du navigateur n'ont été effectués.
+
+## 1. Conclusion exécutive
+
+L'application BERSA existante est une base à préserver. Elle contient déjà une interface de chat, un historique, des fonctions de bibliothèque et d'import documentaire, un centre de rédaction, des composants de laboratoire technique, des fonctions de recherche documentaire, ainsi que plusieurs briques préparatoires au modèle BERSA-LM.
+
+Toutefois, l'inspection du dépôt ne permet pas de conclure que le chat fonctionne avec BERSA-LM : la route serveur sélectionne un fournisseur privé (Service Binding ou endpoint HTTP privé) et retourne une indisponibilité 503 lorsque ce moteur n'est pas configuré. Aucun poids BERSA-LM entraîné et validé n'a été confirmé dans cet audit.
+
+**Décision :** conserver l'application et stabiliser ses fondations ; ne pas annoncer le chat BERSA-LM comme opérationnel avant un test de bout en bout avec des poids réels.
+
+## 2. Inventaire vérifié
+
+### 2.1 Interface et fonctions déjà présentes
+
+- Route d'application `/bersa-ai` et interface de chat.
+- Historique local des conversations, restauration et continuation des réponses interrompues.
+- Import de documents et bibliothèque/connaissances locales.
+- Synchronisation facultative de l'historique et de souvenirs pour les utilisateurs connectés.
+- Composants de rédaction, bibliothèque et laboratoire technique.
+- Affichage des références documentaires dans le chat.
+- Outils locaux de calcul, conversion, analyse de données et mémoire documentaire.
+
+### 2.2 Parcours technique du chat
+
+Le parcours observé est :
+
+1. L'utilisateur saisit une demande dans `src/routes/bersa-ai.tsx`.
+2. L'interface construit le contexte, ajoute éventuellement les résultats de recherche et l'historique.
+3. `streamHostedBersaResponse` envoie la requête vers `/api/bersa-ai/chat`.
+4. `src/server.ts` valide la requête et choisit un fournisseur privé.
+5. Le serveur relaie les fragments via SSE.
+6. Le navigateur affiche les fragments et conserve le texte reçu en cas d'interruption.
+
+Le contrat SSE et les mécanismes de reprise sont déjà présents dans le code. Leur présence ne vaut pas preuve d'un test d'exécution actuel.
+
+### 2.3 Recherche documentaire
+
+Le module `bersa-ai/src/public-web-research.ts` contient des connecteurs de recherche et de métadonnées, notamment :
+
+- DuckDuckGo, Bing, Google et Google News ;
+- Wikipédia/Wikimedia ;
+- Crossref, OpenAlex, Europe PMC et arXiv ;
+- Open Library et GDELT ;
+- annuaires d'éditeurs et de sources scientifiques.
+
+Le code contient aussi des requêtes ciblées vers des domaines institutionnels, scientifiques, juridiques et africains, ainsi que des recherches de contenus publics indexés sur des plateformes sociales.
+
+Une fonction de récupération de pages publiques et des contrôles de redirection/URL sont présents. Il faut cependant tester les fournisseurs en conditions réelles, vérifier leurs limites d'accès et s'assurer que le statut « page consultée » n'est attribué que lorsque le contenu de la page a effectivement été récupéré. Les résultats de recherche et notices bibliographiques ne doivent pas être confondus avec un texte intégral.
+
+### 2.4 Artefacts et stockage
+
+- `bersa-ai/src/github-artifact-store.ts` lit les artefacts d'un dépôt GitHub public.
+- Ce lecteur est volontairement en lecture seule ; il refuse les écritures depuis le navigateur.
+- Les empreintes SHA-256 et le chargeur de manifestes constituent une base de vérification d'intégrité.
+- Les conversations sont enregistrées localement dans le navigateur ; certaines fonctions de synchronisation utilisent Supabase.
+- Le dépôt examiné est public : aucune conversation privée, aucun secret, aucun corpus confidentiel et aucune donnée personnelle ne doivent y être déposés.
+
+Il reste à définir un mécanisme d'écriture GitHub sécurisé, limité et autorisé, sans exposer de jeton dans le navigateur. Les gros poids et checkpoints ne doivent pas être considérés comme adaptés à un dépôt Git ordinaire sans étude des limites GitHub et du mode de distribution.
+
+## 3. Blocages et risques identifiés
+
+### Bloquant A — Le moteur de chat n'est pas raccordé de façon démontrée
+
+Le serveur attend `BERSA_NATIVE_COMPUTE` ou la configuration privée `BERSA_AI_BASE_URL` et `BERSA_AI_MODEL`. La configuration versionnée `wrangler.jsonc` ne déclare pas le binding natif. Le code prévoit un retour 503 lorsque le moteur privé est absent.
+
+### Bloquant B — BERSA-LM n'est pas encore démontré comme modèle entraîné
+
+La présence de code d'architecture, tokenizer, entraînement, runtime et chargement ne prouve pas que des poids issus d'un entraînement réel existent. Il faut confirmer corpus autorisé, tokenizer final, checkpoints, poids, rapport d'évaluation et chargement réussi.
+
+### Risque C — Ancien adaptateur de modèle tiers dans le navigateur
+
+`bersa-ai/src/browser-engine.ts` contient encore un adaptateur WebLLM avec identifiants Qwen. Le parcours principal observé utilise le moteur hébergé ; l'ancien adaptateur ne doit pas être confondu avec BERSA-LM. Il devra être isolé ou retiré du chemin utilisateur après vérification des références et des tests.
+
+### Risque D — Authentification du point d'entrée Chat
+
+L'audit du contrôleur indique que `handleBersaAIChat` ne vérifie pas lui-même l'authentification via le même mécanisme que la route de génération d'images. Il faut définir le contrat produit (invité ou compte connecté) et sécuriser l'accès sans casser le parcours invité existant. Ne pas imposer une connexion obligatoire sans adapter l'interface et les tests.
+
+### Risque E — Limitation de débit locale
+
+La limitation actuelle repose sur une Map en mémoire du Worker. Elle n'est pas distribuée et ne doit pas être présentée comme une protection durable multi-instances.
+
+### Risque F — Dépendances historiques à clarifier
+
+- `wrangler.jsonc` déclare encore le binding Workers AI, utilisé par le chemin de génération d'images. Cela ne signifie pas que le chat utilise Workers AI.
+- L'interface utilise Supabase pour certains éléments de compte/synchronisation. L'objectif d'indépendance du moteur IA doit être distingué de la suppression éventuelle des fonctions de compte déjà existantes.
+- Le `package.json` versionné contient des scripts `vite` pour le développement et la compilation. Ce constat doit être rapproché de la configuration Lovable/TanStack/Cloudflare avant toute modification ; ne pas remplacer l'outil de build à l'aveugle.
+
+## 4. Alignement avec les décisions d'architecture de l'utilisateur
+
+La cible retenue pour les prochaines étapes est :
+
+- préserver l'application Lovable existante ;
+- faire de GitHub la source de vérité du code et le système de versionnement des ressources compatibles ;
+- privilégier l'exécution dans le navigateur sur l'appareil de l'utilisateur (WebGPU, puis WASM/JavaScript lorsque possible) ;
+- ne pas imposer de serveur physique, machine de stockage, R2, Cloudflare Containers, GPU payant ou abonnement obligatoire ;
+- ne pas exposer de jeton GitHub dans le navigateur ;
+- ne pas placer de données privées dans le dépôt public ;
+- ne pas utiliser Gemini, OpenAI, Qwen, Workers AI ou Supabase comme moteur d'inférence BERSA-LM ;
+- garder les intégrations de compte et de synchronisation existantes distinctes du moteur d'inférence tant qu'une migration sûre n'est pas spécifiée.
+
+**Limite technique à respecter :** GitHub peut versionner le code et des artefacts compatibles avec ses limites, mais ne fournit pas à lui seul une capacité d'inférence permanente, un GPU, ni un espace illimité. L'exécution locale dépend des capacités réelles du téléphone ou de l'ordinateur.
+
+## 5. Écarts documentaires à corriger ultérieurement
+
+Des documents plus anciens du dépôt décrivent encore un hôte Linux dédié, un stockage local de serveur, R2 ou Supabase Storage comme emplacement des poids/checkpoints. Ces prescriptions contredisent la cible GitHub + navigateur confirmée par l'utilisateur. Elles devront être harmonisées dans une étape dédiée, après inventaire de toutes les références, sans modifier les fonctionnalités au hasard.
+
+## 6. Ordre de correction proposé après cet audit
+
+1. Établir une carte complète des dépendances et des fonctions existantes.
+2. Corriger les incohérences de documentation sur stockage et calcul.
+3. Vérifier et sécuriser le contrat d'accès au chat, y compris le mode invité.
+4. Vérifier les fournisseurs de recherche, la récupération réelle des pages et les statuts de preuve.
+5. Finaliser le chargeur d'artefacts GitHub et les limites de distribution.
+6. Isoler le prototype WebLLM/Qwen du parcours BERSA-LM.
+7. Exécuter les tests ciblés, TypeScript, lint et build dans un environnement de projet disponible.
+8. Passer à l'étape suivante uniquement après preuve des critères d'acceptation.
+
+## 7. Critères de clôture de l'étape 1
+
+- [x] Dépôt et branche de travail identifiés.
+- [x] Parcours principal du chat repéré.
+- [x] Principales fonctions de l'interface inventoriées.
+- [x] Modules de recherche et d'artefacts identifiés.
+- [x] Blocage du moteur et absence de preuve de poids entraînés documentés.
+- [x] Écarts entre l'architecture historique et la cible utilisateur consignés.
+- [ ] Tests d'exécution de l'application réalisés.
+- [ ] Parcours chat vérifié de bout en bout avec BERSA-LM.
+- [ ] Authentification et mode invité validés en conditions réelles.
+
+**Statut de l'étape 1 : audit statique terminé ; validation fonctionnelle non terminée.** L'étape ne peut être déclarée entièrement opérationnelle tant que les vérifications d'exécution listées ci-dessus ne sont pas possibles. Aucun déploiement ni contrôle de production n'a été effectué.
