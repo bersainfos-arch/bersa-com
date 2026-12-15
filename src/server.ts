@@ -210,7 +210,7 @@ function decodeSearchHtml(value: string): string {
 
 async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
   const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
-  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html" }, signal: AbortSignal.timeout(8000) });
+  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html" }, signal: AbortSignal.timeout(3800) });
   if (!response.ok) throw new Error("DuckDuckGo HTTP " + response.status);
   const html = await readTextWithLimit(response, 512_000);
   const results: WebSearchItem[] = [];
@@ -235,7 +235,7 @@ async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
 
 async function searchBing(query: string): Promise<WebSearchItem[]> {
   const url = "https://www.bing.com/search?format=rss&q=" + encodeURIComponent(query);
-  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "application/rss+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(8000) });
+  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "application/rss+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(3800) });
   if (!response.ok) throw new Error("Bing HTTP " + response.status);
   const xml = await readTextWithLimit(response, 512_000);
   const results: WebSearchItem[] = [];
@@ -298,7 +298,7 @@ async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
     const response = await fetch(source.url, {
       redirect: "manual",
       headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html, text/plain;q=0.9" },
-      signal: AbortSignal.timeout(6500),
+      signal: AbortSignal.timeout(2600),
     });
     if (!response.ok || response.status >= 300) return source;
     const contentType = response.headers.get("content-type") ?? "";
@@ -339,7 +339,9 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = rankResearchSources(results, query, 12);
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
-  const enrichedSources = await Promise.all(sources.slice(0, 3).map((source) => readSearchPage(source)));
+  // Read only the two strongest pages in parallel: richer evidence without
+  // letting slow publisher sites hold up the answer.
+  const enrichedSources = await Promise.all(sources.slice(0, 2).map((source) => readSearchPage(source)));
   const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(7)], query, 12);
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
