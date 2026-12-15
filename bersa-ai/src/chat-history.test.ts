@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConversationRecallContext, loadChatHistory, saveChatHistory, loadLocalChatTrash, moveChatToLocalTrash, restoreChatFromLocalTrash, permanentlyDeleteLocalTrashChat, type Chat } from "./chat-history";
+import { buildConversationRecallContext, loadChatHistory, saveChatHistory, loadLocalChatTrash, moveChatToLocalTrash, restoreChatFromLocalTrash, permanentlyDeleteLocalTrashChat, mergeChatHistoryWithoutDataLoss, type Chat } from "./chat-history";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -159,5 +159,31 @@ describe("BERSA guest conversation trash", () => {
       "guest-history:trash:backup": JSON.stringify([{ chat: sample, deletedAt: 999 }]),
     });
     expect(loadLocalChatTrash(storage, "guest-history")[0]?.chat.id).toBe("chat-1");
+  });
+});
+
+
+describe("BERSA local and remote history merge", () => {
+  it("adds remote conversations that are not present locally", () => {
+    const remote: Chat = { ...sample, id: "remote-1", title: "Distant", updatedAt: 456 };
+    const result = mergeChatHistoryWithoutDataLoss([sample], [{ chat: remote, revision: 1 }]);
+    expect(result.chats.map((chat) => chat.id)).toEqual(["remote-1", "chat-1"]);
+    expect(result.conflicts).toEqual([]);
+  });
+
+  it("keeps the local copy and reports divergent copies as a conflict", () => {
+    const local = { ...sample, title: "Modification locale", updatedAt: 200 };
+    const remote = { ...sample, title: "Modification distante", updatedAt: 300 };
+    const result = mergeChatHistoryWithoutDataLoss([local], [{ chat: remote, revision: 2 }]);
+    expect(result.chats).toEqual([local]);
+    expect(result.conflicts).toHaveLength(1);
+    expect(result.conflicts[0]?.local).toEqual(local);
+    expect(result.conflicts[0]?.remote.chat).toEqual(remote);
+  });
+
+  it("does not report identical local and remote conversations as conflicts", () => {
+    const result = mergeChatHistoryWithoutDataLoss([sample], [{ chat: sample, revision: 1 }]);
+    expect(result.chats).toEqual([sample]);
+    expect(result.conflicts).toEqual([]);
   });
 });
