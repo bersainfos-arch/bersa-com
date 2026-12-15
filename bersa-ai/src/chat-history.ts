@@ -5,6 +5,7 @@ export type ChatMessage = {
   researching?: boolean;
   researchProviders?: string[];
   imageUrl?: string;
+  interrupted?: boolean;
 };
 
 export type Chat = {
@@ -55,6 +56,7 @@ export function loadChatHistory(storage: Pick<Storage, "getItem">, key: string):
         messages: chat.messages.map((message) => ({
           id: message.id, role: message.role, content: message.content,
           ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
+          ...(typeof message.interrupted === "boolean" ? { interrupted: message.interrupted } : {}),
           ...(Array.isArray(message.researchProviders)
             ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
             : {}),
