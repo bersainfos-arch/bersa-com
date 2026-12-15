@@ -12,14 +12,18 @@ export function fingerprintBersaTrainingStream(
   batchSize: number,
   seed: number,
 ): string {
-  let hash = 0x811c9dc5;
+  let hashA = 0x811c9dc5;
+  let hashB = 0x9e3779b9;
   const update = (value: string) => {
     for (let i = 0; i < value.length; i += 1) {
-      hash ^= value.charCodeAt(i);
-      hash = Math.imul(hash, 0x01000193);
+      const code = value.charCodeAt(i);
+      hashA ^= code;
+      hashA = Math.imul(hashA, 0x01000193);
+      hashB = Math.imul(hashB ^ code, 0x85ebca6b);
     }
-    hash ^= 0xff;
-    hash = Math.imul(hash, 0x01000193);
+    hashA ^= 0xff;
+    hashA = Math.imul(hashA, 0x01000193);
+    hashB = Math.imul(hashB ^ 0xff, 0xc2b2ae35);
   };
   const updateExample = (example: BersaTrainingExample) => {
     update(example.recordId);
@@ -39,5 +43,6 @@ export function fingerprintBersaTrainingStream(
   if (count === 0) throw new Error("Training split is empty.");
   update("VALIDATION-SPLIT");
   for (const example of readValidationExamples()) updateExample(example);
-  return (hash >>> 0).toString(16).padStart(8, "0");
+  return (hashA >>> 0).toString(16).padStart(8, "0")
+    + (hashB >>> 0).toString(16).padStart(8, "0");
 }
