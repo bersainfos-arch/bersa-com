@@ -45,6 +45,22 @@ describe("BERSA dossier JSONL importer", () => {
     expect(result.issues[0]?.reason).toContain("dupliqué");
   });
 
+  it("rejects oversized or control-character IDs and malformed language codes", () => {
+    const longId = importBersaDossierJsonl("science", JSON.stringify({ ...valid, id: "x".repeat(201) }));
+    expect(longId.records).toHaveLength(0);
+    expect(longId.issues[0]?.reason).toContain("Identifiant invalide");
+    const controlId = importBersaDossierJsonl("science", JSON.stringify({ ...valid, id: "science\\n001" }));
+    expect(controlId.records).toHaveLength(0);
+    const badLanguage = importBersaDossierJsonl("science", JSON.stringify({ ...valid, language: "français" }));
+    expect(badLanguage.records).toHaveLength(0);
+    expect(badLanguage.issues[0]?.reason).toContain("Code de langue invalide");
+  });
+
+  it("rejects unsupported importer identifier limits", () => {
+    expect(() => importBersaDossierJsonl("science", JSON.stringify(valid), { maxIdCharacters: 1_001 }))
+      .toThrow("within supported bounds");
+  });
+
   it("rejects invalid dossier IDs and excessive lines", () => {
     expect(() => importBersaDossierJsonl("unknown", JSON.stringify(valid)))
       .toThrow("Unknown BERSA training dossier");
