@@ -79,6 +79,29 @@ describe("BERSA hosted response transport", () => {
   });
 
 
+  it("keeps both the instructions and the latest passage when bounding a long prompt", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"ok"}\\n\\n'));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(stream, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const longPrompt = "CONSIGNES INITIALES BERSA. " + "contenu intermédiaire ".repeat(4000) + "DERNIÈRE PHRASE À CONSERVER.";
+    for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: longPrompt }])) { /* consume */ }
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const payload = JSON.parse(String(init.body)) as { messages: Array<{ content: string }> };
+    const bounded = payload.messages[0]?.content ?? "";
+    expect(new TextEncoder().encode(bounded).byteLength).toBeLessThanOrEqual(14_000);
+    expect(bounded).toContain("CONSIGNES INITIALES BERSA.");
+    expect(bounded).toContain("DERNIÈRE PHRASE À CONSERVER.");
+    expect(bounded).toContain("passage central abrégé");
+  });
+
   it("sends a bounded output budget for long-form text generation", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
