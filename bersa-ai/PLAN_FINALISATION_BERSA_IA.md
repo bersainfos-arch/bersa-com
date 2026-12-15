@@ -308,3 +308,10 @@ Un point d'entrée navigateur GitHub → runtime BERSA-LM a été ajouté dans `
 Le contrat de publication des artefacts est documenté dans `bersa-ai/docs/GITHUB_MODEL_ARTIFACT_PUBLICATION.md` : structure versionnée, shards INT8 de 4 MiB recommandés, manifeste SHA-256, tokenizer lié à la version, publication immuable et promotion conditionnée par une vraie évaluation. Deux tests du lecteur GitHub couvrent maintenant les limites de taille en streaming et les erreurs HTTP non-404. Ils restent à exécuter.
 
 L'étape 2 n'est pas terminée : pas de checkpoint entraîné et validé, pas de tokenizer/manifest publié et pas de pointeur actif réel. Le navigateur ne peut qu'effectuer la lecture ; la publication nécessite un contexte autorisé de mainteneur ou une tâche CI à permissions limitées, sans jeton côté client.
+
+
+### Étape 3 — export candidat ajouté (15 décembre 2026)
+
+Le dépôt contient maintenant `model/candidate-export.ts`, exporté par `model/index.ts`. Ce pipeline valide le checkpoint et le tokenizer avant écriture, génère les artefacts INT8 shardés, publie le manifeste après les shards et vérifie leur intégrité. Les tests de prévalidation sont ajoutés.
+
+**Critères non satisfaits :** aucun checkpoint de modèle entraîné n'est disponible ; aucun export réel n'a été produit ; aucun test n'a été exécuté dans cette session ; aucune validation indépendante ni activation n'est possible. Le chat ne doit pas être raccordé à des poids inexistants. Prochaine opération : fournir un environnement de calcul autorisé et un corpus d'entraînement licencié, puis exécuter l'entraînement par petits essais mesurés avant de lancer un entraînement de grande taille.
