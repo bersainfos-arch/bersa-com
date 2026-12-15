@@ -63,6 +63,32 @@ describe("BERSA durable corpus batch store", () => {
     })).rejects.toThrow("already exists with different content");
   });
 
+  it("detects duplicates across previously committed batches without rejecting new content", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "cross-batch-dedup" };
+    await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    });
+    const newText = "Un nouveau texte scientifique distinct, vérifié et autorisé pour enrichir le corpus documentaire BERSA.";
+    const newRecord: PreparedCorpusRecord = {
+      ...record,
+      id: "record-new",
+      title: "Nouvelle source scientifique",
+      text: newText,
+      contentFingerprint: corpusFingerprint(newText),
+      sourceUrl: "https://example.org/new-source",
+      characterCount: newText.length,
+    };
+    const result = await filterBersaCorpusDuplicates(store, options, [
+      { ...record, id: "record-replayed" },
+      newRecord,
+    ]);
+    expect(result.duplicates).toHaveLength(1);
+    expect(result.duplicates[0]?.id).toBe("record-replayed");
+    expect(result.records.map((item) => item.id)).toEqual(["record-new"]);
+  });
+
   it("recovers an identical orphan payload after an interrupted manifest publish", async () => {
     const store = new MemoryStore();
     const options = { prefix: "corpus", corpusId: "run-recovery" };
