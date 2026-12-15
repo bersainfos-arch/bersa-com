@@ -177,7 +177,7 @@ describe("BERSA AI Worker binding", () => {
         headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.47" },
         body: JSON.stringify({ prompt: "IA" }),
       }),
-      { AI: { run } },
+      { AI: { run }, SUPABASE_URL: "https://project.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test" },
       {},
     );
     expect(response.status).toBe(400);
