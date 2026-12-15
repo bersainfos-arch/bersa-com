@@ -266,9 +266,15 @@ function BersaAIPage() {
       let researchContext = "";
       if (researchEnabled) {
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === userMessage.id ? { ...message, researching: true, researchProviders: ["DuckDuckGo", "Bing", "Google", "Google News", "Wikimedia", "Crossref"] } : message), updatedAt: Date.now() }
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: true, researchProviders: [] } : message), updatedAt: Date.now() }
           : chat));
-        const researchTask = searchPublicWeb(text, controller.signal).catch(() => null);
+        const researchTask = searchPublicWeb(text, controller.signal, (providers) => {
+          setChats((previous) => previous.map((chat) => chat.id === chatId
+            ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id && message.researching
+                ? { ...message, researchProviders: [...new Set([...(message.researchProviders ?? []), ...providers])] }
+                : message), updatedAt: Date.now() }
+            : chat));
+        }).catch(() => null);
         let researchTimeout: number | undefined;
         const earlyResearch = await Promise.race([
           researchTask,
@@ -277,9 +283,8 @@ function BersaAIPage() {
           }),
         ]);
         if (researchTimeout !== undefined) window.clearTimeout(researchTimeout);
-        const providers = [...new Set(["DuckDuckGo", "Bing", "Google", "Google News", "Wikimedia", "Crossref", ...(earlyResearch?.sources ?? []).map((source) => source.provider)])];
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === userMessage.id ? { ...message, researching: false, researchProviders: providers } : message), updatedAt: Date.now() }
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: false, researchProviders: [] } : message), updatedAt: Date.now() }
           : chat));
         if (earlyResearch?.context) {
           researchContext = earlyResearch.context;
@@ -487,16 +492,7 @@ function BersaAIPage() {
                   {activeChat.messages.map((message, index) => (
                     <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full"}`}>
-                        <div className="max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex items-center gap-2 text-muted-foreground"><span className="size-2 animate-pulse rounded-full bg-primary" /> Réflexion en cours…</span> : "")}</div>
-                        {message.role === "user" && (message.researching || (message.researchProviders?.length ?? 0) > 0) && (
-                          <div className="mt-2 flex min-h-5 items-center gap-1.5" aria-label="Sites consultés pour cette recherche">
-                            {message.researching && <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className="size-1.5 animate-pulse rounded-full bg-primary" /> Recherche en cours</span>}
-                            {(message.researchProviders ?? []).map((provider) => {
-                              const domain = provider === "Wikimedia" ? "wikipedia.org" : provider === "Crossref" ? "crossref.org" : provider === "Google News" ? "news.google.com" : provider === "DuckDuckGo" ? "duckduckgo.com" : provider.toLowerCase() + ".com";
-                              return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />;
-                            })}
-                          </div>
-                        )}
+                        <div className="max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domain = provider === "Wikimedia" ? "wikipedia.org" : provider === "Crossref" ? "crossref.org" : provider === "Google News" ? "news.google.com" : provider.toLowerCase() + ".com"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
                         {message.role === "assistant" && message.content && (
                           <div className="mt-2 flex flex-wrap items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                             <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={() => void copyMessage(message)}>{copiedId === message.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{copiedId === message.id ? "Copié" : "Copier"}</Button>
