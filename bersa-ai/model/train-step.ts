@@ -6,7 +6,7 @@ import type { BersaModelConfig } from "./architecture";
 import { GradientTape, type ADTensor } from "./autograd";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import { differentiableBersaForward } from "./autograd-model";
-import { adamWStep, createAdamWState, type AdamWConfig, type AdamWState, type AdafactorParameter, tokenCrossEntropy } from "./training";
+import { adamWStep, createAdamWState, type AdamWConfig, type AdamWState, type AdafactorParameter, type TrainableParameter, adafactorStep, createAdafactorState, type AdafactorConfig, type AdafactorState, tokenCrossEntropy } from "./training";
 
 export interface BersaTrainingStepResult {
   readonly loss: number;
@@ -35,13 +35,14 @@ function resetModelGradients(weights: DifferentiableBersaModelWeights): void {
   for (const tensor of tensors) tensor.grad = null;
 }
 
-export function getBersaTrainableParameters(weights: DifferentiableBersaModelWeights): TrainableParameter[] {
-  const parameters: TrainableParameter[] = [];
+export function getBersaTrainableParameters(weights: DifferentiableBersaModelWeights): AdafactorParameter[] {
+  const parameters: AdafactorParameter[] = [];
   const add = (name: string, tensor: ADTensor) => {
     parameters.push({
       name,
       values: tensor.value.data,
-      gradients: tensor.grad ?? new Float32Array(tensor.value.data.length),\n      rows: tensor.value.rows,\n      columns: tensor.value.columns,
+      gradients: tensor.grad ?? new Float32Array(tensor.value.data.length),
+      rows: tensor.value.rows,\n      columns: tensor.value.columns,
     });
   };
   add("token_embeddings", weights.tokenEmbeddings);
@@ -68,6 +69,24 @@ export function getBersaTrainableParameters(weights: DifferentiableBersaModelWei
     add(prefix + "feed_forward_down_bias", block.feedForwardDownBias);
   }
   return parameters;
+}
+
+export function trainBersaSequenceStepWithAdafactor(
+  tokenIds: readonly number[], targetTokenIds: readonly number[], config: BersaModelConfig,
+  weights: DifferentiableBersaModelWeights, optimizerState: AdafactorState = createAdafactorState(),
+  optimizerConfig?: AdafactorConfig,
+): BersaTrainingStepResult {
+  if (tokenIds.length !== targetTokenIds.length || tokenIds.length === 0) {
+    throw new Error("Input and target sequences must have the same non-zero length.");
+  }
+  resetModelGradients(weights);
+  const tape = new GradientTape();
+  const logits = differentiableBersaForward(tape, tokenIds, config, weights);
+  const loss = tokenCrossEntropy(logits.value.data, logits.value.rows, logits.value.columns, targetTokenIds);
+  tape.backward(logits, loss.gradient);
+  const update = adafactorStep(getBersaTrainableParameters(weights), optimizerState, optimizerConfig);
+  return { loss: loss.loss, gradientNorm: update.gradientNorm,
+    appliedGradientNorm: update.appliedGradientNorm, optimizerStep: update.step, tokenCount: tokenIds.length };
 }
 
 export function trainBersaSequenceStep(
