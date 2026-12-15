@@ -95,13 +95,17 @@ async function evaluateStream(
   for await (const example of source) {
     validateExample(example, config);
     const tape = new GradientTape();
-    const logits = differentiableBersaForward(tape, example.inputTokenIds, config, weights);
-    const result = tokenCrossEntropy(
-      logits.value.data, logits.value.rows, logits.value.columns, example.targetTokenIds,
-    );
-    totalLoss += result.loss * example.targetTokenIds.length;
-    tokenCount += example.targetTokenIds.length;
-    examples += 1;
+    try {
+      const logits = differentiableBersaForward(tape, example.inputTokenIds, config, weights);
+      const result = tokenCrossEntropy(
+        logits.value.data, logits.value.rows, logits.value.columns, example.targetTokenIds,
+      );
+      totalLoss += result.loss * example.targetTokenIds.length;
+      tokenCount += example.targetTokenIds.length;
+      examples += 1;
+    } finally {
+      tape.release();
+    }
   }
   const loss = tokenCount ? totalLoss / tokenCount : 0;
   return {
@@ -156,6 +160,9 @@ export async function trainBersaModelFromAsyncStreams(
       );
       weightedLoss += result.loss * result.tokenCount;
       tokenCount += result.tokenCount;
+    }
+    if (tokenCount === 0 || !Number.isFinite(weightedLoss)) {
+      throw new Error("Streaming BERSA epoch produced invalid loss or no target tokens.");
     }
     const validation = await evaluateStream(createValidationStream(), config, weights);
     const metrics: BersaEpochMetrics = {
