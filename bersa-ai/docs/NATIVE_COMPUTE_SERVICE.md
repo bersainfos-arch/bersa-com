@@ -286,6 +286,6 @@ La corbeille exploite les tombstones de la phase 36 sans modifier le moteur de g
 
 Limites opérationnelles à respecter :
 - La corbeille synchronisée nécessite que la base Cloudflare D1 BERSA soit provisionnée et que les migrations 0001, 0002 et 0003 soient appliquées. Le dépôt ne crée ni n'invente de base, d'identifiant ou de binding.
-- Les comptes invités ne disposent pas encore d'une corbeille multi-appareils : leur historique reste local à l'appareil.
-- La liste de corbeille affichée dans l'interface est limitée à la première page de 50 éléments pour cette première intégration.
-- Les tests et le build n'ont pas été exécutés dans cette modification; aucune migration D1 ni aucun déploiement n'a été effectué.
+- Les comptes invités disposent d'une corbeille locale sur l'appareil courant, avec restauration et effacement définitif explicite. Cette corbeille ne se synchronise pas entre appareils sans compte authentifié.
+- La liste de corbeille des comptes authentifiés suit maintenant tous les curseurs de pagination, avec une limite de sécurité contre les boucles.
+- Des tests unitaires couvrent maintenant la pagination cloud, la corbeille invitée et la récupération de sauvegarde. Ils ont été ajoutés mais ne sont pas encore exécutés; aucune migration D1 ni aucun déploiement n'a été effectué.
