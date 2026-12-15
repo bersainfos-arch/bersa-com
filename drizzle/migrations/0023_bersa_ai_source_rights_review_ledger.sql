@@ -1,6 +1,7 @@
 -- Append-only, server-controlled rights-review ledger for BERSA-LM source candidates.
 -- Approval is a legal review decision, not permission to ingest full text or train.
 CREATE TABLE IF NOT EXISTS public.bersa_ai_source_rights_reviews (
+  event_sequence bigint GENERATED ALWAYS AS IDENTITY UNIQUE NOT NULL,
   review_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   dossier_id text NOT NULL,
   candidate_id text NOT NULL,
@@ -30,7 +31,7 @@ CREATE TABLE IF NOT EXISTS public.bersa_ai_source_rights_reviews (
 
 CREATE INDEX IF NOT EXISTS bersa_ai_rights_reviews_candidate_idx
   ON public.bersa_ai_source_rights_reviews
-    (dossier_id, candidate_id, reviewed_at DESC, review_id);
+    (dossier_id, candidate_id, event_sequence DESC);
 
 ALTER TABLE public.bersa_ai_source_rights_reviews ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.bersa_ai_source_rights_reviews FROM PUBLIC, anon, authenticated, service_role;
@@ -158,7 +159,7 @@ BEGIN
     )
     FROM public.bersa_ai_source_rights_reviews
     WHERE dossier_id = p_dossier_id AND candidate_id = p_candidate_id
-    ORDER BY reviewed_at DESC, created_at DESC
+    ORDER BY event_sequence DESC
     LIMIT 1
   ), 'null'::jsonb);
 END;
