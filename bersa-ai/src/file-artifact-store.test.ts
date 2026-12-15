@@ -24,7 +24,7 @@ describe("BERSA private filesystem artifact store", () => {
     const bytes = new Uint8Array([0, 1, 2, 127, 255]);
     await store.put("models/v1/shard-000001.i8", bytes);
     expect(await store.get("models/v1/shard-000001.i8")).toEqual(bytes);
-    expect(await readFile(join(rootDirectory, "models/v1/shard-000001.i8"))).toEqual(bytes);
+    expect(new Uint8Array(await readFile(join(rootDirectory, "models/v1/shard-000001.i8")))).toEqual(bytes);
   });
 
   it("returns null for a missing artifact", async () => {
