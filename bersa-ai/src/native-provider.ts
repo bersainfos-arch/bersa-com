@@ -6,6 +6,7 @@
  */
 import type { BersaModelRuntime } from "../model/runtime";
 import type { BersaArtifactStore } from "../model/artifact-store";
+import { createBersaR2ArtifactStore, type BersaR2Bucket } from "../model/cloudflare-r2-store";
 import { loadActiveBersaModel, type BersaActiveRuntimeLoadOptions } from "../model/active-model-loader";
 import type { BersaTokenizer } from "../model/tokenizer";
 import {
@@ -117,4 +118,13 @@ export async function loadActiveNativeBersaProvider(
       tokenizer: loaded.tokenizer,
     }),
   };
+}
+
+
+/** Cloudflare R2 entry point; caller supplies its own configured bucket binding. */
+export async function loadNativeBersaProviderFromR2(
+  bucket: BersaR2Bucket,
+  options: BersaActiveRuntimeLoadOptions,
+): Promise<BersaLoadedNativeProvider> {
+  return loadActiveNativeBersaProvider(createBersaR2ArtifactStore(bucket), options);
 }
