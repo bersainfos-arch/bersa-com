@@ -185,6 +185,29 @@ describe("BERSA model version registry", () => {
     expect(previousAfter.status).toBe("archived");
   });
 
+  it("reconciles a rollback whose pointer committed but previous archival failed", async () => {
+    const store = new FailingArchiveStore();
+    await candidate(store, "rollback-reconcile-101");
+    await candidate(store, "rollback-reconcile-102");
+    await promoteBersaModelVersion(store, "rollback-reconcile-101");
+    await promoteBersaModelVersion(store, "rollback-reconcile-102");
+    store.failArchiveWrites = true;
+
+    await expect(rollbackBersaModelVersion(
+      store, "BERSA-LM-110M", "rollback-reconcile-101",
+    )).rejects.toThrow("Rollback committed");
+
+    const committed = await getActiveBersaModelVersion(store, "BERSA-LM-110M");
+    expect(committed?.pointer.versionId).toBe("rollback-reconcile-101");
+    store.failArchiveWrites = false;
+    await reconcileBersaModelVersionRegistry(store, "BERSA-LM-110M");
+
+    const previous = JSON.parse(new TextDecoder().decode(
+      (await store.get("model-versions/rollback-reconcile-102/version.json"))!,
+    ));
+    expect(previous.status).toBe("archived");
+  });
+
   it("restores the candidate status when promotion cannot persist the active pointer", async () => {
     const store = new FailingPointerStore();
     await candidate(store, "pointer-failure");
