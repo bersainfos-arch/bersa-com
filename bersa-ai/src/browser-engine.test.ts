@@ -174,9 +174,14 @@ describe("BERSA hosted response transport", () => {
   });
 
   it("keeps partial text and does not retry after a stream fails mid-response", async () => {
+    let delivered = false;
     const broken = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte partiel"}\n\n'));
+      pull(controller) {
+        if (!delivered) {
+          delivered = true;
+          controller.enqueue(new TextEncoder().encode('data: {"response":"Texte partiel"}\n\n'));
+          return;
+        }
         controller.error(new Error("connexion interrompue"));
       },
     });
