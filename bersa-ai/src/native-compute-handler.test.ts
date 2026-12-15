@@ -3,9 +3,13 @@ import { createBersaNativeComputeHandler } from "./native-compute-handler";
 import type { BersaNativeEngineManager } from "./native-engine-manager";
 import type { BersaProvider } from "./types";
 
-function makeManager(provider: BersaProvider, state: "ready" | "unavailable" = "ready") {
+function makeManager(
+  provider: BersaProvider,
+  state: "ready" | "unavailable" = "ready",
+  versionId: string | null = state === "ready" ? "v-test" : null,
+) {
   return {
-    status: () => ({ state, versionId: state === "ready" ? "v-test" : null, lastError: null }),
+    status: () => ({ state, versionId, lastError: null }),
     provider: () => provider,
   } as unknown as BersaNativeEngineManager;
 }
@@ -69,6 +73,19 @@ describe("private BERSA native compute handler", () => {
     });
   });
 
+  it("does not report ready without a valid active version identity", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider(), "ready", null),
+      ensureReady: async () => {},
+    });
+    const response = await handler(request("/internal/bersa-ai/health"));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      ready: false,
+      versionId: null,
+    });
+  });
+
   it("returns not-ready when model startup fails", async () => {
     const handler = createBersaNativeComputeHandler({
       manager: makeManager(makeProvider(), "unavailable"),
@@ -76,7 +93,7 @@ describe("private BERSA native compute handler", () => {
     });
     const response = await handler(request("/internal/bersa-ai/health"));
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ ready: false, model: "" });
+    await expect(response.json()).resolves.toEqual({ ready: false, model: "", versionId: null });
   });
 
   it("streams the existing chat SSE envelope from the native provider", async () => {
