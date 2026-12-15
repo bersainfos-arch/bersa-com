@@ -7,7 +7,7 @@ import { countBersaParameters, type BersaModelConfig } from "./architecture";
 import type { BersaArtifactStore } from "./artifact-store";
 import { decodeBersaArtifactManifest } from "./artifact-store";
 import { decodeBersaTokenizer } from "./tokenizer-checkpoint";
-import { getActiveBersaModelVersion } from "./model-version-registry";
+import { getActiveBersaModelVersion, type BersaModelRegistryControlPlane } from "./model-version-registry";
 import {
   loadBersaRuntimeFromArtifacts,
   type BersaRuntimeArtifactOptions,
@@ -24,6 +24,8 @@ export interface BersaActiveRuntimeLoadOptions {
   readonly runtimeReserveBytes?: number;
   readonly artifacts: Omit<BersaRuntimeArtifactOptions, "prefix">;
   readonly runtime: BersaRuntimeOptions;
+  /** When provided, PostgreSQL is authoritative; storage-pointer fallback is never used. */
+  readonly registryControlPlane?: BersaModelRegistryControlPlane;
 }
 
 export interface BersaLoadedActiveModel {
@@ -126,7 +128,7 @@ export async function loadActiveBersaModel(
   if (options.config.name !== options.modelName) {
     throw new Error("Requested BERSA model name does not match its architecture configuration.");
   }
-  const active = await getActiveBersaModelVersion(store, options.modelName);
+  const active = await getActiveBersaModelVersion(store, options.modelName, options.registryControlPlane);
   if (!active) throw new Error("No active BERSA model version is registered.");
   const { version } = active;
   validateActiveValidationReport(version.validation);
