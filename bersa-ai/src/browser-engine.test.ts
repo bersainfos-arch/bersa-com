@@ -138,4 +138,76 @@ describe("BERSA hosted response transport", () => {
       for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) { /* consume */ }
     }).rejects.toThrow("sans fournir de texte");
   });
+
+  it("parses events split across transport chunks and ignores SSE comments", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(": keepalive\\n"));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Bon'));
+        controller.enqueue(new TextEncoder().encode('jour"}\\n\\n' + 'data: {"response":" BERSA"}\\n\\n'));
+        controller.close();
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(stream, {
+      status: 200, headers: { "content-type": "text/event-stream" },
+    })));
+    const chunks: string[] = [];
+    for await (const chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) chunks.push(chunk);
+    expect(chunks.join("")).toBe("Bonjour BERSA");
+  });
+
+  it("rejects malformed SSE data instead of silently discarding it", async () => {
+    const invalid = () => new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("data: {not-json}\\n\\n"));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(invalid(), { status: 200 }))
+      .mockResolvedValueOnce(new Response(invalid(), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(async () => {
+      for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) { /* consume */ }
+    }).rejects.toThrow("événement invalide");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps partial text and does not retry after a stream fails mid-response", async () => {
+    const broken = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte partiel"}\\n\\n'));
+        controller.error(new Error("connexion interrompue"));
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(broken, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const iterator = streamHostedBersaResponse([{ role: "user", content: "Bonjour" }]);
+    const first = await iterator.next();
+    expect(first.value).toBe("Texte partiel");
+    await expect(iterator.next()).rejects.toThrow("connexion interrompue");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels the response body when the caller aborts generation", async () => {
+    const controller = new AbortController();
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(streamController) {
+        streamController.enqueue(new TextEncoder().encode('data: {"response":"Premier passage"}\\n\\n'));
+      },
+      cancel() { cancelled = true; },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, {
+      status: 200, headers: { "content-type": "text/event-stream" },
+    })));
+    const iterator = streamHostedBersaResponse(
+      [{ role: "user", content: "Bonjour" }], controller.signal,
+    );
+    expect((await iterator.next()).value).toBe("Premier passage");
+    controller.abort();
+    await expect(iterator.next()).rejects.toMatchObject({ name: "AbortError" });
+    expect(cancelled).toBe(true);
+  });
+
 });
