@@ -204,7 +204,9 @@ export function bersaStep(
       || layerCache.hiddenSize !== config.hiddenSize
       || layerCache.maximumSequenceLength !== config.maximumSequenceLength
       || layerCache.keys.length !== config.maximumSequenceLength * config.hiddenSize
-      || layerCache.values.length !== config.maximumSequenceLength * config.hiddenSize) {
+      || layerCache.values.length !== config.maximumSequenceLength * config.hiddenSize
+      || layerCache.scores.length !== config.maximumSequenceLength
+      || layerCache.probabilities.length !== config.maximumSequenceLength) {
       throw new Error("KV cache layers are inconsistent or corrupted.");
     }
   }
