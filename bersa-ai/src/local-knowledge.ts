@@ -356,10 +356,10 @@ export async function buildLocalKnowledgeContext(owner: string, query: string): 
   const memories = [...new Map([...durable, ...relevant].map(({ item }) => [item.id, item])).values()].slice(0, 7);
   const documents = retrieveDocumentEvidence(items, query, { maxDocuments: 3, maxExcerptsPerDocument: 2, maxExcerptChars: 900 });
   const memoryContext = memories.map((item, index) =>
-    \`[INFORMATION MÉMORISÉE \${index + 1} — CATÉGORIE : \${classifyMemory(item)} — \${item.title}]\n\${item.content.slice(0, 1100)}\`
+    `[INFORMATION MÉMORISÉE ${index + 1} — CATÉGORIE : ${classifyMemory(item)} — ${item.title}]\n${item.content.slice(0, 1100)}`
   );
   const documentContext = documents.map((item, index) =>
-    \`[DOCUMENT LOCAL \${index + 1} — SOURCE : \${item.title}]\n\${item.excerpts.map((excerpt, excerptIndex) => \`Extrait \${excerptIndex + 1} : \${excerpt}\`).join("\n")}\`
+    `[DOCUMENT LOCAL ${index + 1} — SOURCE : ${item.title}]\n${item.excerpts.map((excerpt, excerptIndex) => `Extrait ${excerptIndex + 1} : ${excerpt}`).join("\n")}`
   );
   if (!memoryContext.length && !documentContext.length) return { context: "", sources: [] };
   const context = [
