@@ -12,7 +12,7 @@ import {
   type AdafactorConfig, type AdafactorState,
 } from "./training";
 import {
-  decodeBersaAdafactorCheckpoint, encodeBersaAdafactorCheckpoint,
+  decodeBersaAdafactorCheckpoint, encodeBersaAdafactorCheckpointChunks,
 } from "./adafactor-checkpoint";
 import { trainBersaSequenceStepWithAdafactor } from "./train-step";
 import { BERSA_TRAINING_MEMORY_LIMIT_BYTES, planBersaAdafactorSequenceLength, type BersaTrainingMemoryPlan } from "./adafactor-memory-budget";
@@ -21,7 +21,7 @@ import {
   type BersaEpochMetrics,
 } from "./trainer";
 import {
-  loadBersaTrainingSession, saveBersaTrainingSession,
+  loadBersaTrainingSession, saveBersaTrainingSessionChunks,
   type BersaTrainingSessionManifest,
 } from "./training-session-store";
 
@@ -149,12 +149,12 @@ export async function runBersaAdafactorTrainingBatches(
       validationPerplexity: validation.examplesEvaluated ? validation.perplexity : null,
       examplesTrained: batch.length, optimizerStep: optimizerState.step,
     };
-    const checkpointBytes = encodeBersaAdafactorCheckpoint(
+    const checkpointChunks = encodeBersaAdafactorCheckpointChunks(
       config, weights, optimizerState, optimizerConfig, undefined, metrics.epoch, batchIndex + 1,
     );
-    manifest = await saveBersaTrainingSession(store, {
+    manifest = await saveBersaTrainingSessionChunks(store, {
       sessionId: options.sessionId, modelName: options.modelName,
-      status: isLast ? "paused" : "running", checkpointBytes, metrics,
+      status: isLast ? "paused" : "running", checkpointChunks, metrics,
       languageMetrics: evaluateBersaExamplesByGroup(validationExamples, "language", config, weights),
       dossierMetrics: evaluateBersaExamplesByGroup(validationExamples, "dossier", config, weights),
       corpusFingerprint: fingerprint, completedBatch: batchIndex + 1,
