@@ -39,6 +39,8 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 - AdamW parameter updates with persistent moments, bias correction and global gradient clipping.
 - A binary checkpoint codec for named Float32 tensors, shape metadata, model metadata and corruption detection.
 - Model-aware checkpoint save/restore for all Transformer parameters, with architecture compatibility checks and restoration into trainable autodiff tensors.
+- Portable tokenizer artifacts preserving exact vocabulary IDs and BPE merge order.
+- Text generation directly from BERSA-owned model and tokenizer checkpoint artifacts.
 - Resumable training checkpoints that preserve AdamW first/second moments, optimizer step and optimizer hyperparameters alongside model weights.
 - Unit tests for tensor math, causal masking, decoder gradients, end-to-end model gradients, one-step training, optimizer updates and checkpoint round-trips.
 
