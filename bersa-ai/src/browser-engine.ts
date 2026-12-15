@@ -187,6 +187,7 @@ export const LOCAL_BERSA_MODEL = LOCAL_BERSA_MODELS.find((model) => model.id ===
 export async function* streamHostedBersaResponse(
   messages: Array<{ role: "user" | "assistant"; content: string }>,
   signal?: AbortSignal,
+  streamRetry = 0,
 ): AsyncGenerator<string, void, unknown> {
   let response: Response | undefined;
   let lastError: unknown;
