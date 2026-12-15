@@ -113,6 +113,25 @@ function hasAllowedAuthorization(record: CorpusInputRecord): boolean {
   return ["public-domain", "explicit-permission", "cc0", "cc-by", "cc-by-sa"].includes(record.authorization);
 }
 
+function hasVerifiableRightsReview(record: CorpusInputRecord): boolean {
+  const review = record.rightsReview;
+  if (!review || !review.reviewId.trim() || !review.reviewerId.trim()
+    || !review.evidenceDescription.trim()
+    || review.authorization !== record.authorization
+    || review.commercialUseConfirmed !== true
+    || review.derivativeUseConfirmed !== true) return false;
+  const reviewedAt = Date.parse(review.reviewedAt);
+  if (!Number.isFinite(reviewedAt) || new Date(reviewedAt).toISOString() !== review.reviewedAt
+    || reviewedAt > Date.now()) return false;
+  try {
+    const evidence = new URL(review.evidenceUrl);
+    return ["http:", "https:"].includes(evidence.protocol)
+      && !evidence.username && !evidence.password;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Only explicitly opted-in, attributable records with an allowed authorization
  * are accepted. Unknown/restricted rights and missing user consent are rejected.
@@ -136,6 +155,10 @@ export function prepareTrainingCorpus(
     if (!id) { rejected.push({ id: "(sans identifiant)", reason: "Identifiant absent." }); continue; }
     if (!input.includeInTraining) { rejected.push({ id, reason: "Inclusion dans l'entraînement non autorisée explicitement." }); continue; }
     if (!hasAllowedAuthorization(input)) { rejected.push({ id, reason: "Droits inconnus, restreints ou consentement explicite absent." }); continue; }
+    if (!hasVerifiableRightsReview(input)) {
+      rejected.push({ id, reason: "Preuve consultable et validation humaine des droits absentes ou incomplètes." });
+      continue;
+    }
     if (!title || text.length < 40) { rejected.push({ id, reason: "Titre absent ou texte trop court (minimum 40 caractères)." }); continue; }
     if (!validLanguage(language)) { rejected.push({ id, reason: "Code de langue invalide (ex. fr, en, sw)." }); continue; }
     const attribution = input.attribution?.trim();
