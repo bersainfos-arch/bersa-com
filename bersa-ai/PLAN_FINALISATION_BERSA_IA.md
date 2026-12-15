@@ -516,3 +516,18 @@ Modifications :
 
 Complément de la phase 18 : ajout de `resumeBersaStreamingFromStoredCorpus`. La reprise réexécute d'abord l'admission et la préparation sur le snapshot courant, puis utilise le préfixe de checkpoint lié à l'empreinte du manifeste. Le lanceur de reprise vérifie ensuite le journal et le checkpoint avant de continuer. Un test confirme qu'une reprise est refusée si le corpus ne passe pas l'admission. La voie de reprise réévalue également le jeu test après restauration.
 
+### Phase 19 — audit du raccordement au chat et conditions de mise en service (15 décembre 2026)
+
+Vérifications effectuées après validation de la CI de la phase 18 :
+- Le chat public appelle `/api/bersa-ai/chat` et accepte uniquement le service de calcul privé `BERSA_NATIVE_COMPUTE` ou l'ancien endpoint privé explicitement configuré. Aucun basculement silencieux vers Gemini, Workers AI ou un fournisseur tiers n'est permis.
+- Le contrat Service Binding et le handler natif existent déjà : `service-binding-provider.ts`, `native-compute-handler.ts`, `native-compute-service.ts` et `r2-native-compute-service.ts`.
+- Le Worker principal `wrangler.jsonc` ne déclare actuellement aucun binding `BERSA_NATIVE_COMPUTE`, aucun bucket R2 dédié aux artefacts du modèle, ni service de calcul séparé.
+- Le chargeur actif exige un pointeur de version, un manifeste et des shards validés, un tokenizer correspondant, un rapport de validation indépendant et un budget mémoire hôte mesuré.
+- Aucun artefact de modèle entraîné/validé et aucune version active BERSA-LM ne sont présents dans le dépôt. L'étape 18 fournit le chemin d'entraînement et de reprise, pas les poids entraînés.
+
+**Décision technique :** ne pas brancher artificiellement le moteur dans le Worker applicatif. Un Worker Cloudflare ordinaire n'est pas un hôte GPU et ne peut pas être considéré comme une mémoire d'entraînement de plusieurs Gio. La configuration du Service Binding ne sera ajoutée qu'après choix et disponibilité d'un hôte de calcul privé disposant d'une mémoire mesurée suffisante, du stockage d'artefacts et d'un modèle candidat ayant passé les tests de validation. Cette séparation évite un binding fictif qui ferait seulement retourner 503 ou chargerait un modèle impossible à tenir en mémoire.
+
+**État du chat :** le refus 503 en l'absence de moteur privé est volontaire et sûr ; il ne simule pas une réponse IA. Le chat n'est pas encore opérationnel avec BERSA-LM.
+
+**Validation phase 18 :** commit `34959834719a57d4a80e946d89eaeb548a4365d3`, CI complète `49631128107` — TypeScript, tests automatiques, tests chat, tests modèle/entraînement et build réussis. Migration privée des mémoires ignorée car elle exige une autorisation explicite. Aucun déploiement de production.
+
