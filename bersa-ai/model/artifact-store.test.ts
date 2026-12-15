@@ -139,6 +139,21 @@ describe("BERSA progressive artifact storage", () => {
     await expect(readBersaArtifactManifest(store, "models/bad-shards")).rejects.toThrow("shard");
   });
 
+  it("rejects legacy version-1 manifests instead of loading shards without SHA-256", async () => {
+    const store = new MemoryArtifactStore();
+    store.values.set("models/legacy/manifest.json", new TextEncoder().encode(JSON.stringify({
+      format: "BERSA-INT8-ARTIFACT",
+      version: 1,
+      modelName: "BERSA-legacy",
+      createdAt: new Date().toISOString(),
+      totalParameterCount: 1,
+      tensors: [{ name: "weight", shape: [1], scale: 1, byteLength: 1, shards: [
+        { key: "models/legacy/tensors/weight/000000.i8", offset: 0, byteLength: 1, checksum: 0 },
+      ] }],
+    })));
+    await expect(readBersaArtifactManifest(store, "models/legacy")).rejects.toThrow("Unsupported BERSA artifact manifest");
+  });
+
   it("rejects malformed artifact prefixes", async () => {
     const store = new MemoryArtifactStore();
     await expect(readBersaArtifactManifest(store, "../unsafe")).rejects.toThrow("prefix");
