@@ -179,6 +179,7 @@ export async function registerBersaModelVersion(
     parentVersionId?: string | null;
     createdAt?: string;
   },
+  controlPlane?: BersaModelRegistryControlPlane,
 ): Promise<BersaModelVersionRecord> {
   const versionId = validateId(input.versionId, "Version ID");
   if (!input.modelName.trim() || !input.artifactPrefix.trim() || !input.artifactManifestKey.trim()) {
@@ -227,6 +228,7 @@ export async function registerBersaModelVersion(
     validation: null,
   };
   await writeVersion(store, record);
+  if (controlPlane) await controlPlane.registerVersion(record);
   return record;
 }
 
@@ -235,6 +237,7 @@ export async function validateBersaModelVersion(
   store: BersaArtifactStore,
   versionIdValue: string,
   report: BersaModelValidationReport,
+  controlPlane?: BersaModelRegistryControlPlane,
 ): Promise<BersaModelVersionRecord> {
   const versionId = validateId(versionIdValue, "Version ID");
   const record = await readVersion(store, versionId);
@@ -250,6 +253,7 @@ export async function validateBersaModelVersion(
     },
   };
   await writeVersion(store, updated);
+  if (controlPlane) await controlPlane.validateVersion(record.modelName, versionId, updated.validation!);
   return updated;
 }
 
@@ -258,6 +262,7 @@ export async function promoteBersaModelVersion(
   store: BersaArtifactStore,
   versionIdValue: string,
   changedAt = new Date().toISOString(),
+  controlPlane?: BersaModelRegistryControlPlane,
 ): Promise<BersaActiveModelPointer> {
   const versionId = validateId(versionIdValue, "Version ID");
   const candidate = await readVersion(store, versionId);
@@ -267,6 +272,10 @@ export async function promoteBersaModelVersion(
   validatePassingReport(candidate.validation);
   validateTimestamp(changedAt, "Activation timestamp");
   await assertArtifactManifestExists(store, candidate);
+  if (controlPlane) {
+    const expectedRevision = await controlPlane.getRevision(candidate.modelName);
+    return controlPlane.transitionActive(candidate.modelName, versionId, expectedRevision, "promotion");
+  }
   const previous = await readActive(store, candidate.modelName);
   if (previous) {
     const previousRecord = await readVersion(store, previous.versionId);
@@ -316,6 +325,7 @@ export async function rollbackBersaModelVersion(
   modelName: string,
   targetVersionIdValue: string,
   changedAt = new Date().toISOString(),
+  controlPlane?: BersaModelRegistryControlPlane,
 ): Promise<BersaActiveModelPointer> {
   const targetVersionId = validateId(targetVersionIdValue, "Version ID");
   const target = await readVersion(store, targetVersionId);
@@ -326,6 +336,10 @@ export async function rollbackBersaModelVersion(
   validatePassingReport(target.validation);
   validateTimestamp(changedAt, "Rollback timestamp");
   await assertArtifactManifestExists(store, target);
+  if (controlPlane) {
+    const expectedRevision = await controlPlane.getRevision(modelName);
+    return controlPlane.transitionActive(modelName, targetVersionId, expectedRevision, "rollback");
+  }
   const previous = await readActive(store, modelName);
   if (previous) {
     const previousRecord = await readVersion(store, previous.versionId);
