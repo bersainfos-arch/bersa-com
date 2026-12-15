@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { BersaProvider } from "./types";
+import type { BersaGenerationRequest, BersaProvider } from "./types";
 import { createBersaNativeSseResponse } from "./native-chat-sse";
 
 function providerFrom(
@@ -50,7 +50,7 @@ describe("native BERSA chat SSE adapter", () => {
   it("forwards the request abort signal to the provider", async () => {
     const controller = new AbortController();
     let receivedSignal: AbortSignal | undefined;
-    const stream = vi.fn(async function* (request) {
+    const stream = vi.fn(async function* (request: BersaGenerationRequest) {
       receivedSignal = request.signal;
       if (!request.signal?.aborted) yield "ok";
     });
