@@ -32,10 +32,10 @@ Import the native model primitives through `bersa-ai/model/index.ts`. This entry
 - A dataset builder that learns the tokenizer from the training split only, keeps validation/test separate, and creates shifted next-token examples.
 - An epoch trainer with deterministic example shuffling, held-out validation loss and perplexity metrics.
 - A from-scratch orchestration path from explicitly authorized corpus records through split-safe tokenization, parameter initialization, training epochs and held-out test evaluation.
-- Native row-major Float32 tensor primitives, matrix multiplication, LayerNorm, GELU, softmax and causal multi-head attention.
+- Native row-major Float32 tensor primitives, cache-tiled matrix multiplication, LayerNorm, GELU, softmax and causal multi-head attention with online stable softmax (no per-position score/probability arrays).
 - A Pre-LayerNorm decoder block with residual connections and feed-forward projections.
 - A forward inference pass with token/position embeddings, stacked decoder blocks, tied output projection and deterministic greedy next-token selection.
-- Autoregressive generation with EOS stopping, greedy decoding, temperature sampling and top-k filtering.
+- Autoregressive generation with EOS stopping, greedy decoding, temperature sampling and top-k filtering; the decoding loop computes only the final position's vocabulary logits rather than allocating logits for every prompt position.
 - Native mean next-token cross-entropy with stable softmax/log-sum-exp handling and logits gradients.
 - Reverse-mode automatic differentiation for matrix multiplication, bias addition, LayerNorm, GELU and causal multi-head attention.
 - A differentiable Transformer block and complete differentiable language-model forward path, including tied token embeddings.
@@ -52,7 +52,7 @@ Import the native model primitives through `bersa-ai/model/index.ts`. This entry
 - Resumable training checkpoints that preserve AdamW first/second moments, optimizer step and optimizer hyperparameters alongside model weights.
 - A resume operation that restores the checkpoint, continues training with the saved optimizer state and emits an updated checkpoint.
 - Symmetric per-tensor INT8 quantization and Float32 restoration using TypedArrays only; quantized payload size is approximately one byte per parameter, excluding metadata.
-- Unit tests for tensor math, causal masking, decoder gradients, end-to-end model gradients, one-step training, optimizer updates, checkpoint round-trips and quantization error bounds.
+- Unit tests for tensor math including tile-boundary matrix products, longer-sequence attention finiteness, causal masking, final-position logits equivalence, decoder gradients, end-to-end model gradients, one-step training, optimizer updates, checkpoint round-trips and quantization error bounds.
 
 ## Cloudflare deployment boundary
 
@@ -73,7 +73,7 @@ The repository does not yet contain trained BERSA weights, a large-scale corpus 
 
 ## Compute reality
 
-111,204,864 float32 weights alone require 444,819,456 bytes (about 424 MiB). Symmetric INT8 weight payloads require approximately 111,204,864 bytes (about 106 MiB), excluding scales and metadata. The initializer estimates roughly 2.35 GiB for weights, gradients, AdamW moments and a basic activation allowance, before other runtime overhead. It therefore uses a default 1 GiB safety ceiling and refuses the full 110M configuration unless a caller explicitly raises that ceiling. This guard is not proof that the machine has enough physical memory. The current pure TypeScript CPU implementation is a correctness-oriented foundation, not an optimized high-throughput runtime. Cloudflare Workers are not a suitable environment for training this model. A separately controlled training machine is required; inference must be optimized and benchmarked before being hosted on BERSA-controlled infrastructure.
+111,204,864 float32 weights alone require 444,819,456 bytes (about 424 MiB). Symmetric INT8 weight payloads require approximately 111,204,864 bytes (about 106 MiB), excluding scales and metadata. The initializer estimates roughly 2.35 GiB for weights, gradients, AdamW moments and a basic activation allowance, before other runtime overhead. It therefore uses a default 1 GiB safety ceiling and refuses the full 110M configuration unless a caller explicitly raises that ceiling. This guard is not proof that the machine has enough physical memory. The current pure TypeScript CPU implementation includes cache-tiled matrix multiplication, online attention softmax and reduced autoregressive logit allocation, but remains a correctness-oriented foundation rather than a benchmarked high-throughput runtime. Cloudflare Workers are not a suitable environment for training this model. A separately controlled training machine is required; inference must be optimized and benchmarked before being hosted on BERSA-controlled infrastructure.
 
 ## Training data governance
 
