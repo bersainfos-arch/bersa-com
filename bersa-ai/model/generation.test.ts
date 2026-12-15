@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { generateBersaTokens } from "./generation";
+import type { BersaModelConfig } from "./architecture";
+import type { BersaModelWeights } from "./model";
+import { matrix } from "./tensor";
+import type { BersaTransformerBlockWeights } from "./transformer-block";
+
+const config: BersaModelConfig = {
+  name: "tiny-generation", architecture: "decoder-only-transformer",
+  vocabularySize: 4, hiddenSize: 2, layerCount: 1, attentionHeadCount: 1,
+  feedForwardSize: 3, maximumSequenceLength: 4, tiedTokenEmbeddings: true,
+  normalization: "layernorm", positionEncoding: "learned", parameterDtype: "float32",
+};
+
+function zeroBlock(): BersaTransformerBlockWeights {
+  const zeros = (size: number) => new Float32Array(size);
+  return {
+    attentionNormScale: new Float32Array([1, 1]), attentionNormBias: zeros(2),
+    queryWeights: matrix(2, 2), queryBias: zeros(2),
+    keyWeights: matrix(2, 2), keyBias: zeros(2),
+    valueWeights: matrix(2, 2), valueBias: zeros(2),
+    attentionOutputWeights: matrix(2, 2), attentionOutputBias: zeros(2),
+    feedForwardNormScale: new Float32Array([1, 1]), feedForwardNormBias: zeros(2),
+    feedForwardUpWeights: matrix(2, 3), feedForwardUpBias: zeros(3),
+    feedForwardDownWeights: matrix(3, 2), feedForwardDownBias: zeros(2),
+  };
+}
+
+function weights(): BersaModelWeights {
+  return {
+    tokenEmbeddings: matrix(4, 2, new Float32Array([1, 0, 0, 1, 1, 1, -1, 0])),
+    positionEmbeddings: matrix(4, 2),
+    blocks: [zeroBlock()],
+    finalNormScale: new Float32Array([1, 1]),
+    finalNormBias: new Float32Array(2),
+  };
+}
+
+describe("BERSA autoregressive generation", () => {
+  it("generates the requested number of tokens using greedy decoding", () => {
+    const result = generateBersaTokens([0], config, weights(), { maxNewTokens: 3 });
+    expect(result.generatedTokenIds).toHaveLength(3);
+    expect(result.allTokenIds).toHaveLength(4);
+    expect(result.stopReason).toBe("length");
+  });
+
+  it("stops when the configured EOS token is generated", () => {
+    const result = generateBersaTokens([0], config, weights(), {
+      maxNewTokens: 4, eosTokenId: 0,
+    });
+    expect(result.generatedTokenIds).toEqual([0]);
+    expect(result.stopReason).toBe("eos");
+  });
+
+  it("samples deterministically with a fixed seed and top-k", () => {
+    const options = { maxNewTokens: 4, temperature: 0.8, topK: 2, seed: 42 };
+    const first = generateBersaTokens([0], config, weights(), options);
+    const second = generateBersaTokens([0], config, weights(), options);
+    expect(first.generatedTokenIds).toEqual(second.generatedTokenIds);
+  });
+
+  it("rejects an invalid top-k", () => {
+    expect(() => generateBersaTokens([0], config, weights(), { maxNewTokens: 1, topK: 5 }))
+      .toThrow("Top-k");
+  });
+});
