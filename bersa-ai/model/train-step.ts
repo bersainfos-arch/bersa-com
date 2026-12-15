@@ -1,0 +1,108 @@
+/**
+ * One complete BERSA next-token training step.
+ * Requires initialized model tensors and a corpus-derived token sequence.
+ */
+import type { BersaModelConfig } from "./architecture";
+import { GradientTape, type ADTensor } from "./autograd";
+import type { DifferentiableBersaModelWeights } from "./autograd-model";
+import { differentiableBersaForward } from "./autograd-model";
+import { adamWStep, createAdamWState, type AdamWConfig, type AdamWState, type TrainableParameter, tokenCrossEntropy } from "./training";
+
+export interface BersaTrainingStepResult {
+  readonly loss: number;
+  readonly gradientNorm: number;
+  readonly appliedGradientNorm: number;
+  readonly optimizerStep: number;
+  readonly tokenCount: number;
+}
+
+export function collectBersaTrainableTensors(
+  weights: DifferentiableBersaModelWeights,
+): ADTensor[] {
+  const tensors: ADTensor[] = [
+    weights.tokenEmbeddings,
+    weights.positionEmbeddings,
+    weights.finalNormScale,
+    weights.finalNormBias,
+  ];
+  for (const [index, block] of weights.blocks.entries()) {
+    tensors.push(
+      block.attentionNormScale, block.attentionNormBias,
+      block.queryWeights, block.queryBias,
+      block.keyWeights, block.keyBias,
+      block.valueWeights, block.valueBias,
+      block.attentionOutputWeights, block.attentionOutputBias,
+      block.feedForwardNormScale, block.feedForwardNormBias,
+      block.feedForwardUpWeights, block.feedForwardUpBias,
+      block.feedForwardDownWeights, block.feedForwardDownBias,
+    );
+    // The name prefix is carried separately by the deterministic traversal below.
+    void index;
+  }
+  return tensors;
+}
+
+function namedParameters(weights: DifferentiableBersaModelWeights): TrainableParameter[] {
+  const parameters: TrainableParameter[] = [];
+  const add = (name: string, tensor: ADTensor) => {
+    parameters.push({
+      name,
+      values: tensor.value.data,
+      gradients: tensor.grad ?? new Float32Array(tensor.value.data.length),
+    });
+  };
+  add("token_embeddings", weights.tokenEmbeddings);
+  add("position_embeddings", weights.positionEmbeddings);
+  add("final_norm_scale", weights.finalNormScale);
+  add("final_norm_bias", weights.finalNormBias);
+  for (const [index, block] of weights.blocks.entries()) {
+    const prefix = `blocks.${index}.`;
+    add(prefix + "attention_norm_scale", block.attentionNormScale);
+    add(prefix + "attention_norm_bias", block.attentionNormBias);
+    add(prefix + "query_weights", block.queryWeights);
+    add(prefix + "query_bias", block.queryBias);
+    add(prefix + "key_weights", block.keyWeights);
+    add(prefix + "key_bias", block.keyBias);
+    add(prefix + "value_weights", block.valueWeights);
+    add(prefix + "value_bias", block.valueBias);
+    add(prefix + "attention_output_weights", block.attentionOutputWeights);
+    add(prefix + "attention_output_bias", block.attentionOutputBias);
+    add(prefix + "feed_forward_norm_scale", block.feedForwardNormScale);
+    add(prefix + "feed_forward_norm_bias", block.feedForwardNormBias);
+    add(prefix + "feed_forward_up_weights", block.feedForwardUpWeights);
+    add(prefix + "feed_forward_up_bias", block.feedForwardUpBias);
+    add(prefix + "feed_forward_down_weights", block.feedForwardDownWeights);
+    add(prefix + "feed_forward_down_bias", block.feedForwardDownBias);
+  }
+  return parameters;
+}
+
+export function trainBersaSequenceStep(
+  tokenIds: readonly number[],
+  targetTokenIds: readonly number[],
+  config: BersaModelConfig,
+  weights: DifferentiableBersaModelWeights,
+  optimizerState: AdamWState = createAdamWState(),
+  optimizerConfig?: AdamWConfig,
+): BersaTrainingStepResult {
+  if (tokenIds.length !== targetTokenIds.length || tokenIds.length === 0) {
+    throw new Error("Input and target sequences must have the same non-zero length.");
+  }
+  const tape = new GradientTape();
+  const logits = differentiableBersaForward(tape, tokenIds, config, weights);
+  const loss = tokenCrossEntropy(
+    logits.value.data,
+    logits.value.rows,
+    logits.value.columns,
+    targetTokenIds,
+  );
+  tape.backward(logits, loss.gradient);
+  const update = adamWStep(namedParameters(weights), optimizerState, optimizerConfig);
+  return {
+    loss: loss.loss,
+    gradientNorm: update.gradientNorm,
+    appliedGradientNorm: update.appliedGradientNorm,
+    optimizerStep: update.step,
+    tokenCount: tokenIds.length,
+  };
+}
