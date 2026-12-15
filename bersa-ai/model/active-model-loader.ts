@@ -135,6 +135,17 @@ export async function loadActiveBersaModel(
     throw new Error("Active BERSA model manifest key does not match its artifact prefix.");
   }
 
+  if (!version.artifactManifestSha256) {
+    throw new Error("Active BERSA version is missing its artifact manifest SHA-256 fingerprint.");
+  }
+  const manifestBytes = await store.get(version.artifactManifestKey);
+  if (!manifestBytes) throw new Error("Active BERSA artifact manifest is missing.");
+  const artifactManifestSha256 = Array.from(new Uint8Array(
+    await crypto.subtle.digest("SHA-256", manifestBytes),
+  )).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (artifactManifestSha256 !== version.artifactManifestSha256) {
+    throw new Error("Active BERSA artifact manifest fingerprint does not match its registered model version.");
+  }
   const manifest = await readBersaArtifactManifest(store, version.artifactPrefix);
   if (manifest.modelName !== options.modelName) {
     throw new Error("Stored BERSA artifact model name does not match the active model.");
