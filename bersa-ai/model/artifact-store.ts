@@ -120,7 +120,8 @@ function validateManifest(value: unknown): BersaArtifactManifest {
       if (typeof shard.key !== "string" || !shard.key.trim() || shardKeys.has(shard.key)
         || !Number.isSafeInteger(shard.offset) || shard.offset !== offset
         || !Number.isSafeInteger(shard.byteLength) || shard.byteLength <= 0
-        || !Number.isSafeInteger(shard.checksum) || shard.checksum < 0 || shard.checksum > 0xffffffff\n        || typeof shard.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(shard.sha256)) {
+        || !Number.isSafeInteger(shard.checksum) || shard.checksum < 0 || shard.checksum > 0xffffffff
+        || typeof shard.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(shard.sha256)) {
         throw new Error("Invalid or discontinuous BERSA artifact shard.");
       }
       shardKeys.add(shard.key);
@@ -242,7 +243,8 @@ export async function* loadBersaQuantizedArtifacts(
         throw new Error("BERSA artifact shard key escapes its model prefix.");
       }
       const bytes = await store.get(shard.key);
-      if (!bytes || bytes.byteLength !== shard.byteLength || checksum(bytes) !== shard.checksum\n        || await computeBersaSha256(bytes) !== shard.sha256) {
+      if (!bytes || bytes.byteLength !== shard.byteLength || checksum(bytes) !== shard.checksum
+        || await computeBersaSha256(bytes) !== shard.sha256) {
         throw new Error(`Missing or corrupted BERSA artifact shard: ${shard.key}.`);
       }
       quantizedValues.set(bytes, shard.offset);
