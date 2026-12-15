@@ -62,3 +62,10 @@ Un test couvre désormais la fermeture silencieuse du flux natif lorsque le sign
 **CI vérifiée :** workflow `49597345539`, commit `a45dd209fdcac3b3e116d06eb680020dc6f7b046`, conclusion `success` ; TypeScript, toutes les suites de tests et build réussis.
 
 Limites restantes : pas de reprise automatique garantie si le flux est interrompu après réception partielle ; pas de test bout en bout avec un vrai artefact BERSA-LM ; pas de validation du contrôle d'accès en production. Aucun déploiement n'a été lancé.
+## Limitation des requêtes — 15 décembre 2026
+
+Le compteur local du Worker ne supprimait auparavant toutes les fenêtres actives dès que sa table dépassait 4 000 entrées, ce qui pouvait réinitialiser les limites des clients. Le nettoyage supprime désormais uniquement les fenêtres expirées et refuse de créer de nouvelles entrées lorsque la table atteint sa borne de sécurité. La limite existante est de 30 requêtes par adresse IP sur 60 secondes.
+
+Un test vérifie que les 30 premières requêtes sont comptées et que la suivante est rejetée en HTTP 429. **CI réussie :** workflow `49597802112`, commit `1d3c6b80311d9089a9eb0176c8b3a0349f413b64`, TypeScript, tests, suites conversationnelles, entraînement et build réussis.
+
+Limite importante : ce compteur reste en mémoire par instance Worker. Il ne constitue pas un quota global ou distribué et peut être réinitialisé lors d'un redémarrage ou varier entre instances. Une protection distribuée devra être conçue avant une exposition à grande échelle ; aucune liaison Durable Object ou autre infrastructure n'a été inventée.
