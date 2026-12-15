@@ -151,6 +151,13 @@ export async function loadActiveBersaModel(
     throw new Error("Stored BERSA artifact model name does not match the active model.");
   }
   validateManifestArchitecture(manifest, options.config);
+  const maximumActualTensorBytes = manifest.tensors.reduce(
+    (maximum, tensor) => Math.max(maximum, tensor.byteLength),
+    0,
+  );
+  if (maximumActualTensorBytes > options.artifacts.maximumTensorArtifactBytes) {
+    throw new Error("An active BERSA tensor exceeds the configured artifact loading limit.");
+  }
 
   const maximumTokenizerBytes = options.maximumTokenizerBytes ?? 16 * 1024 * 1024;
   if (!Number.isSafeInteger(maximumTokenizerBytes) || maximumTokenizerBytes <= 0) {
@@ -172,7 +179,9 @@ export async function loadActiveBersaModel(
   }
   const tokenizer = decodeBersaTokenizer(tokenizerBytes);
   const estimate = estimateBersaModelLoadMemory(options.config, {
-    maximumTensorArtifactBytes: options.artifacts.maximumTensorArtifactBytes,
+    // Use the authenticated manifest's actual largest tensor, not the much
+    // larger operator safety ceiling. The loader still enforces that ceiling.
+    maximumTensorArtifactBytes: maximumActualTensorBytes,
     tokenizerBytes: tokenizerBytes.byteLength,
     ...(options.runtimeReserveBytes !== undefined ? { runtimeReserveBytes: options.runtimeReserveBytes } : {}),
   });
