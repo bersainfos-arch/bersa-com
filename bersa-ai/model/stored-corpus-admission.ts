@@ -1,0 +1,157 @@
+/**
+ * Streaming admission audit for durable BERSA dossier corpora.
+ * Reads one persisted batch at a time; never assembles the full text corpus.
+ */
+import type { BersaArtifactStore } from "./artifact-store";
+import {
+  readBersaCorpusStoreManifest,
+  readBersaPreparedCorpusBatch,
+  type BersaCorpusStoreOptions,
+} from "./corpus-batch-store";
+import {
+  BERSA_MIN_RECORDS_PER_DOSSIER,
+  BERSA_TRAINING_DOSSIERS,
+} from "./training-dossiers";
+
+export interface BersaStoredCorpusAdmissionOptions {
+  readonly minimumRecordsPerDossier?: number;
+  readonly minimumTrainingRecords?: number;
+  readonly minimumValidationRecords?: number;
+  readonly minimumTestRecords?: number;
+  readonly maximumCharactersPerRecord?: number;
+  readonly requiredLanguagesByDossier?: Readonly<Record<string, readonly string[]>>;
+}
+
+export interface BersaStoredCorpusAdmissionReport {
+  readonly passed: boolean;
+  readonly acceptedRecords: number;
+  readonly rejectedRecords: number;
+  readonly requiredRecords: number;
+  readonly splitCounts: Readonly<Record<"train" | "validation" | "test", number>>;
+  readonly dossierCounts: Readonly<Record<string, number>>;
+  readonly languageCountsByDossier: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  readonly missingAttribution: number;
+  readonly missingSourceUrl: number;
+  readonly failures: readonly string[];
+}
+
+/**
+ * Validates the manifest's actual payloads, not just its counters. Unique IDs
+ * and fingerprints are tracked across batches; document text is released after
+ * each batch. This is bounded by batch size plus compact corpus-wide indexes.
+ */
+export async function assessBersaStoredCorpusAdmission(
+  store: BersaArtifactStore,
+  storage: BersaCorpusStoreOptions,
+  options: BersaStoredCorpusAdmissionOptions = {},
+): Promise<BersaStoredCorpusAdmissionReport> {
+  const minimum = options.minimumRecordsPerDossier ?? BERSA_MIN_RECORDS_PER_DOSSIER;
+  const maxChars = options.maximumCharactersPerRecord ?? 100_000;
+  const minimumTraining = options.minimumTrainingRecords ?? 1;
+  const minimumValidation = options.minimumValidationRecords ?? 1;
+  const minimumTest = options.minimumTestRecords ?? 1;
+  for (const [name, value] of Object.entries({
+    minimumRecordsPerDossier: minimum, maximumCharactersPerRecord: maxChars,
+    minimumTrainingRecords: minimumTraining, minimumValidationRecords: minimumValidation,
+    minimumTestRecords: minimumTest,
+  })) {
+    if (!Number.isSafeInteger(value) || value < (name.startsWith("minimum") && name !== "minimumRecordsPerDossier" ? 0 : 1)) {
+      throw new Error(`Invalid BERSA stored corpus admission threshold: ${name}.`);
+    }
+  }
+
+  const manifest = await readBersaCorpusStoreManifest(store, storage);
+  const failures: string[] = [];
+  const splitCounts = { train: 0, validation: 0, test: 0 };
+  const dossierCounts: Record<string, number> = Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((d) => [d.id, 0]));
+  const languageCountsByDossier: Record<string, Record<string, number>> =
+    Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((d) => [d.id, {}]));
+  const ids = new Set<string>();
+  const fingerprints = new Set<string>();
+  let acceptedRecords = 0;
+  let missingAttribution = 0;
+  let missingSourceUrl = 0;
+
+  if (!manifest) failures.push("Manifeste du corpus absent.");
+  if (manifest) {
+    for (const batch of manifest.batches) {
+      if (!Object.prototype.hasOwnProperty.call(dossierCounts, batch.dossierId)) {
+        failures.push(`Dossier inconnu dans le manifeste : ${batch.dossierId}.`);
+        continue;
+      }
+      const records = await readBersaPreparedCorpusBatch(store, batch.contentKey);
+      if (records.length !== batch.recordCount) {
+        failures.push(`Compteur incohérent dans le lot ${batch.contentKey}.`);
+      }
+      for (const record of records) {
+        acceptedRecords += 1;
+        if (record.dossierId !== batch.dossierId) failures.push(`Dossier incohérent : ${record.id}.`);
+        if (!record.id.trim() || ids.has(record.id)) failures.push(`Identifiant vide ou dupliqué : ${record.id || "(vide)"}.`);
+        ids.add(record.id);
+        if (!record.contentFingerprint || fingerprints.has(record.contentFingerprint)) {
+          failures.push(`Empreinte absente ou dupliquée : ${record.id}.`);
+        }
+        fingerprints.add(record.contentFingerprint);
+        if (!record.text.trim() || record.characterCount !== record.text.length
+          || record.characterCount > maxChars) failures.push(`Texte invalide ou hors limite : ${record.id}.`);
+        if (!record.attribution?.trim()) missingAttribution += 1;
+        if (!record.sourceUrl?.trim()) missingSourceUrl += 1;
+        if (record.split === "train" || record.split === "validation" || record.split === "test") {
+          splitCounts[record.split] += 1;
+        } else failures.push(`Partition invalide : ${record.id}.`);
+        dossierCounts[batch.dossierId] += 1;
+        const language = record.language?.trim();
+        if (!language) failures.push(`Langue absente : ${record.id}.`);
+        else {
+          const counts = languageCountsByDossier[batch.dossierId]!;
+          counts[language] = (counts[language] ?? 0) + 1;
+        }
+      }
+    }
+    if (acceptedRecords !== manifest.acceptedRecords) failures.push("Total accepté différent du manifeste.");
+  }
+
+  const requiredTotal = minimum * BERSA_TRAINING_DOSSIERS.length;
+  for (const dossier of BERSA_TRAINING_DOSSIERS) {
+    if (dossierCounts[dossier.id]! < minimum) {
+      failures.push(`${dossier.id}: ${minimum - dossierCounts[dossier.id]!} document(s) manquant(s).`);
+    }
+    const requiredLanguages = options.requiredLanguagesByDossier?.[dossier.id] ?? [];
+    for (const language of requiredLanguages) {
+      if (!(languageCountsByDossier[dossier.id]![language] ?? 0)) {
+        failures.push(`Langue ${language} absente du dossier ${dossier.id}.`);
+      }
+    }
+  }
+  if (splitCounts.train < minimumTraining) failures.push("Partition d'entraînement insuffisante.");
+  if (splitCounts.validation < minimumValidation) failures.push("Partition de validation insuffisante.");
+  if (splitCounts.test < minimumTest) failures.push("Partition de test insuffisante.");
+  if (missingAttribution) failures.push(`${missingAttribution} document(s) sans attribution.`);
+  if (missingSourceUrl) failures.push(`${missingSourceUrl} document(s) sans URL source.`);
+
+  return {
+    passed: failures.length === 0,
+    acceptedRecords,
+    rejectedRecords: manifest?.rejectedRecords ?? 0,
+    requiredRecords: requiredTotal,
+    splitCounts,
+    dossierCounts,
+    languageCountsByDossier,
+    missingAttribution,
+    missingSourceUrl,
+    failures: [...new Set(failures)],
+  };
+}
+
+/** Refuses the training transition unless every global corpus gate passes. */
+export async function assertBersaStoredCorpusAdmitted(
+  store: BersaArtifactStore,
+  storage: BersaCorpusStoreOptions,
+  options: BersaStoredCorpusAdmissionOptions = {},
+): Promise<BersaStoredCorpusAdmissionReport> {
+  const report = await assessBersaStoredCorpusAdmission(store, storage, options);
+  if (!report.passed) {
+    throw new Error(`BERSA training blocked: ${report.failures.join(" ")}`);
+  }
+  return report;
+}
