@@ -56,6 +56,22 @@ function isDomain(host: string, domain: string): boolean {
   return host === domain || host.endsWith("." + domain);
 }
 
+function canonicalSourceKey(rawUrl: string): string {
+  try {
+    const url = new URL(rawUrl);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
+    url.hash = "";
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(utm_[a-z0-9_]+|fbclid|gclid|mc_cid|mc_eid|ref_src)$/i.test(key)) url.searchParams.delete(key);
+    }
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+    if ((url.protocol === "https:" && url.port === "443") || (url.protocol === "http:" && url.port === "80")) url.port = "";
+    url.pathname = url.pathname.replace(/\/{2,}/g, "/").replace(/\/$/, "") || "/";
+    url.searchParams.sort();
+    return url.toString();
+  } catch { return ""; }
+}
+
 /** Higher scores are reserved for identifiable primary authorities, not generic TLDs. */
 function authorityScore(host: string, query: string): number {
   if (!host) return 0;
@@ -116,14 +132,15 @@ function relevanceScore(source: RankedResearchSource, query: string): number {
 export function rankResearchSources<T extends RankedResearchSource>(sources: readonly T[], query: string, limit = 12): T[] {
   const unique = new Map<string, T>();
   for (const source of sources) {
-    if (!source.url || !/^https?:\/\//i.test(source.url)) continue;
-    const key = source.url.replace(/#.*$/, "").replace(/\/$/, "");
+    const key = canonicalSourceKey(source.url);
+    if (!key) continue;
     const existing = unique.get(key);
     if (!existing || source.excerpt.length > existing.excerpt.length) unique.set(key, source);
   }
   const ranked = [...unique.values()].map((source) => ({
     source,
-    score: authorityScore(domainOf(source.url), query) * 2 + relevanceScore(source, query) + freshnessScore(source, query),
+    score: authorityScore(domainOf(source.url), query) * 2 + relevanceScore(source, query) + freshnessScore(source, query)
+      + (source.url.startsWith("https://") ? 1 : 0),
     host: domainOf(source.url),
   })).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
   const selected: T[] = [];
