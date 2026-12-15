@@ -22,6 +22,18 @@ describe("stored BERSA corpus progress", () => {
     expect(report.auditFailures).toContain("Manifeste du corpus absent.");
   });
 
+  it("reports remaining language-specific corpus targets separately", async () => {
+    const report = await getBersaStoredCorpusProgress(new EmptyStore(), {
+      prefix: "corpora", corpusId: "language-progress",
+    }, {
+      minimumRecordsPerDossier: 1,
+      minimumRecordsByLanguageByDossier: { general: { fr: 2, ln: 3 } },
+    });
+    const general = report.dossiers.find((dossier) => dossier.dossierId === "general")!;
+    expect(general.languageTargets).toEqual({ fr: 2, ln: 3 });
+    expect(general.languageShortages).toEqual({ fr: 2, ln: 3 });
+  });
+
   it("rejects an invalid dossier target", async () => {
     await expect(getBersaStoredCorpusProgress(new EmptyStore(), {
       prefix: "corpora", corpusId: "bersa-lm-v1",
