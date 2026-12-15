@@ -226,6 +226,12 @@ export async function trainBersaTokenizerFromAsyncSource(
   for await (const text of readTrainingTexts()) {
     if (typeof text !== "string") throw new Error("Tokenizer source must yield text strings.");
     hasText ||= text.length > 0;
+    const framedText = String(text.length) + ':' + text + String.fromCharCode(0);
+    for (let index = 0; index < framedText.length; index += 1) {
+      const code = framedText.charCodeAt(index);
+      hashA = Math.imul(hashA ^ code, 0x01000193) >>> 0;
+      hashB = Math.imul(hashB ^ (code + index), 0x85ebca6b) >>> 0;
+    }
     for (const segment of splitSegments(text)) {
       const frequency = segmentFrequencies.get(segment);
       if (frequency !== undefined) {
