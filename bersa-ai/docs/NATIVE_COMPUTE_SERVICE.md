@@ -202,3 +202,12 @@ Added `bersa-ai/src/chat-cloud-sync.test.ts` for bearer-header transmission, ima
 The existing `src/routes/bersa-ai.tsx` still uses its current per-account localStorage history and has not been switched to this adapter. This is intentional: D1 has not been provisioned, and activating cloud synchronization before a real binding exists would turn a safe local workflow into avoidable errors. The next step is a guarded UI integration that retains local history, only syncs when the authenticated API is available, records cloud revisions, and resolves conflicts without deleting or overwriting local conversations.
 
 Tests are authored but have not been executed. No deployment was performed or checked.
+
+
+### Phase 32 — Local/cloud reconciliation engine (prepared, UI not activated)
+
+Added `bersa-ai/src/chat-history-sync.ts`. It compares local and cloud conversation timestamps, uploads local-only records, updates older cloud records using their expected revision, downloads newer cloud records, and keeps both sides' records when no deletion is explicitly requested. Per-record revision conflicts are reported and the local copy is retained. A cloud-list failure (including the current unconfigured-D1 503) is surfaced to the caller; local storage is not cleared or replaced.
+
+The cloud adapter now also returns the revision map from the list endpoint, allowing optimistic updates to use the exact revision returned by D1. Added `bersa-ai/src/chat-history-sync.test.ts` for local-only upload, cloud-only download, newer-local update, newer-cloud selection, unconfigured storage and revision conflict behavior.
+
+This phase adds the reconciliation logic and tests only. The Chat page has not yet invoked it: doing so before D1 exists would repeatedly encounter 503 responses, and activating automatic writes without an explicit UI lifecycle guard could race with messages being generated. Local per-account history remains the active source of recovery. Tests are authored but have not been executed; no deployment was performed or checked.
