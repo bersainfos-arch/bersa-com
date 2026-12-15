@@ -93,9 +93,9 @@ describe("BERSA private inference provider", () => {
     const encoder = new TextEncoder();
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"BERSA "}}]}\\n\\n'));
-        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Core"}}]}\\n\\n'));
-        controller.enqueue(encoder.encode("data: [DONE]\\n\\n"));
+        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"BERSA "}}]}\n\n'));
+        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Core"}}]}\n\n'));
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
       },
     });
@@ -118,8 +118,8 @@ describe("BERSA private inference provider", () => {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new TextEncoder().encode(
-          'data: {"choices":[{"delta":{"content":"Texte partiel"},"finish_reason":null}]}\\n\\n' +
-          'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\\n\\n',
+          'data: {"choices":[{"delta":{"content":"Texte partiel"},"finish_reason":null}]}\n\n' +
+          'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n',
         ));
         controller.close();
       },
