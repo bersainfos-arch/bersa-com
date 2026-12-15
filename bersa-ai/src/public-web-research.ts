@@ -8,6 +8,8 @@ export interface ResearchSource {
   url: string;
   excerpt: string;
   provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing";
+  publishedAt?: string;
+  updatedAt?: string;
 }
 
 export interface ResearchResult {
