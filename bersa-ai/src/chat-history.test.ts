@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConversationRecallContext, loadChatHistory, saveChatHistory, type Chat } from "./chat-history";
+import { buildConversationRecallContext, getChatHistoryStorageKey, loadChatHistory, saveChatHistory, type Chat } from "./chat-history";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -21,6 +21,13 @@ const sample: Chat = {
 };
 
 describe("BERSA AI chat history persistence", () => {
+  it("isolates authenticated accounts in separate storage namespaces and preserves the guest namespace", () => {
+    expect(getChatHistoryStorageKey("account-a")).not.toBe(getChatHistoryStorageKey("account-b"));
+    expect(getChatHistoryStorageKey("account/a")).not.toBe(getChatHistoryStorageKey("account%2Fa"));
+    expect(getChatHistoryStorageKey(null)).toBe("bersa-ai-chats-guest");
+    expect(getChatHistoryStorageKey("  ")).toBe("bersa-ai-chats-guest");
+  });
+
   it("loads the legacy array format so existing conversations remain available", () => {
     const storage = memoryStorage({ history: JSON.stringify([sample]) });
     expect(loadChatHistory(storage, "history")[0]?.messages).toHaveLength(2);
