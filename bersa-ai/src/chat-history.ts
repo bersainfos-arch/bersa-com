@@ -71,6 +71,20 @@ export function loadChatHistory(storage: Pick<Storage, "getItem">, key: string):
   } catch { return []; }
 }
 
+function isValidHistorySnapshot(raw: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const candidates = Array.isArray(parsed)
+      ? parsed
+      : isRecord(parsed) && parsed["version"] === HISTORY_VERSION && Array.isArray(parsed["chats"])
+        ? parsed["chats"]
+        : null;
+    return Array.isArray(candidates) && candidates.some(isChat);
+  } catch {
+    return false;
+  }
+}
+
 /** Persist text history only; generated image data is deliberately excluded. */
 export function saveChatHistory(
   storage: Pick<Storage, "setItem"> & Partial<Pick<Storage, "getItem">>,
@@ -96,7 +110,7 @@ export function saveChatHistory(
   };
   try {
     const previous = storage.getItem?.(key);
-    if (previous) storage.setItem(key + ":backup", previous);
+    if (previous && isValidHistorySnapshot(previous)) storage.setItem(key + ":backup", previous);
     storage.setItem(key, JSON.stringify(payload));
     return true;
   } catch {
@@ -214,7 +228,7 @@ export function loadLocalChatTrash(storage: Pick<Storage, "getItem">, key: strin
 function saveLocalTrash(storage: Pick<Storage, "getItem" | "setItem">, key: string, entries: LocalChatTrashEntry[]): boolean {
   try {
     const previous = storage.getItem(key + ":trash");
-    if (previous) storage.setItem(key + ":trash:backup", previous);
+    if (previous && parseLocalTrash(previous) !== null) storage.setItem(key + ":trash:backup", previous);
     storage.setItem(key + ":trash", JSON.stringify(entries));
     return true;
   } catch {
