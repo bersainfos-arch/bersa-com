@@ -89,14 +89,48 @@ export class BersaModelRuntime {
   }
 
   private validateWeightShapes(weights: BersaModelWeights): void {
-    if (weights.tokenEmbeddings.rows !== this.config.vocabularySize
-      || weights.tokenEmbeddings.columns !== this.config.hiddenSize
-      || weights.positionEmbeddings.rows < this.config.maximumSequenceLength
-      || weights.positionEmbeddings.columns !== this.config.hiddenSize
-      || weights.blocks.length !== this.config.layerCount
-      || weights.finalNormScale.length !== this.config.hiddenSize
-      || weights.finalNormBias.length !== this.config.hiddenSize) {
+    const hidden = this.config.hiddenSize;
+    const feedForward = this.config.feedForwardSize;
+    const fail = (): never => {
       throw new Error("BERSA runtime weights do not match the configured architecture.");
+    };
+    const checkVector = (value: Float32Array, length: number): void => {
+      if (!(value instanceof Float32Array) || value.length !== length) fail();
+      for (const item of value) if (!Number.isFinite(item)) {
+        throw new Error("BERSA runtime weights contain a non-finite parameter.");
+      }
+    };
+    const checkMatrix = (value: { rows: number; columns: number; data: Float32Array }, rows: number, columns: number): void => {
+      if (value.rows !== rows || value.columns !== columns || !(value.data instanceof Float32Array)
+        || value.data.length !== rows * columns) fail();
+      for (const item of value.data) if (!Number.isFinite(item)) {
+        throw new Error("BERSA runtime weights contain a non-finite parameter.");
+      }
+    };
+
+    checkMatrix(weights.tokenEmbeddings, this.config.vocabularySize, hidden);
+    checkMatrix(weights.positionEmbeddings, this.config.maximumSequenceLength, hidden);
+    checkVector(weights.finalNormScale, hidden);
+    checkVector(weights.finalNormBias, hidden);
+    if (weights.blocks.length !== this.config.layerCount) fail();
+
+    for (const block of weights.blocks) {
+      checkVector(block.attentionNormScale, hidden);
+      checkVector(block.attentionNormBias, hidden);
+      checkMatrix(block.queryWeights, hidden, hidden);
+      checkVector(block.queryBias, hidden);
+      checkMatrix(block.keyWeights, hidden, hidden);
+      checkVector(block.keyBias, hidden);
+      checkMatrix(block.valueWeights, hidden, hidden);
+      checkVector(block.valueBias, hidden);
+      checkMatrix(block.attentionOutputWeights, hidden, hidden);
+      checkVector(block.attentionOutputBias, hidden);
+      checkVector(block.feedForwardNormScale, hidden);
+      checkVector(block.feedForwardNormBias, hidden);
+      checkMatrix(block.feedForwardUpWeights, hidden, feedForward);
+      checkVector(block.feedForwardUpBias, feedForward);
+      checkMatrix(block.feedForwardDownWeights, feedForward, hidden);
+      checkVector(block.feedForwardDownBias, hidden);
     }
   }
 
