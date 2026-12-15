@@ -106,3 +106,12 @@ L'exporteur écrit le tokenizer, écrit les fragments INT8 et le manifeste en de
 Le test `model/candidate-export.integration.test.ts` relie le pipeline d'entraînement natif à l'exporteur : il prépare un corpus synthétique explicitement autorisé, entraîne une architecture minuscule dédiée aux tests, évalue le jeu de test, sérialise checkpoint et tokenizer, exporte les shards et vérifie le manifeste.
 
 Ce test est une preuve d'intégration logicielle sur une architecture jouet, **pas** un entraînement du modèle BERSA-LM 110M et **pas** une validation scientifique de qualité. Les données synthétiques du test ne constituent pas un corpus de production.
+
+
+## Mise à jour de vérification CI — 15 décembre 2026
+
+Les tests du dépôt relatifs au modèle et à l'entraînement ont été exécutés avec succès dans le workflow CI `49638192247`, sur le commit `3643f78e7a8712ba0ec85f4d4e0a4cff6abf8828`. TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement et build de production sont réussis.
+
+Cette CI valide le code et les fixtures, y compris les tests d'intégration sur architecture jouet. Elle ne publie aucun artefact de production et ne prouve pas l'entraînement du modèle 110M.
+
+Le contrôle du dépôt sur la branche `icon-512.png` ne trouve toujours aucun dossier d'artefacts publié, aucun tokenizer final, aucun checkpoint 110M, ni aucun pointeur actif. Le lecteur navigateur reste donc correctement en échec fermé tant qu'une version réelle, intégralement vérifiée et évaluée, n'est pas publiée.
