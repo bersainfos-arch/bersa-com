@@ -3,7 +3,7 @@
  * Requires initialized model tensors and a corpus-derived token sequence.
  */
 import type { BersaModelConfig } from "./architecture";
-import { GradientTape } from "./autograd";
+import { GradientTape, type ADTensor } from "./autograd";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import { differentiableBersaForward } from "./autograd-model";
 import { adamWStep, createAdamWState, type AdamWConfig, type AdamWState, type TrainableParameter, tokenCrossEntropy } from "./training";
@@ -14,6 +14,25 @@ export interface BersaTrainingStepResult {
   readonly appliedGradientNorm: number;
   readonly optimizerStep: number;
   readonly tokenCount: number;
+}
+
+function resetModelGradients(weights: DifferentiableBersaModelWeights): void {
+  const tensors: ADTensor[] = [
+    weights.tokenEmbeddings, weights.positionEmbeddings,
+    weights.finalNormScale, weights.finalNormBias,
+  ];
+  for (const block of weights.blocks) {
+    tensors.push(
+      block.attentionNormScale, block.attentionNormBias,
+      block.queryWeights, block.queryBias, block.keyWeights, block.keyBias,
+      block.valueWeights, block.valueBias,
+      block.attentionOutputWeights, block.attentionOutputBias,
+      block.feedForwardNormScale, block.feedForwardNormBias,
+      block.feedForwardUpWeights, block.feedForwardUpBias,
+      block.feedForwardDownWeights, block.feedForwardDownBias,
+    );
+  }
+  for (const tensor of tensors) tensor.grad = null;
 }
 
 function namedParameters(weights: DifferentiableBersaModelWeights): TrainableParameter[] {
@@ -62,6 +81,7 @@ export function trainBersaSequenceStep(
   if (tokenIds.length !== targetTokenIds.length || tokenIds.length === 0) {
     throw new Error("Input and target sequences must have the same non-zero length.");
   }
+  resetModelGradients(weights);
   const tape = new GradientTape();
   const logits = differentiableBersaForward(tape, tokenIds, config, weights);
   const loss = tokenCrossEntropy(
