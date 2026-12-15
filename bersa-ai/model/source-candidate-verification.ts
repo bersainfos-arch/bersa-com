@@ -51,12 +51,14 @@ function safePublicUrl(raw: string): URL | null {
   try {
     const url = new URL(raw);
     if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return null;
-    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")
-      || host === "0.0.0.0" || host === "::" || host === "::1"
-      || /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host)
-      || /^169\.254\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host)
-      || /^fc[0-9a-f]{2}:/i.test(host) || /^fe80:/i.test(host)) return null;
+    // WHATWG URL canonicalizes alternate IPv4 forms before exposing hostname.
+    // Reject every IP literal rather than maintain an incomplete range denylist.
+    const host = url.hostname.toLowerCase();
+    if (!host || host.startsWith("[") || host.includes(":")
+      || /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host)
+      || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")
+      || host.endsWith(".internal") || host.endsWith(".test")
+      || host.endsWith(".invalid") || host.endsWith(".example")) return null;
     url.hash = "";
     return url;
   } catch { return null; }
