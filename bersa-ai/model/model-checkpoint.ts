@@ -118,12 +118,30 @@ export function encodeBersaModelCheckpoint(
   });
 }
 
+/** Build checkpoint metadata and tensor views without allocating a serialized intermediate copy. */
+export function createDifferentiableBersaModelCheckpoint(
+  config: BersaModelConfig,
+  weights: DifferentiableBersaModelWeights,
+  createdAt = new Date().toISOString(),
+): BersaCheckpoint {
+  if (weights.blocks.length !== config.layerCount) {
+    throw new Error("Checkpoint block count does not match model configuration.");
+  }
+  return {
+    formatVersion: 1,
+    modelName: config.name,
+    createdAt,
+    metadata: configMetadata(config),
+    tensors: modelTensors(differentiableToRaw(weights)),
+  };
+}
+
 export function encodeDifferentiableBersaModelCheckpoint(
   config: BersaModelConfig,
   weights: DifferentiableBersaModelWeights,
   createdAt = new Date().toISOString(),
 ): Uint8Array {
-  return encodeBersaModelCheckpoint(config, differentiableToRaw(weights), createdAt);
+  return encodeBersaCheckpoint(createDifferentiableBersaModelCheckpoint(config, weights, createdAt));
 }
 
 function requireTensor(
