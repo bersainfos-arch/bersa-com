@@ -2,12 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import { createBersaSupabaseModelRegistry } from "./supabase-model-registry";
 
 const activeResult = {
+  revision: 4,
   pointer: {
     format: "BERSA-ACTIVE-MODEL",
     schemaVersion: 1,
     modelName: "BERSA-LM-110M",
     versionId: "version-001",
     changedAt: "2026-12-15T12:00:00.000Z",
+    reason: "promotion",
     revision: 4,
   },
   version: {
@@ -50,9 +52,10 @@ describe("Supabase BERSA model registry adapter", () => {
 
   it("returns null when PostgreSQL has no active version", async () => {
     const registry = createBersaSupabaseModelRegistry({
-      rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
+      rpc: vi.fn().mockResolvedValue({ data: { revision: 0, pointer: null, version: null }, error: null }),
     });
     await expect(registry.getActive("BERSA-LM-110M")).resolves.toBeNull();
+    await expect(registry.getRevision("BERSA-LM-110M")).resolves.toBe(0);
   });
 
   it("fails closed on RPC errors instead of falling back to a Storage pointer", async () => {
@@ -64,6 +67,27 @@ describe("Supabase BERSA model registry adapter", () => {
     });
     await expect(registry.getActive("BERSA-LM-110M"))
       .rejects.toThrow("database unavailable");
+  });
+
+  it("registers, validates, and transitions through transactional SQL RPCs", async () => {
+    const rpc = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: {}, error: null })
+      .mockResolvedValueOnce({ data: {}, error: null })
+      .mockResolvedValueOnce({ data: { ...activeResult.pointer, reason: "promotion" }, error: null });
+    const registry = createBersaSupabaseModelRegistry({ rpc });
+    await registry.registerVersion(activeResult.version as never);
+    await registry.validateVersion("BERSA-LM-110M", "version-001", activeResult.version.validation as never);
+    const pointer = await registry.transitionActive("BERSA-LM-110M", "version-001", 0, "promotion");
+    expect(pointer.versionId).toBe("version-001");
+    expect(rpc).toHaveBeenNthCalledWith(1, "bersa_get_active_model_version", { p_model_name: "BERSA-LM-110M" });
+    expect(rpc).toHaveBeenNthCalledWith(2, "bersa_register_model_version", { p_record: activeResult.version });
+    expect(rpc).toHaveBeenNthCalledWith(3, "bersa_validate_model_version", {
+      p_model_name: "BERSA-LM-110M", p_version_id: "version-001", p_validation: activeResult.version.validation,
+    });
+    expect(rpc).toHaveBeenNthCalledWith(4, "bersa_transition_active_model", {
+      p_model_name: "BERSA-LM-110M", p_version_id: "version-001", p_expected_revision: 0, p_reason: "promotion",
+    });
   });
 
   it("rejects a pointer and version that do not agree", async () => {
