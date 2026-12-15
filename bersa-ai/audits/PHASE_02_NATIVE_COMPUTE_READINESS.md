@@ -107,3 +107,9 @@ Official sources:
 - https://developers.cloudflare.com/containers/platform/pricing/
 
 **Étape 4 reste bloquée** jusqu'à confirmation d'un environnement de calcul réel : Workers Paid avec Containers et budget accepté, ou serveur Linux BERSA dédié.
+
+### Correctif complémentaire — budget mémoire R2
+
+Le constructeur du service natif R2 vérifie désormais que `availableMemoryBytes` est un entier sûr strictement positif, comme le constructeur storage-neutral. Une valeur absente, nulle, négative, non entière ou non finie est refusée avant de créer le service. Les tests couvrent l'absence, zéro et NaN.
+
+CI complète réussie sur le commit `1953bd6c36e8b1d270ce661b4f11800ea4aa4b4d`, run `49611353736` : TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement, build et contrôles finaux réussis.
