@@ -123,6 +123,7 @@ describe("active BERSA model loader", () => {
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
       config,
+      releasePublicKey: await trustedReleasePublicKey(),
       availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
@@ -161,6 +162,7 @@ describe("active BERSA model loader", () => {
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
       config,
+      releasePublicKey: await trustedReleasePublicKey(),
       availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
@@ -233,6 +235,7 @@ describe("active BERSA model loader", () => {
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
       config,
+      releasePublicKey: await trustedReleasePublicKey(),
       availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
