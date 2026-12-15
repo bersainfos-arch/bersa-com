@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankKnowledge, type KnowledgeItem } from "./local-knowledge";
+import { classifyMemory, rankKnowledge, type KnowledgeItem } from "./local-knowledge";
 
 const items: KnowledgeItem[] = [
   {
@@ -41,5 +41,29 @@ describe("BERSA AI local knowledge retrieval", () => {
 
   it("limits the number of returned sources", () => {
     expect(rankKnowledge(items, "travail rédaction cultures", 2)).toHaveLength(2);
+  });
+});
+
+describe("BERSA AI memory classification", () => {
+  it("recognizes durable instructions", () => {
+    expect(classifyMemory({ title: "Consigne", content: "Toujours répondre en français clair." })).toBe("instruction");
+  });
+
+  it("recognizes user preferences", () => {
+    expect(classifyMemory({ title: "Style", content: "Je préfère un ton sobre et des références vérifiables." })).toBe("preference");
+  });
+
+  it("recognizes ongoing projects", () => {
+    expect(classifyMemory({ title: "Projet BERSA", content: "Développement de la plateforme et du moteur indépendant." })).toBe("project");
+  });
+
+  it("recognizes temporary events separately from durable facts", () => {
+    expect(classifyMemory({ title: "Rendez-vous", content: "Réunion demain matin." })).toBe("episodic");
+    expect(classifyMemory({ title: "Parcours", content: "Je suis diplômé en droit." })).toBe("fact");
+  });
+
+  it("classifies older memories without requiring new database fields", () => {
+    const legacy = { title: "Préférence de rédaction", content: "Toujours rédiger avec des références." };
+    expect(classifyMemory(legacy)).toBe("instruction");
   });
 });
