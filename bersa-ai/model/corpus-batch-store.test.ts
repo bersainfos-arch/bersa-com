@@ -103,6 +103,33 @@ describe("BERSA durable corpus batch store", () => {
     expect(manifest.batches).toHaveLength(1);
   });
 
+  it("ignores orphan index markers until the batch manifest is committed", async () => {
+    const values = new Map<string, Uint8Array>();
+    let failManifestOnce = true;
+    const store: BersaArtifactStore = {
+      get: async (key) => values.get(key)?.slice() ?? null,
+      put: async (key, value) => {
+        if (key.endsWith("/manifest.json") && failManifestOnce) {
+          failManifestOnce = false;
+          throw new Error("simulated manifest interruption");
+        }
+        values.set(key, value.slice());
+      },
+    };
+    const options = { prefix: "corpus", corpusId: "orphan-index-recovery" };
+    const input = {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    };
+    await expect(appendBersaPreparedCorpusBatch(store, options, input))
+      .rejects.toThrow("simulated manifest interruption");
+    const filtered = await filterBersaCorpusDuplicates(store, options, [record]);
+    expect(filtered.records).toHaveLength(1);
+    expect(filtered.duplicates).toHaveLength(0);
+    const recovered = await appendBersaPreparedCorpusBatch(store, options, input);
+    expect(recovered.acceptedRecords).toBe(1);
+  });
+
   it("returns the published manifest for an identical retry", async () => {
     const store = new MemoryStore();
     const options = { prefix: "corpus", corpusId: "run-idempotent" };
