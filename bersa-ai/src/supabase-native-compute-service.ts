@@ -7,6 +7,7 @@ import type { BersaActiveRuntimeLoadOptions } from "../model/active-model-loader
 import { createBersaSupabaseArtifactStore, type BersaSupabaseStorageBucket } from "../model/supabase-artifact-store";
 import type { BersaNativeComputeService } from "./native-compute-service";
 import { createBersaNativeComputeService } from "./native-compute-service";
+import { getServerBersaModelRegistry } from "../model/supabase-model-registry.server";
 
 export interface BersaSupabaseNativeComputeServiceOptions {
   readonly bucket: BersaSupabaseStorageBucket;
@@ -27,7 +28,12 @@ export function createBersaSupabaseNativeComputeService(
   });
   return createBersaNativeComputeService({
     store,
-    model: options.model,
+    model: {
+      ...options.model,
+      // PostgreSQL is the authoritative active-version source for this
+      // trusted server composition. Never fall back to the Storage pointer.
+      registryControlPlane: options.model.registryControlPlane ?? getServerBersaModelRegistry(),
+    },
     ...(options.maximumRequestBytes !== undefined ? { maximumRequestBytes: options.maximumRequestBytes } : {}),
     ...(options.maximumMessages !== undefined ? { maximumMessages: options.maximumMessages } : {}),
     ...(options.maximumMessageCharacters !== undefined ? { maximumMessageCharacters: options.maximumMessageCharacters } : {}),
