@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { prepareBersaDossierCorpusJsonl } from "./dossier-training-entrypoint";
+
+const row = (id: string, authorization = "cc-by") => JSON.stringify({
+  id,
+  title: "Document autorisé",
+  text: "Ce contenu documentaire est assez long pour franchir le contrôle de préparation des corpus BERSA.",
+  language: "fr",
+  authorization,
+  includeInTraining: true,
+  sourceUrl: "https://example.org/source",
+  attribution: "Source de test",
+});
+
+describe("BERSA dossier JSONL preparation gate", () => {
+  it("counts only rights-screened prepared records and reports missing dossiers", () => {
+    const result = prepareBersaDossierCorpusJsonl({
+      general: row("general-1"),
+      science: row("science-1"),
+    }, 1);
+    expect(result.acceptedRecords).toBe(2);
+    expect(result.coverage.dossiers.find((item) => item.dossierId === "general")?.acceptedRecords).toBe(1);
+    expect(result.coverage.dossiers.find((item) => item.dossierId === "education")?.missingRecords).toBe(1);
+    expect(result.readyForFullTraining).toBe(false);
+  });
+
+  it("keeps the full-training gate closed when JSONL contains malformed lines", () => {
+    const result = prepareBersaDossierCorpusJsonl({ general: "{invalid-json" }, 1);
+    expect(result.importIssues).toHaveLength(1);
+    expect(result.readyForFullTraining).toBe(false);
+  });
+
+  it("does not accept unknown or restricted rights as training records", () => {
+    const result = prepareBersaDossierCorpusJsonl({
+      general: row("unknown-1", "unknown"),
+    }, 1);
+    expect(result.acceptedRecords).toBe(0);
+    expect(result.rejectedRecords).toBe(1);
+    expect(result.readyForFullTraining).toBe(false);
+  });
+
+  it("rejects duplicate identifiers across dossier files", () => {
+    expect(() => prepareBersaDossierCorpusJsonl({
+      general: row("same-id"),
+      science: row("same-id"),
+    }, 1)).toThrow("globally unique");
+  });
+});
