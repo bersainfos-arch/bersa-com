@@ -7,7 +7,7 @@ describe("BERSA research engine planning", () => {
     expect(queries).toHaveLength(4);
     expect(queries[1]).toContain("jurisprudence");
     expect(queries[2]).toContain("Journal officiel");
-    expect(queries[3]).toContain("article scientifique");
+    expect(queries[3]).toContain("analyse comparative");
   });
   it("creates scientific research angles for academic questions", () => {
     const queries = buildResearchQueries("Étude scientifique sur l'intelligence artificielle");
