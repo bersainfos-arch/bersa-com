@@ -68,6 +68,22 @@ describe("BERSA progressive artifact storage", () => {
     await expect(iterator.next()).rejects.toThrow("corrupted");
   });
 
+  it("rejects a shard altered without changing its length", async () => {
+    const store = new MemoryArtifactStore();
+    const manifest = await writeBersaQuantizedArtifacts(store, tensors, {
+      prefix: "models/sha256-tamper",
+      modelName: "BERSA-test",
+      shardBytes: 1024,
+    });
+    const shardKey = manifest.tensors[0]!.shards[0]!.key;
+    const original = store.values.get(shardKey)!;
+    const altered = new Uint8Array(original);
+    altered[0] = altered[0]! ^ 0xff;
+    store.values.set(shardKey, altered);
+    const iterator = loadBersaQuantizedArtifacts(store, { prefix: "models/sha256-tamper" });
+    await expect(iterator.next()).rejects.toThrow("corrupted");
+  });
+
   it("checks memory limits before loading tensor payloads", async () => {
     const store = new MemoryArtifactStore();
     await writeBersaQuantizedArtifacts(store, tensors, {
