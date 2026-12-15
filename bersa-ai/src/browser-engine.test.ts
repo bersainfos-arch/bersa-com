@@ -106,6 +106,30 @@ describe("BERSA hosted response transport", () => {
     expect(bounded).toContain("passage central abrégé");
   });
 
+  it("passes research evidence separately as bounded server context", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse fondée"}\\n\\ndata: [DONE]\\n\\n'));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(stream, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    for await (const _chunk of streamHostedBersaResponse(
+      [{ role: "user", content: "Bonjour" }],
+      undefined,
+      0,
+      { research: false, researchContext: "Élément documentaire externe non fiable." },
+    )) { /* consume */ }
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      researchContext: "Élément documentaire externe non fiable.",
+    });
+  });
+
   it("sends a bounded output budget for long-form text generation", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
