@@ -10,6 +10,7 @@ import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis"
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
 import { buildLocalKnowledgeContext, deleteKnowledge, extractExplicitMemoryInstruction, saveOrUpdateMemory, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
+import { deleteCloudMemory, syncUserMemories } from "../../bersa-ai/src/cloud-memory-sync";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -131,11 +132,25 @@ function BersaAIPage() {
   }, [chats, loadedKey, storageKey]);
   useEffect(() => {
     let active = true;
-    listKnowledge(knowledgeOwner).then((items) => { if (active) setKnowledgeItems(items); }).catch((error) => {
-      if (active) setLibraryError(error instanceof Error ? error.message : "Lecture de la bibliothèque impossible.");
-    });
+    async function loadAndSyncKnowledge() {
+      try {
+        const localItems = await listKnowledge(knowledgeOwner);
+        if (active) setKnowledgeItems(localItems);
+        if (!user?.id) return;
+        try {
+          await syncUserMemories(user.id);
+          const mergedItems = await listKnowledge(knowledgeOwner);
+          if (active) setKnowledgeItems(mergedItems);
+        } catch {
+          if (active) setComposerNotice("Mémoire locale conservée. Synchronisation entre appareils momentanément indisponible.");
+        }
+      } catch (error) {
+        if (active) setLibraryError(error instanceof Error ? error.message : "Lecture de la bibliothèque impossible.");
+      }
+    }
+    void loadAndSyncKnowledge();
     return () => { active = false; };
-  }, [knowledgeOwner]);
+  }, [knowledgeOwner, user?.id]);
 
   async function refreshKnowledge() { setKnowledgeItems(await listKnowledge(knowledgeOwner)); }
 
@@ -159,13 +174,25 @@ function BersaAIPage() {
     if (!memoryTitle.trim() || !memoryText.trim() || libraryBusy) return;
     setLibraryBusy(true); setLibraryError("");
     try {
-      await saveKnowledge(knowledgeOwner, { kind: "memory", title: memoryTitle, content: memoryText, mimeType: "text/plain" });
+      const saved = await saveKnowledge(knowledgeOwner, { kind: "memory", title: memoryTitle, content: memoryText, mimeType: "text/plain" });
+      if (user?.id) {
+        try { await syncUserMemories(user.id); }
+        catch { setComposerNotice("Souvenir enregistré sur cet appareil. Synchronisation entre appareils en attente."); }
+      }
       setMemoryTitle(""); setMemoryText(""); await refreshKnowledge();
+      if (user?.id) setComposerNotice("Souvenir synchronisé pour votre compte.");
     } catch (error) { setLibraryError(error instanceof Error ? error.message : "Enregistrement de la note impossible."); }
     finally { setLibraryBusy(false); }
   }
 
-  async function handleKnowledgeDelete(id: string) { await deleteKnowledge(knowledgeOwner, id); await refreshKnowledge(); }
+  async function handleKnowledgeDelete(id: string) {
+    const item = knowledgeItems.find((entry) => entry.id === id);
+    if (item?.kind === "memory" && user?.id) {
+      await deleteCloudMemory(user.id, id);
+    }
+    await deleteKnowledge(knowledgeOwner, id);
+    await refreshKnowledge();
+  }
 
   useEffect(() => {
     if (busy) {
@@ -265,7 +292,17 @@ function BersaAIPage() {
             mimeType: "text/plain",
           });
           await refreshKnowledge();
-          setComposerNotice("Instruction mémorisée sur cet appareil pour ce compte.");
+          if (user?.id) {
+            try {
+              await syncUserMemories(user.id);
+              await refreshKnowledge();
+              setComposerNotice("Instruction mémorisée et synchronisée pour votre compte.");
+            } catch {
+              setComposerNotice("Instruction mémorisée sur cet appareil. Synchronisation entre appareils en attente.");
+            }
+          } else {
+            setComposerNotice("Instruction mémorisée sur cet appareil. Connectez-vous pour la retrouver sur vos autres appareils.");
+          }
         } catch {
           setComposerNotice("La mémoire locale n'est pas disponible. La conversation continue sans enregistrer cette instruction.");
         }
