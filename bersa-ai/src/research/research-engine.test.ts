@@ -7,12 +7,16 @@ describe("BERSA research engine planning", () => {
     expect(queries).toHaveLength(5);
     expect(queries[1]).toContain("jurisprudence");
     expect(queries[2]).toContain("Journal officiel");
+    expect(queries[2]).toContain("site:journalofficiel.cd");
+    expect(queries[3]).toContain("site:icc-cpi.int");
     expect(queries[3]).toContain("analyse comparative");
     expect(queries[4]).toContain(String(new Date().getUTCFullYear()));
   });
   it("creates scientific research angles for academic questions", () => {
     const queries = buildResearchQueries("Étude scientifique sur l'intelligence artificielle");
     expect(queries[1]).toContain("DOI");
+    expect(queries[1]).toContain("site:pubmed.ncbi.nlm.nih.gov");
+    expect(queries[2]).toContain("site:who.int");
     expect(queries[2]).toContain("rapport institutionnel");
     expect(queries[3]).toContain("recherche universitaire");
     expect(queries[4]).toContain("publication récente");
