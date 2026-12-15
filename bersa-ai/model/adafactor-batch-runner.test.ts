@@ -126,4 +126,45 @@ describe("BERSA durable Adafactor batches", () => {
       store, "adafactor-fr-002", [changed], [example], config, { batchSize: 1 },
     )).rejects.toThrow("changed; resume was refused");
   });
+  it("produces the same final weights with uninterrupted and interrupted-resumed training", async () => {
+    const secondExample: BersaTrainingExample = {
+      ...example, recordId: "doc-fr-equivalence",
+      inputTokenIds: [2, 3], targetTokenIds: [3, 4],
+    };
+    const examples = [example, secondExample];
+    const baselineStore = new MemoryStore();
+    const baselineWeights = initializeBersaModelWeights(config, { seed: 29 }).weights;
+    const baseline = await runBersaAdafactorTrainingBatches(
+      baselineStore, examples, [example], config, baselineWeights,
+      { sessionId: "adafactor-equivalence-base", modelName: "BERSA-LM-test", batchSize: 1 },
+    );
+
+    const interruptedStore = new MemoryStore();
+    const interruptedWeights = initializeBersaModelWeights(config, { seed: 29 }).weights;
+    await expect(runBersaAdafactorTrainingBatches(
+      interruptedStore, examples, [example], config, interruptedWeights,
+      {
+        sessionId: "adafactor-equivalence-resume", modelName: "BERSA-LM-test", batchSize: 1,
+        onBatchSaved: ({ batch }) => {
+          if (batch === 1) throw new Error("stop after first committed batch");
+        },
+      },
+    )).rejects.toThrow("stop after first committed batch");
+
+    const resumed = await resumeBersaAdafactorTrainingBatches(
+      interruptedStore, "adafactor-equivalence-resume", examples, [example], config,
+      { batchSize: 1 },
+    );
+    const baselineParameters = Object.values(baseline.weights);
+    const resumedParameters = Object.values(resumed.weights);
+    expect(resumedParameters).toHaveLength(baselineParameters.length);
+    for (let parameterIndex = 0; parameterIndex < baselineParameters.length; parameterIndex += 1) {
+      const baselineValue = baselineParameters[parameterIndex]!.value.data;
+      const resumedValue = resumedParameters[parameterIndex]!.value.data;
+      expect(Array.from(resumedValue)).toEqual(Array.from(baselineValue));
+    }
+    expect(resumed.optimizerState.step).toBe(baseline.optimizerState.step);
+    expect(resumed.nextBatch).toBe(2);
+  });
+
 });
