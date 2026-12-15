@@ -4,7 +4,7 @@ import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
 import { decodeBersaTrainingCheckpoint, encodeBersaTrainingCheckpoint } from "./training-checkpoint";
 import { createAdamWState } from "./training";
-import { trainBersaSequenceStep } from "./train-step";
+import { getBersaTrainableParameters, trainBersaSequenceStep } from "./train-step";
 
 const config: BersaModelConfig = {
   name: "tiny-resume-model", architecture: "decoder-only-transformer",
@@ -61,15 +61,9 @@ describe("BERSA resumable training checkpoint", () => {
     const initialized = initializeBersaModelWeights(config, { seed: 5 });
     const state = createAdamWState();
     state.step = 1;
-    const parameters = [
-      ["token_embeddings", initialized.weights.tokenEmbeddings.value.data.length],
-      ["position_embeddings", initialized.weights.positionEmbeddings.value.data.length],
-      ["final_norm_scale", initialized.weights.finalNormScale.value.data.length],
-      ["final_norm_bias", initialized.weights.finalNormBias.value.data.length],
-    ] as const;
-    for (const [name, length] of parameters) {
-      state.firstMoments.set(name, new Float32Array(length));
-      state.secondMoments.set(name, new Float32Array(length));
+    for (const parameter of getBersaTrainableParameters(initialized.weights)) {
+      state.firstMoments.set(parameter.name, new Float32Array(parameter.values.length));
+      state.secondMoments.set(parameter.name, new Float32Array(parameter.values.length));
     }
     state.firstMoments.get("token_embeddings")![0] = Number.NaN;
     expect(() => encodeBersaTrainingCheckpoint(config, initialized.weights, state))
