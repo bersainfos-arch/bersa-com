@@ -35,7 +35,7 @@ export function matmul(left: Matrix, right: Matrix): Matrix {
       const rightOffset = inner * right.columns;
       const outputOffset = row * right.columns;
       for (let column = 0; column < right.columns; column += 1) {
-        output.data[outputOffset + column] += value * right.data[rightOffset + column]!;
+        output.data[outputOffset + column] = output.data[outputOffset + column]! + value * right.data[rightOffset + column]!;
       }
     }
   }
@@ -111,7 +111,7 @@ export function softmax(values: Float32Array): Float32Array {
     output[i] = Math.exp(values[i]! - maximum);
     total += output[i]!;
   }
-  for (let i = 0; i < output.length; i += 1) output[i] /= total;
+  for (let i = 0; i < output.length; i += 1) output[i] = output[i]! / total;
   return output;
 }
 
