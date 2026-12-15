@@ -87,7 +87,7 @@ export function buildEvidenceBasedReply(
     sections.push(...usable.map(({ source }, index) => {
       const excerpt = selectRelevantExcerpt(question, source.excerpt);
       const date = source.publishedAt ? " · " + source.publishedAt : "";
-      return (index + 1) + ". **" + clean(source.title) + "** (" + source.provider + date + ")\n" +
+      return (index + 1) + ". **" + clean(source.title) + "** (" + source.provider + " · catégorie : " + classifySource(source) + date + ")\n" +
         excerpt + "\nSource : " + source.url;
     }));
     sections.push("Ces passages sont des éléments extraits des résultats disponibles. Ils ne suffisent pas toujours à établir une conclusion définitive : vérifiez les documents originaux, leur date et leur contexte, surtout pour les décisions juridiques, les chiffres et les sujets sensibles.");
