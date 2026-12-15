@@ -60,8 +60,13 @@ describe("BERSA bounded inference runtime", () => {
   it("rejects malformed tensors inside transformer blocks before inference", () => {
     const initialized = initializeBersaModelWeights(config, { seed: 102 });
     const checkpoint = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
-    const weights = decodeBersaModelCheckpoint(checkpoint, config);
-    weights.blocks[0]!.queryBias = new Float32Array(1);
+    const decoded = decodeBersaModelCheckpoint(checkpoint, config);
+    const weights = {
+      ...decoded,
+      blocks: decoded.blocks.map((block, index) =>
+        index === 0 ? { ...block, queryBias: new Float32Array(1) } : block,
+      ),
+    };
     expect(() => new BersaModelRuntime(config, weights, {
       maximumWeightBytes: 1_000_000, maximumNewTokens: 2,
     })).toThrow("do not match the configured architecture");
