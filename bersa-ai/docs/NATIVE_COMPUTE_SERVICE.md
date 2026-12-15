@@ -161,3 +161,14 @@ A first Cloudflare D1 migration has been added at `migrations/0001_bersa_convers
 Security contract for the future Worker repository: every SELECT, UPDATE and DELETE must include both the authenticated `owner_id` and the conversation `id`; INSERT must set owner_id only from the verified Worker identity. A client-supplied owner field must be ignored/rejected. Updates should include the expected revision in the WHERE clause and return a conflict when no row matches.
 
 The migration is a schema artifact only. No D1 database has been provisioned, no `wrangler.jsonc` binding or database ID has been invented, and no cloud API or browser synchronization has been activated. Apply the migration only after the organization creates a D1 database and configures its real binding. A later implementation phase must add and test the repository/API layer before the UI uses cloud persistence.
+
+
+### Phase 29 — Owner-scoped D1 repository implementation (not activated)
+
+Added `src/lib/bersa-conversation-repository.ts`, a D1 repository abstraction for listing, reading, creating, updating and deleting conversations. Every SQL operation carries the owner ID in its predicate or insert values. Listing uses bounded keyset pagination (maximum 50 rows). Payloads are serialized and byte-limited to the schema's 256 KiB maximum. Updates require an expected revision and increment it atomically; a missing row or stale revision produces a conflict without revealing whether another account owns the record.
+
+The repository accepts the owner ID as a trusted argument. Its future Worker route must obtain that value exclusively from `authenticateBersaWorkerRequest()`; it must never forward an owner ID supplied by the browser. The module does not itself authenticate callers and must not be exposed directly to untrusted request data.
+
+Added `src/lib/bersa-conversation-repository.test.ts` covering owner predicates, trusted owner binding on create, optimistic update predicates, delete isolation, bounded pagination, oversized payload rejection and invalid revision rejection.
+
+This phase intentionally does not add API routes, browser synchronization, or a Wrangler D1 binding. No D1 database ID exists in the repository configuration, so the repository is not instantiated in production. The tests are authored but have not been executed; type-check/build status is unverified.
