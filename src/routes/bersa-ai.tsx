@@ -447,7 +447,6 @@ function BersaAIPage() {
           : chat));
         if (answer.trim()) showResponseStartRef.current = true;
       }
-    }
     } finally {
       setBusy(false);
       abortRef.current = null;
