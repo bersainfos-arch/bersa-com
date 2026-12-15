@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
-import { trainBersaModelWithDurableCheckpoints } from "./durable-training-runner";
+import {
+  resumeBersaModelTrainingFromLatestCheckpoint,
+  trainBersaModelWithDurableCheckpoints,
+} from "./durable-training-runner";
 
 class EmptyStore implements BersaArtifactStore {
   async get() { return null; }
-  async put() { /* test double */ }
+  async put(key: string, value: Uint8Array) { this.values.set(key, value); }
 }
 
 describe("durable BERSA training runner", () => {
