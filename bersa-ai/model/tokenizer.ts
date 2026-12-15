@@ -37,6 +37,9 @@ export function trainBersaTokenizer(texts: readonly string[], vocabularyLimit = 
   for (const sequence of sequences) for (const symbol of sequence) baseSymbols.add(symbol);
   if (baseSymbols.size === 0) throw new Error("Tokenizer training requires at least one text symbol.");
 
+  if (baseSymbols.size + BERSA_SPECIAL_TOKENS.length > vocabularyLimit) {
+    throw new Error("Training corpus contains more distinct base symbols than the tokenizer vocabulary allows.");
+  }
   const tokens = [...BERSA_SPECIAL_TOKENS, ...Array.from(baseSymbols).sort()];
   const tokenSet = new Set(tokens);
   const merges: BersaBpeMerge[] = [];
@@ -81,6 +84,17 @@ export function trainBersaTokenizer(texts: readonly string[], vocabularyLimit = 
           index += 1;
         }
       }
+    }
+  }
+
+  // Reserve stable unused IDs so the tokenizer can match the model's fixed vocabulary size.
+  let unusedIndex = 0;
+  while (tokens.length < vocabularyLimit) {
+    const unusedToken = `<unused_${unusedIndex}>`;
+    unusedIndex += 1;
+    if (!tokenSet.has(unusedToken)) {
+      tokens.push(unusedToken);
+      tokenSet.add(unusedToken);
     }
   }
 
