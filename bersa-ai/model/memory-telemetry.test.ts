@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { BersaMemoryMonitor, validateBersaMemorySnapshot } from "./memory-telemetry";
+import { BersaMemoryMonitor, createBersaNodeMemorySampler, validateBersaMemorySnapshot } from "./memory-telemetry";
 
 describe("BERSA host memory telemetry", () => {
+  it("maps Node/Bun process memory usage into BERSA snapshots", () => {
+    const sampler = createBersaNodeMemorySampler(
+      () => ({ rss: 100, heapUsed: 40, external: 30, arrayBuffers: 20 }),
+      () => 1234,
+    );
+    expect(sampler("token")).toEqual({
+      rssBytes: 100,
+      heapUsedBytes: 40,
+      externalBytes: 30,
+      arrayBuffersBytes: 20,
+      sampledAt: 1234,
+    });
+  });
+
   it("tracks independent high-water marks from host samples", () => {
     const monitor = new BersaMemoryMonitor();
     monitor.record({ rssBytes: 100, heapUsedBytes: 40, externalBytes: 30, arrayBuffersBytes: 20 });
