@@ -146,8 +146,10 @@ describe("BERSA text generation integration", () => {
     const optimizerState = createAdafactorState();
     const encoded = tokenizer.encode(corpusText);
     expect(encoded.length).toBeGreaterThan(1);
-    const inputs = encoded.slice(0, -1);
-    const targets = encoded.slice(1);
+    // Keep this integration batch within the tiny model's configured context window.
+    const trainingTokens = encoded.slice(0, config.maximumSequenceLength + 1);
+    const inputs = trainingTokens.slice(0, -1);
+    const targets = trainingTokens.slice(1);
     const before = Array.from(initialized.weights.tokenEmbeddings.value.data);
     const training = trainBersaSequenceStepWithAdafactor(
       inputs, targets, config, initialized.weights, optimizerState,
