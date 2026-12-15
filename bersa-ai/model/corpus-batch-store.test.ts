@@ -50,6 +50,33 @@ describe("BERSA durable corpus batch store", () => {
     await expect(appendBersaPreparedCorpusBatch(store, options, input)).rejects.toThrow("already exists");
   });
 
+  it("recovers an identical orphan payload after an interrupted manifest publish", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "run-recovery" };
+    const input = {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    };
+    const orphanKey = "corpus/run-recovery/batches/science/00000001.json";
+    store.values.set(orphanKey, new TextEncoder().encode(JSON.stringify(input.records)));
+    const manifest = await appendBersaPreparedCorpusBatch(store, options, input);
+    expect(manifest.acceptedRecords).toBe(1);
+    expect(manifest.batches).toHaveLength(1);
+  });
+
+  it("returns the published manifest for an identical retry", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "run-idempotent" };
+    const input = {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    };
+    const first = await appendBersaPreparedCorpusBatch(store, options, input);
+    const retry = await appendBersaPreparedCorpusBatch(store, options, input);
+    expect(retry).toEqual(first);
+    expect(retry.acceptedRecords).toBe(1);
+  });
+
   it("rejects records from a different dossier", async () => {
     const store = new MemoryStore();
     await expect(appendBersaPreparedCorpusBatch(store, { prefix: "corpus", corpusId: "run-001" }, {
