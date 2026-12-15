@@ -57,6 +57,28 @@ describe("BERSA corpus preparation", () => {
     expect(report.records[0]?.sourceUrl).toBe("https://example.org/document");
   });
 
+
+  it("rejects a reused ID when it refers to different accepted content", () => {
+    const report = prepareTrainingCorpus([
+      base({ id: "same-id", text: "Premier document suffisamment long pour être conservé dans le corpus de formation BERSA." }),
+      base({ id: "same-id", text: "Second document différent et suffisamment long pour être conservé dans le corpus de formation BERSA." }),
+    ]);
+    expect(report.records).toHaveLength(1);
+    expect(report.records[0]?.text).toContain("Premier document");
+    expect(report.rejected).toHaveLength(1);
+    expect(report.rejected[0]?.reason).toContain("Identifiant déjà utilisé");
+  });
+
+  it("does not reserve an ID when its first record is rejected", () => {
+    const report = prepareTrainingCorpus([
+      base({ id: "reusable-id", attribution: " " }),
+      base({ id: "reusable-id", text: "Document corrigé suffisamment long pour être intégré au corpus scientifique de BERSA." }),
+    ]);
+    expect(report.records).toHaveLength(1);
+    expect(report.records[0]?.id).toBe("reusable-id");
+    expect(report.rejected).toHaveLength(1);
+  });
+
   it("reports language and split counts", () => {
     const report = prepareTrainingCorpus([
       base({ id: "fr-1", text: "Premier texte suffisamment long pour être intégré dans le corpus de BERSA." }),
