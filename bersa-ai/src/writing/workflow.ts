@@ -97,7 +97,8 @@ export async function generateHostedPlan(request: WritingRequest, signal?: Abort
   const targetWords = clampDocumentWords(request.targetWords);
   const chunks: string[] = [];
   for await (const chunk of streamHostedBersaResponse(
-    [{ role: "user", content: buildPlanGenerationPrompt({ ...request, targetWords }) }], signal,
+    [{ role: "user", content: buildPlanGenerationPrompt({ ...request, targetWords }) }], signal, 0,
+    { maxTokens: 2048, temperature: 0.25 },
   )) chunks.push(chunk);
   const plan = parseGeneratedPlan(chunks.join(""));
   const minimumSections = requiredDocumentSections(targetWords);
@@ -156,7 +157,10 @@ export async function draftNextHostedSection(
   let sectionText = existingDraft ? `${existingDraft}\n\n` : "";
   let partialCheckpoint = checkpoint;
   let chunkCount = 0;
-  for await (const chunk of streamHostedBersaResponse([{ role: "user", content: prompt }], options.signal)) {
+  for await (const chunk of streamHostedBersaResponse(
+    [{ role: "user", content: prompt }], options.signal, 0,
+    { maxTokens: 3072, temperature: 0.35 },
+  )) {
     sectionText += chunk;
     chunkCount += 1;
     options.onChunk?.(sectionText);
