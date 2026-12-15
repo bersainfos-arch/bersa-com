@@ -394,9 +394,9 @@ function BersaAIPage() {
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="relative flex h-14 shrink-0 items-center justify-between border-b bg-[#102c68] px-3 text-white sm:px-4">
-            <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" onClick={() => setMenuOpen((open) => !open)} aria-label="Ouvrir le menu"><Menu className="size-6" /></Button>
-            <p className="text-base font-semibold tracking-wide">BERSA AI</p><span className="w-10" aria-hidden="true" />
+          <div className="relative flex h-14 shrink-0 items-center justify-between border-b bg-background/95 px-3 text-foreground sm:px-4">
+            <Button variant="ghost" size="icon" className="text-foreground hover:bg-muted" onClick={() => setMenuOpen((open) => !open)} aria-label="Ouvrir le menu"><Menu className="size-6" /></Button>
+            <p className="text-sm font-semibold tracking-tight">BERSA AI</p><span className="w-10" aria-hidden="true" />
             {menuOpen && <div className="absolute left-2 top-14 z-50 w-64 rounded-xl border bg-background p-2 text-foreground shadow-xl">
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setSidebarOpen(true); setMenuOpen(false); }}><MessageSquare className="mr-2 size-4" />Historique</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setLibraryOpen(true); setMenuOpen(false); }}><Library className="mr-2 size-4" />Dossier documentaire</Button>
@@ -426,9 +426,28 @@ function BersaAIPage() {
           <ScrollArea className="min-h-0 flex-1">
             <div className="mx-auto w-full min-w-0 max-w-3xl px-3 py-4 sm:px-6 sm:py-6">
               {!activeChat?.messages.length ? (
-                <div className="flex min-h-full flex-col items-center justify-center py-10 text-center">
-                  <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Bonjour, que puis-je faire pour vous ?</h2>
-                  <p className="mt-3 max-w-md text-sm text-muted-foreground">Posez votre question pour commencer.</p>
+                <div className="flex min-h-full flex-col items-center justify-center py-8 text-center sm:py-12">
+                  <div className="mb-5 flex size-12 items-center justify-center rounded-2xl border bg-muted/50 text-foreground">
+                    <Sparkles className="size-6" />
+                  </div>
+                  <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Comment puis-je vous aider ?</h2>
+                  <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">Posez une question ou choisissez un point de départ.</p>
+                  <div className="mt-7 grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
+                    {suggestions.map((suggestion) => {
+                      const SuggestionIcon = suggestion.icon;
+                      return (
+                        <button
+                          key={suggestion.label}
+                          type="button"
+                          onClick={() => { setInput(suggestion.prompt + " "); textareaRef.current?.focus(); }}
+                          className="flex min-w-0 items-center gap-3 rounded-xl border bg-card px-3 py-3 text-left text-sm transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><SuggestionIcon className="size-4" /></span>
+                          <span className="min-w-0 font-medium">{suggestion.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>              ) : (
                 <div className="space-y-8">
                   {activeChat.messages.map((message, index) => (
@@ -450,7 +469,7 @@ function BersaAIPage() {
             </div>
           </ScrollArea>
 
-          <div className="sticky bottom-0 z-20 shrink-0 border-t bg-background/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-6 sm:pb-3 sm:pt-3">
+          <div className="sticky bottom-0 z-20 shrink-0 border-t bg-background/95 px-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:px-6 sm:pb-3 sm:pt-3">
             <div className="mx-auto max-w-3xl">
               <div className="rounded-2xl border bg-card px-2 pt-2 shadow-sm focus-within:border-primary/50">
                 {composerNotice && <div className="flex items-start justify-between gap-2 px-2 pb-2 text-[11px] text-muted-foreground"><span className="min-w-0 break-words">{composerNotice}</span><button type="button" className="shrink-0 font-semibold" onClick={() => setComposerNotice("")} aria-label="Fermer le message">×</button></div>}
@@ -464,7 +483,7 @@ function BersaAIPage() {
                   {busy ? <Button size="icon" variant="destructive" className="size-10 rounded-full" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-10 rounded-full bg-[#102c68] hover:bg-[#173b82]" onClick={() => void sendMessage()} disabled={!input.trim()} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
               </div>
-              <p className="mt-2 text-center text-[10px] text-muted-foreground">"Moteur IA hébergé · Aucun modèle à télécharger sur votre appareil."</p>
+              <p className="mt-2 text-center text-[10px] text-muted-foreground">BERSA AI peut faire des erreurs. Vérifiez les informations importantes.</p>
             </div>
           </div>
         </main>
