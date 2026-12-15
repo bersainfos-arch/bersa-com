@@ -3,7 +3,7 @@
  * Reads one persisted batch at a time; never assembles the full text corpus.
  */
 import type { BersaArtifactStore } from "./artifact-store";
-import { corpusFingerprint } from "../src/corpus-preparation";
+import { corpusFingerprint, hasObviousTextCorruption } from "../src/corpus-preparation";
 import {
   readBersaCorpusStoreManifest,
   readBersaPreparedCorpusBatch,
@@ -113,7 +113,9 @@ export async function assessBersaStoredCorpusAdmission(
           failures.push(`Titre absent, trop long ou contenant des caractères de contrôle : ${record.id}.`);
         }
         if (!record.text.trim() || record.characterCount !== record.text.length
-          || record.characterCount > maxChars) failures.push(`Texte invalide ou hors limite : ${record.id}.`);
+          || record.characterCount > maxChars) failures.push(`Texte invalide ou hors limite : ${record.id}.`);        else if (hasObviousTextCorruption(record.text)) {
+          failures.push(`Texte corrompu ou répétitif : ${record.id}.`);
+        }
         if (!["public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission", "user-authorized"].includes(record.authorization)) {
           failures.push(`Autorisation absente ou non admise : ${record.id}.`);
         }
