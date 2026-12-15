@@ -1,9 +1,20 @@
+export type ChatResearchSource = {
+  title: string;
+  url: string;
+  excerpt: string;
+  provider: string;
+  publishedAt?: string;
+  updatedAt?: string;
+  contentFetched?: boolean;
+};
+
 export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
   researching?: boolean;
   researchProviders?: string[];
+  researchSources?: ChatResearchSource[];
   imageUrl?: string;
   interrupted?: boolean;
 };
@@ -22,11 +33,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isChatResearchSource(value: unknown): value is ChatResearchSource {
+  if (!isRecord(value)
+    || typeof value["title"] !== "string"
+    || typeof value["url"] !== "string"
+    || typeof value["excerpt"] !== "string"
+    || typeof value["provider"] !== "string") return false;
+  try {
+    const url = new URL(value["url"]);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
+  } catch { return false; }
+  return (value["publishedAt"] === undefined || typeof value["publishedAt"] === "string")
+    && (value["updatedAt"] === undefined || typeof value["updatedAt"] === "string")
+    && (value["contentFetched"] === undefined || typeof value["contentFetched"] === "boolean");
+}
+
 function isChatMessage(value: unknown): value is ChatMessage {
   if (!isRecord(value)) return false;
   return typeof value['id'] === "string" &&
     (value['role'] === "user" || value['role'] === "assistant") &&
-    typeof value['content'] === "string";
+    typeof value['content'] === "string" &&
+    (value["researchSources"] === undefined
+      || (Array.isArray(value["researchSources"])
+        && value["researchSources"].length <= 12
+        && value["researchSources"].every(isChatResearchSource)));
 }
 
 function isChat(value: unknown): value is Chat {
@@ -59,6 +89,9 @@ export function loadChatHistory(storage: Pick<Storage, "getItem">, key: string):
           ...(typeof message.interrupted === "boolean" ? { interrupted: message.interrupted } : {}),
           ...(Array.isArray(message.researchProviders)
             ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
+            : {}),
+          ...(Array.isArray(message.researchSources)
+            ? { researchSources: message.researchSources.filter(isChatResearchSource).slice(0, 12) }
             : {}),
         })),
       }));
