@@ -18,7 +18,7 @@ const record: PreparedCorpusRecord = {
   sourceUrl: "https://example.org/source",
   attribution: "Auteur identifié — CC BY",
   dossierId: "science",
-  contentFingerprint: "a1b2c3d4",
+  contentFingerprint: "a1b2c3d4e5f60718",
   split: "train",
   characterCount: 105,
 };
