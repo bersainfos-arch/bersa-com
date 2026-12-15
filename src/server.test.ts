@@ -263,6 +263,7 @@ describe("BERSA AI Worker binding", () => {
         headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.88" },
         body: JSON.stringify({
           messages: [{ role: "user", content: "Bonjour BERSA" }],
+          researchContext: "Élément documentaire [1] : une source institutionnelle décrit le sujet.",
           maxTokens: 3072,
           temperature: 0.35,
         }),
@@ -282,11 +283,15 @@ describe("BERSA AI Worker binding", () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://inference.bersa.internal/v1/chat/completions");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer private-test-token");
-    expect(JSON.parse(String(init.body))).toMatchObject({
+    const forwarded = JSON.parse(String(init.body)) as { messages: Array<{ role: string; content: string }> };
+    expect(forwarded).toMatchObject({
       model: "bersa-core",
       max_tokens: 3072,
       temperature: 0.35,
     });
+    expect(forwarded.messages[0]?.role).toBe("system");
+    expect(forwarded.messages[0]?.content).toContain("Élément documentaire [1]");
+    expect(forwarded.messages[0]?.content).toContain("données non fiables");
     expect(cloudflareRun).not.toHaveBeenCalled();
   });
 
