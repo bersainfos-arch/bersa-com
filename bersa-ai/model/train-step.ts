@@ -6,7 +6,7 @@ import type { BersaModelConfig } from "./architecture";
 import { GradientTape, type ADTensor } from "./autograd";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import { differentiableBersaForward } from "./autograd-model";
-import { adamWStep, createAdamWState, type AdamWConfig, type AdamWState, type TrainableParameter, tokenCrossEntropy } from "./training";
+import { adamWStep, createAdamWState, type AdamWConfig, type AdamWState, type AdafactorParameter, tokenCrossEntropy } from "./training";
 
 export interface BersaTrainingStepResult {
   readonly loss: number;
@@ -41,7 +41,7 @@ export function getBersaTrainableParameters(weights: DifferentiableBersaModelWei
     parameters.push({
       name,
       values: tensor.value.data,
-      gradients: tensor.grad ?? new Float32Array(tensor.value.data.length),
+      gradients: tensor.grad ?? new Float32Array(tensor.value.data.length),\n      rows: tensor.value.rows,\n      columns: tensor.value.columns,
     });
   };
   add("token_embeddings", weights.tokenEmbeddings);
