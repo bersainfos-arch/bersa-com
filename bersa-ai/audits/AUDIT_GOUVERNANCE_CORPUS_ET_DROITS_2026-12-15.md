@@ -29,11 +29,9 @@ Aucun téléchargement de corpus, aucune extraction massive, aucune admission de
 
 ## 4. Anomalies et points à corriger avant toute admission réelle
 
-### 4.1 Perte de la preuve de revue lors de l'admission
+### 4.1 Traçabilité de la preuve de revue
 
-La fiche de revue persistée contient notamment l'identifiant du réviseur, la date de décision, l'autorisation retenue, l'URL de preuve et sa description. En revanche, `approvedBersaReviewToCorpusInput` ne transmet vers `CorpusInputRecord` que l'autorisation, l'URL de la source et une attribution textuelle. Le type `PreparedCorpusRecord` ne conserve pas les champs structurés de la décision humaine.
-
-**Risque :** la traçabilité juridique détaillée peut être perdue entre la file de revue et le corpus préparé. Il faut propager une structure `rightsReview` (identifiant de revue, réviseur, date, fondement, URL et description de la preuve, juridiction si applicable) jusqu'au manifeste/stockage des enregistrements préparés, puis tester le cycle complet.
+**Correction ajoutée :** la structure `rightsReview` est désormais propagée depuis l'approbation humaine vers les enregistrements préparés. Des tests vérifient la conservation des éléments structurés de la décision. La correction a été couverte par la CI réussie du commit `343837b` après correction du test de type union.
 
 ### 4.2 Vérification de licence limitée
 
@@ -41,11 +39,13 @@ Le vérificateur lit des métadonnées HTML et des liens déclarés. Il ne peut 
 
 ### 4.3 Sécurité réseau à renforcer
 
-Le vérificateur bloque plusieurs formes d'adresses privées et revalide les redirections. Cette protection par nom d'hôte ne démontre toutefois pas une protection complète contre les résolutions DNS vers des adresses privées ou les scénarios de DNS rebinding. Avant d'activer une collecte à grande échelle, l'accès sortant doit passer par une politique réseau contrôlant l'adresse IP réellement résolue et chaque redirection.
+Le vérificateur rejette les littéraux IP IPv4/IPv6, y compris plusieurs formes IPv4 alternatives, les domaines locaux/réservés et revalide chaque redirection. Il ne peut pas contrôler lui-même l'adresse IP résolue au moment de la connexion. **Correction de sûreté :** il n'utilise plus le `fetch` global par défaut ; sans transport sortant explicitement injecté, il refuse la récupération. Aucun transport d'egress contrôlé avec validation DNS/IP à la connexion n'est actuellement configuré ou démontré. La collecte reste donc fermée.
 
 ### 4.4 Contrôle d'accès au stockage de revue
 
-Le code de revue utilise l'interface générique `BersaArtifactStore`. Cet audit ne confirme ni un stockage de production privé, ni des politiques d'accès effectives, ni une séparation des rôles réviseur/administrateur. Aucun document source réel ne doit être persisté dans un stockage public ou accessible sans contrôle d'accès.
+**Migration préparée :** `drizzle/migrations/0020_bersa_ai_private_artifacts.sql` crée un bucket distinct `bersa-ai-private-artifacts`, non public, et une politique RLS restrictive qui interdit l'accès aux rôles navigateur `anon` et `authenticated`, y compris si une politique permissive générale est ajoutée ultérieurement. Le journal Drizzle est enregistré.
+
+**Limite :** la migration n'a pas été appliquée au projet Supabase. Aucun bucket réel, compte de service serveur, contrôle d'accès en production ni séparation des rôles réviseur/administrateur n'a été vérifié. L'adaptateur Supabase reste une interface injectée, pas une preuve de provisionnement.
 
 ### 4.5 Corpus de production absent
 
@@ -76,3 +76,11 @@ Aucun document n'est déclaré autorisé par cet audit. Aucun corpus réel, toke
 - `bersa-ai/model/dossier-jsonl-ingestion.ts`
 - `bersa-ai/model/artifact-store.ts`
 - `bersa-ai/model/README.md`
+
+
+## 7. Mise à jour technique — 15 décembre 2026
+
+- La CI du commit `a22220d` a validé les tests du modèle et le build après correction de l'expression IPv4 et des données de test.
+- La protection SSRF a ensuite été renforcée pour échouer en mode fermé lorsqu'aucun transport réseau contrôlé n'est fourni.
+- La migration de stockage privé a été ajoutée au dépôt, mais elle n'a pas été appliquée. La CI du commit courant est en cours au moment de cette mise à jour.
+- Aucun accès réseau réel, stockage privé en production, corpus réel ou entraînement n'a été activé.
