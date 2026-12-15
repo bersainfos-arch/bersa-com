@@ -61,7 +61,7 @@ describe("BERSA hosted response transport", () => {
   });
 
 
-  it("preserves the sanitized server diagnostic for technical logging", async () => {
+  it("does not expose internal diagnostics in the conversation error", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({
         error: "Moteur momentanément indisponible",
@@ -74,8 +74,36 @@ describe("BERSA hosted response transport", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(async () => {
       for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) { /* consume */ }
-    }).rejects.toThrow("Workers AI inference rejected");
+    }).rejects.toThrow("Moteur momentanément indisponible");
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+
+  it("sends a bounded output budget for long-form text generation", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte développé"}\\n\\n'));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(stream, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const chunks: string[] = [];
+    for await (const chunk of streamHostedBersaResponse(
+      [{ role: "user", content: "Rédige une section" }],
+      undefined,
+      0,
+      { maxTokens: 3072, temperature: 0.35 },
+    )) chunks.push(chunk);
+    expect(chunks.join("")).toBe("Texte développé");
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      maxTokens: 3072,
+      temperature: 0.35,
+    });
   });
 
   it("reports an empty successful stream after the retry is exhausted", async () => {
