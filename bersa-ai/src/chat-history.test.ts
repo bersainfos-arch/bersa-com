@@ -42,6 +42,15 @@ describe("BERSA AI chat history persistence", () => {
     expect(loadChatHistory(storage, "history")).toHaveLength(1);
   });
 
+  it("keeps the last valid snapshot when a later primary write is damaged", () => {
+    const storage = memoryStorage();
+    expect(saveChatHistory(storage, "history", [sample], sample.id)).toBe(true);
+    const newer = { ...sample, title: "Version plus récente", updatedAt: 456 };
+    expect(saveChatHistory(storage, "history", [newer], newer.id)).toBe(true);
+    storage.setItem("history", "{");
+    expect(loadChatHistory(storage, "history")[0]?.title).toBe("Conversation de test");
+  });
+
   it("recovers the previous complete history when the primary record is corrupt", () => {
     const storage = memoryStorage({ history: "{", "history:backup": JSON.stringify({ version: 1, chats: [sample] }) });
     expect(loadChatHistory(storage, "history")[0]?.id).toBe("chat-1");
