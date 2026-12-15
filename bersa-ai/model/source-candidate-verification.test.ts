@@ -45,6 +45,13 @@ describe("BERSA source candidate verification", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("fails closed when no controlled outbound fetcher is provided", async () => {
+    const result = await verifyBersaSourceCandidate(candidate());
+    expect(result.verificationStatus).toBe("blocked");
+    expect(result.trainingAuthorization).toBe("unknown");
+    expect(result.trainingEligible).toBe(false);
+  });
+
   it("does not infer a licence when none is declared", async () => {
     const fetcher = vi.fn(async () => new Response("<html><title>Page</title><p>Texte public.</p></html>", {
       status: 200, headers: { "content-type": "text/html" },
