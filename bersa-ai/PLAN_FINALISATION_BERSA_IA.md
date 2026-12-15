@@ -320,3 +320,12 @@ Le dépôt contient maintenant `model/candidate-export.ts`, exporté par `model/
 ### Étape 3 — test d'intégration complet sur architecture jouet
 
 Un test relie désormais les fonctions déjà présentes : corpus autorisé → entraînement natif minuscule → évaluation tenue à part → checkpoint + tokenizer → export INT8 → vérification des shards. Il utilise des données synthétiques créées uniquement pour les tests et une architecture minuscule ; il ne prétend pas entraîner ni valider le modèle 110M. Le test a été ajouté mais n'a pas encore été exécuté dans cette session.
+
+
+### Étape 4 — diagnostic CI et correction TypeScript (15 décembre 2026)
+
+La première exécution CI sur la révision précédente a échoué pendant `bun run typecheck` : `browser-bersa-engine.ts` transmettait un champ `prefix` interdit par le type `Omit<BersaRuntimeArtifactOptions, "prefix">`. Le champ a été retiré ; le préfixe d'artefacts est fourni par le registre de version active au moment du chargement. Le fichier corrigé a été relu sur la branche.
+
+Le workflow CI a également été durci : la migration privée des mémoires n'est plus déclenchée automatiquement par un push ; elle exige maintenant un lancement manuel avec l'entrée booléenne d'autorisation activée. Aucun lancement de migration n'a été effectué.
+
+**Validation encore ouverte :** aucun nouveau résultat CI n'est encore associé aux commits correctifs consultés. Les tests et le build ne sont donc pas déclarés réussis. Le prochain contrôle doit confirmer le passage TypeScript, puis permettre aux suites de tests et au build de s'exécuter.
