@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trainBersaTokenizer, trainBersaTokenizerFromSource } from "./tokenizer";
+import { trainBersaTokenizer, trainBersaTokenizerFromSource, trainBersaTokenizerFromAsyncSource } from "./tokenizer";
 
 describe("BERSA deterministic BPE tokenizer", () => {
   it("round-trips French text, accents, punctuation and whitespace", () => {
@@ -60,4 +60,30 @@ describe("BERSA deterministic BPE tokenizer", () => {
     )).toThrow("pair statistics exceeded");
   });
 
+});
+
+describe("BERSA asynchronous streaming BPE tokenizer", () => {
+  it("matches the synchronous tokenizer across repeatable async passes", async () => {
+    const corpus = ["bonjour bonjour", "science et savoir", "bonjour science"];
+    let passes = 0;
+    const streamed = await trainBersaTokenizerFromAsyncSource(async function* () {
+      passes += 1;
+      for (const text of corpus) yield text;
+    }, 80);
+    const expected = trainBersaTokenizer(corpus, 80);
+    expect(streamed.tokens).toEqual(expected.tokens);
+    expect(streamed.merges).toEqual(expected.merges);
+    expect(streamed.encode("bonjour science")).toEqual(expected.encode("bonjour science"));
+    expect(passes).toBeGreaterThan(1);
+  });
+
+  it("rejects empty async sources and bounded-statistics overflow", async () => {
+    await expect(trainBersaTokenizerFromAsyncSource(async function* () {}, 32))
+      .rejects.toThrow("at least one text symbol");
+    await expect(trainBersaTokenizerFromAsyncSource(
+      async function* () { yield "abcdefghijklmno abcdefghijklmno"; },
+      64,
+      1,
+    )).rejects.toThrow("pair statistics exceeded");
+  });
 });
