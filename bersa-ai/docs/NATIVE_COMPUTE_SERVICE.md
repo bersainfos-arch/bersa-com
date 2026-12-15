@@ -366,3 +366,10 @@ Local model inference and local application features should work without Interne
 `../model/filesystem-artifact-store.ts` provides a BERSA-owned Node.js/Bun disk adapter for `BersaArtifactStore`. It requires an absolute root, rejects unsafe keys and symbolic links in the artifact tree, uses restrictive directory/file modes, writes through exclusive temporary files and atomically renames completed bytes into place. It returns independent byte copies. It is deliberately not exported from the shared model barrel, preventing accidental `node:fs` inclusion in Worker/browser bundles. Tests cover persistence, replacement, missing keys, path traversal and symbolic-link rejection.
 
 CI succeeded on commit `02a39ad5d522cdc7dbdcd0a582d4139e5d177d92` (run `49612952248`): TypeScript, automated tests, BERSA conversation tests, BERSA model/training tests, production build and final checks all passed. This validates the adapter and repository build only. The adapter is not yet wired into the native engine manager or installed on an actual BERSA host.
+
+
+## Local-disk native compute composition — validated
+
+`../src/filesystem-native-compute-service.ts` is the explicit Node.js/Bun host entry point. It composes `createBersaFilesystemArtifactStore` with the existing storage-neutral `createBersaNativeComputeService`, retains lazy model loading and all active-version, integrity and memory-budget gates, and exposes the same private `fetch`/SSE contract. It does not require R2, a Cloudflare binding, a hosted AI API or a paid subscription. Tests verify lazy startup, not-ready behavior with no active artifact, and rejection of an invalid memory budget.
+
+CI succeeded on commit `95247f012f169239179644834da5f2ef220875b3` (run `49613276902): TypeScript, automated tests, BERSA conversation tests, BERSA model/training tests, production build and final checks all passed. The service has not been installed or started on a real Linux host, and no trained model artifact is available yet.
