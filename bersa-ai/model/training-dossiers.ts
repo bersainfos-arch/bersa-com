@@ -62,11 +62,19 @@ export function validateBersaDossierInputs(
   dossiers: Readonly<Record<string, readonly CorpusInputRecord[]>>,
 ): BersaDossierInputRecord[] {
   const records: BersaDossierInputRecord[] = [];
+  const seenRecordIds = new Set<string>();
   for (const [dossierId, inputs] of Object.entries(dossiers)) {
     if (!DOSSIER_BY_ID.has(dossierId)) {
       throw new Error(`Unknown BERSA training dossier: ${dossierId}`);
     }
-    for (const input of inputs) records.push({ ...input, dossierId });
+    for (const input of inputs) {
+      const recordId = input.id.trim();
+      if (!recordId || seenRecordIds.has(recordId)) {
+        throw new Error(`Training record IDs must be non-empty and globally unique: ${recordId || "(empty)"}`);
+      }
+      seenRecordIds.add(recordId);
+      records.push({ ...input, dossierId });
+    }
   }
   if (records.length === 0) throw new Error("At least one dossier must contain corpus records.");
   return records;
