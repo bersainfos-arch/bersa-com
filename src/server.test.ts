@@ -219,6 +219,30 @@ describe("BERSA AI Worker binding", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("rejects cross-origin chat requests before contacting private inference", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://attacker.example",
+          "cf-connecting-ip": "192.0.2.86",
+        },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+      }),
+      {
+        BERSA_AI_BASE_URL: "https://inference.bersa.internal",
+        BERSA_AI_MODEL: "bersa-core",
+      },
+      {},
+    );
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ error: "Origine de requête non autorisée." });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("routes chat exclusively to the private BERSA server when configured", async () => {
     const privateStream = new ReadableStream<Uint8Array>({
       start(controller) {
