@@ -326,7 +326,13 @@ function BersaAIPage() {
           : chat));
         return;
       }
-      const currencyConversion = await convertExplicitCurrency(text, controller.signal);
+      let currencyConversion: string | null = null;
+      try {
+        currencyConversion = await convertExplicitCurrency(text, controller.signal);
+      } catch (conversionError) {
+        // Une panne du fournisseur de taux ne doit jamais bloquer la conversation IA.
+        console.warn("[BERSA AI] Conversion monétaire indisponible ; reprise par le moteur conversationnel.", conversionError);
+      }
       if (currencyConversion !== null) {
         showResponseStartRef.current = true;
         setChats((previous) => previous.map((chat) => chat.id === chatId
