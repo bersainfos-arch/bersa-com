@@ -119,13 +119,22 @@ async function searchGeneralWeb(query: string, signal?: AbortSignal): Promise<Wo
   if (!response.ok) throw new Error("Recherche Web HTTP " + response.status);
   return await response.json() as WorkerSearchResponse;
 }
-export async function searchPublicWeb(query: string, signal?: AbortSignal): Promise<ResearchResult> {
+export async function searchPublicWeb(query: string, signal?: AbortSignal, onProviders?: (providers: string[]) => void): Promise<ResearchResult> {
   const normalized = query.trim().slice(0, 240);
   if (normalized.length < 3) return { context: "", sources: [], warnings: ["La recherche nécessite au moins trois caractères."] };
+  const report = <T extends { provider: string }>(promise: Promise<T[]>) => promise.then((items) => {
+    const providers = [...new Set(items.map((item) => item.provider))];
+    if (providers.length) onProviders?.(providers);
+    return items;
+  });
   const settled = await Promise.allSettled([
-    searchGeneralWeb(normalized, signal),
-    searchWikipedia(normalized, signal),
-    searchCrossref(normalized, signal),
+    searchGeneralWeb(normalized, signal).then((result) => {
+      const providers = [...new Set((result.sources ?? []).map((source) => source.provider))];
+      if (providers.length) onProviders?.(providers);
+      return result;
+    }),
+    report(searchWikipedia(normalized, signal)),
+    report(searchCrossref(normalized, signal)),
   ]);
   if (signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
   const webResult = settled[0]?.status === "fulfilled" ? settled[0].value : null;
