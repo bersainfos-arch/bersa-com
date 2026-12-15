@@ -82,9 +82,9 @@ DECLARE
 BEGIN
   IF jsonb_typeof(p_validation) <> 'object'
      OR p_validation->>'passed' <> 'true'
-     OR jsonb_typeof(p_validation->'languageCoverage') <> 'array'
+     OR jsonb_typeof(p_validation->'languageCoverage') IS DISTINCT FROM 'array'
      OR jsonb_array_length(p_validation->'languageCoverage') < 1
-     OR jsonb_typeof(p_validation->'dossierCoverage') <> 'array'
+     OR jsonb_typeof(p_validation->'dossierCoverage') IS DISTINCT FROM 'array'
      OR jsonb_array_length(p_validation->'dossierCoverage') < 1
      OR COALESCE((p_validation->>'validationExamples')::bigint, 0) < 1
      OR COALESCE((p_validation->>'validationLoss')::numeric, -1) < 0
