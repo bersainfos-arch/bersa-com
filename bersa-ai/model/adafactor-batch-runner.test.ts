@@ -169,6 +169,15 @@ describe("BERSA durable Adafactor batches", () => {
       expect(Array.from(resumedValue)).toEqual(Array.from(baselineValue));
     }
     expect(resumed.optimizerState.step).toBe(baseline.optimizerState.step);
+    const compareMomentMaps = (actual: Map<string, Float32Array>, expected: Map<string, Float32Array>) => {
+      expect([...actual.keys()].sort()).toEqual([...expected.keys()].sort());
+      for (const key of expected.keys()) {
+        expect(Array.from(actual.get(key)!)).toEqual(Array.from(expected.get(key)!));
+      }
+    };
+    compareMomentMaps(resumed.optimizerState.rowMoments, baseline.optimizerState.rowMoments);
+    compareMomentMaps(resumed.optimizerState.columnMoments, baseline.optimizerState.columnMoments);
+    compareMomentMaps(resumed.optimizerState.vectorMoments, baseline.optimizerState.vectorMoments);
     expect(resumed.nextBatch).toBe(2);
   });
 
