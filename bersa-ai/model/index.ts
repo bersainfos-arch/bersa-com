@@ -63,3 +63,4 @@ export * from "./corpus-batch-store";
 export * from "./dossier-jsonl-ingestion";
 export * from "./dossier-source-discovery";
 export * from "./source-candidate-verification";
+export * from "./dossier-document-extraction";
