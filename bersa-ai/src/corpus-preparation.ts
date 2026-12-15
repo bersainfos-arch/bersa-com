@@ -108,7 +108,7 @@ function hasObviousTextCorruption(value: string): boolean {
   if (value.includes("\u0000") || value.includes("\uFFFD")) return true;
   if (/[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(value)) return true;
   if (/(.)\1{23,}/su.test(value)) return true;
-  const lines = value.split("\\n").map((line) => line.trim()).filter(Boolean);
+  const lines = value.split("\n").map((line) => line.trim()).filter(Boolean);
   const lineCounts = new Map<string, number>();
   for (const line of lines) {
     const count = (lineCounts.get(line) ?? 0) + 1;
