@@ -99,6 +99,12 @@ describe("BERSA durable corpus batch store", () => {
     expect(result.duplicates).toHaveLength(1);
     expect(result.duplicates[0]?.id).toBe("record-replayed");
     expect(result.records.map((item) => item.id)).toEqual(["record-new"]);
+
+    const crossDossier = await filterBersaCorpusDuplicates(store, options, [{
+      ...record, id: "same-content-in-education", dossierId: "education",
+    }]);
+    expect(crossDossier.records).toHaveLength(0);
+    expect(crossDossier.duplicates.map((item) => item.id)).toEqual(["same-content-in-education"]);
   });
 
   it("recovers an identical orphan payload after an interrupted manifest publish", async () => {
