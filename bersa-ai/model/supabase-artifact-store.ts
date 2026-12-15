@@ -66,9 +66,15 @@ export function createBersaSupabaseArtifactStore(
       const path = normalizedPrefix + validateKey(key);
       const contentType = metadata["content-type"] ?? "application/octet-stream";
       const body = new Blob([new Uint8Array(value)], { type: contentType });
+      const mutableRegistryRecord = metadata["bersa-mutable"] === "true"
+        && (/^model-versions\/[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}\/version\.json$/.test(key)
+          || /^model-versions\/active\/[a-zA-Z0-9._%-]+\.json$/.test(key));
+      if (metadata["bersa-mutable"] === "true" && !mutableRegistryRecord) {
+        throw new Error("Only BERSA model registry control records may be updated.");
+      }
       const { error } = await options.bucket.upload(path, body, {
         contentType,
-        upsert: false,
+        upsert: mutableRegistryRecord,
       });
       if (error) throw new Error("BERSA Supabase artifact upload failed: " + error.message);
     },
