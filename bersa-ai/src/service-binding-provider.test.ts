@@ -48,7 +48,7 @@ describe("BERSA private compute Service Binding provider", () => {
   });
 
   it("does not report ready when the bound engine has no active model", async () => {
-    const fetch = vi.fn(async () => Response.json({ ready: false, model: "" }));
+    const fetch = vi.fn(async () => Response.json({ ready: false, model: "", versionId: null }));
     const provider = createBersaServiceBindingProvider({ service: { fetch } });
     await expect(provider.health()).resolves.toBe(false);
   });
