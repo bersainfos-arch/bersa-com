@@ -137,4 +137,19 @@ Tests now generate an ephemeral ECDSA key pair, sign a test bundle, and check re
 
 The signing module exposes helpers to generate an ECDSA P-256 key pair in an offline BERSA-controlled environment, export the public JWK for trusted compute configuration, import a PKCS#8 private key for signing, and sign a completed bundle. The private key must be backed up and access-controlled outside the application and R2. Never commit the private key or place it in Worker variables exposed to the public application. Only the public JWK is supplied as `releasePublicKey` to the active model loader.
 
-The compute deployment must pin that public key in trusted configuration. It must not accept a key supplied by a browser request, a model manifest, R2 metadata or the signed bundle itself. Key rotation requires a controlled deployment of the replacement public key and a newly signed model bundle. The current implementation supports one trusted public key at a time; overlapping-key rotation and revocation lists are future work.
+The compute deployment must pin that public key in trusted configuration. It must not accept a key supplied by a browser request, a model manifest, R2 metadata or the signed bundle itself. Key rotation requires a controlled deployment of the replacement public key and a newly signed model bundle. The trust policy supports multiple pinned public keys, an explicit accepted-key list and a revoked-key list. Signature format v2 binds the stable key ID and exact integrity-record bytes to the signature. During rotation, deploy old and new public keys together and accept both; sign a new bundle with the replacement key; then remove the old key from the accepted list and add its ID to the revoked list. Revocation takes effect only after the updated trusted policy is deployed to the compute service. A policy stored beside the artifacts is not trusted.
+
+
+### Release key rotation and revocation (signature v2)
+
+The active loader now accepts a `releaseTrustPolicy` supplied by trusted compute configuration. It contains a map of public JWKs keyed by stable IDs, an explicit `acceptedKeyIds` list and a `revokedKeyIds` list. The signed record identifies its key ID, and the signature covers a domain-separated payload containing that ID and the exact integrity-record bytes. Legacy signature format v1 is rejected by the active loader.
+
+Controlled rotation procedure:
+1. Generate the replacement key pair in the offline BERSA release environment.
+2. Deploy a trust policy containing both old and new public keys, with both IDs accepted and neither revoked.
+3. Sign and publish a new model bundle using the replacement private key.
+4. Validate the new bundle and promote the new model version.
+5. Remove the old ID from accepted keys and add it to revoked keys in trusted compute configuration.
+6. Retain the old private key only as required by BERSA's controlled archival policy; never re-enable a compromised key.
+
+The trust policy itself must be version-controlled and deployed through a protected BERSA configuration/release process, not loaded from R2, a model artifact, or a browser request. Revocation cannot take effect until the compute service receives the updated policy. The implementation currently has no remote revocation service or automated key-management vault. Tests cover overlapping-key rotation, rejected keys, and revoked keys; they are authored but have not been executed.
