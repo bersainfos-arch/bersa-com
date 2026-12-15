@@ -85,3 +85,8 @@ The existing `src/server.ts` chat handler now recognizes an optional `env.BERSA_
 Compatibility is preserved: if the native binding is not configured, the existing private endpoint path remains available. If the native binding is configured but unavailable, the request fails safely; it does not silently fall back to another AI vendor.
 
 This is source-level route integration only. The Cloudflare Service Binding has not been configured in the deployed Worker, and the separate compute service still needs a suitable host and active trained model before this route can generate native BERSA responses.
+
+
+## Artifact integrity gate
+
+The model artifact manifest validator now also requires a valid creation timestamp, a positive safe parameter-byte count, at least one tensor, non-empty unique tensor names, positive tensor byte lengths, and non-empty shard lists. Shard keys must be unique across the manifest, offsets must remain contiguous, and checksums must fit the unsigned 32-bit range. These checks run before tensor payload loading. Tests for malformed dates, duplicate shard references and out-of-range checksums have been added; they have not been executed here.
