@@ -44,7 +44,13 @@ export function validateBersaMemorySnapshot(
   if ([rssBytes, heapUsedBytes, externalBytes, arrayBuffersBytes].every((v) => v === undefined)) {
     throw new Error("BERSA memory sample must contain at least one measurable memory field.");
   }
-  return { rssBytes, heapUsedBytes, externalBytes, arrayBuffersBytes, sampledAt };
+  return {
+    ...(rssBytes === undefined ? {} : { rssBytes }),
+    ...(heapUsedBytes === undefined ? {} : { heapUsedBytes }),
+    ...(externalBytes === undefined ? {} : { externalBytes }),
+    ...(arrayBuffersBytes === undefined ? {} : { arrayBuffersBytes }),
+    ...(sampledAt === undefined ? {} : { sampledAt }),
+  };
 }
 
 export class BersaMemoryMonitor {
