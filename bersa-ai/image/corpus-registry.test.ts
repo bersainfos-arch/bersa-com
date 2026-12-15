@@ -67,6 +67,19 @@ describe("BERSA Image corpus review registry", () => {
       .toThrow("BERSA Image candidate has already been reviewed.");
   });
 
+  it("rejects forged eligibility and missing review evidence", () => {
+    const pending = registerBersaImageCandidate(candidate);
+    const approved = reviewBersaImageCandidate(pending, "approved", action);
+    expect(() => selectApprovedBersaImageCandidates([{
+      ...approved,
+      candidate: { ...approved.candidate, privacy: "sensitive" },
+    }])).toThrow("Approved BERSA Image candidate metadata no longer matches");
+    expect(() => selectApprovedBersaImageCandidates([{
+      ...approved,
+      reviewerId: "",
+    }])).toThrow("missing valid review evidence");
+  });
+
   it("rejects duplicate assets in the approved training selection", () => {
     const first = reviewBersaImageCandidate(
       registerBersaImageCandidate(candidate), "approved", action,
