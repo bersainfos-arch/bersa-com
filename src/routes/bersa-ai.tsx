@@ -6,6 +6,7 @@ import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
+import { buildEvidenceBasedReply } from "../../bersa-ai/src/evidence-response";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
@@ -14,7 +15,7 @@ import { deleteCloudMemory, syncUserMemories } from "../../bersa-ai/src/cloud-me
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { loadLocalBersaEngine, streamHostedBersaResponse, streamLocalBersaResponse, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
+import { loadLocalBersaEngine, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, PanelLeft, Lightbulb,
@@ -30,8 +31,6 @@ export const Route = createFileRoute("/bersa-ai")({
 });
 
 import { buildConversationRecallContext, loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
-import { requiresDeepReasoning } from "../../bersa-ai/src/reasoning/complexity";
-import { runReasoningCycle } from "../../bersa-ai/src/reasoning/reasoning-engine";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -66,7 +65,6 @@ const newChat = (): Chat => ({ id: makeId(), title: "Nouvelle conversation", upd
 function BersaAIPage() {
   const { user } = useAuth();
   const [writingMode, setWritingMode] = useState(false);
-  const [researchEnabled, setResearchEnabled] = useState(true);
   const [imageMode, setImageMode] = useState(false);
   const [imageKind, setImageKind] = useState<"illustration" | "icon">("illustration");
   const knowledgeOwner = user?.id ?? "guest";
@@ -368,34 +366,22 @@ function BersaAIPage() {
       const knowledge = knowledgeResult.status === "fulfilled" ? knowledgeResult.value : { context: "" };
       const dataAnalysis = dataAnalysisResult.status === "fulfilled" ? dataAnalysisResult.value : "";
 
-      let researchContext = "";
-      if (researchEnabled) {
-        setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: true, researchProviders: [] } : message), updatedAt: Date.now() }
-          : chat));
-        const researchTask = searchPublicWeb(text, controller.signal, (providers) => {
+      setChats((previous) => previous.map((chat) => chat.id === chatId
+        ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: true, researchProviders: [] } : message), updatedAt: Date.now() }
+        : chat));
+      let researchResult = null;
+      try {
+        researchResult = await searchPublicWeb(text, controller.signal, (providers) => {
           setChats((previous) => previous.map((chat) => chat.id === chatId
             ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id && message.researching
                 ? { ...message, researchProviders: [...new Set([...(message.researchProviders ?? []), ...providers])] }
                 : message), updatedAt: Date.now() }
             : chat));
-        }).catch(() => null);
-        let researchTimeout: number | undefined;
-        const earlyResearch = await Promise.race([
-          researchTask,
-          new Promise<null>((resolve) => {
-            researchTimeout = window.setTimeout(() => resolve(null), 7500);
-          }),
-        ]);
-        if (researchTimeout !== undefined) window.clearTimeout(researchTimeout);
+        });
+      } finally {
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: false, researchProviders: [] } : message), updatedAt: Date.now() }
           : chat));
-        if (earlyResearch?.context) {
-          researchContext = earlyResearch.context;
-        } else {
-          researchContext = "\\n\\nÉTAT DE LA RECHERCHE : aucune source Web exploitable n'a été reçue dans le délai prévu. Ne prétends pas avoir consulté des sources ni inventer de références ; réponds avec prudence et signale brièvement que la vérification documentaire n'a pas abouti.";
-        }
       }
 
       // Garder une taille de contexte prévisible : le Worker accepte 32 Ko
@@ -420,64 +406,15 @@ function BersaAIPage() {
         }
       }
 
-      if (requiresDeepReasoning(text)) {
-        const priorConversation = modelHistory.slice(0, -1)
-          .map((message) => (message.role === "assistant" ? "BERSA AI" : "Utilisateur") + " : " + message.content)
-          .join("\n\n");
-        const reasoningContext = [priorConversation, additionalContext].filter(Boolean).join("\n\n").slice(0, 18_000);
-        const reasoningResult = await runReasoningCycle({
-          question: text,
-          context: reasoningContext,
-          depth: "deep",
-          signal: controller.signal,
-          generate: async ({ stage, messages, signal, maxTokens }) => {
-            const prompt = messages.map((message) => message.role === "system"
-              ? "Consigne pour cette étape : " + message.content
-              : message.content).join("\n\n");
-            let generated = "";
-            const generation = engineReady
-              ? streamLocalBersaResponse([{ role: "user", content: prompt }], signal)
-              : streamHostedBersaResponse(
-                  [{ role: "user", content: prompt }],
-                  signal,
-                  0,
-                  {
-                    maxTokens,
-                    temperature: stage === "review" ? 0.1 : stage === "plan" ? 0.2 : 0.45,
-                  },
-                );
-            for await (const chunk of generation) {
-              generated += chunk;
-              if (stage === "draft") {
-                answer = generated;
-                setChats((previous) => previous.map((chat) => chat.id === chatId
-                  ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
-                  : chat));
-              }
-            }
-            return generated;
-          },
-        });
-        answer = reasoningResult.answer;
-        setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
-          : chat));
-      } else {
-        const generation = engineReady
-          ? streamLocalBersaResponse(modelHistory, controller.signal)
-          : streamHostedBersaResponse(
-              modelHistory,
-              controller.signal,
-              0,
-              { maxTokens: 3072, temperature: 0.5 },
-            );
-        for await (const chunk of generation) {
-          answer += chunk;
-          setChats((previous) => previous.map((chat) => chat.id === chatId
-            ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
-            : chat));
-        }
-      }
+      answer = buildEvidenceBasedReply(
+        text,
+        researchResult?.sources ?? [],
+        knowledge.context,
+        dataAnalysis,
+      );
+      setChats((previous) => previous.map((chat) => chat.id === chatId
+        ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+        : chat));
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
       showResponseStartRef.current = true;
     } catch (error) {
@@ -623,7 +560,7 @@ function BersaAIPage() {
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setWritingMode(true); setMenuOpen(false); }}><PencilLine className="mr-2 size-4" />Atelier de rédaction</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { setTechnicalLabOpen(true); setMenuOpen(false); }}><Wrench className="mr-2 size-4" />Tests techniques</Button>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { void activateEngine(); setMenuOpen(false); }} disabled={engineLoading || engineReady}><BrainCircuit className="mr-2 size-4" />{engineReady ? "Moteur local de test prêt" : "Tester le moteur local (facultatif)"}</Button>
-              <Button variant="ghost" className="w-full justify-start" onClick={() => { setResearchEnabled((enabled) => !enabled); setMenuOpen(false); }}><Search className="mr-2 size-4" />{researchEnabled ? "Recherche Internet activée" : "Activer la recherche Internet"}</Button>
+              <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground"><Search className="size-4" />Recherche documentaire automatique</div>
               <Button variant="ghost" className="w-full justify-start" onClick={() => { startNewChat(); setMenuOpen(false); }} disabled={busy}><Plus className="mr-2 size-4" />Nouvelle conversation</Button>
             </div>}
           </div>
