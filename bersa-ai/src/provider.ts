@@ -9,3 +9,9 @@ export type { BersaNativeProviderOptions, BersaLoadedNativeProvider } from "./na
 export { BersaNativeEngineManager } from "./native-engine-manager";
 export { createBersaNativeSseResponse } from "./native-chat-sse";
 export type { BersaNativeSseOptions } from "./native-chat-sse";
+
+export { createBersaServiceBindingProvider } from "./service-binding-provider";
+export type {
+  BersaServiceBinding,
+  BersaServiceBindingProviderOptions,
+} from "./service-binding-provider";
