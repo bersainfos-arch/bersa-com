@@ -70,15 +70,15 @@ describe("BERSA AI local writing workflow", () => {
     const first = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new TextEncoder().encode(
-          'data: {"response":"Premier passage du texte."}\\n\\n' +
-          'data: {"error":"La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation."}\\n\\n',
+          'data: {"response":"Premier passage du texte."}\n\n' +
+          'data: {"error":"La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation."}\n\n',
         ));
         controller.close();
       },
     });
     const second = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Suite du texte et fin de la rubrique."}\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Suite du texte et fin de la rubrique."}\n\n'));
         controller.close();
       },
     });
