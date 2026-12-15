@@ -51,6 +51,25 @@ function validateGroups(
   }
 }
 
+function validatePolicyGroups(ids: readonly string[], label: string): void {
+  if (ids.some((id) => typeof id !== "string" || !id.trim())
+    || new Set(ids).size !== ids.length) {
+    throw new Error(`Quality policy contains an empty or duplicate required ${label}.`);
+  }
+}
+
+function validateGroupTotals(
+  groups: readonly BersaGroupedEvaluation[],
+  overall: BersaEvaluation,
+  label: string,
+): void {
+  const examples = groups.reduce((sum, metric) => sum + metric.examplesEvaluated, 0);
+  const tokens = groups.reduce((sum, metric) => sum + metric.tokenCount, 0);
+  if (examples !== overall.examplesEvaluated || tokens !== overall.tokenCount) {
+    throw new Error(`The ${label} evaluation groups do not cover the same held-out validation set as the overall metrics.`);
+  }
+}
+
 /** Assess one candidate against an explicit, reproducible acceptance policy. */
 export function assessBersaModelQuality(input: {
   readonly overall: BersaEvaluation;
@@ -67,11 +86,11 @@ export function assessBersaModelQuality(input: {
     [policy.maximumGroupLoss, "Maximum group loss"],
     [policy.maximumGroupPerplexity, "Maximum group perplexity"],
   ] as const) requireFinitePositive(value, label);
-  if (policy.requiredLanguages.length === 0 || policy.requiredDossiers.length === 0
-    || policy.requiredLanguages.some((id) => !id.trim())
-    || policy.requiredDossiers.some((id) => !id.trim())) {
+  if (policy.requiredLanguages.length === 0 || policy.requiredDossiers.length === 0) {
     throw new Error("Quality policy must declare required languages and dossiers.");
   }
+  validatePolicyGroups(policy.requiredLanguages, "languages");
+  validatePolicyGroups(policy.requiredDossiers, "dossiers");
   validateGroups(languageMetrics, "language");
   validateGroups(dossierMetrics, "dossier");
   if (!Number.isSafeInteger(overall.examplesEvaluated) || overall.examplesEvaluated < 0
@@ -80,6 +99,9 @@ export function assessBersaModelQuality(input: {
     || !Number.isFinite(overall.perplexity) || overall.perplexity < 1) {
     throw new Error("Overall validation metrics are invalid.");
   }
+
+  validateGroupTotals(languageMetrics, overall, "Language");
+  validateGroupTotals(dossierMetrics, overall, "Dossier");
 
   const failures: string[] = [];
   if (overall.examplesEvaluated < policy.minimumValidationExamples) {
