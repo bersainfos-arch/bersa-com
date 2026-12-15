@@ -155,4 +155,17 @@ describe("BERSA persistent training sessions", () => {
     expect(received).toEqual(Array.from(bytes));
   });
 
+  it("rejects a chunk manifest that points outside its immutable revision", async () => {
+    const store = new MemoryStore();
+    const manifest = await saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-stream-escape", modelName: "BERSA-LM-110M",
+      checkpointChunks: [new Uint8Array([1, 2, 3])],
+      metrics, languageMetrics: [], dossierMetrics: [], corpusFingerprint: "1234abcd",
+    });
+    const manifestKey = "training-sessions/session-stream-escape/session.json";
+    const tampered = { ...manifest, checkpointChunkKeys: ["training-sessions/another-session/revisions/chunk.bin"] };
+    store.values.set(manifestKey, new TextEncoder().encode(JSON.stringify(tampered)));
+    await expect(openBersaTrainingSessionCheckpointStream(store, manifest.sessionId))
+      .rejects.toThrow("chunk manifest is invalid");
+  });
 });
