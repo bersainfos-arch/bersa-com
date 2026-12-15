@@ -108,7 +108,7 @@ function parseManifest(bytes: Uint8Array, corpusId: string, prefix: string): Ber
 
 function indexKey(prefix: string, corpusId: string, kind: "ids" | "content", value: string): string {
   if (!value || value.length > 1000) throw new Error("Invalid BERSA corpus index value.");
-  return `${prefix}/${corpusId}/index/${kind}/${encodeURIComponent(value)}.json`;
+  return `${safePart(prefix)}/${safePart(corpusId)}/index/${kind}/${encodeURIComponent(value)}.json`;
 }
 
 /** Check persistent ID and content indexes; orphan markers are ignored until manifest publication. */
@@ -118,7 +118,9 @@ export async function filterBersaCorpusDuplicates(
   records: readonly PreparedCorpusRecord[],
   manifest?: BersaCorpusStoreManifest | null,
 ): Promise<{ records: PreparedCorpusRecord[]; duplicates: PreparedCorpusRecord[] }> {
-  const current = manifest === undefined ? await readBersaCorpusStoreManifest(store, options) : manifest;
+  // Validate storage namespace even when a caller supplies a cached manifest.
+  const safeOptions = { prefix: safePart(options.prefix), corpusId: safePart(options.corpusId) };
+  const current = manifest === undefined ? await readBersaCorpusStoreManifest(store, safeOptions) : manifest;
   const committedKeys = new Set((current?.batches ?? []).map((batch) => batch.contentKey));
   const accepted: PreparedCorpusRecord[] = [];
   const duplicates: PreparedCorpusRecord[] = [];
@@ -132,8 +134,8 @@ export async function filterBersaCorpusDuplicates(
     localIds.add(record["id"]);
     localFingerprints.add(record["contentFingerprint"]);
     const [idBytes, contentBytes] = await Promise.all([
-      store.get(indexKey(options.prefix, options.corpusId, "ids", record["id"])),
-      store.get(indexKey(options.prefix, options.corpusId, "content", record["contentFingerprint"])),
+      store.get(indexKey(safeOptions.prefix, safeOptions.corpusId, "ids", record["id"])),
+      store.get(indexKey(safeOptions.prefix, safeOptions.corpusId, "content", record["contentFingerprint"])),
     ]);
     let committedDuplicate = false;
     for (const bytes of [idBytes, contentBytes]) {
