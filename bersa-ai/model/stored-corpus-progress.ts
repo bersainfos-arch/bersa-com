@@ -21,6 +21,8 @@ export interface BersaDossierStoredProgress {
   readonly completionPercent: number;
   readonly ready: boolean;
   readonly languages: Readonly<Record<string, number>>;
+  readonly languageTargets: Readonly<Record<string, number>>;
+  readonly languageShortages: Readonly<Record<string, number>>;
 }
 
 export interface BersaStoredCorpusProgressReport {
@@ -55,6 +57,11 @@ export async function getBersaStoredCorpusProgress(
       .filter((batch) => batch.dossierId === dossier.id)
       .reduce((sum, batch) => sum + batch.rejectedCount, 0) ?? 0;
     const remaining = Math.max(0, target - accepted);
+    const languageTargets = options.minimumRecordsByLanguageByDossier?.[dossier.id] ?? {};
+    const languages = audit.languageCountsByDossier[dossier.id] ?? {};
+    const languageShortages = Object.fromEntries(Object.entries(languageTargets).map(([language, required]) => [
+      language, Math.max(0, required - (languages[language] ?? 0)),
+    ]));
     return {
       dossierId: dossier.id,
       folder: dossier.folder,
@@ -65,7 +72,9 @@ export async function getBersaStoredCorpusProgress(
       remaining,
       completionPercent: Math.min(100, Math.round((accepted / target) * 10000) / 100),
       ready: remaining === 0,
-      languages: audit.languageCountsByDossier[dossier.id] ?? {},
+      languages,
+      languageTargets,
+      languageShortages,
     };
   });
   const acceptedTotal = dossiers.reduce((sum, dossier) => sum + dossier.accepted, 0);
