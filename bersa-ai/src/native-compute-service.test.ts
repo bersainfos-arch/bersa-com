@@ -69,7 +69,10 @@ describe("storage-neutral BERSA native compute service", () => {
     ));
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toEqual({ ready: false, model: "", versionId: null });
-    expect(options.store.get).toHaveBeenCalled();
+    // The PostgreSQL registry is authoritative: when it has no active
+    // validated version, do not read model artifacts from Storage.
+    expect(options.model.registryControlPlane.getActive).toHaveBeenCalledWith(BERSA_110M_CONFIG.name);
+    expect(options.store.get).not.toHaveBeenCalled();
     expect(service.manager.status().state).toBe("unavailable");
   });
 });
