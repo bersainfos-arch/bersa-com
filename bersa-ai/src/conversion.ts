@@ -40,7 +40,7 @@ export async function convertExplicitCurrency(prompt:string,signal?:AbortSignal)
  const from=m[2]!.toUpperCase(),to=m[3]!.toUpperCase();
  if(!Number.isFinite(amount)||amount<0||amount>1e15)return "Montant invalide.";
  if(from===to)return fmt(amount)+" "+from+" = "+fmt(amount)+" "+to;
- const response=await fetch("/api/bersa-ai/currency?from="+from+"&to="+to,{signal,headers:{accept:"application/json"}});
+ const response=await fetch("/api/bersa-ai/currency?from="+from+"&to="+to,{...(signal ? {signal} : {}),headers:{accept:"application/json"}});
  if(!response.ok)throw new Error("Le taux de change est momentanément indisponible.");
  const data=await response.json() as {rate?:number;date?:string;source?:string};
  if(!Number.isFinite(data.rate)||!data.rate)throw new Error("Taux de change non disponible pour ces devises.");
