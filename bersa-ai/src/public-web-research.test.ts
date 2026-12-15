@@ -21,6 +21,15 @@ describe("BERSA AI public web research", () => {
           query: { search: [{ title: "Intelligence artificielle", snippet: "Technologie et recherche.", pageid: 123 }] },
         }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
+      if (url.includes("api.openalex.org/publishers")) {
+        return new Response(JSON.stringify({ results: [{ id: "P123", display_name: "Springer Nature", homepage_url: "https://www.springernature.com", country_code: "DE", works_count: 12000 }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      if (url.includes("api.openalex.org/sources")) {
+        return new Response(JSON.stringify({ results: [{ id: "S123", display_name: "African Legal Studies", type: "journal", host_organization_name: "Academic Press", homepage_url: "https://journals.example.org", works_count: 350 }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      if (url.includes("api.crossref.org/members")) {
+        return new Response(JSON.stringify({ message: { items: [{ id: 123, "primary-name": "Global Academic Press", location: "Belgium", prefixes: ["10.1234"], "total-dois": 4500 }] } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
       return new Response(JSON.stringify({
         message: { items: [{
           title: ["Artificial intelligence research"],
@@ -36,6 +45,10 @@ describe("BERSA AI public web research", () => {
     const result = await searchPublicWeb("intelligence artificielle");
     expect(result.sources).toHaveLength(2);
     expect(result.sources.some((source) => source.url === "https://doi.org/10.1000/example")).toBe(true);
+    expect(result.sources.some((source) => source.provider === "OpenAlex Publishers" && source.title === "Springer Nature")).toBe(true);
+    expect(result.sources.some((source) => source.provider === "OpenAlex Sources" && source.title === "African Legal Studies")).toBe(true);
+    expect(result.sources.some((source) => source.provider === "Crossref Members" && source.title === "Global Academic Press")).toBe(true);
+    expect(result.context).toContain("Notice d'annuaire");
     expect(result.context).toContain("https://fr.wikipedia.org/?curid=123");
     expect(result.context).toContain("DOSSIER DE PREUVES");
     expect(result.context).toContain("doi.org");
