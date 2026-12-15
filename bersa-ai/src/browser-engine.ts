@@ -191,13 +191,29 @@ export async function* streamHostedBersaResponse(
 ): AsyncGenerator<string, void, unknown> {
   let response: Response | undefined;
   let lastError: unknown;
+  // Borner le corps en octets UTF-8, pas seulement en caractères :
+  // les historiques longs et les contextes de recherche ne doivent pas provoquer
+  // un rejet 413 avant même l'appel au moteur Cloudflare.
+  const encoder = new TextEncoder();
+  const boundedMessages: Array<{ role: "user" | "assistant"; content: string }> = [];
+  let remainingBytes = 24_000;
+  for (const message of messages.slice(-8).reverse()) {
+    if (remainingBytes <= 0) break;
+    let content = message.content;
+    while (content && encoder.encode(content).byteLength > remainingBytes) {
+      content = Array.from(content).slice(0, Math.max(1, Math.floor(Array.from(content).length * 0.8))).join("");
+    }
+    if (!content) continue;
+    boundedMessages.unshift({ role: message.role, content });
+    remainingBytes -= encoder.encode(content).byteLength;
+  }
   for (let attempt = 0; attempt < 2; attempt++) {
     if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
     try {
       response = await fetch("/api/bersa-ai/chat", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "text/event-stream" },
-        body: JSON.stringify({ messages: messages.slice(-12) }),
+        body: JSON.stringify({ messages: boundedMessages }),
         cache: "no-store",
         ...(signal ? { signal } : {}),
       });
