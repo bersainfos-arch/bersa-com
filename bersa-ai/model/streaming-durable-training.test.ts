@@ -47,4 +47,18 @@ describe("BERSA streaming durable trainer", () => {
       },
     )).rejects.toThrow("Invalid BERSA streaming checkpoint prefix");
   });
+  it("refuses to resume without a durable journal", async () => {
+    await expect(resumeBersaStreamingTrainingFromLatestCheckpoint(
+      emptyExamples,
+      emptyExamples,
+      {} as BersaModelConfig,
+      {
+        store: new MemoryStore(),
+        checkpointPrefix: "training/test",
+        epochs: 1,
+        maximumTrainingExamplesPerEpoch: 8,
+      },
+    )).rejects.toThrow("BERSA streaming training journal was not found");
+  });
+
 });
