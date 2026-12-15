@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateBersaTokens } from "./generation";
+import { generateBersaTokens, streamBersaTokens } from "./generation";
 import type { BersaModelConfig } from "./architecture";
 import type { BersaModelWeights } from "./model";
 import { matrix } from "./tensor";
@@ -84,6 +84,32 @@ describe("BERSA autoregressive generation", () => {
     expect(events).toHaveLength(result.generatedTokenIds.length);
     expect(events.map((event) => event.token)).toEqual(result.generatedTokenIds);
     expect(events.at(-1)?.generated).toEqual(result.generatedTokenIds);
+  });
+
+
+  it("streams tokens asynchronously and yields between model steps", async () => {
+    const events: number[] = [];
+    let yields = 0;
+    const stream = streamBersaTokens([0], config, weights(), {
+      maxNewTokens: 3,
+      eosTokenId: 0,
+      yieldControl: async () => { yields += 1; },
+    });
+    for await (const event of stream) events.push(event.tokenId);
+    expect(events).toHaveLength(3);
+    expect(yields).toBe(2);
+  });
+
+  it("stops computing when the consumer cancels iteration", async () => {
+    const stream = streamBersaTokens([0], config, weights(), {
+      maxNewTokens: 3,
+      eosTokenId: 0,
+      yieldControl: async () => {},
+    });
+    const first = await stream.next();
+    expect(first.done).toBe(false);
+    await stream.return(undefined);
+    expect((await stream.next()).done).toBe(true);
   });
 
   it("rejects an invalid top-k", () => {
