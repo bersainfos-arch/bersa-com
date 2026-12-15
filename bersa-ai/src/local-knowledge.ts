@@ -619,7 +619,14 @@ export async function buildLocalKnowledgeContext(owner: string, query: string): 
     (card.collectedAt ? " — COLLECTÉE LE : " + new Date(card.collectedAt).toLocaleDateString("fr-FR") : "") +
     " — THÈMES : " + card.topics.join(", ") + "]\n" + card.proposition
   );
-  const relationContext = knowledgeRelations.map((relation, index) =>\n    `[LIEN ENTRE FICHES CANDIDATES ${index + 1} — RELATION À EXAMINER]\\nThèmes communs : ${relation.sharedTopics.join(", ")}\\nProposition A — ${relation.left.sourceTitle} : ${relation.left.proposition}\\nProposition B — ${relation.right.sourceTitle} : ${relation.right.proposition}\\nSignaux : ${relation.signals.length ? relation.signals.join(" ") : "Aucun signal lexical détecté ; cela ne prouve pas un accord."}`\n  );\n  const comparisonContext = comparisons.map((comparison, index) =>
+  const relationContext = knowledgeRelations.map((relation, index) =>
+    `[LIEN ENTRE FICHES CANDIDATES ${index + 1} — RELATION À EXAMINER]
+Thèmes communs : ${relation.sharedTopics.join(", ")}
+Proposition A — ${relation.left.sourceTitle} : ${relation.left.proposition}
+Proposition B — ${relation.right.sourceTitle} : ${relation.right.proposition}
+Signaux : ${relation.signals.length ? relation.signals.join(" ") : "Aucun signal lexical détecté ; cela ne prouve pas un accord."}`
+  );
+  const comparisonContext = comparisons.map((comparison, index) =>
     `[RAPPROCHEMENT DOCUMENTAIRE ${index + 1} — À VÉRIFIER]\nThèmes communs : ${comparison.topicTerms.join(", ")}\nSource A — ${comparison.left.title} : ${comparison.left.excerpt}\nSource B — ${comparison.right.title} : ${comparison.right.excerpt}\nSignaux : ${comparison.signals.join(" ")}`
   );
   if (!memoryContext.length && !documentContext.length && !knowledgeCardContext.length && !comparisonContext.length && !relationContext.length) return { context: "", sources: [] };
