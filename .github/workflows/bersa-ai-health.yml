@@ -1,6 +1,9 @@
 name: Surveillance BERSA AI en production
 
 on:
+  push:
+    branches:
+      - icon-512.png
   workflow_dispatch:
   schedule:
     - cron: "*/15 * * * *"
