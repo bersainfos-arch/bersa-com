@@ -199,40 +199,45 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
 }
 
 
-type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google" | "Google News"; publishedAt?: string; updatedAt?: string; contentFetched?: boolean };
+export type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google" | "Google News"; publishedAt?: string; updatedAt?: string; contentFetched?: boolean };
 
 function decodeSearchHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_match, code) => String.fromCharCode(Number(code)))
+    .replace(/&#(\d+);/g, (_match, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_match, code) => String.fromCodePoint(parseInt(code, 16)))
     .replace(/\s+/g, " ").trim();
 }
 
-async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
-  const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
-  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html" }, signal: AbortSignal.timeout(3800) });
-  if (!response.ok) throw new Error("DuckDuckGo HTTP " + response.status);
-  const html = await readTextWithLimit(response, 512_000);
+export function parseDuckDuckGoResults(html: string): WebSearchItem[] {
   const results: WebSearchItem[] = [];
-  const blocks = html.split(/class="result\b/).slice(1);
+  const blocks = html.split(/class=["'][^"']*\bresult\b[^"']*["']/i).slice(1);
   for (const block of blocks) {
-    const link = block.match(/class="result__a"[^>]*href="([^"]+)"/i)?.[1];
-    const title = block.match(/class="result__a"[^>]*>([\s\S]*?)<\/a>/i)?.[1];
-    const snippet = block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1] ?? "";
-    const dateText = block.match(/class="result__timestamp"[^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1];
+    const anchor = block.match(/<a\b([^>]*\bclass=["'][^"']*\bresult__a\b[^"']*["'][^>]*)>([\s\S]*?)<\/a>/i);
+    const href = anchor?.[1].match(/\bhref=["']([^"']+)["']/i)?.[1];
+    const title = anchor?.[2];
+    const snippet = block.match(/class=["'][^"']*\bresult__snippet\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1] ?? "";
+    const dateText = block.match(/class=["'][^"']*\bresult__timestamp\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1];
     const parsedDate = dateText ? Date.parse(decodeSearchHtml(dateText)) : NaN;
-    if (!link || !title) continue;
-    let target = link.replace(/&amp;/g, "&");
+    if (!href || !title) continue;
+    let target = decodeSearchHtml(href);
     try {
       const parsed = new URL(target, "https://duckduckgo.com");
       const redirected = parsed.searchParams.get("uddg");
-      if (redirected) target = decodeURIComponent(redirected);
+      if (redirected) target = redirected;
     } catch { continue; }
     if (!/^https?:\/\//i.test(target)) continue;
     results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(snippet).slice(0, 650), provider: "DuckDuckGo", ...(Number.isFinite(parsedDate) ? { publishedAt: new Date(parsedDate).toISOString() } : {}) });
     if (results.length >= 5) break;
   }
   return results;
+}
+
+async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
+  const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
+  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html" }, signal: AbortSignal.timeout(3800) });
+  if (!response.ok) throw new Error("DuckDuckGo HTTP " + response.status);
+  return parseDuckDuckGoResults(await readTextWithLimit(response, 512_000));
 }
 
 async function searchBing(query: string): Promise<WebSearchItem[]> {
@@ -259,6 +264,33 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
  * Recherche Web Google en complément des moteurs et flux RSS.
  * Google peut limiter les requêtes automatisées ; les autres moteurs restent en parallèle.
  */
+export function parseGoogleResults(html: string): WebSearchItem[] {
+  const results: WebSearchItem[] = [];
+  for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const attributes = match[1] ?? "";
+    const body = match[2] ?? "";
+    const title = body.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i)?.[1];
+    const href = attributes.match(/\bhref=["']([^"']+)["']/i)?.[1];
+    if (!title || !href) continue;
+    let target = decodeSearchHtml(href);
+    try {
+      const parsed = new URL(target, "https://www.google.com");
+      const host = parsed.hostname.toLowerCase();
+      if (/(^|\.)google\.[a-z.]+$/i.test(host)) {
+        target = parsed.searchParams.get("q") || parsed.searchParams.get("url") || parsed.searchParams.get("uddg") || "";
+      }
+    } catch { continue; }
+    if (!/^https?:\/\//i.test(target)) continue;
+    let host = "";
+    try { host = new URL(target).hostname.toLowerCase(); } catch { continue; }
+    if (/(^|\.)google\.[a-z.]+$/i.test(host) || host === "webcache.googleusercontent.com") continue;
+    const excerpt = body.match(/class=["'][^"']*(?:VwiC3b|yXK7lf|IsZvec)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "";
+    results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(excerpt).slice(0, 900), provider: "Google" });
+    if (results.length >= 5) break;
+  }
+  return results;
+}
+
 async function searchGoogleWeb(query: string): Promise<WebSearchItem[]> {
   const url = "https://www.google.com/search?gbv=1&num=5&q=" + encodeURIComponent(query);
   const response = await fetch(url, {
@@ -266,29 +298,7 @@ async function searchGoogleWeb(query: string): Promise<WebSearchItem[]> {
     signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) throw new Error("Google Search HTTP " + response.status);
-  const html = await readTextWithLimit(response, 512_000);
-  const results: WebSearchItem[] = [];
-  for (const match of html.matchAll(/<a\s+[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
-    const href = match[1] ?? "";
-    const body = match[2] ?? "";
-    const title = body.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1];
-    if (!title) continue;
-    let target = href;
-    try {
-      const parsed = new URL(href, "https://www.google.com");
-      if (parsed.hostname === "www.google.com" || parsed.hostname === "google.com") {
-        target = parsed.searchParams.get("q") || parsed.searchParams.get("url") || "";
-      }
-    } catch { continue; }
-    if (!/^https?:\/\//i.test(target)) continue;
-    let host = "";
-    try { host = new URL(target).hostname.toLowerCase(); } catch { continue; }
-    if (host === "google.com" || host.endsWith(".google.com") || host === "webcache.googleusercontent.com") continue;
-    const excerpt = body.match(/class="(?:VwiC3b|yXK7lf|IsZvec)[^"]*"[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "";
-    results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(excerpt).slice(0, 900), provider: "Google" });
-    if (results.length >= 5) break;
-  }
-  return results;
+  return parseGoogleResults(await readTextWithLimit(response, 512_000));
 }
 
 /**
