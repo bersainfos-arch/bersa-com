@@ -63,6 +63,18 @@ describe("BERSA durable corpus batch store", () => {
     })).rejects.toThrow("already exists with different content");
   });
 
+  it("validates the storage namespace before reading duplicate indexes", async () => {
+    let reads = 0;
+    const store: BersaArtifactStore = {
+      get: async () => { reads += 1; return null; },
+      put: async () => undefined,
+    };
+    await expect(filterBersaCorpusDuplicates(store, {
+      prefix: "../outside", corpusId: "unsafe",
+    }, [record], null)).rejects.toThrow("Invalid BERSA corpus storage identifier");
+    expect(reads).toBe(0);
+  });
+
   it("detects duplicates across previously committed batches without rejecting new content", async () => {
     const store = new MemoryStore();
     const options = { prefix: "corpus", corpusId: "cross-batch-dedup" };
