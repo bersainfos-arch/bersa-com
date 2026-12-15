@@ -13,13 +13,14 @@ const row = (id: string, authorization = "cc-by") => JSON.stringify({
 });
 
 describe("BERSA dossier JSONL preparation gate", () => {
-  it("counts only rights-screened prepared records and reports missing dossiers", () => {
+  it("does not treat raw JSONL declarations as human-verified training rights", () => {
     const result = prepareBersaDossierCorpusJsonl({
       general: row("general-1"),
       science: row("science-1").replace("Ce contenu documentaire", "Cette analyse scientifique"),
     }, 1);
-    expect(result.acceptedRecords).toBe(2);
-    expect(result.coverage.dossiers.find((item) => item.dossierId === "general")?.acceptedRecords).toBe(1);
+    expect(result.acceptedRecords).toBe(0);
+    expect(result.rejectedRecords).toBe(2);
+    expect(result.coverage.dossiers.find((item) => item.dossierId === "general")?.acceptedRecords).toBe(0);
     expect(result.coverage.dossiers.find((item) => item.dossierId === "education")?.missingRecords).toBe(1);
     expect(result.readyForFullTraining).toBe(false);
   });
