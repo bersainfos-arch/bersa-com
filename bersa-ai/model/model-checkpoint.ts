@@ -28,11 +28,11 @@ function configMetadata(config: BersaModelConfig): Record<string, string | numbe
 }
 
 function matrixTensor(name: string, value: Matrix): BersaCheckpointTensor {
-  return { name, shape: [value.rows, value.columns], values: new Float32Array(value.data) };
+  return { name, shape: [value.rows, value.columns], values: value.data };
 }
 
 function vectorTensor(name: string, value: Float32Array): BersaCheckpointTensor {
-  return { name, shape: [value.length], values: new Float32Array(value) };
+  return { name, shape: [value.length], values: value };
 }
 
 function modelTensors(weights: BersaModelWeights): BersaCheckpointTensor[] {
@@ -64,6 +64,11 @@ function modelTensors(weights: BersaModelWeights): BersaCheckpointTensor[] {
     );
   }
   return tensors;
+}
+
+/** Exposes checkpoint tensor views without copying model weight buffers. */
+export function getBersaModelCheckpointTensors(weights: BersaModelWeights): readonly BersaCheckpointTensor[] {
+  return modelTensors(weights);
 }
 
 function differentiableToRaw(weights: DifferentiableBersaModelWeights): BersaModelWeights {
