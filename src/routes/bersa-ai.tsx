@@ -266,7 +266,7 @@ function BersaAIPage() {
       let researchContext = "";
       if (researchEnabled) {
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === userMessage.id ? { ...message, researching: true, researchProviders: [] } : message), updatedAt: Date.now() }
+          ? { ...chat, messages: chat.messages.map((message) => message.id === userMessage.id ? { ...message, researching: true, researchProviders: ["DuckDuckGo", "Bing", "Google", "Google News", "Wikimedia", "Crossref"] } : message), updatedAt: Date.now() }
           : chat));
         const researchTask = searchPublicWeb(text, controller.signal).catch(() => null);
         let researchTimeout: number | undefined;
@@ -277,7 +277,7 @@ function BersaAIPage() {
           }),
         ]);
         if (researchTimeout !== undefined) window.clearTimeout(researchTimeout);
-        const providers = [...new Set((earlyResearch?.sources ?? []).map((source) => source.provider))];
+        const providers = [...new Set([...(earlyResearch?.sources ?? []).map((source) => source.provider)])];
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === userMessage.id ? { ...message, researching: false, researchProviders: providers } : message), updatedAt: Date.now() }
           : chat));
