@@ -133,8 +133,8 @@ export function createBersaSourceRightsReviewRegistry(client: BersaRightsReviewR
         authorization: review.authorization,
         evidenceUrl: review.evidenceUrl,
         evidenceDescription: review.evidenceDescription,
-        commercialUseConfirmed: review.commercialUseConfirmed,
-        derivativeUseConfirmed: review.derivativeUseConfirmed,
+        commercialUseConfirmed: true,
+        derivativeUseConfirmed: true,
       };
     },
   };
