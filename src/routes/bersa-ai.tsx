@@ -240,7 +240,7 @@ function BersaAIPage() {
               timeoutId = setTimeout(() => {
                 researchController.abort();
                 resolve(null);
-              }, 3500);
+              }, 1200);
             }),
           ]);
           if (research) {
