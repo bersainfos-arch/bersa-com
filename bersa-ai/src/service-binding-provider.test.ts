@@ -53,6 +53,12 @@ describe("BERSA private compute Service Binding provider", () => {
     await expect(provider.health()).resolves.toBe(false);
   });
 
+  it("does not report ready when the active version identity is missing", async () => {
+    const fetch = vi.fn(async () => Response.json({ ready: true, model: "BERSA-LM-110M" }));
+    const provider = createBersaServiceBindingProvider({ service: { fetch } });
+    await expect(provider.health()).resolves.toBe(false);
+  });
+
   it("validates requests before contacting the compute service", async () => {
     const fetch = vi.fn();
     const provider = createBersaServiceBindingProvider({ service: { fetch } });
