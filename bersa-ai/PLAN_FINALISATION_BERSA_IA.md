@@ -42,11 +42,12 @@
 ## Politique permanente de coûts et d'autonomie
 
 - Aucun abonnement payant ni fournisseur d'IA commercial ne doit être un prérequis au fonctionnement des fonctions essentielles de BERSA.
-- L'hébergement du moteur natif doit privilégier un hôte Linux contrôlé par BERSA, sur matériel déjà disponible, avec runtime libre Node.js/Bun et stockage local persistant. Aucun service payant n'est ajouté comme condition de démarrage.
-- Le Worker applicatif existant reste une passerelle web ; il ne doit pas être présenté comme une machine de calcul gratuite ni chargé de porter seul le modèle complet.
-- R2, Cloudflare Containers, GPU cloud, API commerciales et stockage hébergé payant sont des options facultatives uniquement si elles sont expressément autorisées plus tard ; elles ne font pas partie de l'architecture de base.
-- Les fonctions locales (chat natif une fois le modèle disponible, historique localement pris en charge, rédaction et outils intégrés) doivent rester utilisables sans Internet lorsque leur nature le permet. Les recherches externes sont des extensions facultatives, avec liens et sources, et leur panne ne doit pas bloquer les fonctions locales.
-- « Gratuit » signifie absence d'abonnement obligatoire, non absence de coût matériel, électrique, de connexion ou de maintenance. Si aucun ordinateur/serveur BERSA n'est disponible, le calcul natif ne peut pas être inventé : il reste en attente jusqu'à ce qu'un matériel existant soit accessible.
+- Le dépôt GitHub est la source du code : interfaces, règles métier, orchestration, moteur, algorithmes, tests et fonctions serverless. Les fonctionnalités doivent être implémentées dans le code existant, sans reconstruire l'application.
+- Supabase est le stockage persistant des données BERSA : comptes/profils, conversations, documents, paramètres, corpus autorisé, checkpoints, manifests, tokenizer et artefacts du modèle dans Supabase Storage. Les données privées restent protégées par RLS et les secrets d'administration restent côté serveur.
+- L'exécution doit utiliser les fonctions serverless déjà disponibles dans l'environnement applicatif, sans exiger de machine ou serveur physique administré par BERSA. Les limites réelles de CPU, RAM, durée et taille des fonctions doivent être mesurées ; aucune puissance illimitée n'est promise.
+- R2, Cloudflare Containers, GPU cloud, API d'IA commerciales et stockage local de serveur ne sont pas des prérequis. Les services payants ne doivent pas être introduits comme dépendances obligatoires.
+- Les fonctions essentielles doivent rester utilisables dans les limites de l'environnement gratuit choisi. Les recherches Google, Wikipédia, sites officiels et réseaux sociaux sont des connecteurs facultatifs ; leur panne ne doit pas bloquer le chat ni la rédaction locale.
+- Les poids de modèle et checkpoints ne doivent pas être committés dans GitHub : GitHub conserve le code et Supabase Storage conserve les données binaires versionnées.
 
 ## Programme et estimations
 
@@ -213,3 +214,8 @@ Le point d'entrée `bersa-ai/src/filesystem-native-compute-service.ts` compose d
 **CI complète réussie sur le commit `95247f012f169239179644834da5f2ef220875b3`, run `49613276902`** : TypeScript, tests automatisés, tests du cœur conversationnel, tests du modèle/entraînement, build et contrôles finaux réussis.
 
 **Limite :** cette composition est validée en tests, mais aucun processus Linux n'a été installé ni démarré sur un ordinateur BERSA. Aucun modèle entraîné n'est encore disponible ; l'endpoint de santé reste donc volontairement non prêt.
+
+
+### Rectification d'architecture — GitHub + Supabase + serverless
+
+La voie de stockage sur système de fichiers local a été retirée : elle ne correspond pas à l'architecture demandée. Les fichiers `filesystem-artifact-store.ts`, `filesystem-native-compute-service.ts` et leurs tests ont été supprimés. Le stockage d'artefacts est maintenant ciblé sur Supabase Storage via `supabase-artifact-store.ts`, et `supabase-native-compute-service.ts` compose cet adaptateur avec le moteur natif existant. Les données applicatives restent dans Supabase Database/Storage ; le code source et les tests restent dans GitHub. Le service Supabase est injecté côté serveur, sans clé service-role dans le navigateur. Ces nouveaux adaptateurs doivent encore passer la CI et être raccordés au runtime serverless existant ; cela ne prouve pas que le modèle entraîné est prêt ni que les quotas gratuits suffiront à une inférence 110M soutenue.
