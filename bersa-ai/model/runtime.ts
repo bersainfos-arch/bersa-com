@@ -14,6 +14,7 @@ import {
   type BersaTokenStreamEvent,
 } from "./generation";
 import type { BersaModelWeights } from "./model";
+import { BersaMemoryMonitor, type BersaMemorySnapshot, type BersaMemoryTelemetry } from "./memory-telemetry";
 
 export interface BersaRuntimeOptions {
   /** Maximum resident weight bytes accepted by this runtime instance. */
@@ -22,6 +23,8 @@ export interface BersaRuntimeOptions {
   readonly maximumNewTokens: number;
   /** Maximum concurrent requests; this synchronous runtime supports one. */
   readonly maximumConcurrentRequests?: 1;
+  /** Optional host-provided sampler; e.g. Node/Bun process.memoryUsage(). */
+  readonly sampleMemory?: () => BersaMemorySnapshot;
 }
 
 export interface BersaRuntimeStatus {
@@ -34,6 +37,8 @@ export interface BersaRuntimeStatus {
   readonly activeRequests: number;
   readonly completedRequests: number;
   readonly rejectedRequests: number;
+  readonly memoryTelemetry: BersaMemoryTelemetry;
+  readonly memorySampleFailures: number;
 }
 
 export interface BersaRuntimeGenerationOptions {
@@ -71,6 +76,8 @@ export class BersaModelRuntime {
   private rejectedRequests = 0;
   private readonly weightBytes: number;
   private readonly parameterCount: number;
+  private readonly memoryMonitor = new BersaMemoryMonitor();
+  private memorySampleFailures = 0;
 
   constructor(
     readonly config: BersaModelConfig,
@@ -92,6 +99,7 @@ export class BersaModelRuntime {
     }
     this.validateWeightShapes(weights);
     this.weights = weights;
+    this.sampleMemory("weights-loaded");
   }
 
   private validateWeightShapes(weights: BersaModelWeights): void {
@@ -140,6 +148,16 @@ export class BersaModelRuntime {
     }
   }
 
+  private sampleMemory(_phase: "weights-loaded" | "generation-start" | "token" | "generation-end" | "unloaded"): void {
+    if (!this.options.sampleMemory) return;
+    try {
+      this.memoryMonitor.record(this.options.sampleMemory());
+    } catch {
+      // Telemetry must never interrupt inference; failures remain visible in status.
+      this.memorySampleFailures += 1;
+    }
+  }
+
   status(): BersaRuntimeStatus {
     return {
       loaded: this.weights !== null,
@@ -151,6 +169,8 @@ export class BersaModelRuntime {
       activeRequests: this.activeRequests,
       completedRequests: this.completedRequests,
       rejectedRequests: this.rejectedRequests,
+      memoryTelemetry: this.memoryMonitor.snapshot(),
+      memorySampleFailures: this.memorySampleFailures,
     };
   }
 
@@ -178,6 +198,7 @@ export class BersaModelRuntime {
     }
 
     this.activeRequests = 1;
+    this.sampleMemory("generation-start");
     try {
       const result = generateBersaTokens(promptTokenIds, this.config, weights, requestOptions);
       this.completedRequests += 1;
@@ -186,6 +207,7 @@ export class BersaModelRuntime {
       this.rejectedRequests += 1;
       throw error;
     } finally {
+      this.sampleMemory("generation-end");
       this.activeRequests = 0;
     }
   }
@@ -215,6 +237,7 @@ export class BersaModelRuntime {
     }
 
     this.activeRequests = 1;
+    this.sampleMemory("generation-start");
     try {
       const iterator = streamBersaTokens(promptTokenIds, this.config, weights, requestOptions);
       while (true) {
@@ -223,12 +246,14 @@ export class BersaModelRuntime {
           this.completedRequests += 1;
           return item.value;
         }
+        this.sampleMemory("token");
         yield item.value;
       }
     } catch (error) {
       this.rejectedRequests += 1;
       throw error;
     } finally {
+      this.sampleMemory("generation-end");
       this.activeRequests = 0;
     }
   }
@@ -239,6 +264,7 @@ export class BersaModelRuntime {
       throw new Error("Cannot unload BERSA model while a generation is active.");
     }
     this.weights = null;
+    this.sampleMemory("unloaded");
   }
 }
 
