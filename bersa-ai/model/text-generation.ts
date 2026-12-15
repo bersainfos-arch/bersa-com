@@ -8,6 +8,11 @@ import { decodeBersaModelCheckpoint } from "./model-checkpoint";
 import type { BersaTokenizer } from "./tokenizer";
 import { decodeBersaTokenizer } from "./tokenizer-checkpoint";
 
+export interface BersaTextGenerationOptions extends BersaGenerationOptions {
+  /** Receives the progressively decoded text after each generated token. */
+  readonly onText?: (text: string, generatedTokenIds: readonly number[]) => void;
+}
+
 export interface BersaTextGenerationResult {
   readonly text: string;
   readonly promptTokenIds: readonly number[];
@@ -20,7 +25,7 @@ export function generateBersaText(
   tokenizer: BersaTokenizer,
   config: BersaModelConfig,
   weights: Parameters<typeof generateBersaTokens>[2],
-  options: BersaGenerationOptions,
+  options: BersaTextGenerationOptions,
 ): BersaTextGenerationResult {
   if (tokenizer.tokens.length !== config.vocabularySize) {
     throw new Error("Tokenizer vocabulary size does not match the BERSA model.");
@@ -28,7 +33,14 @@ export function generateBersaText(
   const beginningTokenId = tokenizer.tokens.indexOf("<bos>");
   if (beginningTokenId < 0) throw new Error("Tokenizer is missing its BOS token.");
   const promptTokenIds = [beginningTokenId, ...tokenizer.encode(prompt)];
-  const generated = generateBersaTokens(promptTokenIds, config, weights, options);
+  const { onText, onToken, ...generationOptions } = options;
+  const generated = generateBersaTokens(promptTokenIds, config, weights, {
+    ...generationOptions,
+    onToken: (tokenId, generatedTokenIds) => {
+      onToken?.(tokenId, generatedTokenIds);
+      onText?.(tokenizer.decode(generatedTokenIds), generatedTokenIds);
+    },
+  });
   return {
     text: tokenizer.decode(generated.generatedTokenIds),
     promptTokenIds,
@@ -42,7 +54,7 @@ export function generateBersaTextFromCheckpoint(
   checkpointBytes: Uint8Array,
   tokenizer: BersaTokenizer,
   config: BersaModelConfig,
-  options: BersaGenerationOptions,
+  options: BersaTextGenerationOptions,
 ): BersaTextGenerationResult {
   const weights = decodeBersaModelCheckpoint(checkpointBytes, config);
   return generateBersaText(prompt, tokenizer, config, weights, options);
