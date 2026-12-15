@@ -150,6 +150,7 @@ function describeEngineError(error: unknown): string {
 export async function* streamLocalBersaResponse(
   messages: Array<{ role: "user" | "assistant"; content: string }>,
   signal?: AbortSignal,
+  streamRetry = 0,
 ): AsyncGenerator<string, void, unknown> {
   if (!enginePromise) throw new Error("Chargez d'abord le moteur autonome BERSA AI.");
   if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
@@ -263,7 +264,14 @@ export async function* streamHostedBersaResponse(
       }
     }
     if (receivedChunks === 0) throw new Error("Le moteur IA a fermé le flux sans fournir de texte.");
+  } catch (error) {
+    if (receivedChunks === 0 && streamRetry === 0 && !signal?.aborted) {
+      reader.releaseLock();
+      for await (const chunk of streamHostedBersaResponse(messages, signal, 1)) yield chunk;
+      return;
+    }
+    throw error;
   } finally {
-    reader.releaseLock();
+    try { reader.releaseLock(); } catch { /* Already released before a retry. */ }
   }
 }
