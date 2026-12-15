@@ -417,7 +417,7 @@ export async function buildLocalKnowledgeContext(owner: string, query: string): 
     `[DOCUMENT LOCAL ${index + 1} — SOURCE : ${item.title}]\n${item.excerpts.map((excerpt, excerptIndex) => `Extrait ${excerptIndex + 1} : ${excerpt}`).join("\n")}`
   );
   const comparisonContext = comparisons.map((comparison, index) =>
-    \`[RAPPROCHEMENT DOCUMENTAIRE \${index + 1} — À VÉRIFIER]\nThèmes communs : \${comparison.topicTerms.join(", ")}\nSource A — \${comparison.left.title} : \${comparison.left.excerpt}\nSource B — \${comparison.right.title} : \${comparison.right.excerpt}\nSignaux : \${comparison.signals.join(" ")}\`
+    `[RAPPROCHEMENT DOCUMENTAIRE ${index + 1} — À VÉRIFIER]\nThèmes communs : ${comparison.topicTerms.join(", ")}\nSource A — ${comparison.left.title} : ${comparison.left.excerpt}\nSource B — ${comparison.right.title} : ${comparison.right.excerpt}\nSignaux : ${comparison.signals.join(" ")}`
   );
   if (!memoryContext.length && !documentContext.length && !comparisonContext.length) return { context: "", sources: [] };
   const context = [
