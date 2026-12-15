@@ -4,7 +4,7 @@
  */
 import type { BersaModelConfig } from "./architecture";
 import type { BersaModelWeights } from "./model";
-import { bersaForward } from "./model";
+import { bersaNextTokenLogits } from "./model";
 
 export interface BersaGenerationOptions {
   readonly maxNewTokens: number;
@@ -89,9 +89,7 @@ export function generateBersaTokens(
 
   for (let step = 0; step < options.maxNewTokens; step += 1) {
     const context = allTokenIds.slice(-config.maximumSequenceLength);
-    const result = bersaForward(context, config, weights);
-    const lastOffset = (result.logits.rows - 1) * config.vocabularySize;
-    const lastLogits = result.logits.data.slice(lastOffset, lastOffset + config.vocabularySize);
+    const lastLogits = bersaNextTokenLogits(context, config, weights);
     const nextToken = sampleToken(lastLogits, temperature, topK, random);
     generatedTokenIds.push(nextToken);
     allTokenIds.push(nextToken);
