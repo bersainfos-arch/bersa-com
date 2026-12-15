@@ -2,7 +2,9 @@
  * BERSA AI — private, device-local memory and document library.
  * Data is isolated by account namespace and never sent to a server.
  */
-import type { ResearchSource } from "./public-web-research";\n\nexport type KnowledgeKind = "memory" | "document" | "source";
+import type { ResearchSource } from "./public-web-research";
+
+export type KnowledgeKind = "memory" | "document" | "source";
 export interface KnowledgeItem {
   id: string;
   owner: string;
@@ -16,7 +18,17 @@ export interface KnowledgeItem {
 const DB_NAME = "bersa-ai-local-knowledge";
 const DB_VERSION = 1;
 const STORE = "items";
-const MAX_ITEM_CHARS = 180_000;\nconst WEB_SOURCE_MIME = "application/x-bersa-web-source+json";\n\nexport interface StoredWebSource {\n  title: string;\n  url: string;\n  excerpt: string;\n  provider: ResearchSource["provider"];\n  publishedAt?: string;\n  updatedAt?: string;\n}
+const MAX_ITEM_CHARS = 180_000;
+const WEB_SOURCE_MIME = "application/x-bersa-web-source+json";
+
+export interface StoredWebSource {
+  title: string;
+  url: string;
+  excerpt: string;
+  provider: ResearchSource["provider"];
+  publishedAt?: string;
+  updatedAt?: string;
+}
 
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") {
