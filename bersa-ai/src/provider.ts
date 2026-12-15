@@ -15,3 +15,6 @@ export type {
   BersaServiceBinding,
   BersaServiceBindingProviderOptions,
 } from "./service-binding-provider";
+
+export { createBersaNativeComputeHandler } from "./native-compute-handler";
+export type { BersaNativeComputeHandlerOptions } from "./native-compute-handler";
