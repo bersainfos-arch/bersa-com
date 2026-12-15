@@ -32,6 +32,7 @@ export * from "./cloudflare-r2-store";
 export * from "./runtime";
 export * from "./artifact-model-loader";
 export * from "./runtime-factory";
+export * from "./model-version-registry";
 export * from "./dossier-jsonl";
 export * from "./dossier-training-entrypoint";
 export * from "./dossier-jsonl-batches";
