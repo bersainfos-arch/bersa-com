@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import type { BersaArtifactStore } from "./artifact-store";
+import {
+  getActiveBersaModelVersion,
+  promoteBersaModelVersion,
+  registerBersaModelVersion,
+  rollbackBersaModelVersion,
+  validateBersaModelVersion,
+} from "./model-version-registry";
+
+class MemoryStore implements BersaArtifactStore {
+  readonly values = new Map<string, Uint8Array>();
+  async get(key: string): Promise<Uint8Array | null> {
+    return this.values.get(key)?.slice() ?? null;
+  }
+  async put(key: string, value: Uint8Array): Promise<void> {
+    this.values.set(key, value.slice());
+  }
+}
+
+const report = {
+  passed: true,
+  evaluatedAt: "2026-12-15T12:00:00.000Z",
+  validationExamples: 100,
+  validationLoss: 1.1,
+  validationPerplexity: 3.0,
+  languageCoverage: ["fr", "ln"],
+  dossierCoverage: ["education", "science"],
+};
+
+async function candidate(store: MemoryStore, versionId: string) {
+  const artifactManifestKey = `artifacts/${versionId}/manifest.json`;
+  await store.put(artifactManifestKey, new TextEncoder().encode("{}"));
+  await registerBersaModelVersion(store, {
+    versionId,
+    modelName: "BERSA-LM-110M",
+    artifactPrefix: `artifacts/${versionId}`,
+    artifactManifestKey,
+  });
+  await validateBersaModelVersion(store, versionId, report);
+}
+
+describe("BERSA model version registry", () => {
+  it("requires a passing validation report before promotion", async () => {
+    const store = new MemoryStore();
+    await store.put("artifacts/candidate-001/manifest.json", new Uint8Array([1]));
+    await registerBersaModelVersion(store, {
+      versionId: "candidate-001", modelName: "BERSA-LM-110M",
+      artifactPrefix: "artifacts/candidate-001",
+      artifactManifestKey: "artifacts/candidate-001/manifest.json",
+    });
+    await expect(promoteBersaModelVersion(store, "candidate-001")).rejects.toThrow("Only a validated");
+    await expect(validateBersaModelVersion(store, "candidate-001", {
+      ...report, passed: false,
+    })).rejects.toThrow("passing report");
+  });
+
+  it("promotes validated versions and preserves the previous version", async () => {
+    const store = new MemoryStore();
+    await candidate(store, "version-001");
+    await candidate(store, "version-002");
+    await promoteBersaModelVersion(store, "version-001", "2026-12-15T12:10:00.000Z");
+    await promoteBersaModelVersion(store, "version-002", "2026-12-15T12:20:00.000Z");
+    const active = await getActiveBersaModelVersion(store, "BERSA-LM-110M");
+    expect(active?.pointer.versionId).toBe("version-002");
+    expect(active?.version.status).toBe("active");
+    const previous = JSON.parse(new TextDecoder().decode(
+      (await store.get("model-versions/version-001/version.json"))!,
+    ));
+    expect(previous.status).toBe("archived");
+  });
+
+  it("rolls back to a previously validated version", async () => {
+    const store = new MemoryStore();
+    await candidate(store, "version-101");
+    await candidate(store, "version-102");
+    await promoteBersaModelVersion(store, "version-101");
+    await promoteBersaModelVersion(store, "version-102");
+    const pointer = await rollbackBersaModelVersion(store, "BERSA-LM-110M", "version-101");
+    expect(pointer.versionId).toBe("version-101");
+    expect(pointer.reason).toBe("rollback");
+    expect((await getActiveBersaModelVersion(store, "BERSA-LM-110M"))?.version.versionId).toBe("version-101");
+  });
+
+  it("does not allow a version ID to be reused", async () => {
+    const store = new MemoryStore();
+    await candidate(store, "version-201");
+    await expect(registerBersaModelVersion(store, {
+      versionId: "version-201", modelName: "BERSA-LM-110M",
+      artifactPrefix: "artifacts/version-201",
+      artifactManifestKey: "artifacts/version-201/manifest.json",
+    })).rejects.toThrow("cannot be reused");
+  });
+});
