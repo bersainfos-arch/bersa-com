@@ -219,3 +219,31 @@ Le point d'entrée `bersa-ai/src/filesystem-native-compute-service.ts` compose d
 ### Rectification d'architecture — GitHub + Supabase + serverless
 
 La voie de stockage sur système de fichiers local a été retirée : elle ne correspond pas à l'architecture demandée. Les fichiers `filesystem-artifact-store.ts`, `filesystem-native-compute-service.ts` et leurs tests ont été supprimés. Le stockage d'artefacts est maintenant ciblé sur Supabase Storage via `supabase-artifact-store.ts`, et `supabase-native-compute-service.ts` compose cet adaptateur avec le moteur natif existant. Les données applicatives restent dans Supabase Database/Storage ; le code source et les tests restent dans GitHub. Le service Supabase est injecté côté serveur, sans clé service-role dans le navigateur. Ces nouveaux adaptateurs doivent encore passer la CI et être raccordés au runtime serverless existant ; cela ne prouve pas que le modèle entraîné est prêt ni que les quotas gratuits suffiront à une inférence 110M soutenue.
+
+
+---
+
+## Décision d'architecture mise à jour — 15 décembre 2026
+
+**Cette décision remplace toute instruction antérieure qui imposerait Supabase Storage, R2, un stockage disque local, un serveur privé permanent ou une machine dédiée comme condition de stockage ou de fonctionnement du Chat.** Elle s'aligne sur la demande explicite : GitHub comme centre de stockage/versionnement, calcul prioritaire dans le navigateur, aucune machine physique de stockage à fournir.
+
+Le document de référence détaillé est désormais : `bersa-ai/docs/ARCHITECTURE_GITHUB_BROWSER.md`.
+
+### Architecture retenue
+
+- GitHub conserve le code et les données techniques versionnées de BERSA : corpus autorisé, tokenizer, manifests, poids, checkpoints, évaluations et documentation.
+- BERSA-LM doit s'exécuter dans le navigateur sur l'appareil existant : WebGPU si disponible, sinon WebAssembly/JavaScript lorsque les ressources le permettent.
+- GitHub Actions peut effectuer des tâches ponctuelles dans ses quotas ; il ne remplace pas un moteur d'inférence permanent et ne fournit pas une puissance illimitée.
+- Les données privées et les conversations ne doivent jamais être placées dans un dépôt public. Toute écriture dans un dépôt privé exige une authentification sûre, sans jeton exposé au navigateur.
+- Les anciens adaptateurs disque, R2, Supabase Storage et serveur privé sont des éléments historiques/provisoires et ne doivent pas être rendus obligatoires dans le parcours cible.
+- Le prototype WebLLM/Qwen ne constitue pas BERSA-LM et ne doit pas être utilisé comme moteur final.
+
+### Recherche documentaire : état corrigé
+
+La recherche multi-sources existe déjà dans `bersa-ai/src/public-web-research.ts` et `src/server.ts`. Elle couvre Google, Bing, DuckDuckGo, Google News, Wikipédia, Crossref, OpenAlex, Open Library, Europe PMC, arXiv, GDELT, annuaires d'éditeurs/revues et découverte de contenus publics sur plusieurs réseaux sociaux. La page du chat transmet déjà les sources récupérées au contexte du modèle. **L'affichage final des titres et liens de sources dans la conversation reste à terminer** ; l'existence du moteur de recherche ne signifie pas que toutes les sources possibles sont accessibles ou que tous les résultats sont fiables.
+
+### État de service
+
+Le chat n'est pas encore certifié opérationnel avec BERSA-LM : le code du runtime natif et du fournisseur existe, mais les poids réellement entraînés et évalués ne sont pas établis, et le chemin navigateur utilise encore un prototype WebLLM/Qwen tandis que le chemin hébergé dépend d'un moteur privé non configuré. Il faut donc terminer le raccordement navigateur, le stockage GitHub sécurisé, les sources visibles et l'entraînement/validation avant de déclarer le chat pleinement opérationnel.
+
+Les étapes A à L de `bersa-ai/docs/ARCHITECTURE_GITHUB_BROWSER.md` remplacent l'ancien ordre des phases lorsque celui-ci mentionne une machine, un serveur privé, R2 ou Supabase comme prérequis. Aucune production n'est déployée dans le cadre de cette mise à jour.
