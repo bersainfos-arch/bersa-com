@@ -489,3 +489,15 @@ Tests ajoutés dans `bersa-ai/model/dataset.test.ts` : isolement du vocabulaire 
 
 **Important :** l'API est désormais disponible, mais elle n'est pas encore branchée directement au lecteur du stockage durable et au lanceur d'entraînement dans un orchestrateur de bout en bout. La source asynchrone doit être réouvrable et retourner exactement le même snapshot à chaque passage. Les tests/typecheck/build n'ont pas été exécutés dans cet environnement ; aucun entraînement réel n'a été lancé.
 
+### Phase 17 — lecteur durable avec contrôle d'admission (15 décembre 2026)
+
+Ajout de `bersa-ai/model/stored-corpus-dataset.ts` :
+- `openBersaAdmittedCorpusSource` exécute obligatoirement l'audit complet du corpus avant d'autoriser la lecture ;
+- le lecteur charge un lot persistant à la fois et vérifie le chemin et le nombre d'enregistrements ;
+- chaque nouveau passage vérifie que l'empreinte du manifeste est identique à celle admise, sinon il s'arrête ;
+- `prepareBersaStoredCorpusDataset` relie ce lecteur à la préparation asynchrone du tokenizer et des trois partitions.
+
+Un test vérifie qu'aucune préparation n'est permise sans manifeste de corpus admis.
+
+**Limites restantes :** le lanceur d'entraînement existant consomme encore des sources synchrones ; le pont durable asynchrone n'est donc pas encore raccordé au calcul d'optimisation. La source doit être immuable pendant toute la session, et un changement de manifeste bloque les lectures suivantes. Les tests, le typage et le build n'ont pas été exécutés ici ; aucun corpus réel ni modèle entraîné n'est disponible.
+
