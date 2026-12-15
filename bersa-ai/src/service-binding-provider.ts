@@ -118,14 +118,13 @@ export function createBersaServiceBindingProvider(
     if (externalSignal?.aborted) controller.abort();
     else externalSignal?.addEventListener("abort", abort, { once: true });
     try {
+      const headers = new Headers(init.headers);
+      headers.set("content-type", "application/json");
+      headers.set("x-bersa-internal-protocol", "1");
       const response = await options.service.fetch(new Request("https://bersa.internal" + path, {
         ...init,
         signal: controller.signal,
-        headers: {
-          "content-type": "application/json",
-          "x-bersa-internal-protocol": "1",
-          ...init.headers,
-        },
+        headers,
       }));
       return {
         response,
