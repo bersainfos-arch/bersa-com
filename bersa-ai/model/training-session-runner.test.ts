@@ -45,4 +45,20 @@ describe("BERSA persistent training session runner", () => {
     expect(second.history[0]!.epoch).toBe(2);
     expect(second.manifest.optimizerStep).toBe(2);
   });
+
+  it("refuses resume when manifest progress disagrees with its checkpoint", async () => {
+    const store = new MemoryStore();
+    const initialized = initializeBersaModelWeights(config, { seed: 23 });
+    await runBersaTrainingSession(
+      store, examples, examples, config, initialized.weights,
+      { sessionId: "runner-fr-02", modelName: config.name, epochs: 1 },
+    );
+    const key = "training-sessions/runner-fr-02/session.json";
+    const manifest = JSON.parse(new TextDecoder().decode(store.values.get(key)!));
+    manifest.optimizerStep += 1;
+    store.values.set(key, new TextEncoder().encode(JSON.stringify(manifest)));
+    await expect(resumeBersaTrainingSession(
+      store, "runner-fr-02", examples, examples, config, { epochs: 1 },
+    )).rejects.toThrow("progress do not match");
+  });
 });
