@@ -55,7 +55,7 @@ The repository does not yet contain trained BERSA weights, a large-scale corpus 
 
 ## Compute reality
 
-111,204,864 float32 weights alone require about 444.8 MB (about 424 MiB) before gradients, optimizer state, activations, temporary tensors, and runtime overhead. The current pure TypeScript CPU implementation is a correctness-oriented foundation, not an optimized high-throughput runtime. Full training needs substantially more memory and compute. Cloudflare Workers are not a suitable environment for training this model. A separately controlled training machine is required; inference can later be optimized and hosted on BERSA-controlled infrastructure.
+111,204,864 float32 weights alone require 444,819,456 bytes (about 424 MiB). The initializer estimates roughly 2.35 GiB for weights, gradients, AdamW moments and a basic activation allowance, before other runtime overhead. It therefore uses a default 1 GiB safety ceiling and refuses the full 110M configuration unless a caller explicitly raises that ceiling. This guard is not proof that the machine has enough physical memory. The current pure TypeScript CPU implementation is a correctness-oriented foundation, not an optimized high-throughput runtime. Cloudflare Workers are not a suitable environment for training this model. A separately controlled training machine is required; inference can later be optimized and hosted on BERSA-controlled infrastructure.
 
 ## Training data governance
 
