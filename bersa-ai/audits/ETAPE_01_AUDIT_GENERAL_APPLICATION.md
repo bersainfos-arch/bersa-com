@@ -266,3 +266,14 @@ La cible retenue est de 4 MiB par shard. Le writer autorise jusqu'à 16 MiB ; le
 Deux tests ont été ajoutés à `bersa-ai/src/github-artifact-store.test.ts` : limite de taille pendant la lecture du flux même sans en-tête Content-Length, et distinction entre 404 (fichier absent) et erreur HTTP 503 (échec de lecture). Les tests n'ont pas été exécutés dans cette session.
 
 L'étape 2 reste en cours : aucun vrai checkpoint entraîné, tokenizer publié, manifeste de production, enregistrement de version ou pointeur actif validé n'a été trouvé. Le lecteur GitHub ne peut pas publier lui-même ; une publication future nécessitera un environnement d'écriture autorisé, sans jeton dans le navigateur.
+
+
+## 15. Étape 3 — export contrôlé des artefacts candidats (15 décembre 2026)
+
+Le module `bersa-ai/model/candidate-export.ts` et ses tests ont été ajoutés. L'exporteur reçoit un checkpoint et le tokenizer correspondants, valide le checkpoint contre la configuration d'architecture, valide le format du tokenizer et l'égalité de taille du vocabulaire, refuse un préfixe déjà utilisé, écrit le tokenizer et les shards INT8, publie le manifeste en dernier, puis vérifie tous les shards.
+
+Le module est exporté depuis `bersa-ai/model/index.ts`. Trois tests de prévalidation couvrent les préfixes dangereux, l'absence de checkpoint et l'absence de tokenizer. Ces tests ont été écrits et les fichiers relus depuis GitHub ; ils n'ont pas été exécutés dans cette session.
+
+L'exporteur ne crée volontairement ni rapport de validation, ni pointeur actif. La promotion demeure séparée et exige une évaluation tenue à l'écart. Cela évite qu'un simple export, ou des poids aléatoires, puissent rendre le modèle actif.
+
+**Blocage restant :** aucun checkpoint réellement entraîné n'est disponible dans la branche. La génération de l'artefact réel et la mesure de qualité ne peuvent donc pas encore être effectuées. L'entraînement complet du modèle 110M nécessite une machine de calcul adaptée ; ni le Worker Cloudflare ni un téléphone Android ne sont déclarés comme environnement d'entraînement viable.
