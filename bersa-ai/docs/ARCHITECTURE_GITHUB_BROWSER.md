@@ -85,6 +85,10 @@ Le moteur de recherche prépare aussi des requêtes ciblées pour les domaines i
 
 La récupération de pages publiques comporte déjà des contrôles de redirection et de protection contre les adresses réseau privées. Les extraits et les notices sont explicitement distingués d'une lecture intégrale.
 
+### Première brique de stockage GitHub ajoutée
+
+Le module `bersa-ai/src/github-artifact-store.ts` fournit maintenant un lecteur public en lecture seule vers `raw.githubusercontent.com`, avec validation des chemins, limite de taille, refus des redirections et refus explicite des écritures sans authentification. Les empreintes SHA-256 restent contrôlées par le chargeur de manifestes existant. Le dépôt BERSA est actuellement public ; les ressources privées ne doivent donc pas être placées dans ce dépôt.
+
 ### Améliorations encore nécessaires
 
 1. Afficher après la réponse une section « Sources consultées » avec titre, site, favicon, date connue, type de source, extrait réellement obtenu et lien cliquable.
