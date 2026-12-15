@@ -13,6 +13,16 @@ const SCIENTIFIC_TERMS = /étude|recherche|scientifique|mémoire|thèse|article|
 const CURRENT_TERMS = /actuel|actualité|aujourd'hui|aujourd’hui|récent|récemment|dernier|dernière|202[5-9]|202[0-9]|cette année|en ce moment|situation actuelle/i;
 const STATISTICS_TERMS = /statistique|chiffre|taux|population|recensement|indicateur|pourcentage|évolution|données/i;
 
+/** Search public, indexable posts across major social platforms without bypassing login or privacy controls. */
+export function buildSocialResearchQueries(query: string): string[] {
+  const normalized = query.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (normalized.length < 3) return [];
+  return [
+    normalized + " (site:reddit.com OR site:youtube.com OR site:x.com OR site:twitter.com)",
+    normalized + " (site:facebook.com OR site:linkedin.com OR site:instagram.com OR site:tiktok.com)",
+  ];
+}
+
 /** Build targeted, complementary searches according to the actual question. */
 export function buildResearchQueries(query: string): string[] {
   const normalized = query.trim().replace(/\s+/g, " ").slice(0, 240);
@@ -104,6 +114,8 @@ function authorityScore(host: string, query: string): number {
 
   if (/\.gov$|\.gov\.|\.gouv\.|\.go\.[a-z]{2,}$|\.gov\.[a-z]{2,}$/.test(host)) return 9;
   if (/\.edu$|\.edu\.|\.ac\.[a-z]{2,}$|universit|university/.test(host)) return scientific ? 9 : 8;
+  // Public social posts help discover reactions but remain secondary evidence.
+  if (["reddit.com", "youtube.com", "youtu.be", "x.com", "twitter.com", "facebook.com", "linkedin.com", "instagram.com", "tiktok.com"].some((domain) => isDomain(host, domain))) return 4;
   if (isDomain(host, "wikipedia.org")) return 3;
   return 5;
 }
