@@ -17,6 +17,13 @@ describe("BERSA AI conversational instructions", () => {
     expect(prompt).toContain("traductions littérales");
   });
 
+  it("requires a final factual, logical and language-quality review", () => {
+    const prompt = buildChatSystemPrompt();
+    expect(prompt).toContain("CONTRÔLE QUALITÉ AVANT ENVOI");
+    expect(prompt).toContain("les faits importants sont étayés");
+    expect(prompt).toContain("la langue est naturelle");
+  });
+
   it("applies logical checks without exposing private chain of thought", () => {
     const prompt = buildChatSystemPrompt();
     expect(prompt).toContain("vérifie les prémisses");
