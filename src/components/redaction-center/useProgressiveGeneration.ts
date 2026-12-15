@@ -29,6 +29,7 @@ import {
   deduplicateAgainstExisting,
   deduplicateRepeatedParagraphs,
   hasUsableBibliography,
+  buildSectionContinuityMemory,
   type GenerationPart,
 } from '@/lib/redaction-center/generation-progress';
 import { streamGeneration, searchGenerationSources, searchGoogleGenerationSources, type ResearchSource } from '@/lib/redaction-center/generation-client';
@@ -683,8 +684,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             desiredWords,
             citationStyle: data.citationStyle || 'APA',
             context: [
-              prevTexts.length
-                ? `CONTINUITÉ DU RAISONNEMENT — rubriques précédentes déjà achevées :\n${prevTexts.map(text => text.slice(-1800)).join('\n\n').slice(-5200)}\n\nFais progresser l'argumentation sans répéter ces acquis et établis une transition logique depuis la dernière rubrique.`
+              buildSectionContinuityMemory(
+                plannedParts.filter(p => p.kind === 'body' && p.completed && p.id !== partItem.id)
+              )
+                ? `MÉMOIRE DE CONTINUITÉ DU DOCUMENT — synthèse déterministe des rubriques achevées :\n${buildSectionContinuityMemory(plannedParts.filter(p => p.kind === 'body' && p.completed && p.id !== partItem.id))}\n\nFais progresser l'argumentation sans répéter ces acquis et établis une transition logique depuis la dernière rubrique.`
                 : 'Première rubrique du corps : pose les fondements du raisonnement sans anticiper les chapitres suivants.',
               `POSITION DANS LE PLAN VALIDÉ : ${i + 1}/${bodyParts.length}. Rubrique suivante (à ne pas développer maintenant) : ${bodyParts[i + 1]?.title || 'aucune — dernière rubrique du corps'}.`,
               isExpansion ? `TEXTE DÉJÀ RÉDIGÉ POUR CETTE RUBRIQUE (à compléter sans le recopier) :\n${cleanedSection.slice(-9000)}` : ''
