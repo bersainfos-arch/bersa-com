@@ -76,6 +76,44 @@ describe("BERSA durable Adafactor batches", () => {
     expect(resumed.optimizerState.step).toBe(2);
   });
 
+  it("keeps epoch completion separate from the saved batch cursor on interruption", async () => {
+    const store = new MemoryStore();
+    const initialized = initializeBersaModelWeights(config, { seed: 23 });
+    const secondExample: BersaTrainingExample = {
+      ...example,
+      recordId: "doc-fr-004",
+      inputTokenIds: [2, 3],
+      targetTokenIds: [3, 4],
+    };
+    const examples = [example, secondExample];
+
+    await expect(runBersaAdafactorTrainingBatches(
+      store, examples, [example], config, initialized.weights,
+      {
+        sessionId: "adafactor-fr-004", modelName: "BERSA-LM-test", batchSize: 1,
+        onBatchSaved: ({ batch }) => {
+          if (batch === 1) throw new Error("simulated interruption after durable save");
+        },
+      },
+    )).rejects.toThrow("simulated interruption");
+
+    const interrupted = JSON.parse(
+      new TextDecoder().decode(store.values.get("training-sessions/adafactor-fr-004/session.json")),
+    );
+    expect(interrupted.completedEpoch).toBe(0);
+    expect(interrupted.completedBatch).toBe(1);
+    expect(interrupted.optimizerStep).toBe(1);
+
+    const resumed = await resumeBersaAdafactorTrainingBatches(
+      store, "adafactor-fr-004", examples, [example], config, { batchSize: 1 },
+    );
+    expect(resumed.batchesCompleted).toBe(1);
+    expect(resumed.nextBatch).toBe(2);
+    expect(resumed.manifest.completedEpoch).toBe(1);
+    expect(resumed.manifest.completedBatch).toBe(2);
+    expect(resumed.optimizerState.step).toBe(2);
+  });
+
   it("refuses to resume if the corpus changes", async () => {
     const store = new MemoryStore();
     const initialized = initializeBersaModelWeights(config, { seed: 18 });
