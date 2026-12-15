@@ -35,7 +35,7 @@ function resetModelGradients(weights: DifferentiableBersaModelWeights): void {
   for (const tensor of tensors) tensor.grad = null;
 }
 
-function namedParameters(weights: DifferentiableBersaModelWeights): TrainableParameter[] {
+export function getBersaTrainableParameters(weights: DifferentiableBersaModelWeights): TrainableParameter[] {
   const parameters: TrainableParameter[] = [];
   const add = (name: string, tensor: ADTensor) => {
     parameters.push({
@@ -91,7 +91,7 @@ export function trainBersaSequenceStep(
     targetTokenIds,
   );
   tape.backward(logits, loss.gradient);
-  const update = adamWStep(namedParameters(weights), optimizerState, optimizerConfig);
+  const update = adamWStep(getBersaTrainableParameters(weights), optimizerState, optimizerConfig);
   return {
     loss: loss.loss,
     gradientNorm: update.gradientNorm,
