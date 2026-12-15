@@ -157,6 +157,91 @@ export function* encodeBersaCheckpointChunks(
   yield trailer;
 }
 
+/**
+ * Decode a checkpoint from stored chunks without rebuilding its serialized
+ * binary representation. Tensor buffers are allocated once and filled as
+ * chunks arrive; checksum and truncation checks match the v1 decoder.
+ */
+export async function decodeBersaCheckpointChunks(
+  source: AsyncIterable<Uint8Array> | Iterable<Uint8Array>,
+): Promise<BersaCheckpoint> {
+  const iterator = Symbol.asyncIterator in Object(source)
+    ? (source as AsyncIterable<Uint8Array>)[Symbol.asyncIterator]()
+    : (async function* () { yield* source as Iterable<Uint8Array>; })()[Symbol.asyncIterator]();
+  let current = new Uint8Array(0);
+  let cursor = 0;
+  let hash = 0x811c9dc5;
+  const readInto = async (target: Uint8Array, includeHash: boolean): Promise<void> => {
+    let written = 0;
+    while (written < target.length) {
+      if (cursor >= current.length) {
+        const next = await iterator.next();
+        if (next.done) throw new Error("Checkpoint stream is truncated.");
+        if (!(next.value instanceof Uint8Array) || next.value.length === 0) continue;
+        current = next.value;
+        cursor = 0;
+      }
+      const count = Math.min(target.length - written, current.length - cursor);
+      const part = current.subarray(cursor, cursor + count);
+      target.set(part, written);
+      if (includeHash) for (const byte of part) {
+        hash ^= byte;
+        hash = Math.imul(hash, 0x01000193);
+      }
+      cursor += count;
+      written += count;
+    }
+  };
+  const header = new Uint8Array(HEADER_BYTES);
+  await readInto(header, true);
+  for (let index = 0; index < MAGIC.length; index += 1) {
+    if (header[index] !== MAGIC[index]) throw new Error("Invalid BERSA checkpoint signature.");
+  }
+  const headerView = new DataView(header.buffer);
+  if (headerView.getUint32(8, true) !== VERSION) throw new Error("Unsupported BERSA checkpoint version.");
+  const metadataLength = headerView.getUint32(12, true);
+  if (!Number.isSafeInteger(metadataLength) || metadataLength <= 0 || metadataLength > 16 * 1024 * 1024) {
+    throw new Error("Checkpoint metadata length is invalid.");
+  }
+  const metadata = new Uint8Array(metadataLength);
+  await readInto(metadata, true);
+  let parsed: {
+    formatVersion: number; modelName: string; createdAt: string;
+    metadata: Record<string, string | number | boolean>;
+    tensors: Array<{ name: string; shape: number[]; count: number }>;
+  };
+  try { parsed = JSON.parse(new TextDecoder().decode(metadata)); }
+  catch { throw new Error("BERSA checkpoint metadata is invalid."); }
+  if (parsed.formatVersion !== VERSION || typeof parsed.modelName !== "string"
+    || !parsed.modelName.trim() || !Array.isArray(parsed.tensors)) {
+    throw new Error("BERSA checkpoint metadata has an unsupported structure.");
+  }
+  const names = new Set<string>();
+  const tensors: BersaCheckpointTensor[] = [];
+  let totalValues = 0;
+  for (const descriptor of parsed.tensors) {
+    if (!descriptor.name || names.has(descriptor.name)) throw new Error("Invalid or duplicate tensor name in checkpoint.");
+    names.add(descriptor.name);
+    const count = elementCount(descriptor.shape);
+    if (count !== descriptor.count) throw new Error(`Invalid tensor count: ${descriptor.name}.`);
+    totalValues += count;
+    if (!Number.isSafeInteger(totalValues)) throw new Error("Checkpoint is too large.");
+    const values = new Float32Array(count);
+    await readInto(new Uint8Array(values.buffer), true);
+    tensors.push({ name: descriptor.name, shape: descriptor.shape, values });
+  }
+  const trailer = new Uint8Array(4);
+  await readInto(trailer, false);
+  if (new DataView(trailer.buffer).getUint32(0, true) !== (hash >>> 0)) {
+    throw new Error("BERSA checkpoint checksum mismatch.");
+  }
+  if (cursor < current.length) throw new Error("Checkpoint contains unexpected trailing data.");
+  const extra = await iterator.next();
+  if (!extra.done) throw new Error("Checkpoint contains unexpected trailing data.");
+  return { formatVersion: VERSION, modelName: parsed.modelName, createdAt: parsed.createdAt,
+    metadata: parsed.metadata, tensors };
+}
+
 export function decodeBersaCheckpoint(bytes: Uint8Array): BersaCheckpoint {
   if (bytes.length < HEADER_BYTES + 4) throw new Error("Checkpoint is truncated.");
   for (let index = 0; index < MAGIC.length; index += 1) {
