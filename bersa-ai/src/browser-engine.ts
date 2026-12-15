@@ -184,10 +184,16 @@ export async function* streamLocalBersaResponse(
 export const LOCAL_BERSA_MODEL = LOCAL_BERSA_MODELS.find((model) => model.id === DEFAULT_LOCAL_BERSA_MODEL)!;
 
 
+export interface HostedBersaGenerationOptions {
+  maxTokens?: number;
+  temperature?: number;
+}
+
 export async function* streamHostedBersaResponse(
   messages: Array<{ role: "user" | "assistant"; content: string }>,
   signal?: AbortSignal,
   streamRetry = 0,
+  options: HostedBersaGenerationOptions = {},
 ): AsyncGenerator<string, void, unknown> {
   let response: Response | undefined;
   let lastError: unknown;
@@ -213,7 +219,11 @@ export async function* streamHostedBersaResponse(
       response = await fetch("/api/bersa-ai/chat", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "text/event-stream" },
-        body: JSON.stringify({ messages: boundedMessages }),
+        body: JSON.stringify({
+          messages: boundedMessages,
+          maxTokens: options.maxTokens,
+          temperature: options.temperature,
+        }),
         cache: "no-store",
         ...(signal ? { signal } : {}),
       });
@@ -289,7 +299,7 @@ export async function* streamHostedBersaResponse(
   } catch (error) {
     if (receivedChunks === 0 && streamRetry === 0 && !signal?.aborted) {
       reader.releaseLock();
-      for await (const chunk of streamHostedBersaResponse(messages, signal, 1)) yield chunk;
+      for await (const chunk of streamHostedBersaResponse(messages, signal, 1, options)) yield chunk;
       return;
     }
     throw error;
