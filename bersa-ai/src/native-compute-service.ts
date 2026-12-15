@@ -1,0 +1,50 @@
+/**
+ * Storage-neutral composition for a BERSA-owned native inference service.
+ *
+ * The compute host supplies its own artifact store (local disk, R2, or another
+ * BERSA-controlled store). This factory never selects or downloads a model.
+ */
+import type { BersaActiveRuntimeLoadOptions } from "../model/active-model-loader";
+import type { BersaArtifactStore } from "../model/artifact-store";
+import { BersaNativeEngineManager } from "./native-engine-manager";
+import { createBersaNativeComputeHandler } from "./native-compute-handler";
+
+export interface BersaNativeComputeServiceOptions {
+  readonly store: BersaArtifactStore;
+  readonly model: BersaActiveRuntimeLoadOptions;
+  readonly maximumRequestBytes?: number;
+  readonly maximumMessages?: number;
+  readonly maximumMessageCharacters?: number;
+  readonly maximumTokens?: number;
+}
+
+export interface BersaNativeComputeService {
+  readonly fetch: (request: Request) => Promise<Response>;
+  readonly manager: BersaNativeEngineManager;
+}
+
+/**
+ * Builds a lazy compute service. A validated active artifact is loaded only
+ * when health or chat is requested, after the host memory budget is checked.
+ */
+export function createBersaNativeComputeService(
+  options: BersaNativeComputeServiceOptions,
+): BersaNativeComputeService {
+  if (!Number.isSafeInteger(options.model.availableMemoryBytes)
+    || options.model.availableMemoryBytes <= 0) {
+    throw new Error("A measured compute-host memory budget is required for native BERSA model loading.");
+  }
+  const manager = new BersaNativeEngineManager();
+  const ensureReady = async (): Promise<void> => {
+    await manager.loadFromStore(options.store, options.model);
+  };
+  const fetch = createBersaNativeComputeHandler({
+    manager,
+    ensureReady,
+    ...(options.maximumRequestBytes !== undefined ? { maximumRequestBytes: options.maximumRequestBytes } : {}),
+    ...(options.maximumMessages !== undefined ? { maximumMessages: options.maximumMessages } : {}),
+    ...(options.maximumMessageCharacters !== undefined ? { maximumMessageCharacters: options.maximumMessageCharacters } : {}),
+    ...(options.maximumTokens !== undefined ? { maximumTokens: options.maximumTokens } : {}),
+  });
+  return { fetch, manager };
+}
