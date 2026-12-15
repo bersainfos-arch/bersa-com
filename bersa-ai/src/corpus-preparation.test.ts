@@ -49,6 +49,22 @@ describe("BERSA corpus preparation", () => {
     expect(report.records[0]?.authorization).toBe("user-authorized");
   });
 
+  it("preserves structured human rights-review evidence in prepared records", () => {
+    const rightsReview: NonNullable<CorpusInputRecord["rightsReview"]> = {
+      reviewId: "review-001",
+      reviewerId: "reviewer-1",
+      reviewedAt: "2026-01-02T00:00:00.000Z",
+      authorization: "cc-by",
+      evidenceUrl: "https://example.org/license",
+      evidenceDescription: "Licence vérifiée",
+      commercialUseConfirmed: true,
+      derivativeUseConfirmed: true,
+    };
+    const report = prepareTrainingCorpus([base({ rightsReview })]);
+    expect(report.records).toHaveLength(1);
+    expect(report.records[0]?.rightsReview).toEqual(rightsReview);
+  });
+
   it("removes duplicate text while preserving source provenance", () => {
     const report = prepareTrainingCorpus([
       base({ id: "one" }),
