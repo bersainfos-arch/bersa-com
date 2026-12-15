@@ -163,3 +163,82 @@ export function buildConversationRecallContext(
   if (!selected.length) return "";
   return "\n\nCONTEXTE RETROUVÉ DANS LES CONVERSATIONS ANTÉRIEURES DU MÊME COMPTE. Ces extraits servent à reprendre le fil et comprendre les références. Ils peuvent être anciens : privilégie toujours la demande actuelle en cas de contradiction.\n\n" + selected.join("\n\n");
 }
+
+
+export type LocalChatTrashEntry = {
+  chat: Chat;
+  deletedAt: number;
+};
+
+function parseLocalTrash(raw: string | null): LocalChatTrashEntry[] | null {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    return parsed.filter((entry): entry is LocalChatTrashEntry =>
+      isRecord(entry) &&
+      typeof entry.deletedAt === "number" &&
+      Number.isFinite(entry.deletedAt) &&
+      isChat(entry.chat),
+    ).map((entry) => ({
+      deletedAt: entry.deletedAt,
+      chat: {
+        ...entry.chat,
+        messages: entry.chat.messages.map((message) => ({
+          id: message.id,
+          role: message.role,
+          content: message.content,
+          ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
+          ...(Array.isArray(message.researchProviders)
+            ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
+            : {}),
+        })),
+      },
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/** Read the guest's device-only trash, recovering its backup if the main record is damaged. */
+export function loadLocalChatTrash(storage: Pick<Storage, "getItem">, key: string): LocalChatTrashEntry[] {
+  try {
+    const current = parseLocalTrash(storage.getItem(key + ":trash"));
+    if (current !== null) return current;
+    return parseLocalTrash(storage.getItem(key + ":trash:backup")) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalTrash(storage: Pick<Storage, "getItem" | "setItem">, key: string, entries: LocalChatTrashEntry[]): boolean {
+  try {
+    const previous = storage.getItem(key + ":trash");
+    if (previous) storage.setItem(key + ":trash:backup", previous);
+    storage.setItem(key + ":trash", JSON.stringify(entries));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Move a guest conversation into a recoverable, device-local trash. */
+export function moveChatToLocalTrash(storage: Pick<Storage, "getItem" | "setItem">, key: string, chat: Chat, deletedAt = Date.now()): boolean {
+  const entries = loadLocalChatTrash(storage, key).filter((entry) => entry.chat.id !== chat.id);
+  return saveLocalTrash(storage, key, [{ chat, deletedAt }, ...entries]);
+}
+
+/** Restore a guest conversation and remove its tombstone only after the trash write succeeds. */
+export function restoreChatFromLocalTrash(storage: Pick<Storage, "getItem" | "setItem">, key: string, chatId: string): Chat | null {
+  const entries = loadLocalChatTrash(storage, key);
+  const entry = entries.find((item) => item.chat.id === chatId);
+  if (!entry || !saveLocalTrash(storage, key, entries.filter((item) => item.chat.id !== chatId))) return null;
+  return entry.chat;
+}
+
+/** Irreversibly remove one guest conversation from the device-local trash. */
+export function permanentlyDeleteLocalTrashChat(storage: Pick<Storage, "getItem" | "setItem">, key: string, chatId: string): boolean {
+  const entries = loadLocalChatTrash(storage, key);
+  if (!entries.some((item) => item.chat.id === chatId)) return false;
+  return saveLocalTrash(storage, key, entries.filter((item) => item.chat.id !== chatId));
+}
