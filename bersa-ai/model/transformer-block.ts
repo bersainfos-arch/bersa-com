@@ -107,3 +107,106 @@ export function transformerBlockForward(
   );
   return addMatrices(attentionResidual, contracted);
 }
+
+export interface BersaLayerKVCache {
+  readonly keys: Float32Array;
+  readonly values: Float32Array;
+  length: number;
+  readonly maximumSequenceLength: number;
+  readonly hiddenSize: number;
+}
+
+/** Allocate fixed-size key/value buffers once per layer and generation. */
+export function createBersaLayerKVCache(
+  maximumSequenceLength: number,
+  hiddenSize: number,
+): BersaLayerKVCache {
+  if (!Number.isSafeInteger(maximumSequenceLength) || maximumSequenceLength <= 0
+    || !Number.isSafeInteger(hiddenSize) || hiddenSize <= 0) {
+    throw new Error("KV cache dimensions must be positive safe integers.");
+  }
+  return {
+    keys: new Float32Array(maximumSequenceLength * hiddenSize),
+    values: new Float32Array(maximumSequenceLength * hiddenSize),
+    length: 0,
+    maximumSequenceLength,
+    hiddenSize,
+  };
+}
+
+/**
+ * One-token Transformer step. Projects only the new token's Q/K/V and reuses
+ * all prior K/V projections held in the layer cache.
+ */
+export function transformerBlockStep(
+  input: Matrix,
+  weights: BersaTransformerBlockWeights,
+  attentionHeadCount: number,
+  cache: BersaLayerKVCache,
+): Matrix {
+  const hiddenSize = input.columns;
+  const feedForwardSize = weights.feedForwardUpWeights.columns;
+  validateTransformerBlockWeights(hiddenSize, feedForwardSize, weights);
+  if (input.rows !== 1 || cache.hiddenSize !== hiddenSize) {
+    throw new Error("KV cache step requires one token and a matching hidden size.");
+  }
+  if (cache.length >= cache.maximumSequenceLength) {
+    throw new Error("KV cache has reached its configured sequence limit.");
+  }
+  if (!Number.isSafeInteger(attentionHeadCount) || attentionHeadCount <= 0
+    || hiddenSize % attentionHeadCount !== 0) {
+    throw new Error("Hidden size must be divisible by attention head count.");
+  }
+
+  const normalized = layerNorm(input, weights.attentionNormScale, weights.attentionNormBias);
+  const query = linear(normalized, weights.queryWeights, weights.queryBias);
+  const key = linear(normalized, weights.keyWeights, weights.keyBias);
+  const value = linear(normalized, weights.valueWeights, weights.valueBias);
+  const cacheOffset = cache.length * hiddenSize;
+  cache.keys.set(key.data, cacheOffset);
+  cache.values.set(value.data, cacheOffset);
+  cache.length += 1;
+
+  const headSize = hiddenSize / attentionHeadCount;
+  const attended = matrix(1, hiddenSize);
+  const scores = new Float32Array(cache.length);
+  const probabilities = new Float32Array(cache.length);
+  const scale = 1 / Math.sqrt(headSize);
+  for (let head = 0; head < attentionHeadCount; head += 1) {
+    const headOffset = head * headSize;
+    let maximum = Number.NEGATIVE_INFINITY;
+    for (let position = 0; position < cache.length; position += 1) {
+      const offset = position * hiddenSize + headOffset;
+      let score = 0;
+      for (let dimension = 0; dimension < headSize; dimension += 1) {
+        score += query.data[headOffset + dimension]! * cache.keys[offset + dimension]!;
+      }
+      score *= scale;
+      scores[position] = score;
+      maximum = Math.max(maximum, score);
+    }
+    let denominator = 0;
+    for (let position = 0; position < cache.length; position += 1) {
+      const probability = Math.exp(scores[position]! - maximum);
+      probabilities[position] = probability;
+      denominator += probability;
+    }
+    for (let dimension = 0; dimension < headSize; dimension += 1) {
+      let total = 0;
+      for (let position = 0; position < cache.length; position += 1) {
+        total += probabilities[position]! / denominator
+          * cache.values[position * hiddenSize + headOffset + dimension]!;
+      }
+      attended.data[headOffset + dimension] = total;
+    }
+  }
+
+  const attentionProjection = linear(attended, weights.attentionOutputWeights, weights.attentionOutputBias);
+  const attentionResidual = addMatrices(input, attentionProjection);
+  const normalizedForFeedForward = layerNorm(
+    attentionResidual, weights.feedForwardNormScale, weights.feedForwardNormBias,
+  );
+  const expanded = linear(normalizedForFeedForward, weights.feedForwardUpWeights, weights.feedForwardUpBias);
+  const contracted = linear(gelu(expanded), weights.feedForwardDownWeights, weights.feedForwardDownBias);
+  return addMatrices(attentionResidual, contracted);
+}
