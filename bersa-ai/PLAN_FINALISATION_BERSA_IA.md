@@ -481,3 +481,11 @@ Fichiers modifiés :
 
 **Limites :** tests, typecheck et build non exécutés dans cet environnement. Aucun corpus réel importé et aucun entraînement lancé.
 
+### Phase 16 — préparation asynchrone des jeux d'entraînement (15 décembre 2026)
+
+Ajout de `prepareBersaAsyncDatasetStream` dans `bersa-ai/model/dataset.ts`. Cette API accepte une source asynchrone réouvrable, entraîne le tokenizer BPE uniquement sur les documents de la partition `train`, puis expose trois générateurs asynchrones indépendants : entraînement, validation et test. Les exemples sont produits document par document et fenêtre par fenêtre ; ils ne sont pas accumulés dans trois tableaux géants. Les limites de vocabulaire, de séquences, de statistiques BPE et les checkpoints de tokenizer peuvent être configurés.
+
+Tests ajoutés dans `bersa-ai/model/dataset.test.ts` : isolement du vocabulaire (un symbole présent seulement en validation reste inconnu du tokenizer), séparation des trois partitions et refus d'un corpus sans document d'entraînement.
+
+**Important :** l'API est désormais disponible, mais elle n'est pas encore branchée directement au lecteur du stockage durable et au lanceur d'entraînement dans un orchestrateur de bout en bout. La source asynchrone doit être réouvrable et retourner exactement le même snapshot à chaque passage. Les tests/typecheck/build n'ont pas été exécutés dans cet environnement ; aucun entraînement réel n'a été lancé.
+
