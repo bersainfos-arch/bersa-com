@@ -244,3 +244,21 @@ Safety properties:
 - no local record is deleted if any page fails, because reconciliation starts only after the complete list succeeds.
 
 Added adapter tests for multi-page retrieval, revision collection and repeated-cursor rejection. Tests are written but have not been executed. This change does not yet synchronize deletion tombstones: local deletion remains local-only until a separate durable tombstone design is implemented, so a cloud copy can reappear on a later sync. D1 remains unprovisioned and no deployment was performed.
+
+
+### Phase 36 — Durable conversation deletion
+
+Conversation deletion now uses a soft-delete tombstone instead of physically erasing the D1 row.
+
+Implementation:
+- Migration `0003_bersa_conversations_soft_delete.sql` adds nullable `deleted_at`.
+- The owner-scoped repository DELETE operation records `deleted_at` and advances `updated_at`; it does not erase the conversation row or its payload.
+- The existing keyset listing includes active rows and tombstones in the same updated-at timeline, so tombstones are paginated and cannot be missed merely because the history is large.
+- Single-conversation GET and optimistic UPDATE exclude deleted rows.
+- The browser adapter separates tombstones from active conversations.
+- Reconciliation removes stale local copies when the cloud reports a tombstone and does not attempt to recreate those IDs.
+- In the signed-in UI, deletion is applied locally only after the authenticated cloud DELETE succeeds. If the session or cloud service is unavailable, the local conversation is retained and an error is shown. Guest deletion remains local to that device.
+
+Data-retention note: soft-deleted payloads remain in D1 for now; this phase prevents resurrection but does not yet implement permanent purge or a user-facing restore workflow. Re-creating the same conversation ID is intentionally blocked by the existing primary key.
+
+Operational note: migration 0003 must be applied to the BERSA-controlled D1 database before this updated repository can run against it. D1 is not provisioned in the current project context, so no migration was applied and no cloud deletion was exercised against a live database. Tests were added/updated but have not been run. No deployment was performed.
