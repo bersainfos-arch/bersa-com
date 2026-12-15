@@ -1,7 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker from "./server";
+import worker, { parseDuckDuckGoResults, parseGoogleResults } from "./server";
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("BERSA AI web search parsers", () => {
+  it("extracts DuckDuckGo results regardless of anchor attribute order and decodes redirects", () => {
+    const html = `<div class="result results_links"><a href="https://duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2Fdoc" class="result__a">Titre &amp; résultat</a><a class="result__snippet">Extrait utile.</a></div>`;
+    expect(parseDuckDuckGoResults(html)).toMatchObject([
+      { title: "Titre & résultat", url: "https://example.org/doc", excerpt: "Extrait utile.", provider: "DuckDuckGo" },
+    ]);
+  });
+
+  it("extracts Google redirect and direct result URLs while excluding Google-owned links", () => {
+    const html = `<a href="https://www.google.com/url?q=https%3A%2F%2Fexample.org%2Fdoc%3Fa%3D1%26b%3D2"><h3>Résultat Google</h3><div class="VwiC3b">Extrait Google</div></a><a href="https://example.net/page"><h3>Résultat direct</h3></a><a href="https://www.google.com/search?q=other"><h3>Page Google interne</h3></a>`;
+    expect(parseGoogleResults(html)).toMatchObject([
+      { title: "Résultat Google", url: "https://example.org/doc?a=1&b=2", provider: "Google" },
+      { title: "Résultat direct", url: "https://example.net/page", provider: "Google" },
+    ]);
+  });
 });
 
 describe("BERSA AI Worker binding", () => {
