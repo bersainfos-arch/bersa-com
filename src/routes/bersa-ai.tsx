@@ -81,7 +81,10 @@ function BersaAIPage() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [loadedKey, setLoadedKey] = useState("");
   const [chatSyncBusy, setChatSyncBusy] = useState(false);
-  const [chatSyncMessage, setChatSyncMessage] = useState("");\n  const [trashChats, setTrashChats] = useState<Chat[]>([]);\n  const [trashOpen, setTrashOpen] = useState(false);\n  const [trashBusy, setTrashBusy] = useState(false);
+  const [chatSyncMessage, setChatSyncMessage] = useState("");
+  const [trashChats, setTrashChats] = useState<Chat[]>([]);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [trashBusy, setTrashBusy] = useState(false);
   const chatSyncInFlightRef = useRef(false);
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
