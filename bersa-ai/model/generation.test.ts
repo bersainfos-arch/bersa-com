@@ -59,6 +59,18 @@ describe("BERSA autoregressive generation", () => {
     expect(first.generatedTokenIds).toEqual(second.generatedTokenIds);
   });
 
+  it("continues generation beyond the context window by rebuilding a sliding cache", () => {
+    const result = generateBersaTokens([0, 1, 2, 0], config, weights(), { maxNewTokens: 6 });
+    expect(result.generatedTokenIds).toHaveLength(6);
+    expect(result.allTokenIds).toHaveLength(10);
+    expect(result.stopReason).toBe("length");
+  });
+
+  it("rejects prompts longer than the configured context", () => {
+    expect(() => generateBersaTokens([0, 1, 2, 3, 0], config, weights(), { maxNewTokens: 1 }))
+      .toThrow("Prompt exceeds");
+  });
+
   it("rejects an invalid top-k", () => {
     expect(() => generateBersaTokens([0], config, weights(), { maxNewTokens: 1, topK: 5 }))
       .toThrow("Top-k");
