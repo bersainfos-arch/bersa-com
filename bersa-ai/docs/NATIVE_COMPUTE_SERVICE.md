@@ -188,3 +188,23 @@ When the authenticated account namespace changes, the chat page aborts the previ
 The existing local knowledge store scopes reads and writes by its `owner` field and checks ownership before deleting an item. Conversation recall is a pure function over the chat list supplied by its caller; the route must continue to supply only the current account's chats. These browser-side controls do not replace server-side authorization. Any future server conversation endpoint must derive the owner from a verified session and must never trust a caller-supplied user ID.
 
 Regression coverage has been added for distinct account storage keys, encoded-key collision resistance, and the preserved guest namespace. Tests are authored but have not been executed. This phase does not add a remote conversation store, cross-device chat synchronization, automatic retention expiry, or server-side deletion; those require an explicit data-retention and authenticated API design.
+
+
+## Phase 25 — API identity and authorization audit
+
+A source audit of the current Worker routes found an important distinction that must be preserved in the security plan:
+
+- The browser chat page currently builds its conversation from local state and invokes browser-side research; the inspected `sendMessage` flow does not call `/api/bersa-ai/chat` for each user message. The server chat endpoint remains available for the private inference service and is also referenced by the existing health workflow.
+- The Worker chat, image, and research handlers currently validate method/origin, apply an in-memory IP-based request window, and validate request bodies, but the inspected handlers do not independently validate a Supabase user session.
+- The existing `requireSupabaseAuth` TanStack middleware already verifies bearer JWT claims with Supabase `auth.getClaims` and derives `userId` from the verified token. It is a function middleware and is not automatically applied to the standalone Worker dispatch in `src/server.ts`.
+- The existing unauthenticated chat health workflow and tests currently call the Worker chat endpoint without a user token. Enabling mandatory user authentication on that endpoint without updating its operational contract would break those checks.
+
+Therefore no blanket authentication switch was made in this audit step: it would risk breaking the current health workflow and does not, by itself, secure the browser-local conversation store. The safe implementation sequence is:
+
+1. Extract a Worker-compatible bearer-token verifier that reuses the existing Supabase URL and publishable key bindings and validates claims server-side; never trust a body-supplied `userId` or `owner`.
+2. Add authenticated, owner-scoped conversation persistence endpoints; derive the owner only from verified claims and apply the same ownership predicate to read, update, and delete operations.
+3. Keep a separate narrowly scoped machine-health contract for infrastructure monitoring, with no conversation content and no user data; do not use it to bypass user authorization for chat operations.
+4. Update browser callers to send the current access token and handle expired sessions without exposing tokens in logs or response bodies.
+5. Add tests for missing, malformed, expired, and valid tokens; cross-account read/update/delete attempts; and health-check behavior.
+
+Current status: this is a verified security gap and implementation plan, not a completed authorization fix. No new secret, external AI provider, or AI inference dependency has been introduced. The existing Supabase identity system is used only as the application's current authentication mechanism; it is not an AI provider. Tests for this audit have not been executed.
