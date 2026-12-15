@@ -68,6 +68,7 @@ describe("active BERSA model loader", () => {
     const loaded = await loadActiveBersaModel(store, {
       modelName: config.name,
       config,
+      availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
         maximumTensorArtifactBytes: 1_000_000,
