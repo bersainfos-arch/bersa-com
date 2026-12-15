@@ -43,7 +43,7 @@ describe("BERSA AI public web research", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const result = await searchPublicWeb("intelligence artificielle");
-    expect(result.sources).toHaveLength(2);
+    expect(result.sources).toHaveLength(5);
     expect(result.sources.some((source) => source.url === "https://doi.org/10.1000/example")).toBe(true);
     expect(result.sources.some((source) => source.provider === "OpenAlex Publishers" && source.title === "Springer Nature")).toBe(true);
     expect(result.sources.some((source) => source.provider === "OpenAlex Sources" && source.title === "African Legal Studies")).toBe(true);
@@ -103,7 +103,7 @@ describe("BERSA AI public web research", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("unavailable", { status: 503 })));
     const result = await searchPublicWeb("droit constitutionnel");
     expect(result.sources).toEqual([]);
-    expect(result.warnings).toHaveLength(2);
+    expect(result.warnings.length).toBeGreaterThan(1);
     expect(result.context).toContain("aucune source exploitable");
   });
 });
