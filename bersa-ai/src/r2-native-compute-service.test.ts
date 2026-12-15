@@ -23,7 +23,7 @@ function options(availableMemoryBytes?: number) {
         maximumNewTokens: 512,
       },
     },
-  };
+  } as unknown as Parameters<typeof createBersaR2NativeComputeService>[0];
 }
 
 describe("R2-backed BERSA native compute service", () => {
