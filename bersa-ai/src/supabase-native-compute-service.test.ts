@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-const getActive = vi.fn(async () => null);
+const { getActive } = vi.hoisted(() => ({ getActive: vi.fn(async () => null) }));
 vi.mock("../model/supabase-model-registry.server", () => ({
   getServerBersaModelRegistry: () => ({ getActive }),
 }));
