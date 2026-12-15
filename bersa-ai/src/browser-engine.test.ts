@@ -9,9 +9,9 @@ describe("BERSA AI local model profiles", () => {
     ]);
   });
 
-  it("keeps the established 1.5B model as the default", () => {
+  it("keeps the lightweight 0.5B model as the default for compatible mobile devices", () => {
     expect(LOCAL_BERSA_MODELS.some((model) => model.id === DEFAULT_LOCAL_BERSA_MODEL)).toBe(true);
-    expect(DEFAULT_LOCAL_BERSA_MODEL).toBe("Qwen2.5-1.5B-Instruct-q4f16_1-MLC");
+    expect(DEFAULT_LOCAL_BERSA_MODEL).toBe("Qwen2.5-0.5B-Instruct-q4f16_1-MLC");
   });
 
   it("provides an estimated download size and guidance for each model", () => {
