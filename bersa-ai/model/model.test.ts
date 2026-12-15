@@ -80,6 +80,21 @@ describe("BERSA native language model forward pass", () => {
     expect(() => bersaStep(0, 1, config, smallWeights(), cache)).toThrow("position is invalid");
   });
 
+
+  it("rejects a cache whose layer lengths are out of sync before writing", () => {
+    const weights = smallWeights();
+    const cache = createBersaModelKVCache(config);
+    cache.layers[0]!.length = 1;
+    expect(() => bersaStep(0, 0, config, weights, cache)).toThrow("inconsistent or corrupted");
+    expect(cache.length).toBe(0);
+    expect(cache.layers[0]!.length).toBe(1);
+  });
+
+  it("rejects cache configuration with a hidden size not divisible by heads", () => {
+    expect(() => createBersaModelKVCache({ ...config, attentionHeadCount: 3 }))
+      .toThrow("hiddenSize must be divisible");
+  });
+
   it("rejects token IDs outside the configured vocabulary", () => {
     expect(() => bersaForward([4], config, smallWeights())).toThrow("outside the vocabulary");
   });
