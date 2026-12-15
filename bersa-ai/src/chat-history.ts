@@ -17,6 +17,14 @@ export type Chat = {
 const HISTORY_VERSION = 1;
 const MAX_CHATS = 30;
 
+/** Prevent an older async generation from releasing a newer request's UI lock. */
+export function isCurrentChatRequest(
+  activeRequest: AbortController | null,
+  request: AbortController,
+): boolean {
+  return activeRequest === request;
+}
+
 /** Keep each authenticated account's chat archive in a distinct browser-storage namespace. */
 export function getChatHistoryStorageKey(ownerId: string | null | undefined): string {
   const owner = ownerId?.trim() || "guest";
