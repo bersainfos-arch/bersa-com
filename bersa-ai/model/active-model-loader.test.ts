@@ -46,11 +46,15 @@ const releaseKeysPromise = globalThis.crypto.subtle.generateKey(
 ) as Promise<CryptoKeyPair>;
 
 async function trustedReleasePublicKey(): Promise<JsonWebKey> {
-  return globalThis.crypto.subtle.exportKey("jwk", (await releaseKeysPromise).publicKey);
+  return {
+    keys: { "bersa-release-test-2026": await globalThis.crypto.subtle.exportKey("jwk", (await releaseKeysPromise).publicKey) },
+    acceptedKeyIds: ["bersa-release-test-2026"],
+    revokedKeyIds: [],
+  };
 }
 
 async function signTestBundle(store: BersaArtifactStore, prefix: string): Promise<void> {
-  await signBersaModelBundle(store, prefix, (await releaseKeysPromise).privateKey);
+  await signBersaModelBundle(store, prefix, (await releaseKeysPromise).privateKey, "bersa-release-test-2026");
 }
 
 describe("active BERSA model loader", () => {
@@ -84,7 +88,7 @@ describe("active BERSA model loader", () => {
     const loaded = await loadActiveBersaModel(store, {
       modelName: config.name,
       config,
-      releasePublicKey: await trustedReleasePublicKey(),
+      releaseTrustPolicy: await trustedReleasePublicKey(),
       availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
