@@ -80,7 +80,7 @@ function serializePayload(payload: unknown): string {
   return serialized;
 }
 
-function validateOwner(ownerId: string): string {
+function validateTitle(value: unknown): string {\n  if (typeof value !== "string" || value.length > MAX_TITLE_LENGTH) {\n    throw new TypeError("Champ de conversation invalide : title");\n  }\n  return value;\n}\n\nfunction validateOwner(ownerId: string): string {
   return requireBoundedString(ownerId, "ownerId", 256);
 }
 
@@ -123,7 +123,7 @@ export function createBersaConversationRepository(database: BersaD1Database) {
     async create(ownerId: string, input: { id: string; title?: string; payload: unknown }) {
       const owner = validateOwner(ownerId);
       const id = requireBoundedString(input.id, "id", MAX_ID_LENGTH);
-      const title = input.title === undefined ? "" : requireBoundedString(input.title, "title", MAX_TITLE_LENGTH);
+      const title = input.title === undefined ? "" : validateTitle(input.title);
       const payloadJson = serializePayload(input.payload);
       const row = await database.prepare(
         "INSERT INTO bersa_conversations (id, owner_id, title, payload_json) VALUES (?, ?, ?, ?) ON CONFLICT(owner_id, id) DO NOTHING RETURNING id, owner_id, title, payload_json, revision, created_at, updated_at",
