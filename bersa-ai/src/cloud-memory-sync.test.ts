@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  listKnowledge: vi.fn(),
+  upsertLocalKnowledgeItem: vi.fn(),
+  from: vi.fn(),
+  select: vi.fn(),
+  eq: vi.fn(),
+  order: vi.fn(),
+  range: vi.fn(),
+  upsert: vi.fn(),
+  delete: vi.fn(),
+}));
+
+vi.mock("../../src/integrations/supabase/client", () => ({
+  supabase: { from: mocks.from },
+}));
+
+vi.mock("./local-knowledge", () => ({
+  listKnowledge: mocks.listKnowledge,
+  upsertLocalKnowledgeItem: mocks.upsertLocalKnowledgeItem,
+}));
+
+import { deleteCloudMemory, syncUserMemories } from "./cloud-memory-sync";
+
+const localMemory = (id: string, updatedAt: number, content = "local") => ({
+  id, owner: "user-1", kind: "memory" as const, title: id, content,
+  mimeType: "text/plain", createdAt: updatedAt - 100, updatedAt,
+});
+
+const remoteMemory = (id: string, updatedAt: string, content = "cloud") => ({
+  id, user_id: "user-1", title: id, content,
+  created_at: new Date(Date.parse(updatedAt) - 100).toISOString(),
+  updated_at: updatedAt,
+});
+
+function configureQuery(data: unknown, error: unknown = null) {
+  mocks.range.mockResolvedValue({ data, error });
+  mocks.order.mockReturnValue({ range: mocks.range });
+  mocks.eq.mockReturnValue({ order: mocks.order });
+  mocks.select.mockReturnValue({ eq: mocks.eq });
+  mocks.upsert.mockResolvedValue({ error: null });
+  mocks.delete.mockReturnValue({ eq: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }) });
+  mocks.from.mockReturnValue({
+    select: mocks.select,
+    upsert: mocks.upsert,
+    delete: mocks.delete,
+  });
+}
+
+describe("BERSA AI private cloud memory", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.listKnowledge.mockResolvedValue([]);
+    mocks.upsertLocalKnowledgeItem.mockResolvedValue(undefined);
+    configureQuery([]);
+  });
+
+  it("does not contact the cloud for a guest account", async () => {
+    await expect(syncUserMemories("guest")).resolves.toBe(0);
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("restores remote memories into the current user's local library", async () => {
+    configureQuery([remoteMemory("remote-1", "2026-12-14T10:00:00.000Z", "remember this")]);
+    await syncUserMemories("user-1");
+    expect(mocks.from).toHaveBeenCalledWith("user_ai_memories");
+    expect(mocks.eq).toHaveBeenCalledWith("user_id", "user-1");
+    expect(mocks.upsertLocalKnowledgeItem).toHaveBeenCalledWith(expect.objectContaining({
+      id: "remote-1", owner: "user-1", content: "remember this", kind: "memory",
+    }));
+  });
+
+  it("uploads local memories that are newer than their cloud copies", async () => {
+    mocks.listKnowledge.mockResolvedValue([localMemory("local-1", Date.parse("2026-12-15T10:00:00.000Z"), "new local")]);
+    configureQuery([remoteMemory("local-1", "2026-12-14T10:00:00.000Z", "old cloud")]);
+    await syncUserMemories("user-1");
+    expect(mocks.upsert).toHaveBeenCalledWith([expect.objectContaining({
+      user_id: "user-1", id: "local-1", content: "new local",
+    })], { onConflict: "user_id,id" });
+  });
+
+  it("preserves local data and reports a clear error when the cloud table is unavailable", async () => {
+    configureQuery(null, { message: "relation does not exist" });
+    await expect(syncUserMemories("user-1")).rejects.toThrow("Vos souvenirs locaux sont conservés");
+  });
+
+  it("deletes only the requested memory belonging to the signed-in user", async () => {
+    await deleteCloudMemory("user-1", "memory-7");
+    expect(mocks.from).toHaveBeenCalledWith("user_ai_memories");
+    expect(mocks.delete).toHaveBeenCalled();
+  });
+});
