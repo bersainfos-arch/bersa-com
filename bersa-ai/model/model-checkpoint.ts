@@ -20,6 +20,10 @@ function configMetadata(config: BersaModelConfig): Record<string, string | numbe
     feedForwardSize: config.feedForwardSize,
     maximumSequenceLength: config.maximumSequenceLength,
     tiedTokenEmbeddings: config.tiedTokenEmbeddings,
+    architecture: config.architecture,
+    normalization: config.normalization,
+    positionEncoding: config.positionEncoding,
+    parameterDtype: config.parameterDtype,
   };
 }
 
