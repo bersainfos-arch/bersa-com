@@ -262,6 +262,36 @@ export function rankKnowledge(items: KnowledgeItem[], query: string, limit = 4):
     .slice(0, limit).map((entry) => entry.item);
 }
 
+
+export type MemoryCategory = "instruction" | "preference" | "project" | "fact" | "episodic";
+
+/**
+ * Classify explicit memories at retrieval time. This avoids a database migration
+ * and remains compatible with memories synchronized from older app versions.
+ */
+export function classifyMemory(item: Pick<KnowledgeItem, "title" | "content">): MemoryCategory {
+  const value = `${item.title} ${item.content}`.toLocaleLowerCase("fr");
+  if (/\\b(toujours|jamais|ne pas|n'oublie pas|à l'avenir|desormais|désormais|dorénavant|consigne|instruction|obligation|doit|devra)\\b/.test(value)) return "instruction";
+  if (/\\b(préfère|préférence|prefer|style|ton|format|langue|réponds|redige|rédige|présentation)\\b/.test(value)) return "preference";
+  if (/\\b(projet|application|plateforme|programme|chantier|développement|developpement|objectif|roadmap|BERSA)\\b/.test(value)) return "project";
+  if (/\\b(aujourd'hui|hier|demain|la semaine prochaine|rendez-vous|réunion|voyage|événement|evenement|temporaire|cette semaine)\\b/.test(value)) return "episodic";
+  return "fact";
+}
+
+function memoryRelevance(item: KnowledgeItem, queryTerms: string[]): number {
+  const title = normalizeTokens(item.title);
+  const body = normalizeTokens(item.content.slice(0, 12000));
+  let score = 0;
+  for (const term of queryTerms) {
+    if (title.includes(term)) score += 7;
+    score += Math.min(2, body.filter((token) => token === term).length);
+  }
+  const category = classifyMemory(item);
+  if (category === "instruction") score += 2;
+  if (category === "preference") score += 1;
+  return score;
+}
+
 export interface ExplicitMemoryInstruction {
   title: string;
   content: string;
@@ -283,10 +313,18 @@ export function extractExplicitMemoryInstruction(message: string): ExplicitMemor
 export async function buildLocalKnowledgeContext(owner: string, query: string): Promise<{ context: string; sources: string[] }> {
   const items = await listKnowledge(owner);
   const allMemories = items.filter((item) => item.kind === "memory");
-  const memories = [...new Map([...rankKnowledge(allMemories, query, 6), ...allMemories.slice(0, 4)].map((item) => [item.id, item])).values()].slice(0, 8);
+  const queryTerms = [...new Set(normalizeTokens(query))];
+  const rankedMemories = allMemories
+    .map((item) => ({ item, score: memoryRelevance(item, queryTerms), category: classifyMemory(item) }))
+    .sort((a, b) => b.score - a.score || b.item.updatedAt - a.item.updatedAt);
+  // Keep durable instructions/preferences available, but never inject every
+  // unrelated fact or temporary event into each request.
+  const durable = rankedMemories.filter(({ category }) => category === "instruction" || category === "preference").slice(0, 3);
+  const relevant = rankedMemories.filter(({ score }) => score > 0).slice(0, 5);
+  const memories = [...new Map([...durable, ...relevant].map(({ item }) => [item.id, item])).values()].slice(0, 7);
   const documents = rankKnowledge(items.filter((item) => item.kind === "document"), query, 3);
   const memoryContext = memories.map((item, index) =>
-    `[INFORMATION MÉMORISÉE ${index + 1} — ${item.title}]\n${item.content.slice(0, 1100)}`
+    `[INFORMATION MÉMORISÉE ${index + 1} — CATÉGORIE : ${classifyMemory(item)} — ${item.title}]\n${item.content.slice(0, 1100)}`
   );
   const documentContext = documents.map((item, index) =>
     `[DOCUMENT LOCAL ${index + 1} — ${item.title}]\n${item.content.slice(0, 2400)}`
