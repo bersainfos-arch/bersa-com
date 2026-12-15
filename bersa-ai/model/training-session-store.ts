@@ -86,7 +86,7 @@ function parseManifest(bytes: Uint8Array): BersaTrainingSessionManifest {
     || !Number.isSafeInteger(manifest.checkpointChecksum) || manifest.checkpointChecksum < 0 || manifest.checkpointChecksum > 0xffffffff
     || !Array.isArray(manifest.languageMetrics) || !Array.isArray(manifest.dossierMetrics)
     || (manifest.corpusFingerprint !== undefined
-      && !/^[a-f0-9]{8}(?:[a-f0-9]{8})?$/.test(manifest.corpusFingerprint))) {
+      && !/^[a-f0-9]{8}(?:[a-f0-9]{8})?(?:-mem[0-9]+-seq[0-9]+)?$/.test(manifest.corpusFingerprint))) {
     throw new Error("Training session manifest fields are invalid.");
   }
   validateSessionId(manifest.sessionId);
