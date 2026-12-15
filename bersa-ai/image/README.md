@@ -67,3 +67,6 @@ Ce registre est actuellement une logique TypeScript en mémoire : il ne constitu
 `corpus-manifest.ts` produit un manifeste `BERSA-IMAGE-CORPUS-MANIFEST-V1` à partir des seules entrées explicitement approuvées. Il conserve les identifiants, empreintes SHA-256, sources, légendes, créateurs, titulaires de droits, licences, preuves, attributions et informations de revue. Le manifeste est trié de manière déterministe et porte sa propre empreinte SHA-256, vérifiable avant une future tâche d'entraînement.
 
 Le manifeste ne télécharge pas les images et ne prouve pas à lui seul la validité juridique des licences. Il ne constitue pas encore un corpus binaire, un stockage durable ou un outil de téléchargement.
+
+
+Le vérificateur du manifeste traite désormais le document comme une entrée non fiable : il contrôle la structure des enregistrements, les champs obligatoires, les URL HTTPS, les empreintes, les attributions, les dates, l'ordre des identifiants et l'unicité des contenus. Les documents malformés sont rejetés sans faire échouer le processus appelant.
