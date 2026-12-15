@@ -127,3 +127,10 @@ Les fonctionnalités locales doivent être offline-first. Les recherches Google,
 L'adaptateur `bersa-ai/model/filesystem-artifact-store.ts` et ses tests sont présents. Les contrôles couvrent la persistance, le remplacement atomique par fichier temporaire, les chemins de traversée, les liens symboliques et l'indépendance des buffers lus. Le module n'est pas exporté depuis le barrel commun afin de garder les imports Node.js exclusivement côté hôte privé.
 
 CI complète réussie sur `02a39ad5d522cdc7dbdcd0a582d4139e5d177d92`, run `49612952248` : TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement, build et contrôles finaux. Le stockage local est donc validé au niveau du code et de la CI. Le raccordement au gestionnaire natif et la vérification sur un véritable hôte restent à faire.
+
+
+## Composition du service natif local — 15 décembre 2026
+
+Le point d'entrée `bersa-ai/src/filesystem-native-compute-service.ts` utilise désormais le stockage disque local avec le gestionnaire de moteur et le handler natif existants. Il ne charge aucun modèle lors de sa construction ; il attend la première requête de santé ou de chat, puis exige une version active vérifiée et le budget mémoire explicite. Les tests vérifient le démarrage paresseux, le refus de readiness sans artefact actif et le rejet d'un budget mémoire nul.
+
+CI complète réussie sur `95247f012f169239179644834da5f2ef220875b3`, run `49613276902`. L'intégration logicielle du stockage local au service natif est validée. Le démarrage sur un hôte Linux réel, la mesure de mémoire et l'existence d'un modèle entraîné restent non démontrés.
