@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trainBersaTokenizer, trainBersaTokenizerFromSource, trainBersaTokenizerFromAsyncSource } from "./tokenizer";
+import { trainBersaTokenizer, trainBersaTokenizerFromSource, trainBersaTokenizerFromAsyncSource, type BersaTokenizerTrainingCheckpoint, type BersaTokenizerCheckpointAdapter } from "./tokenizer";
 
 describe("BERSA deterministic BPE tokenizer", () => {
   it("round-trips French text, accents, punctuation and whitespace", () => {
@@ -104,5 +104,37 @@ describe("BERSA frequency-compressed tokenizer", () => {
     await expect(trainBersaTokenizerFromAsyncSource(async function* () {
       yield "alpha beta gamma";
     }, 64, 250_000, 1)).rejects.toThrow("unique-segment statistics exceeded");
+  });
+});
+
+describe("BERSA durable tokenizer resume", () => {
+  it("saves merge progress and resumes against the same corpus", async () => {
+    const corpus = ["science science science", "savoir science", "science et savoir"];
+    let saved: BersaTokenizerTrainingCheckpoint | null = null;
+    const adapter: BersaTokenizerCheckpointAdapter = {
+      async load() { return saved; },
+      async save(checkpoint) { saved = checkpoint; },
+    };
+    const first = await trainBersaTokenizerFromAsyncSource(async function* () {
+      for (const text of corpus) yield text;
+    }, 96, 250_000, 100, adapter);
+    expect(saved).not.toBeNull();
+    const resumed = await trainBersaTokenizerFromAsyncSource(async function* () {
+      for (const text of corpus) yield text;
+    }, 96, 250_000, 100, adapter);
+    expect(resumed.tokens).toEqual(first.tokens);
+    expect(resumed.merges).toEqual(first.merges);
+  });
+
+  it("rejects a saved tokenizer checkpoint for a different corpus", async () => {
+    let saved: BersaTokenizerTrainingCheckpoint | null = null;
+    const adapter: BersaTokenizerCheckpointAdapter = {
+      async load() { return saved; },
+      async save(checkpoint) { saved = checkpoint; },
+    };
+    await trainBersaTokenizerFromAsyncSource(async function* () { yield "science science"; }, 64, 250_000, 100, adapter);
+    await expect(trainBersaTokenizerFromAsyncSource(async function* () {
+      yield "different corpus content";
+    }, 64, 250_000, 100, adapter)).rejects.toThrow("does not match the current approved training corpus");
   });
 });
