@@ -315,3 +315,8 @@ L'étape 2 n'est pas terminée : pas de checkpoint entraîné et validé, pas de
 Le dépôt contient maintenant `model/candidate-export.ts`, exporté par `model/index.ts`. Ce pipeline valide le checkpoint et le tokenizer avant écriture, génère les artefacts INT8 shardés, publie le manifeste après les shards et vérifie leur intégrité. Les tests de prévalidation sont ajoutés.
 
 **Critères non satisfaits :** aucun checkpoint de modèle entraîné n'est disponible ; aucun export réel n'a été produit ; aucun test n'a été exécuté dans cette session ; aucune validation indépendante ni activation n'est possible. Le chat ne doit pas être raccordé à des poids inexistants. Prochaine opération : fournir un environnement de calcul autorisé et un corpus d'entraînement licencié, puis exécuter l'entraînement par petits essais mesurés avant de lancer un entraînement de grande taille.
+
+
+### Étape 3 — test d'intégration complet sur architecture jouet
+
+Un test relie désormais les fonctions déjà présentes : corpus autorisé → entraînement natif minuscule → évaluation tenue à part → checkpoint + tokenizer → export INT8 → vérification des shards. Il utilise des données synthétiques créées uniquement pour les tests et une architecture minuscule ; il ne prétend pas entraîner ni valider le modèle 110M. Le test a été ajouté mais n'a pas encore été exécuté dans cette session.
