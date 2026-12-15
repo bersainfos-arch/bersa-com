@@ -137,12 +137,20 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
     const existing = unique.get(key);
     if (!existing || source.excerpt.length > existing.excerpt.length) unique.set(key, source);
   }
-  const ranked = [...unique.values()].map((source) => ({
-    source,
-    score: authorityScore(domainOf(source.url), query) * 2 + relevanceScore(source, query) + freshnessScore(source, query)
-      + (source.url.startsWith("https://") ? 1 : 0),
-    host: domainOf(source.url),
-  })).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
+  const ranked = [...unique.values()].map((source) => {
+    const directoryRecord = source.provider === "OpenAlex Publishers"
+      || source.provider === "OpenAlex Sources"
+      || source.provider === "Crossref Members";
+    return {
+      source,
+      // Directory records help locate publishers and catalogues, but must never outrank
+      // substantive documents as evidence for the user's factual question.
+      score: (directoryRecord ? 0 : authorityScore(domainOf(source.url), query) * 2)
+        + relevanceScore(source, query) + (directoryRecord ? 0 : freshnessScore(source, query))
+        + (source.url.startsWith("https://") ? 1 : 0),
+      host: domainOf(source.url),
+    };
+  }).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
   const selected: T[] = [];
   const domainCounts = new Map<string, number>();
   for (const item of ranked) {
