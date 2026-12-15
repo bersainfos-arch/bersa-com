@@ -24,7 +24,7 @@ describe("BERSA checkpoint codec", () => {
 
   it("rejects a corrupted checkpoint", () => {
     const encoded = encodeBersaCheckpoint(sample);
-    encoded[encoded.length - 6] ^= 0xff;
+    encoded[encoded.length - 6] = encoded[encoded.length - 6]! ^ 0xff;
     expect(() => decodeBersaCheckpoint(encoded)).toThrow("checksum mismatch");
   });
 
