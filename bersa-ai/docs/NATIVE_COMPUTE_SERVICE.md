@@ -191,3 +191,14 @@ The handler validates HTTP methods and same-origin requests, verifies the bearer
 Added `src/lib/bersa-conversations-api.test.ts` for missing-session rejection, absent D1 binding, cross-origin rejection, forged owner rejection and trusted identity propagation on create. These tests are authored only and have not been executed.
 
 The existing browser chat has not yet been switched to this API. No D1 database or Wrangler binding is configured, so authenticated users will receive a controlled 503 until the organization provisions D1 and configures the real binding. No deployment was performed or checked. The next integration step must preserve local history, send the active access token, and reconcile cloud/local revisions without data loss.
+
+
+### Phase 31 — Browser synchronization adapter prepared (not activated)
+
+Added `bersa-ai/src/chat-cloud-sync.ts` with browser-side functions to list, create, update and delete cloud conversations. The adapter obtains its bearer token from a caller-supplied current access token, never stores credentials, strips generated image data before persistence, preserves text messages and research metadata, and sends the expected revision on updates. It surfaces HTTP 409/503 errors instead of silently overwriting or pretending synchronization succeeded.
+
+Added `bersa-ai/src/chat-cloud-sync.test.ts` for bearer-header transmission, image-data exclusion, cloud-to-local mapping, optimistic revision submission, missing-session handling and the unconfigured-D1 response.
+
+The existing `src/routes/bersa-ai.tsx` still uses its current per-account localStorage history and has not been switched to this adapter. This is intentional: D1 has not been provisioned, and activating cloud synchronization before a real binding exists would turn a safe local workflow into avoidable errors. The next step is a guarded UI integration that retains local history, only syncs when the authenticated API is available, records cloud revisions, and resolves conflicts without deleting or overwriting local conversations.
+
+Tests are authored but have not been executed. No deployment was performed or checked.
