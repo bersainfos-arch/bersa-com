@@ -196,10 +196,11 @@ export async function updateCloudChat(
     },
     fetcher,
   );
-  if (!Number.isSafeInteger(result.conversation?.revision)) {
+  const revision = result.conversation?.revision;
+  if (typeof revision !== "number" || !Number.isSafeInteger(revision)) {
     throw new BersaChatSyncError("Réponse de synchronisation invalide.", 502);
   }
-  return { revision: result.conversation.revision as number };
+  return { revision };
 }
 
 export async function deleteCloudChat(
