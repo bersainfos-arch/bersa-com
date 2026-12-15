@@ -110,7 +110,7 @@ function validateDocument(value: unknown, dossierId: string): RegistryDocument {
 }
 
 function registryKey(prefix: string, dossierId: string): string {
-  const normalized = prefix.replace(/^\\/+|\\/+$/g, "");
+  const normalized = prefix.replace(/^\/+|\/+$/g, "");
   const segments = normalized.split("/");
   if (!normalized || segments.some((segment) => !segment || segment === "." || segment === "..")) {
     throw new Error("Invalid BERSA candidate-registry prefix.");
