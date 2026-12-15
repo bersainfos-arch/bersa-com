@@ -561,8 +561,8 @@ export interface KnowledgeRelation {
  */
 export function buildKnowledgeRelations(cards: readonly KnowledgeCard[], limit = 6): KnowledgeRelation[] {
   const relations: KnowledgeRelation[] = [];
-  const negative = /\\b(?:ne|n['’])\\b.{0,50}\\bpas\\b|\\b(?:aucun|aucune|jamais|sans|interdit|interdite|facultatif|facultative)\\b/i;
-  const positive = /\\b(?:obligatoire|obligatoires|autorisé|autorisée|autorisés|autorisées|doit|doivent|nécessaire|nécessaires|requis|requise)\\b/i;
+  const negative = /\b(?:ne|n['’])\b.{0,50}\bpas\b|\b(?:aucun|aucune|jamais|sans|interdit|interdite|facultatif|facultative)\b/i;
+  const positive = /\b(?:obligatoire|obligatoires|autorisé|autorisée|autorisés|autorisées|doit|doivent|nécessaire|nécessaires|requis|requise)\b/i;
   for (let i = 0; i < cards.length; i += 1) {
     for (let j = i + 1; j < cards.length; j += 1) {
       const left = cards[i]!;
@@ -571,8 +571,8 @@ export function buildKnowledgeRelations(cards: readonly KnowledgeCard[], limit =
       const sharedTopics = left.topics.filter((topic) => right.topics.includes(topic));
       if (sharedTopics.length < 2) continue;
       const signals: string[] = [];
-      const leftNumbers = [...new Set(left.proposition.match(/\\b\\d+(?:[.,]\\d+)?\\s*(?:%|jours?|mois|ans?|années?)?\\b/gi) ?? [])];
-      const rightNumbers = [...new Set(right.proposition.match(/\\b\\d+(?:[.,]\\d+)?\\s*(?:%|jours?|mois|ans?|années?)?\\b/gi) ?? [])];
+      const leftNumbers = [...new Set(left.proposition.match(/\b\d+(?:[.,]\d+)?\s*(?:%|jours?|mois|ans?|années?)?\b/gi) ?? [])];
+      const rightNumbers = [...new Set(right.proposition.match(/\b\d+(?:[.,]\d+)?\s*(?:%|jours?|mois|ans?|années?)?\b/gi) ?? [])];
       if (leftNumbers.length && rightNumbers.length && leftNumbers.some((value) => !rightNumbers.includes(value))) {
         signals.push("Valeurs chiffrées différentes : vérifier les dates, unités et périmètres.");
       }
