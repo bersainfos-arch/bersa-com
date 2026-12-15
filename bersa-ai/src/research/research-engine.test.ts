@@ -94,6 +94,16 @@ describe("BERSA research engine planning", () => {
     const ranked = rankResearchSources(sources, "information utile");
     expect(ranked.map((source) => source.title)).toEqual(["Valid"]);
   });
+  it("keeps publisher directory records behind substantive evidence", () => {
+    const sources = [
+      { title: "Publisher directory result", url: "https://api.crossref.org/members/123", excerpt: "Organisation membre éditeur scientifique", provider: "Crossref Members" as const },
+      { title: "Official research report", url: "https://www.un.org/report", excerpt: "Rapport institutionnel sur le sujet recherché", provider: "Bing" as const },
+    ];
+    const ranked = rankResearchSources(sources, "rapport institutionnel sujet recherché");
+    expect(ranked[0]?.title).toBe("Official research report");
+    expect(ranked.some((source) => source.title === "Publisher directory result")).toBe(true);
+  });
+
   it("deduplicates URLs and limits duplicate domains", () => {
     const sources = Array.from({ length: 5 }, (_, index) => ({
       title: "Result " + index, url: "https://example.com/page-" + index,
