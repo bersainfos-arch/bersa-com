@@ -150,7 +150,7 @@ function canonicalResearchUrl(rawUrl: string): string {
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
     url.hash = "";
     for (const key of [...url.searchParams.keys()]) if (/^(utm_[a-z0-9_]+|fbclid|gclid)$/i.test(key)) url.searchParams.delete(key);
-    url.hostname = url.hostname.toLowerCase().replace(/^www\\./, "");
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
     url.searchParams.sort();
     return url.toString();
   } catch { return ""; }
