@@ -16,7 +16,7 @@ describe("BERSA checkpoint codec", () => {
   it("round-trips model metadata and float32 tensors", () => {
     const decoded = decodeBersaCheckpoint(encodeBersaCheckpoint(sample));
     expect(decoded.modelName).toBe(sample.modelName);
-    expect(decoded.metadata.trained).toBe(false);
+    expect(decoded.metadata["trained"]).toBe(false);
     expect(decoded.tensors).toHaveLength(2);
     expect(Array.from(decoded.tensors[0]!.values)).toEqual([1, 2, 3, 4]);
     expect(Array.from(decoded.tensors[1]!.values)).toEqual([0.25, -0.5]);
@@ -24,7 +24,8 @@ describe("BERSA checkpoint codec", () => {
 
   it("rejects a corrupted checkpoint", () => {
     const encoded = encodeBersaCheckpoint(sample);
-    encoded[encoded.length - 6] = encoded[encoded.length - 6]! ^ 0xff;
+    const corruptionIndex = encoded.length - 6;
+    encoded[corruptionIndex] = (encoded[corruptionIndex] ?? 0) ^ 0xff;
     expect(() => decodeBersaCheckpoint(encoded)).toThrow("checksum mismatch");
   });
 
