@@ -195,3 +195,12 @@ Le service natif R2 et le service storage-neutral exigent maintenant un budget m
 La voie Cloudflare Workers Paid / Containers est retirée du chemin critique. La cible par défaut devient un service privé BERSA exécuté sur un ordinateur ou serveur Linux déjà disponible, avec Node.js ou Bun, stockage local persistant et accès privé depuis la passerelle existante. Aucun service d'inférence tiers, abonnement payant, GPU cloud, bucket R2 payant ou API commerciale ne doit être nécessaire au démarrage. Le stockage local devra être implémenté et testé avant le raccordement du modèle. Si aucun matériel BERSA n'est disponible, l'étape d'exécution reste matériellement bloquée ; la documentation et le code indépendant de l'hébergement peuvent continuer, mais aucun modèle ne sera déclaré opérationnel.
 
 Les recherches Google, Wikipédia et sites externes restent des connecteurs facultatifs : elles enrichissent les réponses avec des sources, mais le chat local ne doit pas dépendre de leur disponibilité.
+
+
+### Étape suivante — stockage local autonome : CODE ET CI VALIDÉS (15 décembre 2026)
+
+Un adaptateur `bersa-ai/model/filesystem-artifact-store.ts` implémente désormais le contrat `BersaArtifactStore` sur le disque local d'un hôte Node.js/Bun BERSA. Il exige un répertoire racine absolu, refuse les clés avec traversée de répertoires et les liens symboliques dans l'arborescence, crée les répertoires avec des permissions restrictives, écrit dans un fichier temporaire exclusif puis remplace la cible par renommage. Les lectures retournent une copie indépendante des octets. Le module reste volontairement hors du barrel partagé Worker/navigateur : son import `node:fs` doit rester un choix explicite côté serveur.
+
+Tests ajoutés pour persistance, copies de buffers, remplacement, absence d'objet, chemins dangereux et lien symbolique. **CI complète réussie sur le commit `02a39ad5d522cdc7dbdcd0a582d4139e5d177d92`, run `49612952248`** : TypeScript, tests automatisés, tests du cœur conversationnel, tests BERSA-LM/entraînement, build et contrôles finaux réussis.
+
+**Limite restante :** l'adaptateur est créé et testé, mais n'est pas encore raccordé au gestionnaire du moteur natif ni à un processus Linux opérationnel. Il ne prouve ni la présence d'un serveur BERSA, ni la disponibilité de poids entraînés, ni une mesure mémoire réelle.
