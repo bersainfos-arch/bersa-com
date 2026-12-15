@@ -57,7 +57,14 @@ function allowBersaRequest(request: Request): boolean {
   const now = Date.now();
   const current = bersaRequestWindows.get(ip);
   if (!current || current.resetAt <= now) {
-    if (bersaRequestWindows.size > 4000) bersaRequestWindows.clear();
+    if (bersaRequestWindows.size > 4000) {
+      for (const [key, window] of bersaRequestWindows) {
+        if (window.resetAt <= now) bersaRequestWindows.delete(key);
+      }
+    }
+    // Never clear active counters wholesale: doing so would reset every
+    // client's rate limit when the map grows. Bound memory instead.
+    if (bersaRequestWindows.size >= 8000) return false;
     bersaRequestWindows.set(ip, { count: 1, resetAt: now + 60_000 });
     return true;
   }
