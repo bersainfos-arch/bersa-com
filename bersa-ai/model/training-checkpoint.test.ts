@@ -32,7 +32,7 @@ describe("BERSA resumable training checkpoint", () => {
       .toEqual(Array.from(initialized.weights.tokenEmbeddings.value.data));
   });
 
-  it("rejects an invalid or missing optimizer step", () => {
+  it("restores a fresh checkpoint before the first optimizer step", () => {
     const initialized = initializeBersaModelWeights(config, { seed: 5 });
     const bytes = encodeBersaTrainingCheckpoint(config, initialized.weights, createAdamWState());
     expect(() => decodeBersaTrainingCheckpoint(bytes, config)).not.toThrow();
