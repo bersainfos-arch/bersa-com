@@ -222,6 +222,9 @@ export async function* loadBersaQuantizedArtifacts(
     }
     const quantizedValues = new Int8Array(descriptor.byteLength);
     for (const shard of descriptor.shards) {
+      if (!shard.key.startsWith(`${prefix}/tensors/`) || shard.key.includes("..")) {
+        throw new Error("BERSA artifact shard key escapes its model prefix.");
+      }
       const bytes = await store.get(shard.key);
       if (!bytes || bytes.byteLength !== shard.byteLength || checksum(bytes) !== shard.checksum) {
         throw new Error(`Missing or corrupted BERSA artifact shard: ${shard.key}.`);
