@@ -80,13 +80,27 @@ function sampleToken(
   for (const logit of logits) {
     if (!Number.isFinite(logit)) throw new Error("Model returned non-finite logits; generation was stopped.");
   }
+  // Greedy decoding is the default path: scan logits in place instead of
+  // allocating and sorting a vocabulary-sized candidate array on every token.
+  if (temperature === 0) {
+    let bestToken = 0;
+    let bestLogit = logits[0]!;
+    for (let tokenId = 1; tokenId < logits.length; tokenId += 1) {
+      const logit = logits[tokenId]!;
+      if (logit > bestLogit) {
+        bestLogit = logit;
+        bestToken = tokenId;
+      }
+    }
+    return bestToken;
+  }
+
   const candidates = Array.from({ length: logits.length }, (_, tokenId) => tokenId)
     .sort((left, right) => {
       const difference = logits[right]! - logits[left]!;
       return difference === 0 ? left - right : difference;
     })
     .slice(0, topK);
-  if (temperature === 0) return candidates[0]!;
 
   const maximum = logits[candidates[0]!]! / temperature;
   const weights = candidates.map((tokenId) => Math.exp(logits[tokenId]! / temperature - maximum));
