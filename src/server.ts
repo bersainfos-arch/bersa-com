@@ -216,7 +216,16 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     });
   } catch (error) {
     console.error("BERSA AI hosted inference failed", error);
-    return Response.json({ error: "Le moteur IA hébergé est momentanément indisponible. Réessayez dans quelques instants." }, { status: 503 });
+    const rawDetail = error instanceof Error ? error.message : String(error);
+    const safeDetail = rawDetail
+      .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [masqué]")
+      .replace(/(api[_-]?key|token|secret)[=: ]+[^\\s,;]+/gi, "$1=[masqué]")
+      .replace(/[A-Za-z0-9_=-]{48,}/g, "[valeur masquée]")
+      .slice(0, 240);
+    return Response.json({
+      error: "Le moteur IA hébergé est momentanément indisponible.",
+      diagnostic: safeDetail || "Erreur du fournisseur IA sans détail exploitable.",
+    }, { status: 503 });
   }
 }
 
