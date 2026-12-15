@@ -393,14 +393,14 @@ async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
     const updatedAt = extractDate([/<meta[^>]+(?:property|name)=["\x27](?:article:modified_time|dateModified|last-modified|lastmod)["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]/i]);
     // Prefer the semantic article/main region; fall back to the full page.
     // Page scripts are never executed and links are never followed.
-    const articleRegion = html.match(/<(?:article|main)\\b[^>]*>([\\s\\S]*?)<\\/(?:article|main)>/i)?.[1];
+    const articleRegion = html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1];
     const candidate = articleRegion && articleRegion.length > 500 ? articleRegion : html;
     const main = candidate
-      .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside|iframe|template)[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
-      .replace(/<!--[\\s\\S]*?-->/g, " ")
-      .replace(/<(br|\\/p|\\/div|\\/li|\\/h[1-6]|\\/article|\\/section|\\/main)[^>]*>/gi, "\\n")
+      .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside|iframe|template)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/article|\/section|\/main)[^>]*>/gi, "\n")
       .replace(/<[^>]*>/g, " ");
-    const excerpt = decodeSearchHtml(main).replace(/\\s+/g, " ").trim().slice(0, 3600);
+    const excerpt = decodeSearchHtml(main).replace(/\s+/g, " ").trim().slice(0, 3600);
     if (excerpt.length < 120) return source;
     return { ...source, title: title ? decodeSearchHtml(title).slice(0, 180) : source.title, excerpt, ...(publishedAt ? { publishedAt } : {}), ...(updatedAt ? { updatedAt } : {}) };
   } catch {
