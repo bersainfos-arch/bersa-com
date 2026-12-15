@@ -39,6 +39,17 @@ describe("BERSA bounded inference runtime", () => {
     });
   });
 
+
+  it("passes reserved-token exclusions through the bounded runtime", () => {
+    const runtime = createRuntime();
+    const result = runtime.generate([1, 4, 5], {
+      maxNewTokens: 4,
+      temperature: 0,
+      bannedTokenIds: [0, 1, 2],
+    });
+    expect(result.generatedTokenIds.every((tokenId) => ![0, 1, 2].includes(tokenId))).toBe(true);
+  });
+
   it("rejects model weights larger than the configured memory budget", () => {
     expect(() => createRuntime(1)).toThrow("exceed the runtime memory budget");
   });
