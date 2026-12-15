@@ -127,7 +127,7 @@ export async function trainBersaStreamingFromStoredCorpus(
     ...(options.maxEstimatedTrainingBytes !== undefined
       ? { maxEstimatedTrainingBytes: options.maxEstimatedTrainingBytes } : {}),
   });
-  const basePrefix = options.training.checkpointPrefix.replace(/^\\/+|\\/+$/g, "");
+  const basePrefix = options.training.checkpointPrefix.replace(/^\/+|\/+$/g, "");
   if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\")) {
     throw new Error("Invalid BERSA stored-corpus checkpoint prefix.");
   }
@@ -183,7 +183,7 @@ export async function resumeBersaStreamingFromStoredCorpus(
     throw new Error("BERSA resume dataset vocabulary or sequence length is incompatible with the model.");
   }
   const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
-  const basePrefix = options.training.checkpointPrefix.replace(/^\\/+|\\/+$/g, "");
+  const basePrefix = options.training.checkpointPrefix.replace(/^\/+|\/+$/g, "");
   if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\")) {
     throw new Error("Invalid BERSA stored-corpus checkpoint prefix.");
   }
