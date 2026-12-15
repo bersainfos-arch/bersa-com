@@ -36,7 +36,7 @@ describe("BERSA PostgreSQL source candidate registry", () => {
     expect(args["p_maximum"]).toBe(50_000);
     const payload = args["p_candidates"] as Array<Record<string, unknown>>;
     expect(payload).toHaveLength(1);
-    expect(payload[0]).toMatchObject({
+    expect(payload[0]!).toMatchObject({
       dossierId: "science",
       canonicalUrl: "https://example.org/paper",
       title: "Open science paper",
@@ -44,7 +44,7 @@ describe("BERSA PostgreSQL source candidate registry", () => {
       discoveryStatus: "candidate_only",
       firstDiscoveredAt: "2026-12-15T10:00:00.000Z",
     });
-    expect(payload[0]["candidateId"]).toMatch(/^[a-f0-9]{64}$/);
+    expect(payload[0]!["candidateId"]).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it("rejects candidates with unverified rights or retrieved full text", async () => {
