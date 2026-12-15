@@ -30,6 +30,8 @@ export const Route = createFileRoute("/bersa-ai")({
 });
 
 import { buildConversationRecallContext, loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
+import { requiresDeepReasoning } from "../../bersa-ai/src/reasoning/complexity";
+import { runReasoningCycle } from "../../bersa-ai/src/reasoning/reasoning-engine";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -418,16 +420,57 @@ function BersaAIPage() {
         }
       }
 
-      for await (const chunk of streamHostedBersaResponse(
-        modelHistory,
-        controller.signal,
-        0,
-        { maxTokens: 3072, temperature: 0.5 },
-      )) {
-        answer += chunk;
+      if (requiresDeepReasoning(text)) {
+        const priorConversation = modelHistory.slice(0, -1)
+          .map((message) => (message.role === "assistant" ? "BERSA AI" : "Utilisateur") + " : " + message.content)
+          .join("\n\n");
+        const reasoningContext = [priorConversation, additionalContext].filter(Boolean).join("\n\n").slice(0, 18_000);
+        const reasoningResult = await runReasoningCycle({
+          question: text,
+          context: reasoningContext,
+          depth: "deep",
+          signal: controller.signal,
+          generate: async ({ stage, messages, signal, maxTokens }) => {
+            const prompt = messages.map((message) => message.role === "system"
+              ? "Consigne pour cette étape : " + message.content
+              : message.content).join("\n\n");
+            let generated = "";
+            for await (const chunk of streamHostedBersaResponse(
+              [{ role: "user", content: prompt }],
+              signal,
+              0,
+              {
+                maxTokens,
+                temperature: stage === "review" ? 0.1 : stage === "plan" ? 0.2 : 0.45,
+              },
+            )) {
+              generated += chunk;
+              if (stage === "draft") {
+                answer = generated;
+                setChats((previous) => previous.map((chat) => chat.id === chatId
+                  ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+                  : chat));
+              }
+            }
+            return generated;
+          },
+        });
+        answer = reasoningResult.answer;
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
           : chat));
+      } else {
+        for await (const chunk of streamHostedBersaResponse(
+          modelHistory,
+          controller.signal,
+          0,
+          { maxTokens: 3072, temperature: 0.5 },
+        )) {
+          answer += chunk;
+          setChats((previous) => previous.map((chat) => chat.id === chatId
+            ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+            : chat));
+        }
       }
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
       showResponseStartRef.current = true;
