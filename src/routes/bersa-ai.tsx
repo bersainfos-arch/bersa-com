@@ -557,15 +557,23 @@ function BersaAIPage() {
   }
 
   async function deleteChat(chatId: string) {
-    if (busy || chatSyncInFlightRef.current) return;
-    if (user?.id) {
+    // Do not let a stale sidebar from the previous account issue a delete.
+    if (busy || chatSyncInFlightRef.current || loadedKey !== storageKey) return;
+    const deletingOwnerId = user?.id ?? null;
+    if (deletingOwnerId) {
       try {
         const { data, error } = await supabase.auth.getSession();
         const token = data.session?.access_token;
-        if (error || !token || data.session?.user?.id !== user.id) {
+        if (error || !token || data.session?.user?.id !== deletingOwnerId) {
           throw new BersaChatSyncError("Reconnectez-vous au compte actif pour supprimer cette conversation du cloud.", 401);
         }
         await deleteCloudChat(chatId, token);
+
+        // Re-check identity after the network round-trip before touching UI state.
+        const { data: latestSession, error: latestSessionError } = await supabase.auth.getSession();
+        if (latestSessionError || latestSession.session?.user?.id !== deletingOwnerId) {
+          throw new BersaChatSyncError("Le compte a changé pendant la suppression. L'historique local n'a pas été modifié.", 401);
+        }
       } catch (error) {
         setChatSyncMessage(error instanceof Error
           ? error.message + " La conversation locale a été conservée."
@@ -573,6 +581,10 @@ function BersaAIPage() {
         return;
       }
     }
+
+    // Re-check the loaded namespace; account changes must never delete another
+    // user's in-memory conversation with a coincidentally identical ID.
+    if (loadedKey !== storageKey) return;
     const remaining = chats.filter((chat) => chat.id !== chatId);
     if (remaining.length) {
       setChats(remaining);
@@ -583,7 +595,7 @@ function BersaAIPage() {
       setChats([first]);
       setActiveId(first.id);
     }
-    setChatSyncMessage(user?.id ? "Conversation supprimée et suppression synchronisée." : "Conversation supprimée de cet appareil.");
+    setChatSyncMessage(deletingOwnerId ? "Conversation supprimée et suppression synchronisée." : "Conversation supprimée de cet appareil.");
   }
 
   if (writingMode) return <BersaAIWritingPage onBack={() => setWritingMode(false)} />;
