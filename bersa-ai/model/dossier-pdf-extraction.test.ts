@@ -6,6 +6,7 @@ function fakeParser(pages: readonly string[]): BersaPdfParser {
     async load() {
       return {
         numPages: pages.length,
+        async getMetadata() { return { info: { Title: "Rapport scientifique", Author: "A. Chercheur", CreationDate: "D:20240101" } }; },
         async getPage(pageNumber) {
           const text = pages[pageNumber - 1] ?? "";
           return {
@@ -38,6 +39,8 @@ describe("BERSA PDF text extraction", () => {
     expect(result.extractionStatus).toBe("extracted");
     expect(result.text).toContain("première page");
     expect(result.text).toContain("deuxième page");
+    expect(result.title).toBe("Rapport scientifique");
+    expect(result.authors).toContain("A. Chercheur");
     expect(result.trainingEligible).toBe(false);
   });
 
