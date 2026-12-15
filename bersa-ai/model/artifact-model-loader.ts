@@ -96,6 +96,13 @@ export async function loadBersaModelWeightsFromArtifacts(
       || tensor.values.length !== length) {
       throw new Error(`BERSA model artifact tensor shape mismatch: ${tensor.name}.`);
     }
+    // Validate once at load time, not on every inference token. This prevents
+    // corrupted or non-finite checkpoint values from poisoning all later logits.
+    for (let index = 0; index < tensor.values.length; index += 1) {
+      if (!Number.isFinite(tensor.values[index]!)) {
+        throw new Error(`BERSA model artifact contains a non-finite value in tensor ${tensor.name} at index ${index}.`);
+      }
+    }
     tensors.set(tensor.name, tensor.values);
   }
 
