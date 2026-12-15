@@ -104,6 +104,47 @@ describe("BERSA AI local writing workflow", () => {
     expect(secondBody.messages[0]?.content).toContain("Ne le réécris pas");
   });
 
+  it("resumes a very long saved section with bounded model context without losing its local prefix", async () => {
+    const plan = parseGeneratedPlan(JSON.stringify({
+      sections: [
+        { title: "Introduction générale", level: 1 },
+        { title: "Développement", level: 1 },
+      ],
+    }));
+    const checkpoint = createDraftCheckpoint("long-resume-test", plan, 1000);
+    const savedPrefix = "Texte antérieur conservé. ".repeat(1200);
+    const resumedCheckpoint = {
+      ...checkpoint,
+      sectionDrafts: { [plan[0]!.id]: savedPrefix },
+      activeSectionId: plan[0]!.id,
+    };
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Continuation finale."}\\n\\n'));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(stream, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await draftNextHostedSection(resumedCheckpoint, {
+      subject: "Étude scientifique BERSA",
+      kind: "memoire",
+      targetWords: 1000,
+    });
+
+    const body = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body)) as {
+      messages: Array<{ content: string }>;
+    };
+    expect(body.messages[0]?.content.length).toBeLessThan(30_000);
+    expect(body.messages[0]?.content).toContain("Le texte complet reste sauvegardé");
+    expect(body.messages[0]?.content).not.toContain(savedPrefix.slice(0, 2_000));
+    expect(result?.sectionText).toContain(savedPrefix);
+    expect(result?.sectionText).toContain("Continuation finale.");
+  });
+
   it("scales the plan output budget for the maximum document size", async () => {
     const sections = Array.from({ length: 108 }, (_, index) => ({
       title: index === 0 ? "Introduction générale" : "Rubrique scientifique " + (index + 1),
