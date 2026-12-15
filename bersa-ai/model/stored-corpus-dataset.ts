@@ -4,6 +4,8 @@
  * dataset passes cannot silently switch to a different corpus snapshot.
  */
 import type { PreparedCorpusRecord } from "../src/corpus-preparation";
+import { prepareBersaAsyncDatasetStream, type BersaAsyncDatasetStream } from "./dataset";
+import type { BersaTokenizerCheckpointAdapter } from "./tokenizer";
 import type { BersaArtifactStore } from "./artifact-store";
 import { fingerprintBersaCorpusManifest, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch, type BersaCorpusStoreOptions } from "./corpus-batch-store";
 import { assertBersaStoredCorpusAdmitted, type BersaStoredCorpusAdmissionOptions, type BersaStoredCorpusAdmissionReport } from "./stored-corpus-admission";
@@ -47,4 +49,32 @@ export async function openBersaAdmittedCorpusSource(
   }
 
   return { admission, manifestFingerprint, readRecords };
+}
+
+export interface BersaStoredDatasetOptions extends BersaStoredCorpusAdmissionOptions {
+  readonly vocabularySize?: number;
+  readonly sequenceLength?: number;
+  readonly stride?: number;
+  readonly maximumPairCandidates?: number;
+  readonly maximumUniqueSegments?: number;
+  readonly tokenizerCheckpoint?: BersaTokenizerCheckpointAdapter;
+}
+
+/** Complete admission-to-tokenized-stream bridge for the durable corpus. */
+export async function prepareBersaStoredCorpusDataset(
+  store: BersaArtifactStore,
+  storage: BersaCorpusStoreOptions,
+  options: BersaStoredDatasetOptions = {},
+): Promise<BersaAdmittedCorpusSource & BersaAsyncDatasetStream> {
+  const source = await openBersaAdmittedCorpusSource(store, storage, options);
+  const dataset = await prepareBersaAsyncDatasetStream(source.readRecords, {
+    vocabularySize: options.vocabularySize,
+    sequenceLength: options.sequenceLength,
+    stride: options.stride,
+    maximumPairCandidates: options.maximumPairCandidates,
+    maximumUniqueSegments: options.maximumUniqueSegments,
+    tokenizerCheckpoint: options.tokenizerCheckpoint,
+    corpusFingerprint: source.manifestFingerprint,
+  });
+  return { ...source, ...dataset };
 }
