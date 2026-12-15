@@ -46,6 +46,7 @@ Import the native model primitives through `bersa-ai/model/index.ts`. This entry
 - Portable tokenizer artifacts preserving exact vocabulary IDs and BPE merge order.
 - Text generation directly from BERSA-owned model and tokenizer checkpoint artifacts.
 - Resumable training checkpoints that preserve AdamW first/second moments, optimizer step and optimizer hyperparameters alongside model weights.
+- A resume operation that restores the checkpoint, continues training with the saved optimizer state and emits an updated checkpoint.
 - Unit tests for tensor math, causal masking, decoder gradients, end-to-end model gradients, one-step training, optimizer updates and checkpoint round-trips.
 
 ## What is not yet implemented
