@@ -403,6 +403,24 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
     const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/bersa-ai/currency") {
+      if (request.method !== "GET") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "GET" } });
+      const params = new URL(request.url).searchParams;
+      const from = (params.get("from") || "").toUpperCase();
+      const to = (params.get("to") || "").toUpperCase();
+      const supported = new Set(["USD","CDF","EUR","GBP","CAD","CHF","JPY","CNY","ZAR","KES","UGX","RWF","XAF","XOF"]);
+      if (!supported.has(from) || !supported.has(to)) return Response.json({ error: "Devise non prise en charge." }, { status: 400 });
+      try {
+        const response = await fetch("https://open.er-api.com/v6/latest/" + from, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(3500) });
+        if (!response.ok) throw new Error("Taux indisponible");
+        const data = await response.json() as { result?: string; time_last_update_utc?: string; rates?: Record<string, number> };
+        const rate = data.rates?.[to];
+        if (data.result !== "success" || !Number.isFinite(rate)) throw new Error("Devise non disponible");
+        return Response.json({ rate, date: data.time_last_update_utc || null, source: "Open ER-API" }, { headers: { "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
+      } catch {
+        return Response.json({ error: "Les taux de change sont momentanément indisponibles." }, { status: 503, headers: { "cache-control": "no-store" } });
+      }
+    }
     if (pathname === "/api/bersa-ai/health") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "GET, HEAD" } });
