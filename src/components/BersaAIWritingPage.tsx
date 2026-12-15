@@ -35,7 +35,9 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
   });
   const [plan, setPlan] = useState<PlanSection[]>([]);
   const [checkpoint, setCheckpoint] = useState<DraftCheckpoint | null>(null);
-  const engineReady = true;
+  const [engineStatus, setEngineStatus] = useState<"checking" | "ready" | "unavailable">("checking");
+  const [healthRefresh, setHealthRefresh] = useState(0);
+  const engineReady = engineStatus === "ready";
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<"idle" | "plan" | "draft">("idle");
   const [currentSection, setCurrentSection] = useState("");
@@ -63,6 +65,33 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
     try { localStorage.setItem(storageKey, JSON.stringify(data)); }
     catch { setError("Le stockage local est saturé. Téléchargez une copie du document avant de poursuivre."); }
   }, [loaded, storageKey, request, plan, checkpoint]);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const check = async () => {
+      if (active) setEngineStatus("checking");
+      try {
+        const response = await fetch("/api/bersa-ai/health", {
+          method: "GET",
+          headers: { accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const payload = await response.json() as { status?: string; inference?: string };
+        if (active) setEngineStatus(response.ok && payload.status === "ready" && payload.inference === "self-hosted" ? "ready" : "unavailable");
+      } catch {
+        if (active && !controller.signal.aborted) setEngineStatus("unavailable");
+      }
+    };
+    void check();
+    const interval = window.setInterval(() => { void check(); }, 30_000);
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(interval);
+    };
+  }, [healthRefresh]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
   const progress = checkpoint ? getWritingProgress(checkpoint) : null;
@@ -185,6 +214,12 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
           </div>
         </header>
 
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm" role="status" aria-live="polite">
+          <p className={engineReady ? "text-green-700" : "text-muted-foreground"}>
+            {engineStatus === "checking" ? "Vérification du moteur privé BERSA…" : engineReady ? "Moteur privé BERSA opérationnel." : "Le moteur privé de génération BERSA n’est pas encore raccordé ou disponible."}
+          </p>
+          {!engineReady && <Button type="button" size="sm" variant="outline" onClick={() => setHealthRefresh((value) => value + 1)} disabled={engineStatus === "checking"}>Vérifier à nouveau</Button>}
+        </div>
         <input ref={backupInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => void restoreBackup(event.target.files?.[0])} />
         <section className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="mb-4"><h2 className="font-semibold">1. Définir le document</h2><p className="text-xs text-muted-foreground">Définissez le sujet, le type et le volume total, même pour un ouvrage de plusieurs centaines de pages.</p></div>
