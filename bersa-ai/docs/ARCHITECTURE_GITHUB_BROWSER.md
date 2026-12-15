@@ -87,11 +87,13 @@ La récupération de pages publiques comporte déjà des contrôles de redirecti
 
 ### Première brique de stockage GitHub ajoutée
 
-Le module `bersa-ai/src/github-artifact-store.ts` fournit maintenant un lecteur public en lecture seule vers `raw.githubusercontent.com`, avec validation des chemins, limite de taille, refus des redirections et refus explicite des écritures sans authentification. Les empreintes SHA-256 restent contrôlées par le chargeur de manifestes existant. Le dépôt BERSA est actuellement public ; les ressources privées ne doivent donc pas être placées dans ce dépôt.
+Le module `bersa-ai/src/github-artifact-store.ts` fournit maintenant un lecteur public en lecture seule vers `raw.githubusercontent.com`, avec validation des chemins, limite de taille et refus explicite des écritures sans authentification. Les empreintes SHA-256 restent contrôlées par le chargeur de manifestes existant. Le dépôt BERSA est actuellement public ; les ressources privées ne doivent donc pas être placées dans ce dépôt.
 
 ### Améliorations encore nécessaires
 
-1. Afficher après la réponse une section « Sources consultées » avec titre, site, favicon, date connue, type de source, extrait réellement obtenu et lien cliquable.
+Le code de la section « Sources consultées » a été ajouté sous les réponses : titre, favicon, domaine, moteur, date connue, extrait et lien HTTP(S). Les sources sont conservées dans l'historique du chat et un test de persistance a été ajouté. La CI et les essais réels sur mobile/navigateur restent à confirmer.
+
+1. Tester l'affichage et la navigation vers les liens dans Chrome, Edge et Android ; vérifier la restauration des sources après rechargement.
 2. Ne montrer aucune section vide lorsque la recherche n'a retourné aucune source.
 3. Distinguer « résultat trouvé », « page ouverte et extrait récupéré », « notice bibliographique » et « texte intégral consulté ».
 4. Élargir les requêtes selon le domaine, la langue, le pays, la juridiction, la période et le type de document.
