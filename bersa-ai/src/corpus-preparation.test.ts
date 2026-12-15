@@ -142,6 +142,19 @@ describe("BERSA corpus preparation", () => {
     expect(report.rejected[0]?.reason).toContain("URL de provenance");
   });
 
+  it("rejects corrupted or mechanically repeated text", () => {
+    const repeatedLine = "Cette ligne répétée artificiellement dans le corpus BERSA.\\n".repeat(4);
+    const report = prepareTrainingCorpus([
+      base({ id: "replacement-char", text: "Ce texte contient un caractère de remplacement \uFFFD et une longueur suffisante pour être testé." }),
+      base({ id: "null-byte", text: "Ce texte contient un octet nul \u0000 et une longueur suffisante pour être testé." }),
+      base({ id: "repeated-line", text: repeatedLine }),
+      base({ id: "repeated-character", text: "A".repeat(50) }),
+    ]);
+    expect(report.records).toHaveLength(0);
+    expect(report.rejected).toHaveLength(4);
+    expect(report.rejected.every((item) => item.reason.includes("Texte corrompu"))).toBe(true);
+  });
+
   it("rejects records without explicit attribution", () => {
     const report = prepareTrainingCorpus([base({ attribution: "   " })]);
     expect(report.records).toHaveLength(0);
