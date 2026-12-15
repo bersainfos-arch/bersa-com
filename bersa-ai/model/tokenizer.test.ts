@@ -74,7 +74,7 @@ describe("BERSA asynchronous streaming BPE tokenizer", () => {
     expect(streamed.tokens).toEqual(expected.tokens);
     expect(streamed.merges).toEqual(expected.merges);
     expect(streamed.encode("bonjour science")).toEqual(expected.encode("bonjour science"));
-    expect(passes).toBeGreaterThan(1);
+    expect(passes).toBe(1);
   });
 
   it("rejects empty async sources and bounded-statistics overflow", async () => {
