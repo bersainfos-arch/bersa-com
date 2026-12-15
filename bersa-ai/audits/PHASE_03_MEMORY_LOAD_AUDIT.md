@@ -106,3 +106,21 @@ Limites explicites :
 - seule une mesure RSS/heap/external/ArrayBuffer sur l'hôte cible avec le vrai modèle chargé permettra de conclure sur la limite de 1 Gio.
 
 Les tests utilisent des valeurs synthétiques pour vérifier le suivi des maxima et la robustesse ; elles ne constituent pas une mesure de consommation réelle.
+
+
+### Addendum 4 — adaptateur Node/Bun et raccordement restant
+
+Un adaptateur `createBersaNodeMemorySampler` convertit désormais les champs de `process.memoryUsage()` en relevés BERSA. Le futur hôte Node/Bun pourra le transmettre à `BersaModelRuntime` via `runtime.sampleMemory`, avec les étiquettes de phase reçues par le callback.
+
+Exemple d'intégration côté hôte (à effectuer dans le service privé, pas dans le Worker Cloudflare) :
+
+```ts
+const sampleMemory = createBersaNodeMemorySampler(() => process.memoryUsage());
+const runtimeOptions = {
+  maximumWeightBytes: configuredWeightLimit,
+  maximumNewTokens: configuredTokenLimit,
+  sampleMemory,
+};
+```
+
+Cet exemple décrit le raccordement prévu ; il ne signifie pas qu'un hôte Node/Bun est déjà configuré. Le champ `availableMemoryBytes` du chargeur reste une valeur fournie par l'opérateur : le code vérifie sa forme et calcule le précontrôle, mais ne prouve pas lui-même que cette valeur correspond à la mémoire réellement libre. Il faudra comparer les relevés du processus et les limites du conteneur/serveur avant de valider 1 Gio.
