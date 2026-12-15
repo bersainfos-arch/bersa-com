@@ -15,6 +15,25 @@ class MemoryStore implements BersaArtifactStore {
   async put(key: string, value: Uint8Array) { this.values.set(key, value.slice()); }
 }
 
+class ManifestSwapStore extends MemoryStore {
+  manifestReads = 0;
+  swapAfterNextManifestRead = false;
+
+  override async get(key: string) {
+    const value = await super.get(key);
+    if (key.endsWith("/manifest.json")) {
+      this.manifestReads += 1;
+      if (this.swapAfterNextManifestRead && value) {
+        this.swapAfterNextManifestRead = false;
+        const changed = JSON.parse(new TextDecoder().decode(value));
+        changed.createdAt = "2026-12-16T00:00:00.000Z";
+        this.values.set(key, new TextEncoder().encode(JSON.stringify(changed)));
+      }
+    }
+    return value;
+  }
+}
+
 const config: BersaModelConfig = {
   name: "BERSA-LM-TEST",
   architecture: "decoder-only-transformer",
@@ -85,6 +104,54 @@ describe("active BERSA model loader", () => {
     const generated = loaded.runtime.generate(loaded.tokenizer.encode("a"), { maxNewTokens: 2, temperature: 0 });
     expect(generated.generatedTokenIds).toHaveLength(2);
     expect(loaded.runtime.status().completedRequests).toBe(1);
+  });
+
+  it("validates the exact manifest bytes fingerprinted during active loading", async () => {
+    const store = new ManifestSwapStore();
+    const prefix = "models/test-manifest-swap";
+    const initialized = initializeBersaModelWeights(config, { seed: 47 });
+    const weights = decodeBersaModelCheckpoint(
+      encodeDifferentiableBersaModelCheckpoint(config, initialized.weights), config,
+    );
+    await writeBersaQuantizedArtifacts(store, getBersaModelCheckpointTensors(weights), {
+      prefix, modelName: config.name, shardBytes: 1024,
+    });
+    await writeBersaTokenizerArtifact(store, prefix, tokenizer);
+    await registerBersaModelVersion(store, {
+      versionId: "test-manifest-swap",
+      modelName: config.name,
+      artifactPrefix: prefix,
+      artifactManifestKey: `${prefix}/manifest.json`,
+    });
+    await validateBersaModelVersion(store, "test-manifest-swap", {
+      passed: true,
+      evaluatedAt: new Date().toISOString(),
+      validationExamples: 12,
+      validationLoss: 1.2,
+      validationPerplexity: Math.exp(1.2),
+      languageCoverage: ["fr"],
+      dossierCoverage: ["general"],
+    });
+    await promoteBersaModelVersion(store, "test-manifest-swap");
+
+    // Simulate a mutable object store replacing the manifest immediately after
+    // the loader receives the bytes whose registered SHA-256 it verified.
+    store.manifestReads = 0;
+    store.swapAfterNextManifestRead = true;
+    const loaded = await loadActiveBersaModel(store, {
+      modelName: config.name,
+      config,
+      availableMemoryBytes: 128 * 1024 * 1024,
+      artifacts: {
+        maximumArtifactBytes: 1_000_000,
+        maximumTensorArtifactBytes: 1_000_000,
+        maximumFloat32WeightBytes: 1_000_000,
+      },
+      runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
+    });
+
+    expect(loaded.versionId).toBe("test-manifest-swap");
+    expect(store.manifestReads).toBe(1);
   });
 
   it("refuses to load when the active version has no tokenizer artifact", async () => {
