@@ -90,7 +90,6 @@ function authorityScore(host: string, query: string): number {
   if (["pubmed.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov", "who.int", "europepmc.org"].some((domain) => isDomain(host, domain))) return scientific ? 10 : 9;
   if (["recol.cd", "csnrdc.net", "unikin.ac.cd", "rcst.cd", "annalesirss.cd", "rss-istm.net", "revue-aee-unikin.net", "ajol.info", "doaj.org"].some((domain) => isDomain(host, domain))) return scientific ? 9 : 7;
   if (isDomain(host, "ins.gouv.cd")) return 10;
-  if (["ins.gouv.cd", "ins-rdc.org", "nsdp.bcc.cd"].some((domain) => isDomain(host, domain))) return 10;
   if (["openalex.org", "arxiv.org"].some((domain) => isDomain(host, domain))) return scientific ? 9 : 7;
   if (isDomain(host, "openlibrary.org")) return 7;
   if (isDomain(host, "gdeltproject.org")) return 7;
