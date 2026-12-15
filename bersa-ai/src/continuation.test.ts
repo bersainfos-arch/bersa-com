@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendContinuationText } from "./continuation";
+import { appendContinuationText, buildContinuationMessages } from "./continuation";
 
 describe("BERSA response continuation", () => {
   it("appends new text without repeating an exact overlap at the boundary", () => {
@@ -17,5 +17,19 @@ describe("BERSA response continuation", () => {
 
   it("does not alter a continuation that already begins with whitespace", () => {
     expect(appendContinuationText("Dernier mot", " et la suite")).toBe("Dernier mot et la suite");
+  });
+
+  it("builds a continuation request with the original prompt and partial answer in order", () => {
+    const messages = buildContinuationMessages([
+      { role: "user", content: "Explique le sujet initial." },
+      { role: "assistant", content: "Première partie conservée." },
+    ]);
+    expect(messages).toHaveLength(3);
+    expect(messages[0]).toEqual({ role: "user", content: "Explique le sujet initial." });
+    expect(messages[1]).toEqual({ role: "assistant", content: "Première partie conservée." });
+    expect(messages[2]?.role).toBe("user");
+    expect(messages[2]?.content).toContain("Poursuis directement");
+    expect(messages[2]?.content).toContain("\n");
+    expect(messages[2]?.content).toContain("Ne répète ni ne résume");
   });
 });
