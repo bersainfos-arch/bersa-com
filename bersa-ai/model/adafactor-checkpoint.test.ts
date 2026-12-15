@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { GradientTape } from "./autograd";
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
-import { decodeBersaCheckpoint } from "./checkpoint";
-import { decodeBersaAdafactorCheckpoint, encodeBersaAdafactorCheckpoint } from "./adafactor-checkpoint";
+import { decodeBersaCheckpoint, decodeBersaCheckpointChunks } from "./checkpoint";
+import { decodeBersaAdafactorCheckpoint, encodeBersaAdafactorCheckpoint, encodeBersaAdafactorCheckpointChunks } from "./adafactor-checkpoint";
 import { createAdafactorState } from "./training";
 import { trainBersaSequenceStepWithAdafactor } from "./train-step";
 
@@ -49,4 +49,29 @@ describe("BERSA Adafactor durable checkpoint", () => {
       .toEqual(Array.from(initialized.weights.tokenEmbeddings.value.data));
     expect(restored.optimizerState.step).toBe(0);
   });
+  it("restores optimizer step and moments from a streamed chunk checkpoint", async () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 17 });
+    const state = createAdafactorState();
+    trainBersaSequenceStepWithAdafactor([0, 1], [1, 2], config, initialized.weights, state);
+    const chunks = encodeBersaAdafactorCheckpointChunks(
+      config, initialized.weights, state, undefined, undefined, 1, 3, 16,
+    );
+    async function* fragmented() {
+      for (const chunk of chunks) {
+        for (let offset = 0; offset < chunk.length; offset += 5) {
+          yield chunk.subarray(offset, Math.min(offset + 5, chunk.length));
+        }
+      }
+    }
+    const decoded = await decodeBersaCheckpointChunks(fragmented());
+    const restored = decodeBersaAdafactorCheckpoint(decoded, config, new GradientTape());
+    expect(restored.optimizerState.step).toBe(state.step);
+    expect(restored.completedEpoch).toBe(1);
+    expect(restored.completedBatch).toBe(3);
+    expect(Array.from(restored.optimizerState.rowMoments.values()[0] ?? []))
+      .toEqual(Array.from(state.rowMoments.values()[0] ?? []));
+    expect(Array.from(restored.weights.tokenEmbeddings.value.data))
+      .toEqual(Array.from(initialized.weights.tokenEmbeddings.value.data));
+  });
+
 });
