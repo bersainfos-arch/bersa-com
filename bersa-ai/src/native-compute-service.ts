@@ -32,7 +32,7 @@ export function createBersaNativeComputeService(
 ): BersaNativeComputeService {
   if (!Number.isSafeInteger(options.model.availableMemoryBytes)
     || options.model.availableMemoryBytes <= 0) {
-    throw new Error("A measured compute-host memory budget is required for native BERSA model loading.");
+    throw new Error("An explicit compute-host memory budget is required for native BERSA model loading.");
   }
   const manager = new BersaNativeEngineManager();
   const ensureReady = async (): Promise<void> => {
