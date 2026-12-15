@@ -130,3 +130,11 @@ Cet exemple décrit le raccordement prévu ; il ne signifie pas qu'un hôte Node
 La revue de composition du service a confirmé que `createBersaNativeComputeService` reçoit `availableMemoryBytes` comme une valeur fournie par l'exploitant. Le service vérifie qu'il s'agit d'un entier positif sûr, mais ne lit pas lui-même la mémoire libre de l'hôte et ne compare pas automatiquement cette valeur à une limite de conteneur. Le message d'erreur a été corrigé pour parler d'un **budget explicite/configuré**, et non d'un budget prétendument mesuré.
 
 L'adaptateur `createBersaNodeMemorySampler` reste à raccorder par le processus Node/Bun qui hébergera réellement l'inférence, en le transmettant dans `model.runtime.sampleMemory`. Le Worker Cloudflare ne doit pas être présenté comme ce serveur de calcul. Tant que ce raccordement et un benchmark réel ne sont pas exécutés, le plafond de 1 Gio demeure non démontré.
+
+### Addendum 6 — précontrôle basé sur la taille réelle des tenseurs
+
+Le chargeur lit désormais le manifeste authentifié, calcule la taille du plus grand tenseur réellement présent et utilise cette taille pour estimer le chevauchement mémoire du chargement. La limite maximale configurée par l'exploitant reste appliquée séparément : tout tenseur qui la dépasse est refusé avant le chargement.
+
+Cette modification évite de compter systématiquement deux fois une limite administrative très supérieure à la taille réelle des tenseurs. Un test utilise volontairement une limite configurée de 64 Mio, un manifeste dont les tenseurs sont beaucoup plus petits et un budget de 70 Mio : le chargement doit réussir sur la base des dimensions réellement publiées, tout en conservant la limite de 64 Mio.
+
+Il s'agit d'une estimation plus précise du **chargement des poids**, pas d'une preuve que la génération complète tient dans 1 Gio. Le tokenizer, la réserve runtime et les allocations transitoires restent comptés ou à mesurer selon les limites décrites ci-dessus.
