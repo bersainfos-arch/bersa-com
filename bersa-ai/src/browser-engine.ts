@@ -273,12 +273,17 @@ export async function* streamHostedBersaResponse(
   const decoder = new TextDecoder();
   let buffer = "";
   let receivedChunks = 0;
+  let receivedDone = false;
   const consumeEvent = (event: string): string[] => {
     const chunks: string[] = [];
     for (const line of event.split(/\r?\n/)) {
       if (!line.startsWith("data:")) continue;
       const data = line.slice(5).trim();
-      if (!data || data === "[DONE]") continue;
+      if (!data) continue;
+      if (data === "[DONE]") {
+        receivedDone = true;
+        continue;
+      }
       let parsed: {
         error?: string;
         response?: string;
@@ -316,6 +321,11 @@ export async function* streamHostedBersaResponse(
         receivedChunks++;
         yield chunk;
       }
+    }
+    if (!receivedDone) {
+      throw new Error(receivedChunks > 0
+        ? "La connexion a été interrompue avant la fin de la réponse. Le texte déjà reçu est conservé ; relancez une continuation."
+        : "Le moteur IA a fermé le flux sans fournir de texte.");
     }
     if (receivedChunks === 0) throw new Error("Le moteur IA a fermé le flux sans fournir de texte.");
   } catch (error) {
