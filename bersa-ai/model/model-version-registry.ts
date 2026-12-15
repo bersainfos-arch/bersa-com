@@ -129,7 +129,7 @@ async function assertArtifactManifestExists(store: BersaArtifactStore, record: B
   if (await sha256Hex(manifestBytes) !== record.artifactManifestSha256) {
     throw new Error("The BERSA model artifact manifest changed after registration; activation was refused.");
   }
-  const tokenizerBytes = await store.get(`${record.artifactPrefix.replace(/\\/+$/g, "")}/tokenizer.json`);
+  const tokenizerBytes = await store.get(`${record.artifactPrefix.replace(/\/+$/g, "")}/tokenizer.json`);
   if (!tokenizerBytes || await sha256Hex(tokenizerBytes) !== record.tokenizerSha256) {
     throw new Error("The BERSA tokenizer artifact is missing or changed after registration; activation was refused.");
   }
