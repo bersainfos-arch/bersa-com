@@ -132,6 +132,11 @@ export async function saveBersaTrainingSession(
     "content-type": "application/octet-stream",
     "bersa-format": "training-checkpoint",
   });
+  const persistedCheckpoint = await store.get(checkpointKey);
+  if (!persistedCheckpoint || persistedCheckpoint.length !== checkpoint.length
+    || checksum(persistedCheckpoint) !== checksum(checkpoint)) {
+    throw new Error("Training checkpoint failed read-after-write verification.");
+  }
   const manifest: BersaTrainingSessionManifest = {
     format: "BERSA-TRAINING-SESSION",
     version: 1,
@@ -151,11 +156,20 @@ export async function saveBersaTrainingSession(
     languageMetrics: input.languageMetrics,
     dossierMetrics: input.dossierMetrics,
   };
-  await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(manifest)), {
+  const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
+  await store.put(manifestKey, manifestBytes, {
     "content-type": "application/json",
     "bersa-format": "training-session-v1",
   });
-  return manifest;
+  const publishedBytes = await store.get(manifestKey);
+  if (!publishedBytes) throw new Error("Training session manifest could not be read after publication.");
+  const published = parseManifest(publishedBytes);
+  if (published.sessionId !== sessionId || published.revision !== revision
+    || published.checkpointChecksum !== manifest.checkpointChecksum
+    || published.checkpointBytes !== manifest.checkpointBytes) {
+    throw new Error("Training session manifest publication verification failed.");
+  }
+  return published;
 }
 
 /**
