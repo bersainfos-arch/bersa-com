@@ -48,3 +48,10 @@ Training a useful diffusion model from scratch requires a large, well-curated im
 The metadata-only admission gate in `corpus-admission.ts` checks HTTPS source references, SHA-256 identity, creator and rights-holder metadata, license/permission evidence, explicit model-training scope, privacy classification and required attribution. It excludes sensitive material and blocks user uploads or personal content unless separate explicit training consent is recorded.
 
 A passing candidate is **not automatically admitted**: every candidate still requires human rights review. The module does not download images, infer ownership, decide whether a license is legally sufficient, or grant permission. Duplicate SHA-256 digests are reported among eligible candidates so repeated assets can be removed before training.
+
+
+## Registre de validation humaine
+
+`corpus-registry.ts` ajoute une étape distincte après le contrôle automatique : chaque candidat reste `pending` jusqu'à une décision explicite d'un réviseur identifié, avec motif et horodatage. Un candidat non éligible ne peut pas être approuvé. Seuls les candidats approuvés peuvent être sélectionnés pour un futur manifeste d'entraînement, et les empreintes identiques sont bloquées.
+
+Ce registre est actuellement une logique TypeScript en mémoire : il ne constitue pas encore un stockage persistant, une interface de revue, ni un manifeste signé. Ces éléments restent à construire avant toute constitution effective du corpus.
