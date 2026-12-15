@@ -9,6 +9,7 @@ import { trainBersaTokenizer, type BersaTokenizer } from "./tokenizer";
 export interface BersaTrainingExample {
   readonly recordId: string;
   readonly language: string;
+  readonly dossierId: string;
   readonly inputTokenIds: readonly number[];
   readonly targetTokenIds: readonly number[];
 }
@@ -39,6 +40,7 @@ function createExamples(
       examples.push({
         recordId: record.id,
         language: record.language,
+        dossierId: record.dossierId ?? "general",
         inputTokenIds,
         targetTokenIds,
       });
