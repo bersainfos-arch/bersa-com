@@ -20,7 +20,7 @@ export interface BersaTokenizer {
 }
 
 function splitSegments(text: string): string[] {
-  return text.normalize("NFC").match(/\\s+|[\\p{L}\\p{M}\\p{N}]+|[^\\s\\p{L}\\p{M}\\p{N}]+/gu) ?? [];
+  return text.normalize("NFC").match(/\s+|[\p{L}\p{M}\p{N}]+|[^\s\p{L}\p{M}\p{N}]+/gu) ?? [];
 }
 
 function pairKey(left: string, right: string): string {
