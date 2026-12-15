@@ -119,13 +119,17 @@ describe("BERSA bounded inference runtime", () => {
 
   it("records host memory snapshots at load, generation boundaries and token checkpoints", async () => {
     let rss = 100;
+    const phases: string[] = [];
     const initialized = initializeBersaModelWeights(config, { seed: 104 });
     const checkpoint = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
     const weights = decodeBersaModelCheckpoint(checkpoint, config);
     const runtime = new BersaModelRuntime(config, weights, {
       maximumWeightBytes: 1_000_000,
       maximumNewTokens: 3,
-      sampleMemory: () => ({ rssBytes: rss++, heapUsedBytes: 40 }),
+      sampleMemory: (phase) => {
+        phases.push(phase);
+        return { rssBytes: rss++, heapUsedBytes: 40 };
+      },
     });
     expect(runtime.status().memoryTelemetry.samples).toBe(1);
     const iterator = runtime.stream([1, 4], {
@@ -138,6 +142,10 @@ describe("BERSA bounded inference runtime", () => {
     expect(telemetry.samples).toBeGreaterThanOrEqual(5);
     expect(telemetry.peakRssBytes).toBeGreaterThan(100);
     expect(runtime.status().memorySampleFailures).toBe(0);
+    expect(phases[0]).toBe("weights-loaded");
+    expect(phases).toContain("generation-start");
+    expect(phases).toContain("token");
+    expect(phases).toContain("generation-end");
   });
 
   it("keeps inference working when the optional host sampler fails", () => {
