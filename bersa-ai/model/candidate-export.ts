@@ -29,7 +29,7 @@ export interface BersaCandidateExportResult {
 
 function validatePrefix(value: string): string {
   const prefix = value.replace(/^\\/+|\\/+$/g, "");
-  if (!prefix || prefix.includes("..") || prefix.includes("\\\\")
+  if (!prefix || prefix.startsWith("/") || prefix.endsWith("/") || prefix.includes("..") || prefix.includes("\\\\")
     || prefix.split("/").some((part) => !/^[A-Za-z0-9._-]+$/.test(part))) {
     throw new Error("Candidate export requires a safe, immutable artifact prefix.");
   }
