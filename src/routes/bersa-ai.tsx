@@ -270,11 +270,15 @@ function BersaAIPage() {
         const earlyResearch = await Promise.race([
           researchTask,
           new Promise<null>((resolve) => {
-            researchTimeout = window.setTimeout(() => resolve(null), 5500);
+            researchTimeout = window.setTimeout(() => resolve(null), 7500);
           }),
         ]);
         if (researchTimeout !== undefined) window.clearTimeout(researchTimeout);
-        if (earlyResearch?.context) researchContext = earlyResearch.context;
+        if (earlyResearch?.context) {
+          researchContext = earlyResearch.context;
+        } else {
+          researchContext = "\n\nÉTAT DE LA RECHERCHE : aucune source Web exploitable n'a été reçue dans le délai prévu. Ne prétends pas avoir consulté des sources ni inventer de références ; réponds avec prudence et signale brièvement que la vérification documentaire n'a pas abouti.";
+        }
       }
 
       const modelHistory = history.map(({ role, content }) => ({ role, content }));
