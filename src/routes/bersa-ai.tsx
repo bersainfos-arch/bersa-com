@@ -30,7 +30,7 @@ export const Route = createFileRoute("/bersa-ai")({
   component: BersaAIPage,
 });
 
-import { buildConversationRecallContext, loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
+import { loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -380,30 +380,8 @@ function BersaAIPage() {
         });
       } finally {
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: false, researchProviders: [] } : message), updatedAt: Date.now() }
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: false } : message), updatedAt: Date.now() }
           : chat));
-      }
-
-      // Garder une taille de contexte prévisible : le Worker accepte 32 Ko
-      // et le modèle doit conserver une marge pour son instruction système.
-      const recentHistory = history.slice(-8);
-      const modelHistory = recentHistory.map(({ role, content }) => ({ role, content }));
-      const conversationRecall = buildConversationRecallContext(
-        chats,
-        chatId,
-        recentHistory.map((message) => message.id),
-        text,
-        3200,
-      );
-      const additionalContext = (knowledge.context + conversationRecall + dataAnalysis + researchContext).slice(0, 6000);
-      if (additionalContext) {
-        const lastUserIndex = modelHistory.map((item) => item.role).lastIndexOf("user");
-        if (lastUserIndex >= 0) {
-          modelHistory[lastUserIndex] = {
-            ...modelHistory[lastUserIndex]!,
-            content: modelHistory[lastUserIndex]!.content + additionalContext,
-          };
-        }
       }
 
       answer = buildEvidenceBasedReply(
@@ -421,10 +399,8 @@ function BersaAIPage() {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         console.error("[BERSA AI] Échec de préparation ou de réception de la réponse.", error);
         const visibleContent = answer.trim()
-          ? `${answer.trim()}\n\nLa réponse a été interrompue. Vous pouvez demander la suite.`
-          : !engineReady
-            ? "Le moteur de réponse hébergé n’est pas disponible et le moteur local BERSA n’est pas encore activé. Ouvrez le menu, choisissez « Tester le moteur local », puis lancez son activation. Le modèle sera téléchargé une fois sur cet appareil ; s’il ne prend pas en charge WebGPU ou manque de mémoire, BERSA ne pourra pas encore générer de réponse localement."
-            : "Le moteur local BERSA n’a pas pu produire de réponse. Vérifiez le message technique du moteur dans le menu, puis réessayez.";
+          ? `${answer.trim()}\n\nLa collecte documentaire a été interrompue. Vous pouvez relancer la recherche.`
+          : "La recherche documentaire de BERSA n’a pas pu aboutir. Vérifiez votre connexion et réessayez.";
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id
               ? { ...item, content: visibleContent }
