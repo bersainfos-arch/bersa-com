@@ -214,6 +214,7 @@ export async function* streamHostedBersaResponse(
       throw new Error(message);
     } catch (error) {
       if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+      if (response && !response.ok && response.status !== 429 && response.status < 500) throw error;
       lastError = error;
       if (attempt > 0) throw error;
       await new Promise((resolve) => setTimeout(resolve, 350));
