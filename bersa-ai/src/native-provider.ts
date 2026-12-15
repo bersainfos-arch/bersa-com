@@ -5,6 +5,8 @@
  * The async stream delegates to the native runtime's cancellable token loop.
  */
 import type { BersaModelRuntime } from "../model/runtime";
+import type { BersaArtifactStore } from "../model/artifact-store";
+import { loadActiveBersaModel, type BersaActiveRuntimeLoadOptions } from "../model/active-model-loader";
 import type { BersaTokenizer } from "../model/tokenizer";
 import {
   BersaAIError,
@@ -93,5 +95,26 @@ export function createNativeBersaProvider(options: BersaNativeProviderOptions): 
     async health() {
       return runtime.status().loaded;
     },
+  };
+}
+
+
+export interface BersaLoadedNativeProvider {
+  readonly versionId: string;
+  readonly provider: BersaProvider;
+}
+
+/** One-step startup helper for a BERSA-owned artifact store. */
+export async function loadActiveNativeBersaProvider(
+  store: BersaArtifactStore,
+  options: BersaActiveRuntimeLoadOptions,
+): Promise<BersaLoadedNativeProvider> {
+  const loaded = await loadActiveBersaModel(store, options);
+  return {
+    versionId: loaded.versionId,
+    provider: createNativeBersaProvider({
+      runtime: loaded.runtime,
+      tokenizer: loaded.tokenizer,
+    }),
   };
 }
