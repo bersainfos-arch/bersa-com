@@ -82,6 +82,30 @@ describe("BERSA model version registry", () => {
     expect((await getActiveBersaModelVersion(store, "BERSA-LM-110M"))?.version.versionId).toBe("version-101");
   });
 
+  it("rejects malformed validation evidence, including duplicate coverage", async () => {
+    const store = new MemoryStore();
+    await store.put("artifacts/version-301/manifest.json", new Uint8Array([1]));
+    await registerBersaModelVersion(store, {
+      versionId: "version-301", modelName: "BERSA-LM-110M",
+      artifactPrefix: "artifacts/version-301",
+      artifactManifestKey: "artifacts/version-301/manifest.json",
+    });
+    await expect(validateBersaModelVersion(store, "version-301", {
+      ...report, languageCoverage: ["fr", "fr"],
+    })).rejects.toThrow("duplicate language coverage");
+    await expect(validateBersaModelVersion(store, "version-301", {
+      ...report, evaluatedAt: "not-a-date",
+    })).rejects.toThrow("valid timestamp");
+  });
+
+  it("refuses promotion when the published artifact manifest has disappeared", async () => {
+    const store = new MemoryStore();
+    await candidate(store, "version-302");
+    store.values.delete("artifacts/version-302/manifest.json");
+    await expect(promoteBersaModelVersion(store, "version-302"))
+      .rejects.toThrow("artifact manifest is missing");
+  });
+
   it("does not allow a version ID to be reused", async () => {
     const store = new MemoryStore();
     await candidate(store, "version-201");
