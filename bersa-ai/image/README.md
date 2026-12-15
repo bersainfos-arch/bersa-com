@@ -41,3 +41,10 @@ Not implemented:
 ## Compute reality
 
 Training a useful diffusion model from scratch requires a large, well-curated image-caption corpus and substantial accelerator time. The present project has no dedicated GPU host or training budget, so this architecture contract is deliberately not presented as a running model. The next engineering stage is the provenance-aware corpus ingestion and review pipeline, followed by small-scale experiments on suitable compute before any production claim.
+
+
+## Corpus provenance gate
+
+The metadata-only admission gate in `corpus-admission.ts` checks HTTPS source references, SHA-256 identity, creator and rights-holder metadata, license/permission evidence, explicit model-training scope, privacy classification and required attribution. It excludes sensitive material and blocks user uploads or personal content unless separate explicit training consent is recorded.
+
+A passing candidate is **not automatically admitted**: every candidate still requires human rights review. The module does not download images, infer ownership, decide whether a license is legally sufficient, or grant permission. Duplicate SHA-256 digests are reported among eligible candidates so repeated assets can be removed before training.
