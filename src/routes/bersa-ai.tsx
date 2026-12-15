@@ -175,12 +175,18 @@ function BersaAIPage() {
     setLibraryBusy(true); setLibraryError("");
     try {
       await saveKnowledge(knowledgeOwner, { kind: "memory", title: memoryTitle, content: memoryText, mimeType: "text/plain" });
+      let cloudSynced = false;
       if (user?.id) {
-        try { await syncUserMemories(user.id); }
-        catch { setComposerNotice("Souvenir enregistré sur cet appareil. Synchronisation entre appareils en attente."); }
+        try {
+          await syncUserMemories(user.id);
+          cloudSynced = true;
+        } catch {
+          setComposerNotice("Souvenir enregistré sur cet appareil. Synchronisation entre appareils en attente.");
+        }
       }
       setMemoryTitle(""); setMemoryText(""); await refreshKnowledge();
-      if (user?.id) setComposerNotice("Souvenir synchronisé pour votre compte.");
+      if (cloudSynced) setComposerNotice("Souvenir synchronisé pour votre compte.");
+      else if (!user?.id) setComposerNotice("Souvenir enregistré sur cet appareil. Connectez-vous pour le retrouver sur vos autres appareils.");
     } catch (error) { setLibraryError(error instanceof Error ? error.message : "Enregistrement de la note impossible."); }
     finally { setLibraryBusy(false); }
   }
