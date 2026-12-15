@@ -186,7 +186,11 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
         : "Le moteur privé BERSA n'est pas encore raccordé.",
     }, { status: 503, headers: { "cache-control": "no-store" } });
   }
-  let payload: { messages?: Array<{ role?: string; content?: string }> };
+  let payload: {
+    messages?: Array<{ role?: string; content?: string }>;
+    maxTokens?: number;
+    temperature?: number;
+  };
   try {
     const rawBody = await readRequestBodyWithLimit(request, 32_000);
     payload = JSON.parse(rawBody) as typeof payload;
@@ -215,8 +219,12 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
       });
       const iterator = provider.stream({
         messages: [{ role: "system", content: systemInstruction }, ...messages] as Array<{ role: "system" | "user" | "assistant"; content: string }>,
-        temperature: 0.5,
-        maxTokens: 2048,
+        temperature: Number.isFinite(payload.temperature)
+          ? Math.min(1.2, Math.max(0, Number(payload.temperature)))
+          : 0.5,
+        maxTokens: Number.isFinite(payload.maxTokens)
+          ? Math.min(4096, Math.max(256, Math.floor(Number(payload.maxTokens))))
+          : 2048,
         signal: request.signal,
       });
       const encoder = new TextEncoder();
