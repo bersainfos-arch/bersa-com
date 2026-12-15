@@ -32,9 +32,9 @@ function cleanMessages(value: unknown): ChatMessage[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is ChatMessage =>
     isRecord(item) &&
-    typeof item.id === "string" &&
-    (item.role === "user" || item.role === "assistant") &&
-    typeof item.content === "string",
+    typeof item["id"] === "string" &&
+    (item["role"] === "user" || item["role"] === "assistant") &&
+    typeof item["content"] === "string",
   ).map((message) => ({
     id: message.id,
     role: message.role,
@@ -48,12 +48,12 @@ function cleanMessages(value: unknown): ChatMessage[] {
 
 function toLocalChat(item: CloudConversation): Chat | null {
   if (!isRecord(item.payload)) return null;
-  const messages = cleanMessages(item.payload.messages);
-  const updatedAt = typeof item.payload.updatedAt === "number" && Number.isFinite(item.payload.updatedAt)
-    ? item.payload.updatedAt
+  const messages = cleanMessages(item.payload["messages"]);
+  const updatedAt = typeof item.payload["updatedAt"] === "number" && Number.isFinite(item.payload["updatedAt"])
+    ? item.payload["updatedAt"]
     : Date.parse(item.updatedAt);
   if (!Number.isFinite(updatedAt)) return null;
-  return { id: item.id, title: item.title, updatedAt, messages };
+  return { id: item["id"], title: item.title, updatedAt, messages };
 }
 
 async function callApi<T>(
@@ -76,8 +76,8 @@ async function callApi<T>(
   let body: unknown;
   try { body = await response.json(); } catch { body = null; }
   if (!response.ok) {
-    const message = isRecord(body) && typeof body.error === "string"
-      ? body.error
+    const message = isRecord(body) && typeof body["error"] === "string"
+      ? body["error"]
       : "Synchronisation des conversations indisponible.";
     throw new BersaChatSyncError(message, response.status);
   }
@@ -139,19 +139,19 @@ export async function listCloudChats(
     cursor = next;
   } while (cursor);
 
-  const uniqueItems = [...new Map(allItems.map((item) => [item.id, item])).values()];
+  const uniqueItems = [...new Map(allItems.map((item) => [item["id"], item])).values()];
   const deletedIds = uniqueItems
     .filter((item) => typeof item.deletedAt === "string" && item.deletedAt.length > 0)
-    .map((item) => item.id);
-  const activeItems = uniqueItems.filter((item) => !deletedIds.includes(item.id));
+    .map((item) => item["id"]);
+  const activeItems = uniqueItems.filter((item) => !deletedIds.includes(item["id"]));
   return {
     chats: activeItems
       .map(toLocalChat)
       .filter((chat): chat is Chat => chat !== null),
     deletedIds,
     revisions: Object.fromEntries(activeItems
-      .filter((item) => typeof item.id === "string" && Number.isSafeInteger(item.revision) && item.revision > 0)
-      .map((item) => [item.id, item.revision])),
+      .filter((item) => typeof item["id"] === "string" && Number.isSafeInteger(item.revision) && item.revision > 0)
+      .map((item) => [item["id"], item.revision])),
     nextCursor: null,
   };
 }
@@ -170,10 +170,11 @@ export async function createCloudChat(
     },
     fetcher,
   );
-  if (!Number.isSafeInteger(result.conversation?.revision)) {
+  const revision = result.conversation?.revision;
+  if (typeof revision !== "number" || !Number.isSafeInteger(revision)) {
     throw new BersaChatSyncError("Réponse de synchronisation invalide.", 502);
   }
-  return { revision: result.conversation.revision as number };
+  return { revision };
 }
 
 export async function updateCloudChat(
@@ -244,7 +245,7 @@ export async function listCloudTrash(accessToken: string, fetcher: typeof fetch 
     }
     cursor = next;
   } while (cursor);
-  const unique = [...new Map(allItems.map((item) => [item.id, item])).values()];
+  const unique = [...new Map(allItems.map((item) => [item["id"], item])).values()];
   return unique
     .filter((item) => typeof item.deletedAt === "string" && item.deletedAt)
     .map(toLocalChat)
