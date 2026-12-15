@@ -262,3 +262,13 @@ Implementation:
 Data-retention note: soft-deleted payloads remain in D1 for now; this phase prevents resurrection but does not yet implement permanent purge or a user-facing restore workflow. Re-creating the same conversation ID is intentionally blocked by the existing primary key.
 
 Operational note: migration 0003 must be applied to the BERSA-controlled D1 database before this updated repository can run against it. D1 is not provisioned in the current project context, so no migration was applied and no cloud deletion was exercised against a live database. Tests were added/updated but have not been run. No deployment was performed.
+
+
+
+#### Phase 36 corrective hardening — account-switch safety
+
+The Chat deletion handler now refuses to run while the displayed history namespace is still loading. For signed-in users it validates the current Auth identity before issuing the cloud soft-delete and validates the identity again after the network request returns, before changing in-memory/local history. This prevents a stale sidebar action from deleting a conversation belonging to a different account after an account switch or from applying a delayed response to the newly loaded account's UI.
+
+If the post-request identity check fails, the UI leaves the local history untouched and reports that the account changed. Guest deletion remains scoped to the loaded guest namespace.
+
+This is a source-level guard. No browser interaction test, project test suite, build, D1 migration application or deployment check was run for this corrective change.
