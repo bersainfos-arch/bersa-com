@@ -52,7 +52,7 @@ describe("storage-neutral BERSA native compute service", () => {
       { headers: { "x-bersa-internal-protocol": "1" } },
     ));
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ ready: false, model: "" });
+    await expect(response.json()).resolves.toEqual({ ready: false, model: "", versionId: null });
     expect(options.store.get).toHaveBeenCalled();
     expect(service.manager.status().state).toBe("unavailable");
   });
