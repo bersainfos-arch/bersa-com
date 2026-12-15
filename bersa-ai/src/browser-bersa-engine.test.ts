@@ -1,5 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBersaBrowserEngine } from "./browser-bersa-engine";
+
+beforeEach(() => {
+  vi.stubGlobal("window", {});
+  vi.stubGlobal("document", {});
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -38,7 +43,7 @@ describe("BERSA browser engine bootstrap", () => {
       repository: { owner: "bersainfos-arch", repository: "bersa-com", ref: "icon-512.png" },
       availableMemoryBytes: 1024 * 1024 * 1024,
     });
-    expect(engine.status().state).toBe("idle");
+    expect(engine.status().state).toBe("unloaded");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
