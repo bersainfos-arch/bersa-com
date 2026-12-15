@@ -63,6 +63,22 @@ describe("BERSA model quality gate", () => {
     expect(result.failures).toContain("No usable held-out validation tokens were evaluated.");
   });
 
+  it("rejects subgroup metrics that do not cover the complete validation split", () => {
+    expect(() => assessBersaModelQuality({
+      overall,
+      languageMetrics: [{ ...languages[0]!, examplesEvaluated: 19 }],
+      dossierMetrics: dossiers,
+      policy,
+    })).toThrow("do not cover the same held-out validation set");
+  });
+
+  it("rejects duplicate required language or dossier identifiers", () => {
+    expect(() => assessBersaModelQuality({
+      overall, languageMetrics: languages, dossierMetrics: dossiers,
+      policy: { ...policy, requiredLanguages: ["fr", "fr"] },
+    })).toThrow("duplicate required languages");
+  });
+
   it("rejects invalid policy thresholds", () => {
     expect(() => assessBersaModelQuality({
       overall, languageMetrics: languages, dossierMetrics: dossiers,
