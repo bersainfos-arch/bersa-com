@@ -72,7 +72,7 @@ export function createBersaImageCorpusManifest(
   }
   const approved = selectApprovedBersaImageCandidates(entries);
   const candidateIds = new Set<string>();
-  const records = approved.map(({ candidate, reviewerId, reviewNote, reviewedAt }) => {
+  const records: BersaImageCorpusManifestRecord[] = approved.map(({ candidate, reviewerId, reviewNote, reviewedAt }) => {
     if (candidateIds.has(candidate.candidateId)) {
       throw new Error(`Duplicate BERSA Image candidate identifier: ${candidate.candidateId}`);
     }
@@ -98,7 +98,7 @@ export function createBersaImageCorpusManifest(
     });
   }).sort((left, right) => left.candidateId.localeCompare(right.candidateId));
 
-  const payload = {
+  const payload: Omit<BersaImageCorpusManifest, "manifestSha256"> = {
     format: BERSA_IMAGE_CORPUS_MANIFEST_VERSION,
     modelArchitecture: "BERSA-IMAGE-BASE-V1" as const,
     createdAt: timestamp.toISOString(),
