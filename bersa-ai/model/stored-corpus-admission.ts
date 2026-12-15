@@ -62,6 +62,16 @@ export async function assessBersaStoredCorpusAdmission(
     }
   }
 
+  const requiredLanguagesByDossier = options.requiredLanguagesByDossier ?? {};
+  for (const [dossierId, languages] of Object.entries(requiredLanguagesByDossier)) {
+    if (!BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === dossierId)
+      || !Array.isArray(languages)
+      || languages.some((language) => typeof language !== "string"
+        || !/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(language))
+      || new Set(languages).size !== languages.length) {
+      throw new Error("Invalid BERSA required-language configuration.");
+    }
+  }
   const languageMinimums = options.minimumRecordsByLanguageByDossier ?? {};
   for (const [dossierId, languageMinimum] of Object.entries(languageMinimums)) {
     if (!BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === dossierId)
@@ -215,7 +225,7 @@ export async function assessBersaStoredCorpusAdmission(
         failures.push(`${dossier.id}: ${requiredCount - actualCount} document(s) manquant(s) en langue ${language}.`);
       }
     }
-    const requiredLanguages = options.requiredLanguagesByDossier?.[dossier.id] ?? [];
+    const requiredLanguages = requiredLanguagesByDossier[dossier.id] ?? [];
     for (const language of requiredLanguages) {
       if (!(languageCountsByDossier[dossier.id]![language] ?? 0)) {
         failures.push(`Langue ${language} absente du dossier ${dossier.id}.`);
