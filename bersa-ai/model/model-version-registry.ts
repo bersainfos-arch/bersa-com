@@ -44,6 +44,12 @@ export interface BersaActiveModelPointer {
   readonly reason: "promotion" | "rollback";
   /** Previous pointer target, retained so incomplete archival can be reconciled. */
   readonly previousVersionId?: string | null;
+  /** Monotonic PostgreSQL registry revision when the transactional control plane is used. */
+  readonly revision?: number;
+}
+
+export interface BersaModelRegistryControlPlane {
+  getActive(modelName: string): Promise<{ pointer: BersaActiveModelPointer; version: BersaModelVersionRecord } | null>;
 }
 
 function validateId(value: string, label: string): string {
@@ -362,7 +368,9 @@ export async function rollbackBersaModelVersion(
 export async function reconcileBersaModelVersionRegistry(
   store: BersaArtifactStore,
   modelName: string,
+  controlPlane?: BersaModelRegistryControlPlane,
 ): Promise<{ pointer: BersaActiveModelPointer; version: BersaModelVersionRecord } | null> {
+  if (controlPlane) return controlPlane.getActive(modelName);
   const pointer = await readActive(store, modelName);
   if (!pointer) return null;
   const active = await readVersion(store, pointer.versionId);
