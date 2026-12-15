@@ -28,6 +28,23 @@ function scoreText(value: string, terms: readonly string[]): number {
   return terms.reduce((score, term) => score + (normalized.includes(term) ? 1 : 0), 0);
 }
 
+type SourceClass = "académique" | "encyclopédique" | "institutionnelle à vérifier" | "actualité" | "générale";
+
+function classifySource(source: ResearchSource): SourceClass {
+  if (["Crossref", "OpenAlex", "Europe PMC", "arXiv", "Crossref Members", "OpenAlex Publishers", "OpenAlex Sources"].includes(source.provider)) {
+    return "académique";
+  }
+  if (["Wikimedia", "Open Library"].includes(source.provider)) return "encyclopédique";
+  if (["Google News", "GDELT"].includes(source.provider)) return "actualité";
+  try {
+    const host = new URL(source.url).hostname.toLowerCase();
+    if (/\\.(gov|gouv|edu|ac|int)(\\.[a-z]{2})?$/i.test(host) || /(^|\\.)gov\\.[a-z]{2}$/i.test(host)) {
+      return "institutionnelle à vérifier";
+    }
+  } catch { /* Invalid URLs are excluded before classification. */ }
+  return "générale";
+}
+
 function selectRelevantExcerpt(question: string, excerpt: string): string {
   const cleaned = clean(excerpt);
   if (!cleaned) return "";
