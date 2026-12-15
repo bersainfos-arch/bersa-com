@@ -362,3 +362,10 @@ Le contrat du runtime expose cette option. Le fournisseur natif la configure aut
 Tests ajoutés : filtrage greedy, filtrage avec température, filtrage en streaming, rejet d'un ID interdit invalide et propagation du filtre à travers le runtime. Les fichiers modifiés ont été relus sur la branche.
 
 **Validation non exécutée :** aucun résultat Vitest/typecheck/build n'est disponible pour ces commits. Cette correction évite des tokens techniques dans la sortie ; elle ne rend pas un modèle non entraîné cohérent et ne prouve pas encore que le chat principal utilise ce fournisseur.
+
+
+### Vérification de l'environnement d'exécution — 15 décembre 2026
+
+Une tentative de validation a été effectuée dans un environnement distant isolé après clonage de la branche publique `icon-512.png`. Le dépôt a bien été cloné. Cet environnement fournit Node.js v24.22.1, mais ni Bun ni npm ; il ne peut donc pas installer les dépendances du projet ni lancer Vitest, TypeScript, ESLint ou Vite. La recherche d'une exécution GitHub Actions liée au dernier commit n'a retourné aucun workflow run. En conséquence, les tests restent **non exécutés** et aucun succès de build/typecheck n'est déclaré.
+
+La correction de génération est enregistrée, mais il reste à exécuter sur un environnement Bun autorisé : `bun install --frozen-lockfile`, `bun run test:bersa-model`, `bun run test:bersa-core`, `bun run typecheck`, `bun run lint` et `bun run build`. Aucun déploiement ni migration de base de données n'a été effectué.
