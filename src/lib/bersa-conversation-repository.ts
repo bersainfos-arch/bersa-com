@@ -80,7 +80,14 @@ function serializePayload(payload: unknown): string {
   return serialized;
 }
 
-function validateTitle(value: unknown): string {\n  if (typeof value !== "string" || value.length > MAX_TITLE_LENGTH) {\n    throw new TypeError("Champ de conversation invalide : title");\n  }\n  return value;\n}\n\nfunction validateOwner(ownerId: string): string {
+function validateTitle(value: unknown): string {
+  if (typeof value !== "string" || value.length > MAX_TITLE_LENGTH) {
+    throw new TypeError("Champ de conversation invalide : title");
+  }
+  return value;
+}
+
+function validateOwner(ownerId: string): string {
   return requireBoundedString(ownerId, "ownerId", 256);
 }
 
