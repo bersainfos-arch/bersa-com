@@ -15,6 +15,7 @@ import {
   decodeBersaAdafactorCheckpoint, encodeBersaAdafactorCheckpoint,
 } from "./adafactor-checkpoint";
 import { trainBersaSequenceStepWithAdafactor } from "./train-step";
+import { BERSA_TRAINING_MEMORY_LIMIT_BYTES, planBersaAdafactorSequenceLength, type BersaTrainingMemoryPlan } from "./adafactor-memory-budget";
 import {
   evaluateBersaExamples, evaluateBersaExamplesByGroup, selectBalancedBersaExamples,
   type BersaEpochMetrics,
@@ -30,6 +31,8 @@ export interface BersaAdafactorBatchOptions {
   readonly batchSize?: number;
   readonly shuffleSeed?: number;
   readonly optimizerConfig?: AdafactorConfig;
+  /** Hard preflight ceiling; defaults to one GiB. */
+  readonly memoryBudgetBytes?: number;
   readonly onBatchSaved?: (progress: {
     batch: number; totalBatches: number; metrics: BersaEpochMetrics;
     manifest: BersaTrainingSessionManifest;
@@ -42,6 +45,7 @@ export interface BersaAdafactorBatchResult {
   readonly optimizerState: AdafactorState;
   readonly batchesCompleted: number;
   readonly nextBatch: number;
+  readonly memoryPlan: BersaTrainingMemoryPlan;
 }
 
 function fingerprintAdafactorCorpus(
