@@ -11,6 +11,7 @@ export type CorpusAuthorization =
   | "cc-by"
   | "cc-by-sa"
   | "user-authorized"
+  | "explicit-permission"
   | "unknown"
   | "restricted";
 
