@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
 import { decodeBersaModelCheckpoint, encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
-import { BersaModelRuntime, estimateBersaRuntimeWeightBytes } from "./runtime";
+import { BersaModelRuntime, estimateBersaGenerationMemoryBytes, estimateBersaRuntimeWeightBytes } from "./runtime";
 
 const config: BersaModelConfig = {
   name: "tiny-runtime-model",
@@ -48,6 +48,25 @@ describe("BERSA bounded inference runtime", () => {
     expect(() => runtime.generate([1], { maxNewTokens: 3 })).toThrow("generation length");
     expect(() => runtime.generate(Array(9).fill(1), { maxNewTokens: 1 })).toThrow("context window");
     expect(runtime.status().rejectedRequests).toBe(2);
+  });
+
+  it("estimates and reports the fixed KV cache and logits memory", () => {
+    const runtime = createRuntime();
+    const estimate = estimateBersaGenerationMemoryBytes(config);
+    expect(estimate).toBeGreaterThan(0);
+    expect(runtime.status()).toMatchObject({
+      estimatedGenerationMemoryBytes: estimate,
+      maximumGenerationMemoryBytes: 1_000_000,
+    });
+  });
+
+  it("refuses to construct a runtime when the generation cache exceeds its budget", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 105 });
+    const checkpoint = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
+    const weights = decodeBersaModelCheckpoint(checkpoint, config);
+    expect(() => new BersaModelRuntime(config, weights, {
+      maximumWeightBytes: 1_000_000, maximumNewTokens: 2, maximumGenerationMemoryBytes: 1,
+    })).toThrow("generation memory budget");
   });
 
   it("unloads weights and refuses subsequent generation", () => {
