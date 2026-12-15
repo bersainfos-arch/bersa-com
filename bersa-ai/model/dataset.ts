@@ -151,3 +151,29 @@ export function prepareBersaDatasetStream(
     createTestExamples: createSplit("test"),
   };
 }
+
+/** Async storage adapter: tokenize and yield one record's windows at a time. */
+export async function* streamBersaDatasetExamplesFromAsyncRecords(
+  records: AsyncIterable<PreparedCorpusRecord>,
+  tokenizer: BersaTokenizer,
+  sequenceLength: number,
+  stride = sequenceLength,
+): AsyncGenerator<BersaTrainingExample, void, undefined> {
+  if (!Number.isSafeInteger(sequenceLength) || sequenceLength <= 0
+    || !Number.isSafeInteger(stride) || stride <= 0) {
+    throw new Error("Dataset sequence length and stride must be positive integers.");
+  }
+  for await (const record of records) {
+    const ids = tokenizer.encode(record.text, true);
+    for (let offset = 0; offset + sequenceLength < ids.length; offset += stride) {
+      yield {
+        recordId: record.id,
+        language: record.language,
+        dossierId: record.dossierId ?? "general",
+        inputTokenIds: ids.slice(offset, offset + sequenceLength),
+        targetTokenIds: ids.slice(offset + 1, offset + sequenceLength + 1),
+      };
+    }
+  }
+}
+
