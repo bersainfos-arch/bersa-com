@@ -106,3 +106,11 @@ Regression tests were added for missing memory budget, malformed tokenizer merge
 Before loading the tokenizer or allocating model weights, the active loader now compares the INT8 manifest against the selected architecture. It requires the exact expected parameter count, exact tensor count, every expected tensor name, and every tensor shape for embeddings, positional embeddings, normalization, attention and feed-forward layers. Unknown, missing, duplicated or mis-shaped tensors are rejected even when the manifest's own byte lengths and shard checksums are internally consistent.
 
 A regression test changes the token-embedding descriptor to a different shape with the same element count; the artifact remains structurally valid but must fail the architecture gate. Tests have been authored but not executed.
+
+## Phase 26 — Worker-side user identity verification foundation
+
+Added `src/lib/bersa-worker-auth.ts` as a Worker-compatible bearer-token verifier. It obtains the token only from the Authorization header and asks the configured Supabase Auth `/auth/v1/user` endpoint to validate it. The returned user ID is taken only from that authenticated response; the Worker does not decode or trust unverified JWT claims. It uses the existing Supabase URL and publishable/anon key bindings and introduces no service-role key, new secret, or external AI provider.
+
+The helper distinguishes missing credentials, rejected credentials, and unavailable/missing Auth configuration. It fails closed on Auth errors and applies a short request timeout. Unit tests cover missing/malformed credentials, successful validation, rejected tokens, and unavailable configuration.
+
+Important: this commit adds and tests the reusable verification layer only. It is not yet attached to the chat, image, research, or conversation-persistence routes. The existing browser chat currently generates its response locally and calls the public research route separately; route enforcement must therefore be introduced only alongside the corresponding authenticated browser request changes and a separate machine-health contract, so existing user workflows and health checks are not broken. Tests have been authored but not executed.
