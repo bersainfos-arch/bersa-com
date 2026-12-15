@@ -84,3 +84,4 @@ export * from "./stored-corpus-record-stream";
 export * from "./stored-corpus-stream-training";
 export * from "./tokenizer-training-checkpoint";
 export * from "./candidate-export";
+export * from "./compute-host-preflight";
