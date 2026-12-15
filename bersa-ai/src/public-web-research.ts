@@ -73,11 +73,11 @@ async function searchCrossref(query: string, signal?: AbortSignal): Promise<Rese
 /** Formats retrieved evidence without exposing raw links or citation tokens to the chat model. */
 export function buildResearchEvidenceContext(sources: readonly ResearchSource[]): string {
   if (!sources.length) {
-    return "\\n\\nLa recherche Internet n'a fourni aucune source exploitable. Ne prétends pas avoir vérifié les faits en ligne.";
+    return "\n\nLa recherche Internet n'a fourni aucune source exploitable. Ne prétends pas avoir vérifié les faits en ligne.";
   }
   const evidence = sources.map((source, index) => {
     let domain = "";
-    try { domain = new URL(source.url).hostname.replace(/^www\\./, ""); } catch { domain = "domaine non vérifié"; }
+    try { domain = new URL(source.url).hostname.replace(/^www\./, ""); } catch { domain = "domaine non vérifié"; }
     return [
       "DOCUMENT " + (index + 1),
       "Titre : " + source.title.slice(0, 220),
@@ -85,10 +85,10 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
       "Domaine : " + domain,
       "Adresse de référence (ne pas reproduire dans la réponse) : " + source.url,
       "Contenu disponible : " + source.excerpt.slice(0, 2400),
-    ].join("\\n");
-  }).join("\\n\\n");
+    ].join("\n");
+  }).join("\n\n");
   return [
-    "\\n\\nDOSSIER DE PREUVES ISSU DE LA RECHERCHE INTERNET :",
+    "\n\nDOSSIER DE PREUVES ISSU DE LA RECHERCHE INTERNET :",
     evidence,
     "",
     "RÈGLES STRICTES D'UTILISATION DES SOURCES :",
@@ -102,7 +102,7 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
     "Distingue les faits établis par les éléments disponibles, les interprétations et les hypothèses. Signale les informations récentes ou les dates qui ne sont pas confirmées.",
     "N'invente jamais auteur, titre, date, numéro de décision, article de loi, page, DOI, statistique ou citation.",
     "Dans la réponse destinée à l'utilisateur, cite naturellement le nom de l'institution ou le titre identifiable de la source lorsque c'est pertinent. N'affiche ni URL, ni numéro entre crochets, ni marqueur technique. Si l'identité ou le contenu d'une source est insuffisant, dis que la vérification reste nécessaire.",
-  ].join("\\n");
+  ].join("\n");
 }
 
 type WorkerSearchResponse = { sources?: ResearchSource[]; warnings?: string[]; googleSearchUrl?: string };
