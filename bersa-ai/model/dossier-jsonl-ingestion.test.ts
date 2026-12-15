@@ -9,16 +9,38 @@ class MemoryStore implements BersaArtifactStore {
   async put(key: string, value: Uint8Array) { this.values.set(key, value.slice()); }
 }
 
-const document = (id: string, authorization = "cc-by", sourceUrl?: string) => JSON.stringify({
-  id,
-  title: "Document de recherche",
-  text: "Ce document présente une analyse suffisamment détaillée pour être évaluée et intégrée au corpus scientifique indépendant de BERSA.",
-  language: "fr",
-  authorization,
-  includeInTraining: true,
-  attribution: "Auteur et licence explicitement indiqués",
-  ...(sourceUrl ? { sourceUrl } : {}),
-});
+async function candidateId(url: string): Promise<string> {
+  const canonical = new URL(url);
+  canonical.hash = "";
+  const bytes = new TextEncoder().encode("science\n" + canonical.toString());
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+async function document(id: string, authorization = "cc-by", sourceUrl?: string) {
+  return JSON.stringify({
+    id,
+    title: "Document de recherche",
+    text: "Ce document présente une analyse suffisamment détaillée pour être évaluée et intégrée au corpus scientifique indépendant de BERSA.",
+    language: "fr",
+    authorization,
+    includeInTraining: true,
+    attribution: "Auteur et licence explicitement indiqués",
+    ...(sourceUrl ? { sourceUrl, candidateId: await candidateId(sourceUrl) } : {}),
+  });
+}
+const rightsEvidence = {
+  reviewId: "123e4567-e89b-12d3-a456-426614174000",
+  reviewerId: "test-human-reviewer",
+  reviewedAt: "2026-12-15T12:00:00.000Z",
+  authorization: "cc-by",
+  evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+  evidenceDescription: "Licence vérifiée dans la fixture de test du registre humain.",
+  commercialUseConfirmed: true as const,
+  derivativeUseConfirmed: true as const,
+};
+const rightsEvidenceProvider = {
+  getApprovedCorpusEvidence: async () => rightsEvidence,
+};
 
 async function* source(lines: string[]) {
   for (const line of lines) yield `${line}\n`;
@@ -28,13 +50,14 @@ describe("BERSA JSONL durable ingestion", () => {
   it("persists only records passing rights, attribution and source checks", async () => {
     const store = new MemoryStore();
     const report = await ingestBersaDossierJsonlToStore("science", source([
-      document("accepted", "cc-by", "https://example.org/paper"),
-      document("unknown-rights", "unknown", "https://example.org/unknown"),
-      document("missing-source"),
+      await document("accepted", "cc-by", "https://example.org/paper"),
+      await document("unknown-rights", "unknown", "https://example.org/unknown"),
+      await document("missing-source"),
     ]), {
       store,
       storage: { prefix: "corpus", corpusId: "ingestion-001" },
       recordsPerBatch: 10,
+      rightsEvidenceProvider,
     });
 
     expect(report.newlyAcceptedRecords).toBe(1);
@@ -50,11 +73,11 @@ describe("BERSA JSONL durable ingestion", () => {
     const store = new MemoryStore();
     const storage = { prefix: "corpus", corpusId: "ingestion-002" };
     await ingestBersaDossierJsonlToStore("science", source([
-      document("one", "cc-by", "https://example.org/one"),
-    ]), { store, storage, recordsPerBatch: 1 });
+      await document("one", "cc-by", "https://example.org/one"),
+    ]), { store, storage, recordsPerBatch: 1, rightsEvidenceProvider });
 
     await expect(ingestBersaDossierJsonlToStore("science", source([
-      document("two", "cc-by", "https://example.org/two"),
-    ]), { store, storage, recordsPerBatch: 1 })).rejects.toThrow("already exists");
+      await document("two", "cc-by", "https://example.org/two"),
+    ]), { store, storage, recordsPerBatch: 1, rightsEvidenceProvider })).rejects.toThrow("already exists");
   });
 });
