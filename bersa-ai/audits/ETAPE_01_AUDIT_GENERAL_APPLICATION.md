@@ -132,3 +132,28 @@ Des documents plus anciens du dépôt décrivent encore un hôte Linux dédié, 
 - [ ] Authentification et mode invité validés en conditions réelles.
 
 **Statut de l'étape 1 : audit statique terminé ; validation fonctionnelle non terminée.** L'étape ne peut être déclarée entièrement opérationnelle tant que les vérifications d'exécution listées ci-dessus ne sont pas possibles. Aucun déploiement ni contrôle de production n'a été effectué.
+
+
+## 8. Vérification complémentaire des adaptateurs de stockage et de calcul
+
+Une recherche complémentaire des symboles et fichiers a permis de préciser les composants encore présents :
+
+| Composant | Présence vérifiée | Décision pour la cible |
+|---|---|---|
+| Lecteur GitHub public | bersa-ai/src/github-artifact-store.ts | À conserver et renforcer ; lecture seule, sans jeton client |
+| Stockage R2 | bersa-ai/model/cloudflare-r2-store.ts et bersa-ai/src/r2-native-compute-service.ts | Historique/non retenu comme prérequis |
+| Fournisseur natif avec chargement R2 | bersa-ai/src/native-provider.ts | Examiner les appels avant de le remplacer par le chargeur GitHub navigateur |
+| Adaptateur Supabase Storage | bersa-ai/model/supabase-artifact-store.ts | Historique/non retenu pour les poids et checkpoints |
+| Service natif Supabase | bersa-ai/src/supabase-native-compute-service.ts | Historique/non retenu comme chemin d'inférence |
+| Stockage filesystem serveur | fichiers précédemment décrits dans des documents historiques | Les chemins recherchés ne sont pas présents à ces emplacements dans la branche examinée |
+| WebLLM/Qwen | bersa-ai/src/browser-engine.ts | Prototype historique, ne pas utiliser comme BERSA-LM |
+
+Le barrel bersa-ai/src/provider.ts exporte le lecteur GitHub et des contrats natifs/Service Binding/R2. L'adaptateur Supabase repéré n'est pas exporté par ce barrel, mais son service dédié et ses tests existent. Les composants R2 sont encore référencés par le fournisseur natif et ne peuvent donc pas être supprimés sans refactorisation et tests adaptés.
+
+**Conséquence :** la prochaine modification de code devra isoler le chemin navigateur GitHub + BERSA-LM sans casser les contrats existants utilisés par d'autres modules. La suppression des adaptateurs historiques ne doit intervenir qu'après analyse des imports, des points d'entrée et des tests. Aucune suppression de code n'a été faite dans cette étape.
+
+## 9. Validation d'exécution — limite actuelle
+
+L'accès au dépôt par l'API GitHub permet de lire et modifier les fichiers, mais ne fournit pas un environnement de build local dans cette session. Aucun résultat de test, TypeScript, lint ou build n'a été généré dans cette intervention. Les badges/mentions CI trouvés dans des documents historiques ne prouvent pas la réussite de la révision documentaire actuelle.
+
+Pour ne pas transformer une hypothèse en résultat, l'audit reste qualifié de **statique**. Les validations d'exécution restent ouvertes.
