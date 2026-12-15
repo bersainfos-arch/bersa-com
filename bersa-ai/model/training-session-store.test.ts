@@ -168,4 +168,80 @@ describe("BERSA persistent training sessions", () => {
     await expect(openBersaTrainingSessionCheckpointStream(store, manifest.sessionId))
       .rejects.toThrow("chunk manifest is invalid");
   });
+  it("keeps the previous published revision when a chunk write fails", async () => {
+    class FailingChunkStore extends MemoryStore {
+      fail = false;
+      override async put(key: string, value: Uint8Array): Promise<void> {
+        if (this.fail && key.endsWith("chunk-000001.bin")) throw new Error("simulated chunk write failure");
+        await super.put(key, value);
+      }
+    }
+    const store = new FailingChunkStore();
+    const original = new Uint8Array([1, 2, 3]);
+    const first = await saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-durable-001", modelName: "BERSA-LM-110M",
+      checkpointChunks: [original], metrics, languageMetrics: [], dossierMetrics: [],
+      corpusFingerprint: "1234abcd",
+    });
+    store.fail = true;
+    await expect(saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-durable-001", modelName: "BERSA-LM-110M",
+      checkpointChunks: [new Uint8Array([4]), new Uint8Array([5])],
+      metrics, languageMetrics: [], dossierMetrics: [], corpusFingerprint: "1234abcd",
+    })).rejects.toThrow("simulated chunk write failure");
+    const current = await openBersaTrainingSessionCheckpointStream(store, "session-durable-001");
+    expect(current.manifest.revision).toBe(first.revision);
+    const restored: number[] = [];
+    for await (const chunk of current.checkpointChunks) restored.push(...chunk);
+    expect(restored).toEqual(Array.from(original));
+  });
+
+  it("does not advance the manifest when publishing the new manifest fails", async () => {
+    class FailingManifestStore extends MemoryStore {
+      fail = false;
+      override async put(key: string, value: Uint8Array): Promise<void> {
+        if (this.fail && key.endsWith("/session.json")) throw new Error("simulated manifest write failure");
+        await super.put(key, value);
+      }
+    }
+    const store = new FailingManifestStore();
+    const original = new Uint8Array([8, 9, 10]);
+    const first = await saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-durable-002", modelName: "BERSA-LM-110M",
+      checkpointChunks: [original], metrics, languageMetrics: [], dossierMetrics: [],
+      corpusFingerprint: "1234abcd",
+    });
+    store.fail = true;
+    await expect(saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-durable-002", modelName: "BERSA-LM-110M",
+      checkpointChunks: [new Uint8Array([11, 12])],
+      metrics, languageMetrics: [], dossierMetrics: [], corpusFingerprint: "1234abcd",
+    })).rejects.toThrow("simulated manifest write failure");
+    const current = await openBersaTrainingSessionCheckpointStream(store, "session-durable-002");
+    expect(current.manifest.revision).toBe(first.revision);
+    const restored: number[] = [];
+    for await (const chunk of current.checkpointChunks) restored.push(...chunk);
+    expect(restored).toEqual(Array.from(original));
+  });
+
+  it("refuses to publish a chunk that fails read-after-write verification", async () => {
+    class CorruptingStore extends MemoryStore {
+      corrupt = false;
+      override async get(key: string): Promise<Uint8Array | null> {
+        const value = await super.get(key);
+        if (this.corrupt && key.endsWith("chunk-000000.bin") && value) {
+          value[0] = (value[0] ?? 0) ^ 0xff;
+        }
+        return value;
+      }
+    }
+    const store = new CorruptingStore();
+    store.corrupt = true;
+    await expect(saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-durable-003", modelName: "BERSA-LM-110M",
+      checkpointChunks: [new Uint8Array([1, 2, 3])],
+      metrics, languageMetrics: [], dossierMetrics: [], corpusFingerprint: "1234abcd",
+    })).rejects.toThrow("read-after-write verification");
+    expect(store.values.has("training-sessions/session-durable-003/session.json")).toBe(false);
+  });
 });
