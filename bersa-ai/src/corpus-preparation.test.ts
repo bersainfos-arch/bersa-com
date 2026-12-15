@@ -9,6 +9,13 @@ const base = (overrides: Partial<CorpusInputRecord> = {}): CorpusInputRecord => 
   authorization: "cc-by",
   sourceUrl: "https://example.org/document",
   attribution: "Auteur, licence CC BY",
+  rightsReview: {
+    reviewId: "review-source-1", reviewerId: "human-reviewer",
+    reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
+    evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+    evidenceDescription: "Licence consultée et conditions d'utilisation vérifiées.",
+    commercialUseConfirmed: true, derivativeUseConfirmed: true,
+  },
   includeInTraining: true,
   ...overrides,
 });
@@ -44,9 +51,22 @@ describe("BERSA corpus preparation", () => {
   });
 
   it("accepts user-provided material only with explicit consent", () => {
-    const report = prepareTrainingCorpus([base({ authorization: "user-authorized", userConsent: true })]);
+    const report = prepareTrainingCorpus([base({ authorization: "user-authorized", userConsent: true, rightsReview: { ...base().rightsReview!, authorization: "user-authorized" } })]);
     expect(report.records).toHaveLength(1);
     expect(report.records[0]?.authorization).toBe("user-authorized");
+  });
+
+  it("rejects missing, mismatched, or future-dated rights reviews", () => {
+    const valid = base().rightsReview!;
+    const report = prepareTrainingCorpus([
+      base({ id: "missing-review", rightsReview: undefined }),
+      base({ id: "mismatched-review", rightsReview: { ...valid, authorization: "cc0" } }),
+      base({ id: "future-review", rightsReview: { ...valid, reviewedAt: "2999-01-01T00:00:00.000Z" } }),
+      base({ id: "invalid-evidence", rightsReview: { ...valid, evidenceUrl: "javascript:alert(1)" } }),
+    ]);
+    expect(report.records).toHaveLength(0);
+    expect(report.rejected).toHaveLength(4);
+    expect(report.rejected.every((item) => item.reason.includes("validation humaine"))).toBe(true);
   });
 
   it("preserves structured human rights-review evidence in prepared records", () => {
