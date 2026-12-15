@@ -28,7 +28,7 @@ describe("BERSA hosted response transport", () => {
   it("retries a temporary server failure before reading the answer", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse rétablie"}\n\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse rétablie"}\n\ndata: [DONE]\n\n'));
         controller.close();
       },
     });
@@ -46,7 +46,7 @@ describe("BERSA hosted response transport", () => {
     const empty = () => new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
     const answer = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse après reprise"}\n\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse après reprise"}\n\ndata: [DONE]\n\n'));
         controller.close();
       },
     });
@@ -82,7 +82,7 @@ describe("BERSA hosted response transport", () => {
   it("keeps both the instructions and the latest passage when bounding a long prompt", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"ok"}\n\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"ok"}\n\ndata: [DONE]\n\n'));
         controller.close();
       },
     });
@@ -105,7 +105,7 @@ describe("BERSA hosted response transport", () => {
   it("sends a bounded output budget for long-form text generation", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte développé"}\n\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte développé"}\n\ndata: [DONE]\n\n'));
         controller.close();
       },
     });
@@ -144,7 +144,7 @@ describe("BERSA hosted response transport", () => {
       start(controller) {
         controller.enqueue(new TextEncoder().encode(": keepalive\n"));
         controller.enqueue(new TextEncoder().encode('data: {"response":"Bon'));
-        controller.enqueue(new TextEncoder().encode('jour"}\n\n' + 'data: {"response":" BERSA"}\n\n'));
+        controller.enqueue(new TextEncoder().encode('jour"}\n\n' + 'data: {"response":" BERSA"}\n\n' + 'data: [DONE]\n\n'));
         controller.close();
       },
     });
@@ -171,6 +171,23 @@ describe("BERSA hosted response transport", () => {
       for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) { /* consume */ }
     }).rejects.toThrow("événement invalide");
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a truncated stream that closes without the SSE completion marker", async () => {
+    const truncated = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte déjà reçu"}\n\n'));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(truncated, {
+      status: 200, headers: { "content-type": "text/event-stream" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const iterator = streamHostedBersaResponse([{ role: "user", content: "Bonjour" }]);
+    expect((await iterator.next()).value).toBe("Texte déjà reçu");
+    await expect(iterator.next()).rejects.toThrow("interrompue avant la fin");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps partial text and does not retry after a stream fails mid-response", async () => {
