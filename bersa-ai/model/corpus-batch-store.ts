@@ -125,15 +125,15 @@ export async function filterBersaCorpusDuplicates(
   const localIds = new Set<string>();
   const localFingerprints = new Set<string>();
   for (const record of records) {
-    if (localIds.has(record.id) || localFingerprints.has(record.contentFingerprint)) {
+    if (localIds.has(record["id"]) || localFingerprints.has(record["contentFingerprint"])) {
       duplicates.push(record);
       continue;
     }
-    localIds.add(record.id);
-    localFingerprints.add(record.contentFingerprint);
+    localIds.add(record["id"]);
+    localFingerprints.add(record["contentFingerprint"]);
     const [idBytes, contentBytes] = await Promise.all([
-      store.get(indexKey(options.prefix, options.corpusId, "ids", record.id)),
-      store.get(indexKey(options.prefix, options.corpusId, "content", record.contentFingerprint)),
+      store.get(indexKey(options.prefix, options.corpusId, "ids", record["id"])),
+      store.get(indexKey(options.prefix, options.corpusId, "content", record["contentFingerprint"])),
     ]);
     let committedDuplicate = false;
     for (const bytes of [idBytes, contentBytes]) {
@@ -188,8 +188,8 @@ export async function appendBersaPreparedCorpusBatch(
     throw new Error("Invalid BERSA corpus batch counters.");
   }
   for (const record of input.records) {
-    if (record.dossierId !== dossierId) throw new Error("Corpus batch contains a record from another dossier.");
-    if (!record.contentFingerprint || !record.attribution || !record.authorization) {
+    if (record["dossierId"] !== dossierId) throw new Error("Corpus batch contains a record from another dossier.");
+    if (!record["contentFingerprint"] || !record["attribution"] || !record["authorization"]) {
       throw new Error("Only provenance-screened BERSA corpus records can be persisted.");
     }
   }
@@ -230,10 +230,10 @@ export async function appendBersaPreparedCorpusBatch(
   // after its contentKey appears in the manifest, making crash recovery safe.
   for (const record of input.records) {
     const marker = new TextEncoder().encode(JSON.stringify({ contentKey }));
-    await store.put(indexKey(prefix, corpusId, "ids", record.id), marker, {
+    await store.put(indexKey(prefix, corpusId, "ids", record["id"]), marker, {
       "content-type": "application/json", "bersa-format": "corpus-index-v1",
     });
-    await store.put(indexKey(prefix, corpusId, "content", record.contentFingerprint), marker, {
+    await store.put(indexKey(prefix, corpusId, "content", record["contentFingerprint"]), marker, {
       "content-type": "application/json", "bersa-format": "corpus-index-v1",
     });
   }
@@ -290,28 +290,28 @@ export async function readBersaPreparedCorpusBatch(
       throw new Error("BERSA corpus batch contains an invalid prepared record.");
     }
     const record = value as Record<string, unknown>;
-    if (typeof record.id !== "string" || !record.id.trim()
-      || typeof record.title !== "string" || typeof record.text !== "string"
-      || typeof record.language !== "string" || typeof record.dossierId !== "string"
-      || typeof record.contentFingerprint !== "string" || !/^[a-f0-9]{64}$/i.test(record.contentFingerprint)
-      || typeof record.attribution !== "string" || !record.attribution.trim()
-      || typeof record.authorization !== "string" || !allowedAuthorizations.has(record.authorization)
-      || !Number.isSafeInteger(record.characterCount) || (record.characterCount as number) < 0
-      || (record.sourceUrl !== undefined && typeof record.sourceUrl !== "string")
-      || (record.split !== "train" && record.split !== "validation" && record.split !== "test")) {
+    if (typeof record["id"] !== "string" || !record["id"].trim()
+      || typeof record["title"] !== "string" || typeof record["text"] !== "string"
+      || typeof record["language"] !== "string" || typeof record["dossierId"] !== "string"
+      || typeof record["contentFingerprint"] !== "string" || !/^[a-f0-9]{64}$/i.test(record["contentFingerprint"])
+      || typeof record["attribution"] !== "string" || !record["attribution"].trim()
+      || typeof record["authorization"] !== "string" || !allowedAuthorizations.has(record["authorization"])
+      || !Number.isSafeInteger(record["characterCount"]) || (record["characterCount"] as number) < 0
+      || (record["sourceUrl"] !== undefined && typeof record["sourceUrl"] !== "string")
+      || (record["split"] !== "train" && record["split"] !== "validation" && record["split"] !== "test")) {
       throw new Error("BERSA corpus batch contains an invalid prepared record.");
     }
-    if (record.rightsReview !== undefined) {
-      if (!record.rightsReview || typeof record.rightsReview !== "object" || Array.isArray(record.rightsReview)) {
+    if (record["rightsReview"] !== undefined) {
+      if (!record["rightsReview"] || typeof record["rightsReview"] !== "object" || Array.isArray(record["rightsReview"])) {
         throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
       }
-      const review = record.rightsReview as Record<string, unknown>;
-      if (typeof review.reviewId !== "string" || typeof review.reviewerId !== "string"
-        || typeof review.reviewedAt !== "string" || typeof review.authorization !== "string"
-        || typeof review.evidenceUrl !== "string" || typeof review.evidenceDescription !== "string"
-        || typeof review.commercialUseConfirmed !== "boolean"
-        || typeof review.derivativeUseConfirmed !== "boolean"
-        || (review.jurisdiction !== undefined && typeof review.jurisdiction !== "string")) {
+      const review = record["rightsReview"] as Record<string, unknown>;
+      if (typeof review["reviewId"] !== "string" || typeof review["reviewerId"] !== "string"
+        || typeof review["reviewedAt"] !== "string" || typeof review["authorization"] !== "string"
+        || typeof review["evidenceUrl"] !== "string" || typeof review["evidenceDescription"] !== "string"
+        || typeof review["commercialUseConfirmed"] !== "boolean"
+        || typeof review["derivativeUseConfirmed"] !== "boolean"
+        || (review["jurisdiction"] !== undefined && typeof review["jurisdiction"] !== "string")) {
         throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
       }
     }
