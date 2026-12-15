@@ -16,7 +16,7 @@ function toLocalMemory(row: CloudMemoryRow): KnowledgeItem {
     owner: row.user_id,
     kind: "memory",
     title: row.title,
-    content: row.content,
+    content: row.content.slice(0, 180000),
     mimeType: "text/plain",
     createdAt: Date.parse(row.created_at) || Date.now(),
     updatedAt: Date.parse(row.updated_at) || Date.now(),
@@ -70,7 +70,7 @@ export async function syncUserMemories(userId: string): Promise<number> {
       user_id: userId,
       id: item.id,
       title: item.title.slice(0, 180),
-      content: item.content.slice(0, 5000),
+      content: item.content.slice(0, 180000),
       created_at: new Date(item.createdAt).toISOString(),
       updated_at: new Date(item.updatedAt).toISOString(),
     }));
