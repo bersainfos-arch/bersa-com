@@ -27,6 +27,9 @@ describe("BERSA research engine planning", () => {
   it("adds the current year to time-sensitive searches", () => {
     const queries = buildResearchQueries("Dernières statistiques de la population en RDC");
     expect(queries.length).toBe(5);
+    expect(queries[1]).toContain("site:unstats.un.org");
+    expect(queries[2]).toContain("site:ins.gouv.cd");
+    expect(queries[2]).toContain("site:nsdp.bcc.cd");
     expect(queries[4]).toContain(String(new Date().getUTCFullYear()));
   });
   it("prefers newer evidence for current-events questions without overriding source authority", () => {
