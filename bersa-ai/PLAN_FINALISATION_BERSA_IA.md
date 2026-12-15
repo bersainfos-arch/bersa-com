@@ -594,3 +594,15 @@ La CI TypeScript/tests/build a réussi sur les commits `3643f78` (run `496381922
 **Décision préalable obligatoire :** les documents actuels indiquent GitHub + navigateur comme architecture cible, ce qui implique le téléchargement/cache des poids sur l'appareil. Cette option contredit la contrainte antérieure de ne pas télécharger de modèle sur le téléphone. L'inférence distante sans téléchargement exige, elle, un hôte de calcul réel. GitHub et Supabase Storage ne remplacent pas le calcul. Il faut arrêter une seule architecture compatible avant de connecter le runtime.
 
 Aucun code fonctionnel ni paramètre de production n'a été modifié par cet audit ; seul le rapport d'audit et le présent programme ont été documentés. Aucun déploiement n'a été effectué.
+
+
+## Clôture de la phase de conception d'architecture — 15 décembre 2026
+
+La phase de conception de l'étape 1 est clôturée par une décision « no-go » documentée : aucune offre gratuite examinée ne garantit aujourd'hui une exécution permanente de BERSA-LM conforme à toutes les exigences. Cloudflare Workers Free (128 MB, 10 ms CPU), Supabase Edge Functions Free (256 MB, 2 s CPU) et les options gratuites Hugging Face (ZeroGPU sous quotas/conditions ; CPU Spaces de calcul soumis à abonnement) ne constituent pas une cible de production garantie.
+
+- Décision détaillée : `bersa-ai/audits/DECISION_ARCHITECTURE_EXIGENCES_INITIALES_2026-12-15.md`.
+- Commit de clôture de conception : `43c2bdd6ab91fc2c87599d6af1a3110e7e3dd2d9`.
+- CI du commit de décision précédent `797848224a6d0d3ab58303cda50ea21e6da7ba9c` : TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement et build réussis ; migration privée ignorée conformément à l'autorisation explicite requise.
+- La clôture concerne la **décision d'architecture**, pas la mise en service : l'inférence réelle reste bloquée faute de capacité de calcul conforme. Aucun changement applicatif ni déploiement n'a été effectué.
+
+Le travail préparatoire sur le corpus peut être planifié séparément, mais ne doit pas être présenté comme entraînement ou activation du modèle. Les étapes de génération réelle restent conditionnées à l'obtention d'un calcul conforme aux exigences initiales.
