@@ -136,7 +136,11 @@ export async function verifyBersaSourceCandidate(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
-  const fetcher = options.fetcher ?? fetch;
+  // Never fall back to global fetch: this module cannot pin DNS resolution
+  // to a public address. Production callers must inject a trusted egress
+  // transport that enforces public-IP policy at connection time.
+  const fetcher = options.fetcher;
+  if (!fetcher) return denied(candidate, "Aucun transport réseau sortant contrôlé : récupération refusée.");
   const warnings: string[] = [];
   let current = initial;
   let response: Response | undefined;
