@@ -3,7 +3,7 @@
  * The existing AdamW checkpoint format remains backward-compatible.
  */
 import type { BersaModelConfig } from "./architecture";
-import { decodeBersaCheckpoint, encodeBersaCheckpoint } from "./checkpoint";
+import { decodeBersaCheckpoint, encodeBersaCheckpoint, encodeBersaCheckpointChunks, type BersaCheckpoint } from "./checkpoint";
 import { GradientTape } from "./autograd";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import {
@@ -37,11 +37,11 @@ function validateConfig(config: AdafactorConfig): void {
   }
 }
 
-export function encodeBersaAdafactorCheckpoint(
+function createBersaAdafactorCheckpoint(
   config: BersaModelConfig, weights: DifferentiableBersaModelWeights,
   state: AdafactorState, optimizerConfig: AdafactorConfig = BERSA_ADAFACTOR_DEFAULTS,
   createdAt = new Date().toISOString(), completedEpoch = 0, completedBatch = completedEpoch,
-): Uint8Array {
+): BersaCheckpoint {
   validateConfig(optimizerConfig);
   if (!Number.isSafeInteger(state.step) || state.step < 0
     || !Number.isSafeInteger(completedEpoch) || completedEpoch < 0
@@ -81,7 +81,7 @@ export function encodeBersaAdafactorCheckpoint(
     }
   };
   append(ROW, state.rowMoments); append(COLUMN, state.columnMoments); append(VECTOR, state.vectorMoments);
-  return encodeBersaCheckpoint({
+  return {
     ...model,
     metadata: {
       ...model.metadata, optimizerType: "adafactor-v1", optimizerStep: state.step, completedEpoch, completedBatch,
@@ -90,7 +90,30 @@ export function encodeBersaAdafactorCheckpoint(
       maxGradientNorm: optimizerConfig.maxGradientNorm,
     },
     tensors,
-  });
+  };
+}
+
+/** Legacy single-buffer encoder, retained for existing callers and sessions. */
+export function encodeBersaAdafactorCheckpoint(
+  config: BersaModelConfig, weights: DifferentiableBersaModelWeights,
+  state: AdafactorState, optimizerConfig: AdafactorConfig = BERSA_ADAFACTOR_DEFAULTS,
+  createdAt = new Date().toISOString(), completedEpoch = 0, completedBatch = completedEpoch,
+): Uint8Array {
+  return encodeBersaCheckpoint(createBersaAdafactorCheckpoint(
+    config, weights, state, optimizerConfig, createdAt, completedEpoch, completedBatch,
+  ));
+}
+
+/** Bounded-memory encoder for durable chunk-by-chunk persistence. */
+export function* encodeBersaAdafactorCheckpointChunks(
+  config: BersaModelConfig, weights: DifferentiableBersaModelWeights,
+  state: AdafactorState, optimizerConfig: AdafactorConfig = BERSA_ADAFACTOR_DEFAULTS,
+  createdAt = new Date().toISOString(), completedEpoch = 0, completedBatch = completedEpoch,
+  chunkBytes = 1024 * 1024,
+): Generator<Uint8Array, void, void> {
+  yield* encodeBersaCheckpointChunks(createBersaAdafactorCheckpoint(
+    config, weights, state, optimizerConfig, createdAt, completedEpoch, completedBatch,
+  ), chunkBytes);
 }
 
 export function decodeBersaAdafactorCheckpoint(
