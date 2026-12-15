@@ -82,7 +82,11 @@ export function saveChatHistory(
     version: HISTORY_VERSION,
     chats: ordered.map((chat) => ({
       ...chat,
-      messages: chat.messages.map(({ imageUrl: _imageUrl, ...message }) => message),
+      messages: chat.messages.map((message) => {
+        const storedMessage = { ...message };
+        delete storedMessage.imageUrl;
+        return storedMessage;
+      }),
     })),
   };
   try {
