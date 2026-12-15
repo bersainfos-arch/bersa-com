@@ -187,7 +187,7 @@ describe("BERSA AI knowledge card extraction", () => {
   });
 
   it("deduplicates identical propositions from the same URL", () => {
-    expect(extractKnowledgeCards([source, source], "contrat travail")).toHaveLength(2);
+    expect(extractKnowledgeCards([source, source], "contrat travail employeurs documents")).toHaveLength(2);
   });
 });
 
