@@ -46,6 +46,7 @@ export async function trainBersaFromStoredCorpus(
   // Mandatory global gate occurs before loading text, building a tokenizer,
   // allocating model weights, or starting gradient updates.
   await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
+  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
   const manifest = await readBersaCorpusStoreManifest(options.store, options.storage);
   if (!manifest) throw new Error("BERSA training blocked: persisted corpus manifest is missing.");
 
