@@ -1,0 +1,78 @@
+import { describe, expect, it, vi } from "vitest";
+import { extractBersaPdfText, type BersaPdfParser } from "./dossier-pdf-extraction";
+
+function fakeParser(pages: readonly string[]): BersaPdfParser {
+  return {
+    async load() {
+      return {
+        numPages: pages.length,
+        async getPage(pageNumber) {
+          const text = pages[pageNumber - 1] ?? "";
+          return {
+            async getTextContent() {
+              return { items: [{ str: text, hasEOL: true }, { str: "Deuxième phrase." }] };
+            },
+            cleanup: vi.fn(),
+          };
+        },
+        destroy: vi.fn(),
+      };
+    },
+  };
+}
+
+function pdfBytes(): Uint8Array {
+  const bytes = new Uint8Array(32);
+  bytes.set(new TextEncoder().encode("%PDF-1.7"));
+  return bytes;
+}
+
+describe("BERSA PDF text extraction", () => {
+  it("extracts text page by page and keeps the result outside training", async () => {
+    const result = await extractBersaPdfText(pdfBytes(), {
+      parser: fakeParser([
+        "Cette première page contient une analyse scientifique suffisamment longue pour les tests.",
+        "Cette deuxième page complète les résultats et la discussion méthodologique.",
+      ]),
+    });
+    expect(result.extractionStatus).toBe("extracted");
+    expect(result.text).toContain("première page");
+    expect(result.text).toContain("deuxième page");
+    expect(result.trainingEligible).toBe(false);
+  });
+
+  it("rejects a non-PDF signature before invoking the parser", async () => {
+    const parser = fakeParser(["Texte"]);
+    const load = vi.spyOn(parser, "load");
+    const result = await extractBersaPdfText(new TextEncoder().encode("NOT A PDF"), { parser });
+    expect(result.extractionStatus).toBe("unsupported");
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized input without partial extraction", async () => {
+    const result = await extractBersaPdfText(pdfBytes(), {
+      parser: fakeParser(["Texte scientifique ".repeat(30)]), maximumBytes: 1024,
+    });
+    expect(result.extractionStatus).toBe("unsupported");
+    expect(result.text).toBe("");
+  });
+
+  it("stops at the configured page ceiling", async () => {
+    const parser: BersaPdfParser = {
+      async load() {
+        return { numPages: 3, async getPage() { throw new Error("should not read"); } };
+      },
+    };
+    const result = await extractBersaPdfText(pdfBytes(), { parser, maximumPages: 2 });
+    expect(result.extractionStatus).toBe("unsupported");
+    expect(result.warnings.join(" ")).toContain("page count");
+  });
+
+  it("marks image-only PDFs as insufficient rather than inventing text", async () => {
+    const result = await extractBersaPdfText(pdfBytes(), {
+      parser: fakeParser(["", ""]), minimumTextCharacters: 200,
+    });
+    expect(result.extractionStatus).toBe("insufficient_text");
+    expect(result.warnings.join(" ")).toContain("OCR");
+  });
+});
