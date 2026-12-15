@@ -69,12 +69,10 @@ describe("BERSA stored corpus admission", () => {
     values.set("other-corpus/batches/science/00000001.json",
       new TextEncoder().encode(JSON.stringify(prepared)));
 
-    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+    await expect(assessBersaStoredCorpusAdmission(store, storage, {
       minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
       minimumValidationRecords: 0, minimumTestRecords: 0,
-    });
-    expect(report.passed).toBe(false);
-    expect(report.failures.some((failure) => failure.includes("Chemin de stockage incohérent"))).toBe(true);
+    })).rejects.toThrow("Invalid BERSA corpus batch metadata");
   });
 
   it("blocks documents without a human rights-evidence record", async () => {
