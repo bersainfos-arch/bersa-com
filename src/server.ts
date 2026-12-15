@@ -3,7 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources } from "../bersa-ai/src/research/research-engine";
-import { createLocalBersaProvider } from "../bersa-ai/src/local-provider";
+import { BersaAIError, createLocalBersaProvider } from "../bersa-ai/src/local-provider";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -238,7 +238,12 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
             controller.close();
           } catch (error) {
             console.error("BERSA private inference stream failed", error);
-            controller.error(error);
+            const safeMessage = error instanceof BersaAIError
+              ? error.message
+              : "La génération du texte a été interrompue. La partie déjà reçue est conservée.";
+            controller.enqueue(encoder.encode("data: " + JSON.stringify({ error: safeMessage }) + "\\n\\n"));
+            controller.enqueue(encoder.encode("data: [DONE]\\n\\n"));
+            controller.close();
           }
         },
         cancel() { void iterator.return?.(); },
