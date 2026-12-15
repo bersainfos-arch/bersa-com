@@ -55,7 +55,7 @@ function safePublicUrl(raw: string): URL | null {
     // Reject every IP literal rather than maintain an incomplete range denylist.
     const host = url.hostname.toLowerCase();
     if (!host || host.startsWith("[") || host.includes(":")
-      || /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host)
+      || /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)
       || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")
       || host.endsWith(".internal") || host.endsWith(".test")
       || host.endsWith(".invalid") || host.endsWith(".example")) return null;
