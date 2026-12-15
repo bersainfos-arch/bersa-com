@@ -48,8 +48,8 @@ export function buildBersaKnowledgeContext(
 
   const ranked = searchBersaKnowledge(index, query, {
     limit: maximumConcepts,
-    language: options.language,
-    dossierId: options.dossierId,
+    ...(options.language ? { language: options.language } : {}),
+    ...(options.dossierId ? { dossierId: options.dossierId } : {}),
   });
   const selected = new Map(ranked.map((item) => [item.concept.id, item]));
   // Add one-hop neighbors only when the caller's limit leaves room.
