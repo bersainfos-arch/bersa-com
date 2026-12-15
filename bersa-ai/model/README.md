@@ -21,6 +21,10 @@ The model specification and parameter counter use only TypeScript and platform p
 
 The target model weights, tokenizer vocabulary, training corpus, checkpoints, evaluation sets, and inference implementation are intended to be controlled by BERSA. Third-party open models may be studied as comparisons, but their weights are not part of this from-scratch model definition.
 
+## Public API
+
+Import the native model primitives through `bersa-ai/model/index.ts`. This entry point exports the architecture, tokenizer, dataset builder, initialization, forward inference, reverse-mode training, checkpoint and text-generation APIs.
+
 ## What is implemented
 
 - An explicit, validated architecture configuration and deterministic parameter counter.
