@@ -167,6 +167,9 @@ export function prepareTrainingCorpus(
   inputs: readonly CorpusInputRecord[],
   maxCharactersPerRecord = 100_000,
 ): CorpusPreparationReport {
+  if (!Number.isSafeInteger(maxCharactersPerRecord) || maxCharactersPerRecord < 40) {
+    throw new Error("Maximum corpus record length must be a safe integer of at least 40 characters.");
+  }
   const records: PreparedCorpusRecord[] = [];
   const rejected: Array<{ id: string; reason: string }> = [];
   const seen = new Set<string>();
@@ -176,7 +179,7 @@ export function prepareTrainingCorpus(
   for (const input of inputs) {
     const id = input.id.trim();
     const title = input.title.trim().slice(0, 300);
-    const text = normalizeCorpusText(input.text).slice(0, Math.max(1, maxCharactersPerRecord));
+    const text = normalizeCorpusText(input.text);
     const language = input.language.trim();
 
     if (!id) { rejected.push({ id: "(sans identifiant)", reason: "Identifiant absent." }); continue; }
@@ -187,6 +190,10 @@ export function prepareTrainingCorpus(
       continue;
     }
     if (!title || text.length < 40) { rejected.push({ id, reason: "Titre absent ou texte trop court (minimum 40 caractères)." }); continue; }
+    if (text.length > maxCharactersPerRecord) {
+      rejected.push({ id, reason: `Texte trop long (${text.length} caractères ; maximum ${maxCharactersPerRecord}) : découpage documentaire requis.` });
+      continue;
+    }
     if (hasObviousTextCorruption(text)) {
       rejected.push({ id, reason: "Texte corrompu : caractères de remplacement, contrôles ou répétitions manifestement artificielles." });
       continue;
