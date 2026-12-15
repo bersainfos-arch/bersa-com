@@ -465,7 +465,8 @@ export function compareLocalDocuments(items: KnowledgeItem[], query: string, lim
     .filter(({ excerpt }) => excerpt.length >= 35));
   const results: Array<DocumentComparison & { score: number }> = [];
   const queryTerms = new Set(normalizeTokens(query));
-  const negation = /\b(ne\s+...?\s+pas|n'est pas|n’est pas|aucun|aucune|jamais|sans|interdit|autorisé|autorisee|autorisé|obligatoire|facultatif)\b/i;
+  const negativeClaim = /\bne\b.{0,45}\bpas\b|\bn['’](?:est|a)\s+pas\b|\b(?:aucun|aucune|jamais|sans|interdit|interdite|facultatif|facultative)\b/i;
+  const positiveClaim = /\b(?:obligatoire|obligatoires|autorisé|autorisée|autorisés|autorisées|doit|doivent|nécessaire|nécessaires|requis|requise)\b/i;
   for (let i = 0; i < passages.length; i += 1) {
     for (let j = i + 1; j < passages.length; j += 1) {
       const left = passages[i]!;
@@ -482,8 +483,15 @@ export function compareLocalDocuments(items: KnowledgeItem[], query: string, lim
       if (leftNumbers.length && rightNumbers.length && leftNumbers.join("|") !== rightNumbers.join("|")) {
         signals.push("Valeurs chiffrées différentes : vérifier les dates, unités et périmètres.");
       }
-      if (negation.test(left.excerpt) !== negation.test(right.excerpt)) {
-        signals.push("Formulations affirmatives/négatives différentes : vérifier le contexte exact.");
+      const polarity = (excerpt: string): "positive" | "negative" | "unknown" => {
+        if (negativeClaim.test(excerpt)) return "negative";
+        if (positiveClaim.test(excerpt)) return "positive";
+        return "unknown";
+      };
+      const leftPolarity = polarity(left.excerpt);
+      const rightPolarity = polarity(right.excerpt);
+      if (leftPolarity !== "unknown" && rightPolarity !== "unknown" && leftPolarity !== rightPolarity) {
+        signals.push("Formulations apparemment opposées : vérifier la négation, les exceptions et le contexte exact.");
       }
       const score = topicTerms.length * 2 + signals.length * 3;
       results.push({
