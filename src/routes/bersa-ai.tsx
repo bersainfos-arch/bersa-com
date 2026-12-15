@@ -9,7 +9,7 @@ import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
-import { buildLocalKnowledgeContext, deleteKnowledge, extractExplicitMemoryInstruction, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
+import { buildLocalKnowledgeContext, deleteKnowledge, extractExplicitMemoryInstruction, saveOrUpdateMemory, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -259,8 +259,7 @@ function BersaAIPage() {
       const memoryInstruction = extractExplicitMemoryInstruction(text);
       if (memoryInstruction) {
         try {
-          await saveKnowledge(knowledgeOwner, {
-            kind: "memory",
+          await saveOrUpdateMemory(knowledgeOwner, {
             title: memoryInstruction.title,
             content: memoryInstruction.content,
             mimeType: "text/plain",
