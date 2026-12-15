@@ -21,7 +21,7 @@ const document = (id: string, authorization = "cc-by", sourceUrl?: string) => JS
 });
 
 async function* source(lines: string[]) {
-  for (const line of lines) yield line;
+  for (const line of lines) yield `${line}\n`;
 }
 
 describe("BERSA JSONL durable ingestion", () => {
