@@ -27,6 +27,24 @@ describe("BERSA source candidate verification", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it.each([
+    "http://127.1/private",
+    "http://2130706433/private",
+    "http://0x7f000001/private",
+    "http://0177.0.0.1/private",
+    "http://10.0.0.1/private",
+    "http://169.254.169.254/latest/meta-data",
+    "http://[::1]/private",
+    "http://[::ffff:127.0.0.1]/private",
+    "http://[fc00::1]/private",
+    "http://[fe80::1]/private",
+  ])("rejects non-public IP literal forms before fetching: %s", async (url) => {
+    const fetcher = vi.fn();
+    const result = await verifyBersaSourceCandidate(candidate(url), { fetcher: fetcher as typeof fetch });
+    expect(result.verificationStatus).toBe("blocked");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("does not infer a licence when none is declared", async () => {
     const fetcher = vi.fn(async () => new Response("<html><title>Page</title><p>Texte public.</p></html>", {
       status: 200, headers: { "content-type": "text/html" },
