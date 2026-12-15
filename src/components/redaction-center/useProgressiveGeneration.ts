@@ -7,6 +7,10 @@ import {
   bibliographyDirectives,
   requestedDocumentWordCount,
   countDocumentWords,
+  estimateDocumentTokensFromWords,
+  MAX_DOCUMENT_OUTPUT_TOKENS,
+  MAX_DOCUMENT_OUTPUT_WORDS,
+  DOCUMENT_GENERATION_CHUNK_WORDS,
 } from '@/lib/redaction-center/academic-prompts';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 import { missingOutlineHeadings } from '@/lib/redaction-center/outline-validation';
@@ -395,6 +399,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
     setError(null);
 
     try {
+      const estimatedDocumentTokens = estimateDocumentTokensFromWords(desiredWords);
+      if (desiredWords > MAX_DOCUMENT_OUTPUT_WORDS || estimatedDocumentTokens > MAX_DOCUMENT_OUTPUT_TOKENS) {
+        throw new Error(`Le volume demandé dépasse le plafond de rédaction BERSA de ${MAX_DOCUMENT_OUTPUT_TOKENS.toLocaleString('fr-FR')} tokens estimés. Réduisez la longueur demandée à ${MAX_DOCUMENT_OUTPUT_WORDS.toLocaleString('fr-FR')} mots au maximum.`);
+      }
       let preparation = partsRef.current;
 
       // Étapes de préparation restaurées : analyse, recherche documentaire, puis plan.
@@ -636,7 +644,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         const sectionRoles = bodyParts.map(item => sectionRole(item.title));
         const wordsForSection = partItem.targetWords || sectionWordTarget(role, desiredWords, bodyParts.length, sectionRoles, i);
         // Découpage en blocs maîtrisés : évite les réponses Gemini tronquées sur les rubriques de 5 000 à 8 000 mots.
-        const chunkWordLimit = 1600;
+        const chunkWordLimit = DOCUMENT_GENERATION_CHUNK_WORDS;
         const directives = sectionDirectives(
           role,
           partItem.outline || partTitle,
