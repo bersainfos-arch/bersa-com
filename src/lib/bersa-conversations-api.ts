@@ -93,9 +93,11 @@ export async function handleBersaConversations(
   }
   const repository = createBersaConversationRepository(database);
   const suffix = url.pathname.slice(COLLECTION_PATH.length);
-  const id = suffix.startsWith("/") ? decodeURIComponent(suffix.slice(1)) : "";
 
   try {
+    let id = "";
+    try { id = suffix.startsWith("/") ? decodeURIComponent(suffix.slice(1)) : ""; }
+    catch { return json({ error: "Identifiant de conversation invalide." }, 400); }
     if (!id && request.method === "GET") {
       const rawLimit = url.searchParams.get("limit");
       const limit = rawLimit === null ? undefined : Number(rawLimit);
