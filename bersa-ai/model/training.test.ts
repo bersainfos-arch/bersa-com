@@ -24,7 +24,7 @@ describe("BERSA native training primitives", () => {
     expect(result.appliedGradientNorm).toBe(1);
     expect(result.step).toBe(1);
     expect(values[0]).toBeLessThan(1);
-    expect(values[1]).toBeGreaterThan(-1);
+    expect(values[1]).toBeLessThan(-1);
   });
 
   it("keeps optimizer moments between updates", () => {
