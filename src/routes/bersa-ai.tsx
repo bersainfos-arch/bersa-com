@@ -437,12 +437,17 @@ function BersaAIPage() {
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         console.error("[BERSA AI] Échec de préparation ou de réception de la réponse.", error);
+        const visibleContent = answer.trim()
+          ? `${answer.trim()}\n\nLa réponse a été interrompue. Vous pouvez demander la suite.`
+          : "Je n’ai pas pu terminer cette réponse. Veuillez réessayer.";
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id
-              ? { ...item, content: "Je n’ai pas pu terminer cette réponse. Veuillez réessayer." }
+              ? { ...item, content: visibleContent }
               : item) }
           : chat));
+        if (answer.trim()) showResponseStartRef.current = true;
       }
+    }
     } finally {
       setBusy(false);
       abortRef.current = null;
