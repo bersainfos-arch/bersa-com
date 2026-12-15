@@ -136,3 +136,17 @@ La V1 ne sera déclarée terminée que lorsque les conditions suivantes sont tou
 - le déploiement final est explicitement autorisé.
 
 **Blocages externes majeurs :** disponibilité d'un hôte de calcul adéquat, accès réseau privé et stockage, corpus dont les droits d'entraînement sont confirmés. Les durées d'entraînement et d'évaluation ne peuvent pas être garanties avant le benchmark matériel et le comptage des tokens du corpus.
+
+### Avancement de la session — 15 décembre 2026
+
+**Étape 1 — validation du socle et du vérificateur de fragments : TERMINÉE.**
+- CI du commit `ce8e39d127045b676a5e26ad386aea7fc5ebc706`, run `49608726630` : TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement et build réussis.
+
+**Étape 2 — intégrité du registre et transitions de versions : TERMINÉE au niveau du code et de la CI.**
+- Compensation du statut candidat/rollback si l'écriture du pointeur actif échoue.
+- Pointeur actif mémorisant la version précédente pour permettre la réconciliation.
+- Fonction `reconcileBersaModelVersionRegistry` réparant les statuts après une transition partiellement enregistrée.
+- Tests couvrant échec d'écriture du pointeur, promotion partiellement validée et rollback partiellement validé.
+- CI du commit `1e415506af9ddeba85bb0abda332e98a86202627`, run `49609896888` : toutes les étapes réussies, y compris build de production et contrôles finaux du workflow.
+
+**Précision :** cette validation porte sur le code, les tests et le build. Elle ne prouve pas qu'un bucket R2, un hôte de calcul privé ou un modèle entraîné sont déjà disponibles en production.
