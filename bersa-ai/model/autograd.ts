@@ -310,3 +310,7 @@ export function adCausalAttention(
     accumulate(value, valueGradient);
   });
 }
+
+export function adLinear(tape: GradientTape, input: ADTensor, weights: ADTensor, bias: ADTensor): ADTensor {
+  return adAddBias(tape, adMatmul(tape, input, weights), bias);
+}
