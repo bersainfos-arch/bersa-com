@@ -79,6 +79,9 @@ describe("active BERSA model loader", () => {
     expect(loaded.versionId).toBe("test-version-1");
     expect(loaded.tokenizer.tokens).toEqual(tokenizer.tokens);
     expect(loaded.runtime.status().loaded).toBe(true);
+    const generated = loaded.runtime.generate(loaded.tokenizer.encode("a"), { maxNewTokens: 2, temperature: 0 });
+    expect(generated.generatedTokenIds).toHaveLength(2);
+    expect(loaded.runtime.status().completedRequests).toBe(1);
   });
 
   it("refuses to load when the active version has no tokenizer artifact", async () => {
