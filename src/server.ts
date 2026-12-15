@@ -2,7 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { buildResearchQueries, rankResearchSources } from "../bersa-ai/src/research/research-engine";
+import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources } from "../bersa-ai/src/research/research-engine";
 import { buildChatSystemPrompt } from "../bersa-ai/src/chat/system-prompt";
 
 type ServerEntry = {
@@ -448,8 +448,16 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 240) : "";
   if (query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
   const researchQueries = buildResearchQueries(query);
-  // Recherches Web générales en parallèle, complétées par Google News pour les informations évolutives.
-  const settled = await Promise.allSettled([...researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]), searchGoogleWeb(query), searchGoogleNews(query)]);
+  const socialQueries = buildSocialResearchQueries(query);
+  // Recherche générale, actualités et publications sociales publiques indexées.
+  // Les plateformes sociales ne sont consultées que par leurs pages publiques
+  // indexées par les moteurs : aucun contournement de connexion ou de confidentialité.
+  const settled = await Promise.allSettled([
+    ...researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
+    searchGoogleWeb(query),
+    searchGoogleNews(query),
+    ...socialQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
+  ]);
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = rankResearchSources(results, query, 12);
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
