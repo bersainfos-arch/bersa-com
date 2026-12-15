@@ -53,7 +53,7 @@ jobs:
           fi
           bun run build
 
-      - name: Appliquer la migration privée des mémoires (push uniquement)
+      - name: Appliquer la migration privée des mémoires (autorisation explicite)
         if: github.event_name == 'workflow_dispatch' && inputs.apply_memory_migration == true
         env:
           LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
