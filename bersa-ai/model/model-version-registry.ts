@@ -395,7 +395,9 @@ export async function reconcileBersaModelVersionRegistry(
 export async function getActiveBersaModelVersion(
   store: BersaArtifactStore,
   modelName: string,
+  controlPlane?: BersaModelRegistryControlPlane,
 ): Promise<{ pointer: BersaActiveModelPointer; version: BersaModelVersionRecord } | null> {
+  if (controlPlane) return controlPlane.getActive(modelName);
   const pointer = await readActive(store, modelName);
   if (!pointer) return null;
   const version = await readVersion(store, pointer.versionId);
