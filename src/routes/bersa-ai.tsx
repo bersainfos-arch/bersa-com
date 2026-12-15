@@ -224,45 +224,34 @@ function BersaAIPage() {
       const dataAnalysis = dataAnalysisResult.status === "fulfilled"
         ? dataAnalysisResult.value
         : "";
-      let webContext = "";
+      // Recherche Internet lancée en parallèle : elle ne retarde jamais le premier jet.
+      let generationFinished = false;
+      let researchSourcesAdded = false;
+      const appendResearchSources = () => {
+        if (!generationFinished || researchSourcesAdded || (!webSources.length && !googleSearchUrl)) return;
+        researchSourcesAdded = true;
+        const references = "\n\nSources consultées :\n" +
+          webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n") +
+          (googleSearchUrl ? "\n\nRecherche Google complémentaire : " + googleSearchUrl : "");
+        answer += references;
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+          : chat));
+      };
       if (researchEnabled) {
-        // La recherche enrichit la réponse sans retarder la génération principale.
-        // Après 3,5 s, elle est annulée et la rédaction continue sans résultats Web.
-        const researchController = new AbortController();
-        const abortResearch = () => researchController.abort();
-        controller.signal.addEventListener("abort", abortResearch, { once: true });
         googleSearchUrl = "https://www.google.com/search?q=" + encodeURIComponent(text);
-        let timeoutId: ReturnType<typeof setTimeout> | undefined;
-        try {
-          const research = await Promise.race([
-            searchPublicWeb(text, researchController.signal),
-            new Promise<null>((resolve) => {
-              timeoutId = setTimeout(() => {
-                researchController.abort();
-                resolve(null);
-              }, 1200);
-            }),
-          ]);
-          if (research) {
-            webContext = research.context;
-            webSources = research.sources;
-            googleSearchUrl = research.googleSearchUrl ?? googleSearchUrl;
-            if (research.warnings.length && !research.sources.length) {
-              webContext += "\\n\\nNote : la recherche publique est momentanément indisponible. La réponse sera fondée sur les connaissances du moteur hébergé et votre bibliothèque personnelle.";
-            }
-          } else {
-            webContext = "\\n\\nNote : la recherche Internet dépasse le délai prévu. La réponse est générée sans attendre les résultats ; utilisez le lien Google complémentaire pour approfondir.";
+        void searchPublicWeb(text, controller.signal).then((research) => {
+          webSources = research.sources;
+          googleSearchUrl = research.googleSearchUrl ?? googleSearchUrl;
+          appendResearchSources();
+        }).catch((error) => {
+          if (!(error instanceof DOMException && error.name === "AbortError" && controller.signal.aborted)) {
+            // Une panne de recherche ne doit jamais interrompre la génération.
           }
-        } catch (error) {
-          if (error instanceof DOMException && error.name === "AbortError" && controller.signal.aborted) throw error;
-          webContext = "\\n\\nNote : la recherche Internet a échoué. Ne prétends pas avoir consulté des sources en ligne.";
-        } finally {
-          if (timeoutId !== undefined) clearTimeout(timeoutId);
-          controller.signal.removeEventListener("abort", abortResearch);
-        }
+        });
       }
       const modelHistory = history.map(({ role, content }) => ({ role, content }));
-      const additionalContext = knowledge.context + dataAnalysis + webContext;
+      const additionalContext = knowledge.context + dataAnalysis;
       if (additionalContext) {
         const lastUserIndex = modelHistory.map((item) => item.role).lastIndexOf("user");
         if (lastUserIndex >= 0) modelHistory[lastUserIndex] = { ...modelHistory[lastUserIndex]!, content: modelHistory[lastUserIndex]!.content + additionalContext };
@@ -277,19 +266,9 @@ function BersaAIPage() {
       if (webSources.length || googleSearchUrl) {
         answer += "\n\nSources consultées :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n") + (googleSearchUrl ? "\n\nRecherche Google complémentaire : " + googleSearchUrl : "");
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
-          : chat));
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
-        const message = error instanceof Error ? error.message : "Une erreur est survenue.";
-        setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id ? { ...item, content: item.content ? item.content + "\n\n" + message : message } : item) }
-          : chat));
-      }
-    } finally {
-      setBusy(false);
-      abortRef.current = null;
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : messag      generationFinished = true;
+      appendResearchSources();
+rent = null;
       textareaRef.current?.focus();
     }
   }
