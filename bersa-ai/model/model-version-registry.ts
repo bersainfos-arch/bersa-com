@@ -25,6 +25,8 @@ export interface BersaModelVersionRecord {
   readonly modelName: string;
   readonly artifactPrefix: string;
   readonly artifactManifestKey: string;
+  /** SHA-256 of the exact manifest.json bytes published with this version. */
+  readonly artifactManifestSha256?: string;
   /** SHA-256 of the exact tokenizer.json bytes published with this version. */
   readonly tokenizerSha256?: string;
   readonly createdAt: string;
@@ -69,6 +71,8 @@ async function readVersion(store: BersaArtifactStore, versionId: string): Promis
     || record.versionId !== versionId || !["candidate", "validated", "active", "archived"].includes(record.status)
     || typeof record.artifactPrefix !== "string" || !record.artifactPrefix
     || typeof record.artifactManifestKey !== "string" || !record.artifactManifestKey
+    || (record.artifactManifestSha256 !== undefined
+      && !/^[a-f0-9]{64}$/.test(record.artifactManifestSha256))
     || (record.tokenizerSha256 !== undefined
       && !/^[a-f0-9]{64}$/.test(record.tokenizerSha256))) {
     throw new Error("BERSA model version record is invalid.");
@@ -162,6 +166,7 @@ export async function registerBersaModelVersion(
     modelName: input.modelName,
     artifactPrefix: input.artifactPrefix,
     artifactManifestKey: input.artifactManifestKey,
+    ...(artifactManifestSha256 ? { artifactManifestSha256 } : {}),
     ...(tokenizerSha256 ? { tokenizerSha256 } : {}),
     createdAt: input.createdAt ?? new Date().toISOString(),
     status: "candidate",
