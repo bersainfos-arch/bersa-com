@@ -40,6 +40,7 @@ function cleanMessages(value: unknown): ChatMessage[] {
     role: message.role,
     content: message.content,
     ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
+    ...(typeof message.interrupted === "boolean" ? { interrupted: message.interrupted } : {}),
     ...(Array.isArray(message.researchProviders)
       ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
       : {}),
@@ -92,6 +93,7 @@ function toPayload(chat: Chat) {
       role: message.role,
       content: message.content,
       ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
+      ...(typeof message.interrupted === "boolean" ? { interrupted: message.interrupted } : {}),
       ...(message.researchProviders ? { researchProviders: message.researchProviders } : {}),
     })),
   };
