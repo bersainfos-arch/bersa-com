@@ -71,3 +71,8 @@ The factory returns a `fetch` handler and its engine manager. A dedicated comput
 A real deployment still requires a BERSA-controlled compute host with sufficient measured memory, an R2 bucket containing a registered active version, its matching tokenizer and passing validation report, plus a private Service Binding from the application Worker. No active trained artifact currently exists in this repository state, so this service cannot yet report ready or generate meaningful model responses.
 
 The implementation and tests have been committed, but no local test suite or end-to-end deployment check has been run.
+
+
+## Startup validation tests
+
+`src/r2-native-compute-service.test.ts` now verifies that the R2 service refuses to initialize without an explicit memory budget, does not load artifacts at construction time, and reports not-ready when no registered active artifact can be loaded. This test file has been authored but not executed in this environment.
