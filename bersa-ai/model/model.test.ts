@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { bersaForward, bersaNextTokenLogits, selectGreedyToken, type BersaModelWeights } from "./model";
+import {
+  bersaForward, bersaNextTokenLogits, bersaStep, createBersaModelKVCache,
+  selectGreedyToken, type BersaModelWeights,
+} from "./model";
 import { matrix } from "./tensor";
 import type { BersaModelConfig } from "./architecture";
 import type { BersaTransformerBlockWeights } from "./transformer-block";
@@ -55,6 +58,24 @@ describe("BERSA native language model forward pass", () => {
     expect(Array.from(last)).toEqual(
       Array.from(full.logits.data.slice(2 * config.vocabularySize, 3 * config.vocabularySize)),
     );
+  });
+
+  it("matches full-prefix logits at every position while reusing the KV cache", () => {
+    const weights = smallWeights();
+    const tokens = [0, 1, 2, 3];
+    const cache = createBersaModelKVCache(config);
+    for (let position = 0; position < tokens.length; position += 1) {
+      const cached = bersaStep(tokens[position]!, position, config, weights, cache);
+      const reference = bersaNextTokenLogits(tokens.slice(0, position + 1), config, weights);
+      expect(Array.from(cached)).toEqual(Array.from(reference));
+    }
+    expect(cache.length).toBe(tokens.length);
+    expect(cache.layers[0]!.length).toBe(tokens.length);
+  });
+
+  it("rejects out-of-order KV cache positions", () => {
+    const cache = createBersaModelKVCache(config);
+    expect(() => bersaStep(0, 1, config, smallWeights(), cache)).toThrow("position is invalid");
   });
 
   it("rejects token IDs outside the configured vocabulary", () => {
