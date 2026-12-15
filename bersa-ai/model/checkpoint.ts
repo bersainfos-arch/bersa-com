@@ -133,8 +133,13 @@ export function* encodeBersaCheckpointChunks(
     }
     return bytes;
   };
-  yield emit(header);
-  yield emit(metadata);
+  const emitInBoundedChunks = function* (bytes: Uint8Array): Generator<Uint8Array, void, void> {
+    for (let offset = 0; offset < bytes.length; offset += chunkBytes) {
+      yield emit(bytes.subarray(offset, Math.min(bytes.length, offset + chunkBytes)));
+    }
+  };
+  yield* emitInBoundedChunks(header);
+  yield* emitInBoundedChunks(metadata);
 
   const alignedChunkBytes = Math.max(4, Math.floor(chunkBytes / 4) * 4);
   let pending = new Uint8Array(alignedChunkBytes);
