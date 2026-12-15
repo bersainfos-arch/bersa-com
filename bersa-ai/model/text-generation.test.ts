@@ -165,6 +165,8 @@ describe("BERSA text generation integration", () => {
     const modelBytes = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
     const tokenizerBytes = encodeBersaTokenizer(tokenizer);
     const restoredWeights = decodeBersaModelCheckpoint(modelBytes, config);
+    const reencodedModelBytes = encodeDifferentiableBersaModelCheckpoint(config, restoredWeights);
+    expect(Array.from(reencodedModelBytes)).toEqual(Array.from(modelBytes));
     const result = generateBersaText(
       "Le savoir", tokenizer, config, restoredWeights, { maxNewTokens: 2 },
     );
