@@ -109,7 +109,7 @@ describe("BERSA hosted response transport", () => {
   it("passes research evidence separately as bounded server context", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse fondée"}\\n\\ndata: [DONE]\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse fondée"}\n\ndata: [DONE]\n\n'));
         controller.close();
       },
     });
