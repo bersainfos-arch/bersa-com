@@ -1,0 +1,75 @@
+/**
+ * Supabase Storage adapter for BERSA model artifacts and checkpoints.
+ * The Supabase client is injected by the server runtime; no credentials are
+ * read from source code and no service-role key is exposed to the browser.
+ */
+import type { BersaArtifactStore } from "./artifact-store";
+
+export interface BersaSupabaseStorageBucket {
+  download(path: string): Promise<{
+    data: Blob | null;
+    error: { message: string } | null;
+  }>;
+  upload(
+    path: string,
+    file: Blob | Uint8Array,
+    options?: { contentType?: string; upsert?: boolean },
+  ): Promise<{
+    data: unknown;
+    error: { message: string } | null;
+  }>;
+}
+
+export interface BersaSupabaseStorageOptions {
+  readonly bucket: BersaSupabaseStorageBucket;
+  readonly prefix?: string;
+}
+
+function validateKey(key: string): string {
+  if (typeof key !== "string" || !key.trim() || key.startsWith("/")
+    || key.includes("\\") || key.includes("\0")) {
+    throw new Error("Invalid BERSA Supabase artifact key.");
+  }
+  const segments = key.split("/");
+  if (segments.some((part) => !part || part === "." || part === "..")) {
+    throw new Error("Invalid BERSA Supabase artifact key.");
+  }
+  return segments.map(encodeURIComponent).join("/");
+}
+
+export function createBersaSupabaseArtifactStore(
+  options: BersaSupabaseStorageOptions,
+): BersaArtifactStore {
+  const prefix = options.prefix?.replace(/^\/+|\/+$/g, "") ?? "";
+  if (prefix.split("/").some((part) => part === "." || part === "..")) {
+    throw new Error("Invalid BERSA Supabase storage prefix.");
+  }
+  const normalizedPrefix = prefix ? prefix.split("/").map(encodeURIComponent).join("/") + "/" : "";
+  return {
+    async get(key: string): Promise<Uint8Array | null> {
+      const path = normalizedPrefix + validateKey(key);
+      const { data, error } = await options.bucket.download(path);
+      if (error) {
+        if (/not found|object not found|404/i.test(error.message)) return null;
+        throw new Error("BERSA Supabase artifact download failed: " + error.message);
+      }
+      if (!data) return null;
+      return new Uint8Array(await data.arrayBuffer());
+    },
+    async put(
+      key: string,
+      value: Uint8Array,
+      metadata: Readonly<Record<string, string>> = {},
+    ): Promise<void> {
+      if (!(value instanceof Uint8Array)) throw new Error("BERSA artifact value must be bytes.");
+      const path = normalizedPrefix + validateKey(key);
+      const contentType = metadata["content-type"] ?? "application/octet-stream";
+      const body = new Blob([new Uint8Array(value)], { type: contentType });
+      const { error } = await options.bucket.upload(path, body, {
+        contentType,
+        upsert: true,
+      });
+      if (error) throw new Error("BERSA Supabase artifact upload failed: " + error.message);
+    },
+  };
+}
