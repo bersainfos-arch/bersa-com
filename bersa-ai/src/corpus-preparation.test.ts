@@ -143,7 +143,7 @@ describe("BERSA corpus preparation", () => {
   });
 
   it("rejects corrupted or mechanically repeated text", () => {
-    const repeatedLine = "Cette ligne répétée artificiellement dans le corpus BERSA.\\n".repeat(4);
+    const repeatedLine = "Cette ligne répétée artificiellement dans le corpus BERSA.\n".repeat(4);
     const report = prepareTrainingCorpus([
       base({ id: "replacement-char", text: "Ce texte contient un caractère de remplacement \uFFFD et une longueur suffisante pour être testé." }),
       base({ id: "null-byte", text: "Ce texte contient un octet nul \u0000 et une longueur suffisante pour être testé." }),
