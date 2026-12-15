@@ -83,7 +83,9 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
     return [
       "DOCUMENT " + (index + 1),
       "Titre : " + source.title.slice(0, 220),
-      "Origine de découverte : " + source.provider,\n      "Date de publication : " + (source.publishedAt || "non communiquée"),\n      "Date de dernière mise à jour : " + (source.updatedAt || "non communiquée"),
+      "Origine de découverte : " + source.provider,
+      "Date de publication : " + (source.publishedAt || "non communiquée"),
+      "Date de dernière mise à jour : " + (source.updatedAt || "non communiquée"),
       "Domaine : " + domain,
       "Adresse de référence (ne pas reproduire dans la réponse) : " + source.url,
       "Contenu disponible : " + source.excerpt.slice(0, 2400),
