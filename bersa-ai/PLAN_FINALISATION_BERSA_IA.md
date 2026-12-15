@@ -349,3 +349,16 @@ Pour la configuration BERSA-LM 110M (32 000 tokens, 768 dimensions, 12 blocs, co
 Le checkpointing des blocs libère maintenant le graphe de la passe avant après avoir conservé la sortie, puis libère le graphe temporaire de recomputation après la rétropropagation. Le pas d'entraînement efface également explicitement les gradients des paramètres après que l'optimiseur les a consommés. Cette dernière correction est importante : `GradientTape.release()` ne pouvait pas effacer à lui seul les gradients des poids, car ces poids sont des variables externes au tape de calcul du pas.
 
 Tests ajoutés/renforcés : estimation des probabilités d'attention et des logits, vérification du plafond mémoire, et vérification de l'effacement des gradients après l'optimiseur. Les fichiers concernés ont été relus sur la branche. **Aucun test Vitest, typecheck ou build n'a encore été exécuté** ; aucun résultat de performance mesuré n'est revendiqué.
+
+
+### Étape 7 — filtrage des tokens internes en génération (15 décembre 2026)
+
+L'audit de la génération a montré que le moteur pouvait sélectionner des IDs techniques du tokenizer (PAD, UNK, BOS et emplacements `<unused_n>`). Le décodage masquait certains tokens de frontière, mais pas tous les tokens réservés : le chat risquait donc d'afficher des marqueurs internes ou des caractères de remplacement.
+
+Le moteur `generation.ts` accepte maintenant `bannedTokenIds` et les exclut réellement du choix greedy comme de l'échantillonnage top-k/température. Le token EOS reste autorisé pour arrêter proprement la réponse. Les IDs interdits sont validés avant inférence. Le chemin asynchrone/streaming applique exactement le même filtre.
+
+Le contrat du runtime expose cette option. Le fournisseur natif la configure automatiquement à partir du tokenizer : PAD, UNK, BOS et tous les tokens `<unused_n>` sont interdits ; EOS reste le marqueur d'arrêt. Les tokens ordinaires restent disponibles.
+
+Tests ajoutés : filtrage greedy, filtrage avec température, filtrage en streaming, rejet d'un ID interdit invalide et propagation du filtre à travers le runtime. Les fichiers modifiés ont été relus sur la branche.
+
+**Validation non exécutée :** aucun résultat Vitest/typecheck/build n'est disponible pour ces commits. Cette correction évite des tokens techniques dans la sortie ; elle ne rend pas un modèle non entraîné cohérent et ne prouve pas encore que le chat principal utilise ce fournisseur.
