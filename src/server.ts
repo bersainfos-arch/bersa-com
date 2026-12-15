@@ -3,7 +3,6 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources } from "../bersa-ai/src/research/research-engine";
-import { buildChatSystemPrompt } from "../bersa-ai/src/chat/system-prompt";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
