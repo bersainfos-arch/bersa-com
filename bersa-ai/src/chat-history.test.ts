@@ -42,7 +42,7 @@ describe("BERSA AI chat history persistence", () => {
     expect(loadChatHistory(storage, "history")).toHaveLength(1);
   });
 
-  it("returns an empty history for corrupt JSON or unavailable storage", () => {
+  it("recovers the previous complete history when the primary record is corrupt", () => {\n    const storage = memoryStorage({ history: "{", "history:backup": JSON.stringify({ version: 1, chats: [sample] }) });\n    expect(loadChatHistory(storage, "history")[0]?.id).toBe("chat-1");\n  });\n\n  it("returns an empty history for corrupt JSON or unavailable storage", () => {
     expect(loadChatHistory(memoryStorage({ history: "{" }), "history")).toEqual([]);
     const unavailable = { getItem: () => { throw new Error("blocked"); } };
     expect(loadChatHistory(unavailable, "history")).toEqual([]);
