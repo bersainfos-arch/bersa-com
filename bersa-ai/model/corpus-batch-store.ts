@@ -185,17 +185,33 @@ export async function appendBersaPreparedCorpusBatch(
   const currentBytes = await store.get(manifestKey);
   const current = currentBytes ? parseManifest(currentBytes, corpusId) : null;
   const previous = current?.batches ?? [];
-  if (previous.some((batch) => batch.dossierId === dossierId && batch.batchNumber === input.batchNumber)) {
-    throw new Error("BERSA corpus batch already exists; duplicate append refused.");
-  }
-
+  const existingBatch = previous.find((batch) =>
+    batch.dossierId === dossierId && batch.batchNumber === input.batchNumber);
   const contentKey = `${prefix}/${corpusId}/batches/${dossierId}/${String(input.batchNumber).padStart(8, "0")}.json`;
-  if (await store.get(contentKey)) throw new Error("BERSA corpus batch payload already exists; overwrite refused.");
   const encoded = new TextEncoder().encode(JSON.stringify(input.records));
-  await store.put(contentKey, encoded, {
-    "content-type": "application/json",
-    "bersa-format": "prepared-corpus-batch-v1",
-  });
+  const existingPayload = await store.get(contentKey);
+  if (existingBatch) {
+    const identical = existingBatch.contentKey === contentKey
+      && existingBatch.recordCount === input.records.length
+      && existingBatch.rejectedCount === input.rejectedCount
+      && existingBatch.firstLine === input.firstLine
+      && existingBatch.lastLine === input.lastLine
+      && existingPayload !== null
+      && existingPayload.length === encoded.length
+      && existingPayload.every((byte, index) => byte === encoded[index]);
+    if (identical) return current!;
+    throw new Error("BERSA corpus batch already exists with different content; overwrite refused.");
+  }
+  if (existingPayload) {
+    const identical = existingPayload.length === encoded.length
+      && existingPayload.every((byte, index) => byte === encoded[index]);
+    if (!identical) throw new Error("BERSA corpus batch payload already exists with different content.");
+  } else {
+    await store.put(contentKey, encoded, {
+      "content-type": "application/json",
+      "bersa-format": "prepared-corpus-batch-v1",
+    });
+  }
 
   // Publish index markers before the manifest. A marker is effective only
   // after its contentKey appears in the manifest, making crash recovery safe.
