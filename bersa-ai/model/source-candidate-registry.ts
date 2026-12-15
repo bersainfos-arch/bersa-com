@@ -113,7 +113,7 @@ function registryKey(prefix: string, dossierId: string): string {
   const normalized = prefix.replace(/^\/+|\/+$/g, "");
   const segments = normalized.split("/");
   if (!normalized || segments.some((segment) => !segment || segment === "." || segment === "..")) {
-    throw new Error("Invalid BERSA candidate-registry prefix.");
+    throw new Error("Invalid BERSA candidate-registry path segment or prefix.");
   }
   return segments.map(safeSegment).join("/") + "/" + safeSegment(dossierId) + ".json";
 }
