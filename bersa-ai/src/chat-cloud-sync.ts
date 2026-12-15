@@ -216,9 +216,39 @@ export async function deleteCloudChat(
 
 /** Lists only soft-deleted conversations for the authenticated account. */
 export async function listCloudTrash(accessToken: string, fetcher: typeof fetch = fetch): Promise<Chat[]> {
-  const result = await callApi<{ items?: CloudConversation[] }>("/api/bersa-ai/conversations/trash?limit=50", accessToken, { method: "GET" }, fetcher);
-  if (!Array.isArray(result.items)) throw new BersaChatSyncError("Corbeille BERSA invalide.", 502);
-  return result.items.filter((item) => typeof item.deletedAt === "string" && item.deletedAt).map(toLocalChat).filter((chat): chat is Chat => chat !== null);
+  const allItems: CloudConversation[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: CloudListResponse["nextCursor"] = null;
+  let pageCount = 0;
+  do {
+    if (++pageCount > 1000) throw new BersaChatSyncError("La corbeille BERSA dépasse la limite de pagination.", 502);
+    const query = new URLSearchParams({ limit: "50" });
+    if (cursor) query.set("cursor", JSON.stringify(cursor));
+    const result = await callApi<CloudListResponse>(
+      "/api/bersa-ai/conversations/trash?" + query.toString(),
+      accessToken,
+      { method: "GET" },
+      fetcher,
+    );
+    if (!Array.isArray(result.items)) throw new BersaChatSyncError("Corbeille BERSA invalide.", 502);
+    allItems.push(...result.items);
+    const next = result.nextCursor ?? null;
+    if (next !== null) {
+      if (!isRecord(next) || typeof next.updatedAt !== "string" || typeof next.id !== "string" ||
+          !next.updatedAt.trim() || !next.id.trim()) {
+        throw new BersaChatSyncError("Curseur de corbeille BERSA invalide.", 502);
+      }
+      const key = next.updatedAt + ":" + next.id;
+      if (seenCursors.has(key)) throw new BersaChatSyncError("Pagination répétée dans la corbeille BERSA.", 502);
+      seenCursors.add(key);
+    }
+    cursor = next;
+  } while (cursor);
+  const unique = [...new Map(allItems.map((item) => [item.id, item])).values()];
+  return unique
+    .filter((item) => typeof item.deletedAt === "string" && item.deletedAt)
+    .map(toLocalChat)
+    .filter((chat): chat is Chat => chat !== null);
 }
 
 /** Restore a tombstoned conversation without changing its identity or messages. */
