@@ -21,6 +21,7 @@ export interface BersaStoredCorpusAdmissionOptions {
   readonly minimumTestRecords?: number;
   readonly maximumCharactersPerRecord?: number;
   readonly requiredLanguagesByDossier?: Readonly<Record<string, readonly string[]>>;
+  readonly minimumRecordsByLanguageByDossier?: Readonly<Record<string, Readonly<Record<string, number>>>>;
 }
 
 export interface BersaStoredCorpusAdmissionReport {
@@ -58,6 +59,20 @@ export async function assessBersaStoredCorpusAdmission(
   })) {
     if (!Number.isSafeInteger(value) || value < (name.startsWith("minimum") && name !== "minimumRecordsPerDossier" ? 0 : 1)) {
       throw new Error(`Invalid BERSA stored corpus admission threshold: ${name}.`);
+    }
+  }
+
+  const languageMinimums = options.minimumRecordsByLanguageByDossier ?? {};
+  for (const [dossierId, languageMinimum] of Object.entries(languageMinimums)) {
+    if (!BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === dossierId)
+      || !languageMinimum || typeof languageMinimum !== "object" || Array.isArray(languageMinimum)) {
+      throw new Error("Invalid BERSA per-language corpus threshold configuration.");
+    }
+    for (const [language, count] of Object.entries(languageMinimum)) {
+      if (!/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(language)
+        || !Number.isSafeInteger(count) || count < 1) {
+        throw new Error("Invalid BERSA per-language corpus threshold configuration.");
+      }
     }
   }
 
@@ -193,6 +208,12 @@ export async function assessBersaStoredCorpusAdmission(
   for (const dossier of BERSA_TRAINING_DOSSIERS) {
     if (dossierCounts[dossier.id]! < minimum) {
       failures.push(`${dossier.id}: ${minimum - dossierCounts[dossier.id]!} document(s) manquant(s).`);
+    }
+    for (const [language, requiredCount] of Object.entries(languageMinimums[dossier.id] ?? {})) {
+      const actualCount = languageCountsByDossier[dossier.id]![language] ?? 0;
+      if (actualCount < requiredCount) {
+        failures.push(`${dossier.id}: ${requiredCount - actualCount} document(s) manquant(s) en langue ${language}.`);
+      }
     }
     const requiredLanguages = options.requiredLanguagesByDossier?.[dossier.id] ?? [];
     for (const language of requiredLanguages) {
