@@ -81,6 +81,20 @@ describe("BERSA private compute Service Binding provider", () => {
     }).rejects.toThrow("Le flux interne BERSA est mal formé");
   });
 
+  it("rejects an incomplete private binding stream after preserving received chunks", async () => {
+    const fetch = vi.fn(async () => sseResponse(
+      'data: {"choices":[{"delta":{"content":"Fragment privé"}}]}\n\n',
+    ));
+    const provider = createBersaServiceBindingProvider({ service: { fetch } });
+    const chunks: string[] = [];
+    await expect(async () => {
+      for await (const chunk of provider.stream({
+        messages: [{ role: "user", content: "Test de flux incomplet" }],
+      })) chunks.push(chunk);
+    }).rejects.toThrow("avant le marqueur de fin");
+    expect(chunks.join("")).toBe("Fragment privé");
+  });
+
   it("cancels the bound inference response when the consumer closes early", async () => {
     let cancelled = false;
     const fetch = vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
