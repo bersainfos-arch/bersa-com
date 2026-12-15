@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BersaArtifactStore } from "./artifact-store";
-import { trainBersaFromStoredCorpus } from "./stored-corpus-training";
+import { trainBersaFromStoredCorpus, trainBersaStreamingFromStoredCorpus } from "./stored-corpus-training";
 import type { BersaModelConfig } from "./architecture";
 import type { BersaFromCorpusOptions } from "./train-from-corpus";
 
@@ -19,6 +19,21 @@ describe("audited persisted-corpus training entrypoint", () => {
       config: {} as BersaModelConfig,
       training: {} as BersaFromCorpusOptions,
       minimumRecordsPerDossier: 1,
+    })).rejects.toThrow("BERSA training blocked");
+  });
+
+  it("blocks streaming initialization before allocating model weights when corpus admission fails", async () => {
+    const store = new MemoryStore();
+    await expect(trainBersaStreamingFromStoredCorpus({
+      store,
+      storage: { prefix: "corpora", corpusId: "missing-streaming-corpus" },
+      config: {} as BersaModelConfig,
+      minimumRecordsPerDossier: 1,
+      training: {
+        checkpointPrefix: "training/bersa-lm",
+        epochs: 1,
+        maximumTrainingExamplesPerEpoch: 8,
+      },
     })).rejects.toThrow("BERSA training blocked");
   });
 
