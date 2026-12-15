@@ -106,8 +106,20 @@ export interface BersaStreamingStoredCorpusTrainingResult extends BersaStreaming
 export async function trainBersaStreamingFromStoredCorpus(
   options: BersaStreamingStoredCorpusTrainingOptions,
 ): Promise<BersaStreamingStoredCorpusTrainingResult> {
+  const datasetOptions: BersaStoredDatasetOptions = {
+    ...options,
+    ...(options.dataset ?? {}),
+    vocabularySize: options.dataset?.vocabularySize ?? options.config.vocabularySize,
+    sequenceLength: options.dataset?.sequenceLength ?? options.config.maximumSequenceLength,
+  };
+  if (datasetOptions.vocabularySize !== options.config.vocabularySize) {
+    throw new Error("BERSA tokenizer vocabulary size must match the model vocabulary size.");
+  }
+  if ((datasetOptions.sequenceLength ?? options.config.maximumSequenceLength) > options.config.maximumSequenceLength) {
+    throw new Error("BERSA dataset sequence length exceeds the model context window.");
+  }
   const dataset = await prepareBersaStoredCorpusDataset(
-    options.store, options.storage, { ...options, ...(options.dataset ?? {}) },
+    options.store, options.storage, datasetOptions,
   );
   const initialized = initializeBersaModelWeights(options.config, {
     ...(options.initializationSeed !== undefined ? { seed: options.initializationSeed } : {}),
