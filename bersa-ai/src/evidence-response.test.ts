@@ -53,4 +53,16 @@ describe("buildEvidenceBasedReply", () => {
     expect(institutional).toContain("catégorie : institutionnelle à vérifier");
   });
 
+  it("shows when a reused source was stored locally", () => {
+    const collectedAt = new Date("2026-12-01T00:00:00.000Z").getTime();
+    const answer = buildEvidenceBasedReply("intelligence artificielle", [{
+      title: "Document mémorisé",
+      url: "https://example.org/ia",
+      excerpt: "Ce document traite de l'intelligence artificielle et de ses applications.",
+      provider: "OpenAlex",
+      collectedAt,
+    }]);
+    expect(answer).toContain("mémorisée localement : 01/12/2026");
+  });
+
 });
