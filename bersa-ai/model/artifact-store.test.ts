@@ -194,8 +194,14 @@ describe("BERSA progressive artifact storage", () => {
     await expect(readBersaArtifactManifest(store, "models/legacy")).rejects.toThrow("Unsupported BERSA artifact manifest");
   });
 
-  it("rejects malformed artifact prefixes", async () => {
+  it.each([
+    "../unsafe",
+    "models//version",
+    "models/./version",
+    "models/../outside",
+    "models\\version",
+    "models/\u0000/version",
+  ])("rejects malformed artifact prefixes: %s", async (prefix) => {
     const store = new MemoryArtifactStore();
-    await expect(readBersaArtifactManifest(store, "../unsafe")).rejects.toThrow("prefix");
-  });
-});
+    await expect(readBersaArtifactManifest(store, prefix)).rejects.toThrow("prefix");
+  });});
