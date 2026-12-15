@@ -1,0 +1,192 @@
+/**
+ * Durable, restartable storage for rights-screened BERSA corpus batches.
+ *
+ * A single writer per corpus prefix is required. Batch payloads are written
+ * before the manifest, so an interrupted write cannot publish partial data.
+ */
+import type { PreparedCorpusRecord } from "../src/corpus-preparation";
+import type { BersaArtifactStore } from "./artifact-store";
+
+export interface BersaCorpusStoredBatch {
+  readonly dossierId: string;
+  readonly batchNumber: number;
+  readonly recordCount: number;
+  readonly rejectedCount: number;
+  readonly firstLine: number;
+  readonly lastLine: number;
+  readonly contentKey: string;
+}
+
+export interface BersaCorpusStoreManifest {
+  readonly format: "BERSA-CORPUS-BATCHES";
+  readonly version: 1;
+  readonly corpusId: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly batches: readonly BersaCorpusStoredBatch[];
+  readonly acceptedRecords: number;
+  readonly rejectedRecords: number;
+}
+
+export interface BersaCorpusStoreOptions {
+  readonly prefix: string;
+  readonly corpusId: string;
+}
+
+function safePart(value: string): string {
+  const part = value.trim();
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(part) || part.includes("..")) {
+    throw new Error("Invalid BERSA corpus storage identifier.");
+  }
+  return part;
+}
+
+function parseManifest(bytes: Uint8Array, corpusId: string): BersaCorpusStoreManifest {
+  let value: unknown;
+  try {
+    value = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error("BERSA corpus manifest is not valid JSON.");
+  }
+  if (!value || typeof value !== "object") throw new Error("Invalid BERSA corpus manifest.");
+  const manifest = value as BersaCorpusStoreManifest;
+  if (manifest.format !== "BERSA-CORPUS-BATCHES" || manifest.version !== 1
+    || manifest.corpusId !== corpusId || !Array.isArray(manifest.batches)
+    || !Number.isSafeInteger(manifest.acceptedRecords) || manifest.acceptedRecords < 0
+    || !Number.isSafeInteger(manifest.rejectedRecords) || manifest.rejectedRecords < 0) {
+    throw new Error("Unsupported or inconsistent BERSA corpus manifest.");
+  }
+  const keys = new Set<string>();
+  let accepted = 0;
+  let rejected = 0;
+  for (const batch of manifest.batches) {
+    if (!batch || typeof batch.dossierId !== "string"
+      || !Number.isSafeInteger(batch.batchNumber) || batch.batchNumber < 1
+      || !Number.isSafeInteger(batch.recordCount) || batch.recordCount < 0
+      || !Number.isSafeInteger(batch.rejectedCount) || batch.rejectedCount < 0
+      || !Number.isSafeInteger(batch.firstLine) || batch.firstLine < 1
+      || !Number.isSafeInteger(batch.lastLine) || batch.lastLine < batch.firstLine
+      || typeof batch.contentKey !== "string" || keys.has(batch.contentKey)) {
+      throw new Error("Invalid BERSA corpus batch metadata.");
+    }
+    keys.add(batch.contentKey);
+    accepted += batch.recordCount;
+    rejected += batch.rejectedCount;
+  }
+  if (accepted !== manifest.acceptedRecords || rejected !== manifest.rejectedRecords) {
+    throw new Error("BERSA corpus manifest totals do not match its batches.");
+  }
+  return manifest;
+}
+
+export async function readBersaCorpusStoreManifest(
+  store: BersaArtifactStore,
+  options: BersaCorpusStoreOptions,
+): Promise<BersaCorpusStoreManifest | null> {
+  const prefix = safePart(options.prefix);
+  const corpusId = safePart(options.corpusId);
+  const bytes = await store.get(`${prefix}/${corpusId}/manifest.json`);
+  return bytes ? parseManifest(bytes, corpusId) : null;
+}
+
+/**
+ * Persist one already rights-screened batch. The caller must run
+ * prepareTrainingCorpus first and pass only its accepted records.
+ */
+export async function appendBersaPreparedCorpusBatch(
+  store: BersaArtifactStore,
+  options: BersaCorpusStoreOptions,
+  input: {
+    readonly dossierId: string;
+    readonly batchNumber: number;
+    readonly firstLine: number;
+    readonly lastLine: number;
+    readonly records: readonly PreparedCorpusRecord[];
+    readonly rejectedCount: number;
+  },
+): Promise<BersaCorpusStoreManifest> {
+  const prefix = safePart(options.prefix);
+  const corpusId = safePart(options.corpusId);
+  const dossierId = safePart(input.dossierId);
+  if (!Number.isSafeInteger(input.batchNumber) || input.batchNumber < 1
+    || !Number.isSafeInteger(input.firstLine) || input.firstLine < 1
+    || !Number.isSafeInteger(input.lastLine) || input.lastLine < input.firstLine
+    || !Number.isSafeInteger(input.rejectedCount) || input.rejectedCount < 0) {
+    throw new Error("Invalid BERSA corpus batch counters.");
+  }
+  for (const record of input.records) {
+    if (record.dossierId !== dossierId) throw new Error("Corpus batch contains a record from another dossier.");
+    if (!record.contentFingerprint || !record.attribution || !record.authorization) {
+      throw new Error("Only provenance-screened BERSA corpus records can be persisted.");
+    }
+  }
+
+  const manifestKey = `${prefix}/${corpusId}/manifest.json`;
+  const currentBytes = await store.get(manifestKey);
+  const current = currentBytes ? parseManifest(currentBytes, corpusId) : null;
+  const previous = current?.batches ?? [];
+  if (previous.some((batch) => batch.dossierId === dossierId && batch.batchNumber === input.batchNumber)) {
+    throw new Error("BERSA corpus batch already exists; duplicate append refused.");
+  }
+
+  const contentKey = `${prefix}/${corpusId}/batches/${dossierId}/${String(input.batchNumber).padStart(8, "0")}.json`;
+  if (await store.get(contentKey)) throw new Error("BERSA corpus batch payload already exists; overwrite refused.");
+  const encoded = new TextEncoder().encode(JSON.stringify(input.records));
+  await store.put(contentKey, encoded, {
+    "content-type": "application/json",
+    "bersa-format": "prepared-corpus-batch-v1",
+  });
+
+  const now = new Date().toISOString();
+  const batch: BersaCorpusStoredBatch = {
+    dossierId,
+    batchNumber: input.batchNumber,
+    recordCount: input.records.length,
+    rejectedCount: input.rejectedCount,
+    firstLine: input.firstLine,
+    lastLine: input.lastLine,
+    contentKey,
+  };
+  const next: BersaCorpusStoreManifest = {
+    format: "BERSA-CORPUS-BATCHES",
+    version: 1,
+    corpusId,
+    createdAt: current?.createdAt ?? now,
+    updatedAt: now,
+    batches: [...previous, batch],
+    acceptedRecords: (current?.acceptedRecords ?? 0) + batch.recordCount,
+    rejectedRecords: (current?.rejectedRecords ?? 0) + batch.rejectedCount,
+  };
+  await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(next)), {
+    "content-type": "application/json",
+    "bersa-format": "corpus-manifest-v1",
+  });
+  return next;
+}
+
+/** Re-read a persisted batch and validate its shape before downstream use. */
+export async function readBersaPreparedCorpusBatch(
+  store: BersaArtifactStore,
+  contentKey: string,
+): Promise<readonly PreparedCorpusRecord[]> {
+  if (!contentKey || contentKey.startsWith("/") || contentKey.includes("..") || contentKey.includes("\\\\")) {
+    throw new Error("Invalid BERSA corpus batch key.");
+  }
+  const bytes = await store.get(contentKey);
+  if (!bytes) throw new Error("BERSA corpus batch payload is missing.");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error("BERSA corpus batch payload is not valid JSON.");
+  }
+  if (!Array.isArray(parsed)) throw new Error("BERSA corpus batch payload must be an array.");
+  for (const record of parsed) {
+    if (!record || typeof record !== "object" || typeof record.id !== "string"
+      || typeof record.text !== "string" || typeof record.contentFingerprint !== "string"
+      || typeof record.dossierId !== "string" || typeof record.attribution !== "string") {
+      throw new Error("BERSA corpus batch contains an invalid prepared record.");
+    }
+  }
+  return parsed as PreparedCorpusRecord[];
+}
