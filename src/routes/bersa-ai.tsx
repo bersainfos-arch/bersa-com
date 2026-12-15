@@ -280,12 +280,13 @@ function BersaAIPage() {
         signal: controller.signal,
       });
       const payload = await response.json() as { dataURI?: string; error?: string };
-      if (!response.ok || typeof payload.dataURI !== "string" || !payload.dataURI.startsWith("data:image/")) {
+      const imageData = payload.dataURI;
+      if (!response.ok || typeof imageData !== "string" || !imageData.startsWith("data:image/")) {
         throw new Error(payload.error || "La création du visuel a échoué.");
       }
       setChats((previous) => previous.map((chat) => chat.id === chatId
         ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id
-            ? { ...message, content: "Voici le visuel créé à partir de votre description.", imageUrl: payload.dataURI }
+            ? { ...message, content: "Voici le visuel créé à partir de votre description.", imageUrl: imageData }
             : message), updatedAt: Date.now() }
         : chat));
       showResponseStartRef.current = true;
