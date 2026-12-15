@@ -12,11 +12,11 @@ function memoryStore(): BersaArtifactStore {
     put: async (key, value) => { values.set(key, value.slice()); },
   };
 }
-function record(id: string, dossierId: string): CorpusInputRecord {
+function record(id: string, dossierId: string, language = "fr"): CorpusInputRecord {
   return {
     id, title: "Document " + id,
     text: "Contenu scientifique suffisamment long pour le dossier " + dossierId + ", référence " + id + ".",
-    language: "fr", authorization: "cc-by", includeInTraining: true,
+    language, authorization: "cc-by", includeInTraining: true,
     attribution: "Source ouverte attribuée", sourceUrl: "https://example.org/" + id,
     rightsReview: {
       reviewId: "review-" + id, reviewerId: "human-reviewer",
@@ -48,6 +48,47 @@ describe("BERSA stored corpus admission", () => {
     expect(report.requiredRecords).toBe(10);
     await expect(assertBersaStoredCorpusAdmitted(store, storage, options)).resolves.toMatchObject({ passed: true });
   });
+  it("enforces configurable minimum record counts for each language in each dossier", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "language-balance" };
+    for (let index = 0; index < BERSA_TRAINING_DOSSIERS.length; index += 1) {
+      const dossier = BERSA_TRAINING_DOSSIERS[index]!;
+      const prepared = prepareTrainingCorpus([record("language-doc-" + index, dossier.id)]).records
+        .map((item) => ({ ...item, dossierId: dossier.id }));
+      await appendBersaPreparedCorpusBatch(store, storage, {
+        dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+        records: prepared, rejectedCount: 0,
+      });
+    }
+    const thresholds = { minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0,
+      minimumRecordsByLanguageByDossier: { general: { fr: 1, ln: 1 } } };
+    const incomplete = await assessBersaStoredCorpusAdmission(store, storage, thresholds);
+    expect(incomplete.passed).toBe(false);
+    expect(incomplete.failures.some((failure) => failure.includes("manquant(s) en langue ln"))).toBe(true);
+
+    const lingala = prepareTrainingCorpus([record("language-doc-ln", "general", "ln")]).records
+      .map((item) => ({ ...item, dossierId: "general" }));
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: "general", batchNumber: 2, firstLine: 2, lastLine: 2,
+      records: lingala, rejectedCount: 0,
+    });
+    const complete = await assessBersaStoredCorpusAdmission(store, storage, thresholds);
+    expect(complete.passed).toBe(true);
+    expect(complete.languageCountsByDossier.general?.ln).toBe(1);
+  });
+
+  it("rejects invalid per-language corpus thresholds", async () => {
+    await expect(assessBersaStoredCorpusAdmission(memoryStore(),
+      { prefix: "corpus", corpusId: "invalid-language-threshold" }, {
+        minimumRecordsByLanguageByDossier: { unknown: { fr: 1 } },
+      })).rejects.toThrow("Invalid BERSA per-language corpus threshold");
+    await expect(assessBersaStoredCorpusAdmission(memoryStore(),
+      { prefix: "corpus", corpusId: "invalid-language-count" }, {
+        minimumRecordsByLanguageByDossier: { general: { fr: 0 } },
+      })).rejects.toThrow("Invalid BERSA per-language corpus threshold");
+  });
+
   it("rejects a manifest that points a batch outside its corpus namespace", async () => {
     const values = new Map<string, Uint8Array>();
     const store: BersaArtifactStore = {
