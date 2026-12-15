@@ -32,10 +32,11 @@ describe("BERSA PostgreSQL source candidate registry", () => {
     expect(rpc).toHaveBeenCalledOnce();
     const [name, args] = rpc.mock.calls[0]!;
     expect(name).toBe("bersa_sync_source_candidates");
-    expect(args.p_dossier_id).toBe("science");
-    expect(args.p_maximum).toBe(50_000);
-    expect(args.p_candidates).toHaveLength(1);
-    expect(args.p_candidates[0]).toMatchObject({
+    expect(args["p_dossier_id"]).toBe("science");
+    expect(args["p_maximum"]).toBe(50_000);
+    const payload = args["p_candidates"] as Array<Record<string, unknown>>;
+    expect(payload).toHaveLength(1);
+    expect(payload[0]).toMatchObject({
       dossierId: "science",
       canonicalUrl: "https://example.org/paper",
       title: "Open science paper",
@@ -43,7 +44,7 @@ describe("BERSA PostgreSQL source candidate registry", () => {
       discoveryStatus: "candidate_only",
       firstDiscoveredAt: "2026-12-15T10:00:00.000Z",
     });
-    expect(args.p_candidates[0].candidateId).toMatch(/^[a-f0-9]{64}$/);
+    expect(payload[0]["candidateId"]).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it("rejects candidates with unverified rights or retrieved full text", async () => {
