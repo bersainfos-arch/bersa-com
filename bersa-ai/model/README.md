@@ -27,11 +27,13 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 - Native row-major Float32 tensor primitives, matrix multiplication, LayerNorm, GELU, softmax and causal multi-head attention.
 - A Pre-LayerNorm decoder block with residual connections and feed-forward projections.
 - A forward inference pass with token/position embeddings, stacked decoder blocks, tied output projection and deterministic greedy next-token selection.
-- Unit tests for mathematical primitives, causal masking, decoder residual behavior and the model forward pass.
+- Native mean next-token cross-entropy with stable softmax/log-sum-exp handling and logits gradients.
+- AdamW parameter updates with persistent moments, bias correction and global gradient clipping.
+- Unit tests for tensor math, causal masking, decoder residual behavior, forward inference, loss and optimizer updates.
 
 ## What is not yet implemented
 
-The repository does not yet contain trained BERSA weights, automatic differentiation/backpropagation, an optimizer, a training loop, checkpoint serialization/loading, tokenizer-to-model integration, sampling strategies, or a production inference server. The forward pass only runs when valid weight tensors are supplied. It is not yet a conversational model and has not learned language.
+The repository does not yet contain trained BERSA weights, automatic differentiation or a backward pass through the Transformer, a complete training loop, checkpoint serialization/loading, tokenizer-to-model integration, sampling strategies, or a production inference server. The forward pass only runs when valid weight tensors are supplied. The loss and optimizer primitives are not yet connected to Transformer parameter gradients. It is not yet a conversational model and has not learned language.
 
 ## Compute reality
 
