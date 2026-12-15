@@ -36,7 +36,7 @@ describe("BERSA AI Worker binding", () => {
   it("falls back to the faster model when the primary model fails before streaming", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse de secours"}\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse de secours"}\n\n'));
         controller.close();
       },
     });
