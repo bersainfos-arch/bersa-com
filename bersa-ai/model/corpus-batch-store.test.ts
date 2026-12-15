@@ -98,4 +98,39 @@ describe("BERSA durable corpus batch store", () => {
     await expect(readBersaCorpusStoreManifest(store, { prefix: "../outside", corpusId: "run-001" }))
       .rejects.toThrow("Invalid BERSA corpus storage identifier");
   });
+  it("rejects a manifest that redirects a batch outside its configured namespace", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "run-tampered" };
+    const valid = await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    });
+    const tampered = {
+      ...valid,
+      batches: [{ ...valid.batches[0]!, contentKey: "books/foreign/batches/science/00000001.json" }],
+    };
+    store.values.set("corpus/run-tampered/manifest.json", new TextEncoder().encode(JSON.stringify(tampered)));
+    await expect(readBersaCorpusStoreManifest(store, options))
+      .rejects.toThrow("Invalid BERSA corpus batch metadata");
+  });
+
+  it("rejects duplicate dossier batch identities and unknown dossiers", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "run-invalid" };
+    const valid = await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    });
+    const invalid = {
+      ...valid,
+      batches: [
+        ...valid.batches,
+        { ...valid.batches[0]!, contentKey: "corpus/run-invalid/batches/education/00000001.json", dossierId: "unknown" },
+      ],
+    };
+    store.values.set("corpus/run-invalid/manifest.json", new TextEncoder().encode(JSON.stringify(invalid)));
+    await expect(readBersaCorpusStoreManifest(store, options))
+      .rejects.toThrow("Invalid BERSA corpus batch metadata");
+  });
+
 });
