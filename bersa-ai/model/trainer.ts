@@ -80,6 +80,34 @@ export function evaluateBersaExamples(
   };
 }
 
+
+export interface BersaGroupedEvaluation extends BersaEvaluation {
+  readonly groupId: string;
+}
+
+/** Evaluate held-out examples separately by language or dossier. */
+export function evaluateBersaExamplesByGroup(
+  examples: readonly BersaTrainingExample[],
+  groupBy: "language" | "dossier",
+  config: BersaModelConfig,
+  weights: DifferentiableBersaModelWeights,
+): readonly BersaGroupedEvaluation[] {
+  const groups = new Map<string, BersaTrainingExample[]>();
+  for (const example of examples) {
+    const groupId = groupBy === "language"
+      ? example.language
+      : (example.dossierId ?? "general");
+    const group = groups.get(groupId) ?? [];
+    group.push(example);
+    groups.set(groupId, group);
+  }
+  return [...groups.entries()].sort(([left], [right]) => left.localeCompare(right))
+    .map(([groupId, group]) => ({
+      groupId,
+      ...evaluateBersaExamples(group, config, weights),
+    }));
+}
+
 function shuffleExamples(
   examples: readonly BersaTrainingExample[],
   seed: number,
