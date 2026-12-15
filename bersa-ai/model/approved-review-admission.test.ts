@@ -26,6 +26,16 @@ describe("approved BERSA review admission", () => {
     expect(record.authorization).toBe("cc-by");
     expect(record.dossierId).toBe("science");
     expect(record.sourceUrl).toBe(approved.sourceUrl);
+    expect(record.rightsReview).toEqual({
+      reviewId: approved.reviewId,
+      reviewerId: approved.decision.reviewerId,
+      reviewedAt: approved.decision.reviewedAt,
+      authorization: approved.decision.authorization,
+      evidenceUrl: approved.decision.evidenceUrl,
+      evidenceDescription: approved.decision.evidenceDescription,
+      commercialUseConfirmed: true,
+      derivativeUseConfirmed: true,
+    });
     expect(record.includeInTraining).toBe(true);
   });
 
