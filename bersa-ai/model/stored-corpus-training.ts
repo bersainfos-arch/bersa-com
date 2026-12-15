@@ -83,7 +83,7 @@ export async function trainBersaFromStoredCorpus(
 
 
 /** Recheck every persisted source against the current append-only rights ledger. */
-async function assertStoredCorpusRightsCurrent(
+export async function assertStoredCorpusRightsCurrent(
   store: BersaArtifactStore,
   storage: BersaCorpusStoreOptions,
   provider: BersaApprovedRightsEvidenceProvider | undefined,
