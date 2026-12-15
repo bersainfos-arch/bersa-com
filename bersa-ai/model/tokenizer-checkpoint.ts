@@ -43,14 +43,14 @@ export function decodeBersaTokenizer(bytes: Uint8Array): BersaTokenizer {
   const baseSymbols = snapshot.tokens.slice(BERSA_SPECIAL_TOKENS.length)
     .filter((token) => Array.from(token).length === 1);
   const mergeStart = BERSA_SPECIAL_TOKENS.length + baseSymbols.length;
+  if (snapshot.tokens.slice(BERSA_SPECIAL_TOKENS.length, mergeStart).some((token) =>
+    Array.from(token).length !== 1)) {
+    throw new Error("BERSA tokenizer base vocabulary must contain single Unicode symbols.");
+  }
   if (mergeStart + snapshot.merges.length > snapshot.tokens.length
     || snapshot.tokens.slice(mergeStart + snapshot.merges.length)
       .some((token, index) => token !== `<unused_${index}>`)) {
     throw new Error("BERSA tokenizer vocabulary layout is inconsistent.");
-  }
-  if (snapshot.tokens.slice(BERSA_SPECIAL_TOKENS.length, mergeStart).some((token) =>
-    Array.from(token).length !== 1)) {
-    throw new Error("BERSA tokenizer base vocabulary must contain single Unicode symbols.");
   }
   const known = new Set(baseSymbols);
   const mergePairs = new Set<string>();
