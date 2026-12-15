@@ -48,11 +48,13 @@ describe("BERSA measured compute-host preflight", () => {
       tokenizerBytes: 2 * 1024 * 1024,
     });
     expect(result.trainingMemoryFits).toBe(false);
-    expect(result.inferenceMemoryFits).toBe(false);
+    // 1 Gio is insufficient for training, but the bounded inference-load
+    // estimate fits; the disk gate still prevents loading on this host.
+    expect(result.inferenceMemoryFits).toBe(true);
     expect(result.storageFits).toBe(false);
     expect(result.canTrain).toBe(false);
     expect(result.canLoadModel).toBe(false);
-    expect(result.blockers).toHaveLength(3);
+    expect(result.blockers).toHaveLength(2);
   });
 
   it("rejects missing or invalid host measurements rather than guessing", () => {
