@@ -27,7 +27,8 @@ export function decodeBersaTokenizer(bytes: Uint8Array): BersaTokenizer {
   } catch {
     throw new Error("BERSA tokenizer artifact is not valid JSON.");
   }
-  if (snapshot.formatVersion !== 1 || !Array.isArray(snapshot.tokens) || !Array.isArray(snapshot.merges)) {
+  if (!snapshot || typeof snapshot !== "object" || snapshot.formatVersion !== 1
+    || !Array.isArray(snapshot.tokens) || !Array.isArray(snapshot.merges)) {
     throw new Error("Unsupported BERSA tokenizer artifact format.");
   }
   if (snapshot.tokens.length < BERSA_SPECIAL_TOKENS.length + 1
@@ -42,15 +43,28 @@ export function decodeBersaTokenizer(bytes: Uint8Array): BersaTokenizer {
   const baseSymbols = snapshot.tokens.slice(BERSA_SPECIAL_TOKENS.length)
     .filter((token) => Array.from(token).length === 1);
   const mergeStart = BERSA_SPECIAL_TOKENS.length + baseSymbols.length;
-  const known = new Set([...BERSA_SPECIAL_TOKENS, ...baseSymbols]);
+  if (mergeStart + snapshot.merges.length > snapshot.tokens.length
+    || snapshot.tokens.slice(mergeStart + snapshot.merges.length)
+      .some((token, index) => token !== `<unused_${index}>`)) {
+    throw new Error("BERSA tokenizer vocabulary layout is inconsistent.");
+  }
+  if (snapshot.tokens.slice(BERSA_SPECIAL_TOKENS.length, mergeStart).some((token) =>
+    Array.from(token).length !== 1)) {
+    throw new Error("BERSA tokenizer base vocabulary must contain single Unicode symbols.");
+  }
+  const known = new Set(baseSymbols);
+  const mergePairs = new Set<string>();
   for (let index = 0; index < snapshot.merges.length; index += 1) {
-    const merge = snapshot.merges[index]!;
-    if (typeof merge.left !== "string" || typeof merge.right !== "string"
+    const merge = snapshot.merges[index] as BersaBpeMerge | null;
+    if (!merge || typeof merge.left !== "string" || typeof merge.right !== "string"
       || typeof merge.result !== "string" || merge.result !== merge.left + merge.right
       || !known.has(merge.left) || !known.has(merge.right)
       || snapshot.tokens[mergeStart + index] !== merge.result) {
       throw new Error("BERSA tokenizer merge table is inconsistent.");
     }
+    const pair = JSON.stringify([merge.left, merge.right]);
+    if (mergePairs.has(pair)) throw new Error("BERSA tokenizer merge table contains duplicate pairs.");
+    mergePairs.add(pair);
     known.add(merge.result);
   }
 

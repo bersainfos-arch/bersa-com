@@ -1,0 +1,145 @@
+/**
+ * Private HTTP surface for the BERSA-owned native compute service.
+ *
+ * Mount this handler only behind a private Service Binding. It deliberately
+ * has no public authentication bypass: the network boundary must remain private.
+ */
+import { createBersaNativeSseResponse } from "./native-chat-sse";
+import type { BersaNativeEngineManager } from "./native-engine-manager";
+import type { BersaMessage } from "./types";
+
+export interface BersaNativeComputeHandlerOptions {
+  readonly manager: BersaNativeEngineManager;
+  /** Loads the active, validated model from BERSA-owned storage on first use. */
+  readonly ensureReady: () => Promise<void>;
+  readonly maximumRequestBytes?: number;
+  readonly maximumMessages?: number;
+  readonly maximumMessageCharacters?: number;
+  readonly maximumTokens?: number;
+}
+
+const DEFAULT_MAX_REQUEST_BYTES = 32_000;
+
+async function readBody(request: Request, maximumBytes: number): Promise<string> {
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maximumBytes) {
+    throw new Error("REQUEST_TOO_LARGE");
+  }
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let body = "";
+  try {
+    while (true) {
+      const item = await reader.read();
+      if (item.done) break;
+      size += item.value.byteLength;
+      if (size > maximumBytes) {
+        await reader.cancel();
+        throw new Error("REQUEST_TOO_LARGE");
+      }
+      body += decoder.decode(item.value, { stream: true });
+    }
+    return body + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function jsonError(message: string, status: number): Response {
+  return Response.json({ error: message }, {
+    status,
+    headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
+  });
+}
+
+function validateMessages(value: unknown, maxMessages: number, maxCharacters: number): BersaMessage[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > maxMessages) return null;
+  const messages: BersaMessage[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") return null;
+    const message = item as { role?: unknown; content?: unknown };
+    if (!["system", "user", "assistant"].includes(String(message.role))
+      || typeof message.content !== "string"
+      || !message.content.trim()
+      || message.content.length > maxCharacters) return null;
+    messages.push({ role: message.role as BersaMessage["role"], content: message.content });
+  }
+  return messages;
+}
+
+export function createBersaNativeComputeHandler(
+  options: BersaNativeComputeHandlerOptions,
+): (request: Request) => Promise<Response> {
+  const maximumRequestBytes = options.maximumRequestBytes ?? DEFAULT_MAX_REQUEST_BYTES;
+  const maximumMessages = options.maximumMessages ?? 12;
+  const maximumMessageCharacters = options.maximumMessageCharacters ?? 16_000;
+  const maximumTokens = options.maximumTokens ?? 1024;
+  for (const [name, value] of Object.entries({
+    maximumRequestBytes, maximumMessages, maximumMessageCharacters, maximumTokens,
+  })) {
+    if (!Number.isSafeInteger(value) || value <= 0) throw new Error(name + " must be a positive safe integer.");
+  }
+
+  return async (request: Request): Promise<Response> => {
+    const url = new URL(request.url);
+    if (request.headers.get("x-bersa-internal-protocol") !== "1") {
+      return jsonError("Accès interne BERSA uniquement.", 403);
+    }
+    if (url.pathname === "/internal/bersa-ai/health") {
+      if (request.method !== "GET") return jsonError("Méthode non autorisée.", 405);
+      try {
+        await options.ensureReady();
+        const loaded = options.manager.status();
+        const healthy = loaded.state === "ready" && await options.manager.provider().health();
+        return Response.json({
+          ready: healthy,
+          model: healthy ? "BERSA-LM" : "",
+        }, { headers: { "cache-control": "no-store" } });
+      } catch {
+        return Response.json({ ready: false, model: "" }, {
+          status: 503,
+          headers: { "cache-control": "no-store" },
+        });
+      }
+    }
+
+    if (url.pathname !== "/internal/bersa-ai/chat") return jsonError("Ressource interne introuvable.", 404);
+    if (request.method !== "POST") return jsonError("Méthode non autorisée.", 405,);
+    if (!(request.headers.get("content-type") ?? "").includes("application/json")) {
+      return jsonError("Le format de la demande doit être JSON.", 415);
+    }
+
+    let payload: { messages?: unknown; maxTokens?: unknown; temperature?: unknown };
+    try {
+      payload = JSON.parse(await readBody(request, maximumRequestBytes)) as typeof payload;
+    } catch (error) {
+      return error instanceof Error && error.message === "REQUEST_TOO_LARGE"
+        ? jsonError("La conversation dépasse la taille autorisée.", 413)
+        : jsonError("La demande reçue est invalide.", 400);
+    }
+
+    const messages = validateMessages(payload.messages, maximumMessages, maximumMessageCharacters);
+    if (!messages) return jsonError("Un message de la conversation est invalide.", 400);
+    const maxTokens = payload.maxTokens ?? 512;
+    const temperature = payload.temperature ?? 0.4;
+    if (!Number.isSafeInteger(maxTokens) || Number(maxTokens) < 1 || Number(maxTokens) > maximumTokens
+      || !Number.isFinite(temperature) || Number(temperature) < 0 || Number(temperature) > 2) {
+      return jsonError("Les paramètres de génération sont invalides.", 400);
+    }
+
+    try {
+      await options.ensureReady();
+      const provider = options.manager.provider();
+      return createBersaNativeSseResponse(provider, {
+        messages,
+        maxTokens: Number(maxTokens),
+        temperature: Number(temperature),
+        signal: request.signal,
+      });
+    } catch {
+      return jsonError("Le moteur natif BERSA est momentanément indisponible.", 503);
+    }
+  };
+}

@@ -67,3 +67,31 @@ Références techniques : catalogue officiel des modèles WebLLM : https://webll
 ## Analyse de données locale
 
 Les fichiers CSV, JSON et XLSX importés peuvent être résumés sans API : nombre de lignes, colonnes, valeurs numériques, valeurs manquantes/non numériques, somme, minimum, maximum et moyenne. Les statistiques sont ajoutées au contexte du modèle lorsque le nom ou le contenu du fichier correspond à la question. Il s'agit d'un résumé descriptif ; les conclusions statistiques, les causalités et les prévisions ne sont pas déduites automatiquement.
+
+## Direction retenue : BERSA-LM natif
+
+Le prototype WebLLM décrit plus haut reste dans le dépôt pour préserver le travail existant, mais il ne constitue pas la cible finale du projet indépendant. La cible est le modèle propre **BERSA-LM**, défini et entraîné à partir du code, des corpus autorisés et des poids produits par BERSA. Aucun modèle tiers ne doit être téléchargé sur le téléphone comme condition de fonctionnement du futur Chat natif.
+
+Les composants natifs préparés dans `model/` comprennent l'architecture Transformer, le tokenizer BPE, l'entraînement, les checkpoints, l'évaluation, le registre des versions, le chargement des artefacts et le runtime d'inférence. Le modèle de référence `BERSA-LM-110M` est une architecture définie dans le code ; sa définition ne signifie pas que ses poids ont déjà été entraînés.
+
+### Couche de raccordement ajoutée
+
+- `src/native-provider.ts` adapte le runtime BERSA au contrat de conversation existant.
+- `src/native-engine-manager.ts` gère le chargement unique, l'état prêt/indisponible, les nouvelles tentatives et la libération du runtime.
+- `src/native-chat-sse.ts` transforme les fragments du fournisseur natif en événements SSE compatibles avec le format de réponse du Chat actuel.
+- Les tests associés couvrent le cycle de vie, l'adaptateur natif et le format SSE.
+
+Cette couche est une préparation d'intégration : **elle n'est pas encore appelée par `src/server.ts`**. Le Chat de production n'est donc pas encore alimenté par BERSA-LM.
+
+### Conditions avant activation sur Cloudflare
+
+Le modèle 110M en float32 représente environ 424 Mio de poids seuls, avant les buffers de chargement, les activations et la mémoire du Worker. Cloudflare Workers ne doit pas être supposé capable de charger ou d'exécuter ce modèle complet. R2 peut stocker les artefacts BERSA, mais le stockage ne fournit pas la mémoire de calcul nécessaire.
+
+L'activation attend donc :
+1. un corpus réel, autorisé et vérifié, avec tokenizer entraîné ;
+2. des poids réellement entraînés et un checkpoint récupérable ;
+3. une évaluation indépendante réussie avant promotion d'une version active ;
+4. un hôte de calcul compatible avec la mémoire et les limites d'exécution du modèle ;
+5. le raccordement du gestionnaire au serveur seulement après validation de cet environnement.
+
+Aucun test automatisé ni build n'est déclaré réussi tant qu'il n'a pas été exécuté. Aucun modèle entraîné ou déploiement de production n'est revendiqué à ce stade.

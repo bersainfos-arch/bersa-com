@@ -83,14 +83,20 @@ function validateManifest(value: unknown): BersaArtifactManifest {
   const manifest = value as BersaArtifactManifest;
   if (manifest.format !== "BERSA-INT8-ARTIFACT" || manifest.version !== 1
     || typeof manifest.modelName !== "string" || !manifest.modelName.trim()
-    || !Array.isArray(manifest.tensors)) {
+    || typeof manifest.createdAt !== "string" || !Number.isFinite(Date.parse(manifest.createdAt))
+    || !Number.isSafeInteger(manifest.totalParameterCount) || manifest.totalParameterCount < 1
+    || !Array.isArray(manifest.tensors) || manifest.tensors.length === 0) {
     throw new Error("Unsupported BERSA artifact manifest.");
   }
   let total = 0;
   const names = new Set<string>();
+  const shardKeys = new Set<string>();
   for (const tensor of manifest.tensors) {
-    if (!tensor.name || names.has(tensor.name) || !Number.isFinite(tensor.scale) || tensor.scale <= 0
-      || !Array.isArray(tensor.shape) || !Array.isArray(tensor.shards)) {
+    if (typeof tensor.name !== "string" || !tensor.name.trim() || names.has(tensor.name)
+      || !Number.isFinite(tensor.scale) || tensor.scale <= 0
+      || !Number.isSafeInteger(tensor.byteLength) || tensor.byteLength <= 0
+      || !Array.isArray(tensor.shape) || tensor.shape.length === 0
+      || !Array.isArray(tensor.shards) || tensor.shards.length === 0) {
       throw new Error("Invalid BERSA tensor descriptor.");
     }
     names.add(tensor.name);
@@ -103,11 +109,13 @@ function validateManifest(value: unknown): BersaArtifactManifest {
     if (elements !== tensor.byteLength) throw new Error("INT8 tensor byte length does not match shape.");
     let offset = 0;
     for (const shard of tensor.shards) {
-      if (!shard.key || !Number.isSafeInteger(shard.offset) || shard.offset !== offset
+      if (typeof shard.key !== "string" || !shard.key.trim() || shardKeys.has(shard.key)
+        || !Number.isSafeInteger(shard.offset) || shard.offset !== offset
         || !Number.isSafeInteger(shard.byteLength) || shard.byteLength <= 0
-        || !Number.isSafeInteger(shard.checksum) || shard.checksum < 0) {
+        || !Number.isSafeInteger(shard.checksum) || shard.checksum < 0 || shard.checksum > 0xffffffff) {
         throw new Error("Invalid or discontinuous BERSA artifact shard.");
       }
+      shardKeys.add(shard.key);
       offset += shard.byteLength;
     }
     if (offset !== tensor.byteLength) throw new Error("BERSA artifact shards do not cover the tensor.");

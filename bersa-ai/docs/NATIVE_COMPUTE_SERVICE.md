@@ -1,0 +1,108 @@
+# BERSA private compute service contract
+
+## Purpose
+
+The Cloudflare application Worker remains the public application gateway. It should not attempt to load the 110M-parameter float32 model. A separate BERSA-controlled compute deployment owns model loading and token generation. The application reaches it through a Cloudflare Service Binding.
+
+This is an internal BERSA component, not a third-party inference provider. The adapter does not require a public AI API key, Gemini, OpenAI, Supabase AI or a model download in the user's browser.
+
+## Worker-side adapter
+
+`src/service-binding-provider.ts` implements the existing `BersaProvider` contract using a Cloudflare-compatible binding with a `fetch(Request)` method.
+
+The binding must be configured by the Worker environment and passed explicitly to `createBersaServiceBindingProvider`. It does not read global environment state and does not silently fall back to another provider.
+
+### Internal endpoints
+
+The compute service must implement:
+
+- `GET /internal/bersa-ai/health`
+  - returns JSON such as `{"ready":true,"model":"BERSA-LM-110M"}` only when a validated active model is loaded;
+  - returns `{"ready":false,"model":""}` otherwise.
+- `POST /internal/bersa-ai/chat`
+  - accepts JSON with `messages`, `maxTokens` and `temperature`;
+  - streams Server-Sent Events using the current Chat delta envelope:
+    `data: {"choices":[{"delta":{"content":"..."}}]}\n\n`;
+  - terminates with `data: [DONE]\n\n`;
+  - errors use `data: {"error":"message"}\n\n` followed by the done event.
+
+The adapter validates the request, applies a bounded timeout, forwards cancellation, validates the SSE payload and hides internal service failures. It never includes an inference credential in the request.
+
+## Security requirements for the compute deployment
+
+1. Configure the binding as a private Cloudflare Service Binding from the application Worker to the compute Worker/service.
+2. Do not attach a public route or public custom domain to the internal compute service. The protocol marker header is for versioning, not authentication.
+3. Do not trust caller-supplied account identity or user IDs. If authorization is required, the application must pass a verified, server-derived identity through a separately specified signed internal contract.
+4. Keep R2 bucket access and model artifact permissions on the compute side. The browser must never receive bucket credentials or model storage secrets.
+5. Enforce request size, prompt length, token count, concurrency, timeouts and cancellation again on the compute side. The application-side checks are not a substitute.
+6. Health must not reveal secrets, bucket names, artifact paths, stack traces or user data.
+
+## Resource boundary
+
+R2 is persistent storage, not compute memory. The 110M float32 weights alone are about 424 MiB. The model loader also needs temporary artifact buffers, tokenizer memory, KV cache, activations and runtime overhead. The compute service must provide and measure a memory budget that covers the actual peak, and it must pass the existing load preflight before publishing readiness.
+
+A Cloudflare Worker should not be treated as a guaranteed host for the full model. The internal compute service needs a runtime with suitable memory and execution limits. The Service Binding adapter only establishes the private transport contract; it does not create that compute capacity.
+
+## Current status
+
+- The application-side Service Binding adapter and unit tests have been added.
+- The adapter is exported from `src/provider.ts`.
+- The internal compute service endpoints have not yet been implemented.
+- No Service Binding is configured in the production Worker.
+- No trained BERSA-LM weights or validated active model are available.
+- The adapter is not yet wired into `src/server.ts`; the existing chat route is unchanged.
+- Tests have been authored but have not been executed.
+
+Do not mark BERSA AI operational until the compute service, active model, binding, server integration, automated tests and end-to-end streaming checks are all complete.
+
+
+## Compute service implementation added
+
+The private service-side implementation is now present:
+
+- `src/native-compute-handler.ts` implements the internal health and chat endpoints, request-size and payload validation, and the existing SSE response format.
+- `src/r2-native-compute-service.ts` composes the handler with the native engine manager and the BERSA R2 artifact loader. Startup is lazy and only accepts a configured, explicit host-memory budget.
+- `src/native-compute-handler.test.ts` covers the private protocol marker, readiness, streaming, malformed messages, size limits, methods and unknown paths.
+
+The factory returns a `fetch` handler and its engine manager. A dedicated compute deployment can mount that handler behind a private Service Binding. It is intentionally not wired into the public app Worker or a public HTTP route.
+
+## Remaining deployment prerequisites
+
+A real deployment still requires a BERSA-controlled compute host with sufficient measured memory, an R2 bucket containing a registered active version, its matching tokenizer and passing validation report, plus a private Service Binding from the application Worker. No active trained artifact currently exists in this repository state, so this service cannot yet report ready or generate meaningful model responses.
+
+The implementation and tests have been committed, but no local test suite or end-to-end deployment check has been run.
+
+
+## Startup validation tests
+
+`src/r2-native-compute-service.test.ts` now verifies that the R2 service refuses to initialize without an explicit memory budget, does not load artifacts at construction time, and reports not-ready when no registered active artifact can be loaded. This test file has been authored but not executed in this environment.
+
+
+## Existing application chat route connection
+
+The existing `src/server.ts` chat handler now recognizes an optional `env.BERSA_NATIVE_COMPUTE` Service Binding and gives it priority over the legacy private HTTP inference configuration. It passes the same validated conversation, generation limits and abort signal through the existing SSE chat response path.
+
+Compatibility is preserved: if the native binding is not configured, the existing private endpoint path remains available. If the native binding is configured but unavailable, the request fails safely; it does not silently fall back to another AI vendor.
+
+This is source-level route integration only. The Cloudflare Service Binding has not been configured in the deployed Worker, and the separate compute service still needs a suitable host and active trained model before this route can generate native BERSA responses.
+
+
+## Artifact integrity gate
+
+The model artifact manifest validator now also requires a valid creation timestamp, a positive safe parameter-byte count, at least one tensor, non-empty unique tensor names, positive tensor byte lengths, and non-empty shard lists. Shard keys must be unique across the manifest, offsets must remain contiguous, and checksums must fit the unsigned 32-bit range. These checks run before tensor payload loading. Tests for malformed dates, duplicate shard references and out-of-range checksums have been added; they have not been executed here.
+
+
+## Model/tokenizer compatibility and memory preflight
+
+The active loader now requires an explicit positive host-memory budget; it refuses before looking up or reading model artifacts when that budget is absent. Once the active manifest and tokenizer are found, it estimates the peak load requirement and checks the declared budget before allocating the model weights. This remains a configured-budget preflight, not an operating-system measurement of free RAM.
+
+Tokenizer decoding now validates the serialized vocabulary layout, Unicode base-symbol entries, merge operand dependencies, merge ordering, duplicate merge pairs, and malformed merge records before constructing the encoder/decoder. The model loader still checks that tokenizer vocabulary size matches the architecture and validates all model tensor shapes and finite values.
+
+Regression tests were added for missing memory budget, malformed tokenizer merge entries, and invalid vocabulary layout. These tests are authored but have not been run.
+
+
+## Architecture-to-artifact gate
+
+Before loading the tokenizer or allocating model weights, the active loader now compares the INT8 manifest against the selected architecture. It requires the exact expected parameter count, exact tensor count, every expected tensor name, and every tensor shape for embeddings, positional embeddings, normalization, attention and feed-forward layers. Unknown, missing, duplicated or mis-shaped tensors are rejected even when the manifest's own byte lengths and shard checksums are internally consistent.
+
+A regression test changes the token-embedding descriptor to a different shape with the same element count; the artifact remains structurally valid but must fail the architecture gate. Tests have been authored but not executed.

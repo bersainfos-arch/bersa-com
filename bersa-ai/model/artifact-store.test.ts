@@ -84,6 +84,45 @@ describe("BERSA progressive artifact storage", () => {
     await expect(iterator.next()).rejects.toThrow("total loading limit");
   });
 
+
+  it("rejects manifests with invalid creation dates", async () => {
+    const store = new MemoryArtifactStore();
+    const valid = await writeBersaQuantizedArtifacts(store, tensors, {
+      prefix: "models/bad-date",
+      modelName: "BERSA-test",
+    });
+    store.values.set("models/bad-date/manifest.json", new TextEncoder().encode(JSON.stringify({
+      ...valid,
+      createdAt: "not-a-date",
+    })));
+    await expect(readBersaArtifactManifest(store, "models/bad-date")).rejects.toThrow("manifest");
+  });
+
+  it("rejects manifests that reuse a shard key or exceed the checksum range", async () => {
+    const store = new MemoryArtifactStore();
+    const valid = await writeBersaQuantizedArtifacts(store, tensors, {
+      prefix: "models/bad-shards",
+      modelName: "BERSA-test",
+    });
+    const first = valid.tensors[0]!;
+    const second = valid.tensors[1]!;
+    store.values.set("models/bad-shards/manifest.json", new TextEncoder().encode(JSON.stringify({
+      ...valid,
+      tensors: [
+        first,
+        {
+          ...second,
+          shards: second.shards.map((shard, index) => ({
+            ...shard,
+            key: index === 0 ? first.shards[0]!.key : shard.key,
+            checksum: 0x1_0000_0000,
+          })),
+        },
+      ],
+    })));
+    await expect(readBersaArtifactManifest(store, "models/bad-shards")).rejects.toThrow("shard");
+  });
+
   it("rejects malformed artifact prefixes", async () => {
     const store = new MemoryArtifactStore();
     await expect(readBersaArtifactManifest(store, "../unsafe")).rejects.toThrow("prefix");
