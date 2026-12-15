@@ -1,0 +1,89 @@
+import { describe, expect, it, vi } from "vitest";
+import { createBersaSourceRightsReviewRegistry, type BersaRightsReviewInput } from "./source-rights-review-registry";
+
+const input: BersaRightsReviewInput = {
+  dossierId: "science",
+  candidateId: "a".repeat(64),
+  decision: "approved",
+  authorization: "cc-by",
+  reviewerId: "rights-reviewer",
+  evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+  evidenceDescription: "Licence et périmètre des droits consultés par un vérificateur humain.",
+  commercialUseConfirmed: true,
+  derivativeUseConfirmed: true,
+};
+const row = {
+  reviewId: "123e4567-e89b-12d3-a456-426614174000",
+  dossierId: "science",
+  candidateId: "a".repeat(64),
+  decision: "approved",
+  authorization: "cc-by",
+  reviewerId: "rights-reviewer",
+  reviewedAt: "2026-12-15T12:00:00.000Z",
+  evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+  evidenceDescription: "Licence et périmètre des droits consultés par un vérificateur humain.",
+  commercialUseConfirmed: true,
+  derivativeUseConfirmed: true,
+  trainingEligible: false,
+};
+
+describe("BERSA source rights-review registry", () => {
+  it("records an approved human decision through the privileged RPC", async () => {
+    const rpc = vi.fn(async () => ({ data: row, error: null }));
+    const registry = createBersaSourceRightsReviewRegistry({ rpc });
+    expect(await registry.record(input)).toEqual(row);
+    expect(rpc).toHaveBeenCalledWith("bersa_record_source_rights_review", expect.objectContaining({
+      p_dossier_id: "science",
+      p_candidate_id: "a".repeat(64),
+      p_decision: "approved",
+      p_training_eligible: undefined,
+    }));
+  });
+
+  it("refuses approval without commercial and derivative-use confirmation", async () => {
+    const rpc = vi.fn();
+    const registry = createBersaSourceRightsReviewRegistry({ rpc });
+    await expect(registry.record({ ...input, derivativeUseConfirmed: false }))
+      .rejects.toThrow("Invalid BERSA human rights-review input");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses invalid dossier, candidate, and unsafe evidence URLs", async () => {
+    const rpc = vi.fn();
+    const registry = createBersaSourceRightsReviewRegistry({ rpc });
+    await expect(registry.record({ ...input, dossierId: "other" })).rejects.toThrow("Invalid");
+    await expect(registry.record({ ...input, evidenceUrl: "javascript:alert(1)" })).rejects.toThrow();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("returns only a current approved decision as corpus evidence", async () => {
+    const rpc = vi.fn(async () => ({ data: row, error: null }));
+    const registry = createBersaSourceRightsReviewRegistry({ rpc });
+    await expect(registry.getApprovedCorpusEvidence("science", "a".repeat(64)))
+      .resolves.toMatchObject({ reviewId: row.reviewId, authorization: "cc-by" });
+    const rejected = createBersaSourceRightsReviewRegistry({
+      rpc: vi.fn(async () => ({ data: { ...row, decision: "revoked" }, error: null })),
+    });
+    await expect(rejected.getApprovedCorpusEvidence("science", "a".repeat(64)))
+      .rejects.toThrow("no current approved");
+  });
+
+  it("treats an empty review lookup as unapproved", async () => {
+    const registry = createBersaSourceRightsReviewRegistry({
+      rpc: vi.fn(async () => ({ data: null, error: null })),
+    });
+    await expect(registry.getApprovedCorpusEvidence("science", "a".repeat(64)))
+      .rejects.toThrow("no current approved");
+  });
+
+  it("fails closed on inconsistent RPC output and database errors", async () => {
+    const invalid = createBersaSourceRightsReviewRegistry({
+      rpc: vi.fn(async () => ({ data: { ...row, trainingEligible: true }, error: null })),
+    });
+    await expect(invalid.record(input)).rejects.toThrow("inconsistent");
+    const failed = createBersaSourceRightsReviewRegistry({
+      rpc: vi.fn(async () => ({ data: null, error: { message: "migration not applied" } })),
+    });
+    await expect(failed.record(input)).rejects.toThrow("migration not applied");
+  });
+});
