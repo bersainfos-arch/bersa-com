@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkLocalEngineCapability, DEFAULT_LOCAL_BERSA_MODEL, loadLocalBersaEngine, LOCAL_BERSA_MODELS, streamHostedBersaResponse } from "./browser-engine";
+import { checkLocalEngineCapability, DEFAULT_LOCAL_BERSA_MODEL, loadLocalBersaEngine, LOCAL_BERSA_MODELS, shouldResearchBersaMessage, streamHostedBersaResponse } from "./browser-engine";
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -236,4 +236,18 @@ describe("BERSA hosted response transport", () => {
     expect(cancelled).toBe(true);
   });
 
+});
+
+
+describe("BERSA chat research routing", () => {
+  it("skips greetings and short conversational messages", () => {
+    expect(shouldResearchBersaMessage("Bonjour")).toBe(false);
+    expect(shouldResearchBersaMessage("Merci beaucoup")).toBe(false);
+    expect(shouldResearchBersaMessage("D'accord")).toBe(false);
+  });
+
+  it("routes substantive questions to public research", () => {
+    expect(shouldResearchBersaMessage("Expliquez les conditions de responsabilité pénale du supérieur hiérarchique en droit congolais.")).toBe(true);
+    expect(shouldResearchBersaMessage("Quelles sont les évolutions récentes de l'intelligence artificielle en Afrique ?")).toBe(true);
+  });
 });
