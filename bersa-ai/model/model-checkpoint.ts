@@ -174,9 +174,9 @@ export function decodeBersaModelCheckpoint(
   const hidden = config.hiddenSize;
   const feedForward = config.feedForwardSize;
   const vector = (name: string, width: number) =>
-    new Float32Array(requireTensor(tensors, name, [width]).values);
+    requireTensor(tensors, name, [width]).values;
   const matrixValue = (name: string, rows: number, columns: number) =>
-    matrix(rows, columns, new Float32Array(requireTensor(tensors, name, [rows, columns]).values));
+    matrix(rows, columns, requireTensor(tensors, name, [rows, columns]).values);
   const blocks: BersaTransformerBlockWeights[] = [];
   for (let index = 0; index < config.layerCount; index += 1) {
     const prefix = `blocks.${index}.`;
