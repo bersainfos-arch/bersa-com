@@ -57,28 +57,25 @@ export function* streamBersaDossierJsonlBatches(
       ...issue,
       line: issue.line + batchFirstLine - 1,
     }));
-    for (const record of imported.records) {
+    const acceptedRecords = imported.records.filter((record) => {
       if (seenIds.has(record.id)) {
         issues.push({
           line: batchFirstLine,
           recordId: record.id,
           reason: "Identifiant dupliqué dans un lot précédent du même dossier.",
         });
-      } else {
-        seenIds.add(record.id);
+        return false;
       }
-    }
+      seenIds.add(record.id);
+      return true;
+    });
     batchNumber += 1;
     const result: BersaJsonlBatch = {
       dossierId,
       batchNumber,
       firstLine: batchFirstLine,
       lastLine: physicalLine,
-      records: imported.records.filter((record) => {
-        // Keep only first occurrences across batches.
-        const count = seenIds.has(record.id);
-        return count;
-      }),
+      records: acceptedRecords,
       issues,
     };
     batchLines = [];
