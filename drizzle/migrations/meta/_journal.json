@@ -162,6 +162,13 @@
       "when": 1797364800001,
       "tag": "0022_bersa_ai_transactional_source_registry",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797364800002,
+      "tag": "0023_bersa_ai_source_rights_review_ledger",
+      "breakpoints": true
     }
   ]
 }
