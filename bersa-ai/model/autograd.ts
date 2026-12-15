@@ -67,7 +67,7 @@ export function adAdd(tape: GradientTape, left: ADTensor, right: ADTensor): ADTe
   for (let i = 0; i < output.data.length; i += 1) {
     output.data[i] = left.value.data[i]! + right.value.data[i]!;
   }
-  return tape.recordOperation(output, [left, right], (gradient) => {
+  return tape.recordOperation(output, (gradient) => {
     accumulate(left, gradient);
     accumulate(right, gradient);
   });
@@ -88,7 +88,7 @@ export function adMatmul(tape: GradientTape, left: ADTensor, right: ADTensor): A
       }
     }
   }
-  return tape["operation"](output, [left, right], (gradient) => {
+  return tape.recordOperation(output, (gradient) => {
     const leftGradient = new Float32Array(left.value.data.length);
     const rightGradient = new Float32Array(right.value.data.length);
     for (let row = 0; row < m; row += 1) {
@@ -118,7 +118,7 @@ export function adAddBias(tape: GradientTape, input: ADTensor, bias: ADTensor): 
       output.data[index] = input.value.data[index]! + bias.value.data[column]!;
     }
   }
-  return tape["operation"](output, [input, bias], (gradient) => {
+  return tape.recordOperation(output, (gradient) => {
     const biasGradient = new Float32Array(columns);
     for (let row = 0; row < rows; row += 1) {
       for (let column = 0; column < columns; column += 1) {
@@ -164,7 +164,7 @@ export function adLayerNorm(
       output.data[index] = normalized[index]! * scale.value.data[column]! + bias.value.data[column]!;
     }
   }
-  return tape["operation"](output, [input, scale, bias], (gradient) => {
+  return tape.recordOperation(output, (gradient) => {
     const inputGradient = new Float32Array(rows * columns);
     const scaleGradient = new Float32Array(columns);
     const biasGradient = new Float32Array(columns);
@@ -203,7 +203,7 @@ export function adGelu(tape: GradientTape, input: ADTensor): ADTensor {
     const inner = coefficient * (x + derivativeConstant * x * x * x);
     output.data[i] = 0.5 * x * (1 + Math.tanh(inner));
   }
-  return tape["operation"](output, [input], (gradient) => {
+  return tape.recordOperation(output, (gradient) => {
     const inputGradient = new Float32Array(gradient.length);
     for (let i = 0; i < gradient.length; i += 1) {
       const x = input.value.data[i]!;
@@ -270,7 +270,7 @@ export function adCausalAttention(
     probabilitiesByPosition.push(headProbabilities);
   }
 
-  return tape["operation"](output, [query, key, value], (gradient) => {
+  return tape.recordOperation(output, (gradient) => {
     const queryGradient = new Float32Array(query.value.data.length);
     const keyGradient = new Float32Array(key.value.data.length);
     const valueGradient = new Float32Array(value.value.data.length);
