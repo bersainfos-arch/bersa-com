@@ -25,6 +25,8 @@ export interface BersaModelVersionRecord {
   readonly modelName: string;
   readonly artifactPrefix: string;
   readonly artifactManifestKey: string;
+  /** SHA-256 of the exact tokenizer.json bytes published with this version. */
+  readonly tokenizerSha256?: string;
   readonly createdAt: string;
   readonly status: BersaModelVersionStatus;
   readonly parentVersionId: string | null;
@@ -66,7 +68,9 @@ async function readVersion(store: BersaArtifactStore, versionId: string): Promis
   if (record.format !== "BERSA-MODEL-VERSION" || record.schemaVersion !== 1
     || record.versionId !== versionId || !["candidate", "validated", "active", "archived"].includes(record.status)
     || typeof record.artifactPrefix !== "string" || !record.artifactPrefix
-    || typeof record.artifactManifestKey !== "string" || !record.artifactManifestKey) {
+    || typeof record.artifactManifestKey !== "string" || !record.artifactManifestKey
+    || (record.tokenizerSha256 !== undefined
+      && !/^[a-f0-9]{64}$/.test(record.tokenizerSha256))) {
     throw new Error("BERSA model version record is invalid.");
   }
   return record;
@@ -146,6 +150,11 @@ export async function registerBersaModelVersion(
     const parent = await readVersion(store, parentVersionId);
     if (parent.modelName !== input.modelName) throw new Error("Parent version belongs to a different model.");
   }
+  const tokenizerBytes = await store.get(input.artifactPrefix.replace(/\/+$/g, "") + "/tokenizer.json");
+  const tokenizerSha256 = tokenizerBytes
+    ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", tokenizerBytes)))
+      .map((byte) => byte.toString(16).padStart(2, "0")).join("")
+    : undefined;
   const record: BersaModelVersionRecord = {
     format: "BERSA-MODEL-VERSION",
     schemaVersion: 1,
@@ -153,6 +162,7 @@ export async function registerBersaModelVersion(
     modelName: input.modelName,
     artifactPrefix: input.artifactPrefix,
     artifactManifestKey: input.artifactManifestKey,
+    ...(tokenizerSha256 ? { tokenizerSha256 } : {}),
     createdAt: input.createdAt ?? new Date().toISOString(),
     status: "candidate",
     parentVersionId,
