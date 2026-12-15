@@ -2,6 +2,7 @@
  * BERSA AI public web research — multi-engine, read-only retrieval.
  * Uses DuckDuckGo, Bing, Wikimedia and Crossref public endpoints; network access is required.
  */
+import { rankResearchSources } from "./research/research-engine";
 export interface ResearchSource {
   title: string;
   url: string;
@@ -38,7 +39,7 @@ function cleanText(value: string): string {
 async function searchWikipedia(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://fr.wikipedia.org/w/api.php");
   url.search = new URLSearchParams({
-    action: "query", list: "search", srsearch: query, srlimit: "3",
+    action: "query", list: "search", srsearch: query, srlimit: "5",
     format: "json", origin: "*",
   }).toString();
   const response = await fetch(url, { ...(signal ? { signal } : {}), headers: { Accept: "application/json" } });
@@ -54,7 +55,7 @@ async function searchWikipedia(query: string, signal?: AbortSignal): Promise<Res
 
 async function searchCrossref(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.crossref.org/works");
-  url.search = new URLSearchParams({ query, rows: "3", select: "title,URL,DOI,abstract,published,author" }).toString();
+  url.search = new URLSearchParams({ query, rows: "5", select: "title,URL,DOI,abstract,published,author" }).toString();
   const response = await fetch(url, { ...(signal ? { signal } : {}), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Crossref HTTP " + response.status);
   const data = await response.json() as CrossrefResponse;
@@ -99,7 +100,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal): Prom
     ...settled.slice(1).flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."] : []),
     ...(settled[0]?.status === "rejected" ? ["La recherche Web générale est momentanément indisponible."] : []),
   ];
-  const unique = [...new Map(sources.map((source) => [source.url, source])).values()].slice(0, 8);
+  const unique = rankResearchSources(sources, normalized, 12);
   const context = unique.length
     ? "\n\nRÉSULTATS DE RECHERCHE INTERNET (extraits de sources publiques, à vérifier) :\n" +
       unique.map((source, index) => `[SOURCE ${index + 1}] ${source.title}\nOrigine : ${source.provider}\nURL : ${source.url}\nExtrait : ${source.excerpt}`).join("\n\n") +
