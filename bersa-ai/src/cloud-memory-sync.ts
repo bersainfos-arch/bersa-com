@@ -11,6 +11,16 @@ type CloudMemoryRow = {
   deleted_at: string | null;
 };
 
+/** Verify the caller against Supabase Auth before using a caller-supplied owner ID.
+ * Database RLS remains the authoritative row-level security boundary.
+ */
+async function assertAuthenticatedOwner(userId: string): Promise<void> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user || data.user.id !== userId) {
+    throw new Error("La session ne correspond plus au compte demandé. Reconnectez-vous puis réessayez.");
+  }
+}
+
 function toLocalMemory(row: CloudMemoryRow): KnowledgeItem {
   return {
     id: row.id,
@@ -31,6 +41,7 @@ function toLocalMemory(row: CloudMemoryRow): KnowledgeItem {
  */
 export async function syncUserMemories(userId: string): Promise<number> {
   if (!userId.trim() || userId === "guest") return 0;
+  await assertAuthenticatedOwner(userId);
 
   const client = supabase as any;
   const remoteRows: CloudMemoryRow[] = [];
@@ -105,6 +116,7 @@ export async function syncUserMemories(userId: string): Promise<number> {
 
 export async function deleteCloudMemory(userId: string, id: string): Promise<void> {
   if (!userId.trim() || userId === "guest") return;
+  await assertAuthenticatedOwner(userId);
   const client = supabase as any;
   const deletedAt = new Date().toISOString();
   const { error } = await client
