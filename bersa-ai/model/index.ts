@@ -68,3 +68,4 @@ export * from "./dossier-pdf-extraction";
 export * from "./source-review-store";
 export * from "./controlled-document-retrieval";
 export * from "./retrieve-extract-pipeline";
+export * from "./approved-review-admission";
