@@ -138,7 +138,7 @@ export function buildConversationRecallContext(
       ranked.push({ score, chat, message });
     }
   }
-  ranked.sort((a, b) => b.score - a.score || b.chat.updatedAt - a.chat.updatedAt);
+  ranked.sort((a, b) => b.score - a.score || Number(b.chat.id === activeChatId) - Number(a.chat.id === activeChatId) || b.chat.updatedAt - a.chat.updatedAt);
   const selected: string[] = [];
   const seen = new Set<string>();
   let used = 0;
