@@ -45,11 +45,11 @@ DECLARE
   v_model text;
   v_id text;
 BEGIN
-  IF jsonb_typeof(p_record) <> 'object'
+  IF jsonb_typeof(p_record) IS DISTINCT FROM 'object'
      OR p_record->>'format' <> 'BERSA-MODEL-VERSION'
      OR p_record->>'schemaVersion' <> '1'
      OR p_record->>'status' <> 'candidate'
-     OR p_record->'validation' <> 'null'::jsonb THEN
+     OR p_record->'validation' IS DISTINCT FROM 'null'::jsonb THEN
     RAISE EXCEPTION 'Invalid BERSA candidate version record';
   END IF;
   v_model := p_record->>'modelName';
@@ -80,18 +80,24 @@ AS $$
 DECLARE
   v_record jsonb;
 BEGIN
-  IF jsonb_typeof(p_validation) <> 'object'
+  IF jsonb_typeof(p_validation) IS DISTINCT FROM 'object'
      OR p_validation->>'passed' <> 'true'
      OR jsonb_typeof(p_validation->'languageCoverage') IS DISTINCT FROM 'array'
-     OR jsonb_array_length(p_validation->'languageCoverage') < 1
+     OR CASE WHEN jsonb_typeof(p_validation->'languageCoverage') = 'array' THEN jsonb_array_length(p_validation->'languageCoverage') ELSE 0 END < 1
      OR jsonb_typeof(p_validation->'dossierCoverage') IS DISTINCT FROM 'array'
-     OR jsonb_array_length(p_validation->'dossierCoverage') < 1
+     OR CASE WHEN jsonb_typeof(p_validation->'dossierCoverage') = 'array' THEN jsonb_array_length(p_validation->'dossierCoverage') ELSE 0 END < 1
      OR COALESCE((p_validation->>'validationExamples')::bigint, 0) < 1
      OR COALESCE((p_validation->>'validationLoss')::numeric, -1) < 0
      OR COALESCE((p_validation->>'validationPerplexity')::numeric, 0) < 1
-     OR NOT pg_catalog.pg_input_is_valid(p_validation->>'evaluatedAt', 'timestamp with time zone') THEN
+     OR NULLIF(btrim(p_validation->>'evaluatedAt'), '') IS NULL THEN
     RAISE EXCEPTION 'A valid passing BERSA model evaluation report is required';
   END IF;
+
+  BEGIN
+    PERFORM (p_validation->>'evaluatedAt')::timestamptz;
+  EXCEPTION WHEN others THEN
+    RAISE EXCEPTION 'Validation report timestamp must be valid';
+  END;
 
   UPDATE public.bersa_ai_model_versions
   SET status = 'validated',
