@@ -165,6 +165,19 @@ describe("private BERSA native compute handler", () => {
     expect(ensureReady).not.toHaveBeenCalled();
   });
 
+  it("rejects null and array request payloads without crashing", async () => {
+    const ensureReady = vi.fn(async () => {});
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady,
+    });
+    const nullResponse = await handler(request("/internal/bersa-ai/chat", "POST", null));
+    const arrayResponse = await handler(request("/internal/bersa-ai/chat", "POST", []));
+    expect(nullResponse.status).toBe(400);
+    expect(arrayResponse.status).toBe(400);
+    expect(ensureReady).not.toHaveBeenCalled();
+  });
+
   it("rejects malformed message content before starting inference", async () => {
     const ensureReady = vi.fn(async () => {});
     const handler = createBersaNativeComputeHandler({
