@@ -96,7 +96,7 @@ describe("BERSA hosted response transport", () => {
     }));
     vi.stubGlobal("fetch", fetchMock);
     const longPrompt = "CONSIGNES INITIALES BERSA. " + "contenu intermédiaire ".repeat(4000) + "DERNIÈRE PHRASE À CONSERVER.";
-    for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: longPrompt }])) { /* consume */ }
+    for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: longPrompt }], undefined, 0, { research: false })) { /* consume */ }
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     const payload = JSON.parse(String(init.body)) as { messages: Array<{ content: string }> };
     const bounded = payload.messages[0]?.content ?? "";
