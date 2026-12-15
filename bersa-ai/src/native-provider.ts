@@ -43,23 +43,31 @@ export function createNativeBersaProvider(options: BersaNativeProviderOptions): 
     throw new Error("Native BERSA tokenizer does not match the loaded model vocabulary.");
   }
 
-  function generateText(request: BersaGenerationRequest): string {
+  function buildPromptTokenIds(request: BersaGenerationRequest): number[] {
     if (request.signal?.aborted) throw new BersaAIError("BERSA generation was cancelled.", 499);
     const prompt = buildPrompt(request);
     const promptTokenIds = [2, ...tokenizer.encode(prompt)];
     if (promptTokenIds.length > runtime.config.maximumSequenceLength) {
       throw new BersaAIError("La conversation dépasse la fenêtre de contexte du modèle BERSA.", 413);
     }
-    const maxNewTokens = Math.min(
-      Math.max(1, Math.floor(request.maxTokens ?? 512)),
-      runtime.status().maximumNewTokens,
-    );
-    const generated = runtime.generate(promptTokenIds, {
-      maxNewTokens,
+    return promptTokenIds;
+  }
+
+  function generationLimits(request: BersaGenerationRequest) {
+    return {
+      maxNewTokens: Math.min(
+        Math.max(1, Math.floor(request.maxTokens ?? 512)),
+        runtime.status().maximumNewTokens,
+      ),
       temperature: request.temperature ?? 0.4,
-      topK: 40,
+      topK: Math.min(40, tokenizer.tokens.length),
       eosTokenId: 3,
-    });
+    };
+  }
+
+  function generateText(request: BersaGenerationRequest): string {
+    const promptTokenIds = buildPromptTokenIds(request);
+    const generated = runtime.generate(promptTokenIds, generationLimits(request));
     if (request.signal?.aborted) throw new BersaAIError("BERSA generation was cancelled.", 499);
     const text = tokenizer.decode(generated.generatedTokenIds).trim();
     if (!text) throw new BersaAIError("Le modèle BERSA n'a produit aucun texte.", 502);
@@ -72,11 +80,22 @@ export function createNativeBersaProvider(options: BersaNativeProviderOptions): 
       return generateText(request);
     },
     async *stream(request) {
-      const text = generateText(request);
-      for (let offset = 0; offset < text.length; offset += chunkCharacters) {
-        if (request.signal?.aborted) throw new BersaAIError("BERSA generation was cancelled.", 499);
-        yield text.slice(offset, offset + chunkCharacters);
+      const promptTokenIds = buildPromptTokenIds(request);
+      const iterator = runtime.stream(promptTokenIds, {
+        ...generationLimits(request),
+        ...(request.signal ? { signal: request.signal } : {}),
+      });
+      let emitted = false;
+      while (true) {
+        const item = await iterator.next();
+        if (item.done) break;
+        const chunk = tokenizer.decode([item.value.tokenId]);
+        if (chunk) {
+          emitted = true;
+          yield chunk;
+        }
       }
+      if (!emitted) throw new BersaAIError("Le modèle BERSA n'a produit aucun texte.", 502);
     },
     async health() {
       return runtime.status().loaded;
