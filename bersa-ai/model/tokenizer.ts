@@ -177,9 +177,15 @@ export interface BersaTokenizerTrainingCheckpoint {
   readonly vocabularyLimit: number;
   readonly merges: readonly BersaBpeMerge[];
 }
+export interface BersaTokenizerSegmentFrequency {
+  readonly segment: string;
+  readonly frequency: number;
+}
 export interface BersaTokenizerCheckpointAdapter {
   load(): Promise<BersaTokenizerTrainingCheckpoint | null>;
   save(checkpoint: BersaTokenizerTrainingCheckpoint): Promise<void>;
+  loadStatistics?(corpusFingerprint: string, maximumUniqueSegments: number): Promise<readonly BersaTokenizerSegmentFrequency[] | null>;
+  saveStatistics?(corpusFingerprint: string, entries: readonly BersaTokenizerSegmentFrequency[]): Promise<void>;
 }
 
 export interface BersaAsyncTokenizerOptions {
@@ -201,6 +207,7 @@ export async function trainBersaTokenizerFromAsyncSource(
   maximumPairCandidates = 250_000,
   maximumUniqueSegments = 500_000,
   checkpoint?: BersaTokenizerCheckpointAdapter,
+  sourceFingerprint?: string,
 ): Promise<BersaTokenizer> {
   if (!Number.isSafeInteger(vocabularyLimit)
     || vocabularyLimit < BERSA_SPECIAL_TOKENS.length + 1
@@ -217,27 +224,46 @@ export async function trainBersaTokenizerFromAsyncSource(
   let hasText = false;
   let hashA = 0x811c9dc5;
   let hashB = 0x9e3779b9;
-  for await (const text of readTrainingTexts()) {
-    if (typeof text !== "string") throw new Error("Tokenizer source must yield text strings.");
-    hasText ||= text.length > 0;
-    const framedText = String(text.length) + ':' + text + String.fromCharCode(0);
-    for (let index = 0; index < framedText.length; index += 1) {
-      const code = framedText.charCodeAt(index);
-      hashA = Math.imul(hashA ^ code, 0x01000193) >>> 0;
-      hashB = Math.imul(hashB ^ (code + index), 0x85ebca6b) >>> 0;
+  const cachedStatistics = sourceFingerprint
+    ? await checkpoint?.loadStatistics?.(sourceFingerprint, maximumUniqueSegments)
+    : null;
+  if (cachedStatistics) {
+    if (cachedStatistics.length > maximumUniqueSegments) {
+      throw new Error("Persisted tokenizer statistics exceed the configured segment limit.");
     }
-    for (const segment of splitSegments(text)) {
-      const frequency = segmentFrequencies.get(segment);
-      if (frequency !== undefined) {
-        if (frequency >= Number.MAX_SAFE_INTEGER) throw new Error("Tokenizer segment frequency overflow.");
-        segmentFrequencies.set(segment, frequency + 1);
-      } else {
-        if (segmentFrequencies.size >= maximumUniqueSegments) {
-          throw new Error("Tokenizer unique-segment statistics exceeded the configured memory limit.");
-        }
-        segmentFrequencies.set(segment, 1);
+    for (const entry of cachedStatistics) {
+      if (!entry || typeof entry.segment !== "string" || !entry.segment
+        || !Number.isSafeInteger(entry.frequency) || entry.frequency < 1
+        || segmentFrequencies.has(entry.segment)) {
+        throw new Error("Persisted tokenizer segment statistics are invalid.");
       }
-      for (const symbol of Array.from(segment)) baseSymbols.add(symbol);
+      segmentFrequencies.set(entry.segment, entry.frequency);
+      for (const symbol of Array.from(entry.segment)) baseSymbols.add(symbol);
+    }
+    hasText = segmentFrequencies.size > 0;
+  } else {
+    for await (const text of readTrainingTexts()) {
+      if (typeof text !== "string") throw new Error("Tokenizer source must yield text strings.");
+      hasText ||= text.length > 0;
+      const framedText = String(text.length) + ':' + text + String.fromCharCode(0);
+      for (let index = 0; index < framedText.length; index += 1) {
+        const code = framedText.charCodeAt(index);
+        hashA = Math.imul(hashA ^ code, 0x01000193) >>> 0;
+        hashB = Math.imul(hashB ^ (code + index), 0x85ebca6b) >>> 0;
+      }
+      for (const segment of splitSegments(text)) {
+        const frequency = segmentFrequencies.get(segment);
+        if (frequency !== undefined) {
+          if (frequency >= Number.MAX_SAFE_INTEGER) throw new Error("Tokenizer segment frequency overflow.");
+          segmentFrequencies.set(segment, frequency + 1);
+        } else {
+          if (segmentFrequencies.size >= maximumUniqueSegments) {
+            throw new Error("Tokenizer unique-segment statistics exceeded the configured memory limit.");
+          }
+          segmentFrequencies.set(segment, 1);
+        }
+        for (const symbol of Array.from(segment)) baseSymbols.add(symbol);
+      }
     }
   }
   if (!hasText || baseSymbols.size === 0) {
@@ -249,7 +275,10 @@ export async function trainBersaTokenizerFromAsyncSource(
 
   const tokens = [...BERSA_SPECIAL_TOKENS, ...Array.from(baseSymbols).sort()];
   const tokenSet = new Set(tokens);
-  const corpusFingerprint = hashA.toString(16).padStart(8, '0') + hashB.toString(16).padStart(8, '0');
+  const corpusFingerprint = sourceFingerprint ?? (hashA.toString(16).padStart(8, '0') + hashB.toString(16).padStart(8, '0'));
+  if (!cachedStatistics && checkpoint?.saveStatistics) {
+    await checkpoint.saveStatistics(corpusFingerprint, [...segmentFrequencies].map(([segment, frequency]) => ({ segment, frequency })));
+  }
   const saved = await checkpoint?.load();
   if (saved && (saved.formatVersion !== 1 || saved.corpusFingerprint !== corpusFingerprint
     || saved.vocabularyLimit !== vocabularyLimit || !Array.isArray(saved.merges))) {
