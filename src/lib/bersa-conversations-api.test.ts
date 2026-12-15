@@ -99,6 +99,32 @@ describe("BERSA authenticated conversation API", () => {
     expect(response.headers.get("allow")).toBe("GET, POST");
   });
 
+  it("records an authenticated soft-delete tombstone through DELETE", async () => {
+    const row = {
+      id: "chat-1",
+      owner_id: "verified-user-1",
+      title: "Mon échange",
+      payload_json: JSON.stringify({ messages: [] }),
+      revision: 1,
+      created_at: "2026-12-15T10:00:00.000Z",
+      updated_at: "2026-12-15T10:00:00.000Z",
+      deleted_at: "2026-12-15T12:00:00.000Z",
+    };
+    const { database, statements } = databaseWith(row);
+    const response = await handleBersaConversations(
+      new Request("https://bersa.test/api/bersa-ai/conversations/chat-1", {
+        method: "DELETE",
+        headers: { authorization: "Bearer valid-token" },
+      }),
+      { ...authEnv, BERSA_CONVERSATIONS_DB: database },
+      authFetcher("verified-user-1"),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ deleted: true });
+    expect(statements[0]?.query).toContain("UPDATE bersa_conversations SET deleted_at");
+    expect(statements[0]?.values).toEqual(["verified-user-1", "chat-1"]);
+  });
+
   it("rejects client-supplied owner identity", async () => {
     const { database, statements } = databaseWith(null);
     const response = await handleBersaConversations(
