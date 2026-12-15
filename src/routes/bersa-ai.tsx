@@ -277,7 +277,7 @@ function BersaAIPage() {
           }),
         ]);
         if (researchTimeout !== undefined) window.clearTimeout(researchTimeout);
-        const providers = [...new Set([...(earlyResearch?.sources ?? []).map((source) => source.provider)])];
+        const providers = [...new Set(["DuckDuckGo", "Bing", "Google", "Google News", "Wikimedia", "Crossref", ...(earlyResearch?.sources ?? []).map((source) => source.provider)])];
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === userMessage.id ? { ...message, researching: false, researchProviders: providers } : message), updatedAt: Date.now() }
           : chat));
