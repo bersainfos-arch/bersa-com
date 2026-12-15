@@ -29,6 +29,17 @@ describe("BERSA cloud chat adapter", () => {
     expect(body.payload.messages[0].content).toBe("Bonjour");
   });
 
+  it("synchronizes interrupted response state without losing the partial text", async () => {
+    const interruptedChat: Chat = {
+      ...chat,
+      messages: [{ id: "a1", role: "assistant", content: "Texte partiel.", interrupted: true }],
+    };
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ conversation: { revision: 2 } }));
+    await updateCloudChat(interruptedChat, 1, "token", fetcher);
+    const body = JSON.parse(String((fetcher.mock.calls[0]?.[1] as RequestInit).body));
+    expect(body.payload.messages[0]).toMatchObject({ content: "Texte partiel.", interrupted: true });
+  });
+
   it("maps cloud conversations back into local chat records", async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json({
       items: [{
