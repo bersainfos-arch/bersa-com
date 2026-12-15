@@ -53,6 +53,9 @@ describe("BERSA sequence training step", () => {
     expect(result.optimizerStep).toBe(1);
     expect(Array.from(weights.tokenEmbeddings.value.data)).not.toEqual(before);
     expect(state.step).toBe(1);
+    // Training gradients are consumed by the optimizer and cleared with the graph.
+    expect(weights.tokenEmbeddings.grad).toBeNull();
+    expect(weights.blocks[0]!.queryWeights.grad).toBeNull();
   });
 
   it("rejects misaligned input and target sequences", () => {
