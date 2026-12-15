@@ -222,6 +222,45 @@ export async function saveBersaTrainingSessionChunks(
   return manifest;
 }
 
+/**
+ * Open a checkpoint as an async stream. Version 2 sessions are fetched one
+ * immutable chunk at a time; v1 sessions are exposed as a single legacy chunk.
+ * The stream validates the session-level byte count and checksum on completion.
+ */
+export async function openBersaTrainingSessionCheckpointStream(
+  store: BersaArtifactStore,
+  sessionIdValue: string,
+): Promise<{ manifest: BersaTrainingSessionManifest; checkpointChunks: AsyncIterable<Uint8Array> }> {
+  const sessionId = validateSessionId(sessionIdValue);
+  const bytes = await store.get(`training-sessions/${sessionId}/session.json`);
+  if (!bytes) throw new Error("BERSA training session was not found.");
+  const manifest = parseManifest(bytes);
+  if (manifest.sessionId !== sessionId) throw new Error("Training session ID does not match its manifest.");
+  const checkpointChunks: AsyncIterable<Uint8Array> = (async function* () {
+    let total = 0;
+    let hash = 0x811c9dc5;
+    const keys = manifest.version === 2 && manifest.checkpointChunkKeys
+      ? manifest.checkpointChunkKeys : [manifest.checkpointKey];
+    for (const key of keys) {
+      const chunk = await store.get(key);
+      if (!chunk || chunk.length === 0) throw new Error("Training session checkpoint chunk is missing.");
+      total += chunk.length;
+      if (!Number.isSafeInteger(total) || total > manifest.checkpointBytes) {
+        throw new Error("Training session checkpoint exceeds its declared size.");
+      }
+      for (const byte of chunk) {
+        hash ^= byte;
+        hash = Math.imul(hash, 0x01000193);
+      }
+      yield chunk;
+    }
+    if (total !== manifest.checkpointBytes || (hash >>> 0) !== manifest.checkpointChecksum) {
+      throw new Error("Training session checkpoint stream checksum mismatch.");
+    }
+  })();
+  return { manifest, checkpointChunks };
+}
+
 /** Load the last published revision and verify its bytes before returning it. */
 export async function loadBersaTrainingSession(
   store: BersaArtifactStore,
