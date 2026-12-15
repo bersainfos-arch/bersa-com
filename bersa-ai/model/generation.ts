@@ -77,9 +77,6 @@ function validateGenerationOptions(
     if (tokenId === eosTokenId) continue;
     bannedTokenIds.add(tokenId);
   }
-  if (bannedTokenIds.size >= config.vocabularySize - 1) {
-    throw new Error("Generation must leave at least one non-banned token available.");
-  }
   return { temperature, topK, eosTokenId, seed, bannedTokenIds };
 }
 
