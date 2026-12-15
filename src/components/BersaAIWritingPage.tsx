@@ -4,18 +4,17 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { loadLocalBersaEngine, checkLocalEngineCapability } from "../../bersa-ai/src/browser-engine";
 import {
   createDraftCheckpoint,
-  draftRemainingLocalDocument,
-  generateLocalPlan,
+  draftRemainingHostedDocument,
+  generateHostedPlan,
   getWritingProgress,
   type WritingRequest,
 } from "../../bersa-ai/src/writing/workflow";
 import type { DraftCheckpoint } from "../../bersa-ai/src/writing/checkpoint";
 import type { PlanSection } from "../../bersa-ai/src/writing/plan";
 import type { BersaDocumentKind } from "../../bersa-ai/src/writing/document-blueprints";
-import { ArrowLeft, BookOpen, BrainCircuit, CheckCircle2, Copy, Download, LoaderCircle, Pause, Play, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, Copy, Download, LoaderCircle, Pause, Play, RotateCcw } from "lucide-react";
 
 type SavedWriting = { request: WritingRequest; plan: PlanSection[]; checkpoint: DraftCheckpoint | null };
 
@@ -45,11 +44,7 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
   });
   const [plan, setPlan] = useState<PlanSection[]>([]);
   const [checkpoint, setCheckpoint] = useState<DraftCheckpoint | null>(null);
-  const [engineReady, setEngineReady] = useState(false);
-  const [engineLoading, setEngineLoading] = useState(false);
-  const [engineProgress, setEngineProgress] = useState(0);
-  const [engineMessage, setEngineMessage] = useState("Le modèle local doit être activé.");
-  const [engineError, setEngineError] = useState("");
+  const engineReady = true;
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<"idle" | "plan" | "draft">("idle");
   const [currentSection, setCurrentSection] = useState("");
@@ -84,30 +79,6 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
 
   const progress = checkpoint ? getWritingProgress(checkpoint) : null;
 
-  async function activateEngine() {
-    if (engineReady || engineLoading) return;
-    setEngineLoading(true);
-    setEngineError("");
-    const capability = checkLocalEngineCapability();
-    if (!capability.supported) {
-      setEngineError(capability.reason || "Cet appareil ne prend pas en charge WebGPU.");
-      setEngineLoading(false);
-      return;
-    }
-    try {
-      await loadLocalBersaEngine(({ progress, text }) => {
-        setEngineProgress(progress);
-        setEngineMessage(text);
-      });
-      setEngineReady(true);
-      setEngineProgress(100);
-      setEngineMessage("Modèle local prêt sur cet appareil.");
-    } catch (cause) {
-      setEngineError(cause instanceof Error ? cause.message : "Échec du chargement du modèle.");
-    } finally {
-      setEngineLoading(false);
-    }
-  }
 
   async function createPlan() {
     if (!engineReady || !request.subject.trim() || busy) return;
@@ -119,7 +90,7 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
     setPlan([]);
     setCheckpoint(null);
     try {
-      const generated = await generateLocalPlan(request, controller.signal);
+      const generated = await generateHostedPlan(request, controller.signal);
       setPlan(generated);
     } catch (cause) {
       if (!(cause instanceof DOMException && cause.name === "AbortError")) {
@@ -152,7 +123,7 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
     setError("");
     setLiveDraft("");
     try {
-      const finalCheckpoint = await draftRemainingLocalDocument(checkpoint, request, {
+      const finalCheckpoint = await draftRemainingHostedDocument(checkpoint, request, {
         signal: controller.signal,
         onSectionStart: (section) => {
           setCurrentSection(section.title);
@@ -211,22 +182,10 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={onBack} className="grid size-9 shrink-0 place-items-center rounded-xl border hover:bg-muted" aria-label="Retour à BERSA AI"><ArrowLeft className="size-4" /></button>
             <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#102c68] text-amber-300"><BookOpen className="size-5" /></div>
-            <div className="min-w-0"><h1 className="truncate text-lg font-bold">Atelier de rédaction</h1><p className="text-xs text-muted-foreground">Moteur local indépendant · BERSA AI</p></div>
+            <div className="min-w-0"><h1 className="truncate text-lg font-bold">Atelier de rédaction</h1><p className="text-xs text-muted-foreground">Moteur IA hébergé · BERSA AI</p></div>
           </div>
-          <Button variant="outline" size="sm" onClick={() => void activateEngine()} disabled={engineReady || engineLoading} className="shrink-0 gap-2">
-            {engineLoading ? <LoaderCircle className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}
-            {engineReady ? "Moteur prêt" : engineLoading ? `${engineProgress}%` : "Activer"}
-          </Button>
         </header>
 
-        {!engineReady && (
-          <section className="rounded-xl border bg-card p-4">
-            <p className="text-sm font-semibold">{engineMessage}</p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${engineProgress}%` }} /></div>
-            <p className="mt-2 text-xs text-muted-foreground">Le modèle fonctionne sur l'appareil, sans clé API Gemini ou Groq. Le premier téléchargement nécessite une connexion Internet et un navigateur compatible WebGPU.</p>
-            {engineError && <p className="mt-2 text-sm text-destructive">{engineError}</p>}
-          </section>
-        )}
 
         <section className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="mb-4"><h2 className="font-semibold">1. Définir le document</h2><p className="text-xs text-muted-foreground">Indiquez le sujet, le type et le volume souhaité.</p></div>
@@ -285,7 +244,7 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
         )}
 
         {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-        <p className="pb-3 text-center text-[11px] text-muted-foreground">Les données de rédaction sont conservées localement dans ce navigateur et séparées par compte. Les réponses dépendent des capacités et des limites du modèle chargé.</p>
+        <p className="pb-3 text-center text-[11px] text-muted-foreground">Les plans et rubriques sont générés progressivement par le moteur hébergé. Les étapes validées sont sauvegardées localement dans ce navigateur et séparées par compte.</p>
       </div>
     </AppShell>
   );
