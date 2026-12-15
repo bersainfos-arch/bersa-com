@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeBersaCheckpoint, encodeBersaCheckpoint, encodeBersaCheckpointChunks, type BersaCheckpoint } from "./checkpoint";
+import { decodeBersaCheckpoint, decodeBersaCheckpointChunks, encodeBersaCheckpoint, encodeBersaCheckpointChunks, type BersaCheckpoint } from "./checkpoint";
 
 const sample: BersaCheckpoint = {
   formatVersion: 1,
@@ -61,6 +61,25 @@ describe("BERSA checkpoint codec", () => {
   it("rejects an invalid chunk size", () => {
     expect(() => Array.from(encodeBersaCheckpointChunks(sample, 3)))
       .toThrow("between 4 bytes and 16 MiB");
+  });
+
+  it("decodes an async chunk stream without rebuilding the serialized checkpoint", async () => {
+    const encoded = encodeBersaCheckpoint(sample);
+    async function* fragmented() {
+      for (let offset = 0; offset < encoded.length; offset += 3) {
+        yield encoded.subarray(offset, Math.min(offset + 3, encoded.length));
+      }
+    }
+    const decoded = await decodeBersaCheckpointChunks(fragmented());
+    expect(decoded.modelName).toBe(sample.modelName);
+    expect(Array.from(decoded.tensors[0]!.values)).toEqual([1, 2, 3, 4]);
+    expect(Array.from(decoded.tensors[1]!.values)).toEqual([0.25, -0.5]);
+  });
+
+  it("rejects truncated async checkpoint streams", async () => {
+    const encoded = encodeBersaCheckpoint(sample).subarray(0, 22);
+    async function* truncated() { yield encoded; }
+    await expect(decodeBersaCheckpointChunks(truncated())).rejects.toThrow("truncated");
   });
 
 });
