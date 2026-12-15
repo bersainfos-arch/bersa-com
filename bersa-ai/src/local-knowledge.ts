@@ -146,17 +146,22 @@ export async function retrieveResearchSources(owner: string, query: string, limi
   const items = (await listKnowledge(owner)).filter((item) => item.kind === "source" && item.mimeType === WEB_SOURCE_MIME);
   const terms = [...new Set(normalizeTokens(query))];
   if (!terms.length) return [];
-  return items.map((item) => {
+  const ranked: Array<{ source: StoredWebSource; score: number; updatedAt: number }> = [];
+  for (const item of items) {
     try {
       const source = JSON.parse(item.content) as StoredWebSource;
       const titleTokens = normalizeTokens(source.title);
       const bodyTokens = normalizeTokens(source.excerpt);
       const score = terms.reduce((total, term) => total + (titleTokens.includes(term) ? 5 : 0)
         + Math.min(2, bodyTokens.filter((token) => token === term).length), 0);
-      return { source: { ...source, collectedAt: source.collectedAt ?? item.updatedAt }, score, updatedAt: item.updatedAt };
-    } catch { return null; }
-  }).filter((entry): entry is { source: StoredWebSource; score: number; updatedAt: number } => Boolean(entry && entry.score > 0))
-    .sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt)
+      if (score > 0) ranked.push({
+        source: { ...source, collectedAt: source.collectedAt ?? item.updatedAt },
+        score,
+        updatedAt: item.updatedAt,
+      });
+    } catch { /* Ignore malformed cache records. */ }
+  }
+  return ranked.sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt)
     .slice(0, Math.max(1, Math.min(20, limit))).map((entry) => entry.source);
 }
 
