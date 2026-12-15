@@ -1,0 +1,50 @@
+/**
+ * Admission-gated, bounded reader for a durable BERSA training corpus.
+ * Revalidates the published manifest before each pass so tokenizer and
+ * dataset passes cannot silently switch to a different corpus snapshot.
+ */
+import type { PreparedCorpusRecord } from "../src/corpus-preparation";
+import type { BersaArtifactStore } from "./artifact-store";
+import { fingerprintBersaCorpusManifest, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch, type BersaCorpusStoreOptions } from "./corpus-batch-store";
+import { assertBersaStoredCorpusAdmitted, type BersaStoredCorpusAdmissionOptions, type BersaStoredCorpusAdmissionReport } from "./stored-corpus-admission";
+
+export interface BersaAdmittedCorpusSource {
+  readonly admission: BersaStoredCorpusAdmissionReport;
+  readonly manifestFingerprint: string;
+  readRecords(): AsyncGenerator<PreparedCorpusRecord, void, undefined>;
+}
+
+/**
+ * The admission audit is mandatory. Each call to readRecords rechecks that
+ * the manifest has not changed and then yields one persisted batch at a time.
+ */
+export async function openBersaAdmittedCorpusSource(
+  store: BersaArtifactStore,
+  storage: BersaCorpusStoreOptions,
+  admissionOptions: BersaStoredCorpusAdmissionOptions = {},
+): Promise<BersaAdmittedCorpusSource> {
+  const admission = await assertBersaStoredCorpusAdmitted(store, storage, admissionOptions);
+  const manifest = await readBersaCorpusStoreManifest(store, storage);
+  if (!manifest) throw new Error("BERSA admitted corpus manifest disappeared.");
+  const manifestFingerprint = fingerprintBersaCorpusManifest(manifest);
+
+  async function* readRecords(): AsyncGenerator<PreparedCorpusRecord, void, undefined> {
+    const current = await readBersaCorpusStoreManifest(store, storage);
+    if (!current || fingerprintBersaCorpusManifest(current) !== manifestFingerprint) {
+      throw new Error("BERSA corpus manifest changed after admission; dataset read refused.");
+    }
+    for (const batch of manifest.batches) {
+      const expectedKey = `${storage.prefix}/${storage.corpusId}/batches/${batch.dossierId}/${String(batch.batchNumber).padStart(8, "0")}.json`;
+      if (batch.contentKey !== expectedKey) {
+        throw new Error("BERSA corpus batch escaped its admitted storage namespace.");
+      }
+      const records = await readBersaPreparedCorpusBatch(store, batch.contentKey);
+      if (records.length !== batch.recordCount) {
+        throw new Error("BERSA admitted batch count changed; dataset read refused.");
+      }
+      for (const record of records) yield record;
+    }
+  }
+
+  return { admission, manifestFingerprint, readRecords };
+}
