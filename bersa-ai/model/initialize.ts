@@ -8,6 +8,68 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { DifferentiableTransformerBlockWeights } from "./autograd-transformer-block";
 import { matrix } from "./tensor";
 
+export interface BersaTrainingMemoryEstimate {
+  readonly weightBytes: number;
+  readonly gradientBytes: number;
+  readonly optimizerMomentBytes: number;
+  readonly safetyReserveBytes: number;
+  readonly retainedBlockActivationBytes: number;
+  readonly peakBlockActivationBytes: number;
+  readonly attentionProbabilityBytes: number;
+  readonly logitsAndLossGradientBytes: number;
+  readonly totalBytes: number;
+}
+
+function safeByteCount(label: string, value: number): number {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`BERSA memory estimate overflowed while calculating ${label}.`);
+  }
+  return value;
+}
+
+/**
+ * Conservative upper-bound estimate for the current full-sequence Float32
+ * trainer. Includes weights, gradients, AdamW moments, an extra safety copy,
+ * retained block outputs, recomputed block scratch, causal-attention scores,
+ * and both vocabulary logits and cross-entropy gradients.
+ */
+export function estimateBersaTrainingMemory(config: BersaModelConfig): BersaTrainingMemoryEstimate {
+  validateBersaModelConfig(config);
+  const bytesPerFloat = Float32Array.BYTES_PER_ELEMENT;
+  const sequence = config.maximumSequenceLength;
+  const hidden = config.hiddenSize;
+  const layers = config.layerCount;
+  const heads = config.attentionHeadCount;
+  const vocabulary = config.vocabularySize;
+  const weightBytes = countBersaParameters(config).approximateFloat32WeightBytes;
+  const gradientBytes = weightBytes;
+  const optimizerMomentBytes = weightBytes * 2;
+  const safetyReserveBytes = weightBytes;
+  const retainedBlockActivationBytes = (layers + 1) * sequence * hidden * bytesPerFloat;
+  // Conservative scratch allowance for normalized states, Q/K/V, projections,
+  // MLP intermediates, residuals and reverse-mode gradient buffers of one block.
+  const peakBlockActivationBytes = 20 * sequence * hidden * bytesPerFloat;
+  const attentionProbabilityBytes = heads * sequence * (sequence + 1) / 2 * bytesPerFloat;
+  const logitsAndLossGradientBytes = 2 * sequence * vocabulary * bytesPerFloat;
+  const components = [
+    weightBytes, gradientBytes, optimizerMomentBytes, safetyReserveBytes,
+    retainedBlockActivationBytes, peakBlockActivationBytes,
+    attentionProbabilityBytes, logitsAndLossGradientBytes,
+  ];
+  const totalBytes = safeByteCount("total training memory", components.reduce((sum, value) => sum + value, 0));
+  return {
+    weightBytes: safeByteCount("weights", weightBytes),
+    gradientBytes: safeByteCount("gradients", gradientBytes),
+    optimizerMomentBytes: safeByteCount("AdamW moments", optimizerMomentBytes),
+    safetyReserveBytes: safeByteCount("safety reserve", safetyReserveBytes),
+    retainedBlockActivationBytes: safeByteCount("retained activations", retainedBlockActivationBytes),
+    peakBlockActivationBytes: safeByteCount("peak block activations", peakBlockActivationBytes),
+    attentionProbabilityBytes: safeByteCount("attention probabilities", attentionProbabilityBytes),
+    logitsAndLossGradientBytes: safeByteCount("logits and loss gradient", logitsAndLossGradientBytes),
+    totalBytes,
+  };
+}
+
 export interface BersaInitializationOptions {
   readonly seed?: number;
   /** Safety ceiling for estimated weights + gradients + Adam moments + activations. */
@@ -106,9 +168,8 @@ export function initializeBersaModelWeights(
   }
 
   const breakdown = countBersaParameters(config);
-  const estimatedActivationBytes = config.layerCount * config.maximumSequenceLength
-    * config.hiddenSize * Float32Array.BYTES_PER_ELEMENT * 4;
-  const estimatedTrainingBytes = breakdown.approximateFloat32WeightBytes * 5 + estimatedActivationBytes;
+  const memoryEstimate = estimateBersaTrainingMemory(config);
+  const estimatedTrainingBytes = memoryEstimate.totalBytes;
   const maximum = options.maxEstimatedTrainingBytes ?? 1_073_741_824;
   if (!Number.isSafeInteger(maximum) || maximum <= 0) {
     throw new Error("Training memory ceiling must be a positive safe integer.");
