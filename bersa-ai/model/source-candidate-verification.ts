@@ -65,8 +65,9 @@ function safePublicUrl(raw: string): URL | null {
 function extractMeta(html: string, key: string): string | undefined {
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const patterns = [
-    new RegExp('<meta[^>]+(?:name|property|itemprop)=["\\']' + escaped + '["\\'][^>]+content=["\\']([^"\\']*)["\\'][^>]*>', "i"),
-    new RegExp('<meta[^>]+content=["\\']([^"\\']*)["\\'][^>]+(?:name|property|itemprop)=["\\']' + escaped + '["\\'][^>]*>', "i"),
+    new RegExp('<meta[^>]+(?:name|property|itemprop)="' + escaped + '"[^>]+content="([^"]*)"[^>]*>', "i"),
+    new RegExp('<meta[^>]+content="([^"]*)"[^>]+(?:name|property|itemprop)="' + escaped + '"[^>]*>', "i"),
+  ];
   ];
   for (const pattern of patterns) {
     const value = html.match(pattern)?.[1]?.trim();
