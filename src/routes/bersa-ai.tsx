@@ -30,14 +30,7 @@ export const Route = createFileRoute("/bersa-ai")({
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string };
 type Chat = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
 
-const suggestions = [
-  { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
-  { label: "Faire un résumé", icon: FileText, prompt: "Fais un résumé fidèle, clair et structuré du texte suivant :" },
-  { label: "Aide aux études", icon: BookOpen, prompt: "Aide-moi à comprendre et approfondir ce sujet :" },
-  { label: "Traduire un texte", icon: Languages, prompt: "Traduis le texte suivant en français naturel :" },
-  { label: "Écrire un texte", icon: PencilLine, prompt: "Aide-moi à rédiger un texte bien structuré sur :" },
-  { label: "Aide en programmation", icon: Code2, prompt: "Aide-moi à comprendre ou écrire du code pour :" },
-];
+
 
 function cleanAssistantText(value: string): string {
   return value
@@ -425,23 +418,7 @@ function BersaAIPage() {
                     <Sparkles className="size-6" />
                   </div>
                   <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Comment puis-je vous aider ?</h2>
-                  <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">Posez une question ou choisissez un point de départ.</p>
-                  <div className="mt-7 grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
-                    {suggestions.map((suggestion) => {
-                      const SuggestionIcon = suggestion.icon;
-                      return (
-                        <button
-                          key={suggestion.label}
-                          type="button"
-                          onClick={() => { setInput(suggestion.prompt + " "); textareaRef.current?.focus(); }}
-                          className="flex min-w-0 items-center gap-3 rounded-xl border bg-card px-3 py-3 text-left text-sm transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><SuggestionIcon className="size-4" /></span>
-                          <span className="min-w-0 font-medium">{suggestion.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  
                 </div>              ) : (
                 <div className="space-y-8">
                   {activeChat.messages.map((message, index) => (
