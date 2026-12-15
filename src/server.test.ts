@@ -93,22 +93,51 @@ describe("BERSA AI Worker binding", () => {
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
       status: "unavailable",
-      aiBinding: false,
+      inference: "self-hosted",
+      privateServerConfigured: false,
     });
   });
 
-  it("finds the Cloudflare AI binding from the Worker environment and reports ready", async () => {
+  it("does not treat a Workers AI binding as the independent BERSA inference engine", async () => {
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/health"),
       { AI: { run: vi.fn() } },
       {},
     );
 
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      status: "unavailable",
+      inference: "self-hosted",
+      privateServerConfigured: false,
+    });
+  });
+
+  it("checks the actual private BERSA inference server health", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/health"),
+      {
+        BERSA_AI_BASE_URL: "https://inference.bersa.internal",
+        BERSA_AI_MODEL: "bersa-core",
+        BERSA_AI_INTERNAL_TOKEN: "private-test-token",
+      },
+      {},
+    );
+
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       status: "ready",
-      aiBinding: true,
+      inference: "self-hosted",
+      privateServerConfigured: true,
     });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://inference.bersa.internal/v1/models",
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer private-test-token" }),
+      }),
+    );
   });
 
   it("generates an image through the existing Cloudflare AI binding", async () => {
@@ -207,31 +236,22 @@ describe("BERSA AI Worker binding", () => {
     expect(cloudflareRun).not.toHaveBeenCalled();
   });
 
-  it("uses the Worker AI binding to stream an AI answer", async () => {
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse BERSA"}\n\n'));
-        controller.close();
-      },
-    });
-    const run = vi.fn().mockResolvedValue(stream);
+  it("never uses Workers AI to generate chat responses when the private BERSA server is absent", async () => {
+    const run = vi.fn();
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/chat", {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "https://bersa.test" },
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.90" },
         body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour" }] }),
       }),
       { AI: { run } },
       {},
     );
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("text/event-stream");
-    await expect(response.text()).resolves.toContain("Réponse BERSA");
-    expect(run).toHaveBeenCalledOnce();
-    expect(run).toHaveBeenCalledWith(
-      "@cf/meta/llama-3.1-8b-instruct-fast",
-      expect.objectContaining({ stream: true }),
-    );
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Le moteur privé BERSA n'est pas encore raccordé.",
+    });
+    expect(run).not.toHaveBeenCalled();
   });
 });
