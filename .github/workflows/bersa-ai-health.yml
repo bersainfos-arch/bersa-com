@@ -92,3 +92,50 @@ jobs:
           fi
           node -e 'const x=require("/tmp/bersa-research-smoke.json"); if(!x.error || !x.error.includes("trois caractères")) process.exit(1);'
           echo "OK : routes chat et recherche accessibles; aucun appel de génération ni recherche externe exécuté."
+
+      - name: Tester une véritable génération Workers AI après publication
+        if: github.event_name != 'schedule'
+        env:
+          BASE_URL: https://bersa.comai.workers.dev
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --location --no-buffer \
+            --connect-timeout 10 --max-time 90 \
+            --output "$response_file" --write-out "%{http_code}" \
+            -H "content-type: application/json" \
+            -H "accept: text/event-stream" \
+            -X POST "$BASE_URL/api/bersa-ai/chat" \
+            --data '{"messages":[{"role":"user","content":"Réponds simplement : BERSA fonctionne."}]}')" || {
+              echo "::error::La génération réelle BERSA AI a échoué au niveau réseau."
+              exit 1
+            }
+          echo "HTTP generation status: $status"
+          if [ "$status" != "200" ]; then
+            cat "$response_file"
+            echo "::error::Le moteur IA n'a pas produit une réponse HTTP 200."
+            exit 1
+          fi
+          node --input-type=module - "$response_file" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const body = readFileSync(process.argv[2], "utf8");
+          const events = body.split(/\\r?\\n\\r?\\n/);
+          let answer = "";
+          for (const event of events) {
+            for (const line of event.split(/\\r?\\n/)) {
+              if (!line.startsWith("data:")) continue;
+              const data = line.slice(5).trim();
+              if (!data || data === "[DONE]") continue;
+              try {
+                const item = JSON.parse(data);
+                answer += item.response ?? item.choices?.[0]?.delta?.content ?? item.choices?.[0]?.message?.content ?? "";
+              } catch {}
+            }
+          }
+          if (!answer.trim()) {
+            console.error("::error::Le Worker répond, mais aucun texte généré n'a été reçu dans le flux SSE.");
+            console.error(body.slice(0, 1200));
+            process.exit(1);
+          }
+          console.log("OK : génération réelle reçue (" + answer.trim().length + " caractères).");
+          NODE
