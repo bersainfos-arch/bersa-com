@@ -3,7 +3,7 @@
  * Requires initialized model tensors and a corpus-derived token sequence.
  */
 import type { BersaModelConfig } from "./architecture";
-import { GradientTape, type ADTensor } from "./autograd";
+import { GradientTape } from "./autograd";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import { differentiableBersaForward } from "./autograd-model";
 import { adamWStep, createAdamWState, type AdamWConfig, type AdamWState, type TrainableParameter, tokenCrossEntropy } from "./training";
