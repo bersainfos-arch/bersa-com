@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyMemory, compareLocalDocuments, buildKnowledgeRelations, extractKnowledgeCards, rankKnowledge, retrieveDocumentEvidence, type KnowledgeItem, type StoredWebSource } from "./local-knowledge";
+import { classifyMemory, compareLocalDocuments, buildKnowledgeIndex as importBuildKnowledgeIndex, buildKnowledgeRelations, extractKnowledgeCards, rankKnowledge, retrieveDocumentEvidence, type KnowledgeItem, type StoredWebSource } from "./local-knowledge";
 
 const items: KnowledgeItem[] = [
   {
@@ -191,6 +191,23 @@ describe("BERSA AI knowledge card extraction", () => {
   });
 });
 
+
+describe("BERSA AI thematic knowledge index", () => {
+  it("groups candidate propositions by topic and retains source provenance", () => {
+    const cards = extractKnowledgeCards([
+      { title: "Rapport A", url: "https://a.test/report", excerpt: "Le contrat de travail en RDC doit respecter les règles légales applicables.", provider: "OpenAlex" },
+      { title: "Rapport B", url: "https://b.test/report", excerpt: "Le contrat de travail en RDC relève des dispositions légales nationales.", provider: "Crossref" },
+    ], "contrat travail");
+    const index = importBuildKnowledgeIndex(cards);
+    expect(index.propositionCount).toBeGreaterThan(0);
+    expect(index.sourceCount).toBe(2);
+    expect(index.topics.some((entry) => entry.topic === "contrat" && entry.sourceUrls.length === 2)).toBe(true);
+  });
+
+  it("returns an empty index when no candidate propositions exist", () => {
+    expect(importBuildKnowledgeIndex([])).toEqual({ topics: [], propositionCount: 0, sourceCount: 0 });
+  });
+});
 
 describe("BERSA AI knowledge graph links", () => {
   const card = (proposition: string, sourceUrl: string, topics = ["contrat", "travail", "autorisation"]): import("./local-knowledge").KnowledgeCard => ({
