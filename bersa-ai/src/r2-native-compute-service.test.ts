@@ -49,7 +49,7 @@ describe("R2-backed BERSA native compute service", () => {
       { headers: { "x-bersa-internal-protocol": "1" } },
     ));
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ ready: false, model: "" });
+    await expect(response.json()).resolves.toEqual({ ready: false, model: "", versionId: null });
     expect(config.bucket.get).toHaveBeenCalled();
     expect(service.manager.status().state).toBe("unavailable");
   });
