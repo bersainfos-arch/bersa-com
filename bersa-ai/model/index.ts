@@ -21,6 +21,7 @@ export * from "./model-checkpoint";
 export * from "./training-checkpoint";
 export * from "./resume";
 export * from "./train-from-corpus";
+export * from "./training-dossiers";
 export * from "./generation";
 export * from "./text-generation";
 export * from "./quantization";
