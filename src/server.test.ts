@@ -195,7 +195,11 @@ describe("BERSA AI Worker binding", () => {
       new Request("https://bersa.test/api/bersa-ai/chat", {
         method: "POST",
         headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.88" },
-        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+        body: JSON.stringify({
+          messages: [{ role: "user", content: "Bonjour BERSA" }],
+          maxTokens: 3072,
+          temperature: 0.35,
+        }),
       }),
       {
         AI: { run: cloudflareRun },
@@ -212,6 +216,11 @@ describe("BERSA AI Worker binding", () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://inference.bersa.internal/v1/chat/completions");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer private-test-token");
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      model: "bersa-core",
+      max_tokens: 3072,
+      temperature: 0.35,
+    });
     expect(cloudflareRun).not.toHaveBeenCalled();
   });
 
