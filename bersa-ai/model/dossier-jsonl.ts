@@ -100,11 +100,11 @@ export function importBersaDossierJsonl(
       issues.push({ line, reason: "Champs obligatoires absents : id, title, text ou language.", ...(id ? { recordId: id } : {}) });
       continue;
     }
-    if (id.length > maxIdCharacters || /[\\u0000-\\u001f\\u007f]/u.test(id)) {
+    if (id.length > maxIdCharacters || /[\u0000-\u001f\u007f]/u.test(id)) {
       issues.push({ line, reason: `Identifiant invalide ou supérieur à ${maxIdCharacters} caractères.`, recordId: id.slice(0, maxIdCharacters) });
       continue;
     }
-    if (title.length > 300 || /[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/u.test(title)) {
+    if (title.length > 300 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(title)) {
       issues.push({ line, reason: "Titre invalide ou supérieur à 300 caractères.", recordId: id });
       continue;
     }
