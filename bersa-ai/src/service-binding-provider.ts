@@ -18,7 +18,6 @@ export interface BersaServiceBinding {
 
 export interface BersaServiceBindingProviderOptions {
   readonly service: BersaServiceBinding;
-  readonly serviceName?: string;
   readonly requestTimeoutMs?: number;
 }
 
@@ -109,7 +108,6 @@ export function createBersaServiceBindingProvider(
   options: BersaServiceBindingProviderOptions,
 ): BersaProvider {
   validateOptions(options);
-  const serviceName = options.serviceName ?? "BERSA inference";
   const timeoutMs = options.requestTimeoutMs ?? 120_000;
 
   async function call(path: string, init: RequestInit = {}): Promise<{ response: Response; cleanup: () => void }> {
@@ -137,14 +135,12 @@ export function createBersaServiceBindingProvider(
         },
       };
     } catch {
+      clearTimeout(timeout);
+      externalSignal?.removeEventListener("abort", abort);
       if (controller.signal.aborted) {
         throw new BersaAIError("La demande au moteur BERSA a été annulée ou a dépassé son délai.", 504);
       }
       throw new BersaAIError("Le service interne de calcul BERSA est momentanément indisponible.", 503);
-    } catch (error) {
-      clearTimeout(timeout);
-      externalSignal?.removeEventListener("abort", abort);
-      throw error;
     }
   }
 
