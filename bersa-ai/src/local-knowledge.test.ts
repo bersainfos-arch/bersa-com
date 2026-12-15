@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyMemory, rankKnowledge, retrieveDocumentEvidence, type KnowledgeItem } from "./local-knowledge";
+import { classifyMemory, compareLocalDocuments, rankKnowledge, retrieveDocumentEvidence, type KnowledgeItem } from "./local-knowledge";
 
 const items: KnowledgeItem[] = [
   {
@@ -98,5 +98,42 @@ describe("BERSA AI document evidence retrieval", () => {
     const evidence = retrieveDocumentEvidence([long], "contrat travail", { maxExcerptsPerDocument: 2, maxExcerptChars: 70 });
     expect(evidence[0]?.excerpts).toHaveLength(2);
     expect(evidence[0]?.excerpts.every((excerpt) => excerpt.length <= 70)).toBe(true);
+  });
+});
+
+describe("BERSA AI cross-document comparison", () => {
+  const sourceA: KnowledgeItem = {
+    ...items[0]!,
+    id: "source-a",
+    title: "Rapport administratif",
+    content: "Le délai de traitement des demandes administratives est de 30 jours. Les dossiers complets sont examinés par le service compétent.",
+  };
+  const sourceB: KnowledgeItem = {
+    ...items[0]!,
+    id: "source-b",
+    title: "Circulaire administrative",
+    content: "Le délai de traitement des demandes administratives est de 45 jours. Les dossiers incomplets sont retournés au demandeur.",
+  };
+
+  it("surfaces matching passages from distinct files and attributes both sources", () => {
+    const comparisons = compareLocalDocuments([sourceA, sourceB], "délai traitement demandes administratives");
+    expect(comparisons.length).toBeGreaterThan(0);
+    expect(comparisons[0]?.left.title).not.toBe(comparisons[0]?.right.title);
+    expect([comparisons[0]?.left.title, comparisons[0]?.right.title]).toContain("Rapport administratif");
+    expect([comparisons[0]?.left.title, comparisons[0]?.right.title]).toContain("Circulaire administrative");
+  });
+
+  it("marks differing numerical values as a point to verify, not a proven contradiction", () => {
+    const comparisons = compareLocalDocuments([sourceA, sourceB], "délai traitement demandes administratives");
+    expect(comparisons.some((entry) => entry.signals.some((signal) => signal.includes("Valeurs chiffrées différentes")))).toBe(true);
+  });
+
+  it("does not compare a document with itself or unrelated topics", () => {
+    expect(compareLocalDocuments([sourceA], "délai traitement")).toEqual([]);
+    expect(compareLocalDocuments([sourceA, sourceB], "astronomie galactique")).toEqual([]);
+  });
+
+  it("bounds the number of comparisons", () => {
+    expect(compareLocalDocuments([sourceA, sourceB], "délai traitement", 1)).toHaveLength(1);
   });
 });
