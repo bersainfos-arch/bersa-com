@@ -10,6 +10,7 @@ export interface ResearchSource {
   provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing" | "Google" | "Google News" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT";
   publishedAt?: string;
   updatedAt?: string;
+  contentFetched?: boolean;
 }
 
 export interface ResearchResult {
@@ -164,6 +165,7 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
       "Date de dernière mise à jour : " + (source.updatedAt || "non communiquée"),
       "Domaine : " + domain,
       "Adresse de référence (ne pas reproduire dans la réponse) : " + source.url,
+      "Nature du contenu : " + (source.contentFetched ? "extrait récupéré directement sur la page publique (lecture partielle)" : "extrait du moteur ou notice bibliographique, page non confirmée comme consultée"),
       "Contenu disponible : " + source.excerpt.slice(0, 2400),
     ].join("\n");
   }).join("\n\n");
