@@ -39,12 +39,20 @@ export function createBersaNativeSseResponse(
             }));
           }
         }
+        if (cancelled) return;
+        if (options.signal?.aborted) {
+          controller.close();
+          return;
+        }
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
       } catch (error) {
-        const message = options.signal?.aborted
-          ? "La génération a été annulée."
-          : "La génération du texte BERSA a été interrompue. La partie déjà reçue est conservée.";
+        if (cancelled) return;
+        if (options.signal?.aborted) {
+          controller.close();
+          return;
+        }
+        const message = "La génération du texte BERSA a été interrompue. La partie déjà reçue est conservée.";
         // Never expose internal runtime errors, artifact paths or credentials.
         void error;
         controller.enqueue(encodeEvent(encoder, { error: message }));
