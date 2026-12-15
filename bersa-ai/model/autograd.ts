@@ -46,6 +46,12 @@ export class GradientTape {
     for (const node of this.nodes) node.grad = null;
   }
 
+  /** Releases graph nodes and their captured activation buffers after evaluation. */
+  release(): void {
+    for (const node of this.nodes) node.grad = null;
+    this.nodes.length = 0;
+  }
+
   get nodeCount(): number {
     return this.nodes.length;
   }
