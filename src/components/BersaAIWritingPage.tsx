@@ -123,12 +123,15 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
   function transferToWordEditor() {
     if (!progress?.text?.trim()) return;
     const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    const html = progress.text.split(/\\r?\\n/).map((line) => {
+    const html = progress.text.split(/\r?\n/).map((line) => {
       const value = line.trim();
       if (!value) return "<p></p>";
-      const heading = value.match(/^#{1,3}\\s+(.+)$/);
-      if (heading) return `<h${Math.min(3, value.match(/^#+/)?.[0].length ?? 2}>${escapeHtml(heading[1] ?? "")}</h${Math.min(3, value.match(/^#+/)?.[0].length ?? 2)}>`;
-      return `<p>${escapeHtml(value)}</p>`;
+      const heading = value.match(/^#{1,3}\s+(.+)$/);
+      if (heading) {
+        const level = Math.min(3, value.match(/^#+/)?.[0].length ?? 2);
+        return \`<h\${level}>\${escapeHtml(heading[1] ?? "")}</h\${level}>\`;
+      }
+      return \`<p>\${escapeHtml(value)}</p>\`;
     }).join("");
     try {
       sessionStorage.setItem("bersa-document-title", request.subject.trim().slice(0, 120) || "Document BERSA AI");
