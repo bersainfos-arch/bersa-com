@@ -37,6 +37,7 @@ export async function synchronizeChatHistory(
 ): Promise<ChatSyncResult> {
   const remote = await listCloudChats(accessToken, fetcher);
   const remoteById = new Map(remote.chats.map((chat) => [chat.id, chat]));
+  const deletedIds = new Set(remote.deletedIds);
   const localIds = new Set(localChats.map((chat) => chat.id));
   const merged = new Map<string, Chat>();
   let uploaded = 0;
@@ -44,6 +45,7 @@ export async function synchronizeChatHistory(
   const conflicts: string[] = [];
 
   for (const local of localChats) {
+    if (deletedIds.has(local.id)) continue;
     const cloud = remoteById.get(local.id);
     if (!cloud) {
       try {
