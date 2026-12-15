@@ -20,15 +20,15 @@ export function buildResearchQueries(query: string): string[] {
   const queries = [normalized];
   if (LEGAL_TERMS.test(normalized)) {
     queries.push(normalized + " texte officiel loi décision jurisprudence source primaire");
-    queries.push(normalized + " RDC Journal officiel cour tribunal doctrine universitaire (site:journalofficiel.cd OR site:justice.gouv.cd OR site:courconstitutionnelle.cd OR site:ohada.org)");
+    queries.push(normalized + " RDC Journal officiel cour tribunal doctrine universitaire (site:journalofficiel.cd OR site:justice.gouv.cd OR site:courconstitutionnelle.cd OR site:assemblee-nationale.cd OR site:senat.cd OR site:ohada.org)");
     queries.push(normalized + " analyse comparative étude universitaire sources primaires (site:icc-cpi.int OR site:icj-cij.org OR site:curia.europa.eu OR site:un.org)");
   } else if (SCIENTIFIC_TERMS.test(normalized)) {
-    queries.push(normalized + " article scientifique revue DOI publication (site:pubmed.ncbi.nlm.nih.gov OR site:openalex.org OR site:arxiv.org OR site:doi.org)");
+    queries.push(normalized + " article scientifique revue DOI publication (site:pubmed.ncbi.nlm.nih.gov OR site:openalex.org OR site:arxiv.org OR site:doi.org OR site:recol.cd OR site:ajol.info OR site:doaj.org)");
     queries.push(normalized + " rapport institutionnel étude données (site:who.int OR site:unesco.org OR site:worldbank.org OR site:afdb.org)");
-    queries.push(normalized + " recherche universitaire résultats limites");
+    queries.push(normalized + " recherche universitaire résultats limites RDC (site:recol.cd OR site:csnrdc.net OR site:esursi.gouv.cd OR site:unikin.ac.cd OR site:inera.cd)");
   } else if (STATISTICS_TERMS.test(normalized)) {
     queries.push(normalized + " statistiques officielles données récentes (site:worldbank.org OR site:imf.org OR site:afdb.org OR site:unstats.un.org)");
-    queries.push(normalized + " rapport institut national statistiques RDC (site:ins.cd OR site:worldbank.org OR site:un.org)");
+    queries.push(normalized + " rapport institut national statistiques RDC (site:ins.gouv.cd OR site:ins-rdc.org OR site:nsdp.bcc.cd OR site:worldbank.org OR site:un.org)");
     queries.push(normalized + " Banque mondiale ONU données");
   } else if (CURRENT_TERMS.test(normalized)) {
     queries.push(normalized + " actualité source officielle communiqué (site:un.org OR site:au.int OR site:presidence.cd OR site:radiookapi.net)");
@@ -80,7 +80,7 @@ function authorityScore(host: string, query: string): number {
 
   const primaryLegalAuthorities = [
     "icc-cpi.int", "icj-cij.org", "echr.coe.int", "curia.europa.eu",
-    "courconstitutionnelle.cd", "justice.gouv.cd", "presidence.cd",
+    "courconstitutionnelle.cd", "justice.gouv.cd", "presidence.cd", "assemblee-nationale.cd", "senat.cd",
     "assemblee-nationale.cd", "senat.cd", "journalofficiel.cd",
     "ohada.org", "african-court.org", "achpr.au.int",
   ];
@@ -88,6 +88,9 @@ function authorityScore(host: string, query: string): number {
   if (["un.org", "treaties.un.org", "ohchr.org", "au.int"].some((domain) => isDomain(host, domain))) return legal ? 10 : 9;
 
   if (["pubmed.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov", "who.int", "europepmc.org"].some((domain) => isDomain(host, domain))) return scientific ? 10 : 9;
+  if (["recol.cd", "csnrdc.net", "ajol.info", "doaj.org"].some((domain) => isDomain(host, domain))) return scientific ? 9 : 7;
+  if (["esursi.gouv.cd", "unikin.ac.cd", "inera.cd"].some((domain) => isDomain(host, domain))) return scientific ? 9 : 8;
+  if (["ins.gouv.cd", "ins-rdc.org", "nsdp.bcc.cd"].some((domain) => isDomain(host, domain))) return 10;
   if (["openalex.org", "arxiv.org"].some((domain) => isDomain(host, domain))) return scientific ? 9 : 7;
   if (isDomain(host, "openlibrary.org")) return 7;
   if (isDomain(host, "gdeltproject.org")) return 7;
