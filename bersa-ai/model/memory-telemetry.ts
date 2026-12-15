@@ -13,6 +13,30 @@ export interface BersaMemorySnapshot {
   readonly sampledAt?: number;
 }
 
+export interface BersaNodeMemoryUsage {
+  readonly rss: number;
+  readonly heapUsed: number;
+  readonly external: number;
+  readonly arrayBuffers: number;
+}
+
+/** Adapter for a host that exposes Node/Bun process.memoryUsage(). */
+export function createBersaNodeMemorySampler(
+  readUsage: () => BersaNodeMemoryUsage,
+  now: () => number = () => Date.now(),
+): (phase: string) => BersaMemorySnapshot {
+  return (_phase) => {
+    const usage = readUsage();
+    return {
+      rssBytes: usage.rss,
+      heapUsedBytes: usage.heapUsed,
+      externalBytes: usage.external,
+      arrayBuffersBytes: usage.arrayBuffers,
+      sampledAt: now(),
+    };
+  };
+}
+
 export interface BersaMemoryTelemetry {
   readonly samples: number;
   readonly latest: BersaMemorySnapshot | null;
