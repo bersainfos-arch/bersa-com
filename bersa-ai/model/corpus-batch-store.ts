@@ -282,11 +282,38 @@ export async function readBersaPreparedCorpusBatch(
     throw new Error("BERSA corpus batch payload is not valid JSON.");
   }
   if (!Array.isArray(parsed)) throw new Error("BERSA corpus batch payload must be an array.");
-  for (const record of parsed) {
-    if (!record || typeof record !== "object" || typeof record.id !== "string"
-      || typeof record.text !== "string" || typeof record.contentFingerprint !== "string"
-      || typeof record.dossierId !== "string" || typeof record.attribution !== "string") {
+  const allowedAuthorizations = new Set([
+    "public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission", "user-authorized",
+  ]);
+  for (const value of parsed) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
       throw new Error("BERSA corpus batch contains an invalid prepared record.");
+    }
+    const record = value as Record<string, unknown>;
+    if (typeof record.id !== "string" || !record.id.trim()
+      || typeof record.title !== "string" || typeof record.text !== "string"
+      || typeof record.language !== "string" || typeof record.dossierId !== "string"
+      || typeof record.contentFingerprint !== "string" || !/^[a-f0-9]{64}$/i.test(record.contentFingerprint)
+      || typeof record.attribution !== "string" || !record.attribution.trim()
+      || typeof record.authorization !== "string" || !allowedAuthorizations.has(record.authorization)
+      || !Number.isSafeInteger(record.characterCount) || (record.characterCount as number) < 0
+      || (record.sourceUrl !== undefined && typeof record.sourceUrl !== "string")
+      || (record.split !== "train" && record.split !== "validation" && record.split !== "test")) {
+      throw new Error("BERSA corpus batch contains an invalid prepared record.");
+    }
+    if (record.rightsReview !== undefined) {
+      if (!record.rightsReview || typeof record.rightsReview !== "object" || Array.isArray(record.rightsReview)) {
+        throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
+      }
+      const review = record.rightsReview as Record<string, unknown>;
+      if (typeof review.reviewId !== "string" || typeof review.reviewerId !== "string"
+        || typeof review.reviewedAt !== "string" || typeof review.authorization !== "string"
+        || typeof review.evidenceUrl !== "string" || typeof review.evidenceDescription !== "string"
+        || typeof review.commercialUseConfirmed !== "boolean"
+        || typeof review.derivativeUseConfirmed !== "boolean"
+        || (review.jurisdiction !== undefined && typeof review.jurisdiction !== "string")) {
+        throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
+      }
     }
   }
   return parsed as PreparedCorpusRecord[];
