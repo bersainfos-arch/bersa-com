@@ -93,12 +93,6 @@ export function trainBersaTokenizerFromSource(
   for (const text of readTexts()) {
     if (typeof text !== "string") throw new Error("Tokenizer source must yield text strings.");
     hasText ||= text.length > 0;
-    const framedText = String(text.length) + ':' + text + '\\u0000';
-    for (let index = 0; index < framedText.length; index += 1) {
-      const code = framedText.charCodeAt(index);
-      hashA = Math.imul(hashA ^ code, 0x01000193) >>> 0;
-      hashB = Math.imul(hashB ^ (code + index), 0x85ebca6b) >>> 0;
-    }
     for (const segment of splitSegments(text)) {
       for (const symbol of Array.from(segment)) baseSymbols.add(symbol);
     }
