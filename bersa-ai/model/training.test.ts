@@ -64,4 +64,36 @@ describe("BERSA native training primitives", () => {
       name: "bad", values: new Float32Array([0]), gradients: new Float32Array([Number.NaN]),
     }], createAdamWState())).toThrow("Gradients must be finite");
   });
+
+  it("rejects duplicate parameter names before changing any weights", () => {
+    const values = new Float32Array([1]);
+    const state = createAdamWState();
+    expect(() => adamWStep([
+      { name: "duplicate", values, gradients: new Float32Array([1]) },
+      { name: "duplicate", values: new Float32Array([2]), gradients: new Float32Array([1]) },
+    ], state)).toThrow("unique");
+    expect(values[0]).toBe(1);
+    expect(state.step).toBe(0);
+  });
+
+  it("does not partially update earlier tensors when a later tensor is invalid", () => {
+    const firstValues = new Float32Array([1]);
+    const state = createAdamWState();
+    expect(() => adamWStep([
+      { name: "first", values: firstValues, gradients: new Float32Array([1]) },
+      { name: "later", values: new Float32Array([Number.NaN]), gradients: new Float32Array([1]) },
+    ], state)).toThrow("Parameter values must be finite");
+    expect(firstValues[0]).toBe(1);
+    expect(state.step).toBe(0);
+    expect(state.firstMoments.size).toBe(0);
+  });
+
+  it("rejects corrupted optimizer moments", () => {
+    const state = createAdamWState();
+    state.firstMoments.set("weights", new Float32Array([Number.NaN]));
+    expect(() => adamWStep([{
+      name: "weights", values: new Float32Array([1]), gradients: new Float32Array([1]),
+    }], state)).toThrow("first moments must be finite");
+    expect(state.step).toBe(0);
+  });
 });
