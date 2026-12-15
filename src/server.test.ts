@@ -241,8 +241,7 @@ describe("BERSA AI Worker binding", () => {
     );
     expect(response.status).toBe(200);
     const stream = await response.text();
-    expect(stream).toContain('"error":"BERSA AI inference server returned HTTP 503."');
-    expect(stream).toContain("data: [DONE]");
+    expect(stream).toContain('"error":"BERSA AI inference server returned HTTP 503."}\\n\\ndata: [DONE]\\n\\n');
     expect(stream).not.toContain("private-test-token");
   });
 
