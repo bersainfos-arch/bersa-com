@@ -36,7 +36,7 @@
 ## Avancement réel au 15 décembre 2026
 
 - **Phase 0 — audit statique : terminée.** Rapport : `bersa-ai/audits/PHASE_00_CHAT_API_AUDIT.md` (commit `34b87fee780f6eb3796b2eb07d2dccfc51df4a01`). Le trajet interface → API → fournisseur → SSE est identifié. L'authentification du Chat, l'exécution des tests et le raccordement du moteur restent des travaux distincts.
-- **Phase 1 — fiabilisation du Chat : non commencée / prochaine étape.** Priorités : authentification cohérente client-serveur, tests de contrat et de streaming, gestion des annulations et erreurs.
+- **Phase 1 — fiabilisation du Chat : en cours.** Première correction enregistrée : validation stricte du type MIME JSON, des entrées nulles/non-objets et des contenus individuels supérieurs à 16 000 octets ; suppression de la troncature silencieuse des messages. Tests ciblés ajoutés dans `src/server.test.ts`. Commits : `302f70b0ae9e73acae6a930b160c50ea28f18501` (serveur) et `7a59b787d495b33a755101cd8ee914d4030d5447` (tests). **Non validée définitivement** : tests non exécutés ; authentification du chat et tests SSE/annulation restent à traiter.
 
 ## Programme et estimations
 
