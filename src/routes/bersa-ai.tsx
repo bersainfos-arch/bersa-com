@@ -154,7 +154,8 @@ function BersaAIPage() {
           const mergedItems = await listKnowledge(knowledgeOwner);
           if (active) setKnowledgeItems(mergedItems);
         } catch {
-          if (active) setComposerNotice("Mémoire locale conservée. Synchronisation entre appareils momentanément indisponible.");
+          // La mémoire locale reste utilisable ; une panne de synchronisation ne doit
+          // pas afficher d'avertissement permanent au-dessus de la zone de commande.
         }
       } catch (error) {
         if (active) setLibraryError(error instanceof Error ? error.message : "Lecture de la bibliothèque impossible.");
@@ -434,9 +435,10 @@ function BersaAIPage() {
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         console.error("[BERSA AI] Échec de préparation ou de réception de la réponse.", error);
-        setComposerNotice("Le moteur IA n’a pas terminé la réponse. Une nouvelle tentative est possible ; si le problème persiste, le journal technique permettra d’identifier le service en cause.");
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.filter((item) => item.id !== assistantMessage.id) }
+          ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id
+              ? { ...item, content: "Je n’ai pas pu terminer cette réponse. Veuillez réessayer." }
+              : item) }
           : chat));
       }
     } finally {
