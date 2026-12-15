@@ -73,15 +73,20 @@ export function evaluateBersaExamples(
   let tokenCount = 0;
   for (const example of examples) {
     const tape = new GradientTape();
-    const logits = differentiableBersaForward(tape, example.inputTokenIds, config, weights);
-    const result = tokenCrossEntropy(
-      logits.value.data,
-      logits.value.rows,
-      logits.value.columns,
-      example.targetTokenIds,
-    );
-    totalLoss += result.loss * example.targetTokenIds.length;
-    tokenCount += example.targetTokenIds.length;
+    try {
+      const logits = differentiableBersaForward(tape, example.inputTokenIds, config, weights);
+      const result = tokenCrossEntropy(
+        logits.value.data,
+        logits.value.rows,
+        logits.value.columns,
+        example.targetTokenIds,
+      );
+      totalLoss += result.loss * example.targetTokenIds.length;
+      tokenCount += example.targetTokenIds.length;
+    } finally {
+      // Evaluation never backpropagates; drop captured activations before the next example.
+      tape.release();
+    }
   }
   const loss = totalLoss / tokenCount;
   return {
