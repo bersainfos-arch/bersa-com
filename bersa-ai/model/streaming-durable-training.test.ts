@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
+import { initializeBersaModelWeights } from "./initialize";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import {
   resumeBersaStreamingTrainingFromLatestCheckpoint,
