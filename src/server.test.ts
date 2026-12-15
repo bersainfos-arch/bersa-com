@@ -161,9 +161,8 @@ describe("BERSA AI Worker binding", () => {
     expect(serviceFetch).toHaveBeenCalledOnce();
   });
 
-  it("generates an image through the existing Cloudflare AI binding", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "user-image-test" })));
-    const run = vi.fn().mockResolvedValue({ image: "A".repeat(200) });
+  it("does not use a Cloudflare AI binding for image generation", async () => {
+    const run = vi.fn();
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/image", {
         method: "POST",
@@ -177,14 +176,46 @@ describe("BERSA AI Worker binding", () => {
       },
       {},
     );
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Le moteur indépendant BERSA Image est en cours de construction et n'est pas encore raccordé.",
+    });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("generates images only through the private BERSA Image engine", async () => {
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "verified-user" }))
+      .mockResolvedValueOnce(Response.json({ data: [{ b64_json: "A".repeat(200) }] })));
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/image", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", authorization: "Bearer user-access-token", "cf-connecting-ip": "192.0.2.49" },
+        body: JSON.stringify({ prompt: "Une illustration scientifique", kind: "illustration" }),
+      }),
+      {
+        BERSA_IMAGE_BASE_URL: "https://image-engine.bersa.internal",
+        BERSA_IMAGE_MODEL: "BERSA-IMAGE-DEV",
+        BERSA_IMAGE_INTERNAL_TOKEN: "private-image-token",
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
+      {},
+    );
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
-      dataURI: "data:image/jpeg;base64," + "A".repeat(200),
+      dataURI: "data:image/png;base64," + "A".repeat(200),
       kind: "illustration",
     });
-    expect(run).toHaveBeenCalledWith("@cf/black-forest-labs/flux-1-schnell", {
-      prompt: "Une illustration d'un livre ouvert sur un bureau",
-      steps: 4,
+    const imageCall = vi.mocked(fetch).mock.calls[1];
+    expect(String(imageCall?.[0])).toBe("https://image-engine.bersa.internal/v1/images/generations");
+    expect(imageCall?.[1]).toMatchObject({
+      headers: expect.objectContaining({ authorization: "Bearer private-image-token" }),
+    });
+    expect(JSON.parse(String(imageCall?.[1]?.body))).toMatchObject({
+      model: "BERSA-IMAGE-DEV",
+      prompt: "Une illustration scientifique",
+      response_format: "b64_json",
     });
   });
 
