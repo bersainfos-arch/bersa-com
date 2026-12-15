@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
-import { encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
+import { encodeDifferentiableBersaModelCheckpoint, decodeBersaModelCheckpoint } from "./model-checkpoint";
+import { trainBersaSequenceStepWithAdafactor } from "./train-step";
+import { createAdafactorState } from "./training";
 import { trainBersaTokenizer } from "./tokenizer";
 import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
 import { generateBersaText, generateBersaTextFromArtifacts, generateBersaTextFromCheckpoint, streamBersaText } from "./text-generation";
@@ -134,6 +136,39 @@ describe("BERSA text generation integration", () => {
     );
     expect(result.generatedTokenIds).toHaveLength(2);
     expect(result.promptTokenIds[0]).toBe(2);
+  });
+
+
+  it("trains one real batch, saves the updated model, reloads it and generates text", () => {
+    const corpusText = "Le savoir construit le pouvoir. La recherche développe les connaissances.";
+    const tokenizer = trainBersaTokenizer([corpusText], 64);
+    const initialized = initializeBersaModelWeights(config, { seed: 2026 });
+    const optimizerState = createAdafactorState();
+    const encoded = tokenizer.encode(corpusText);
+    expect(encoded.length).toBeGreaterThan(1);
+    const inputs = encoded.slice(0, -1);
+    const targets = encoded.slice(1);
+    const before = Array.from(initialized.weights.tokenEmbeddings.value.data);
+    const training = trainBersaSequenceStepWithAdafactor(
+      inputs, targets, config, initialized.weights, optimizerState,
+    );
+    expect(Number.isFinite(training.loss)).toBe(true);
+    expect(training.optimizerStep).toBe(1);
+    expect(training.tokenCount).toBe(inputs.length);
+    expect(Array.from(initialized.weights.tokenEmbeddings.value.data))
+      .not.toEqual(before);
+
+    const modelBytes = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
+    const tokenizerBytes = encodeBersaTokenizer(tokenizer);
+    const restoredWeights = decodeBersaModelCheckpoint(modelBytes, config);
+    const result = generateBersaText(
+      "Le savoir", tokenizer, config, restoredWeights, { maxNewTokens: 2 },
+    );
+    expect(result.generatedTokenIds).toHaveLength(2);
+    expect(typeof result.text).toBe("string");
+    expect(tokenizerBytes.byteLength).toBeGreaterThan(0);
+    expect(decodeBersaTokenizer(tokenizerBytes).encode("Le savoir"))
+      .toEqual(tokenizer.encode("Le savoir"));
   });
 
 });
