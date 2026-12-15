@@ -8,6 +8,7 @@ import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
+import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
 import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -229,6 +230,22 @@ function BersaAIPage() {
     abortRef.current = controller;
 
     try {
+      const unitConversion = convertExplicitUnits(text);
+      if (unitConversion !== null) {
+        showResponseStartRef.current = true;
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: unitConversion } : message), updatedAt: Date.now() }
+          : chat));
+        return;
+      }
+      const currencyConversion = await convertExplicitCurrency(text, controller.signal);
+      if (currencyConversion !== null) {
+        showResponseStartRef.current = true;
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: currencyConversion } : message), updatedAt: Date.now() }
+          : chat));
+        return;
+      }
       const calculation = calculateExplicitRequest(text);
       if (calculation !== null) {
         showResponseStartRef.current = true;
