@@ -49,7 +49,7 @@ describe("BERSA dossier JSONL importer", () => {
     const longId = importBersaDossierJsonl("science", JSON.stringify({ ...valid, id: "x".repeat(201) }));
     expect(longId.records).toHaveLength(0);
     expect(longId.issues[0]?.reason).toContain("Identifiant invalide");
-    const controlId = importBersaDossierJsonl("science", JSON.stringify({ ...valid, id: "science\\n001" }));
+    const controlId = importBersaDossierJsonl("science", JSON.stringify({ ...valid, id: "science\n001" }));
     expect(controlId.records).toHaveLength(0);
     const badLanguage = importBersaDossierJsonl("science", JSON.stringify({ ...valid, language: "français" }));
     expect(badLanguage.records).toHaveLength(0);
