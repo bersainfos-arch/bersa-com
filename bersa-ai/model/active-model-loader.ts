@@ -73,6 +73,9 @@ export async function loadActiveBersaModel(
   store: BersaArtifactStore,
   options: BersaActiveRuntimeLoadOptions,
 ): Promise<BersaLoadedActiveModel> {
+  if (!Number.isSafeInteger(options.availableMemoryBytes) || options.availableMemoryBytes <= 0) {
+    throw new Error("Available memory budget must be a positive safe integer.");
+  }
   if (options.config.name !== options.modelName) {
     throw new Error("Requested BERSA model name does not match its architecture configuration.");
   }
