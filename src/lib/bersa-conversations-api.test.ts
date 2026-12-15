@@ -125,6 +125,57 @@ describe("BERSA authenticated conversation API", () => {
     expect(statements[0]?.values).toEqual(["verified-user-1", "chat-1"]);
   });
 
+
+  it("lists only the authenticated owner's recoverable trash", async () => {
+    const { database, statements } = databaseWith(null);
+    const response = await handleBersaConversations(
+      new Request("https://bersa.test/api/bersa-ai/conversations/trash?limit=25", {
+        headers: { authorization: "Bearer valid-token" },
+      }),
+      { ...authEnv, BERSA_CONVERSATIONS_DB: database },
+      authFetcher("verified-user-1"),
+    );
+    expect(response.status).toBe(200);
+    expect(statements[0]?.query).toContain("owner_id = ? AND deleted_at IS NOT NULL");
+    expect(statements[0]?.values).toEqual(["verified-user-1", 25]);
+  });
+
+  it("restores a deleted conversation only through its authenticated owner-scoped action", async () => {
+    const row = {
+      id: "chat-1", owner_id: "verified-user-1", title: "Restaurée",
+      payload_json: JSON.stringify({ messages: [] }), revision: 3,
+      created_at: "2026-12-15T10:00:00.000Z", updated_at: "2026-12-15T12:00:00.000Z",
+      deleted_at: null,
+    };
+    const { database, statements } = databaseWith(row);
+    const response = await handleBersaConversations(
+      new Request("https://bersa.test/api/bersa-ai/conversations/chat-1/restore", {
+        method: "POST", headers: { authorization: "Bearer valid-token" },
+      }),
+      { ...authEnv, BERSA_CONVERSATIONS_DB: database },
+      authFetcher("verified-user-1"),
+    );
+    expect(response.status).toBe(200);
+    expect((await response.json()).restored).toBe(true);
+    expect(statements[0]?.query).toContain("deleted_at = NULL");
+    expect(statements[0]?.values).toEqual(["verified-user-1", "chat-1"]);
+  });
+
+  it("restricts irreversible deletion to tombstoned rows and explicit DELETE", async () => {
+    const { database, statements } = databaseWith({ id: "chat-1" });
+    const response = await handleBersaConversations(
+      new Request("https://bersa.test/api/bersa-ai/conversations/chat-1/permanent", {
+        method: "DELETE", headers: { authorization: "Bearer valid-token" },
+      }),
+      { ...authEnv, BERSA_CONVERSATIONS_DB: database },
+      authFetcher("verified-user-1"),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ deleted: true, permanent: true });
+    expect(statements[0]?.query).toContain("owner_id = ? AND id = ? AND deleted_at IS NOT NULL");
+    expect(statements[0]?.values).toEqual(["verified-user-1", "chat-1"]);
+  });
+
   it("rejects client-supplied owner identity", async () => {
     const { database, statements } = databaseWith(null);
     const response = await handleBersaConversations(
