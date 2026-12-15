@@ -134,7 +134,11 @@ DECLARE
   v_pointer jsonb;
 BEGIN
   IF p_model_name IS NULL OR length(p_model_name) NOT BETWEEN 1 AND 120
-     OR p_version_id IS NULL OR p_version_id !~ '^[A-Za-z0-9][A-Za-z0-9._-]{2,79}
+     OR p_version_id IS NULL OR p_version_id !~ '^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$'
+     OR p_expected_revision IS NULL OR p_expected_revision < 0
+     OR p_reason IS NULL OR p_reason NOT IN ('promotion', 'rollback') THEN
+    RAISE EXCEPTION 'Invalid BERSA model transition arguments';
+  END IF;
 
   INSERT INTO public.bersa_ai_model_registry(model_name)
   VALUES (p_model_name) ON CONFLICT (model_name) DO NOTHING;
