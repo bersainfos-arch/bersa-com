@@ -209,22 +209,18 @@ function BersaAIPage() {
           : chat));
         return;
       }
+
       let answer = "";
       let webSources: ResearchSource[] = [];
       let googleSearchUrl = "";
-      // Les enrichissements (bibliothèque, analyse de données et Web) sont
-      // facultatifs : leur panne ne doit jamais empêcher le moteur principal de rédiger.
       const [knowledgeResult, dataAnalysisResult] = await Promise.allSettled([
         buildLocalKnowledgeContext(knowledgeOwner, text),
         Promise.resolve().then(() => buildLocalDataAnalysisContext(knowledgeItems, text)),
       ]);
-      const knowledge = knowledgeResult.status === "fulfilled"
-        ? knowledgeResult.value
-        : { context: "" };
-      const dataAnalysis = dataAnalysisResult.status === "fulfilled"
-        ? dataAnalysisResult.value
-        : "";
-      // Recherche Internet lancée en parallèle : elle ne retarde jamais le premier jet.
+      const knowledge = knowledgeResult.status === "fulfilled" ? knowledgeResult.value : { context: "" };
+      const dataAnalysis = dataAnalysisResult.status === "fulfilled" ? dataAnalysisResult.value : "";
+
+      // Recherche Internet en arrière-plan : elle ne retarde jamais le premier jet.
       let generationFinished = false;
       let researchSourcesAdded = false;
       const appendResearchSources = () => {
@@ -238,6 +234,7 @@ function BersaAIPage() {
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
           : chat));
       };
+
       if (researchEnabled) {
         googleSearchUrl = "https://www.google.com/search?q=" + encodeURIComponent(text);
         void searchPublicWeb(text, controller.signal).then((research) => {
@@ -250,12 +247,19 @@ function BersaAIPage() {
           }
         });
       }
+
       const modelHistory = history.map(({ role, content }) => ({ role, content }));
       const additionalContext = knowledge.context + dataAnalysis;
       if (additionalContext) {
         const lastUserIndex = modelHistory.map((item) => item.role).lastIndexOf("user");
-        if (lastUserIndex >= 0) modelHistory[lastUserIndex] = { ...modelHistory[lastUserIndex]!, content: modelHistory[lastUserIndex]!.content + additionalContext };
+        if (lastUserIndex >= 0) {
+          modelHistory[lastUserIndex] = {
+            ...modelHistory[lastUserIndex]!,
+            content: modelHistory[lastUserIndex]!.content + additionalContext,
+          };
+        }
       }
+
       for await (const chunk of streamHostedBersaResponse(modelHistory, controller.signal)) {
         answer += chunk;
         setChats((previous) => previous.map((chat) => chat.id === chatId
@@ -263,12 +267,18 @@ function BersaAIPage() {
           : chat));
       }
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
-      if (webSources.length || googleSearchUrl) {
-        answer += "\n\nRésultats de recherche complémentaires :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n") + (googleSearchUrl ? "\n\nRecherche Google complémentaire : " + googleSearchUrl : "");
-        setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : messag      generationFinished = true;
+      generationFinished = true;
       appendResearchSources();
-rent = null;
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        const message = error instanceof Error ? error.message : "Une erreur est survenue.";
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id ? { ...item, content: item.content ? item.content + "\n\n" + message : message } : item) }
+          : chat));
+      }
+    } finally {
+      setBusy(false);
+      abortRef.current = null;
       textareaRef.current?.focus();
     }
   }
