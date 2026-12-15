@@ -27,6 +27,7 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 - A deterministic BPE tokenizer that can be trained from an explicitly supplied multilingual corpus and align its vocabulary to the configured model size.
 - A dataset builder that learns the tokenizer from the training split only, keeps validation/test separate, and creates shifted next-token examples.
 - An epoch trainer with deterministic example shuffling, AdamW updates, held-out validation loss and perplexity metrics.
+- A from-scratch orchestration path from explicitly authorized corpus records through split-safe tokenization, parameter initialization, training epochs and held-out test evaluation.
 - Native row-major Float32 tensor primitives, matrix multiplication, LayerNorm, GELU, softmax and causal multi-head attention.
 - A Pre-LayerNorm decoder block with residual connections and feed-forward projections.
 - A forward inference pass with token/position embeddings, stacked decoder blocks, tied output projection and deterministic greedy next-token selection.
@@ -40,7 +41,7 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 
 ## What is not yet implemented
 
-The repository does not yet contain trained BERSA weights, a corpus batching/epoch scheduler, production tokenizer-to-model pipeline integration, production checkpoint mapping for every model tensor, sampling strategies, or a production inference server. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
+The repository does not yet contain trained BERSA weights, a large-scale corpus batching/streaming scheduler, a production tokenizer-to-model serving integration, production checkpoint mapping for every model tensor, sampling strategies, or a production inference server. The orchestration path is currently a correctness prototype and must not be used to attempt full 110M-parameter training on Cloudflare Workers or memory-limited devices. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
 
 ## Compute reality
 
