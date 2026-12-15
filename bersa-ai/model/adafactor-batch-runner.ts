@@ -117,6 +117,9 @@ export async function runBersaAdafactorTrainingBatches(
   const ordered = selectBalancedBersaExamples(trainingExamples, trainingExamples.length, seed);
   const optimizerConfig = options.optimizerConfig ?? BERSA_ADAFACTOR_DEFAULTS;
   let completed = initialCompletedBatch;
+  // Adafactor mutates this state in place; keep one explicit session state
+  // across every example and every saved batch.
+  const optimizerState = initialOptimizerState;
   let manifest: BersaTrainingSessionManifest | null = null;
 
   for (let batchIndex = initialCompletedBatch; batchIndex < totalBatches; batchIndex += 1) {
@@ -124,9 +127,13 @@ export async function runBersaAdafactorTrainingBatches(
     let weightedLoss = 0;
     let tokenCount = 0;
     for (const example of batch) {
+      const expectedStep = optimizerState.step + 1;
       const result = trainBersaSequenceStepWithAdafactor(
-        example.inputTokenIds, example.targetTokenIds, config, weights, initialOptimizerState, optimizerConfig,
+        example.inputTokenIds, example.targetTokenIds, config, weights, optimizerState, optimizerConfig,
       );
+      if (result.optimizerStep !== expectedStep || optimizerState.step !== expectedStep) {
+        throw new Error("BERSA Adafactor optimizer state did not advance exactly once for the training example.");
+      }
       weightedLoss += result.loss * result.tokenCount;
       tokenCount += result.tokenCount;
     }
@@ -138,10 +145,10 @@ export async function runBersaAdafactorTrainingBatches(
       epoch: batchIndex + 1, trainingLoss: weightedLoss / tokenCount,
       validationLoss: validation.examplesEvaluated ? validation.loss : null,
       validationPerplexity: validation.examplesEvaluated ? validation.perplexity : null,
-      examplesTrained: batch.length, optimizerStep: initialOptimizerState.step,
+      examplesTrained: batch.length, optimizerStep: optimizerState.step,
     };
     const checkpointBytes = encodeBersaAdafactorCheckpoint(
-      config, weights, initialOptimizerState, optimizerConfig, undefined, batchIndex + 1,
+      config, weights, optimizerState, optimizerConfig, undefined, batchIndex + 1,
     );
     const isLast = batchIndex + 1 === totalBatches;
     manifest = await saveBersaTrainingSession(store, {
@@ -156,7 +163,7 @@ export async function runBersaAdafactorTrainingBatches(
   }
   if (!manifest) manifest = (await loadBersaTrainingSession(store, options.sessionId)).manifest;
   return {
-    manifest, weights, optimizerState: initialOptimizerState,
+    manifest, weights, optimizerState,
     batchesCompleted: completed - initialCompletedBatch, nextBatch: completed, memoryPlan,
   };
 }
