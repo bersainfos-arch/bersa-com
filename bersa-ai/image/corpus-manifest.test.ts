@@ -44,7 +44,7 @@ describe("BERSA Image corpus manifest", () => {
       "2026-12-15T12:00:00.000Z",
     );
     expect(manifest.recordCount).toBe(1);
-    expect(manifest.records[0].candidateId).toBe("manifest-01");
+    expect(manifest.records[0]?.candidateId).toBe("manifest-01");
     expect(verifyBersaImageCorpusManifest(manifest)).toBe(true);
   });
 
@@ -61,9 +61,12 @@ describe("BERSA Image corpus manifest", () => {
       [approvedEntry()],
       "2026-12-15T12:00:00.000Z",
     );
+    const firstRecord = manifest.records[0];
+    expect(firstRecord).toBeDefined();
+    if (!firstRecord) throw new Error("Expected one manifest record.");
     expect(verifyBersaImageCorpusManifest({
       ...manifest,
-      records: [{ ...manifest.records[0], caption: "Altered caption" }],
+      records: [{ ...firstRecord, caption: "Altered caption" }],
     })).toBe(false);
     expect(() => createBersaImageCorpusManifest(
       [approvedEntry(), approvedEntry()],
