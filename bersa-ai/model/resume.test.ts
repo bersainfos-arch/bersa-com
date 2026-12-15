@@ -30,10 +30,11 @@ describe("BERSA training resume", () => {
       example.inputTokenIds, example.targetTokenIds, config,
       initialized.weights, optimizerState, optimizerConfig,
     );
-    const checkpoint = encodeBersaTrainingCheckpoint(config, initialized.weights, optimizerState, optimizerConfig);
+    const checkpoint = encodeBersaTrainingCheckpoint(config, initialized.weights, optimizerState, optimizerConfig, undefined, 3);
     const resumed = resumeBersaTraining(checkpoint, [example], [], config, { epochs: 1 });
     expect(resumed.optimizerStep).toBe(2);
     expect(resumed.history).toHaveLength(1);
+    expect(resumed.history[0]!.epoch).toBe(4);
     expect(resumed.checkpointBytes.length).toBeGreaterThan(0);
   });
 });
