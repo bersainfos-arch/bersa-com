@@ -96,3 +96,63 @@ export function saveChatHistory(
     return false;
   }
 }
+
+const RECALL_STOP_WORDS = new Set([
+  "avec", "dans", "pour", "sans", "sous", "chez", "plus", "moins", "cette", "cela",
+  "ceci", "quel", "quelle", "quels", "quelles", "comment", "pourquoi", "faire", "fait",
+  "être", "avoir", "est", "sont", "les", "des", "une", "uns", "aux", "sur", "par",
+  "que", "qui", "quoi", "dont", "mon", "ma", "mes", "ton", "ta", "tes", "son", "sa",
+  "ses", "notre", "votre", "leurs", "leur", "vous", "nous", "elle", "elles", "ils",
+  "elles", "the", "and", "for", "with", "from", "that", "this", "what", "when",
+]);
+
+function recallTerms(value: string): string[] {
+  return [...new Set(
+    value.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .match(/[a-z0-9]{3,}/g)?.filter((term) => !RECALL_STOP_WORDS.has(term)) ?? [],
+  )].slice(0, 40);
+}
+
+/**
+ * Selects useful older exchanges from this account's already-loaded local history.
+ * The caller must pass only chats belonging to the current account namespace.
+ */
+export function buildConversationRecallContext(
+  chats: Chat[],
+  activeChatId: string,
+  recentMessageIds: string[],
+  query: string,
+  maxChars = 3200,
+): string {
+  const terms = recallTerms(query);
+  if (terms.length < 2 || maxChars <= 0) return "";
+  const recentIds = new Set(recentMessageIds);
+  const ranked: Array<{ score: number; chat: Chat; message: ChatMessage }> = [];
+  for (const chat of chats) {
+    for (const message of chat.messages) {
+      if (recentIds.has(message.id) || !message.content.trim()) continue;
+      const messageTerms = new Set(recallTerms(message.content));
+      const overlap = terms.reduce((count, term) => count + (messageTerms.has(term) ? 1 : 0), 0);
+      if (overlap < 2) continue;
+      const score = overlap / Math.sqrt(Math.max(terms.length, messageTerms.size));
+      ranked.push({ score, chat, message });
+    }
+  }
+  ranked.sort((a, b) => b.score - a.score || b.chat.updatedAt - a.chat.updatedAt);
+  const selected: string[] = [];
+  const seen = new Set<string>();
+  let used = 0;
+  for (const item of ranked) {
+    const key = item.chat.id + ":" + item.message.id;
+    if (seen.has(key)) continue;
+    const excerpt = item.message.content.trim().slice(-1100);
+    const block = `[ÉCHANGE ANTÉRIEUR — ${item.chat.title} — ${item.message.role === "user" ? "demande" : "réponse"}]\n${excerpt}`;
+    if (used + block.length > maxChars) continue;
+    selected.push(block);
+    seen.add(key);
+    used += block.length + 2;
+    if (selected.length >= 4) break;
+  }
+  if (!selected.length) return "";
+  return "\n\nCONTEXTE RETROUVÉ DANS LES CONVERSATIONS ANTÉRIEURES DU MÊME COMPTE. Ces extraits servent à reprendre le fil et comprendre les références. Ils peuvent être anciens : privilégie toujours la demande actuelle en cas de contradiction.\n\n" + selected.join("\n\n");
+}
