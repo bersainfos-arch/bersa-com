@@ -111,7 +111,7 @@ export function createBersaNativeComputeHandler(
 
     if (url.pathname !== "/internal/bersa-ai/chat") return jsonError("Ressource interne introuvable.", 404);
     if (request.method !== "POST") return jsonError("Méthode non autorisée.", 405,);
-    if (!/^\\s*application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type") ?? "")) {
+    if (!/^\s*application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") ?? "")) {
       return jsonError("Le format de la demande doit être JSON.", 415);
     }
 
