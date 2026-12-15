@@ -4,7 +4,7 @@
  */
 import type { BersaModelConfig } from "./architecture";
 import type { BersaModelWeights } from "./model";
-import { bersaNextTokenLogits, bersaStep, createBersaModelKVCache } from "./model";
+import { bersaStep, createBersaModelKVCache } from "./model";
 
 export interface BersaGenerationOptions {
   readonly maxNewTokens: number;
@@ -132,6 +132,19 @@ export interface BersaTokenStreamEvent {
 export interface BersaAsyncGenerationOptions extends Omit<BersaGenerationOptions, "onToken"> {
   /** Lets the host UI render between tokens. */
   readonly yieldControl?: () => Promise<void>;
+  /** Standard cancellation signal supplied by the host application. */
+  readonly signal?: AbortSignal;
+}
+
+export class BersaGenerationAbortedError extends Error {
+  constructor() {
+    super("BERSA generation was cancelled.");
+    this.name = "AbortError";
+  }
+}
+
+function throwIfGenerationAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new BersaGenerationAbortedError();
 }
 
 /** Cancellable asynchronous stream; ending iteration stops further model steps. */
@@ -141,6 +154,7 @@ export async function* streamBersaTokens(
   weights: BersaModelWeights,
   options: BersaAsyncGenerationOptions,
 ): AsyncGenerator<BersaTokenStreamEvent, BersaGenerationResult, void> {
+  throwIfGenerationAborted(options.signal);
   if (promptTokenIds.length === 0) throw new Error("Generation requires at least one prompt token.");
   if (!Number.isSafeInteger(options.maxNewTokens) || options.maxNewTokens <= 0) {
     throw new Error("Maximum generated token count must be a positive integer.");
@@ -171,11 +185,13 @@ export async function* streamBersaTokens(
   let cache = createBersaModelKVCache(config);
   let lastLogits = new Float32Array(config.vocabularySize);
   for (let position = 0; position < promptTokenIds.length; position += 1) {
+    throwIfGenerationAborted(options.signal);
     lastLogits = bersaStep(promptTokenIds[position]!, position, config, weights, cache);
   }
 
   let stopReason: BersaGenerationResult["stopReason"] = "length";
   for (let step = 0; step < options.maxNewTokens; step += 1) {
+    throwIfGenerationAborted(options.signal);
     const nextToken = sampleToken(lastLogits, temperature, topK, random);
     generatedTokenIds.push(nextToken);
     allTokenIds.push(nextToken);
@@ -189,6 +205,7 @@ export async function* streamBersaTokens(
       break;
     }
     await yieldControl();
+    throwIfGenerationAborted(options.signal);
     if (cache.length >= config.maximumSequenceLength) {
       const context = allTokenIds.slice(-config.maximumSequenceLength);
       cache = createBersaModelKVCache(config);
