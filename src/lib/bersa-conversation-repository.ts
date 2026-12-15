@@ -135,7 +135,7 @@ export function createBersaConversationRepository(database: BersaD1Database) {
     async update(ownerId: string, input: { id: string; expectedRevision: number; title: string; payload: unknown }) {
       const owner = validateOwner(ownerId);
       const id = requireBoundedString(input.id, "id", MAX_ID_LENGTH);
-      const title = requireBoundedString(input.title, "title", MAX_TITLE_LENGTH);
+      const title = validateTitle(input.title);
       if (!Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 1) {
         throw new TypeError("Révision de conversation invalide.");
       }
