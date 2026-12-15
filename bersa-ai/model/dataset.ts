@@ -5,6 +5,8 @@
  */
 import type { PreparedCorpusRecord, CorpusSplit } from "../src/corpus-preparation";
 import { trainBersaTokenizerFromSource, type BersaTokenizer } from "./tokenizer";
+import type { BersaModelConfig } from "./architecture";
+import { BERSA_TRAINING_MEMORY_LIMIT_BYTES, planBersaAdafactorSequenceLength, type BersaTrainingMemoryPlan } from "./adafactor-memory-budget";
 
 export interface BersaTrainingExample {
   readonly recordId: string;
@@ -98,6 +100,29 @@ export function buildBersaDataset(
     },
   };
   return { tokenizer, sequenceLength, splits };
+}
+
+/**
+ * Build the corpus windows at the largest sequence length admitted by the
+ * configured Adafactor memory preflight. It preserves every token by using
+ * overlapping/adjacent windows rather than truncating source documents.
+ */
+export function buildBersaDatasetForMemoryBudget(
+  records: readonly PreparedCorpusRecord[],
+  config: BersaModelConfig,
+  budgetBytes = BERSA_TRAINING_MEMORY_LIMIT_BYTES,
+): BersaDatasetBundle & { readonly memoryPlan: BersaTrainingMemoryPlan } {
+  const memoryPlan = planBersaAdafactorSequenceLength(config, budgetBytes);
+  if (!memoryPlan.fits) {
+    throw new Error("BERSA-LM cannot fit even a one-token sequence within the configured memory budget.");
+  }
+  const dataset = buildBersaDataset(
+    records,
+    config.vocabularySize,
+    memoryPlan.sequenceLength,
+    memoryPlan.sequenceLength,
+  );
+  return { ...dataset, memoryPlan };
 }
 
 export interface BersaDatasetStream {
