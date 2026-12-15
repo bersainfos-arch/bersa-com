@@ -113,7 +113,9 @@ export async function saveBersaTrainingSession(
   }
   const revision = (previous?.revision ?? 0) + 1;
   const checkpointKey = `training-sessions/${sessionId}/revisions/checkpoint-${revision.toString().padStart(8, "0")}.bin`;
-  const checkpoint = input.checkpointBytes.slice();
+  // The caller already owns a fresh immutable checkpoint buffer. Pass it
+  // directly to the artifact store to avoid a second full-size heap copy.
+  const checkpoint = input.checkpointBytes;
   await store.put(checkpointKey, checkpoint, {
     "content-type": "application/octet-stream",
     "bersa-format": "training-checkpoint",
