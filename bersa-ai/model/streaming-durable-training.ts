@@ -42,8 +42,8 @@ export interface BersaStreamingTrainingResult {
 }
 
 function validatePrefix(value: string): string {
-  const prefix = value.replace(/^\\/+|\\/+$/g, "");
-  if (!prefix || prefix.length > 180 || prefix.includes("..") || prefix.includes("\\\\")) {
+  const prefix = value.replace(/^\/+|\/+$/g, "");
+  if (!prefix || prefix.length > 180 || prefix.includes("..") || prefix.includes("\\")) {
     throw new Error("Invalid BERSA streaming checkpoint prefix.");
   }
   return prefix;
