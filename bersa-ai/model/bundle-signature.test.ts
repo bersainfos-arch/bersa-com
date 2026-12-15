@@ -67,6 +67,20 @@ describe("BERSA offline bundle release signatures", () => {
     })).rejects.toThrow("signing key is revoked");
   });
 
+  it("binds the signing key ID to the cryptographic signature", async () => {
+    const { store, prefix, policy } = await fixture();
+    const signatureBytes = await store.get(`${prefix}/bundle-signature.json`);
+    if (!signatureBytes) throw new Error("Test signature record missing.");
+    const record = JSON.parse(new TextDecoder().decode(signatureBytes));
+    record.keyId = "bersa-key-altered";
+    await store.put(`${prefix}/bundle-signature.json`, new TextEncoder().encode(JSON.stringify(record)));
+    await expect(verifyBersaModelBundleSignature(store, prefix, {
+      keys: { ...policy.keys, "bersa-key-altered": policy.keys["bersa-key-primary"] },
+      acceptedKeyIds: ["bersa-key-altered"],
+      revokedKeyIds: [],
+    })).rejects.toThrow("release signature verification failed");
+  });
+
   it("rejects a key outside the accepted rotation set", async () => {
     const { store, prefix, policy } = await fixture();
     await expect(verifyBersaModelBundleSignature(store, prefix, {
