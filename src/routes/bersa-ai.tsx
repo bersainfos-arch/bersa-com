@@ -217,7 +217,7 @@ function BersaAIPage() {
       let webContext = "";
       if (researchEnabled) {
         // La recherche enrichit la réponse sans bloquer durablement le démarrage
-        // de la génération IA : au-delà de 4,5 s, on répond sans résultats Web.
+        // de la génération IA : au-delà de 10 s, on répond sans résultats Web.
         const researchController = new AbortController();
         const abortResearch = () => researchController.abort();
         controller.signal.addEventListener("abort", abortResearch, { once: true });
@@ -230,7 +230,7 @@ function BersaAIPage() {
               timeoutId = setTimeout(() => {
                 researchController.abort();
                 resolve(null);
-              }, 4500);
+              }, 10000);
             }),
           ]);
           if (research) {
