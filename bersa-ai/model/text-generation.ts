@@ -81,9 +81,9 @@ export interface BersaTextStreamEvent {
   readonly generatedTokenIds: readonly number[];
 }
 
-export interface BersaAsyncTextGenerationOptions extends BersaAsyncGenerationOptions {}
+export type BersaAsyncTextGenerationOptions = BersaAsyncGenerationOptions;
 
- /** Stream decoded text after each generated token, with a final result on completion. */
+/** Stream decoded text after each generated token, with a final result on completion. */
 export async function* streamBersaText(
   prompt: string,
   tokenizer: BersaTokenizer,
@@ -98,18 +98,20 @@ export async function* streamBersaText(
   if (beginningTokenId < 0) throw new Error("Tokenizer is missing its BOS token.");
   const promptTokenIds = [beginningTokenId, ...tokenizer.encode(prompt)];
   const iterator = streamBersaTokens(promptTokenIds, config, weights, options);
+  let decodedText = "";
   while (true) {
     const item = await iterator.next();
     if (item.done) {
       return {
-        text: tokenizer.decode(item.value.generatedTokenIds),
+        text: decodedText,
         promptTokenIds,
         generatedTokenIds: item.value.generatedTokenIds,
         stopReason: item.value.stopReason,
       };
     }
+    decodedText += tokenizer.decode([item.value.tokenId]);
     yield {
-      text: tokenizer.decode(item.value.generatedTokenIds),
+      text: decodedText,
       tokenId: item.value.tokenId,
       generatedTokenIds: item.value.generatedTokenIds,
     };
