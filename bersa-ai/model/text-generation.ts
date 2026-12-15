@@ -20,6 +20,23 @@ export interface BersaTextGenerationResult {
   readonly stopReason: BersaGenerationResult["stopReason"];
 }
 
+function validateTextGenerationInputs(prompt: string, tokenizer: BersaTokenizer, config: BersaModelConfig): number {
+  if (typeof prompt !== "string") throw new Error("BERSA prompt must be text.");
+  if (tokenizer.tokens.length !== config.vocabularySize) {
+    throw new Error("Tokenizer vocabulary size does not match the BERSA model.");
+  }
+  if (new Set(tokenizer.tokens).size !== tokenizer.tokens.length
+    || tokenizer.tokens[0] !== "<pad>"
+    || tokenizer.tokens[1] !== "<unk>"
+    || tokenizer.tokens[2] !== "<bos>"
+    || tokenizer.tokens[3] !== "<eos>") {
+    throw new Error("Tokenizer reserved tokens or vocabulary IDs are inconsistent.");
+  }
+  const beginningTokenId = tokenizer.tokens.indexOf("<bos>");
+  if (beginningTokenId !== 2) throw new Error("Tokenizer is missing its BOS token at the reserved ID.");
+  return beginningTokenId;
+}
+
 export function generateBersaText(
   prompt: string,
   tokenizer: BersaTokenizer,
@@ -27,11 +44,7 @@ export function generateBersaText(
   weights: Parameters<typeof generateBersaTokens>[2],
   options: BersaTextGenerationOptions,
 ): BersaTextGenerationResult {
-  if (tokenizer.tokens.length !== config.vocabularySize) {
-    throw new Error("Tokenizer vocabulary size does not match the BERSA model.");
-  }
-  const beginningTokenId = tokenizer.tokens.indexOf("<bos>");
-  if (beginningTokenId < 0) throw new Error("Tokenizer is missing its BOS token.");
+  const beginningTokenId = validateTextGenerationInputs(prompt, tokenizer, config);
   const promptTokenIds = [beginningTokenId, ...tokenizer.encode(prompt)];
   const { onText, onToken, ...generationOptions } = options;
   const generated = generateBersaTokens(promptTokenIds, config, weights, {
@@ -91,11 +104,7 @@ export async function* streamBersaText(
   weights: Parameters<typeof generateBersaTokens>[2],
   options: BersaAsyncTextGenerationOptions,
 ): AsyncGenerator<BersaTextStreamEvent, BersaTextGenerationResult, void> {
-  if (tokenizer.tokens.length !== config.vocabularySize) {
-    throw new Error("Tokenizer vocabulary size does not match the BERSA model.");
-  }
-  const beginningTokenId = tokenizer.tokens.indexOf("<bos>");
-  if (beginningTokenId < 0) throw new Error("Tokenizer is missing its BOS token.");
+  const beginningTokenId = validateTextGenerationInputs(prompt, tokenizer, config);
   const promptTokenIds = [beginningTokenId, ...tokenizer.encode(prompt)];
   const iterator = streamBersaTokens(promptTokenIds, config, weights, options);
   let decodedText = "";
