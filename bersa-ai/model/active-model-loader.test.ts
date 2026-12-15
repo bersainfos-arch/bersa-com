@@ -183,5 +183,53 @@ describe("active BERSA model loader", () => {
       runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
     })).rejects.toThrow("does not match its architecture");
   });
+  it("rejects an active version whose stored held-out report is malformed", async () => {
+    const store = new MemoryStore();
+    const prefix = "models/test-invalid-validation-report";
+    const initialized = initializeBersaModelWeights(config, { seed: 44 });
+    const weights = decodeBersaModelCheckpoint(
+      encodeDifferentiableBersaModelCheckpoint(config, initialized.weights), config,
+    );
+    await writeBersaQuantizedArtifacts(store, getBersaModelCheckpointTensors(weights), {
+      prefix, modelName: config.name, shardBytes: 1024,
+    });
+    await writeBersaTokenizerArtifact(store, prefix, tokenizer);
+    await registerBersaModelVersion(store, {
+      versionId: "test-invalid-report",
+      modelName: config.name,
+      artifactPrefix: prefix,
+      artifactManifestKey: `${prefix}/manifest.json`,
+    });
+    await validateBersaModelVersion(store, "test-invalid-report", {
+      passed: true,
+      evaluatedAt: new Date().toISOString(),
+      validationExamples: 12,
+      validationLoss: 1.2,
+      validationPerplexity: Math.exp(1.2),
+      languageCoverage: ["fr"],
+      dossierCoverage: ["general"],
+    });
+    await promoteBersaModelVersion(store, "test-invalid-report");
+
+    const versionKey = "model-versions/test-invalid-report/version.json";
+    const versionBytes = await store.get(versionKey);
+    if (!versionBytes) throw new Error("Test model version record missing.");
+    const version = JSON.parse(new TextDecoder().decode(versionBytes));
+    version.validation.languageCoverage = [];
+    await store.put(versionKey, new TextEncoder().encode(JSON.stringify(version)));
+
+    await expect(loadActiveBersaModel(store, {
+      modelName: config.name,
+      config,
+      availableMemoryBytes: 128 * 1024 * 1024,
+      artifacts: {
+        maximumArtifactBytes: 1_000_000,
+        maximumTensorArtifactBytes: 1_000_000,
+        maximumFloat32WeightBytes: 1_000_000,
+      },
+      runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
+    })).rejects.toThrow("invalid held-out validation report");
+  });
+
 });
 
