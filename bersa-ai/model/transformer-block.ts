@@ -9,6 +9,7 @@ import {
   gelu,
   layerNorm,
   linear,
+  matrix,
   type Matrix,
 } from "./tensor";
 
