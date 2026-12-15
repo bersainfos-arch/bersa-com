@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trainBersaTokenizer } from "./tokenizer";
+import { trainBersaTokenizer, trainBersaTokenizerFromSource } from "./tokenizer";
 
 describe("BERSA deterministic BPE tokenizer", () => {
   it("round-trips French text, accents, punctuation and whitespace", () => {
@@ -38,4 +38,26 @@ describe("BERSA deterministic BPE tokenizer", () => {
     const tokenizer = trainBersaTokenizer(["test"], 32);
     expect(() => tokenizer.decode([999])).toThrow("outside the BERSA tokenizer vocabulary");
   });
+  it("trains from a re-readable source with identical deterministic merges", () => {
+    const corpus = ["bonjour bonjour", "science et savoir", "bonjour science"];
+    let passes = 0;
+    const streamed = trainBersaTokenizerFromSource(() => {
+      passes += 1;
+      return (function* () { for (const text of corpus) yield text; })();
+    }, 80);
+    const inMemory = trainBersaTokenizer(corpus, 80);
+    expect(streamed.tokens).toEqual(inMemory.tokens);
+    expect(streamed.merges).toEqual(inMemory.merges);
+    expect(streamed.encode("bonjour science")).toEqual(inMemory.encode("bonjour science"));
+    expect(passes).toBeGreaterThan(1);
+  });
+
+  it("rejects a tokenizer pair-statistics memory overflow", () => {
+    expect(() => trainBersaTokenizerFromSource(
+      () => ["abcdefghijklmno abcdefghijklmno"],
+      64,
+      1,
+    )).toThrow("pair statistics exceeded");
+  });
+
 });
