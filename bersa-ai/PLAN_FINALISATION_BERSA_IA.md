@@ -433,3 +433,15 @@ Le test couvre la longueur de 16 caractères hexadécimaux, la stabilité après
 
 **Limites :** les tests n'ont pas été exécutés dans cet environnement. Aucun corpus réel n'a été importé, aucun tokenizer final n'a été appris et aucun entraînement n'a été lancé. Cette phase durcit le prétraitement ; elle ne constitue pas encore un modèle entraîné.
 
+### Phase 12 — bornes strictes de l'importateur JSONL (15 décembre 2026)
+
+**Correctif enregistré :** l'importateur des dossiers rejette désormais les identifiants dépassant 200 caractères par défaut (plafond configurable, maximum absolu 1 000), les caractères de contrôle dans les identifiants, les titres dépassant 300 caractères ou contenant des caractères de contrôle, ainsi que les codes de langue hors format normalisé (ex. `fr`, `en`, `sw`, `fr-CD`). Les contrôles de droits restent dans la porte d'admission du corpus ; un URL ou une déclaration JSON ne constitue pas à lui seul une preuve de licence.
+
+Fichiers modifiés :
+- `bersa-ai/model/dossier-jsonl.ts`
+- `bersa-ai/model/dossier-jsonl.test.ts`
+
+Tests de régression ajoutés pour les identifiants trop longs, les caractères de contrôle, les langues invalides et les limites de configuration. Le code a été relu sur la branche après enregistrement.
+
+**Limites :** tests, typage et build non exécutés dans cet environnement. Aucun document réel importé et aucune licence vérifiée par ces changements. L'importateur conserve encore le contenu JSONL reçu en mémoire ; une importation de corpus massif devra être effectuée par lots bornés, pas par un fichier monolithique. Aucun entraînement n'a été lancé.
+
