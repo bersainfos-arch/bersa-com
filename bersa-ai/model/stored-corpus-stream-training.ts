@@ -51,7 +51,6 @@ export interface BersaStoredCorpusTrainingResult extends BersaStreamingTrainingR
   readonly testEvaluation: { readonly loss: number; readonly perplexity: number | null; readonly examples: number; readonly tokens: number };
 }
 
-/**
 function validateArtifactPrefix(value: string, label: string): string {
   const prefix = value.replace(/^\/+|\/+$/g, "");
   if (!prefix || prefix.length > 110 || prefix.includes("..") || prefix.includes("\\")) {
