@@ -329,3 +329,12 @@ La première exécution CI sur la révision précédente a échoué pendant `bun
 Le workflow CI a également été durci : la migration privée des mémoires n'est plus déclenchée automatiquement par un push ; elle exige maintenant un lancement manuel avec l'entrée booléenne d'autorisation activée. Aucun lancement de migration n'a été effectué.
 
 **Validation encore ouverte :** aucun nouveau résultat CI n'est encore associé aux commits correctifs consultés. Les tests et le build ne sont donc pas déclarés réussis. Le prochain contrôle doit confirmer le passage TypeScript, puis permettre aux suites de tests et au build de s'exécuter.
+
+
+### Étape 5 — libération déterministe du graphe d'autodifférentiation (15 décembre 2026)
+
+L'inspection de `model/train-step.ts` a révélé que chaque pas d'entraînement créait un `GradientTape` sans appeler explicitement `release()` après la mise à jour de l'optimiseur. Le ramasse-miettes pouvait récupérer les graphes devenus inaccessibles, mais la libération n'était pas déterministe. Les chemins AdamW et Adafactor utilisent maintenant un bloc `try/finally` qui libère les activations et gradients capturés immédiatement après la consommation des gradients par l'optimiseur, y compris si une opération échoue. Un import de type inutilisé a également été retiré.
+
+Le test `model/train-step.test.ts` vérifie désormais que les paramètres sont mis à jour, que l'étape d'optimiseur progresse et que les gradients sont effacés après le pas. Les deux fichiers ont été relus sur GitHub.
+
+**Limite de validation :** le test est ajouté mais n'a pas été exécuté dans cette session. Aucun gain chiffré de mémoire ou de vitesse n'est revendiqué ; il faudra mesurer ces valeurs lors d'une exécution réelle.
