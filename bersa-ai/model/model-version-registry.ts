@@ -50,6 +50,15 @@ export interface BersaActiveModelPointer {
 
 export interface BersaModelRegistryControlPlane {
   getActive(modelName: string): Promise<{ pointer: BersaActiveModelPointer; version: BersaModelVersionRecord } | null>;
+  getRevision(modelName: string): Promise<number>;
+  registerVersion(record: BersaModelVersionRecord): Promise<void>;
+  validateVersion(modelName: string, versionId: string, report: BersaModelValidationReport): Promise<void>;
+  transitionActive(
+    modelName: string,
+    versionId: string,
+    expectedRevision: number,
+    reason: "promotion" | "rollback",
+  ): Promise<BersaActiveModelPointer>;
 }
 
 function validateId(value: string, label: string): string {
