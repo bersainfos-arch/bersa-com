@@ -5,6 +5,7 @@ import {
   buildPlanGenerationPrompt,
   createDraftCheckpoint,
   draftNextHostedSection,
+  generateHostedPlan,
   getWritingProgress,
   parseGeneratedPlan,
 } from "./workflow";
@@ -101,6 +102,34 @@ describe("BERSA AI local writing workflow", () => {
     };
     expect(secondBody.messages[0]?.content).toContain("Premier passage du texte.");
     expect(secondBody.messages[0]?.content).toContain("Ne le réécris pas");
+  });
+
+  it("scales the plan output budget for the maximum document size", async () => {
+    const sections = Array.from({ length: 108 }, (_, index) => ({
+      title: index === 0 ? "Introduction générale" : "Rubrique scientifique " + (index + 1),
+      level: 1,
+    }));
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(
+          'data: {"response":' + JSON.stringify(JSON.stringify({ sections })) + '}\\n\\n',
+        ));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(stream, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const plan = await generateHostedPlan({
+      subject: "Recherche scientifique BERSA",
+      kind: "these",
+      targetWords: 150_000,
+    });
+    expect(plan).toHaveLength(108);
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(String(init.body))).toMatchObject({ maxTokens: 3456, temperature: 0.25 });
   });
 
   it("includes the exact subject and target in the plan prompt", () => {
