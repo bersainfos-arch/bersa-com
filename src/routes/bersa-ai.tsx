@@ -10,7 +10,7 @@ import { buildEvidenceBasedReply } from "../../bersa-ai/src/evidence-response";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
-import { buildLocalKnowledgeContext, deleteKnowledge, extractExplicitMemoryInstruction, saveOrUpdateMemory, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
+import { buildLocalKnowledgeContext, deleteKnowledge, extractExplicitMemoryInstruction, saveOrUpdateMemory, importLocalDocument, listKnowledge, saveKnowledge, saveResearchSources, retrieveResearchSources, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { deleteCloudMemory, syncUserMemories } from "../../bersa-ai/src/cloud-memory-sync";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -383,9 +383,29 @@ function BersaAIPage() {
           : chat));
       }
 
+      const liveSources = researchResult?.sources ?? [];
+      let cachedSources: Awaited<ReturnType<typeof retrieveResearchSources>> = [];
+      try {
+        // Keep public references in the user's private local knowledge base.
+        // A storage failure must never block the current answer.
+        await saveResearchSources(knowledgeOwner, liveSources);
+        cachedSources = await retrieveResearchSources(knowledgeOwner, text, 8);
+        await refreshKnowledge();
+      } catch (storageError) {
+        console.warn("[BERSA AI] La mémoire documentaire locale n'a pas pu être mise à jour.", storageError);
+      }
+      const combinedSources = [...liveSources];
+      const seenSourceUrls = new Set(liveSources.map((source) => source.url.replace(/#.*$/, "").replace(/\/$/, "").toLowerCase()));
+      for (const source of cachedSources) {
+        const key = source.url.replace(/#.*$/, "").replace(/\/$/, "").toLowerCase();
+        if (!seenSourceUrls.has(key)) {
+          combinedSources.push(source);
+          seenSourceUrls.add(key);
+        }
+      }
       answer = buildEvidenceBasedReply(
         text,
-        researchResult?.sources ?? [],
+        combinedSources,
         knowledge.context,
         dataAnalysis,
       );
