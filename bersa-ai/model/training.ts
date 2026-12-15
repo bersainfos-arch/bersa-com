@@ -178,3 +178,157 @@ export function adamWStep(
     step: state.step,
   };
 }
+
+
+/**
+ * Memory-efficient factored second-moment optimizer.
+ * Matrix parameters keep row/column statistics; vectors keep one statistic
+ * per value. No full-size first- or second-moment tensors are allocated.
+ */
+export interface AdafactorParameter extends TrainableParameter {
+  readonly rows: number;
+  readonly columns: number;
+}
+
+export interface AdafactorConfig {
+  readonly learningRate: number;
+  readonly beta2: number;
+  readonly epsilon: number;
+  readonly weightDecay: number;
+  readonly maxGradientNorm: number;
+}
+
+export const BERSA_ADAFACTOR_DEFAULTS: AdafactorConfig = Object.freeze({
+  learningRate: 1e-3,
+  beta2: 0.999,
+  epsilon: 1e-30,
+  weightDecay: 0.01,
+  maxGradientNorm: 1,
+});
+
+export interface AdafactorState {
+  readonly rowMoments: Map<string, Float32Array>;
+  readonly columnMoments: Map<string, Float32Array>;
+  readonly vectorMoments: Map<string, Float32Array>;
+  step: number;
+}
+
+export function createAdafactorState(): AdafactorState {
+  return { rowMoments: new Map(), columnMoments: new Map(), vectorMoments: new Map(), step: 0 };
+}
+
+export function adafactorStep(
+  parameters: readonly AdafactorParameter[],
+  state: AdafactorState,
+  config: AdafactorConfig = BERSA_ADAFACTOR_DEFAULTS,
+): { gradientNorm: number; appliedGradientNorm: number; step: number; optimizerStateBytes: number } {
+  if (![config.learningRate, config.beta2, config.epsilon, config.weightDecay,
+    config.maxGradientNorm].every(Number.isFinite)
+    || !(config.learningRate > 0) || !(config.beta2 >= 0 && config.beta2 < 1)
+    || !(config.epsilon > 0) || !(config.weightDecay >= 0) || !(config.maxGradientNorm > 0)) {
+    throw new Error("Adafactor settings are invalid.");
+  }
+  if (!Number.isSafeInteger(state.step) || state.step < 0
+    || !(state.rowMoments instanceof Map) || !(state.columnMoments instanceof Map)
+    || !(state.vectorMoments instanceof Map)) {
+    throw new Error("Adafactor optimizer state is invalid.");
+  }
+
+  let squaredNorm = 0;
+  const names = new Set<string>();
+  for (const parameter of parameters) {
+    if (!parameter.name || names.has(parameter.name) || !Number.isSafeInteger(parameter.rows)
+      || !Number.isSafeInteger(parameter.columns) || parameter.rows <= 0 || parameter.columns <= 0
+      || parameter.rows * parameter.columns !== parameter.values.length
+      || parameter.values.length !== parameter.gradients.length) {
+      throw new Error("Adafactor parameter names and matrix shapes must be valid.");
+    }
+    names.add(parameter.name);
+    const matrixParameter = parameter.rows > 1 && parameter.columns > 1;
+    const row = state.rowMoments.get(parameter.name);
+    const column = state.columnMoments.get(parameter.name);
+    const vector = state.vectorMoments.get(parameter.name);
+    if (matrixParameter) {
+      if (vector || (row && row.length !== parameter.rows)
+        || (column && column.length !== parameter.columns)) {
+        throw new Error(`Adafactor factored state shape mismatch for ${parameter.name}.`);
+      }
+    } else if (row || column || (vector && vector.length !== parameter.values.length)) {
+      throw new Error(`Adafactor vector state shape mismatch for ${parameter.name}.`);
+    }
+    for (let i = 0; i < parameter.values.length; i += 1) {
+      const gradient = parameter.gradients[i]!;
+      if (!Number.isFinite(gradient) || !Number.isFinite(parameter.values[i]!)) {
+        throw new Error("Adafactor parameters and gradients must be finite.");
+      }
+      squaredNorm += gradient * gradient;
+    }
+  }
+  if (!Number.isFinite(squaredNorm)) throw new Error("Adafactor gradient norm overflowed.");
+  const gradientNorm = Math.sqrt(squaredNorm);
+  const clipScale = gradientNorm > config.maxGradientNorm
+    ? config.maxGradientNorm / (gradientNorm + 1e-12) : 1;
+  const nextStep = state.step + 1;
+  if (!Number.isSafeInteger(nextStep)) throw new Error("Adafactor optimizer step overflowed.");
+
+  for (const parameter of parameters) {
+    const matrixParameter = parameter.rows > 1 && parameter.columns > 1;
+    if (matrixParameter) {
+      if (!state.rowMoments.has(parameter.name)) state.rowMoments.set(parameter.name, new Float32Array(parameter.rows));
+      if (!state.columnMoments.has(parameter.name)) state.columnMoments.set(parameter.name, new Float32Array(parameter.columns));
+    } else if (!state.vectorMoments.has(parameter.name)) {
+      state.vectorMoments.set(parameter.name, new Float32Array(parameter.values.length));
+    }
+  }
+  state.step = nextStep;
+
+  let optimizerStateBytes = 0;
+  for (const parameter of parameters) {
+    const { rows, columns, values, gradients, name } = parameter;
+    if (rows > 1 && columns > 1) {
+      const row = state.rowMoments.get(name)!;
+      const column = state.columnMoments.get(name)!;
+      const rowSums = new Float64Array(rows);
+      const columnSums = new Float64Array(columns);
+      for (let r = 0; r < rows; r += 1) {
+        for (let col = 0; col < columns; col += 1) {
+          const g = gradients[r * columns + col]! * clipScale;
+          const square = g * g;
+          rowSums[r] = rowSums[r]! + square / columns;
+          columnSums[col] = columnSums[col]! + square / rows;
+        }
+      }
+      for (let r = 0; r < rows; r += 1) row[r] = config.beta2 * row[r]! + (1 - config.beta2) * rowSums[r]!;
+      for (let col = 0; col < columns; col += 1) column[col] = config.beta2 * column[col]! + (1 - config.beta2) * columnSums[col]!;
+      let rowMean = 0;
+      for (const value of row) rowMean += value;
+      rowMean = Math.max(rowMean / rows, config.epsilon);
+      for (let r = 0; r < rows; r += 1) {
+        for (let col = 0; col < columns; col += 1) {
+          const index = r * columns + col;
+          const estimate = Math.max(row[r]! * column[col]! / rowMean, config.epsilon);
+          const update = gradients[index]! * clipScale / Math.sqrt(estimate);
+          values[index] = values[index]! * (1 - config.learningRate * config.weightDecay)
+            - config.learningRate * update;
+        }
+      }
+      optimizerStateBytes += (row.length + column.length) * Float32Array.BYTES_PER_ELEMENT;
+    } else {
+      const moment = state.vectorMoments.get(name)!;
+      for (let index = 0; index < values.length; index += 1) {
+        const gradient = gradients[index]! * clipScale;
+        moment[index] = config.beta2 * moment[index]! + (1 - config.beta2) * gradient * gradient;
+        const update = gradient / Math.sqrt(Math.max(moment[index]!, config.epsilon));
+        values[index] = values[index]! * (1 - config.learningRate * config.weightDecay)
+          - config.learningRate * update;
+      }
+      optimizerStateBytes += moment.length * Float32Array.BYTES_PER_ELEMENT;
+    }
+  }
+  return {
+    gradientNorm,
+    appliedGradientNorm: Math.min(gradientNorm, config.maxGradientNorm),
+    step: state.step,
+    optimizerStateBytes,
+  };
+}
