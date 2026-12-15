@@ -374,10 +374,10 @@ export type MemoryCategory = "instruction" | "preference" | "project" | "fact" |
  */
 export function classifyMemory(item: Pick<KnowledgeItem, "title" | "content">): MemoryCategory {
   const value = `${item.title} ${item.content}`.toLocaleLowerCase("fr");
-  if (/\\b(toujours|jamais|ne pas|n'oublie pas|à l'avenir|desormais|désormais|dorénavant|consigne|instruction|obligation|doit|devra)\\b/.test(value)) return "instruction";
-  if (/\\b(préfère|préférence|prefer|style|ton|format|langue|réponds|redige|rédige|présentation)\\b/.test(value)) return "preference";
-  if (/\\b(projet|application|plateforme|programme|chantier|développement|developpement|objectif|roadmap|BERSA)\\b/.test(value)) return "project";
-  if (/\\b(aujourd'hui|hier|demain|la semaine prochaine|rendez-vous|réunion|voyage|événement|evenement|temporaire|cette semaine)\\b/.test(value)) return "episodic";
+  if (/\b(toujours|jamais|ne pas|n'oublie pas|à l'avenir|desormais|désormais|dorénavant|consigne|instruction|obligation|doit|devra)\b/.test(value)) return "instruction";
+  if (/\b(préfère|préférence|prefer|style|ton|format|langue|réponds|redige|rédige|présentation)\b/.test(value)) return "preference";
+  if (/\b(projet|application|plateforme|programme|chantier|développement|developpement|objectif|roadmap|BERSA)\b/.test(value)) return "project";
+  if (/\b(aujourd'hui|hier|demain|la semaine prochaine|rendez-vous|réunion|voyage|événement|evenement|temporaire|cette semaine)\b/.test(value)) return "episodic";
   return "fact";
 }
 
@@ -404,12 +404,12 @@ export interface ExplicitMemoryInstruction {
 export function extractExplicitMemoryInstruction(message: string): ExplicitMemoryInstruction | null {
   const value = message.trim();
   if (!value) return null;
-  if (/^(?:ne\\s+)?(?:mémorise|memorise|retiens|souviens-toi|garde en tête)\\s+(?:pas|jamais)\\b/i.test(value)) return null;
-  const match = value.match(/^(?:s'il te plaît[, ]*)?(?:mémorise|memorise|retiens|souviens-toi(?:\\s+de)?|garde\\s+en\\s+mémoire|garde\\s+en\\s+tête|n'oublie pas|n'oublie jamais)\\s*(?:que|ceci|cela|ça|:)?\\s*([\\s\\S]{8,})$/i);
+  if (/^(?:ne\s+)?(?:mémorise|memorise|retiens|souviens-toi|garde en tête)\s+(?:pas|jamais)\b/i.test(value)) return null;
+  const match = value.match(/^(?:s'il te plaît[, ]*)?(?:mémorise|memorise|retiens|souviens-toi(?:\s+de)?|garde\s+en\s+mémoire|garde\s+en\s+tête|n'oublie pas|n'oublie jamais)\s*(?:que|ceci|cela|ça|:)?\s*([\s\S]{8,})$/i);
   if (!match?.[1]) return null;
   const content = match[1].trim().replace(/^["“]|["”]$/g, "").slice(0, 5000);
   if (content.length < 8) return null;
-  const title = content.replace(/\\s+/g, " ").slice(0, 76);
+  const title = content.replace(/\s+/g, " ").slice(0, 76);
   return { title: title.length < content.length ? title + "…" : title, content };
 }
 
@@ -423,7 +423,7 @@ export function retrieveDocumentEvidence(
 ): Array<{ title: string; excerpts: string[] }> {
   const maxDocuments = Math.max(1, Math.min(5, options.maxDocuments ?? 3));
   const maxExcerpts = Math.max(1, Math.min(4, options.maxExcerptsPerDocument ?? 2));
-  const maxChars = Math.max(180, Math.min(1200, options.maxExcerptChars ?? 650));
+  const maxChars = Math.max(40, Math.min(1200, options.maxExcerptChars ?? 650));
   const terms = [...new Set(normalizeTokens(query))];
   if (!terms.length) return [];
   return rankKnowledge(items.filter((item) => item.kind === "document"), query, maxDocuments)
