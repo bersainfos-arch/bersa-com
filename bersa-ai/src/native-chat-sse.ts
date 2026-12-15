@@ -27,11 +27,12 @@ export function createBersaNativeSseResponse(
     ...(options.signal ? { signal: options.signal } : {}),
   });
   const encoder = new TextEncoder();
+  let cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
         for await (const chunk of iterator) {
-          if (options.signal?.aborted) break;
+          if (cancelled || options.signal?.aborted) break;
           if (chunk) {
             controller.enqueue(encodeEvent(encoder, {
               choices: [{ delta: { content: chunk } }],
@@ -52,6 +53,7 @@ export function createBersaNativeSseResponse(
       }
     },
     async cancel() {
+      cancelled = true;
       await iterator.return?.();
     },
   });
