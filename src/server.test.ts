@@ -243,6 +243,27 @@ describe("BERSA AI Worker binding", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("rejects unauthenticated access to configured private chat inference", async () => {
+    const upstream = vi.fn();
+    vi.stubGlobal("fetch", upstream);
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.125" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+      }),
+      {
+        BERSA_AI_BASE_URL: "https://inference.bersa.internal",
+        BERSA_AI_MODEL: "bersa-core",
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
+      {},
+    );
+    expect(response.status).toBe(401);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
   it("routes chat exclusively to the private BERSA server when configured", async () => {
     const privateStream = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -251,7 +272,9 @@ describe("BERSA AI Worker binding", () => {
         controller.close();
       },
     });
-    const fetchMock = vi.fn().mockResolvedValue(new Response(privateStream, {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "user-1" }))
+      .mockResolvedValueOnce(new Response(privateStream, {
       status: 200,
       headers: { "content-type": "text/event-stream" },
     }));
@@ -260,7 +283,7 @@ describe("BERSA AI Worker binding", () => {
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/chat", {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.88" },
+        headers: { "content-type": "application/json", origin: "https://bersa.test", authorization: "Bearer valid-user-token", "cf-connecting-ip": "192.0.2.88" },
         body: JSON.stringify({
           messages: [{ role: "user", content: "Bonjour BERSA" }],
           researchContext: "Élément documentaire [1] : une source institutionnelle décrit le sujet.",
@@ -273,6 +296,8 @@ describe("BERSA AI Worker binding", () => {
         BERSA_AI_BASE_URL: "https://inference.bersa.internal",
         BERSA_AI_MODEL: "bersa-core",
         BERSA_AI_INTERNAL_TOKEN: "private-test-token",
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
       },
       {},
     );
@@ -297,7 +322,8 @@ describe("BERSA AI Worker binding", () => {
 
   it("propagates a client cancellation to the private inference request", async () => {
     let upstreamSignal: AbortSignal | undefined;
-    vi.stubGlobal("fetch", vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/auth/v1/user")) return Promise.resolve(Response.json({ id: "user-1" }));
       upstreamSignal = init?.signal as AbortSignal | undefined;
       return Promise.resolve(new Response(new ReadableStream<Uint8Array>({
         start() { /* Keep the upstream stream open until the client cancels. */ },
@@ -311,12 +337,14 @@ describe("BERSA AI Worker binding", () => {
       new Request("https://bersa.test/api/bersa-ai/chat", {
         method: "POST",
         signal: client.signal,
-        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.87" },
+        headers: { "content-type": "application/json", origin: "https://bersa.test", authorization: "Bearer valid-user-token", "cf-connecting-ip": "192.0.2.87" },
         body: JSON.stringify({ messages: [{ role: "user", content: "Continue puis annule." }] }),
       }),
       {
         BERSA_AI_BASE_URL: "https://inference.bersa.internal",
         BERSA_AI_MODEL: "bersa-core",
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
       },
       {},
     );
@@ -328,17 +356,21 @@ describe("BERSA AI Worker binding", () => {
   });
 
   it("returns a safe stream error when private text generation is interrupted", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("upstream unavailable", { status: 503 })));
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "user-1" }))
+      .mockResolvedValueOnce(new Response("upstream unavailable", { status: 503 })));
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/chat", {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.91" },
+        headers: { "content-type": "application/json", origin: "https://bersa.test", authorization: "Bearer valid-user-token", "cf-connecting-ip": "192.0.2.91" },
         body: JSON.stringify({ messages: [{ role: "user", content: "Rédige un texte." }] }),
       }),
       {
         BERSA_AI_BASE_URL: "https://inference.bersa.internal",
         BERSA_AI_MODEL: "bersa-core",
         BERSA_AI_INTERNAL_TOKEN: "private-test-token",
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
       },
       {},
     );
