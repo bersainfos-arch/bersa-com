@@ -17,7 +17,8 @@ import {
   type BersaFromCorpusOptions,
   type BersaFromCorpusResult,
 } from "./train-from-corpus";
-import type { BersaModelConfig } from "./architecture";
+import { countBersaParameters, type BersaModelConfig } from "./architecture";
+import { estimateBersaTrainingMemory } from "./initialize";
 import { initializeBersaModelWeights } from "./initialize";
 import { prepareBersaStoredCorpusDataset, type BersaStoredDatasetOptions } from "./stored-corpus-dataset";
 import { trainBersaModelFromAsyncStreams, resumeBersaStreamingTrainingFromLatestCheckpoint, evaluateBersaAsyncExamples, type BersaStreamingTrainingOptions, type BersaStreamingTrainingResult } from "./streaming-durable-training";
@@ -204,7 +205,7 @@ export async function resumeBersaStreamingFromStoredCorpus(
     testEvaluation,
     corpusFingerprint: dataset.manifestFingerprint,
     tokenizerVocabularySize: dataset.tokenizer.vocabulary.length,
-    parameterCount: 0,
-    estimatedTrainingBytes: 0,
+    parameterCount: countBersaParameters(options.config).total,
+    estimatedTrainingBytes: estimateBersaTrainingMemory(options.config).totalBytes,
   };
 }
