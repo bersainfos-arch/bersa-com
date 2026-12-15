@@ -340,7 +340,7 @@ async function searchGoogleNews(query: string): Promise<WebSearchItem[]> {
 function isPublicWebUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    if (!["http:", "https:"].includes(url.protocol)) return false;
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
     const host = url.hostname.toLowerCase();
     if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return false;
     if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host)) return false;
