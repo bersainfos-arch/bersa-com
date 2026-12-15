@@ -69,6 +69,36 @@ describe("BERSA authenticated conversation API", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("rejects POST on an individual conversation path", async () => {
+    const { database } = databaseWith(null);
+    const response = await handleBersaConversations(
+      new Request("https://bersa.test/api/bersa-ai/conversations/chat-1", {
+        method: "POST",
+        headers: { authorization: "Bearer valid-token", "content-type": "application/json" },
+        body: JSON.stringify({ title: "Titre", payload: [] }),
+      }),
+      { ...authEnv, BERSA_CONVERSATIONS_DB: database },
+      authFetcher(),
+    );
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, PUT, DELETE");
+  });
+
+  it("rejects PUT on the collection path", async () => {
+    const { database } = databaseWith(null);
+    const response = await handleBersaConversations(
+      new Request("https://bersa.test/api/bersa-ai/conversations", {
+        method: "PUT",
+        headers: { authorization: "Bearer valid-token", "content-type": "application/json" },
+        body: JSON.stringify({ expectedRevision: 1, title: "Titre", payload: [] }),
+      }),
+      { ...authEnv, BERSA_CONVERSATIONS_DB: database },
+      authFetcher(),
+    );
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, POST");
+  });
+
   it("rejects client-supplied owner identity", async () => {
     const { database, statements } = databaseWith(null);
     const response = await handleBersaConversations(
