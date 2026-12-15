@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   range: vi.fn(),
   upsert: vi.fn(),
   delete: vi.fn(),
+  deleteOwnerFilter: vi.fn(),
+  deleteIdFilter: vi.fn(),
 }));
 
 vi.mock("../../src/integrations/supabase/client", () => ({
@@ -40,7 +42,9 @@ function configureQuery(data: unknown, error: unknown = null) {
   mocks.eq.mockReturnValue({ order: mocks.order });
   mocks.select.mockReturnValue({ eq: mocks.eq });
   mocks.upsert.mockResolvedValue({ error: null });
-  mocks.delete.mockReturnValue({ eq: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }) });
+  mocks.deleteIdFilter.mockResolvedValue({ error: null });
+  mocks.deleteOwnerFilter.mockReturnValue({ eq: mocks.deleteIdFilter });
+  mocks.delete.mockReturnValue({ eq: mocks.deleteOwnerFilter });
   mocks.from.mockReturnValue({
     select: mocks.select,
     upsert: mocks.upsert,
@@ -89,5 +93,7 @@ describe("BERSA AI private cloud memory", () => {
     await deleteCloudMemory("user-1", "memory-7");
     expect(mocks.from).toHaveBeenCalledWith("user_ai_memories");
     expect(mocks.delete).toHaveBeenCalled();
+    expect(mocks.deleteOwnerFilter).toHaveBeenCalledWith("user_id", "user-1");
+    expect(mocks.deleteIdFilter).toHaveBeenCalledWith("id", "memory-7");
   });
 });
