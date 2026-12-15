@@ -3,6 +3,16 @@ import { adAdd, adCausalAttention, adGelu, adLayerNorm, adMatmul, GradientTape }
 import { matrix } from "./tensor";
 
 describe("BERSA reverse-mode automatic differentiation", () => {
+  it("releases graph nodes and captured gradients after evaluation", () => {
+    const tape = new GradientTape();
+    const left = tape.variable(matrix(1, 2));
+    const right = tape.variable(matrix(2, 1));
+    adMatmul(tape, left, right);
+    expect(tape.nodeCount).toBe(3);
+    tape.release();
+    expect(tape.nodeCount).toBe(0);
+  });
+
   it("backpropagates through matrix multiplication", () => {
     const tape = new GradientTape();
     const a = tape.variable(matrix(1, 2, new Float32Array([2, 3])));
