@@ -104,6 +104,7 @@ export async function saveResearchSources(owner: string, sources: readonly Store
   for (const source of sources) {
     const url = canonicalResearchUrl(source.url);
     if (!url || !source.title.trim() || !source.excerpt.trim()) continue;
+    const now = Date.now();
     const normalized: StoredWebSource = {
       title: source.title.trim().slice(0, 300), url: source.url,
       excerpt: source.excerpt.trim().slice(0, 3000), provider: source.provider,
@@ -112,7 +113,6 @@ export async function saveResearchSources(owner: string, sources: readonly Store
       collectedAt: now,
     };
     const previous = byUrl.get(url);
-    const now = Date.now();
     const item: KnowledgeItem = previous
       ? { ...previous, title: normalized.title, content: JSON.stringify(normalized), updatedAt: now }
       : { id: makeId(), owner, kind: "source", title: normalized.title, content: JSON.stringify(normalized),
