@@ -8,10 +8,11 @@ CREATE TABLE IF NOT EXISTS public.bersa_ai_model_versions (
   status text NOT NULL CHECK (status IN ('candidate', 'validated', 'active', 'archived')),
   record jsonb NOT NULL CHECK (
     jsonb_typeof(record) = 'object'
-    AND record->>'status' = status
-    AND record->>'format' = 'BERSA-MODEL-VERSION'
-    AND record->>'modelName' = model_name
-    AND record->>'versionId' = version_id
+    AND record->>'status' IS NOT DISTINCT FROM status
+    AND record->>'format' IS NOT DISTINCT FROM 'BERSA-MODEL-VERSION'
+    AND record->>'schemaVersion' IS NOT DISTINCT FROM '1'
+    AND record->>'modelName' IS NOT DISTINCT FROM model_name
+    AND record->>'versionId' IS NOT DISTINCT FROM version_id
   ),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -37,8 +38,10 @@ ALTER TABLE public.bersa_ai_model_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bersa_ai_model_registry ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.bersa_ai_model_versions FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.bersa_ai_model_registry FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT, UPDATE ON public.bersa_ai_model_versions TO service_role;
-GRANT SELECT, INSERT, UPDATE ON public.bersa_ai_model_registry TO service_role;
+-- All table access is mediated by SECURITY DEFINER RPCs; service_role receives
+-- function execution only, not direct table mutation privileges.
+REVOKE ALL ON public.bersa_ai_model_versions FROM service_role;
+REVOKE ALL ON public.bersa_ai_model_registry FROM service_role;
 
 CREATE OR REPLACE FUNCTION public.bersa_register_model_version(p_record jsonb)
 RETURNS jsonb
