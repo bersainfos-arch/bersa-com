@@ -102,6 +102,44 @@ describe("BERSA cloud chat adapter", () => {
     expect(result.deletedIds).toEqual(["deleted-chat"]);
   });
 
+
+  it("lists deleted conversations in the account trash", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({
+      items: [{
+        id: "trashed-1", title: "À récupérer", revision: 4,
+        updatedAt: "2026-12-15T12:00:00.000Z", deletedAt: "2026-12-15T12:10:00.000Z",
+        payload: { updatedAt: 1_797_340_000_000, messages: [{ id: "m1", role: "user", content: "Important" }] },
+      }],
+      nextCursor: null,
+    }));
+    const result = await listCloudTrash("token", fetcher);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.messages[0]?.content).toBe("Important");
+    expect(String(fetcher.mock.calls[0]?.[0])).toContain("/conversations/trash");
+  });
+
+  it("restores a conversation through the explicit restore endpoint", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({
+      restored: true,
+      conversation: {
+        id: "trashed-1", title: "Récupérée", revision: 5,
+        updatedAt: "2026-12-15T12:15:00.000Z", deletedAt: null,
+        payload: { updatedAt: 1_797_341_000_000, messages: [{ id: "m1", role: "user", content: "Important" }] },
+      },
+    }));
+    const result = await restoreCloudChat("trashed-1", "token", fetcher);
+    expect(result.id).toBe("trashed-1");
+    expect(new Headers((fetcher.mock.calls[0]?.[1] as RequestInit).headers).get("authorization")).toBe("Bearer token");
+    expect((fetcher.mock.calls[0]?.[1] as RequestInit).method).toBe("POST");
+  });
+
+  it("uses a separate endpoint for irreversible deletion", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ deleted: true, permanent: true }));
+    await permanentlyDeleteCloudChat("trashed-1", "token", fetcher);
+    expect(String(fetcher.mock.calls[0]?.[0])).toContain("/conversations/trashed-1/permanent");
+    expect((fetcher.mock.calls[0]?.[1] as RequestInit).method).toBe("DELETE");
+  });
+
   it("sends the expected revision when updating", async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json({ conversation: { revision: 2 } }));
     await updateCloudChat(chat, 1, "token", fetcher);
