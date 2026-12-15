@@ -192,6 +192,7 @@ export async function draftNextHostedSection(
       options.onPartialCheckpoint?.(partialCheckpoint);
       const wasOutputLimit = error instanceof Error && error.message.toLocaleLowerCase("fr").includes("limite de sortie");
       if (!wasOutputLimit || continuation === 2) throw error;
+      sectionText = sectionText.trimEnd() + "\n\n";
     }
   }
   if (!sectionText.trim()) throw new Error(`La rubrique « ${next.title} » n'a produit aucun texte. Elle reste à rédiger.`);
