@@ -339,7 +339,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = rankResearchSources(results, query, 12);
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
-  const enrichedSources = await Promise.all(sources.slice(0, 7).map((source) => readSearchPage(source)));
+  const enrichedSources = await Promise.all(sources.slice(0, 3).map((source) => readSearchPage(source)));
   const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(7)], query, 12);
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
