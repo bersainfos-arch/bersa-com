@@ -36,7 +36,6 @@ describe("BERSA source rights-review registry", () => {
       p_dossier_id: "science",
       p_candidate_id: "a".repeat(64),
       p_decision: "approved",
-      p_training_eligible: undefined,
     }));
   });
 
