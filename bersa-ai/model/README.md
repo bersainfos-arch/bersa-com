@@ -31,6 +31,7 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 - Native row-major Float32 tensor primitives, matrix multiplication, LayerNorm, GELU, softmax and causal multi-head attention.
 - A Pre-LayerNorm decoder block with residual connections and feed-forward projections.
 - A forward inference pass with token/position embeddings, stacked decoder blocks, tied output projection and deterministic greedy next-token selection.
+- Autoregressive generation with EOS stopping, greedy decoding, temperature sampling and top-k filtering.
 - Native mean next-token cross-entropy with stable softmax/log-sum-exp handling and logits gradients.
 - Reverse-mode automatic differentiation for matrix multiplication, bias addition, LayerNorm, GELU and causal multi-head attention.
 - A differentiable Transformer block and complete differentiable language-model forward path, including tied token embeddings.
@@ -41,7 +42,7 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 
 ## What is not yet implemented
 
-The repository does not yet contain trained BERSA weights, a large-scale corpus batching/streaming scheduler, a production tokenizer-to-model serving integration, production checkpoint mapping for every model tensor, sampling strategies, or a production inference server. The orchestration path is currently a correctness prototype and must not be used to attempt full 110M-parameter training on Cloudflare Workers or memory-limited devices. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
+The repository does not yet contain trained BERSA weights, a large-scale corpus batching/streaming scheduler, a production tokenizer-to-model serving integration, production checkpoint mapping for every model tensor, a production sampling policy and inference server. Basic greedy/temperature/top-k token generation is implemented, but conversation-level prompting and production serving are not. The orchestration path is currently a correctness prototype and must not be used to attempt full 110M-parameter training on Cloudflare Workers or memory-limited devices. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
 
 ## Compute reality
 
