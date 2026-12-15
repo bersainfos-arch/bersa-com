@@ -220,7 +220,7 @@ export async function* importBersaDossierJsonlLines(
       issues.push({ line: lineNumber, reason: `Ligne trop longue (maximum ${maxLineCharacters} caractères).` });
     } else {
       const parsed = importBersaDossierJsonl(dossierId, rawLine, {
-        ...options, maxRecords: 1, batchSize: undefined,
+        ...options, maxRecords: 1,
       });
       const record = parsed.records[0];
       if (record && seenIds.has(record.id)) {
