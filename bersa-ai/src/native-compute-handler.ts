@@ -96,6 +96,7 @@ export function createBersaNativeComputeHandler(
         return Response.json({
           ready: healthy,
           model: healthy ? "BERSA-LM" : "",
+          versionId: healthy ? loaded.versionId : null,
         }, { headers: { "cache-control": "no-store" } });
       } catch {
         return Response.json({ ready: false, model: "" }, {
