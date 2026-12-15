@@ -7,6 +7,7 @@ import { createLocalBersaProvider } from "../bersa-ai/src/local-provider";
 import { createBersaServiceBindingProvider, type BersaServiceBinding } from "../bersa-ai/src/service-binding-provider";
 import { BersaAIError } from "../bersa-ai/src/types";
 import { authenticateBersaWorkerRequest } from "./lib/bersa-worker-auth";
+import { handleBersaConversations } from "./lib/bersa-conversations-api";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -570,6 +571,9 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
     const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/bersa-ai/conversations" || pathname.startsWith("/api/bersa-ai/conversations/")) {
+      return handleBersaConversations(request, bindings);
+    }
     if (pathname === "/api/bersa-ai/currency") {
       if (request.method !== "GET") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "GET" } });
       const params = new URL(request.url).searchParams;
