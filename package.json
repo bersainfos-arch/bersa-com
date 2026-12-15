@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:bersa-model": "vitest run --config vitest.bersa-model.config.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",
