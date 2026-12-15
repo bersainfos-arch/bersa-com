@@ -1,5 +1,7 @@
 import type { ResearchSource } from "./public-web-research";
 
+type EvidenceResearchSource = ResearchSource & { collectedAt?: number };
+
 const STOP_WORDS = new Set([
   "avec", "dans", "pour", "sans", "sous", "entre", "chez", "depuis", "vers",
   "comment", "pourquoi", "quelle", "quelles", "quel", "quels", "est", "sont",
@@ -66,7 +68,7 @@ function selectRelevantExcerpt(question: string, excerpt: string): string {
  */
 export function buildEvidenceBasedReply(
   question: string,
-  sources: readonly ResearchSource[],
+  sources: readonly EvidenceResearchSource[],
   savedKnowledge = "",
   dataContext = "",
 ): string {
@@ -87,7 +89,7 @@ export function buildEvidenceBasedReply(
     sections.push(...usable.map(({ source }, index) => {
       const excerpt = selectRelevantExcerpt(question, source.excerpt);
       const date = source.publishedAt ? " · " + source.publishedAt : "";
-      const collectedAt = (source as ResearchSource & { collectedAt?: number }).collectedAt;
+      const collectedAt = source.collectedAt;
       const collectionDate = collectedAt ? " · mémorisée localement : " + new Date(collectedAt).toLocaleDateString("fr-FR") : "";
       return (index + 1) + ". **" + clean(source.title) + "** (" + source.provider + " · catégorie : " + classifySource(source) + date + collectionDate + ")\n" +
         excerpt + "\nSource : " + source.url;
