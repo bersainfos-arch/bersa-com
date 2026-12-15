@@ -155,8 +155,13 @@ describe("BERSA durable Adafactor batches", () => {
       interruptedStore, "adafactor-equivalence-resume", examples, [example], config,
       { batchSize: 1 },
     );
-    const baselineParameters = Object.values(baseline.weights);
-    const resumedParameters = Object.values(resumed.weights);
+    const collectParameters = (model: typeof baseline.weights) => [
+      model.tokenEmbeddings, model.positionEmbeddings,
+      ...model.blocks.flatMap((block) => Object.values(block)),
+      model.finalNormScale, model.finalNormBias,
+    ];
+    const baselineParameters = collectParameters(baseline.weights);
+    const resumedParameters = collectParameters(resumed.weights);
     expect(resumedParameters).toHaveLength(baselineParameters.length);
     for (let parameterIndex = 0; parameterIndex < baselineParameters.length; parameterIndex += 1) {
       const baselineValue = baselineParameters[parameterIndex]!.value.data;
