@@ -103,40 +103,63 @@ export function adamWStep(
   validateAdamWConfig(config);
   if (parameters.length === 0) throw new Error("AdamW requires at least one parameter tensor.");
 
+  if (!Number.isSafeInteger(state.step) || state.step < 0
+    || !(state.firstMoments instanceof Map) || !(state.secondMoments instanceof Map)) {
+    throw new Error("AdamW optimizer state is invalid.");
+  }
+
+  // Preflight every tensor before mutating weights or optimizer state. This
+  // prevents a malformed later tensor from leaving a partially applied step.
   let squaredNorm = 0;
+  const names = new Set<string>();
   for (const parameter of parameters) {
-    if (!parameter.name || parameter.values.length !== parameter.gradients.length) {
-      throw new Error("Parameter names and gradient shapes must be valid.");
+    if (!parameter.name || names.has(parameter.name)
+      || parameter.values.length === 0
+      || parameter.values.length !== parameter.gradients.length) {
+      throw new Error("Parameter names must be unique and tensor/gradient shapes valid.");
     }
-    for (let index = 0; index < parameter.gradients.length; index += 1) {
+    names.add(parameter.name);
+    const first = state.firstMoments.get(parameter.name);
+    const second = state.secondMoments.get(parameter.name);
+    if ((first && first.length !== parameter.values.length)
+      || (second && second.length !== parameter.values.length)) {
+      throw new Error(`Optimizer state shape mismatch for ${parameter.name}.`);
+    }
+    for (let index = 0; index < parameter.values.length; index += 1) {
       const gradient = parameter.gradients[index]!;
+      const value = parameter.values[index]!;
       if (!Number.isFinite(gradient)) throw new Error("Gradients must be finite.");
-      if (!Number.isFinite(parameter.values[index]!)) throw new Error("Parameter values must be finite.");
+      if (!Number.isFinite(value)) throw new Error("Parameter values must be finite.");
+      if (first && !Number.isFinite(first[index]!)) throw new Error("AdamW first moments must be finite.");
+      if (second && (!Number.isFinite(second[index]!) || second[index]! < 0)) {
+        throw new Error("AdamW second moments must be finite and non-negative.");
+      }
       squaredNorm += gradient * gradient;
     }
   }
+  if (!Number.isFinite(squaredNorm)) throw new Error("Gradient norm overflowed.");
   const gradientNorm = Math.sqrt(squaredNorm);
   const clipScale = gradientNorm > config.maxGradientNorm
     ? config.maxGradientNorm / (gradientNorm + 1e-12) : 1;
-  state.step += 1;
-  const correction1 = 1 - Math.pow(config.beta1, state.step);
-  const correction2 = 1 - Math.pow(config.beta2, state.step);
+  const nextStep = state.step + 1;
+  if (!Number.isSafeInteger(nextStep)) throw new Error("AdamW optimizer step overflowed.");
+  const correction1 = 1 - Math.pow(config.beta1, nextStep);
+  const correction2 = 1 - Math.pow(config.beta2, nextStep);
+
+  // Allocate missing moment tensors only after all input tensors pass preflight.
+  for (const parameter of parameters) {
+    if (!state.firstMoments.has(parameter.name)) {
+      state.firstMoments.set(parameter.name, new Float32Array(parameter.values.length));
+    }
+    if (!state.secondMoments.has(parameter.name)) {
+      state.secondMoments.set(parameter.name, new Float32Array(parameter.values.length));
+    }
+  }
+  state.step = nextStep;
 
   for (const parameter of parameters) {
-    let first = state.firstMoments.get(parameter.name);
-    let second = state.secondMoments.get(parameter.name);
-    if (!first) {
-      first = new Float32Array(parameter.values.length);
-      state.firstMoments.set(parameter.name, first);
-    }
-    if (!second) {
-      second = new Float32Array(parameter.values.length);
-      state.secondMoments.set(parameter.name, second);
-    }
-    if (first.length !== parameter.values.length || second.length !== parameter.values.length) {
-      throw new Error(`Optimizer state shape mismatch for ${parameter.name}.`);
-    }
-
+    const first = state.firstMoments.get(parameter.name)!;
+    const second = state.secondMoments.get(parameter.name)!;
     for (let index = 0; index < parameter.values.length; index += 1) {
       const gradient = parameter.gradients[index]! * clipScale;
       first[index] = config.beta1 * first[index]! + (1 - config.beta1) * gradient;
