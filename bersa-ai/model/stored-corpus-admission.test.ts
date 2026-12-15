@@ -89,6 +89,31 @@ describe("BERSA stored corpus admission", () => {
       })).rejects.toThrow("Invalid BERSA per-language corpus threshold");
   });
 
+  it("requires French in every dossier by default while allowing an explicit dossier override", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "default-french-coverage" };
+    for (let index = 0; index < BERSA_TRAINING_DOSSIERS.length; index += 1) {
+      const dossier = BERSA_TRAINING_DOSSIERS[index]!;
+      const language = dossier.id === "general" ? "ln" : "fr";
+      const prepared = prepareTrainingCorpus([record("coverage-doc-" + index, dossier.id, language)]).records
+        .map((item) => ({ ...item, dossierId: dossier.id }));
+      await appendBersaPreparedCorpusBatch(store, storage, {
+        dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+        records: prepared, rejectedCount: 0,
+      });
+    }
+    const base = { minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0 };
+    const defaultReport = await assessBersaStoredCorpusAdmission(store, storage, base);
+    expect(defaultReport.passed).toBe(false);
+    expect(defaultReport.failures).toContain("Langue fr absente du dossier general.");
+
+    const overridden = await assessBersaStoredCorpusAdmission(store, storage, {
+      ...base, requiredLanguagesByDossier: { general: ["ln"] },
+    });
+    expect(overridden.passed).toBe(true);
+  });
+
   it("rejects malformed required-language policy before reading the corpus", async () => {
     const store = memoryStore();
     await expect(assessBersaStoredCorpusAdmission(store, {
