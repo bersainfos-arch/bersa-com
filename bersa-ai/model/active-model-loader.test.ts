@@ -5,6 +5,7 @@ import { decodeBersaModelCheckpoint, encodeDifferentiableBersaModelCheckpoint } 
 import { getBersaModelCheckpointTensors } from "./model-checkpoint";
 import { computeBersaSha256, writeBersaQuantizedArtifacts, type BersaArtifactStore } from "./artifact-store";
 import { writeBersaTokenizerArtifact } from "./tokenizer-checkpoint";
+import { signBersaModelBundle } from "./bundle-signature";
 import { registerBersaModelVersion, validateBersaModelVersion, promoteBersaModelVersion } from "./model-version-registry";
 import { loadActiveBersaModel } from "./active-model-loader";
 import type { BersaTokenizer } from "./tokenizer";
@@ -38,6 +39,20 @@ const tokenizer: BersaTokenizer = {
   decode: (ids) => ids.map((id) => id === 4 ? "a" : "�").join(""),
 };
 
+const releaseKeysPromise = globalThis.crypto.subtle.generateKey(
+  { name: "ECDSA", namedCurve: "P-256" },
+  true,
+  ["sign", "verify"],
+) as Promise<CryptoKeyPair>;
+
+async function trustedReleasePublicKey(): Promise<JsonWebKey> {
+  return globalThis.crypto.subtle.exportKey("jwk", (await releaseKeysPromise).publicKey);
+}
+
+async function signTestBundle(store: BersaArtifactStore, prefix: string): Promise<void> {
+  await signBersaModelBundle(store, prefix, (await releaseKeysPromise).privateKey);
+}
+
 describe("active BERSA model loader", () => {
   it("loads the active validated model and its matching tokenizer from owned artifacts", async () => {
     const store = new MemoryStore();
@@ -48,6 +63,7 @@ describe("active BERSA model loader", () => {
       prefix, modelName: config.name, shardBytes: 1024,
     });
     await writeBersaTokenizerArtifact(store, prefix, tokenizer);
+    await signTestBundle(store, prefix);
     await registerBersaModelVersion(store, {
       versionId: "test-version-1",
       modelName: config.name,
@@ -68,6 +84,7 @@ describe("active BERSA model loader", () => {
     const loaded = await loadActiveBersaModel(store, {
       modelName: config.name,
       config,
+      releasePublicKey: await trustedReleasePublicKey(),
       availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
@@ -132,7 +149,7 @@ describe("active BERSA model loader", () => {
         maximumFloat32WeightBytes: 1_000_000,
       },
       runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
-    })).rejects.toThrow("missing its tokenizer artifact");
+    })).rejects.toThrow("missing its signed release record");
   });
 
   it("requires an explicit memory budget before reading model artifacts", async () => {
@@ -192,6 +209,7 @@ describe("active BERSA model loader", () => {
     const integrity = JSON.parse(new TextDecoder().decode(integrityBytes));
     integrity.manifestSha256 = await computeBersaSha256(changedManifestBytes);
     await store.put(`${prefix}/bundle-integrity.json`, new TextEncoder().encode(JSON.stringify(integrity)));
+    await signTestBundle(store, prefix);
 
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
