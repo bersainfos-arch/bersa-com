@@ -112,6 +112,27 @@ describe("BERSA autoregressive generation", () => {
     expect((await stream.next()).done).toBe(true);
   });
 
+
+  it("honors an already-aborted signal before running the model", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const stream = streamBersaTokens([0], config, weights(), {
+      maxNewTokens: 2, signal: controller.signal,
+    });
+    await expect(stream.next()).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("honors cancellation between generated tokens", async () => {
+    const controller = new AbortController();
+    const stream = streamBersaTokens([0], config, weights(), {
+      maxNewTokens: 3,
+      signal: controller.signal,
+      yieldControl: async () => { controller.abort(); },
+    });
+    expect((await stream.next()).done).toBe(false);
+    await expect(stream.next()).rejects.toMatchObject({ name: "AbortError" });
+  });
+
   it("rejects an invalid top-k", () => {
     expect(() => generateBersaTokens([0], config, weights(), { maxNewTokens: 1, topK: 5 }))
       .toThrow("Top-k");
