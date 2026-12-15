@@ -67,7 +67,7 @@ export function createBersaSupabaseArtifactStore(
       const body = new Blob([new Uint8Array(value)], { type: contentType });
       const { error } = await options.bucket.upload(path, body, {
         contentType,
-        upsert: true,
+        upsert: false,
       });
       if (error) throw new Error("BERSA Supabase artifact upload failed: " + error.message);
     },
