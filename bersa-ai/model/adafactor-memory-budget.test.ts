@@ -14,6 +14,11 @@ describe("BERSA Adafactor 1 GiB memory preflight", () => {
     expect(plan.logitsBytes).toBe(128 * 32_000 * Float32Array.BYTES_PER_ELEMENT);
     expect(plan.logitsGradientBytes).toBe(plan.logitsBytes);
     expect(plan.estimatedPeakBytes).toBeGreaterThan(plan.weightsBytes + plan.gradientsBytes);
+    expect(plan.checkpointBytes).toBeGreaterThan(plan.weightsBytes);
+    expect(plan.checkpointPeakBytes).toBe(
+      plan.weightsBytes + plan.optimizerBytes + plan.checkpointBytes + plan.runtimeReserveBytes,
+    );
+    expect(plan.estimatedPeakBytes).toBeGreaterThanOrEqual(plan.checkpointPeakBytes);
   });
 
   it("chooses the largest estimated sequence that fits within one GiB", () => {
