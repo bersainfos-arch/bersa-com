@@ -197,7 +197,7 @@ describe("BERSA private inference provider", () => {
     let cancelled = false;
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Premier"}}]}\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Premier"}}]}\n\n'));
       },
       cancel() { cancelled = true; },
     });
