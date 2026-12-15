@@ -107,11 +107,11 @@ BEGIN
   END IF;
 
   IF EXISTS (
-    SELECT 1 FROM jsonb_array_elements(p_validation->'languageCoverage') AS item
-    WHERE jsonb_typeof(item) IS DISTINCT FROM 'string' OR btrim(item #>> '{}') = ''
+    SELECT 1 FROM jsonb_array_elements(p_validation->'languageCoverage') AS coverage(value)
+    WHERE jsonb_typeof(value) IS DISTINCT FROM 'string' OR btrim(value #>> '{}') = ''
   ) OR EXISTS (
-    SELECT 1 FROM jsonb_array_elements(p_validation->'dossierCoverage') AS item
-    WHERE jsonb_typeof(item) IS DISTINCT FROM 'string' OR btrim(item #>> '{}') = ''
+    SELECT 1 FROM jsonb_array_elements(p_validation->'dossierCoverage') AS coverage(value)
+    WHERE jsonb_typeof(value) IS DISTINCT FROM 'string' OR btrim(value #>> '{}') = ''
   ) THEN
     RAISE EXCEPTION 'BERSA validation coverage entries must be non-empty strings';
   END IF;
