@@ -162,10 +162,11 @@ describe("BERSA text generation integration", () => {
     expect(Array.from(initialized.weights.tokenEmbeddings.value.data))
       .not.toEqual(before);
 
-    const modelBytes = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
+    const checkpointTime = "2026-12-15T00:00:00.000Z";
+    const modelBytes = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights, checkpointTime);
     const tokenizerBytes = encodeBersaTokenizer(tokenizer);
     const restoredWeights = decodeBersaModelCheckpoint(modelBytes, config);
-    const reencodedModelBytes = encodeBersaModelCheckpoint(config, restoredWeights);
+    const reencodedModelBytes = encodeBersaModelCheckpoint(config, restoredWeights, checkpointTime);
     expect(Array.from(reencodedModelBytes)).toEqual(Array.from(modelBytes));
     const result = generateBersaText(
       "Le savoir", tokenizer, config, restoredWeights, { maxNewTokens: 2 },
