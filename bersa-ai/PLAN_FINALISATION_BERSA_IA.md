@@ -577,3 +577,20 @@ Le test d'intégration existant entraîne une architecture jouet synthétique. I
 - [ ] Raccordement du chat principal au runtime natif : non effectué.
 
 **Décision :** ne pas créer de faux manifeste, de poids aléatoires, de pointeur actif ou de rapport de validation. Le prochain travail logiciel utile est de préparer la publication reproductible du vrai candidat issu d'un corpus autorisé et d'un entraînement réel ; l'exécution de cet entraînement nécessite des ressources de calcul effectives et ne peut pas être remplacée par un commit documentaire.
+
+
+## Audit complet du chat et de BERSA-LM — 15 décembre 2026
+
+Le rapport détaillé `bersa-ai/audits/AUDIT_COMPLET_CHAT_BERSA_LM_2026-12-15.md` a été ajouté sur la branche `icon-512.png` (commit `bcb78cafa02b38a11da79e274bb49bf38714a8e2`).
+
+**Conclusion : le chat principal n'utilise pas encore BERSA-LM.** La page appelle `streamHostedBersaResponse` puis `/api/bersa-ai/chat`. Le serveur utilise uniquement le Service Binding privé `BERSA_NATIVE_COMPUTE` ou la configuration privée `BERSA_AI_BASE_URL` + `BERSA_AI_MODEL`. Sans moteur configuré, il renvoie 503. Le chargeur `createBersaBrowserEngine` existe mais n'est pas appelé par le parcours d'envoi du chat.
+
+**Déjà construits :** interface et historique, SSE/annulation/continuation, mémoire et documents locaux, recherche documentaire multi-sources, architecture BERSA-LM-110M, tokenizer BPE, pipeline logiciel d'entraînement/checkpoints, quantification INT8, registre/chargeur d'artefacts, runtime natif et contrats de calcul.
+
+**Toujours absents ou non démontrés :** corpus réel autorisé, tokenizer final, poids issus d'un entraînement 110M, rapport d'évaluation indépendant, version active, service de calcul prêt, connexion du runtime au chat, test de bout en bout avec de vrais poids et essais Android/ordinateur.
+
+La CI TypeScript/tests/build a réussi sur les commits `3643f78` (run `49638192247`), `1925f273` (run `49638916214`) et `bf00b617` (run `49638936964`). Ces résultats valident les contrôles automatisés du dépôt, pas un modèle entraîné ni une inférence réelle en production.
+
+**Décision préalable obligatoire :** les documents actuels indiquent GitHub + navigateur comme architecture cible, ce qui implique le téléchargement/cache des poids sur l'appareil. Cette option contredit la contrainte antérieure de ne pas télécharger de modèle sur le téléphone. L'inférence distante sans téléchargement exige, elle, un hôte de calcul réel. GitHub et Supabase Storage ne remplacent pas le calcul. Il faut arrêter une seule architecture compatible avant de connecter le runtime.
+
+Aucun code fonctionnel ni paramètre de production n'a été modifié par cet audit ; seul le rapport d'audit et le présent programme ont été documentés. Aucun déploiement n'a été effectué.
