@@ -170,3 +170,55 @@ export function buildConversationRecallContext(
   if (!selected.length) return "";
   return "\n\nCONTEXTE RETROUVÉ DANS LES CONVERSATIONS ANTÉRIEURES DU MÊME COMPTE. Ces extraits servent à reprendre le fil et comprendre les références. Ils peuvent être anciens : privilégie toujours la demande actuelle en cas de contradiction.\n\n" + selected.join("\n\n");
 }
+
+export type RemoteChatSnapshot = {
+  chat: Chat;
+  revision: number;
+};
+
+export type ChatHistoryMergeResult = {
+  chats: Chat[];
+  conflicts: Array<{
+    chatId: string;
+    local: Chat;
+    remote: RemoteChatSnapshot;
+  }>;
+};
+
+/**
+ * Merge remote-only conversations while keeping local copies authoritative.
+ * Divergent copies of the same conversation are surfaced as conflicts rather
+ * than silently choosing a winner or combining potentially contradictory edits.
+ */
+export function mergeChatHistoryWithoutDataLoss(
+  localChats: Chat[],
+  remoteSnapshots: RemoteChatSnapshot[],
+): ChatHistoryMergeResult {
+  const localById = new Map(localChats.map((chat) => [chat.id, chat]));
+  const remoteOnly: Chat[] = [];
+  const conflicts: ChatHistoryMergeResult["conflicts"] = [];
+
+  for (const snapshot of remoteSnapshots) {
+    const remote = snapshot.chat;
+    const local = localById.get(remote.id);
+    if (!local) {
+      remoteOnly.push(remote);
+      continue;
+    }
+
+    const sameContent =
+      local.title === remote.title &&
+      JSON.stringify(local.messages) === JSON.stringify(remote.messages);
+
+    if (!sameContent) {
+      conflicts.push({ chatId: local.id, local, remote: snapshot });
+    }
+  }
+
+  const chats = [...localChats, ...remoteOnly]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, MAX_CHATS);
+
+  return { chats, conflicts };
+}
+
