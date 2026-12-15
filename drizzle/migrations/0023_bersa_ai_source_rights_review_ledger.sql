@@ -80,12 +80,12 @@ BEGIN
     RAISE EXCEPTION 'BERSA source candidate does not exist';
   END IF;
 
-  IF p_supersedes_review_id IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM public.bersa_ai_source_rights_reviews
-    WHERE review_id = p_supersedes_review_id
-      AND dossier_id = p_dossier_id AND candidate_id = p_candidate_id
+  IF p_supersedes_review_id IS DISTINCT FROM (
+    SELECT review_id FROM public.bersa_ai_source_rights_reviews
+    WHERE dossier_id = p_dossier_id AND candidate_id = p_candidate_id
+    ORDER BY event_sequence DESC LIMIT 1
   ) THEN
-    RAISE EXCEPTION 'Superseded BERSA rights review does not match candidate';
+    RAISE EXCEPTION 'BERSA rights review is stale; reload the latest decision before updating';
   END IF;
 
   INSERT INTO public.bersa_ai_source_rights_reviews (
