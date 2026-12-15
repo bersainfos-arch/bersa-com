@@ -16,6 +16,8 @@ export type {
   BersaServiceBindingProviderOptions,
 } from "./service-binding-provider";
 
+export { createBersaFileArtifactStore } from "./file-artifact-store";
+export type { BersaFileArtifactStoreOptions } from "./file-artifact-store";
 export { createBersaNativeComputeService } from "./native-compute-service";
 export type { BersaNativeComputeService, BersaNativeComputeServiceOptions } from "./native-compute-service";
 
