@@ -112,22 +112,47 @@ export function createBersaImageCorpusManifest(
 export function verifyBersaImageCorpusManifest(
   manifest: BersaImageCorpusManifest,
 ): boolean {
-  if (manifest.format !== BERSA_IMAGE_CORPUS_MANIFEST_VERSION
-    || manifest.modelArchitecture !== "BERSA-IMAGE-BASE-V1"
-    || manifest.recordCount !== manifest.records.length
-    || !/^[a-f0-9]{64}$/.test(manifest.manifestSha256)
-    || !Number.isFinite(new Date(manifest.createdAt).getTime())) return false;
-  const ids = new Set<string>();
-  const digests = new Set<string>();
-  for (const record of manifest.records) {
-    if (!record.candidateId.trim() || ids.has(record.candidateId)
-      || !/^[a-f0-9]{64}$/.test(record.assetSha256)
-      || !record.reviewerId.trim() || !record.reviewNote.trim()
-      || !Number.isFinite(new Date(record.reviewedAt).getTime())) return false;
-    if (digests.has(record.assetSha256)) return false;
-    ids.add(record.candidateId);
-    digests.add(record.assetSha256);
+  try {
+    if (!manifest || manifest.format !== BERSA_IMAGE_CORPUS_MANIFEST_VERSION
+      || manifest.modelArchitecture !== "BERSA-IMAGE-BASE-V1"
+      || !Array.isArray(manifest.records)
+      || !Number.isSafeInteger(manifest.recordCount)
+      || manifest.recordCount !== manifest.records.length
+      || !/^[a-f0-9]{64}$/.test(manifest.manifestSha256)
+      || !Number.isFinite(new Date(manifest.createdAt).getTime())) return false;
+
+    const ids = new Set<string>();
+    const digests = new Set<string>();
+    let previousId = "";
+    for (const record of manifest.records) {
+      if (!record || typeof record !== "object"
+        || typeof record.candidateId !== "string" || !record.candidateId.trim()
+        || ids.has(record.candidateId)
+        || typeof record.sourceUri !== "string" || !isHttpsUrl(record.sourceUri)
+        || typeof record.evidenceReference !== "string" || !isHttpsUrl(record.evidenceReference)
+        || typeof record.assetSha256 !== "string" || !/^[a-f0-9]{64}$/.test(record.assetSha256)
+        || typeof record.caption !== "string" || !record.caption.trim()
+        || typeof record.creator !== "string" || !record.creator.trim()
+        || typeof record.rightsHolder !== "string" || !record.rightsHolder.trim()
+        || !["public-domain", "open-license", "direct-permission"].includes(record.rightsBasis)
+        || typeof record.licenseOrPermissionId !== "string" || !record.licenseOrPermissionId.trim()
+        || typeof record.attributionRequired !== "boolean"
+        || (record.attributionRequired && (typeof record.attributionText !== "string" || !record.attributionText.trim()))
+        || (!record.attributionRequired && record.attributionText !== null
+          && typeof record.attributionText !== "string")
+        || typeof record.reviewerId !== "string" || !record.reviewerId.trim()
+        || typeof record.reviewNote !== "string" || !record.reviewNote.trim()
+        || typeof record.reviewedAt !== "string"
+        || !Number.isFinite(new Date(record.reviewedAt).getTime())) return false;
+      if (record.candidateId.localeCompare(previousId) < 0) return false;
+      if (digests.has(record.assetSha256)) return false;
+      ids.add(record.candidateId);
+      digests.add(record.assetSha256);
+      previousId = record.candidateId;
+    }
+    const { manifestSha256: _hash, ...payload } = manifest;
+    return sha256(canonicalPayload(payload)) === manifest.manifestSha256;
+  } catch {
+    return false;
   }
-  const { manifestSha256: _hash, ...payload } = manifest;
-  return sha256(canonicalPayload(payload)) === manifest.manifestSha256;
 }
