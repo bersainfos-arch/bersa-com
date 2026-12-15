@@ -75,9 +75,21 @@ export async function assessBersaStoredCorpusAdmission(
 
   if (!manifest) failures.push("Manifeste du corpus absent.");
   if (manifest) {
+    const seenBatches = new Set<string>();
     for (const batch of manifest.batches) {
       if (!Object.prototype.hasOwnProperty.call(dossierCounts, batch.dossierId)) {
         failures.push(`Dossier inconnu dans le manifeste : ${batch.dossierId}.`);
+        continue;
+      }
+      const batchIdentity = `${batch.dossierId}/${batch.batchNumber}`;
+      if (seenBatches.has(batchIdentity)) {
+        failures.push(`Lot déclaré plusieurs fois dans le manifeste : ${batchIdentity}.`);
+        continue;
+      }
+      seenBatches.add(batchIdentity);
+      const expectedContentKey = `${storage.prefix}/${storage.corpusId}/batches/${batch.dossierId}/${String(batch.batchNumber).padStart(8, "0")}.json`;
+      if (batch.contentKey !== expectedContentKey) {
+        failures.push(`Chemin de stockage incohérent pour le lot ${batchIdentity}.`);
         continue;
       }
       const records = await readBersaPreparedCorpusBatch(store, batch.contentKey);
@@ -96,7 +108,10 @@ export async function assessBersaStoredCorpusAdmission(
           failures.push(`Empreinte absente ou dupliquée : ${record.id}.`);
         }
         fingerprints.add(record.contentFingerprint);
-        if (!record.title?.trim() || record.title.length > 300) failures.push(`Titre absent ou trop long : ${record.id}.`);
+        if (!record.title?.trim() || record.title.length > 300
+          || /[\\u0000-\\u001f\\u007f]/u.test(record.title)) {
+          failures.push(`Titre absent, trop long ou contenant des caractères de contrôle : ${record.id}.`);
+        }
         if (!record.text.trim() || record.characterCount !== record.text.length
           || record.characterCount > maxChars) failures.push(`Texte invalide ou hors limite : ${record.id}.`);
         if (!["public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission", "user-authorized"].includes(record.authorization)) {
@@ -122,8 +137,9 @@ export async function assessBersaStoredCorpusAdmission(
         } else failures.push(`Partition invalide : ${record.id}.`);
         dossierCounts[batch.dossierId] = (dossierCounts[batch.dossierId] ?? 0) + 1;
         const language = record.language?.trim();
-        if (!language) failures.push(`Langue absente : ${record.id}.`);
-        else {
+        if (!language || !/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(language)) {
+          failures.push(`Code de langue absent ou invalide : ${record.id}.`);
+        } else {
           const counts = languageCountsByDossier[batch.dossierId]!;
           counts[language] = (counts[language] ?? 0) + 1;
         }
