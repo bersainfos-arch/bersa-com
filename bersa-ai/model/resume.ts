@@ -36,13 +36,16 @@ export function resumeBersaTraining(
     trainingOptions,
     restored.optimizerState,
   );
+  const completedEpoch = result.history.length > 0
+    ? result.history[result.history.length - 1]!.epoch
+    : restored.completedEpoch;
   const nextCheckpoint = encodeBersaTrainingCheckpoint(
     config,
     restored.weights,
     result.optimizerState,
     trainingOptions.optimizerConfig,
     undefined,
-    result.history.at(-1)?.epoch ?? restored.completedEpoch,
+    completedEpoch,
   );
   return {
     checkpointBytes: nextCheckpoint,
