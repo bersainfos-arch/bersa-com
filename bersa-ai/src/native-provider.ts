@@ -99,10 +99,11 @@ export function createNativeBersaProvider(options: BersaNativeProviderOptions): 
   };
 }
 
-
 export interface BersaLoadedNativeProvider {
   readonly versionId: string;
   readonly provider: BersaProvider;
+  /** Retained so the lifecycle manager can release model weights on shutdown. */
+  readonly runtime: BersaModelRuntime;
 }
 
 /** One-step startup helper for a BERSA-owned artifact store. */
@@ -113,13 +114,13 @@ export async function loadActiveNativeBersaProvider(
   const loaded = await loadActiveBersaModel(store, options);
   return {
     versionId: loaded.versionId,
+    runtime: loaded.runtime,
     provider: createNativeBersaProvider({
       runtime: loaded.runtime,
       tokenizer: loaded.tokenizer,
     }),
   };
 }
-
 
 /** Cloudflare R2 entry point; caller supplies its own configured bucket binding. */
 export async function loadNativeBersaProviderFromR2(
