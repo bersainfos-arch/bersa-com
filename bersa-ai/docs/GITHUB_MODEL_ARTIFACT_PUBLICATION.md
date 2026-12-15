@@ -90,3 +90,12 @@ Ces tests ont été ajoutés au dépôt mais ne sont pas déclarés exécutés d
 ## 7. État de disponibilité
 
 Au moment de la rédaction, aucun checkpoint entraîné, manifeste de production, tokenizer versionné ni pointeur actif validé n'a été identifié dans la branche. La publication de poids et la promotion restent donc bloquées jusqu'à la disponibilité d'un vrai modèle et d'un rapport d'évaluation reproductible.
+
+
+## 8. Exporteur de version candidate
+
+Le module `model/candidate-export.ts` expose maintenant `exportBersaCandidateArtifacts`. Il reçoit un checkpoint entraîné, les octets du tokenizer, la configuration exacte et un préfixe de version inédit. Avant toute écriture, il contrôle le checkpoint contre l'architecture et décode le tokenizer, puis vérifie que la taille du vocabulaire correspond à la configuration.
+
+L'exporteur écrit le tokenizer, écrit les fragments INT8 et le manifeste en dernier, puis relit et vérifie chaque fragment. Il refuse un préfixe contenant déjà un manifeste ou un tokenizer. Il renvoie les clés du manifeste et du tokenizer ainsi que le manifeste vérifié.
+
+**Limite de sécurité importante :** cette opération ne crée pas un enregistrement de version, ne fournit pas un rapport d'évaluation et n'active pas le modèle. L'enregistrement candidat, l'évaluation tenue à l'écart et la promotion restent des opérations distinctes. Un checkpoint initialisé aléatoirement ne doit jamais être présenté comme entraîné.
