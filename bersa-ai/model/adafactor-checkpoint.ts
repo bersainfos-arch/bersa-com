@@ -21,6 +21,7 @@ export interface RestoredBersaAdafactorCheckpoint {
   readonly optimizerConfig: AdafactorConfig;
   readonly createdAt: string;
   readonly completedEpoch: number;
+  readonly completedBatch: number;
 }
 
 const ROW = "optimizer.adafactor.row.";
@@ -39,11 +40,12 @@ function validateConfig(config: AdafactorConfig): void {
 export function encodeBersaAdafactorCheckpoint(
   config: BersaModelConfig, weights: DifferentiableBersaModelWeights,
   state: AdafactorState, optimizerConfig: AdafactorConfig = BERSA_ADAFACTOR_DEFAULTS,
-  createdAt = new Date().toISOString(), completedEpoch = 0,
+  createdAt = new Date().toISOString(), completedEpoch = 0, completedBatch = completedEpoch,
 ): Uint8Array {
   validateConfig(optimizerConfig);
   if (!Number.isSafeInteger(state.step) || state.step < 0
     || !Number.isSafeInteger(completedEpoch) || completedEpoch < 0
+    || !Number.isSafeInteger(completedBatch) || completedBatch < 0
     || !(state.rowMoments instanceof Map) || !(state.columnMoments instanceof Map)
     || !(state.vectorMoments instanceof Map)) throw new Error("Adafactor checkpoint state is invalid.");
 
@@ -82,7 +84,7 @@ export function encodeBersaAdafactorCheckpoint(
   return encodeBersaCheckpoint({
     ...model,
     metadata: {
-      ...model.metadata, optimizerType: "adafactor-v1", optimizerStep: state.step, completedEpoch,
+      ...model.metadata, optimizerType: "adafactor-v1", optimizerStep: state.step, completedEpoch, completedBatch,
       learningRate: optimizerConfig.learningRate, beta2: optimizerConfig.beta2,
       epsilon: optimizerConfig.epsilon, weightDecay: optimizerConfig.weightDecay,
       maxGradientNorm: optimizerConfig.maxGradientNorm,
@@ -100,8 +102,11 @@ export function decodeBersaAdafactorCheckpoint(
   }
   const step = checkpoint.metadata.optimizerStep;
   const completedEpoch = checkpoint.metadata.completedEpoch ?? 0;
+  // Older checkpoints used completedEpoch as the batch cursor; retain safe legacy resume.
+  const completedBatch = checkpoint.metadata.completedBatch ?? completedEpoch;
   if (typeof step !== "number" || !Number.isSafeInteger(step) || step < 0
-    || typeof completedEpoch !== "number" || !Number.isSafeInteger(completedEpoch) || completedEpoch < 0) {
+    || typeof completedEpoch !== "number" || !Number.isSafeInteger(completedEpoch) || completedEpoch < 0
+    || typeof completedBatch !== "number" || !Number.isSafeInteger(completedBatch) || completedBatch < 0) {
     throw new Error("Adafactor checkpoint step or epoch is invalid.");
   }
   const read = (key: keyof AdafactorConfig): number => {
@@ -156,5 +161,5 @@ export function decodeBersaAdafactorCheckpoint(
     || state.vectorMoments.size !== (step ? parameters.filter(p => p.rows === 1 || p.columns === 1).length : 0)) {
     throw new Error("Adafactor checkpoint has incomplete optimizer statistics.");
   }
-  return { weights, optimizerState: state, optimizerConfig, createdAt: checkpoint.createdAt, completedEpoch };
+  return { weights, optimizerState: state, optimizerConfig, createdAt: checkpoint.createdAt, completedEpoch, completedBatch };
 }
