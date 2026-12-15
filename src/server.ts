@@ -199,7 +199,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
 }
 
 
-type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google" | "Google News"; publishedAt?: string; updatedAt?: string };
+type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google" | "Google News"; publishedAt?: string; updatedAt?: string; contentFetched?: boolean };
 
 function decodeSearchHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'")
@@ -402,7 +402,7 @@ async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
       .replace(/<[^>]*>/g, " ");
     const excerpt = decodeSearchHtml(main).replace(/\s+/g, " ").trim().slice(0, 3600);
     if (excerpt.length < 120) return source;
-    return { ...source, title: title ? decodeSearchHtml(title).slice(0, 180) : source.title, excerpt, ...(publishedAt ? { publishedAt } : {}), ...(updatedAt ? { updatedAt } : {}) };
+    return { ...source, title: title ? decodeSearchHtml(title).slice(0, 180) : source.title, excerpt, contentFetched: true, ...(publishedAt ? { publishedAt } : {}), ...(updatedAt ? { updatedAt } : {}) };
   } catch {
     return source;
   }
