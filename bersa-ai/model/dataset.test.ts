@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBersaDataset, streamBersaDatasetExamples } from "./dataset";
+import { buildBersaDataset, prepareBersaDatasetStream, streamBersaDatasetExamples } from "./dataset";
 import type { PreparedCorpusRecord } from "../src/corpus-preparation";
 
 function record(id: string, text: string, split: PreparedCorpusRecord["split"]): PreparedCorpusRecord {
@@ -51,6 +51,22 @@ describe("BERSA leakage-aware dataset builder", () => {
     expect(streamed).toEqual(dataset.splits.train.examples);
     expect(streamed.every((example) => example.inputTokenIds.length === 5
       && example.targetTokenIds.length === 5)).toBe(true);
+  });
+
+  it("prepares independent repeatable train, validation and test streams", () => {
+    const records = [
+      record("train-stream", "La science développe le savoir par observation.", "train"),
+      record("validation-stream", "La validation mesure la qualité des résultats.", "validation"),
+      record("test-stream", "Le test mesure la généralisation du modèle.", "test"),
+    ];
+    const prepared = prepareBersaDatasetStream(() => records, 128, 5, 5);
+    const train = [...prepared.createTrainingExamples()];
+    const validation = [...prepared.createValidationExamples()];
+    const test = [...prepared.createTestExamples()];
+    expect(train.length).toBeGreaterThan(0);
+    expect(validation.every((example) => example.recordId === "validation-stream")).toBe(true);
+    expect(test.every((example) => example.recordId === "test-stream")).toBe(true);
+    expect([...prepared.createTrainingExamples()]).toEqual(train);
   });
 
 });
