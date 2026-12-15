@@ -68,6 +68,9 @@ BEGIN
     RAISE EXCEPTION 'Invalid BERSA source registry synchronization request';
   END IF;
 
+  -- Serialize writes per dossier so concurrent batches cannot bypass capacity.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_dossier_id, 0));
+
   FOREACH v_item IN ARRAY ARRAY(SELECT jsonb_array_elements(p_candidates))
   LOOP
     IF jsonb_typeof(v_item) IS DISTINCT FROM 'object'
