@@ -67,6 +67,23 @@ describe("BERSA local/cloud history reconciliation", () => {
     expect(result.chats[0]?.messages[0]?.imageUrl).toBe("data:image/png;base64,local-image");
   });
 
+  it("does not resurrect a locally cached conversation marked deleted in the cloud", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({
+      items: [{
+        id: "local-1",
+        title: "Version locale",
+        revision: 2,
+        updatedAt: "2026-12-15T12:00:00.000Z",
+        deletedAt: "2026-12-15T12:00:00.000Z",
+        payload: { updatedAt: 200, messages: [] },
+      }],
+      nextCursor: null,
+    }));
+    const result = await synchronizeChatHistory([local], "token", fetcher);
+    expect(result.chats).toEqual([]);
+    expect(result.uploaded).toBe(0);
+  });
+
   it("preserves local history when cloud storage is unavailable", async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json(
       { error: "D1 non configurée" },
