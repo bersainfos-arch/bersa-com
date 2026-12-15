@@ -7,7 +7,7 @@ class FakeR2Bucket implements BersaR2Bucket {
 
   async get(key: string) {
     const bytes = this.objects.get(key);
-    return bytes ? { arrayBuffer: async () => new Uint8Array(bytes).buffer } : null;
+    return bytes ? { arrayBuffer: async (): Promise<ArrayBuffer> => new Uint8Array(bytes).slice().buffer as ArrayBuffer } : null;
   }
 
   async put(
