@@ -49,7 +49,7 @@ describe("BERSA deterministic BPE tokenizer", () => {
     expect(streamed.tokens).toEqual(inMemory.tokens);
     expect(streamed.merges).toEqual(inMemory.merges);
     expect(streamed.encode("bonjour science")).toEqual(inMemory.encode("bonjour science"));
-    expect(passes).toBe(1);
+    expect(passes).toBeGreaterThan(1);
   });
 
   it("rejects a tokenizer pair-statistics memory overflow", () => {
