@@ -246,7 +246,15 @@ export function moveChatToLocalTrash(storage: Pick<Storage, "getItem" | "setItem
 export function restoreChatFromLocalTrash(storage: Pick<Storage, "getItem" | "setItem">, key: string, chatId: string): Chat | null {
   const entries = loadLocalChatTrash(storage, key);
   const entry = entries.find((item) => item.chat.id === chatId);
-  if (!entry || !saveLocalTrash(storage, key, entries.filter((item) => item.chat.id !== chatId))) return null;
+  if (!entry) return null;
+
+  // Write the recovered conversation to the primary history first. Keep the
+  // trash copy until that durable write succeeds; a failed cleanup may create
+  // a harmless duplicate, but must never destroy the only recoverable copy.
+  const currentHistory = loadChatHistory(storage, key);
+  const nextHistory = [entry.chat, ...currentHistory.filter((chat) => chat.id !== chatId)];
+  if (!saveChatHistory(storage, key, nextHistory, chatId)) return null;
+  if (!saveLocalTrash(storage, key, entries.filter((item) => item.chat.id !== chatId))) return null;
   return entry.chat;
 }
 
