@@ -90,3 +90,12 @@ This is source-level route integration only. The Cloudflare Service Binding has 
 ## Artifact integrity gate
 
 The model artifact manifest validator now also requires a valid creation timestamp, a positive safe parameter-byte count, at least one tensor, non-empty unique tensor names, positive tensor byte lengths, and non-empty shard lists. Shard keys must be unique across the manifest, offsets must remain contiguous, and checksums must fit the unsigned 32-bit range. These checks run before tensor payload loading. Tests for malformed dates, duplicate shard references and out-of-range checksums have been added; they have not been executed here.
+
+
+## Model/tokenizer compatibility and memory preflight
+
+The active loader now requires an explicit positive host-memory budget; it refuses before looking up or reading model artifacts when that budget is absent. Once the active manifest and tokenizer are found, it estimates the peak load requirement and checks the declared budget before allocating the model weights. This remains a configured-budget preflight, not an operating-system measurement of free RAM.
+
+Tokenizer decoding now validates the serialized vocabulary layout, Unicode base-symbol entries, merge operand dependencies, merge ordering, duplicate merge pairs, and malformed merge records before constructing the encoder/decoder. The model loader still checks that tokenizer vocabulary size matches the architecture and validates all model tensor shapes and finite values.
+
+Regression tests were added for missing memory budget, malformed tokenizer merge entries, and invalid vocabulary layout. These tests are authored but have not been run.
