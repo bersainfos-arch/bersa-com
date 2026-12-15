@@ -199,7 +199,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
 }
 
 
-type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing"; publishedAt?: string; updatedAt?: string };
+type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google News"; publishedAt?: string; updatedAt?: string };
 
 function decodeSearchHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'")
@@ -255,6 +255,41 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
   }
   return results;
 }
+/**
+ * Google News RSS fournit une recherche d'actualité sans clé API.
+ * Ce flux complète les moteurs Web généraux ; il ne remplace pas l'index Google Search.
+ */
+async function searchGoogleNews(query: string): Promise<WebSearchItem[]> {
+  const url = new URL("https://news.google.com/rss/search");
+  url.search = new URLSearchParams({ q: query, hl: "fr", gl: "CD", ceid: "CD:fr" }).toString();
+  const response = await fetch(url, {
+    headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "application/rss+xml, application/xml, text/xml" },
+    signal: AbortSignal.timeout(2600),
+  });
+  if (!response.ok) throw new Error("Google News HTTP " + response.status);
+  const xml = await readTextWithLimit(response, 512_000);
+  const results: WebSearchItem[] = [];
+  for (const match of xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)) {
+    const item = match[1] ?? "";
+    const titleMatch = item.match(/<title><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/title>|<title>([\\s\\S]*?)<\\/title>/i);
+    const link = item.match(/<link>([\\s\\S]*?)<\\/link>/i)?.[1];
+    const descriptionMatch = item.match(/<description><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/description>|<description>([\\s\\S]*?)<\\/description>/i);
+    const pubDate = item.match(/<pubDate>([\\s\\S]*?)<\\/pubDate>/i)?.[1];
+    const timestamp = pubDate ? Date.parse(decodeSearchHtml(pubDate)) : NaN;
+    const cleanUrl = decodeSearchHtml(link ?? "");
+    const title = titleMatch ? decodeSearchHtml(titleMatch[1] ?? titleMatch[2] ?? "") : "";
+    if (!title || !cleanUrl || !/^https?:\\/\\//i.test(cleanUrl)) continue;
+    results.push({
+      title, url: cleanUrl,
+      excerpt: decodeSearchHtml(descriptionMatch?.[1] ?? descriptionMatch?.[2] ?? "").slice(0, 900),
+      provider: "Google News",
+      ...(Number.isFinite(timestamp) && timestamp <= Date.now() + 86_400_000 ? { publishedAt: new Date(timestamp).toISOString() } : {}),
+    });
+    if (results.length >= 6) break;
+  }
+  return results;
+}
+
 
 function isPublicWebUrl(value: string): boolean {
   try {
@@ -349,8 +384,8 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 240) : "";
   if (query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
   const researchQueries = buildResearchQueries(query);
-  // Trois angles de recherche indépendants, chacun interrogé sur deux moteurs.
-  const settled = await Promise.allSettled(researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]));
+  // Recherches Web générales en parallèle, complétées par Google News pour les informations évolutives.
+  const settled = await Promise.allSettled([...researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]), searchGoogleNews(query)]);
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = rankResearchSources(results, query, 12);
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
