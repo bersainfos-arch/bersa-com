@@ -338,3 +338,14 @@ L'inspection de `model/train-step.ts` a révélé que chaque pas d'entraînement
 Le test `model/train-step.test.ts` vérifie désormais que les paramètres sont mis à jour, que l'étape d'optimiseur progresse et que les gradients sont effacés après le pas. Les deux fichiers ont été relus sur GitHub.
 
 **Limite de validation :** le test est ajouté mais n'a pas été exécuté dans cette session. Aucun gain chiffré de mémoire ou de vitesse n'est revendiqué ; il faudra mesurer ces valeurs lors d'une exécution réelle.
+
+
+### Étape 6 — estimation mémoire du Transformer et nettoyage du checkpointing (15 décembre 2026)
+
+L'analyse du graphe réel a montré que l'ancien calcul sous-estimait les besoins : il ne comptabilisait pas explicitement les probabilités d'attention triangulaires ni les logits de vocabulaire et leur gradient. Le calcul a été remplacé par `estimateBersaTrainingMemory()`, qui détaille poids, gradients, deux moments AdamW, réserve de sécurité, sorties de blocs conservées, espace de travail d'un bloc recomputé, probabilités d'attention et logits/gradient de perte. L'initialisation refuse désormais un modèle lorsque ce total dépasse le plafond configuré.
+
+Pour la configuration BERSA-LM 110M (32 000 tokens, 768 dimensions, 12 blocs, contexte 2 048), l'estimation du code est d'environ **3 056 715 776 octets (2,85 Gio)** avec le chemin d'entraînement AdamW actuel. Ce chiffre est une estimation statique conservatrice, pas une mesure réelle sur téléphone ou ordinateur. Le plafond par défaut actuel de 1 Gio bloque donc volontairement l'initialisation 110M au lieu de risquer une allocation mémoire non maîtrisée. Un entraînement 110M complet n'est pas réaliste sur un téléphone Android ordinaire avec ce moteur Float32.
+
+Le checkpointing des blocs libère maintenant le graphe de la passe avant après avoir conservé la sortie, puis libère le graphe temporaire de recomputation après la rétropropagation. Le pas d'entraînement efface également explicitement les gradients des paramètres après que l'optimiseur les a consommés. Cette dernière correction est importante : `GradientTape.release()` ne pouvait pas effacer à lui seul les gradients des poids, car ces poids sont des variables externes au tape de calcul du pas.
+
+Tests ajoutés/renforcés : estimation des probabilités d'attention et des logits, vérification du plafond mémoire, et vérification de l'effacement des gradients après l'optimiseur. Les fichiers concernés ont été relus sur la branche. **Aucun test Vitest, typecheck ou build n'a encore été exécuté** ; aucun résultat de performance mesuré n'est revendiqué.
