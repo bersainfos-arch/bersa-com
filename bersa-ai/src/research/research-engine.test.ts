@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { buildResearchQueries, rankResearchSources } from "./research-engine";
+import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources } from "./research-engine";
 
 describe("BERSA research engine planning", () => {
+  it("builds bounded public social-network searches without implying private access", () => {
+    const queries = buildSocialResearchQueries("intelligence artificielle en RDC");
+    expect(queries).toHaveLength(2);
+    expect(queries[0]).toContain("site:reddit.com");
+    expect(queries[0]).toContain("site:youtube.com");
+    expect(queries[0]).toContain("site:x.com");
+    expect(queries[1]).toContain("site:facebook.com");
+    expect(queries[1]).toContain("site:linkedin.com");
+    expect(queries[1]).toContain("site:instagram.com");
+    expect(queries[1]).toContain("site:tiktok.com");
+    expect(buildSocialResearchQueries("IA")).toEqual([]);
+  });
+
   it("creates distinct legal research angles", () => {
     const queries = buildResearchQueries("La responsabilité pénale en RDC");
     expect(queries).toHaveLength(5);
@@ -117,6 +130,16 @@ describe("BERSA research engine planning", () => {
     ];
     const ranked = rankResearchSources(sources, "statistiques de la population en RDC");
     expect(ranked[0]?.url).toContain("ins.gouv.cd");
+  });
+
+  it("keeps public social posts below official and scholarly evidence", () => {
+    const sources = [
+      { title: "Social discussion", url: "https://www.reddit.com/r/example/comments/1", excerpt: "intelligence artificielle RDC", provider: "Bing" as const },
+      { title: "Official report", url: "https://www.un.org/report", excerpt: "intelligence artificielle RDC", provider: "Bing" as const },
+    ];
+    const ranked = rankResearchSources(sources, "intelligence artificielle RDC");
+    expect(ranked[0]?.title).toBe("Official report");
+    expect(ranked.some((source) => source.title === "Social discussion")).toBe(true);
   });
 
   it("deduplicates URLs and limits duplicate domains", () => {
