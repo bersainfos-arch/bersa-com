@@ -134,6 +134,13 @@
       "when": 1797037200000,
       "tag": "0018_user_data_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797292800000,
+      "tag": "0019_private_ai_memory_sync",
+      "breakpoints": true
     }
   ]
 }
