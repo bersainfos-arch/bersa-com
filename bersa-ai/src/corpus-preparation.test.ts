@@ -18,8 +18,10 @@ describe("BERSA corpus preparation", () => {
     expect(normalizeCorpusText("  Bonjour\r\n\r\n monde   ici  ")).toBe("Bonjour\n\nmonde ici");
   });
 
-  it("creates stable fingerprints and splits", () => {
+  it("creates stable 64-bit fingerprints and splits", () => {
+    expect(corpusFingerprint("École et savoir")).toMatch(/^[0-9a-f]{16}$/);
     expect(corpusFingerprint("École et savoir")).toBe(corpusFingerprint("École   et savoir"));
+    expect(corpusFingerprint("École et savoir")).not.toBe(corpusFingerprint("École et pouvoir"));
     const first = prepareTrainingCorpus([base()]);
     const second = prepareTrainingCorpus([base()]);
     expect(first.records[0]?.contentFingerprint).toBe(second.records[0]?.contentFingerprint);
