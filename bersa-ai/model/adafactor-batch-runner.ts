@@ -4,6 +4,7 @@
  */
 import type { BersaModelConfig } from "./architecture";
 import { GradientTape } from "./autograd";
+import { decodeBersaCheckpointChunks } from "./checkpoint";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { BersaTrainingExample } from "./dataset";
 import type { BersaArtifactStore } from "./artifact-store";
@@ -21,7 +22,7 @@ import {
   type BersaEpochMetrics,
 } from "./trainer";
 import {
-  loadBersaTrainingSession, saveBersaTrainingSessionChunks,
+  loadBersaTrainingSession, openBersaTrainingSessionCheckpointStream, saveBersaTrainingSessionChunks,
   type BersaTrainingSessionManifest,
 } from "./training-session-store";
 
@@ -178,7 +179,7 @@ export async function resumeBersaAdafactorTrainingBatches(
   config: BersaModelConfig,
   options: Omit<BersaAdafactorBatchOptions, "sessionId" | "modelName">,
 ): Promise<BersaAdafactorBatchResult> {
-  const saved = await loadBersaTrainingSession(store, sessionId);
+  const saved = await openBersaTrainingSessionCheckpointStream(store, sessionId);
   const batchSize = options.batchSize ?? 1;
   validateBatchInputs(trainingExamples, config, batchSize);
   const seed = options.shuffleSeed ?? 1;
@@ -197,7 +198,8 @@ export async function resumeBersaAdafactorTrainingBatches(
   if (!saved.manifest.corpusFingerprint || saved.manifest.corpusFingerprint !== fingerprint) {
     throw new Error("BERSA Adafactor training data or settings changed; resume was refused.");
   }
-  const restored = decodeBersaAdafactorCheckpoint(saved.checkpointBytes, config, new GradientTape());
+  const checkpoint = await decodeBersaCheckpointChunks(saved.checkpointChunks);
+  const restored = decodeBersaAdafactorCheckpoint(checkpoint, config, new GradientTape());
   const savedBatch = saved.manifest.completedBatch ?? restored.completedBatch;
   if (restored.completedEpoch !== saved.manifest.completedEpoch
     || restored.completedBatch !== savedBatch
