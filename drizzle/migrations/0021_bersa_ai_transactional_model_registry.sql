@@ -160,7 +160,7 @@ BEGIN
   WHERE model_name = p_model_name AND version_id = p_version_id
   FOR UPDATE;
 
-  IF NOT FOUND OR v_target.record->'validation'->>'passed' <> 'true'
+  IF NOT FOUND OR v_target.record->'validation'->>'passed' IS DISTINCT FROM 'true'
      OR (p_reason = 'promotion' AND v_target.status <> 'validated')
      OR (p_reason = 'rollback' AND v_target.status NOT IN ('validated', 'archived', 'active')) THEN
     RAISE EXCEPTION 'BERSA target must be a validated version of this model';
