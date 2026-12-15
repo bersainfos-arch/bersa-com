@@ -176,19 +176,15 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   const hasPrivateModel = Boolean(selfHostedModel);
   const selfHostedConfigured = hasPrivateBaseUrl && hasPrivateModel;
 
-  // Une configuration privée commencée mais incomplète doit échouer fermement :
-  // ne jamais basculer silencieusement vers un fournisseur de secours.
-  if (hasPrivateBaseUrl !== hasPrivateModel) {
+  // Le chat BERSA ne dépend plus d'un fournisseur IA externe ni d'un quota tiers.
+  // Tant que le moteur privé n'est pas raccordé, il échoue explicitement plutôt
+  // que de basculer vers Workers AI ou un autre service commercial.
+  if (!selfHostedConfigured) {
     return Response.json({
-      error: "La configuration du moteur privé BERSA est incomplète.",
+      error: hasPrivateBaseUrl !== hasPrivateModel
+        ? "La configuration du moteur privé BERSA est incomplète."
+        : "Le moteur privé BERSA n'est pas encore raccordé.",
     }, { status: 503, headers: { "cache-control": "no-store" } });
-  }
-
-  // Workers AI reste un secours transitoire uniquement tant que le serveur privé
-  // n'a pas commencé à être configuré. Une configuration privée complète est exclusive.
-  const ai = selfHostedConfigured ? undefined : await resolveWorkersAI(env);
-  if (!selfHostedConfigured && !ai) {
-    return Response.json({ error: "Le serveur privé BERSA n'est pas encore configuré. Le moteur de secours est également indisponible." }, { status: 503 });
   }
   let payload: { messages?: Array<{ role?: string; content?: string }> };
   try {
@@ -249,25 +245,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
       });
     }
 
-    // Secours transitoire : utilisé uniquement tant que le serveur privé BERSA
-    // n'est pas configuré. Après raccordement, le chat ne sollicite plus Workers AI.
-    const result = await ai!.run("@cf/meta/llama-3.1-8b-instruct-fast", {
-      messages: [{ role: "system", content: systemInstruction }, ...messages],
-      temperature: 0.5,
-      max_tokens: 2048,
-      stream: true,
-    });
-    if (!(result instanceof ReadableStream)) {
-      return Response.json({ error: "Le service IA n'a pas retourné de flux de réponse." }, { status: 502 });
-    }
-    return new Response(result, {
-      status: 200,
-      headers: {
-        "content-type": "text/event-stream; charset=utf-8",
-        "cache-control": "no-cache, no-transform",
-        "x-content-type-options": "nosniff",
-      },
-    });
+    throw new Error("Private BERSA provider was not initialized.");
   } catch (error) {
     console.error("BERSA AI hosted inference failed", error);
     const rawDetail = error instanceof Error ? error.message : String(error);
@@ -582,10 +560,31 @@ export default {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "GET, HEAD" } });
       }
-      const ai = await resolveWorkersAI(bindings);
-      const available = !!ai && typeof ai.run === "function";
+      const baseUrl = typeof bindings["BERSA_AI_BASE_URL"] === "string" ? String(bindings["BERSA_AI_BASE_URL"]).trim() : "";
+      const model = typeof bindings["BERSA_AI_MODEL"] === "string" ? String(bindings["BERSA_AI_MODEL"]).trim() : "";
+      const token = typeof bindings["BERSA_AI_INTERNAL_TOKEN"] === "string" ? String(bindings["BERSA_AI_INTERNAL_TOKEN"]) : "";
+      const configured = Boolean(baseUrl && model);
+      let available = false;
+      if (configured) {
+        try {
+          const provider = createLocalBersaProvider({
+            baseUrl,
+            model,
+            ...(token ? { internalToken: token } : {}),
+            requestTimeoutMs: 8_000,
+          });
+          available = await provider.health();
+        } catch {
+          available = false;
+        }
+      }
       return Response.json(
-        { status: available ? "ready" : "unavailable", worker: "bersa", aiBinding: available },
+        {
+          status: available ? "ready" : "unavailable",
+          worker: "bersa",
+          inference: "self-hosted",
+          privateServerConfigured: configured,
+        },
         { status: available ? 200 : 503, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
       );
     }
