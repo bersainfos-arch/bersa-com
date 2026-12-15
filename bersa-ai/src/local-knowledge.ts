@@ -258,12 +258,13 @@ export interface ExplicitMemoryInstruction {
 /** Save only when the user clearly asks BERSA to remember something. */
 export function extractExplicitMemoryInstruction(message: string): ExplicitMemoryInstruction | null {
   const value = message.trim();
-  if (!value || /^(?:ne\s+)?(?:mémorise|memorise|retiens|souviens-toi|garde en tête)\\b/i.test(value) && /^(?:ne\s+)?(?:mémorise|memorise|retiens|souviens-toi|garde en tête)\\s+(?:pas|jamais)\b/i.test(value)) return null;
-  const match = value.match(/^(?:s'il te plaît[, ]*)?(?:mémorise|memorise|retiens|souviens-toi(?:\s+de)?|garde\s+en\s+mémoire|n'oublie pas)\s*(?:que|ceci|cela|ça|:)?\s*([\s\S]{8,})$/i);
+  if (!value) return null;
+  if (/^(?:ne\\s+)?(?:mémorise|memorise|retiens|souviens-toi|garde en tête)\\s+(?:pas|jamais)\\b/i.test(value)) return null;
+  const match = value.match(/^(?:s'il te plaît[, ]*)?(?:mémorise|memorise|retiens|souviens-toi(?:\\s+de)?|garde\\s+en\\s+mémoire|garde\\s+en\\s+tête|n'oublie pas|n'oublie jamais)\\s*(?:que|ceci|cela|ça|:)?\\s*([\\s\\S]{8,})$/i);
   if (!match?.[1]) return null;
   const content = match[1].trim().replace(/^["“]|["”]$/g, "").slice(0, 5000);
   if (content.length < 8) return null;
-  const title = content.replace(/\s+/g, " ").slice(0, 76);
+  const title = content.replace(/\\s+/g, " ").slice(0, 76);
   return { title: title.length < content.length ? title + "…" : title, content };
 }
 
