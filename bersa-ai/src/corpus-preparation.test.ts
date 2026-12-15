@@ -35,6 +35,16 @@ describe("BERSA corpus preparation", () => {
     expect(first.records[0]?.split).toBe(second.records[0]?.split);
   });
 
+  it("keeps documents from the same canonical source in one split", () => {
+    const report = prepareTrainingCorpus([
+      base({ id: "source-copy-a", sourceUrl: "https://example.org/research/page?utm_source=one",
+        text: "Premier contenu de recherche suffisamment long pour entrer dans le corpus documentaire BERSA." }),
+      base({ id: "source-copy-b", sourceUrl: "https://EXAMPLE.org/research/page?utm_source=two",
+        text: "Second contenu de recherche suffisamment long et distinct pour entrer dans le corpus BERSA." }),
+    ]);
+    expect(report.records).toHaveLength(2);
+    expect(report.records[0]?.split).toBe(report.records[1]?.split);
+  });
   it("rejects records that were not explicitly approved for training", () => {
     const report = prepareTrainingCorpus([base({ includeInTraining: false })]);
     expect(report.records).toHaveLength(0);
