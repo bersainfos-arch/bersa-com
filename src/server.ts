@@ -3,7 +3,8 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources } from "../bersa-ai/src/research/research-engine";
-import { BersaAIError, createLocalBersaProvider } from "../bersa-ai/src/local-provider";
+import { createLocalBersaProvider } from "../bersa-ai/src/local-provider";
+import { BersaAIError } from "../bersa-ai/src/types";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
