@@ -4,7 +4,7 @@
  * A single writer per corpus prefix is required. Batch payloads are written
  * before the manifest, so an interrupted write cannot publish partial data.
  */
-import type { PreparedCorpusRecord } from "../src/corpus-preparation";
+import { corpusFingerprint, type PreparedCorpusRecord } from "../src/corpus-preparation";
 import type { BersaArtifactStore } from "./artifact-store";
 
 export interface BersaCorpusStoredBatch {
@@ -187,11 +187,29 @@ export async function appendBersaPreparedCorpusBatch(
     || !Number.isSafeInteger(input.rejectedCount) || input.rejectedCount < 0) {
     throw new Error("Invalid BERSA corpus batch counters.");
   }
+  if (!BERSA_DOSSIER_IDS.has(dossierId)) {
+    throw new Error("Unknown BERSA corpus dossier.");
+  }
+  const batchIds = new Set<string>();
+  const batchFingerprints = new Set<string>();
   for (const record of input.records) {
     if (record["dossierId"] !== dossierId) throw new Error("Corpus batch contains a record from another dossier.");
-    if (!record["contentFingerprint"] || !record["attribution"] || !record["authorization"]) {
-      throw new Error("Only provenance-screened BERSA corpus records can be persisted.");
+    if (!record["contentFingerprint"] || record["contentFingerprint"] !== corpusFingerprint(record["text"])) {
+      throw new Error("Corpus batch contains a record with an invalid content fingerprint.");
     }
+    if (!record["attribution"]?.trim() || !record["authorization"] || !record["sourceUrl"]?.trim()
+      || !record["rightsReview"] || !record["rightsReview"].reviewId.trim()
+      || !record["rightsReview"].reviewerId.trim()
+      || record["rightsReview"].authorization !== record["authorization"]
+      || record["rightsReview"].commercialUseConfirmed !== true
+      || record["rightsReview"].derivativeUseConfirmed !== true) {
+      throw new Error("Only fully rights-reviewed and provenance-screened BERSA corpus records can be persisted.");
+    }
+    if (batchIds.has(record["id"]) || batchFingerprints.has(record["contentFingerprint"])) {
+      throw new Error("Corpus batch contains duplicate record IDs or content.");
+    }
+    batchIds.add(record["id"]);
+    batchFingerprints.add(record["contentFingerprint"]);
   }
 
   const manifestKey = `${prefix}/${corpusId}/manifest.json`;
