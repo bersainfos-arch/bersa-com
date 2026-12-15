@@ -203,6 +203,7 @@ export async function registerBersaDiscoveredCandidates(
   };
   await store.put(key, new TextEncoder().encode(JSON.stringify(document)), {
     "content-type": "application/json", "bersa-format": "candidate-registry-v1",
+    "bersa-mutable": "true",
   });
   return { dossierId, inserted, refreshed, total: candidates.length, candidates };
 }
