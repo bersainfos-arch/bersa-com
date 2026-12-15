@@ -36,10 +36,13 @@ describe("explicit memory requests", () => {
   it("recognizes remember and retain formulations", () => {
     expect(extractExplicitMemoryInstruction("Retiens que mes textes doivent être bien structurés.")).not.toBeNull();
     expect(extractExplicitMemoryInstruction("Souviens-toi de mon choix de langue : français.")).not.toBeNull();
+    expect(extractExplicitMemoryInstruction("Garde en tête que je préfère les explications détaillées.")).not.toBeNull();
+    expect(extractExplicitMemoryInstruction("N'oublie jamais que mes réponses doivent être en français.")).not.toBeNull();
   });
 
   it("does not store ordinary messages or explicit requests not to remember", () => {
     expect(extractExplicitMemoryInstruction("Bonjour, comment vas-tu ?")).toBeNull();
     expect(extractExplicitMemoryInstruction("Ne mémorise pas cette information.")).toBeNull();
+    expect(extractExplicitMemoryInstruction("Ne garde en tête jamais cette information.")).toBeNull();
   });
 });
