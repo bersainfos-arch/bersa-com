@@ -8,7 +8,7 @@ import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
-import { appendContinuationText } from "../../bersa-ai/src/continuation";
+import { appendContinuationText, buildContinuationMessages } from "../../bersa-ai/src/continuation";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
@@ -605,28 +605,19 @@ function BersaAIPage() {
     if (messageIndex < 0 || messageIndex !== activeChat.messages.length - 1) return;
 
     const originalText = message.content;
-    const contextMessages = activeChat.messages.slice(0, messageIndex + 1).slice(-8).map((item) => ({
-      role: item.role as "user" | "assistant",
-      content: item.content,
-    }));
-    const continuationInstruction = [
-      "CONTINUATION D'UNE RÉPONSE INTERROMPUE.",
-      "Poursuis directement le texte de l'assistant ci-dessus à partir de son dernier caractère.",
-      "Ne répète ni ne résume aucun passage déjà écrit. N'ajoute pas de nouvelle introduction.",
-      "Conserve la langue, le ton, le plan et le niveau de détail. Termine normalement la réponse.",
-    ].join("\\n");
+    const contextMessages = buildContinuationMessages(activeChat.messages.slice(0, messageIndex + 1));
 
     setBusy(true);
     const controller = new AbortController();
     abortRef.current = controller;
     let continuation = "";
     setChats((previous) => previous.map((chat) => chat.id === chatId
-      ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, interrupted: false } : item), updatedAt: Date.now() }
+      ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, interrupted: true } : item), updatedAt: Date.now() }
       : chat));
 
     try {
       for await (const chunk of streamHostedBersaResponse(
-        [...contextMessages, { role: "user", content: continuationInstruction }],
+        contextMessages,
         controller.signal,
         0,
         { maxTokens: 2048, temperature: 0.35 },
@@ -634,10 +625,13 @@ function BersaAIPage() {
         continuation += chunk;
         const combined = appendContinuationText(originalText, continuation);
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, content: combined, interrupted: false } : item), updatedAt: Date.now() }
+          ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, content: combined, interrupted: true } : item), updatedAt: Date.now() }
           : chat));
       }
       if (!continuation.trim()) throw new Error("Le moteur BERSA n'a fourni aucun texte de continuation.");
+      setChats((previous) => previous.map((chat) => chat.id === chatId
+        ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, interrupted: false } : item), updatedAt: Date.now() }
+        : chat));
       showResponseStartRef.current = true;
     } catch (error) {
       const wasCancelled = error instanceof DOMException && error.name === "AbortError";
