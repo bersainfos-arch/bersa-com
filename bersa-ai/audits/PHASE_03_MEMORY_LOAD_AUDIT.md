@@ -153,4 +153,4 @@ Correction appliquée :
 
 Commits de correction : `a758bb8f74cbc6f8e05f2b2821f272cd0f95ff16`, `f67f73288148d9f4fa734ed19ef1d3f9e26e9af5`, `e713a40930ba229e4c79f6241a9be9e4cf8cac7e`, `0aa18dc4c94955f6c0c0140b9bb42181730e68fa`, `3ab2e943ceb06b1b4ae456968e0cacb6e66a0eba`, avec test dédié dans `af2b4996d1cb39685a1404007ba859590d5fe093`.
 
-**État de validation :** le dépôt ne rapporte pas encore de statut CI associé au dernier commit de correction. Le test a été ajouté, mais TypeScript, la suite complète et le build doivent encore être confirmés par une exécution CI. Aucun déploiement n'a été lancé.
+**État de validation :** le premier passage CI sur le commit de test `af2b4996d1cb39685a1404007ba859590d5fe093` a échoué à TypeScript à cause d'une ancienne référence de type à `readBersaArtifactManifest` après le renommage du décodeur. Cette référence a été corrigée dans `f5ef56b6fa1f4b277909980dff4aa340a8195869`. Au moment de cette mise à jour, aucun résultat CI n'est encore disponible pour ce commit correctif : la suite complète et le build restent à confirmer. Aucun déploiement n'a été lancé.
