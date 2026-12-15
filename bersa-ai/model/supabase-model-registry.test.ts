@@ -92,6 +92,7 @@ describe("Supabase BERSA model registry adapter", () => {
     const candidateRecord = { ...activeResult.version, status: "candidate", validation: null };
     await registry.registerVersion(candidateRecord as never);
     await registry.validateVersion("BERSA-LM-110M", "version-001", activeResult.version.validation as never);
+    await expect(registry.getRevision("BERSA-LM-110M")).resolves.toBe(0);
     const pointer = await registry.transitionActive("BERSA-LM-110M", "version-001", 0, "promotion");
     expect(pointer.versionId).toBe("version-001");
     expect(rpc).toHaveBeenNthCalledWith(1, "bersa_register_model_version", { p_record: candidateRecord });
