@@ -32,6 +32,18 @@ describe("BERSA research engine planning", () => {
     const ranked = rankResearchSources(sources, "actualité situation actuelle");
     expect(ranked[0]?.title).toBe("Recent update");
   });
+  it("accepts Google News evidence and preserves its publication date", () => {
+    const source = {
+      title: "Google News report",
+      url: "https://news.google.com/rss/articles/example",
+      excerpt: "actualité récente en RDC",
+      provider: "Google News" as const,
+      publishedAt: new Date().toISOString(),
+    };
+    const ranked = rankResearchSources([source], "actualité récente en RDC");
+    expect(ranked[0]?.provider).toBe("Google News");
+    expect(ranked[0]?.publishedAt).toBe(source.publishedAt);
+  });
   it("ranks official and scholarly sources above general encyclopedias", () => {
     const sources = [
       { title: "Overview", url: "https://fr.wikipedia.org/wiki/Test", excerpt: "RDC responsabilité pénale", provider: "DuckDuckGo" as const },
