@@ -64,6 +64,32 @@ describe("BERSA bounded tool orchestrator", () => {
     expect(result.calls).toHaveLength(0);
   });
 
+  it("converts tool failures into bounded evidence instead of aborting the whole turn", async () => {
+    let step = 0;
+    const failingTool: BersaTool<{ term: string }> = {
+      ...lookup,
+      execute: async () => { throw new Error("internal provider detail must stay hidden"); },
+    };
+    const result = await runToolLoop({
+      question: "Recherche de test",
+      systemPrompt: "Tu es BERSA.",
+      tools: [failingTool],
+      generate: async (messages) => {
+        step += 1;
+        if (step === 1) return JSON.stringify({
+          type: "tool_call", name: "knowledge_lookup", input: { term: "test" },
+        });
+        expect(messages.some((message) =>
+          message.role === "tool" && message.content.includes("momentanément indisponible")
+        )).toBe(true);
+        return JSON.stringify({ type: "final", answer: "La recherche est indisponible ; voici les limites." });
+      },
+    });
+    expect(result.calls).toHaveLength(1);
+    expect(result.calls[0]?.result).not.toContain("internal provider detail");
+    expect(result.answer).toContain("indisponible");
+  });
+
   it("honors cancellation before model execution", async () => {
     const controller = new AbortController();
     controller.abort();
