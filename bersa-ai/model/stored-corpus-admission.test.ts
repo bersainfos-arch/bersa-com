@@ -84,16 +84,10 @@ describe("BERSA stored corpus admission", () => {
         const { rightsReview: _rightsReview, ...withoutRightsReview } = item;
         return { ...withoutRightsReview, dossierId: dossier.id };
       });
-    await appendBersaPreparedCorpusBatch(store, storage, {
+    await expect(appendBersaPreparedCorpusBatch(store, storage, {
       dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
       records: prepared, rejectedCount: 0,
-    });
-    const report = await assessBersaStoredCorpusAdmission(store, storage, {
-      minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
-      minimumValidationRecords: 0, minimumTestRecords: 0,
-    });
-    expect(report.passed).toBe(false);
-    expect(report.failures.some((failure) => failure.includes("Preuve de droits"))).toBe(true);
+    })).rejects.toThrow("fully rights-reviewed");
   });
 
   it("blocks when a dossier is below threshold", async () => {
