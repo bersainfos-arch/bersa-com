@@ -123,3 +123,25 @@ The Worker now applies the Phase 26 identity verifier to `POST /api/bersa-ai/ima
 The BERSA AI browser page now obtains the current Supabase session access token and sends it in the Authorization header when requesting image generation. If there is no active session, the request is stopped in the browser with a sign-in message. No service-role key or new secret is introduced.
 
 Worker tests now cover a verified image request, rejection without a session, invalid prompt handling after authentication, and cleanup of mocked global fetch state. These tests are authored but have not been executed. This change protects the image-generation endpoint only: the public documentary research endpoint remains public, and the chat route remains unchanged because the current browser chat does not call that endpoint. The existing image-generation implementation still uses its pre-existing Cloudflare Workers AI binding; this is separate from the independent BERSA language-model inference path.
+
+
+## Phase 27 — Conversation persistence and account-isolation assessment
+
+The current application does not yet have a server-side conversation store. The chat history module persists up to 30 conversations in browser localStorage under a per-account key, and the creation library also uses per-account localStorage keys. This is useful for separating normal account views in one browser, but it is not server-enforced authorization, is not synchronized across devices, and can be modified by the browser owner. It must not be described as secure cloud conversation storage.
+
+The current repository tree contains no Supabase migration directory or conversation table in the generated database types, and the Worker environment inspected for this phase exposes no configured D1 binding or conversation-storage binding. Therefore no authenticated read/write/delete conversation API is being enabled yet: implementing one without a real persistent store and row-level ownership enforcement would create a misleading security boundary.
+
+Required implementation sequence before enabling cloud conversation storage:
+
+1. Select and provision the BERSA-controlled persistence backend (Cloudflare D1 is the preferred independent option if an actual D1 database and binding are provisioned; an existing Supabase database is an alternative for application data only, not for AI inference).
+2. Add a migration for conversations with immutable owner ID, conversation ID, title, JSON/message payload, creation and update timestamps, bounded payload size, and indexes on owner plus update time.
+3. Enforce ownership in every SQL statement using the authenticated `userId` derived by `authenticateBersaWorkerRequest`; never accept owner IDs from request JSON. Use parameterized statements and bounded pagination.
+4. Add authenticated list/read/create/update/delete Worker endpoints with strict method, origin, body-size, schema and rate validation. Return 404 for records outside the authenticated owner's scope.
+5. Update the browser chat to send the current access token, preserve local history during migration, and reconcile local/cloud state without silently overwriting newer conversations.
+6. Test two-account isolation, missing/expired tokens, forged owner IDs, cross-account reads/updates/deletes, oversized payloads, concurrent updates and storage failures before enabling cloud persistence.
+
+### Phase 27 corrective test fixture
+
+The invalid-image-prompt Worker test now supplies the existing Supabase Auth configuration required by the Phase 26 authentication guard. Without that fixture, the request would stop at the missing-auth-configuration check and would not exercise prompt validation. The test remains authored but unexecuted.
+
+No database, D1 binding, schema migration, conversation API, or cloud synchronization has been created or configured in this phase. The BERSA native inference engine remains separate from this storage decision.
