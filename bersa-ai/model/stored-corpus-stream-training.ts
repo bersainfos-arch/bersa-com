@@ -14,6 +14,7 @@ import {
 } from "./tokenizer";
 import { writeBersaTokenizerArtifact } from "./tokenizer-checkpoint";
 import { createBersaTokenizerCheckpointAdapter } from "./tokenizer-training-checkpoint";
+import { fingerprintBersaCorpusManifest, readBersaCorpusStoreManifest } from "./corpus-batch-store";
 import { streamBersaDatasetExamplesFromAsyncRecords } from "./dataset";
 import {
   createBersaStoredCorpusRecordReader,
@@ -69,6 +70,9 @@ export async function trainBersaFromStoredCorpusStreams(
   );
 
   const streamOptions = { ...options.corpus, auditBeforeEachPass: false };
+  const corpusManifest = await readBersaCorpusStoreManifest(options.store, options.corpus.storage);
+  if (!corpusManifest) throw new Error("BERSA persisted corpus manifest is missing.");
+  const corpusGenerationFingerprint = fingerprintBersaCorpusManifest(corpusManifest);
   const readTrainingRecords = createBersaStoredCorpusRecordReader(streamOptions, "train");
   const readValidationRecords = createBersaStoredCorpusRecordReader(streamOptions, "validation");
   const readTestRecords = createBersaStoredCorpusRecordReader(streamOptions, "test");
@@ -76,7 +80,8 @@ export async function trainBersaFromStoredCorpusStreams(
   const tokenizer = await trainBersaTokenizerFromAsyncSource(async function* () {
     for await (const record of readTrainingRecords()) yield record.text;
   }, options.vocabularySize ?? config.vocabularySize, 250_000, 500_000,
-  createBersaTokenizerCheckpointAdapter(options.store, options.tokenizerPrefix + "/training"));
+  createBersaTokenizerCheckpointAdapter(options.store, options.tokenizerPrefix + "/training"),
+  corpusGenerationFingerprint);
 
   if (tokenizer.tokens.length !== config.vocabularySize) {
     throw new Error("BERSA tokenizer vocabulary size does not match the model configuration.");
