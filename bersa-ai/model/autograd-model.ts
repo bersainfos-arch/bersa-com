@@ -9,7 +9,7 @@ import {
   type GradientTape,
 } from "./autograd";
 import type { DifferentiableTransformerBlockWeights } from "./autograd-transformer-block";
-import { differentiableTransformerBlockForward } from "./autograd-transformer-block";
+import { differentiableTransformerBlockCheckpointedForward } from "./autograd-transformer-block";
 import { matrix } from "./tensor";
 
 export interface DifferentiableBersaModelWeights {
@@ -139,7 +139,7 @@ export function differentiableBersaForward(
     tape, tokenIds, weights.tokenEmbeddings, weights.positionEmbeddings, config,
   );
   for (const block of weights.blocks) {
-    hidden = differentiableTransformerBlockForward(tape, hidden, block, config.attentionHeadCount);
+    hidden = differentiableTransformerBlockCheckpointedForward(tape, hidden, block, config.attentionHeadCount);
   }
   hidden = adLayerNorm(tape, hidden, weights.finalNormScale, weights.finalNormBias);
   return adTiedVocabularyProjection(tape, hidden, weights.tokenEmbeddings);
