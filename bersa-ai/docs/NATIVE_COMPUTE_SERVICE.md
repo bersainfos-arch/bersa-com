@@ -54,3 +54,20 @@ A Cloudflare Worker should not be treated as a guaranteed host for the full mode
 - Tests have been authored but have not been executed.
 
 Do not mark BERSA AI operational until the compute service, active model, binding, server integration, automated tests and end-to-end streaming checks are all complete.
+
+
+## Compute service implementation added
+
+The private service-side implementation is now present:
+
+- `src/native-compute-handler.ts` implements the internal health and chat endpoints, request-size and payload validation, and the existing SSE response format.
+- `src/r2-native-compute-service.ts` composes the handler with the native engine manager and the BERSA R2 artifact loader. Startup is lazy and only accepts a configured, explicit host-memory budget.
+- `src/native-compute-handler.test.ts` covers the private protocol marker, readiness, streaming, malformed messages, size limits, methods and unknown paths.
+
+The factory returns a `fetch` handler and its engine manager. A dedicated compute deployment can mount that handler behind a private Service Binding. It is intentionally not wired into the public app Worker or a public HTTP route.
+
+## Remaining deployment prerequisites
+
+A real deployment still requires a BERSA-controlled compute host with sufficient measured memory, an R2 bucket containing a registered active version, its matching tokenizer and passing validation report, plus a private Service Binding from the application Worker. No active trained artifact currently exists in this repository state, so this service cannot yet report ready or generate meaningful model responses.
+
+The implementation and tests have been committed, but no local test suite or end-to-end deployment check has been run.
