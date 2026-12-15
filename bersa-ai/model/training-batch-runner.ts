@@ -206,6 +206,10 @@ export async function resumeBersaTrainingBatches(
     throw new Error("Training data or training settings changed since the checkpoint; resume was refused.");
   }
   const restored = decodeBersaTrainingCheckpoint(saved.checkpointBytes, config, new GradientTape());
+  if (restored.completedEpoch !== saved.manifest.completedEpoch
+    || restored.optimizerState.step !== saved.manifest.optimizerStep) {
+    throw new Error("Training session manifest and checkpoint progress do not match; resume was refused.");
+  }
   return runBersaTrainingBatches(
     store, trainingExamples, validationExamples, config, restored.weights,
     { ...options, sessionId, modelName: saved.manifest.modelName,
