@@ -114,3 +114,12 @@ Added `src/lib/bersa-worker-auth.ts` as a Worker-compatible bearer-token verifie
 The helper distinguishes missing credentials, rejected credentials, and unavailable/missing Auth configuration. It fails closed on Auth errors and applies a short request timeout. Unit tests cover missing/malformed credentials, successful validation, rejected tokens, and unavailable configuration.
 
 Important: this commit adds and tests the reusable verification layer only. It is not yet attached to the chat, image, research, or conversation-persistence routes. The existing browser chat currently generates its response locally and calls the public research route separately; route enforcement must therefore be introduced only alongside the corresponding authenticated browser request changes and a separate machine-health contract, so existing user workflows and health checks are not broken. Tests have been authored but not executed.
+
+
+### Phase 26 follow-up — authenticated image-generation route
+
+The Worker now applies the Phase 26 identity verifier to `POST /api/bersa-ai/image`. Requests without a bearer access token are rejected with HTTP 401; rejected or expired tokens are also rejected, while an unavailable Supabase Auth validation endpoint fails closed with HTTP 503. The route continues to apply its existing origin, rate, prompt-size and payload checks after identity validation.
+
+The BERSA AI browser page now obtains the current Supabase session access token and sends it in the Authorization header when requesting image generation. If there is no active session, the request is stopped in the browser with a sign-in message. No service-role key or new secret is introduced.
+
+Worker tests now cover a verified image request, rejection without a session, invalid prompt handling after authentication, and cleanup of mocked global fetch state. These tests are authored but have not been executed. This change protects the image-generation endpoint only: the public documentary research endpoint remains public, and the chat route remains unchanged because the current browser chat does not call that endpoint. The existing image-generation implementation still uses its pre-existing Cloudflare Workers AI binding; this is separate from the independent BERSA language-model inference path.
