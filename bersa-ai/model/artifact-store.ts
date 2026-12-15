@@ -1,0 +1,243 @@
+/**
+ * BERSA progressive artifact storage.
+ *
+ * The storage interface is deliberately provider-neutral. A Cloudflare R2
+ * bucket adapter, a local test adapter or another BERSA-owned store can
+ * implement it without introducing an AI vendor dependency.
+ */
+import { dequantizeBersaTensor, quantizeBersaTensor, type BersaInt8Tensor } from "./quantization";
+import type { BersaCheckpointTensor } from "./checkpoint";
+
+export interface BersaArtifactStore {
+  get(key: string): Promise<Uint8Array | null>;
+  put(key: string, value: Uint8Array, metadata?: Readonly<Record<string, string>>): Promise<void>;
+}
+
+export interface BersaArtifactShard {
+  readonly key: string;
+  readonly offset: number;
+  readonly byteLength: number;
+  readonly checksum: number;
+}
+
+export interface BersaArtifactTensorDescriptor {
+  readonly name: string;
+  readonly shape: readonly number[];
+  readonly scale: number;
+  readonly byteLength: number;
+  readonly shards: readonly BersaArtifactShard[];
+}
+
+export interface BersaArtifactManifest {
+  readonly format: "BERSA-INT8-ARTIFACT";
+  readonly version: 1;
+  readonly modelName: string;
+  readonly createdAt: string;
+  readonly totalParameterCount: number;
+  readonly tensors: readonly BersaArtifactTensorDescriptor[];
+}
+
+export interface BersaArtifactWriteOptions {
+  readonly prefix: string;
+  readonly modelName: string;
+  readonly createdAt?: string;
+  readonly shardBytes?: number;
+}
+
+export interface BersaArtifactLoadOptions {
+  readonly prefix: string;
+  readonly maximumTotalBytes?: number;
+  readonly maximumTensorBytes?: number;
+}
+
+export interface BersaLoadedTensor {
+  readonly name: string;
+  readonly shape: readonly number[];
+  readonly values: Float32Array;
+}
+
+const MANIFEST_FILE = "manifest.json";
+const DEFAULT_SHARD_BYTES = 4 * 1024 * 1024;
+const DEFAULT_MAX_TOTAL_BYTES = 512 * 1024 * 1024;
+const DEFAULT_MAX_TENSOR_BYTES = 256 * 1024 * 1024;
+
+function checksum(bytes: Uint8Array): number {
+  let hash = 0x811c9dc5;
+  for (const byte of bytes) {
+    hash ^= byte;
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+function validatePrefix(prefix: string): string {
+  const normalized = prefix.replace(/^\/+|\/+$/g, "");
+  if (!normalized || normalized.includes("..") || normalized.includes("\\\\")) {
+    throw new Error("Invalid BERSA artifact prefix.");
+  }
+  return normalized;
+}
+
+function validateManifest(value: unknown): BersaArtifactManifest {
+  if (!value || typeof value !== "object") throw new Error("Invalid BERSA artifact manifest.");
+  const manifest = value as BersaArtifactManifest;
+  if (manifest.format !== "BERSA-INT8-ARTIFACT" || manifest.version !== 1
+    || typeof manifest.modelName !== "string" || !manifest.modelName.trim()
+    || !Array.isArray(manifest.tensors)) {
+    throw new Error("Unsupported BERSA artifact manifest.");
+  }
+  let total = 0;
+  const names = new Set<string>();
+  for (const tensor of manifest.tensors) {
+    if (!tensor.name || names.has(tensor.name) || !Number.isFinite(tensor.scale) || tensor.scale <= 0
+      || !Array.isArray(tensor.shape) || !Array.isArray(tensor.shards)) {
+      throw new Error("Invalid BERSA tensor descriptor.");
+    }
+    names.add(tensor.name);
+    let elements = 1;
+    for (const dimension of tensor.shape) {
+      if (!Number.isSafeInteger(dimension) || dimension <= 0) throw new Error("Invalid tensor shape.");
+      elements *= dimension;
+      if (!Number.isSafeInteger(elements)) throw new Error("Tensor shape is too large.");
+    }
+    if (elements !== tensor.byteLength) throw new Error("INT8 tensor byte length does not match shape.");
+    let offset = 0;
+    for (const shard of tensor.shards) {
+      if (!shard.key || !Number.isSafeInteger(shard.offset) || shard.offset !== offset
+        || !Number.isSafeInteger(shard.byteLength) || shard.byteLength <= 0
+        || !Number.isSafeInteger(shard.checksum) || shard.checksum < 0) {
+        throw new Error("Invalid or discontinuous BERSA artifact shard.");
+      }
+      offset += shard.byteLength;
+    }
+    if (offset !== tensor.byteLength) throw new Error("BERSA artifact shards do not cover the tensor.");
+    total += tensor.byteLength;
+    if (!Number.isSafeInteger(total)) throw new Error("BERSA artifact is too large.");
+  }
+  if (total !== manifest.totalParameterCount) throw new Error("BERSA artifact parameter count mismatch.");
+  return manifest;
+}
+
+/**
+ * Writes independently quantized tensor shards, then publishes the manifest
+ * last. Consumers cannot discover a partially written artifact via manifest.
+ */
+export async function writeBersaQuantizedArtifacts(
+  store: BersaArtifactStore,
+  tensors: readonly BersaCheckpointTensor[],
+  options: BersaArtifactWriteOptions,
+): Promise<BersaArtifactManifest> {
+  const prefix = validatePrefix(options.prefix);
+  if (!options.modelName.trim()) throw new Error("Model name is required.");
+  const shardBytes = options.shardBytes ?? DEFAULT_SHARD_BYTES;
+  if (!Number.isSafeInteger(shardBytes) || shardBytes < 1024 || shardBytes > 16 * 1024 * 1024) {
+    throw new Error("Shard size must be between 1 KiB and 16 MiB.");
+  }
+  if (tensors.length === 0) throw new Error("At least one model tensor is required.");
+
+  const descriptors: BersaArtifactTensorDescriptor[] = [];
+  let totalParameterCount = 0;
+  const names = new Set<string>();
+  for (const source of tensors) {
+    if (names.has(source.name)) throw new Error("Tensor names must be unique.");
+    names.add(source.name);
+    const quantized = quantizeBersaTensor(source);
+    const bytes = new Uint8Array(
+      quantized.values.buffer,
+      quantized.values.byteOffset,
+      quantized.values.byteLength,
+    );
+    const shards: BersaArtifactShard[] = [];
+    for (let offset = 0, shardIndex = 0; offset < bytes.length; offset += shardBytes, shardIndex += 1) {
+      const part = bytes.slice(offset, Math.min(offset + shardBytes, bytes.length));
+      const key = `${prefix}/tensors/${encodeURIComponent(source.name)}/${shardIndex.toString().padStart(6, "0")}.i8`;
+      await store.put(key, part, { "content-type": "application/octet-stream", "bersa-format": "int8" });
+      shards.push({ key, offset, byteLength: part.length, checksum: checksum(part) });
+    }
+    descriptors.push({
+      name: quantized.name,
+      shape: [...quantized.shape],
+      scale: quantized.scale,
+      byteLength: bytes.length,
+      shards,
+    });
+    totalParameterCount += bytes.length;
+  }
+  const manifest: BersaArtifactManifest = {
+    format: "BERSA-INT8-ARTIFACT",
+    version: 1,
+    modelName: options.modelName,
+    createdAt: options.createdAt ?? new Date().toISOString(),
+    totalParameterCount,
+    tensors: descriptors,
+  };
+  const encoded = new TextEncoder().encode(JSON.stringify(manifest));
+  await store.put(`${prefix}/${MANIFEST_FILE}`, encoded, {
+    "content-type": "application/json",
+    "bersa-format": "manifest-v1",
+  });
+  return manifest;
+}
+
+/** Reads and validates the manifest without loading any model tensor payload. */
+export async function readBersaArtifactManifest(
+  store: BersaArtifactStore,
+  prefixValue: string,
+): Promise<BersaArtifactManifest> {
+  const prefix = validatePrefix(prefixValue);
+  const bytes = await store.get(`${prefix}/${MANIFEST_FILE}`);
+  if (!bytes) throw new Error("BERSA artifact manifest was not found.");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error("BERSA artifact manifest is not valid JSON.");
+  }
+  return validateManifest(parsed);
+}
+
+/**
+ * Loads one tensor at a time. Only the current INT8 tensor and its Float32
+ * result coexist; the caller decides when to retain or release each result.
+ */
+export async function* loadBersaQuantizedArtifacts(
+  store: BersaArtifactStore,
+  options: BersaArtifactLoadOptions,
+): AsyncGenerator<BersaLoadedTensor, void, void> {
+  const prefix = validatePrefix(options.prefix);
+  const manifest = await readBersaArtifactManifest(store, prefix);
+  const maximumTotal = options.maximumTotalBytes ?? DEFAULT_MAX_TOTAL_BYTES;
+  const maximumTensor = options.maximumTensorBytes ?? DEFAULT_MAX_TENSOR_BYTES;
+  if (!Number.isSafeInteger(maximumTotal) || maximumTotal <= 0
+    || !Number.isSafeInteger(maximumTensor) || maximumTensor <= 0) {
+    throw new Error("Artifact loading memory limits must be positive safe integers.");
+  }
+  if (manifest.totalParameterCount > maximumTotal) {
+    throw new Error("BERSA artifact exceeds the configured total loading limit.");
+  }
+
+  for (const descriptor of manifest.tensors) {
+    if (descriptor.byteLength > maximumTensor) {
+      throw new Error(`Tensor exceeds the configured loading limit: ${descriptor.name}.`);
+    }
+    const quantizedValues = new Int8Array(descriptor.byteLength);
+    for (const shard of descriptor.shards) {
+      const bytes = await store.get(shard.key);
+      if (!bytes || bytes.byteLength !== shard.byteLength || checksum(bytes) !== shard.checksum) {
+        throw new Error(`Missing or corrupted BERSA artifact shard: ${shard.key}.`);
+      }
+      quantizedValues.set(bytes, shard.offset);
+    }
+    const quantized: BersaInt8Tensor = {
+      name: descriptor.name,
+      shape: descriptor.shape,
+      scale: descriptor.scale,
+      values: quantizedValues,
+    };
+    yield {
+      name: descriptor.name,
+      shape: descriptor.shape,
+      values: dequantizeBersaTensor(quantized),
+    };
+  }
+}
