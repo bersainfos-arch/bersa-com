@@ -73,3 +73,5 @@ export * from "./approved-review-persistence";
 export * from "./stored-corpus-progress";
 export * from "./stored-corpus-training";
 export * from "./durable-training-runner";
+
+export * from "./streaming-durable-training";
