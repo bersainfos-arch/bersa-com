@@ -76,3 +76,4 @@ export * from "./durable-training-runner";
 
 export * from "./streaming-durable-training";
 export * from "./stored-corpus-record-stream";
+export * from "./stored-corpus-stream-training";
