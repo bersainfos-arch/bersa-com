@@ -83,13 +83,17 @@ async function sha256(bytes: Uint8Array): Promise<string> {
 }
 
 function validatePrefix(prefix: string): string {
-  const normalized = prefix.replace(/^\/+|\/+$/g, "");
-  if (!normalized || normalized.includes("..") || normalized.includes("\\\\")) {
+  const normalized = typeof prefix === "string"
+    ? prefix.replace(/^\/+|\/+$/g, "")
+    : "";
+  const segments = normalized.split("/");
+  if (!normalized || normalized.includes("\\")
+    || /[\u0000-\u001f\u007f]/.test(normalized)
+    || segments.some((segment) => !segment || segment === "." || segment === "..")) {
     throw new Error("Invalid BERSA artifact prefix.");
   }
   return normalized;
 }
-
 function validateManifest(value: unknown): BersaArtifactManifest {
   if (!value || typeof value !== "object") throw new Error("Invalid BERSA artifact manifest.");
   const manifest = value as BersaArtifactManifest;
