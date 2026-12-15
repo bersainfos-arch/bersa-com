@@ -66,7 +66,7 @@ export function generateBersaTextFromArtifacts(
   modelCheckpointBytes: Uint8Array,
   tokenizerCheckpointBytes: Uint8Array,
   config: BersaModelConfig,
-  options: BersaGenerationOptions,
+  options: BersaTextGenerationOptions,
 ): BersaTextGenerationResult {
   const tokenizer = decodeBersaTokenizer(tokenizerCheckpointBytes);
   return generateBersaTextFromCheckpoint(
