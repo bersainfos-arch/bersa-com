@@ -43,11 +43,15 @@ export async function syncBersaSourcesToPostgres(
   const results: BersaPostgresDiscoverySyncResult[] = [];
   for (const dossierId of dossierIds) {
     if (options.signal?.aborted) throw new DOMException("Synchronisation annulée.", "AbortError");
+    let discovered = 0;
+    let warnings: readonly string[] = [];
     try {
       const batch = await discoverBersaDossierSources(dossierId, {
         ...(options.signal ? { signal: options.signal } : {}),
         maximumCandidates: maximum,
       });
+      discovered = batch.candidates.length;
+      warnings = batch.warnings;
       if (options.signal?.aborted) throw new DOMException("Synchronisation annulée.", "AbortError");
       const persisted = await registry.sync(dossierId, batch.candidates);
       results.push({
@@ -64,10 +68,10 @@ export async function syncBersaSourcesToPostgres(
       }
       results.push({
         dossierId,
-        discovered: 0,
+        discovered,
         persisted: 0,
         total: 0,
-        warnings: [],
+        warnings,
         error: error instanceof Error ? error.message : "Échec de synchronisation PostgreSQL.",
         trainingEligible: false,
       });
