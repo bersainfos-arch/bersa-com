@@ -23,11 +23,27 @@ function createOptions() {
         maximumWeightBytes: 512 * 1024 * 1024,
         maximumNewTokens: 512,
       },
+      registryControlPlane: {
+        getActive: vi.fn(async () => null),
+        getRevision: vi.fn(async () => 0),
+        registerVersion: vi.fn(async () => {}),
+        validateVersion: vi.fn(async () => {}),
+        transitionActive: vi.fn(async () => { throw new Error("not used in this test"); }),
+      },
     },
   };
 }
 
 describe("storage-neutral BERSA native compute service", () => {
+  it("refuses to start without the authoritative PostgreSQL registry", () => {
+    const options = createOptions();
+    const { registryControlPlane: _registry, ...modelWithoutRegistry } = options.model;
+    expect(() => createBersaNativeComputeService({
+      ...options,
+      model: modelWithoutRegistry as typeof options.model,
+    })).toThrow("A PostgreSQL BERSA model registry control plane is required");
+  });
+
   it("requires an explicit positive host memory budget", () => {
     const options = createOptions();
     expect(() => createBersaNativeComputeService({
