@@ -728,26 +728,25 @@ function BersaAIPage() {
                       <div className={`min-w-0 ${message.role === "user" ? "w-fit max-w-[min(92%,38rem)] break-words rounded-2xl bg-muted/90 px-3.5 py-2.5 sm:px-4 sm:py-3" : "w-full max-w-full overflow-hidden rounded-2xl border bg-card px-3 py-3 shadow-sm sm:px-4 sm:py-4"}`}>
                         <div className="w-full max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] [word-break:break-word] text-sm leading-7 text-foreground sm:text-[15px]">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domains: Record<string, string> = { Wikimedia: "wikipedia.org", Crossref: "crossref.org", "Google News": "news.google.com", OpenAlex: "openalex.org", "Open Library": "openlibrary.org", "Europe PMC": "europepmc.org", arXiv: "arxiv.org", GDELT: "gdeltproject.org", "OpenAlex Publishers": "openalex.org", "OpenAlex Sources": "openalex.org", "Crossref Members": "crossref.org", DuckDuckGo: "duckduckgo.com", Bing: "bing.com", Google: "google.com" }; const domain = domains[provider] ?? "wikipedia.org"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
                         {message.role === "user" && (
-                          <div className="mt-2 flex min-w-0 justify-end border-t border-border/40 pt-1">
-                            <Button type="button" variant="ghost" size="sm" className="h-8 max-w-full gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:bg-background/70 hover:text-foreground" onClick={() => editUserMessage(message)} disabled={busy} aria-label="Modifier votre demande" title="Modifier votre demande">
-                              <PencilLine className="size-3.5" /><span>Modifier</span>
+                          <div className="mt-1 flex min-w-0 justify-end">
+                            <Button type="button" variant="ghost" size="icon" className="size-8 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground" onClick={() => editUserMessage(message)} disabled={busy} aria-label="Modifier votre demande" title="Modifier votre demande">
+                              <PencilLine className="size-4" />
                             </Button>
                           </div>
                         )}
                         {message.imageUrl && <div className="mt-3 max-w-full overflow-hidden rounded-xl border bg-muted/20"><img src={message.imageUrl} alt={message.content || "Visuel créé par BERSA AI"} className="h-auto max-h-[70vh] w-full object-contain" loading="lazy" /><a href={message.imageUrl} download="bersa-visuel.jpg" className="block px-3 py-2 text-center text-xs font-medium text-primary">Enregistrer le visuel</a></div>}
                         {message.role === "assistant" && message.content && (
-                          <div className="mt-4 grid w-full min-w-0 grid-cols-3 gap-2 border-t border-border/70 pt-3">
-                            <Button type="button" variant="outline" size="sm" className="h-9 w-full min-w-0 justify-center gap-1 rounded-xl px-1 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={() => void copyMessage(message)} aria-label="Copier la réponse">
-                              {copiedId === message.id ? <Check className="size-3.5 shrink-0" /> : <Copy className="size-3.5 shrink-0" />}
-                              <span className="truncate">{copiedId === message.id ? "Copié" : "Copier"}</span>
+                          <div className="mt-3 flex w-full min-w-0 items-center gap-4 border-t border-border/50 pt-2">
+                            <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground" onClick={() => void copyMessage(message)} aria-label="Copier la réponse" title={copiedId === message.id ? "Copié" : "Copier"}>
+                              {copiedId === message.id ? <Check className="size-4" /> : <Copy className="size-4" />}
                             </Button>
                             {index === activeChat.messages.length - 1 && !busy ? (
-                              <Button type="button" variant="outline" size="sm" className="h-9 w-full min-w-0 justify-center gap-1 rounded-xl px-1 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={regenerate} aria-label="Réessayer la réponse">
-                                <RefreshCw className="size-3.5 shrink-0" /><span className="truncate">Réessayer</span>
+                              <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground" onClick={regenerate} aria-label="Régénérer la réponse" title="Régénérer la réponse">
+                                <RefreshCw className="size-4" />
                               </Button>
                             ) : <span aria-hidden="true" />}
-                            <Button type="button" variant="outline" size="sm" className="h-9 w-full min-w-0 justify-center gap-1 rounded-xl px-1 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={() => void shareMessage(message)} aria-label="Partager la réponse">
-                              <Share2 className="size-3.5 shrink-0" /><span className="truncate">Partager</span>
+                            <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground" onClick={() => void shareMessage(message)} aria-label="Partager la réponse" title="Partager la réponse">
+                              <Share2 className="size-4" />
                             </Button>
                           </div>
                         )}
