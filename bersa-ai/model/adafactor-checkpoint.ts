@@ -120,13 +120,13 @@ export function decodeBersaAdafactorCheckpoint(
   source: Uint8Array | BersaCheckpoint, config: BersaModelConfig, tape: GradientTape = new GradientTape(),
 ): RestoredBersaAdafactorCheckpoint {
   const checkpoint = source instanceof Uint8Array ? decodeBersaCheckpoint(source) : source;
-  if (checkpoint.metadata.optimizerType !== "adafactor-v1") {
+  if (checkpoint.metadata["optimizerType"] !== "adafactor-v1") {
     throw new Error("Checkpoint does not contain an Adafactor optimizer state.");
   }
-  const step = checkpoint.metadata.optimizerStep;
-  const completedEpoch = checkpoint.metadata.completedEpoch ?? 0;
+  const step = checkpoint.metadata["optimizerStep"];
+  const completedEpoch = checkpoint.metadata["completedEpoch"] ?? 0;
   // Older checkpoints used completedEpoch as the batch cursor; retain safe legacy resume.
-  const completedBatch = checkpoint.metadata.completedBatch ?? completedEpoch;
+  const completedBatch = checkpoint.metadata["completedBatch"] ?? completedEpoch;
   if (typeof step !== "number" || !Number.isSafeInteger(step) || step < 0
     || typeof completedEpoch !== "number" || !Number.isSafeInteger(completedEpoch) || completedEpoch < 0
     || typeof completedBatch !== "number" || !Number.isSafeInteger(completedBatch) || completedBatch < 0) {
