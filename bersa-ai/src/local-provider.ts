@@ -5,11 +5,12 @@ import {
   type BersaProviderConfig,
 } from "./types";
 
-function parseStreamLine(line: string): string | undefined {
+function parseStreamLine(line: string): string | undefined | null {
   const normalized = line.endsWith("\r") ? line.slice(0, -1) : line;
   if (!normalized.startsWith("data:")) return undefined;
   const data = normalized.slice(5).trim();
-  if (!data || data === "[DONE]") return undefined;
+  if (!data) return undefined;
+  if (data === "[DONE]") return null;
   let event: {
     choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
   };
@@ -156,6 +157,7 @@ export function createLocalBersaProvider(config: BersaProviderConfig): BersaProv
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
+        let receivedDone = false;
         try {
           while (true) {
             const { done, value } = await reader.read();
@@ -165,13 +167,18 @@ export function createLocalBersaProvider(config: BersaProviderConfig): BersaProv
             buffer = lines.pop() ?? "";
             for (const line of lines) {
               const chunk = parseStreamLine(line);
-              if (chunk) yield chunk;
+              if (chunk === null) receivedDone = true;
+              else if (chunk) yield chunk;
             }
           }
           buffer += decoder.decode();
           if (buffer) {
             const chunk = parseStreamLine(buffer);
-            if (chunk) yield chunk;
+            if (chunk === null) receivedDone = true;
+            else if (chunk) yield chunk;
+          }
+          if (!receivedDone) {
+            throw new BersaAIError("Le flux du moteur BERSA s’est interrompu avant le marqueur de fin.", 502);
           }
         } finally {
           try { await reader.cancel(); } catch { /* Le flux peut déjà être fermé ou annulé. */ }
