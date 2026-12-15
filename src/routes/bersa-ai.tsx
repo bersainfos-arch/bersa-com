@@ -672,7 +672,7 @@ function BersaAIPage() {
           </div>
         </aside>
 
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
           <div className="relative flex h-14 shrink-0 items-center justify-between border-b bg-background/95 px-3 text-foreground sm:px-4">
             <Button variant="ghost" size="icon" className="text-foreground hover:bg-muted" onClick={() => setMenuOpen((open) => !open)} aria-label="Ouvrir le menu"><Menu className="size-6" /></Button>
             <p className="text-sm font-semibold tracking-tight">BERSA AI</p><span className="w-10" aria-hidden="true" />
@@ -695,8 +695,8 @@ function BersaAIPage() {
             onSave={() => void handleMemorySave()} onImport={(file) => void handleDocumentImport(file)}
             onDelete={(id) => void handleKnowledgeDelete(id)} onClose={() => setLibraryOpen(false)}
           />}
-          <ScrollArea className="min-h-0 flex-1">
-            <div className="mx-auto w-full min-w-0 max-w-3xl px-3 py-4 sm:px-6 sm:py-6">
+          <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-x-hidden">
+            <div className="mx-auto w-full min-w-0 max-w-3xl overflow-x-hidden px-2.5 py-4 sm:px-6 sm:py-6">
               {!activeChat?.messages.length ? (
                 <div className="flex min-h-full flex-col items-center justify-center py-8 text-center sm:py-12">
                   <div className="mb-5 flex size-12 items-center justify-center rounded-2xl border bg-muted/50 text-foreground">
@@ -722,31 +722,31 @@ function BersaAIPage() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-8">
+                <div className="space-y-5 sm:space-y-8">
                   {activeChat.messages.map((message, index) => (
-                    <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-                      <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full rounded-2xl border bg-card px-3 py-3 shadow-sm sm:px-4 sm:py-4"}`}>
-                        <div className="max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domains: Record<string, string> = { Wikimedia: "wikipedia.org", Crossref: "crossref.org", "Google News": "news.google.com", OpenAlex: "openalex.org", "Open Library": "openlibrary.org", "Europe PMC": "europepmc.org", arXiv: "arxiv.org", GDELT: "gdeltproject.org", "OpenAlex Publishers": "openalex.org", "OpenAlex Sources": "openalex.org", "Crossref Members": "crossref.org", DuckDuckGo: "duckduckgo.com", Bing: "bing.com", Google: "google.com" }; const domain = domains[provider] ?? "wikipedia.org"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
+                    <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full max-w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+                      <div className={`min-w-0 ${message.role === "user" ? "w-fit max-w-[min(92%,38rem)] break-words rounded-2xl bg-muted/90 px-3.5 py-2.5 sm:px-4 sm:py-3" : "w-full max-w-full overflow-hidden rounded-2xl border bg-card px-3 py-3 shadow-sm sm:px-4 sm:py-4"}`}>
+                        <div className="w-full max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] [word-break:break-word] text-sm leading-7 text-foreground sm:text-[15px]">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domains: Record<string, string> = { Wikimedia: "wikipedia.org", Crossref: "crossref.org", "Google News": "news.google.com", OpenAlex: "openalex.org", "Open Library": "openlibrary.org", "Europe PMC": "europepmc.org", arXiv: "arxiv.org", GDELT: "gdeltproject.org", "OpenAlex Publishers": "openalex.org", "OpenAlex Sources": "openalex.org", "Crossref Members": "crossref.org", DuckDuckGo: "duckduckgo.com", Bing: "bing.com", Google: "google.com" }; const domain = domains[provider] ?? "wikipedia.org"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
                         {message.role === "user" && (
-                          <div className="mt-2 flex justify-end">
-                            <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:text-foreground" onClick={() => editUserMessage(message)} disabled={busy} aria-label="Modifier votre demande" title="Modifier votre demande">
+                          <div className="mt-2 flex min-w-0 justify-end border-t border-border/40 pt-1">
+                            <Button type="button" variant="ghost" size="sm" className="h-8 max-w-full gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:bg-background/70 hover:text-foreground" onClick={() => editUserMessage(message)} disabled={busy} aria-label="Modifier votre demande" title="Modifier votre demande">
                               <PencilLine className="size-3.5" /><span>Modifier</span>
                             </Button>
                           </div>
                         )}
                         {message.imageUrl && <div className="mt-3 max-w-full overflow-hidden rounded-xl border bg-muted/20"><img src={message.imageUrl} alt={message.content || "Visuel créé par BERSA AI"} className="h-auto max-h-[70vh] w-full object-contain" loading="lazy" /><a href={message.imageUrl} download="bersa-visuel.jpg" className="block px-3 py-2 text-center text-xs font-medium text-primary">Enregistrer le visuel</a></div>}
                         {message.role === "assistant" && message.content && (
-                          <div className="mt-4 grid w-full min-w-0 grid-cols-3 gap-1.5 border-t pt-3 sm:gap-2">
-                            <Button type="button" variant="outline" size="sm" className="h-9 min-w-0 gap-1 rounded-xl px-1.5 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={() => void copyMessage(message)} aria-label="Copier la réponse">
+                          <div className="mt-4 grid w-full min-w-0 grid-cols-3 gap-2 border-t border-border/70 pt-3">
+                            <Button type="button" variant="outline" size="sm" className="h-9 w-full min-w-0 justify-center gap-1 rounded-xl px-1 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={() => void copyMessage(message)} aria-label="Copier la réponse">
                               {copiedId === message.id ? <Check className="size-3.5 shrink-0" /> : <Copy className="size-3.5 shrink-0" />}
                               <span className="truncate">{copiedId === message.id ? "Copié" : "Copier"}</span>
                             </Button>
                             {index === activeChat.messages.length - 1 && !busy ? (
-                              <Button type="button" variant="outline" size="sm" className="h-9 min-w-0 gap-1 rounded-xl px-1.5 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={regenerate} aria-label="Réessayer la réponse">
+                              <Button type="button" variant="outline" size="sm" className="h-9 w-full min-w-0 justify-center gap-1 rounded-xl px-1 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={regenerate} aria-label="Réessayer la réponse">
                                 <RefreshCw className="size-3.5 shrink-0" /><span className="truncate">Réessayer</span>
                               </Button>
                             ) : <span aria-hidden="true" />}
-                            <Button type="button" variant="outline" size="sm" className="h-9 min-w-0 gap-1 rounded-xl px-1.5 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={() => void shareMessage(message)} aria-label="Partager la réponse">
+                            <Button type="button" variant="outline" size="sm" className="h-9 w-full min-w-0 justify-center gap-1 rounded-xl px-1 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs" onClick={() => void shareMessage(message)} aria-label="Partager la réponse">
                               <Share2 className="size-3.5 shrink-0" /><span className="truncate">Partager</span>
                             </Button>
                           </div>
