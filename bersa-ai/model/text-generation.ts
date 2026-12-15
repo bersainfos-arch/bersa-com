@@ -1,0 +1,48 @@
+/**
+ * Text-level BERSA generation using the BERSA tokenizer and native model weights.
+ */
+import type { BersaModelConfig } from "./architecture";
+import type { BersaGenerationOptions, BersaGenerationResult } from "./generation";
+import { generateBersaTokens } from "./generation";
+import { decodeBersaModelCheckpoint } from "./model-checkpoint";
+import type { BersaTokenizer } from "./tokenizer";
+
+export interface BersaTextGenerationResult {
+  readonly text: string;
+  readonly promptTokenIds: readonly number[];
+  readonly generatedTokenIds: readonly number[];
+  readonly stopReason: BersaGenerationResult["stopReason"];
+}
+
+export function generateBersaText(
+  prompt: string,
+  tokenizer: BersaTokenizer,
+  config: BersaModelConfig,
+  weights: Parameters<typeof generateBersaTokens>[2],
+  options: BersaGenerationOptions,
+): BersaTextGenerationResult {
+  if (tokenizer.tokens.length !== config.vocabularySize) {
+    throw new Error("Tokenizer vocabulary size does not match the BERSA model.");
+  }
+  const beginningTokenId = tokenizer.tokens.indexOf("<bos>");
+  if (beginningTokenId < 0) throw new Error("Tokenizer is missing its BOS token.");
+  const promptTokenIds = [beginningTokenId, ...tokenizer.encode(prompt)];
+  const generated = generateBersaTokens(promptTokenIds, config, weights, options);
+  return {
+    text: tokenizer.decode(generated.generatedTokenIds),
+    promptTokenIds,
+    generatedTokenIds: generated.generatedTokenIds,
+    stopReason: generated.stopReason,
+  };
+}
+
+export function generateBersaTextFromCheckpoint(
+  prompt: string,
+  checkpointBytes: Uint8Array,
+  tokenizer: BersaTokenizer,
+  config: BersaModelConfig,
+  options: BersaGenerationOptions,
+): BersaTextGenerationResult {
+  const weights = decodeBersaModelCheckpoint(checkpointBytes, config);
+  return generateBersaText(prompt, tokenizer, config, weights, options);
+}
