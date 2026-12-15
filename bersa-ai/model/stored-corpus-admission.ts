@@ -3,6 +3,7 @@
  * Reads one persisted batch at a time; never assembles the full text corpus.
  */
 import type { BersaArtifactStore } from "./artifact-store";
+import { corpusFingerprint } from "../src/corpus-preparation";
 import {
   readBersaCorpusStoreManifest,
   readBersaPreparedCorpusBatch,
@@ -88,7 +89,7 @@ export async function assessBersaStoredCorpusAdmission(
         if (record.dossierId !== batch.dossierId) failures.push(`Dossier incohérent : ${record.id}.`);
         if (!record.id.trim() || ids.has(record.id)) failures.push(`Identifiant vide ou dupliqué : ${record.id || "(vide)"}.`);
         ids.add(record.id);
-        if (!record.contentFingerprint || fingerprints.has(record.contentFingerprint)) {
+        if (!record.contentFingerprint || record.contentFingerprint !== corpusFingerprint(record.text)) {\n          failures.push(`Empreinte de contenu incohérente : ${record.id}.`);\n        }\n        if (!record.contentFingerprint || fingerprints.has(record.contentFingerprint)) {
           failures.push(`Empreinte absente ou dupliquée : ${record.id}.`);
         }
         fingerprints.add(record.contentFingerprint);
