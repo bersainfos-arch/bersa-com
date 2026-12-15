@@ -260,11 +260,20 @@ export async function promoteBersaModelVersion(
     changedAt,
     reason: "promotion",
   };
-  await store.put(`model-versions/active/${encodeURIComponent(candidate.modelName)}.json`,
-    new TextEncoder().encode(JSON.stringify(pointer)), {
-      "content-type": "application/json",
-      "bersa-format": "active-model-v1",
-    });
+  try {
+    await store.put(`model-versions/active/${encodeURIComponent(candidate.modelName)}.json`,
+      new TextEncoder().encode(JSON.stringify(pointer)), {
+        "content-type": "application/json",
+        "bersa-format": "active-model-v1",
+      });
+  } catch (error) {
+    try {
+      await writeVersion(store, { ...candidate, status: "validated" });
+    } catch {
+      throw new Error("Promotion pointer write failed and candidate status compensation failed; registry reconciliation is required.");
+    }
+    throw error;
+  }
   if (previous && previous.versionId !== versionId) {
     const oldRecord = await readVersion(store, previous.versionId);
     await writeVersion(store, { ...oldRecord, status: "archived" });
@@ -304,11 +313,20 @@ export async function rollbackBersaModelVersion(
     changedAt,
     reason: "rollback",
   };
-  await store.put(`model-versions/active/${encodeURIComponent(modelName)}.json`,
-    new TextEncoder().encode(JSON.stringify(pointer)), {
-      "content-type": "application/json",
-      "bersa-format": "active-model-v1",
-    });
+  try {
+    await store.put(`model-versions/active/${encodeURIComponent(modelName)}.json`,
+      new TextEncoder().encode(JSON.stringify(pointer)), {
+        "content-type": "application/json",
+        "bersa-format": "active-model-v1",
+      });
+  } catch (error) {
+    try {
+      await writeVersion(store, { ...target, status: target.status });
+    } catch {
+      throw new Error("Rollback pointer write failed and target status compensation failed; registry reconciliation is required.");
+    }
+    throw error;
+  }
   if (previous && previous.versionId !== targetVersionId) {
     const oldRecord = await readVersion(store, previous.versionId);
     await writeVersion(store, { ...oldRecord, status: "archived" });
