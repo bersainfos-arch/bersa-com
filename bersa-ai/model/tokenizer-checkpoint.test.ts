@@ -25,4 +25,27 @@ describe("BERSA tokenizer artifacts", () => {
     const corrupted = new TextEncoder().encode(JSON.stringify(snapshot));
     expect(() => decodeBersaTokenizer(corrupted)).toThrow("merge table");
   });
+
+  it("rejects duplicate BPE merge pairs and malformed vocabulary layout", () => {
+    const original = trainBersaTokenizer(["abab abab"], 32);
+    const snapshot = JSON.parse(new TextDecoder().decode(encodeBersaTokenizer(original)));
+    if (snapshot.merges.length > 0) {
+      snapshot.merges.push({ ...snapshot.merges[0] });
+      snapshot.tokens.splice(4 + snapshot.merges.length - 1, 0, "invalid-extra");
+      expect(() => decodeBersaTokenizer(new TextEncoder().encode(JSON.stringify(snapshot))))
+        .toThrow("merge table");
+    }
+    const malformed = JSON.parse(new TextDecoder().decode(encodeBersaTokenizer(original)));
+    malformed.tokens[4] = "<not-a-base-symbol>";
+    expect(() => decodeBersaTokenizer(new TextEncoder().encode(JSON.stringify(malformed))))
+      .toThrow("base vocabulary");
+  });
+
+  it("rejects a non-object merge entry without leaking a runtime type error", () => {
+    const original = trainBersaTokenizer(["abc abc"], 32);
+    const snapshot = JSON.parse(new TextDecoder().decode(encodeBersaTokenizer(original)));
+    snapshot.merges[0] = null;
+    expect(() => decodeBersaTokenizer(new TextEncoder().encode(JSON.stringify(snapshot))))
+      .toThrow("merge table");
+  });
 });
