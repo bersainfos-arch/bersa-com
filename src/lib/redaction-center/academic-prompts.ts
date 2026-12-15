@@ -228,6 +228,19 @@ export function outlineHeadingCount(outline: string): number {
   return Math.max(1, outline.split('\n').map(l => l.trim()).filter(Boolean).length);
 }
 
+/** Budget global de rédaction : le document complet peut atteindre 262 144 tokens estimés. */
+export const MAX_DOCUMENT_OUTPUT_TOKENS = 262_144;
+/** Estimation prudente pour le français ; ce n'est pas un comptage tokenizer exact. */
+export const ESTIMATED_TOKENS_PER_WORD = 1.8;
+export const MAX_DOCUMENT_OUTPUT_WORDS = Math.floor(MAX_DOCUMENT_OUTPUT_TOKENS / ESTIMATED_TOKENS_PER_WORD);
+/** Le document est produit en blocs successifs, jamais en une seule réponse géante. */
+export const DOCUMENT_GENERATION_CHUNK_WORDS = 1_600;
+
+export function estimateDocumentTokensFromWords(words: number): number {
+  if (!Number.isFinite(words) || words < 0) throw new Error('Le nombre de mots doit être positif ou nul.');
+  return Math.ceil(Math.floor(words) * ESTIMATED_TOKENS_PER_WORD);
+}
+
 export function requestedDocumentWordCount(data: { length?: string; wordCount?: number }): number {
   if (data.wordCount && data.wordCount > 0) return data.wordCount;
   switch (data.length) {
