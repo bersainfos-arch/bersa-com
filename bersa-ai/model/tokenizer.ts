@@ -171,26 +171,52 @@ export function trainBersaTokenizer(
  * pass and retains only base symbols, the vocabulary and bounded pair counts.
  * Validation/test splits must never be yielded by readTrainingTexts().
  */
+export interface BersaAsyncTokenizerOptions {
+  readonly vocabularyLimit?: number;
+  readonly maximumPairCandidates?: number;
+  readonly maximumUniqueSegments?: number;
+}
+
+/**
+ * Frequency-compressed async BPE. The approved corpus is read once to build a
+ * bounded map of distinct pre-tokenized segments. Subsequent merge rounds
+ * count weighted pairs over that map instead of reopening every document.
+ * This trades bounded segment-frequency memory for dramatically less corpus
+ * I/O. It fails closed if either configured memory ceiling is reached.
+ */
 export async function trainBersaTokenizerFromAsyncSource(
   readTrainingTexts: () => AsyncIterable<string>,
   vocabularyLimit = 32_000,
   maximumPairCandidates = 250_000,
+  maximumUniqueSegments = 500_000,
 ): Promise<BersaTokenizer> {
   if (!Number.isSafeInteger(vocabularyLimit)
     || vocabularyLimit < BERSA_SPECIAL_TOKENS.length + 1
     || vocabularyLimit > 100_000) {
     throw new Error("Tokenizer vocabulary limit is outside the supported range.");
   }
-  if (!Number.isSafeInteger(maximumPairCandidates) || maximumPairCandidates < 1) {
-    throw new Error("Tokenizer pair-candidate memory limit must be a positive integer.");
+  if (!Number.isSafeInteger(maximumPairCandidates) || maximumPairCandidates < 1
+    || !Number.isSafeInteger(maximumUniqueSegments) || maximumUniqueSegments < 1) {
+    throw new Error("Tokenizer memory limits must be positive integers.");
   }
 
+  const segmentFrequencies = new Map<string, number>();
   const baseSymbols = new Set<string>();
   let hasText = false;
   for await (const text of readTrainingTexts()) {
     if (typeof text !== "string") throw new Error("Tokenizer source must yield text strings.");
     hasText ||= text.length > 0;
     for (const segment of splitSegments(text)) {
+      const frequency = segmentFrequencies.get(segment);
+      if (frequency !== undefined) {
+        if (frequency >= Number.MAX_SAFE_INTEGER) throw new Error("Tokenizer segment frequency overflow.");
+        segmentFrequencies.set(segment, frequency + 1);
+      } else {
+        if (segmentFrequencies.size >= maximumUniqueSegments) {
+          throw new Error("Tokenizer unique-segment statistics exceeded the configured memory limit.");
+        }
+        segmentFrequencies.set(segment, 1);
+      }
       for (const symbol of Array.from(segment)) baseSymbols.add(symbol);
     }
   }
@@ -206,21 +232,19 @@ export async function trainBersaTokenizerFromAsyncSource(
   const merges: BersaBpeMerge[] = [];
   while (tokens.length < vocabularyLimit) {
     const counts = new Map<string, { left: string; right: string; count: number }>();
-    for await (const text of readTrainingTexts()) {
-      for (const segment of splitSegments(text)) {
-        const symbols = applyMerges(segment, merges);
-        for (let index = 0; index + 1 < symbols.length; index += 1) {
-          const left = symbols[index]!;
-          const right = symbols[index + 1]!;
-          const key = pairKey(left, right);
-          const current = counts.get(key);
-          if (current) current.count += 1;
-          else {
-            if (counts.size >= maximumPairCandidates) {
-              throw new Error("Tokenizer pair statistics exceeded the configured memory limit.");
-            }
-            counts.set(key, { left, right, count: 1 });
+    for (const [segment, frequency] of segmentFrequencies) {
+      const symbols = applyMerges(segment, merges);
+      for (let index = 0; index + 1 < symbols.length; index += 1) {
+        const left = symbols[index]!;
+        const right = symbols[index + 1]!;
+        const key = pairKey(left, right);
+        const current = counts.get(key);
+        if (current) current.count += frequency;
+        else {
+          if (counts.size >= maximumPairCandidates) {
+            throw new Error("Tokenizer pair statistics exceeded the configured memory limit.");
           }
+          counts.set(key, { left, right, count: frequency });
         }
       }
     }
@@ -251,4 +275,3 @@ export async function trainBersaTokenizerFromAsyncSource(
   }
   return createTokenizer(tokens, merges);
 }
-
