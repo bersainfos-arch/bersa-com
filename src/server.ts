@@ -311,7 +311,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const settled = await Promise.allSettled([searchDuckDuckGo(query), searchBing(query)]);
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = [...new Map(results.map((item) => [item.url, item])).values()].slice(0, 8);
-  const enrichedSources = await Promise.all(sources.slice(0, 3).map((source) => readSearchPage(source)));
+  const enrichedSources = await Promise.all(sources.slice(0, 5).map((source) => readSearchPage(source)));
   const finalSources = [...enrichedSources, ...sources.slice(3)];
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
