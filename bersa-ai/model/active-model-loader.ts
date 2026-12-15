@@ -150,6 +150,15 @@ export async function loadActiveBersaModel(
   if (tokenizerBytes.byteLength > maximumTokenizerBytes) {
     throw new Error("BERSA tokenizer artifact exceeds the configured loading limit.");
   }
+  if (!version.tokenizerSha256) {
+    throw new Error("Active BERSA version is missing its tokenizer SHA-256 fingerprint.");
+  }
+  const tokenizerSha256 = Array.from(new Uint8Array(
+    await crypto.subtle.digest("SHA-256", tokenizerBytes),
+  )).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (tokenizerSha256 !== version.tokenizerSha256) {
+    throw new Error("Active BERSA tokenizer fingerprint does not match its registered model version.");
+  }
   const tokenizer = decodeBersaTokenizer(tokenizerBytes);
   const estimate = estimateBersaModelLoadMemory(options.config, {
     maximumTensorArtifactBytes: options.artifacts.maximumTensorArtifactBytes,
