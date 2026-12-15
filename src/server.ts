@@ -599,16 +599,21 @@ export default {
       const baseUrl = typeof bindings["BERSA_AI_BASE_URL"] === "string" ? String(bindings["BERSA_AI_BASE_URL"]).trim() : "";
       const model = typeof bindings["BERSA_AI_MODEL"] === "string" ? String(bindings["BERSA_AI_MODEL"]).trim() : "";
       const token = typeof bindings["BERSA_AI_INTERNAL_TOKEN"] === "string" ? String(bindings["BERSA_AI_INTERNAL_TOKEN"]) : "";
-      const configured = Boolean(baseUrl && model);
+      const nativeCompute = bindings["BERSA_NATIVE_COMPUTE"] as BersaServiceBinding | undefined;
+      const nativeComputeConfigured = Boolean(nativeCompute && typeof nativeCompute.fetch === "function");
+      const privateHttpConfigured = Boolean(baseUrl && model);
+      const configured = nativeComputeConfigured || privateHttpConfigured;
       let available = false;
       if (configured) {
         try {
-          const provider = createLocalBersaProvider({
-            baseUrl,
-            model,
-            ...(token ? { internalToken: token } : {}),
-            requestTimeoutMs: 8_000,
-          });
+          const provider = nativeComputeConfigured
+            ? createBersaServiceBindingProvider({ service: nativeCompute!, requestTimeoutMs: 8_000 })
+            : createLocalBersaProvider({
+                baseUrl,
+                model,
+                ...(token ? { internalToken: token } : {}),
+                requestTimeoutMs: 8_000,
+              });
           available = await provider.health();
         } catch {
           available = false;
