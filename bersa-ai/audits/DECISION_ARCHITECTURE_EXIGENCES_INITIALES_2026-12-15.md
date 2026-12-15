@@ -72,3 +72,31 @@ Le périmètre et les critères de validation sont maintenant explicites. Aucun 
 ## 7. Prochaine sous-étape autorisée
 
 La suite sans changement des exigences est l'audit des sources et du corpus : identifier des contenus réellement réutilisables pour l'entraînement, enregistrer leur provenance et leurs conditions de licence, puis préparer un inventaire sans importer ni entraîner de données non autorisées. Cet audit peut avancer sans serveur de calcul ; il ne doit pas être confondu avec l'entraînement du modèle.
+
+
+## 8. Vérification des offres gratuites — 15 décembre 2026
+
+Les documentations officielles consultées confirment les limites suivantes :
+
+- **Cloudflare Workers Free** : 128 MB de mémoire par Worker et 10 ms de CPU par requête. Cette enveloppe ne permet pas de considérer le Worker applicatif comme un hôte direct garanti pour charger et exécuter le moteur BERSA-LM. Référence : https://developers.cloudflare.com/workers/platform/limits/
+- **Supabase Edge Functions Free** : 256 MB de mémoire et 2 secondes de temps CPU. La limite CPU est incompatible avec une génération autorégressive effectuée entièrement dans la fonction. Référence : https://supabase.com/docs/guides/functions/limits
+- **Hugging Face Spaces** : les Spaces statiques sont gratuits, mais les Spaces Gradio/Docker exécutant du calcul nécessitent normalement un abonnement ; l'exception ZeroGPU pour certains comptes personnels gratuits est limitée à deux Spaces, à Gradio/PyTorch et à un quota quotidien de GPU. Les Spaces gratuits peuvent aussi s'endormir après une période d'inactivité. Ce n'est pas un service garanti de production permanent. Références : https://huggingface.co/docs/hub/spaces-overview et https://huggingface.co/docs/hub/spaces-zerogpu
+
+Les quotas et conditions peuvent évoluer ; ils devront être revalidés avant toute nouvelle décision d'hébergement.
+
+## 9. Clôture de la décision d'architecture (conception)
+
+**Décision de conception : validée.** Avec les exigences maintenues et les offres gratuites vérifiées, aucune cible de calcul permanente et garantie n'est actuellement disponible. En conséquence, BERSA ne doit pas ajouter un hôte fictif ni basculer vers un modèle tiers.
+
+**Statut précis :**
+- [x] Exigences de départ recensées et rendues non négociables.
+- [x] Chemin actuel du Chat et dépendance au moteur privé confirmés par l'audit du dépôt.
+- [x] Limites officielles des options gratuites étudiées.
+- [x] Décision « aucune inférence en production tant qu'un calcul conforme n'est pas disponible » enregistrée.
+- [x] CI du commit de décision `797848224a6d0d3ab58303cda50ea21e6da7ba9c` : TypeScript, tests automatisés, tests conversationnels, tests du modèle/entraînement et build réussis ; migration privée ignorée selon la règle d'autorisation.
+- [ ] Disponibilité réelle d'un calcul conforme : non acquise.
+- [ ] Inférence réelle BERSA-LM en production : non acquise.
+
+La **phase de conception de l'étape 1 est clôturée** avec une décision « no-go » documentée. Cela ne signifie pas que le moteur est opérationnel : la mise en œuvre de l'inférence reste bloquée par l'absence d'une capacité de calcul répondant aux exigences.
+
+Aucun changement applicatif, aucune clé, aucun binding et aucun déploiement de production n'ont été ajoutés par cette clôture. Les phases suivantes ne pourront commencer que si elles sont indépendantes de l'exécution bloquée et si le programme est explicitement réorganisé pour distinguer les travaux préparatoires des étapes d'entraînement et d'activation.
