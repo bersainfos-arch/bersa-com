@@ -196,7 +196,9 @@ export async function resumeBersaTrainingBatches(
   const saved = await loadBersaTrainingSession(store, sessionId);
   const batchSize = options.batchSize ?? 32;
   const seed = options.shuffleSeed ?? 1;
-  const currentFingerprint = fingerprintBersaTrainingCorpus(trainingExamples, config, batchSize, seed);
+  const currentFingerprint = fingerprintBersaTrainingCorpus(
+    [...trainingExamples, ...validationExamples], config, batchSize, seed,
+  );
   if (!saved.manifest.corpusFingerprint) {
     throw new Error("This legacy training session has no corpus fingerprint; start a new session to guarantee a safe resume.");
   }
