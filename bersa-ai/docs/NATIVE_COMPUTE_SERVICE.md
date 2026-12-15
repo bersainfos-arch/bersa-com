@@ -120,3 +120,14 @@ This protects shard payload integrity in transit and at rest. It does not authen
 Tokenizer publication now also writes `bundle-integrity.json`, binding the exact model manifest bytes and tokenizer bytes to SHA-256 digests and the expected model name. Before loading weights, the active loader validates this record and verifies the manifest digest; before decoding the tokenizer, it verifies the tokenizer digest. The active loader therefore rejects a missing, malformed or mismatched bundle record.
 
 This is a tamper/corruption consistency check, not a digital signature: because the record is stored beside the artifacts, an actor with write access to the whole bucket could replace both the files and their digest record. A future release-signing phase must anchor a signature or trusted digest outside the writable artifact bundle. SHA-256 regression coverage has been added for tokenizer alteration and for a manifest whose digest is deliberately updated so the independent architecture gate is still exercised. Tests remain unexecuted.
+
+
+## Trusted release signature (ECDSA P-256)
+
+A bundle integrity record alone is not an authenticity guarantee because an actor with write access to the artifact bucket could replace both the artifacts and their hashes. The release-signature module now signs the exact `bundle-integrity.json` bytes with ECDSA P-256 / SHA-256 and writes `bundle-signature.json`.
+
+The private signing key must remain offline in BERSA's controlled release process. It must never be stored in R2, shipped to the browser, or placed in the public application Worker. The active model loader requires a trusted public JWK supplied through trusted deployment configuration/source (the key is not fetched from the artifact bucket) and verifies the signature before loading tokenizer or model weights. The public key must be pinned and rotated through a controlled BERSA release procedure.
+
+Packaging order is: write INT8 model shards and manifest; write tokenizer and bundle integrity record; sign the exact integrity-record bytes with the offline private key; register and validate the version; only then promote it. If any model or tokenizer bytes change, regenerate the integrity record and sign again.
+
+Tests now generate an ephemeral ECDSA key pair, sign a test bundle, and check rejection of a forged signature. This is test scaffolding only; no production signing key or trusted public key has been provisioned. Tests have not been executed.
