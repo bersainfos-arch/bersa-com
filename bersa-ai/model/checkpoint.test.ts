@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeBersaCheckpoint, encodeBersaCheckpoint, type BersaCheckpoint } from "./checkpoint";
+import { decodeBersaCheckpoint, encodeBersaCheckpoint, encodeBersaCheckpointChunks, type BersaCheckpoint } from "./checkpoint";
 
 const sample: BersaCheckpoint = {
   formatVersion: 1,
@@ -44,4 +44,23 @@ describe("BERSA checkpoint codec", () => {
     };
     expect(() => encodeBersaCheckpoint(invalid)).toThrow("unique");
   });
+  it("emits bounded chunks byte-for-byte compatible with the v1 encoder", () => {
+    const chunks = Array.from(encodeBersaCheckpointChunks(sample, 8));
+    const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+    const streamed = new Uint8Array(totalLength);
+    let offset = 0;
+    for (const chunk of chunks) {
+      expect(chunk.length).toBeLessThanOrEqual(8);
+      streamed.set(chunk, offset);
+      offset += chunk.length;
+    }
+    expect(Array.from(streamed)).toEqual(Array.from(encodeBersaCheckpoint(sample)));
+    expect(decodeBersaCheckpoint(streamed).modelName).toBe(sample.modelName);
+  });
+
+  it("rejects an invalid chunk size", () => {
+    expect(() => Array.from(encodeBersaCheckpointChunks(sample, 3)))
+      .toThrow("between 4 bytes and 16 MiB");
+  });
+
 });
