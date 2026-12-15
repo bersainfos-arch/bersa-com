@@ -60,6 +60,24 @@ describe("BERSA hosted response transport", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+
+  it("preserves the sanitized server diagnostic for technical logging", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({
+        error: "Moteur momentanément indisponible",
+        diagnostic: "Workers AI inference rejected",
+      }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({
+        error: "Moteur momentanément indisponible",
+        diagnostic: "Workers AI inference rejected",
+      }, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(async () => {
+      for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) { /* consume */ }
+    }).rejects.toThrow("Workers AI inference rejected");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("reports an empty successful stream after the retry is exhausted", async () => {
     const empty = () => new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
     vi.stubGlobal("fetch", vi.fn()
