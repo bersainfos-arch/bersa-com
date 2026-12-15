@@ -105,6 +105,9 @@ export async function registerBersaModelVersion(
     throw new Error("Model name and artifact references are required.");
   }
   if (await store.get(keyFor(versionId))) throw new Error("BERSA model version IDs are immutable and cannot be reused.");
+  if (!(await store.get(input.artifactManifestKey))) {
+    throw new Error("The referenced BERSA model artifact manifest does not exist.");
+  }
   const parentVersionId = input.parentVersionId ? validateId(input.parentVersionId, "Parent version ID") : null;
   if (parentVersionId) {
     const parent = await readVersion(store, parentVersionId);
@@ -160,10 +163,6 @@ export async function promoteBersaModelVersion(
     throw new Error("Only a validated BERSA model version can be promoted.");
   }
   const previous = await readActive(store, candidate.modelName);
-  if (previous && previous.versionId !== versionId) {
-    const oldRecord = await readVersion(store, previous.versionId);
-    await writeVersion(store, { ...oldRecord, status: "archived" });
-  }
   await writeVersion(store, { ...candidate, status: "active" });
   const pointer: BersaActiveModelPointer = {
     format: "BERSA-ACTIVE-MODEL",
@@ -178,6 +177,10 @@ export async function promoteBersaModelVersion(
       "content-type": "application/json",
       "bersa-format": "active-model-v1",
     });
+  if (previous && previous.versionId !== versionId) {
+    const oldRecord = await readVersion(store, previous.versionId);
+    await writeVersion(store, { ...oldRecord, status: "archived" });
+  }
   return pointer;
 }
 
@@ -195,10 +198,6 @@ export async function rollbackBersaModelVersion(
     throw new Error("Rollback target must be a previously validated version of this model.");
   }
   const previous = await readActive(store, modelName);
-  if (previous && previous.versionId !== targetVersionId) {
-    const oldRecord = await readVersion(store, previous.versionId);
-    await writeVersion(store, { ...oldRecord, status: "archived" });
-  }
   await writeVersion(store, { ...target, status: "active" });
   const pointer: BersaActiveModelPointer = {
     format: "BERSA-ACTIVE-MODEL",
@@ -213,6 +212,10 @@ export async function rollbackBersaModelVersion(
       "content-type": "application/json",
       "bersa-format": "active-model-v1",
     });
+  if (previous && previous.versionId !== targetVersionId) {
+    const oldRecord = await readVersion(store, previous.versionId);
+    await writeVersion(store, { ...oldRecord, status: "archived" });
+  }
   return pointer;
 }
 
