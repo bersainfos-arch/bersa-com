@@ -20,7 +20,7 @@ import {
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
 import { prepareBersaStoredCorpusDataset, type BersaStoredDatasetOptions } from "./stored-corpus-dataset";
-import { trainBersaModelFromAsyncStreams, evaluateBersaAsyncExamples, type BersaStreamingTrainingOptions, type BersaStreamingTrainingResult } from "./streaming-durable-training";
+import { trainBersaModelFromAsyncStreams, resumeBersaStreamingTrainingFromLatestCheckpoint, evaluateBersaAsyncExamples, type BersaStreamingTrainingOptions, type BersaStreamingTrainingResult } from "./streaming-durable-training";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
 
@@ -152,5 +152,59 @@ export async function trainBersaStreamingFromStoredCorpus(
     tokenizerVocabularySize: dataset.tokenizer.vocabulary.length,
     parameterCount: initialized.parameterCount,
     estimatedTrainingBytes: initialized.estimatedTrainingBytes,
+  };
+}
+
+
+export interface BersaStreamingStoredCorpusResumeOptions extends BersaStoredCorpusAdmissionOptions {
+  readonly store: BersaArtifactStore;
+  readonly storage: BersaCorpusStoreOptions;
+  readonly config: BersaModelConfig;
+  readonly dataset?: BersaStoredDatasetOptions;
+  readonly training: Omit<BersaStreamingTrainingOptions,
+    "store" | "checkpointPrefix" | "optimizerState" | "startingEpoch"> & {
+      readonly checkpointPrefix: string;
+    };
+}
+
+/** Re-admits the exact stored snapshot before restoring and resuming its checkpoint. */
+export async function resumeBersaStreamingFromStoredCorpus(
+  options: BersaStreamingStoredCorpusResumeOptions,
+): Promise<BersaStreamingStoredCorpusTrainingResult & { readonly resumedFromEpoch: number }> {
+  const datasetOptions: BersaStoredDatasetOptions = {
+    ...options,
+    ...(options.dataset ?? {}),
+    vocabularySize: options.dataset?.vocabularySize ?? options.config.vocabularySize,
+    sequenceLength: options.dataset?.sequenceLength ?? options.config.maximumSequenceLength,
+  };
+  if (datasetOptions.vocabularySize !== options.config.vocabularySize
+    || (datasetOptions.sequenceLength ?? options.config.maximumSequenceLength) > options.config.maximumSequenceLength) {
+    throw new Error("BERSA resume dataset vocabulary or sequence length is incompatible with the model.");
+  }
+  const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
+  const basePrefix = options.training.checkpointPrefix.replace(/^\\/+|\\/+$/g, "");
+  if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\\\")) {
+    throw new Error("Invalid BERSA stored-corpus checkpoint prefix.");
+  }
+  const resumed = await resumeBersaStreamingTrainingFromLatestCheckpoint(
+    dataset.createTrainingExamples,
+    dataset.createValidationExamples,
+    options.config,
+    {
+      ...options.training,
+      store: options.store,
+      checkpointPrefix: `${basePrefix}/${dataset.manifestFingerprint}`,
+    },
+  );
+  const testEvaluation = await evaluateBersaAsyncExamples(
+    dataset.createTestExamples(), options.config, resumed.weights,
+  );
+  return {
+    ...resumed,
+    testEvaluation,
+    corpusFingerprint: dataset.manifestFingerprint,
+    tokenizerVocabularySize: dataset.tokenizer.vocabulary.length,
+    parameterCount: 0,
+    estimatedTrainingBytes: 0,
   };
 }
