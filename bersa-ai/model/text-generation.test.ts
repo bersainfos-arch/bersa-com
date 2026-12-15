@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
-import { encodeDifferentiableBersaModelCheckpoint, decodeBersaModelCheckpoint } from "./model-checkpoint";
+import { encodeBersaModelCheckpoint, encodeDifferentiableBersaModelCheckpoint, decodeBersaModelCheckpoint } from "./model-checkpoint";
 import { trainBersaSequenceStepWithAdafactor } from "./train-step";
 import { createAdafactorState } from "./training";
 import { trainBersaTokenizer } from "./tokenizer";
@@ -165,7 +165,7 @@ describe("BERSA text generation integration", () => {
     const modelBytes = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
     const tokenizerBytes = encodeBersaTokenizer(tokenizer);
     const restoredWeights = decodeBersaModelCheckpoint(modelBytes, config);
-    const reencodedModelBytes = encodeDifferentiableBersaModelCheckpoint(config, restoredWeights);
+    const reencodedModelBytes = encodeBersaModelCheckpoint(config, restoredWeights);
     expect(Array.from(reencodedModelBytes)).toEqual(Array.from(modelBytes));
     const result = generateBersaText(
       "Le savoir", tokenizer, config, restoredWeights, { maxNewTokens: 2 },
