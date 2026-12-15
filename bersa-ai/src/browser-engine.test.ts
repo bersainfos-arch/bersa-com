@@ -82,7 +82,7 @@ describe("BERSA hosted response transport", () => {
   it("keeps both the instructions and the latest passage when bounding a long prompt", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"ok"}\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"ok"}\n\n'));
         controller.close();
       },
     });
@@ -105,7 +105,7 @@ describe("BERSA hosted response transport", () => {
   it("sends a bounded output budget for long-form text generation", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte développé"}\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte développé"}\n\n'));
         controller.close();
       },
     });
