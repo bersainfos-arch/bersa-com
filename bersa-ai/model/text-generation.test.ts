@@ -174,5 +174,27 @@ describe("BERSA text generation integration", () => {
     expect(decodeBersaTokenizer(tokenizerBytes).encode("Le savoir"))
       .toEqual(tokenizer.encode("Le savoir"));
   });
+  it("reduces next-token loss on a fixed tiny training sequence", () => {
+    const text = "Le savoir construit le pouvoir.";
+    const tokenizer = trainBersaTokenizer([text], 64);
+    const initialized = initializeBersaModelWeights(config, { seed: 20261215 });
+    const tokens = tokenizer.encode(text);
+    const inputs = tokens.slice(0, Math.min(tokens.length - 1, config.maximumSequenceLength));
+    const targets = tokens.slice(1, inputs.length + 1);
+    expect(inputs.length).toBeGreaterThan(1);
+    const state = createAdafactorState();
+    const optimizer = { learningRate: 0.01, beta2: 0.999, epsilon: 1e-30, weightDecay: 0, maxGradientNorm: 1 };
+    const losses: number[] = [];
+    for (let step = 0; step < 40; step += 1) {
+      const result = trainBersaSequenceStepWithAdafactor(
+        inputs, targets, config, initialized.weights, state, optimizer,
+      );
+      expect(Number.isFinite(result.loss)).toBe(true);
+      losses.push(result.loss);
+    }
+    expect(state.step).toBe(40);
+    expect(losses[losses.length - 1]!).toBeLessThan(losses[0]!);
+  });
+
 
 });
