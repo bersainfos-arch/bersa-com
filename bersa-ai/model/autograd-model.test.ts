@@ -51,8 +51,8 @@ describe("Differentiable BERSA language model", () => {
     expect(weights.tokenEmbeddings.grad?.some((value) => value !== 0)).toBe(true);
     expect(weights.positionEmbeddings.grad?.some((value) => value !== 0)).toBe(true);
     expect(weights.finalNormScale.grad?.every(Number.isFinite)).toBe(true);
-    expect(weights.queryWeights.grad?.every(Number.isFinite)).toBe(true);
-    expect(weights.feedForwardUpWeights.grad?.every(Number.isFinite)).toBe(true);
+    expect(weights.blocks[0]!.queryWeights.grad?.every(Number.isFinite)).toBe(true);
+    expect(weights.blocks[0]!.feedForwardUpWeights.grad?.every(Number.isFinite)).toBe(true);
   });
 
   it("rejects invalid input tokens", () => {
