@@ -24,8 +24,8 @@ describe("balanced BERSA dossier sampling", () => {
       return acc;
     }, {});
     expect(selected).toHaveLength(9);
-    expect(counts.general).toBe(3);
-    expect(counts.science).toBe(3);
+    expect(counts["general"]).toBe(3);
+    expect(counts["science"]).toBe(3);
     expect(counts["law-governance"]).toBe(2);
   });
 
