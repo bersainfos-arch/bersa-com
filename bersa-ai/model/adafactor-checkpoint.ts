@@ -7,7 +7,7 @@ import { decodeBersaCheckpoint, encodeBersaCheckpoint } from "./checkpoint";
 import { GradientTape } from "./autograd";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import {
-  decodeDifferentiableBersaModelCheckpoint, encodeDifferentiableBersaModelCheckpoint,
+  createDifferentiableBersaModelCheckpoint, decodeDifferentiableBersaModelCheckpoint,
 } from "./model-checkpoint";
 import { getBersaTrainableParameters } from "./train-step";
 import {
@@ -49,7 +49,7 @@ export function encodeBersaAdafactorCheckpoint(
     || !(state.rowMoments instanceof Map) || !(state.columnMoments instanceof Map)
     || !(state.vectorMoments instanceof Map)) throw new Error("Adafactor checkpoint state is invalid.");
 
-  const model = decodeBersaCheckpoint(encodeDifferentiableBersaModelCheckpoint(config, weights, createdAt));
+  const model = createDifferentiableBersaModelCheckpoint(config, weights, createdAt);
   const parameters = getBersaTrainableParameters(weights);
   const expectedRows = new Map<string, number>();
   const expectedColumns = new Map<string, number>();
@@ -77,7 +77,7 @@ export function encodeBersaAdafactorCheckpoint(
   const tensors = [...model.tensors];
   const append = (prefix: string, map: Map<string, Float32Array>) => {
     for (const [name, values] of map) {
-      tensors.push({ name: prefix + name, shape: [values.length], values: new Float32Array(values) });
+      tensors.push({ name: prefix + name, shape: [values.length], values });
     }
   };
   append(ROW, state.rowMoments); append(COLUMN, state.columnMoments); append(VECTOR, state.vectorMoments);
