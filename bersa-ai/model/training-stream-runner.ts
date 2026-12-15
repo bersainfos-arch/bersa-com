@@ -10,7 +10,8 @@ import type { BersaArtifactStore } from "./artifact-store";
 import { decodeBersaTrainingCheckpoint, encodeBersaTrainingCheckpoint } from "./training-checkpoint";
 import { BERSA_ADAMW_DEFAULTS, createAdamWState, type AdamWConfig, type AdamWState } from "./training";
 import { trainBersaSequenceStep } from "./train-step";
-import { evaluateBersaExamples, evaluateBersaExamplesByGroup, type BersaEpochMetrics } from "./trainer";
+import type { BersaEpochMetrics } from "./trainer";
+import { evaluateBersaExampleStream, evaluateBersaExampleStreamByGroup } from "./training-stream-evaluation";
 import { loadBersaTrainingSession, saveBersaTrainingSession, type BersaTrainingSessionManifest } from "./training-session-store";
 import { fingerprintBersaTrainingStream } from "./training-stream-fingerprint";
 
@@ -34,7 +35,7 @@ export interface BersaStreamingBatchResult {
 export async function runBersaStreamingBatches(
   store: BersaArtifactStore,
   readTrainingExamples: () => Iterable<BersaTrainingExample>,
-  validationExamples: readonly BersaTrainingExample[],
+  readValidationExamples: () => Iterable<BersaTrainingExample>,
   config: BersaModelConfig,
   weights: DifferentiableBersaModelWeights,
   options: BersaStreamingBatchOptions,
@@ -49,7 +50,7 @@ export async function runBersaStreamingBatches(
     throw new Error("Completed batch cursor must be non-negative.");
   }
   const seed = options.shuffleSeed ?? 1;
-  const fingerprint = fingerprintBersaTrainingStream(readTrainingExamples, validationExamples, config, batchSize, seed);
+  const fingerprint = fingerprintBersaTrainingStream(readTrainingExamples, readValidationExamples, config, batchSize, seed);
   let count = 0;
   for (const _example of readTrainingExamples()) count += 1;
   const totalBatches = Math.ceil(count / batchSize);
@@ -77,7 +78,7 @@ export async function runBersaStreamingBatches(
       tokens += step.tokenCount;
     }
     if (!tokens || !Number.isFinite(weightedLoss)) throw new Error("Invalid loss or empty token batch.");
-    const validation = evaluateBersaExamples(validationExamples, config, weights);
+    const validation = evaluateBersaExampleStream(readValidationExamples(), config, weights);
     const metrics: BersaEpochMetrics = {
       epoch: index + 1,
       trainingLoss: weightedLoss / tokens,
@@ -93,8 +94,8 @@ export async function runBersaStreamingBatches(
       status: index + 1 === totalBatches ? (options.statusAfterRun ?? "paused") : "running",
       checkpointBytes,
       metrics,
-      languageMetrics: evaluateBersaExamplesByGroup(validationExamples, "language", config, weights),
-      dossierMetrics: evaluateBersaExamplesByGroup(validationExamples, "dossier", config, weights),
+      languageMetrics: evaluateBersaExampleStreamByGroup(readValidationExamples(), "language", config, weights),
+      dossierMetrics: evaluateBersaExampleStreamByGroup(readValidationExamples(), "dossier", config, weights),
       corpusFingerprint: fingerprint,
     });
     completed = index + 1;
@@ -129,13 +130,13 @@ export async function resumeBersaStreamingBatches(
 ): Promise<BersaStreamingBatchResult> {
   const saved = await loadBersaTrainingSession(store, sessionId);
   const fingerprint = fingerprintBersaTrainingStream(
-    readTrainingExamples, validationExamples, config, options.batchSize ?? 32, options.shuffleSeed ?? 1,
+    readTrainingExamples, readValidationExamples, config, options.batchSize ?? 32, options.shuffleSeed ?? 1,
   );
   if (saved.manifest.corpusFingerprint !== fingerprint) {
     throw new Error("Training corpus changed; streaming resume was refused.");
   }
   const restored = decodeBersaTrainingCheckpoint(saved.checkpointBytes, config, new GradientTape());
-  return runBersaStreamingBatches(store, readTrainingExamples, validationExamples, config, restored.weights,
+  return runBersaStreamingBatches(store, readTrainingExamples, readValidationExamples, config, restored.weights,
     { ...options, sessionId, modelName: saved.manifest.modelName,
       optimizerConfig: options.optimizerConfig ?? restored.optimizerConfig },
     restored.optimizerState, saved.manifest.completedEpoch);
