@@ -87,7 +87,7 @@ function validLanguage(value: string): boolean {
 
 function hasAllowedAuthorization(record: CorpusInputRecord): boolean {
   if (record.authorization === "user-authorized") return record.userConsent === true;
-  return ["public-domain", "cc0", "cc-by", "cc-by-sa"].includes(record.authorization);
+  return ["public-domain", "explicit-permission", "cc0", "cc-by", "cc-by-sa"].includes(record.authorization);
 }
 
 /**
