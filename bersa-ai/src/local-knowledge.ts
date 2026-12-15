@@ -74,6 +74,29 @@ export async function saveKnowledge(owner: string, input: Pick<KnowledgeItem, "k
   return item;
 }
 
+/** Update an identical explicit memory instead of accumulating duplicate copies. */
+export async function saveOrUpdateMemory(owner: string, input: Pick<KnowledgeItem, "title" | "content" | "mimeType">): Promise<KnowledgeItem> {
+  const normalized = input.content.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
+  const existing = (await listKnowledge(owner)).find((item) =>
+    item.kind === "memory" &&
+    item.content.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ") === normalized
+  );
+  if (!existing) return saveKnowledge(owner, { ...input, kind: "memory" });
+  const updated: KnowledgeItem = {
+    ...existing,
+    title: input.title.trim().slice(0, 180) || existing.title,
+    content: input.content.trim().slice(0, MAX_ITEM_CHARS),
+    mimeType: input.mimeType,
+    updatedAt: Date.now(),
+  };
+  await transact<void>("readwrite", (store, resolve, reject) => {
+    const request = store.put(updated);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+  return updated;
+}
+
 export async function deleteKnowledge(owner: string, id: string): Promise<void> {
   await transact<void>("readwrite", (store, resolve, reject) => {
     const get = store.get(id);
@@ -235,7 +258,7 @@ export interface ExplicitMemoryInstruction {
 /** Save only when the user clearly asks BERSA to remember something. */
 export function extractExplicitMemoryInstruction(message: string): ExplicitMemoryInstruction | null {
   const value = message.trim();
-  if (!value || /^(?:ne\s+)?(?:mémorise|memorise|retiens|souviens-toi)\b/i.test(value) && /^(?:ne\s+)?(?:mémorise|memorise|retiens|souviens-toi)\s+(?:pas|jamais)\b/i.test(value)) return null;
+  if (!value || /^(?:ne\s+)?(?:mémorise|memorise|retiens|souviens-toi|garde en tête)\\b/i.test(value) && /^(?:ne\s+)?(?:mémorise|memorise|retiens|souviens-toi|garde en tête)\\s+(?:pas|jamais)\b/i.test(value)) return null;
   const match = value.match(/^(?:s'il te plaît[, ]*)?(?:mémorise|memorise|retiens|souviens-toi(?:\s+de)?|garde\s+en\s+mémoire|n'oublie pas)\s*(?:que|ceci|cela|ça|:)?\s*([\s\S]{8,})$/i);
   if (!match?.[1]) return null;
   const content = match[1].trim().replace(/^["“]|["”]$/g, "").slice(0, 5000);
