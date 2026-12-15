@@ -9,8 +9,8 @@ function makeBucket() {
       data: objects.get(key) ?? null,
       error: objects.has(key) ? null : { message: "Object not found" },
     })),
-    upload: vi.fn(async (key: string, body: Blob) => {
-      if (objects.has(key)) return { data: null, error: { message: "Object already exists" } };
+    upload: vi.fn(async (key: string, body: Blob, options?: { upsert?: boolean }) => {
+      if (objects.has(key) && !options?.upsert) return { data: null, error: { message: "Object already exists" } };
       objects.set(key, body);
       return { data: { path: key }, error: null };
     }),
