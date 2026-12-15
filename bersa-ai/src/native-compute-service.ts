@@ -30,6 +30,9 @@ export interface BersaNativeComputeService {
 export function createBersaNativeComputeService(
   options: BersaNativeComputeServiceOptions,
 ): BersaNativeComputeService {
+  if (!options.model.registryControlPlane) {
+    throw new Error("A PostgreSQL BERSA model registry control plane is required for native inference.");
+  }
   if (!Number.isSafeInteger(options.model.availableMemoryBytes)
     || options.model.availableMemoryBytes <= 0) {
     throw new Error("An explicit compute-host memory budget is required for native BERSA model loading.");
