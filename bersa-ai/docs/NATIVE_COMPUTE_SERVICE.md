@@ -76,3 +76,12 @@ The implementation and tests have been committed, but no local test suite or end
 ## Startup validation tests
 
 `src/r2-native-compute-service.test.ts` now verifies that the R2 service refuses to initialize without an explicit memory budget, does not load artifacts at construction time, and reports not-ready when no registered active artifact can be loaded. This test file has been authored but not executed in this environment.
+
+
+## Existing application chat route connection
+
+The existing `src/server.ts` chat handler now recognizes an optional `env.BERSA_NATIVE_COMPUTE` Service Binding and gives it priority over the legacy private HTTP inference configuration. It passes the same validated conversation, generation limits and abort signal through the existing SSE chat response path.
+
+Compatibility is preserved: if the native binding is not configured, the existing private endpoint path remains available. If the native binding is configured but unavailable, the request fails safely; it does not silently fall back to another AI vendor.
+
+This is source-level route integration only. The Cloudflare Service Binding has not been configured in the deployed Worker, and the separate compute service still needs a suitable host and active trained model before this route can generate native BERSA responses.
