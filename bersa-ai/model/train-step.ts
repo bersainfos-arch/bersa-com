@@ -42,7 +42,8 @@ export function getBersaTrainableParameters(weights: DifferentiableBersaModelWei
       name,
       values: tensor.value.data,
       gradients: tensor.grad ?? new Float32Array(tensor.value.data.length),
-      rows: tensor.value.rows,\n      columns: tensor.value.columns,
+      rows: tensor.value.rows,
+      columns: tensor.value.columns,
     });
   };
   add("token_embeddings", weights.tokenEmbeddings);
