@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { BersaSourceCandidate } from "./dossier-source-discovery";
 import { verifyBersaSourceCandidate } from "./source-candidate-verification";
 
-const candidate = (url = "https://publisher.example/article"): BersaSourceCandidate => ({
+const candidate = (url = "https://publisher.org/article"): BersaSourceCandidate => ({
   dossierId: "science", title: "Article", url, provider: "OpenAlex",
   excerpt: "Notice bibliographique", discoveryStatus: "candidate_only",
   rightsStatus: "not_assessed", fullTextStatus: "not_retrieved", trainingEligible: false,
