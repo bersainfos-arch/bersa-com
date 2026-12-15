@@ -69,3 +69,4 @@ export * from "./source-review-store";
 export * from "./controlled-document-retrieval";
 export * from "./retrieve-extract-pipeline";
 export * from "./approved-review-admission";
+export * from "./approved-review-persistence";
