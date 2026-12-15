@@ -49,7 +49,7 @@ describe("BERSA deterministic BPE tokenizer", () => {
     expect(streamed.tokens).toEqual(inMemory.tokens);
     expect(streamed.merges).toEqual(inMemory.merges);
     expect(streamed.encode("bonjour science")).toEqual(inMemory.encode("bonjour science"));
-    expect(passes).toBeGreaterThan(1);
+    expect(passes).toBe(1);
   });
 
   it("rejects a tokenizer pair-statistics memory overflow", () => {
@@ -63,7 +63,7 @@ describe("BERSA deterministic BPE tokenizer", () => {
 });
 
 describe("BERSA asynchronous streaming BPE tokenizer", () => {
-  it("matches the synchronous tokenizer across repeatable async passes", async () => {
+  it("matches synchronous BPE while reading the corpus only once", async () => {
     const corpus = ["bonjour bonjour", "science et savoir", "bonjour science"];
     let passes = 0;
     const streamed = await trainBersaTokenizerFromAsyncSource(async function* () {
