@@ -50,8 +50,13 @@ Les fonctions bas niveau d'entraînement restent utiles pour les tests synthéti
 - Les fonctions de préparation de l'entraînement depuis le corpus persistant revalident les droits courants auprès du fournisseur serveur de confiance avant de charger le jeu de données, d'initialiser les poids ou de reprendre un checkpoint.
 - La reconstruction des entrées d'entraînement conserve les métadonnées de revue afin qu'elles ne disparaissent pas pendant la préparation.
 - Le stockage des lots vérifie désormais l'identifiant de dossier, l'empreinte du texte, l'attribution, l'URL de provenance, la présence de la revue humaine, la cohérence de l'autorisation et l'absence de doublons d'identifiants ou d'empreintes dans un même lot.
-- Les tests automatisés ont mis en évidence deux adaptations nécessaires après le renforcement du stockage : recalculer l'empreinte dans le test d'idempotence modifiée et attendre le rejet à l'écriture d'un document sans preuve de droits. Ces tests ont été corrigés dans les commits `a8944168` et `b06b47b2`.
-- La CI du commit `16e4aa10` a échoué sur ces deux attentes de tests, et non sur une preuve de réussite globale. La CI de la correction finale doit encore être observée avant de déclarer ce bloc validé.
+- Le stockage des lots refuse désormais les textes corrompus, les compteurs de caractères incohérents et les URL source non HTTP(S) ou contenant des identifiants ; les documents trop longs sont rejetés avec demande de découpage au lieu d'être tronqués silencieusement.
+- L'audit du corpus persistant recalcule l'intégrité du texte, vérifie l'absence de fuite entre partitions pour une même URL source canonique et contrôle les doublons à travers les lots et les dossiers.
+- Les index de déduplication ne deviennent effectifs qu'après publication du manifeste. Un test simule l'interruption après écriture des marqueurs et vérifie que la reprise n'écarte pas à tort le lot orphelin.
+- Les seuils de couverture linguistique sont configurables par dossier ; le français est exigé par défaut dans chacun des dix dossiers, avec possibilité d'une dérogation explicite par dossier. Le rapport de progression expose les objectifs et les déficits de chaque langue.
+- Un ordonnanceur asynchrone entrelace de façon déterministe les flux dossier/langue, sans matérialiser tout le corpus, sans supprimer les documents des petits groupes et sans fabriquer de répétitions.
+- La porte de qualité du modèle impose désormais un minimum configurable d'exemples d'évaluation pour chaque langue et dossier exigé, en plus des seuils de perte et de perplexité.
+- Ces changements sont couverts par des tests de reprise, de déduplication inter-dossiers, de sécurité de l'espace de stockage, de couverture linguistique et de qualité des sous-groupes.
 
 ## Ordre de finalisation obligatoire
 
@@ -66,15 +71,15 @@ Les fonctions bas niveau d'entraînement restent utiles pour les tests synthéti
 9. **Brancher le chat** : connecter le moteur privé BERSA-LM après vérification de la génération réelle, du streaming, de l'isolation des utilisateurs, des limites de contexte et du comportement en cas de panne.
 10. **Traiter BERSA Image séparément** : définir corpus d'images, droits, architecture, ressources de calcul, entraînement et tests ; aucune dépendance à un générateur externe ne doit être masquée comme une capacité native.
 
-## Contrôles CI du dernier changement
+## Contrôles CI du dernier changement vérifié
 
-Commit `4eaf3135def270024d5a27287cb09d00a3c76807` :
+Commit `6bf9fed1e1946f98e0b7da46201068a7845b4935` :
 - Vérification TypeScript : réussie.
 - Tests automatisés : réussis.
-- Tests du cœur conversationnel : réussis.
-- Tests modèles, entraînement et BERSA Image : réussis.
+- Tests du cœur conversationnel BERSA : réussis.
+- Tests des modèles, de l'entraînement et de BERSA Image : réussis.
 - Build de production : réussi.
 - Vérification d'indépendance des moteurs : réussie.
 - Migration privée des mémoires : ignorée, sans autorisation.
 
-La surveillance de production ne consomme pas de génération réelle ; le test de génération réelle reste non exécuté. Aucun déploiement, aucune migration, aucune collecte, aucun entraînement et aucune écriture de production n'ont été déclenchés par cet audit.
+La surveillance de production ne consomme pas de génération réelle ; le test de génération réelle reste non exécuté. Aucun déploiement, aucune migration, aucune collecte, aucun entraînement et aucune écriture de production n'ont été déclenchés par ces changements.
