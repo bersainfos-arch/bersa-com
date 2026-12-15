@@ -1,0 +1,58 @@
+name: Surveillance BERSA AI en production
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bersa-ai-production-health
+  cancel-in-progress: true
+
+jobs:
+  health:
+    name: Vérifier le moteur IA publié
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Contrôler le endpoint de santé Cloudflare
+        env:
+          HEALTH_URL: https://bersa.comai.workers.dev/api/bersa-ai/health
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --location \
+            --connect-timeout 10 --max-time 25 \
+            --output "$response_file" --write-out "%{http_code}" \
+            "$HEALTH_URL")" || {
+              echo "::error::BERSA AI : impossible de joindre le Worker Cloudflare."
+              exit 1
+            }
+
+          echo "HTTP status: $status"
+          cat "$response_file"
+
+          if [ "$status" != "200" ]; then
+            echo "::error::BERSA AI : le endpoint de santé ne retourne pas HTTP 200."
+            exit 1
+          fi
+
+          node --input-type=module - "$response_file" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const file = process.argv[2];
+          let health;
+          try {
+            health = JSON.parse(readFileSync(file, "utf8"));
+          } catch {
+            console.error("::error::Réponse de santé non JSON.");
+            process.exit(1);
+          }
+          if (health.status !== "ready" || health.aiBinding !== true) {
+            console.error("::error::BERSA AI n'est pas prête : binding AI absent ou indisponible.");
+            process.exit(1);
+          }
+          console.log("OK : Worker en ligne et binding Workers AI disponible.");
+          NODE
