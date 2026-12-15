@@ -142,9 +142,9 @@ describe("BERSA hosted response transport", () => {
   it("parses events split across transport chunks and ignores SSE comments", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode(": keepalive\\n"));
+        controller.enqueue(new TextEncoder().encode(": keepalive\n"));
         controller.enqueue(new TextEncoder().encode('data: {"response":"Bon'));
-        controller.enqueue(new TextEncoder().encode('jour"}\\n\\n' + 'data: {"response":" BERSA"}\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('jour"}\n\n' + 'data: {"response":" BERSA"}\n\n'));
         controller.close();
       },
     });
@@ -159,7 +159,7 @@ describe("BERSA hosted response transport", () => {
   it("rejects malformed SSE data instead of silently discarding it", async () => {
     const invalid = () => new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode("data: {not-json}\\n\\n"));
+        controller.enqueue(new TextEncoder().encode("data: {not-json}\n\n"));
         controller.close();
       },
     });
@@ -176,7 +176,7 @@ describe("BERSA hosted response transport", () => {
   it("keeps partial text and does not retry after a stream fails mid-response", async () => {
     const broken = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte partiel"}\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Texte partiel"}\n\n'));
         controller.error(new Error("connexion interrompue"));
       },
     });
@@ -194,7 +194,7 @@ describe("BERSA hosted response transport", () => {
     let cancelled = false;
     const body = new ReadableStream<Uint8Array>({
       start(streamController) {
-        streamController.enqueue(new TextEncoder().encode('data: {"response":"Premier passage"}\\n\\n'));
+        streamController.enqueue(new TextEncoder().encode('data: {"response":"Premier passage"}\n\n'));
       },
       cancel() { cancelled = true; },
     });
