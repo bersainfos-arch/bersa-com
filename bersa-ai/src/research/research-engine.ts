@@ -4,7 +4,7 @@ export interface RankedResearchSource {
   title: string;
   url: string;
   excerpt: string;
-  provider: ResearchProvider;
+  provider: ResearchProvider | "Wikimedia" | "Crossref";
 }
 const LEGAL_TERMS = /droit|jurid|loi|code|constitution|jurisprudence|tribunal|cour|cpi|ohada|rdc|congo|décret|arrêté|ordonnance|législation/i;
 const SCIENTIFIC_TERMS = /étude|recherche|scientifique|mémoire|thèse|article|publication|revue|statistique|donnée|santé|économie|climat|intelligence artificielle|science/i;
