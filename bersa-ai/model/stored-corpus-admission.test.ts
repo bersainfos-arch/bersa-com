@@ -89,6 +89,18 @@ describe("BERSA stored corpus admission", () => {
       })).rejects.toThrow("Invalid BERSA per-language corpus threshold");
   });
 
+  it("rejects malformed required-language policy before reading the corpus", async () => {
+    const store = memoryStore();
+    await expect(assessBersaStoredCorpusAdmission(store, {
+      prefix: "corpus", corpusId: "unknown-language-dossier",
+    }, { requiredLanguagesByDossier: { unknown: ["fr"] } }))
+      .rejects.toThrow("Invalid BERSA required-language configuration");
+    await expect(assessBersaStoredCorpusAdmission(store, {
+      prefix: "corpus", corpusId: "duplicate-required-language",
+    }, { requiredLanguagesByDossier: { general: ["fr", "fr"] } }))
+      .rejects.toThrow("Invalid BERSA required-language configuration");
+  });
+
   it("rejects a manifest that points a batch outside its corpus namespace", async () => {
     const values = new Map<string, Uint8Array>();
     const store: BersaArtifactStore = {
