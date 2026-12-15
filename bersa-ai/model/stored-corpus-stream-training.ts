@@ -58,7 +58,7 @@ export interface BersaStoredCorpusTrainingResult extends BersaStreamingTrainingR
  */
 export async function trainBersaFromStoredCorpusStreams(
   config: BersaModelConfig,
-  options: BersaStoredCorpusTrainingOptions,
+  options: BersaStoredCorpusStreamTrainingOptions,
 ): Promise<BersaStoredCorpusTrainingResult> {
   if (options.corpus.store !== options.store) {
     throw new Error("BERSA corpus audit and model artifacts must use the same durable store instance.");
