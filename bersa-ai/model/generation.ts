@@ -13,6 +13,8 @@ export interface BersaGenerationOptions {
   readonly topK?: number;
   readonly eosTokenId?: number;
   readonly seed?: number;
+  /** Called synchronously after each token is appended, including EOS. */
+  readonly onToken?: (tokenId: number, generatedTokenIds: readonly number[]) => void;
 }
 
 export interface BersaGenerationResult {
@@ -99,6 +101,7 @@ export function generateBersaTokens(
     const nextToken = sampleToken(lastLogits, temperature, topK, random);
     generatedTokenIds.push(nextToken);
     allTokenIds.push(nextToken);
+    options.onToken?.(nextToken, [...generatedTokenIds]);
     if (nextToken === eosTokenId) {
       stopReason = "eos";
       break;
