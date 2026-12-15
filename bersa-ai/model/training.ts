@@ -38,7 +38,7 @@ export function createAdamWState(): AdamWState {
   return { firstMoments: new Map(), secondMoments: new Map(), step: 0 };
 }
 
-function validateAdamWConfig(config: AdamWConfig): void {
+export function validateAdamWConfig(config: AdamWConfig): void {
   if (!(config.learningRate > 0) || !(config.epsilon > 0) || !(config.maxGradientNorm > 0)) {
     throw new Error("AdamW learning rate, epsilon and gradient norm limit must be positive.");
   }
