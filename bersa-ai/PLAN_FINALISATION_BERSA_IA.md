@@ -294,3 +294,10 @@ Le périmètre d'audit statique et de cartographie est maintenant terminé. Le r
 La cartographie confirme deux parcours distincts dans browser-engine.ts : le chat hébergé, utilisé par la conversation principale et la rédaction, et l'ancien moteur WebLLM/Qwen, encore référencé par le sélecteur local et le laboratoire technique. Elle confirme également que le lecteur GitHub est en lecture seule et que le runtime natif conserve des dépendances R2/Supabase historiques.
 
 Décision de passage : l'étape 1 (audit statique) est clôturée. Les tests d'exécution, la recette navigateur et le test de bout en bout avec un modèle réellement entraîné restent des critères de validation ultérieurs ; ils ne sont pas déclarés réussis. La prochaine étape de construction sera l'étape 2 : finaliser l'architecture GitHub + navigateur, le stockage des artefacts shardés et le chargement BERSA-LM côté navigateur, sans serveur physique ni service de stockage tiers obligatoire.
+
+
+## Étape 2 — premier incrément de code ajouté (15 décembre 2026)
+
+Un point d'entrée navigateur GitHub → runtime BERSA-LM a été ajouté dans `bersa-ai/src/browser-bersa-engine.ts`, avec tests de garde et export dans le fournisseur public. Le chemin navigateur est paresseux, lecture seule, n'utilise aucun jeton GitHub et exige un budget mémoire explicite. L'import de l'ancien adaptateur R2 a été rendu dynamique pour ne pas le charger dans le parcours navigateur.
+
+**Étape 2 non clôturée.** Aucun pointeur de version active, artefact de modèle, tokenizer entraîné ou checkpoint validé n'a été trouvé dans le dépôt. Le chat n'est pas encore raccordé à ce chargeur. Le runtime de calcul existant est JavaScript/CPU ; aucun backend WebGPU BERSA-LM n'a été confirmé. Les tests ajoutés n'ont pas été exécutés. Voir le rapport d'audit, section 13, pour les critères précis restant à satisfaire.
