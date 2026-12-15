@@ -101,20 +101,52 @@ export async function listCloudChats(
   accessToken: string,
   fetcher: typeof fetch = fetch,
 ): Promise<{ chats: Chat[]; revisions: Record<string, number>; nextCursor: CloudListResponse["nextCursor"] }> {
-  const result = await callApi<CloudListResponse>(
-    "/api/bersa-ai/conversations?limit=50",
-    accessToken,
-    { method: "GET" },
-    fetcher,
-  );
+  const allItems: CloudConversation[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: CloudListResponse["nextCursor"] = null;
+  let pageCount = 0;
+
+  do {
+    pageCount += 1;
+    if (pageCount > 1000) {
+      throw new BersaChatSyncError("La pagination du stockage BERSA dépasse la limite de sécurité.", 502);
+    }
+    const query = new URLSearchParams({ limit: "50" });
+    if (cursor) query.set("cursor", JSON.stringify(cursor));
+    const result = await callApi<CloudListResponse>(
+      "/api/bersa-ai/conversations?" + query.toString(),
+      accessToken,
+      { method: "GET" },
+      fetcher,
+    );
+    if (!Array.isArray(result.items)) {
+      throw new BersaChatSyncError("Réponse de pagination BERSA invalide.", 502);
+    }
+    allItems.push(...result.items);
+    const next = result.nextCursor ?? null;
+    if (next !== null) {
+      if (!isRecord(next) || typeof next.updatedAt !== "string" || typeof next.id !== "string" ||
+          !next.updatedAt.trim() || !next.id.trim()) {
+        throw new BersaChatSyncError("Curseur de pagination BERSA invalide.", 502);
+      }
+      const cursorKey = next.updatedAt + "\\n" + next.id;
+      if (seenCursors.has(cursorKey)) {
+        throw new BersaChatSyncError("La pagination BERSA a retourné un curseur répétitif.", 502);
+      }
+      seenCursors.add(cursorKey);
+    }
+    cursor = next;
+  } while (cursor);
+
+  const uniqueItems = [...new Map(allItems.map((item) => [item.id, item])).values()];
   return {
-    chats: (Array.isArray(result.items) ? result.items : [])
+    chats: uniqueItems
       .map(toLocalChat)
       .filter((chat): chat is Chat => chat !== null),
-    revisions: Object.fromEntries((Array.isArray(result.items) ? result.items : [])
+    revisions: Object.fromEntries(uniqueItems
       .filter((item) => typeof item.id === "string" && Number.isSafeInteger(item.revision) && item.revision > 0)
       .map((item) => [item.id, item.revision])),
-    nextCursor: result.nextCursor ?? null,
+    nextCursor: null,
   };
 }
 
