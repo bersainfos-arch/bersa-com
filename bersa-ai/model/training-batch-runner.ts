@@ -123,7 +123,7 @@ export async function runBersaTrainingBatches(
   let manifest: BersaTrainingSessionManifest | null = null;
   let completed = initialCompletedBatch;
   const seed = options.shuffleSeed ?? 1;
-  const corpusFingerprint = fingerprintBersaTrainingCorpus(trainingExamples, config, batchSize, seed);
+  const corpusFingerprint = fingerprintBersaTrainingCorpus([...trainingExamples, ...validationExamples], config, batchSize, seed);
   // Build the deterministic balanced order once, not once per batch.
   // This avoids repeatedly shuffling and allocating the complete training set.
   const ordered = selectBalancedBersaExamples(trainingExamples, trainingExamples.length, seed);
