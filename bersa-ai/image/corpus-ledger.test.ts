@@ -61,6 +61,21 @@ describe("BERSA Image append-only corpus ledger", () => {
     expect(verifyBersaImageCorpusLedger([{ ...first, previousHash: "f".repeat(64) }])).toBe(false);
   });
 
+  it("rejects malformed event objects without throwing", () => {
+    expect(verifyBersaImageCorpusLedger([null as unknown as ReturnType<typeof appendBersaImageCorpusLedgerEvent>])).toBe(false);
+    expect(verifyBersaImageCorpusLedger([{
+      sequence: 1,
+      eventType: "candidate-registered",
+      candidateId: "candidate",
+      reviewStatus: "approved",
+      reviewerId: null,
+      occurredAt: "2026-12-15T10:00:00.000Z",
+      previousHash: "0".repeat(64),
+      eventHash: "0".repeat(64),
+    } as unknown as ReturnType<typeof appendBersaImageCorpusLedgerEvent>])).toBe(false);
+    expect(verifyBersaImageCorpusLedger({} as unknown as ReturnType<typeof appendBersaImageCorpusLedgerEvent>[])).toBe(false);
+  });
+
   it("refuses review events without a recorded reviewer decision", () => {
     const pending = registerBersaImageCandidate(candidate);
     expect(() => appendBersaImageCorpusLedgerEvent([], {
