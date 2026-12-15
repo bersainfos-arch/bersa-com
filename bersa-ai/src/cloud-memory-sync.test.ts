@@ -78,6 +78,19 @@ describe("BERSA AI private cloud memory", () => {
     }));
   });
 
+  it("never imports a cloud memory belonging to another account", async () => {
+    configureQuery([{ ...remoteMemory("foreign-1", "2026-12-14T10:00:00.000Z"), user_id: "user-2" }]);
+    await syncUserMemories("user-1");
+    expect(mocks.upsertLocalKnowledgeItem).not.toHaveBeenCalled();
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it("ignores malformed cloud memory rows without corrupting local data", async () => {
+    configureQuery([{ ...remoteMemory("broken-1", "not-a-date"), content: "" }]);
+    await syncUserMemories("user-1");
+    expect(mocks.upsertLocalKnowledgeItem).not.toHaveBeenCalled();
+  });
+
   it("uploads local memories that are newer than their cloud copies", async () => {
     mocks.listKnowledge.mockResolvedValue([localMemory("local-1", Date.parse("2026-12-15T10:00:00.000Z"), "new local")]);
     configureQuery([remoteMemory("local-1", "2026-12-14T10:00:00.000Z", "old cloud")]);
