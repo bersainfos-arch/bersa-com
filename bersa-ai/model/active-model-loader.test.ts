@@ -228,7 +228,7 @@ describe("active BERSA model loader", () => {
         maximumFloat32WeightBytes: 1_000_000,
       },
       runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
-    })).rejects.toThrow("invalid held-out validation report");
+    })).rejects.toThrow("invalid language coverage");
   });
 
 });
