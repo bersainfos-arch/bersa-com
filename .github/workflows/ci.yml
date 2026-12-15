@@ -40,5 +40,11 @@ jobs:
           fi
           bun run build
 
+      - name: Appliquer la migration privée des mémoires (push uniquement)
+        if: github.event_name == 'push'
+        env:
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+        run: node .github/scripts/apply-ai-memory-migration.mjs
+
       - name: Verrouiller la liaison Workers AI avant toute intégration
         run: node .github/scripts/verify-workers-ai-binding.mjs
