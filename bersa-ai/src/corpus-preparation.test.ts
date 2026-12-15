@@ -128,7 +128,13 @@ describe("BERSA corpus preparation", () => {
     expect(report.counts.train + report.counts.validation + report.counts.test).toBe(2);
   });
 
-  it("rejects malformed provenance URLs", () => {
+
+  it("rejects records without a traceable source URL", () => {
+    const report = prepareTrainingCorpus([base({ sourceUrl: " " })]);
+    expect(report.records).toHaveLength(0);
+    expect(report.rejected[0]?.reason).toContain("URL de provenance absente");
+  });
+\n  it("rejects malformed provenance URLs", () => {
     const report = prepareTrainingCorpus([base({ sourceUrl: "javascript:alert(1)" })]);
     expect(report.records).toHaveLength(0);
     expect(report.rejected[0]?.reason).toContain("URL de provenance");
