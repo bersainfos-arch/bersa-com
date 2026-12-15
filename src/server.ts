@@ -159,7 +159,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     if (!result || typeof result !== "object" || typeof (result as ReadableStream<Uint8Array>).getReader !== "function") {
       return Response.json({ error: "Le service IA n'a pas retourné de flux de réponse." }, { status: 502 });
     }
-    return new Response(result as ReadableStream<Uint8Array>, {
+    return new Response(result as unknown as ReadableStream<Uint8Array>, {
       status: 200,
       headers: {
         "content-type": "text/event-stream; charset=utf-8",
