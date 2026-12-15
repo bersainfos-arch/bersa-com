@@ -33,15 +33,22 @@ describe("BERSA corpus admission", () => {
     expect(report.recordCount).toBe(1);
   });
 
-  it("fails when required provenance is missing", () => {
+  it("rejects missing source URLs before corpus admission", () => {
     const prepared = prepareTrainingCorpus([
       input("one", "Un contenu scientifique assez long pour constituer un document exploitable.", {
         sourceUrl: "",
       }),
     ]).records;
+    expect(prepared).toHaveLength(0);
+    const preparation = prepareTrainingCorpus([
+      input("one", "Un contenu scientifique assez long pour constituer un document exploitable.", {
+        sourceUrl: "",
+      }),
+    ]);
+    expect(preparation.rejected[0]?.reason).toContain("URL de provenance absente");
     const report = assessBersaCorpusAdmission(prepared, policy);
     expect(report.passed).toBe(false);
-    expect(report.failures.some((item) => item.includes("sans URL de source"))).toBe(true);
+    expect(report.failures).toContain("Nombre total de documents inférieur au minimum.");
     expect(() => assertBersaCorpusAdmitted(prepared, policy)).toThrow("admission rejected");
   });
 
