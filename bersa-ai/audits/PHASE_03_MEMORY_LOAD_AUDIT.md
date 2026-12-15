@@ -91,3 +91,18 @@ L'inspection de `transformer-block.ts`, `tensor.ts`, `model.ts` et `generation.t
 Par conséquent, l'estimateur `inference-memory-budget.ts` ne comptabilise que les buffers persistants connus (cache KV, scratch d'attention, vecteur logits) plus une réserve opérateur. Il **ne représente pas le pic mémoire total** et ne doit pas être utilisé comme garantie de conformité à 1 Gio.
 
 La prochaine validation technique doit instrumenter le processus réel (RSS/heap et mémoire externe des ArrayBuffer) sur l'hôte cible, au cours du préremplissage, de plusieurs tokens générés, du contexte maximal, d'une annulation et d'un cycle unload/reload. Il faut aussi tester la pression mémoire avec plusieurs requêtes successives, même si le runtime limite la concurrence à une seule.
+
+
+## Addendum 3 — instrumentation mémoire fournie par l'hôte
+
+Ajout de `bersa-ai/model/memory-telemetry.ts` et de ses tests. Le moniteur conserve séparément les maxima RSS, heap, mémoire externe et ArrayBuffer. Les champs ArrayBuffer et external sont volontairement distincts : sur Node/Bun, les ArrayBuffer sont déjà inclus dans la mémoire externe et ne doivent pas être additionnés.
+
+Le runtime accepte désormais un échantillonneur facultatif `sampleMemory` fourni par l'hôte et expose ses relevés dans `status().memoryTelemetry`. Les points d'échantillonnage sont : chargement des poids, début/fin d'une génération et chaque token émis dans le chemin streaming. Les erreurs de télémétrie sont comptées sans interrompre la génération.
+
+Limites explicites :
+- aucun échantillonneur réel de processus n'est encore raccordé au service de calcul BERSA ;
+- la génération synchrone ne fournit que des mesures avant/après, pas un relevé par token ;
+- le streaming ne mesure qu'aux frontières de token, et peut manquer un pic transitoire à l'intérieur d'une couche ;
+- seule une mesure RSS/heap/external/ArrayBuffer sur l'hôte cible avec le vrai modèle chargé permettra de conclure sur la limite de 1 Gio.
+
+Les tests utilisent des valeurs synthétiques pour vérifier le suivi des maxima et la robustesse ; elles ne constituent pas une mesure de consommation réelle.
