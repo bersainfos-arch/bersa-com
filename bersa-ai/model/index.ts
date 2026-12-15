@@ -31,6 +31,8 @@ export * from "./quantization";
 export * from "./artifact-store";
 export * from "./cloudflare-r2-store";
 export * from "./runtime";
+export * from "./memory-telemetry";
+export * from "./inference-memory-budget";
 export * from "./artifact-model-loader";
 export * from "./runtime-factory";
 export * from "./active-model-loader";
