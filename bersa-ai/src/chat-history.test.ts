@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConversationRecallContext, getChatHistoryStorageKey, isCurrentChatRequest, loadChatHistory, saveChatHistory, type Chat } from "./chat-history";
+import { buildConversationRecallContext, getChatHistoryStorageKey, isCurrentChatRequest, loadChatHistory, mergeChatHistoryWithoutDataLoss, saveChatHistory, type Chat } from "./chat-history";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -119,3 +119,30 @@ describe("BERSA AI conversation recall", () => {
     expect(buildConversationRecallContext(chats, sample.id, [], "BERSA moteur indépendant", 500).length).toBeLessThanOrEqual(500);
   });
 });
+
+describe("BERSA AI local and remote history merge", () => {
+  it("adds remote-only conversations without changing local conversations", () => {
+    const local = { ...sample, id: "local", title: "Local" };
+    const remote = { ...sample, id: "remote", title: "Distant", updatedAt: 456 };
+    const result = mergeChatHistoryWithoutDataLoss([local], [{ chat: remote, revision: 1 }]);
+    expect(result.chats.map((chat) => chat.id)).toEqual(["remote", "local"]);
+    expect(result.conflicts).toEqual([]);
+    expect(result.chats.find((chat) => chat.id === "local")).toEqual(local);
+  });
+
+  it("keeps the local copy and reports divergent copies instead of overwriting either", () => {
+    const local = { ...sample, title: "Version locale" };
+    const remote = { ...sample, title: "Version distante", updatedAt: 456 };
+    const result = mergeChatHistoryWithoutDataLoss([local], [{ chat: remote, revision: 3 }]);
+    expect(result.chats).toEqual([local]);
+    expect(result.conflicts).toHaveLength(1);
+    expect(result.conflicts[0]).toEqual({ chatId: local.id, local, remote: { chat: remote, revision: 3 } });
+  });
+
+  it("does not report an unchanged remote copy as a conflict", () => {
+    const result = mergeChatHistoryWithoutDataLoss([sample], [{ chat: sample, revision: 2 }]);
+    expect(result.chats).toEqual([sample]);
+    expect(result.conflicts).toEqual([]);
+  });
+});
+
