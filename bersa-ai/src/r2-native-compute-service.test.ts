@@ -70,7 +70,7 @@ describe("R2-backed BERSA native compute service", () => {
     ));
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toEqual({ ready: false, model: "", versionId: null });
-    expect(config.bucket.get).toHaveBeenCalled();
+    expect(config.bucket.get).not.toHaveBeenCalled();
     expect(service.manager.status().state).toBe("unavailable");
   });
 });
