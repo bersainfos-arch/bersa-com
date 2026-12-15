@@ -15,7 +15,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { loadLocalBersaEngine, streamHostedBersaResponse, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
-  MessageSquare, Sparkles, Bot, User, PanelLeft, Lightbulb,
+  MessageSquare, Sparkles, PanelLeft, Lightbulb,
   BookOpen, Languages, Code2, FileText, PencilLine, Library, Search, Wrench, Menu, Paperclip, Mic
 } from "lucide-react";
 
@@ -424,21 +424,17 @@ function BersaAIPage() {
             <span className="text-[10px] text-muted-foreground">{engineLoading ? engineStatus : "Sélectionnez puis activez le moteur."}</span>
           </div>}
           <ScrollArea className="min-h-0 flex-1">
-            <div className="mx-auto max-w-3xl px-3 py-4 sm:px-6 sm:py-6">
+            <div className="mx-auto w-full min-w-0 max-w-3xl px-3 py-4 sm:px-6 sm:py-6">
               {!activeChat?.messages.length ? (
                 <div className="flex min-h-full flex-col items-center justify-center py-10 text-center">
                   <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Bonjour, que puis-je faire pour vous ?</h2>
                   <p className="mt-3 max-w-md text-sm text-muted-foreground">Posez votre question pour commencer.</p>
                 </div>              ) : (
-                <div className="space-y-7">
+                <div className="space-y-8">
                   {activeChat.messages.map((message, index) => (
-                    <article key={message.id} className="group flex gap-3">
-                      <div className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-full ${message.role === "assistant" ? "bg-[#102c68] text-amber-300" : "bg-muted text-foreground"}`}>
-                        {message.role === "assistant" ? <Bot className="size-4" /> : <User className="size-4" />}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="mb-1 text-xs font-bold">{message.role === "assistant" ? "BERSA AI" : "Vous"}</p>
-                        <div className="whitespace-pre-wrap break-words text-sm leading-7">{message.content || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex items-center gap-2 text-muted-foreground"><span className="size-2 animate-pulse rounded-full bg-primary" /> BERSA AI réfléchit…</span> : "")}</div>
+                    <article key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+                      <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full"}`}>
+                        <div className="max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{message.content || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex items-center gap-2 text-muted-foreground"><span className="size-2 animate-pulse rounded-full bg-primary" /> Réflexion en cours…</span> : "")}</div>
                         {message.role === "assistant" && message.content && (
                           <div className="mt-2 flex flex-wrap items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                             <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={() => void copyMessage(message)}>{copiedId === message.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{copiedId === message.id ? "Copié" : "Copier"}</Button>
@@ -458,7 +454,7 @@ function BersaAIPage() {
             <div className="mx-auto max-w-3xl">
               <div className="rounded-2xl border bg-card px-2 pt-2 shadow-sm focus-within:border-primary/50">
                 {composerNotice && <div className="flex items-start justify-between gap-2 px-2 pb-2 text-[11px] text-muted-foreground"><span className="min-w-0 break-words">{composerNotice}</span><button type="button" className="shrink-0 font-semibold" onClick={() => setComposerNotice("")} aria-label="Fermer le message">×</button></div>}
-                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Posez votre question…" disabled={busy} rows={2} className="max-h-40 min-h-[64px] resize-y border-0 bg-transparent text-sm shadow-none focus-visible:ring-0" />
+                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Posez votre question…" disabled={busy} rows={2} className="max-h-40 min-h-[64px] min-w-0 resize-y border-0 bg-transparent text-sm shadow-none [overflow-wrap:anywhere] focus-visible:ring-0" />
                 <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.docx,.txt,.md,.csv,.json,.xml,.html,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.tiff" onChange={(event) => { const file = event.target.files?.[0]; if (file) void handleDocumentImport(file); event.currentTarget.value = ""; }} />
                 <div className="flex items-center justify-between gap-2 border-t px-1 py-1.5">
                   <div className="flex items-center gap-1">
