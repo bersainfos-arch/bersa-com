@@ -377,45 +377,58 @@ async function readTextWithLimit(response: Response, maxBytes: number): Promise<
   }
 }
 
-async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
-  if (!isPublicWebUrl(source.url)) return source;
-  try {
-    const response = await fetch(source.url, {
-      redirect: "manual",
-      headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html, text/plain;q=0.9" },
-      signal: AbortSignal.timeout(1500),
-    });
-    if (!response.ok || response.status >= 300) return source;
-    const contentType = response.headers.get("content-type") ?? "";
-    if (!contentType.includes("text/html") && !contentType.includes("text/plain")) return source;
-    const html = await readTextWithLimit(response, 220_000);
-    const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
-    const extractDate = (patterns: RegExp[]) => {
-      for (const pattern of patterns) {
-        const value = html.match(pattern)?.[1];
-        if (!value) continue;
-        const timestamp = Date.parse(value);
-        if (Number.isFinite(timestamp) && timestamp <= Date.now() + 86_400_000) return new Date(timestamp).toISOString();
+export async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
+  let currentUrl = source.url;
+  for (let redirectCount = 0; redirectCount <= 3; redirectCount++) {
+    if (!isPublicWebUrl(currentUrl)) return source;
+    try {
+      const response = await fetch(currentUrl, {
+        redirect: "manual",
+        headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html, text/plain;q=0.9" },
+        signal: AbortSignal.timeout(1800),
+      });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get("location");
+        if (!location || redirectCount === 3) return source;
+        let nextUrl = "";
+        try { nextUrl = new URL(location, currentUrl).toString(); } catch { return source; }
+        if (!isPublicWebUrl(nextUrl)) return source;
+        currentUrl = nextUrl;
+        continue;
       }
-      return undefined;
-    };
-    const publishedAt = extractDate([/<meta[^>]+(?:property|name)=["\x27](?:article:published_time|datePublished|date|pubdate)["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]/i, /<time[^>]+datetime=["\x27]([^"\x27]+)["\x27]/i]);
-    const updatedAt = extractDate([/<meta[^>]+(?:property|name)=["\x27](?:article:modified_time|dateModified|last-modified|lastmod)["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]/i]);
-    // Prefer the semantic article/main region; fall back to the full page.
-    // Page scripts are never executed and links are never followed.
-    const articleRegion = html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1];
-    const candidate = articleRegion && articleRegion.length > 500 ? articleRegion : html;
-    const main = candidate
-      .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside|iframe|template)[^>]*>[\s\S]*?<\/\1>/gi, " ")
-      .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/article|\/section|\/main)[^>]*>/gi, "\n")
-      .replace(/<[^>]*>/g, " ");
-    const excerpt = decodeSearchHtml(main).replace(/\s+/g, " ").trim().slice(0, 3600);
-    if (excerpt.length < 120) return source;
-    return { ...source, title: title ? decodeSearchHtml(title).slice(0, 180) : source.title, excerpt, contentFetched: true, ...(publishedAt ? { publishedAt } : {}), ...(updatedAt ? { updatedAt } : {}) };
-  } catch {
-    return source;
+      if (!response.ok) return source;
+      const contentType = response.headers.get("content-type") ?? "";
+      if (!contentType.includes("text/html") && !contentType.includes("text/plain")) return source;
+      const html = await readTextWithLimit(response, 220_000);
+      const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
+      const extractDate = (patterns: RegExp[]) => {
+        for (const pattern of patterns) {
+          const value = html.match(pattern)?.[1];
+          if (!value) continue;
+          const timestamp = Date.parse(value);
+          if (Number.isFinite(timestamp) && timestamp <= Date.now() + 86_400_000) return new Date(timestamp).toISOString();
+        }
+        return undefined;
+      };
+      const publishedAt = extractDate([/<meta[^>]+(?:property|name)=["\x27](?:article:published_time|datePublished|date|pubdate)["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]/i, /<time[^>]+datetime=["\x27]([^"\x27]+)["\x27]/i]);
+      const updatedAt = extractDate([/<meta[^>]+(?:property|name)=["\x27](?:article:modified_time|dateModified|last-modified|lastmod)["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]/i]);
+      // Prefer the semantic article/main region; fall back to the full page.
+      // Page scripts are never executed and links are never followed.
+      const articleRegion = html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1];
+      const candidate = articleRegion && articleRegion.length > 500 ? articleRegion : html;
+      const main = candidate
+        .replace(/<(script|style|noscript|svg|nav|header|footer|form|aside|iframe|template)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+        .replace(/<!--[\s\S]*?-->/g, " ")
+        .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/article|\/section|\/main)[^>]*>/gi, "\n")
+        .replace(/<[^>]*>/g, " ");
+      const excerpt = decodeSearchHtml(main).replace(/\s+/g, " ").trim().slice(0, 3600);
+      if (excerpt.length < 120) return source;
+      return { ...source, url: currentUrl, title: title ? decodeSearchHtml(title).slice(0, 180) : source.title, excerpt, contentFetched: true, ...(publishedAt ? { publishedAt } : {}), ...(updatedAt ? { updatedAt } : {}) };
+    } catch {
+      return source;
+    }
   }
+  return source;
 }
 
 async function handleBersaAIResearch(request: Request): Promise<Response> {
