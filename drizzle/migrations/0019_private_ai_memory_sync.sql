@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS public.user_ai_memories (
   content text NOT NULL CHECK (char_length(content) BETWEEN 1 AND 180000),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
+  deleted_at timestamptz,
   PRIMARY KEY (user_id, id)
 );
 
