@@ -191,8 +191,11 @@ export function createBersaServiceBindingProvider(
         const upstream = await call("/internal/bersa-ai/health", { method: "GET" });
         try {
           if (!upstream.response.ok) return false;
-          const payload = await upstream.response.json() as { ready?: unknown; model?: unknown };
-          return payload.ready === true && typeof payload.model === "string" && payload.model.length > 0;
+          const payload = await upstream.response.json() as { ready?: unknown; model?: unknown; versionId?: unknown };
+          return payload.ready === true
+            && typeof payload.model === "string" && payload.model.length > 0
+            && typeof payload.versionId === "string"
+            && /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(payload.versionId);
         } finally {
           upstream.cleanup();
         }
