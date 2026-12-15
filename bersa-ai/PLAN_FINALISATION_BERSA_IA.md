@@ -457,3 +457,15 @@ Un test asynchrone vérifie les lots successifs et la détection d'un doublon en
 
 **Limites :** tests et build non exécutés. Aucun corpus réel importé, aucun stockage R2 configuré ou vérifié, aucun entraînement lancé. Le contrôle des doublons de contenu et la persistance doivent être exécutés par le pipeline de stockage existant après préparation et admission de chaque lot.
 
+### Phase 14 — reprise sûre des écritures de lots (15 décembre 2026)
+
+L'audit a confirmé que le pipeline `dossier-jsonl-ingestion.ts` raccordait déjà le flux JSONL, le contrôle des droits/provenances, la préparation, la déduplication persistante et l'écriture des lots. Il manquait toutefois une propriété essentielle à la reprise : après interruption, un payload orphelin pouvait bloquer définitivement le nouvel essai, et une réponse perdue après publication du manifeste provoquait un faux doublon.
+
+**Correction :** `appendBersaPreparedCorpusBatch` compare désormais le payload existant octet par octet avec le lot demandé. Un payload orphelin identique peut être réutilisé pour terminer la publication ; un lot déjà publié et strictement identique retourne le manifeste courant sans le compter deux fois. Toute différence de contenu ou de métadonnées reste refusée. Deux tests couvrent ces scénarios.
+
+Fichiers modifiés :
+- `bersa-ai/model/corpus-batch-store.ts`
+- `bersa-ai/model/corpus-batch-store.test.ts`
+
+**Limites :** le stockage exige toujours un seul écrivain par préfixe de corpus. Cette reprise sécurise les répétitions du même lot, mais ne permet pas de reprendre aveuglément un flux source différent ni de résoudre une concurrence multi-écrivains. Les tests et le build n'ont pas été exécutés dans cet environnement. Aucun corpus réel n'a été importé.
+
