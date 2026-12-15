@@ -69,3 +69,12 @@ Le compteur local du Worker ne supprimait auparavant toutes les fenêtres active
 Un test vérifie que les 30 premières requêtes sont comptées et que la suivante est rejetée en HTTP 429. **CI réussie :** workflow `49597802112`, commit `1d3c6b80311d9089a9eb0176c8b3a0349f413b64`, TypeScript, tests, suites conversationnelles, entraînement et build réussis.
 
 Limite importante : ce compteur reste en mémoire par instance Worker. Il ne constitue pas un quota global ou distribué et peut être réinitialisé lors d'un redémarrage ou varier entre instances. Une protection distribuée devra être conçue avant une exposition à grande échelle ; aucune liaison Durable Object ou autre infrastructure n'a été inventée.
+## Détection des flux incomplets — 15 décembre 2026
+
+Le client de streaming vérifie maintenant la présence du marqueur terminal SSE `[DONE]`. Si la connexion se ferme après avoir transmis du texte sans ce marqueur, le client lève une erreur explicite au lieu de déclarer la réponse terminée. Le texte déjà transmis est conservé par l'interface ; aucune relance automatique ne réémet la réponse partielle, ce qui évite les doublons. Un test dédié couvre cette fermeture prématurée.
+
+Les fixtures de tests de rédaction longue ont été mises à jour pour refléter le protocole SSE réel et inclure le marqueur terminal.
+
+**CI finale vérifiée :** workflow `49599061034`, commit `f19775eca2b349f39c55360847521e502a44702d`, conclusion `success`. TypeScript, tests automatisés (222), tests du cœur conversationnel (231), tests BERSA-LM/entraînement et build de production réussis.
+
+Cette étape détecte la perte de connexion, mais ne réalise pas encore une continuation automatique de génération à partir du texte partiel. Une continuation sûre doit être une nouvelle requête explicite qui inclut le passage déjà reçu et demande au modèle de poursuivre sans le répéter ; elle reste à concevoir et tester. Aucun déploiement n'a été lancé.
