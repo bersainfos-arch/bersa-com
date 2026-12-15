@@ -16,7 +16,7 @@ describe("BERSA dossier JSONL preparation gate", () => {
   it("counts only rights-screened prepared records and reports missing dossiers", () => {
     const result = prepareBersaDossierCorpusJsonl({
       general: row("general-1"),
-      science: row("science-1"),
+      science: row("science-1").replace("Ce contenu documentaire", "Cette analyse scientifique"),
     }, 1);
     expect(result.acceptedRecords).toBe(2);
     expect(result.coverage.dossiers.find((item) => item.dossierId === "general")?.acceptedRecords).toBe(1);
