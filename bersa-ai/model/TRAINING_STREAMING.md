@@ -13,9 +13,14 @@ sources réitérables plutôt que des tableaux contenant tout le corpus.
 - Les fabriques doivent relire une source durable (par exemple un fichier JSONL
   segmenté ou un ensemble d'objets R2) et ne doivent pas matérialiser tout le
   corpus en mémoire.
-- Le chemin par flux conserve l'ordre fourni. Il ne réalise pas le mélange
-  équilibré du runner historique basé sur tableaux. Le producteur doit donc
-  fournir un ordre déterministe adapté aux dossiers et aux langues.
+- Le runner par flux conserve l'ordre fourni. Pour entrelacer les groupes
+  dossier/langue sans charger tout le corpus, utiliser
+  `streamBersaBalancedExamples` (`stream-balanced-sampling.ts`) avec une
+  fabrique asynchrone réitérable par groupe. L'ordonnanceur parcourt les groupes
+  dans un ordre stable et émet au plus un exemple par groupe actif à chaque tour.
+  Chaque document est émis une seule fois : les petits groupes ne sont ni
+  dupliqués ni artificiellement suréchantillonnés. Le producteur reste chargé
+  de définir les groupes et de vérifier leur couverture réelle.
 - Le lot courant est conservé en mémoire. Les métriques de validation sont
   calculées par parcours successifs de la source de validation.
 
