@@ -7,7 +7,7 @@ export interface ResearchSource {
   title: string;
   url: string;
   excerpt: string;
-  provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing" | "Google" | "Google News";
+  provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing" | "Google" | "Google News" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT";
   publishedAt?: string;
   updatedAt?: string;
 }
@@ -53,6 +53,82 @@ async function searchWikipedia(query: string, signal?: AbortSignal): Promise<Res
     excerpt: cleanText(item.snippet).slice(0, 700),
     provider: "Wikimedia" as const,
   }));
+}
+
+
+type OpenAlexResponse = { results?: Array<{ id?: string; title?: string; doi?: string; publication_year?: number; primary_location?: { landing_page_url?: string | null }; authorships?: Array<{ author?: { display_name?: string } }> }> };
+type OpenLibraryResponse = { docs?: Array<{ key?: string; title?: string; first_publish_year?: number; author_name?: string[] }> };
+type EuropePmcResponse = { resultList?: { result?: Array<{ title?: string; authorString?: string; firstPublicationDate?: string; doi?: string; pmid?: string; abstractText?: string }> } };
+
+async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+  const url = new URL("https://api.openalex.org/works");
+  url.search = new URLSearchParams({ search: query, "per-page": "5", select: "id,doi,title,publication_year,primary_location,authorships" }).toString();
+  const response = await fetch(url, { ...(signal ? { signal } : {}), headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("OpenAlex HTTP " + response.status);
+  const data = await response.json() as OpenAlexResponse;
+  return (data.results ?? []).flatMap((item) => {
+    const title = item.title?.trim();
+    const link = item.doi || item.primary_location?.landing_page_url || item.id;
+    if (!title || !link) return [];
+    const authors = (item.authorships ?? []).slice(0, 3).map((entry) => entry.author?.display_name).filter(Boolean).join(", ");
+    return [{ title, url: link.startsWith("http") ? link : "https://doi.org/" + link.replace(/^https?:\/\/doi.org\//, ""), excerpt: [authors, item.publication_year ? String(item.publication_year) : "", "Notice bibliographique OpenAlex."].filter(Boolean).join(" · "), provider: "OpenAlex" as const, ...(item.publication_year ? { publishedAt: String(item.publication_year) } : {}) }];
+  });
+}
+
+async function searchOpenLibrary(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+  const url = new URL("https://openlibrary.org/search.json");
+  url.search = new URLSearchParams({ q: query, limit: "5", fields: "key,title,author_name,first_publish_year" }).toString();
+  const response = await fetch(url, { ...(signal ? { signal } : {}), headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Open Library HTTP " + response.status);
+  const data = await response.json() as OpenLibraryResponse;
+  return (data.docs ?? []).flatMap((item) => {
+    if (!item.title || !item.key) return [];
+    return [{ title: item.title, url: "https://openlibrary.org" + item.key, excerpt: [(item.author_name ?? []).slice(0, 3).join(", "), item.first_publish_year ? String(item.first_publish_year) : "", "Notice de catalogue bibliographique."].filter(Boolean).join(" · "), provider: "Open Library" as const, ...(item.first_publish_year ? { publishedAt: String(item.first_publish_year) } : {}) }];
+  });
+}
+
+async function searchEuropePmc(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+  const url = new URL("https://www.ebi.ac.uk/europepmc/webservices/rest/search");
+  url.search = new URLSearchParams({ query, format: "json", pageSize: "5", resultType: "core" }).toString();
+  const response = await fetch(url, { ...(signal ? { signal } : {}), headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Europe PMC HTTP " + response.status);
+  const data = await response.json() as EuropePmcResponse;
+  return (data.resultList?.result ?? []).flatMap((item) => {
+    if (!item.title) return [];
+    const link = item.doi ? "https://doi.org/" + item.doi : item.pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + item.pmid + "/" : "";
+    if (!link) return [];
+    return [{ title: cleanText(item.title), url: link, excerpt: [item.authorString, item.firstPublicationDate, item.abstractText ? cleanText(item.abstractText).slice(0, 650) : ""].filter(Boolean).join(" · "), provider: "Europe PMC" as const, ...(item.firstPublicationDate ? { publishedAt: item.firstPublicationDate } : {}) }];
+  });
+}
+
+async function searchArxiv(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+  const url = new URL("https://export.arxiv.org/api/query");
+  url.search = new URLSearchParams({ search_query: "all:" + query, start: "0", max_results: "5", sortBy: "relevance" }).toString();
+  const response = await fetch(url, { ...(signal ? { signal } : {}), headers: { Accept: "application/atom+xml, application/xml" } });
+  if (!response.ok) throw new Error("arXiv HTTP " + response.status);
+  const xml = await response.text();
+  return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)].flatMap((match) => {
+    const entry = match[1] ?? "";
+    const title = cleanText(entry.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
+    const link = entry.match(/<id>(https?:\/\/arxiv\.org\/abs\/[^<]+)<\/id>/i)?.[1];
+    const summary = cleanText(entry.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i)?.[1] ?? "");
+    const published = entry.match(/<published>([^<]+)<\/published>/i)?.[1];
+    if (!title || !link) return [];
+    return [{ title, url: link, excerpt: summary.slice(0, 900), provider: "arXiv" as const, ...(published ? { publishedAt: published } : {}) }];
+  });
+}
+
+async function searchGdelt(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+  const url = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
+  url.search = new URLSearchParams({ query, mode: "ArtList", format: "json", maxrecords: "5", sort: "DateDesc" }).toString();
+  const response = await fetch(url, { ...(signal ? { signal } : {}), headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("GDELT HTTP " + response.status);
+  const data = await response.json() as { articles?: Array<{ title?: string; url?: string; domain?: string; seendate?: string; language?: string }> };
+  return (data.articles ?? []).flatMap((item) => {
+    if (!item.title || !item.url || !/^https?:\/\//i.test(item.url)) return [];
+    const parsed = item.seendate ? new Date(item.seendate.slice(0, 4) + "-" + item.seendate.slice(4, 6) + "-" + item.seendate.slice(6, 8)) : null;
+    return [{ title: item.title, url: item.url, excerpt: [item.domain, item.language].filter(Boolean).join(" · "), provider: "GDELT" as const, ...(parsed && Number.isFinite(parsed.getTime()) ? { updatedAt: parsed.toISOString() } : {}) }];
+  });
 }
 
 async function searchCrossref(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
@@ -135,6 +211,11 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     }),
     report(searchWikipedia(normalized, signal)),
     report(searchCrossref(normalized, signal)),
+    report(searchOpenAlex(normalized, signal)),
+    report(searchOpenLibrary(normalized, signal)),
+    report(searchEuropePmc(normalized, signal)),
+    report(searchArxiv(normalized, signal)),
+    report(searchGdelt(normalized, signal)),
   ]);
   if (signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
   const webResult = settled[0]?.status === "fulfilled" ? settled[0].value : null;
@@ -142,6 +223,11 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...(webResult?.sources ?? []),
     ...(settled[1]?.status === "fulfilled" ? settled[1].value : []),
     ...(settled[2]?.status === "fulfilled" ? settled[2].value : []),
+    ...(settled[3]?.status === "fulfilled" ? settled[3].value : []),
+    ...(settled[4]?.status === "fulfilled" ? settled[4].value : []),
+    ...(settled[5]?.status === "fulfilled" ? settled[5].value : []),
+    ...(settled[6]?.status === "fulfilled" ? settled[6].value : []),
+    ...(settled[7]?.status === "fulfilled" ? settled[7].value : []),
   ];
   const warnings = [
     ...(webResult?.warnings ?? []),
