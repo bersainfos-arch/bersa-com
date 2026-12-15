@@ -80,4 +80,20 @@ describe("BERSA private compute Service Binding provider", () => {
       })) chunks.push(chunk);
     }).rejects.toThrow("Le flux interne BERSA est mal formé");
   });
+
+  it("cancels the bound inference response when the consumer closes early", async () => {
+    let cancelled = false;
+    const fetch = vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Premier"}}]}\\n\\n'));
+      },
+      cancel() { cancelled = true; },
+    }), { status: 200, headers: { "content-type": "text/event-stream" } }));
+    const provider = createBersaServiceBindingProvider({ service: { fetch } });
+    const iterator = provider.stream({ messages: [{ role: "user", content: "Test annulation" }] });
+    expect((await iterator.next()).value).toBe("Premier");
+    await iterator.return?.();
+    expect(cancelled).toBe(true);
+  });
+
 });
