@@ -20,6 +20,7 @@ export interface BersaTrainingSessionManifest {
   readonly checkpointBytes: number;
   readonly checkpointChecksum: number;
   readonly updatedAt: string;
+  readonly corpusFingerprint?: string;
   readonly latestMetrics: BersaEpochMetrics | null;
   readonly languageMetrics: readonly BersaGroupedEvaluation[];
   readonly dossierMetrics: readonly BersaGroupedEvaluation[];
@@ -34,6 +35,8 @@ export interface BersaTrainingSessionSave {
   readonly languageMetrics: readonly BersaGroupedEvaluation[];
   readonly dossierMetrics: readonly BersaGroupedEvaluation[];
   readonly updatedAt?: string;
+  /** Stable identity of the exact training examples and model configuration. */
+  readonly corpusFingerprint?: string;
 }
 
 export interface BersaTrainingSessionLoad {
@@ -75,7 +78,9 @@ function parseManifest(bytes: Uint8Array): BersaTrainingSessionManifest {
     || typeof manifest.checkpointKey !== "string"
     || !Number.isSafeInteger(manifest.checkpointBytes) || manifest.checkpointBytes <= 0
     || !Number.isSafeInteger(manifest.checkpointChecksum)
-    || !Array.isArray(manifest.languageMetrics) || !Array.isArray(manifest.dossierMetrics)) {
+    || !Array.isArray(manifest.languageMetrics) || !Array.isArray(manifest.dossierMetrics)
+    || (manifest.corpusFingerprint !== undefined
+      && !/^[a-f0-9]{8}$/.test(manifest.corpusFingerprint))) {
     throw new Error("Training session manifest fields are invalid.");
   }
   validateSessionId(manifest.sessionId);
@@ -98,6 +103,10 @@ export async function saveBersaTrainingSession(
   const manifestKey = `training-sessions/${sessionId}/session.json`;
   const previousBytes = await store.get(manifestKey);
   const previous = previousBytes ? parseManifest(previousBytes) : null;
+  if (previous?.corpusFingerprint && input.corpusFingerprint
+    && previous.corpusFingerprint !== input.corpusFingerprint) {
+    throw new Error("Training session corpus fingerprint changed; create a new session instead of mixing datasets.");
+  }
   const revision = (previous?.revision ?? 0) + 1;
   const checkpointKey = `training-sessions/${sessionId}/revisions/checkpoint-${revision.toString().padStart(8, "0")}.bin`;
   const checkpoint = input.checkpointBytes.slice();
@@ -118,6 +127,7 @@ export async function saveBersaTrainingSession(
     checkpointBytes: checkpoint.length,
     checkpointChecksum: checksum(checkpoint),
     updatedAt: input.updatedAt ?? new Date().toISOString(),
+    ...(input.corpusFingerprint ? { corpusFingerprint: input.corpusFingerprint } : {}),
     latestMetrics: input.metrics,
     languageMetrics: input.languageMetrics,
     dossierMetrics: input.dossierMetrics,
