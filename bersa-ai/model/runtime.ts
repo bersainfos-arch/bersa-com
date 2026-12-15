@@ -1,0 +1,165 @@
+/**
+ * BERSA bounded native inference runtime.
+ *
+ * This runtime is deliberately independent of any AI vendor. It executes
+ * already-loaded BERSA weights and applies explicit memory/context/token
+ * limits. It does not fetch artifacts or allocate the 110M model implicitly.
+ */
+import { countBersaParameters, validateBersaModelConfig, type BersaModelConfig } from "./architecture";
+import { generateBersaTokens, type BersaGenerationOptions, type BersaGenerationResult } from "./generation";
+import type { BersaModelWeights } from "./model";
+
+export interface BersaRuntimeOptions {
+  /** Maximum resident weight bytes accepted by this runtime instance. */
+  readonly maximumWeightBytes: number;
+  /** Maximum generated tokens per request. */
+  readonly maximumNewTokens: number;
+  /** Maximum concurrent requests; this synchronous runtime supports one. */
+  readonly maximumConcurrentRequests?: 1;
+}
+
+export interface BersaRuntimeStatus {
+  readonly loaded: boolean;
+  readonly modelName: string;
+  readonly parameterCount: number;
+  readonly estimatedWeightBytes: number;
+  readonly maximumWeightBytes: number;
+  readonly maximumNewTokens: number;
+  readonly activeRequests: number;
+  readonly completedRequests: number;
+  readonly rejectedRequests: number;
+}
+
+export interface BersaRuntimeGenerationOptions {
+  readonly maxNewTokens: number;
+  readonly temperature?: number;
+  readonly topK?: number;
+  readonly eosTokenId?: number;
+  readonly seed?: number;
+}
+
+function estimateActualWeightBytes(weights: BersaModelWeights): number {
+  let bytes = weights.tokenEmbeddings.data.byteLength + weights.positionEmbeddings.data.byteLength
+    + weights.finalNormScale.byteLength + weights.finalNormBias.byteLength;
+  for (const block of weights.blocks) {
+    bytes += block.attentionNormScale.byteLength + block.attentionNormBias.byteLength
+      + block.queryWeights.data.byteLength + block.queryBias.byteLength
+      + block.keyWeights.data.byteLength + block.keyBias.byteLength
+      + block.valueWeights.data.byteLength + block.valueBias.byteLength
+      + block.attentionOutputWeights.data.byteLength + block.attentionOutputBias.byteLength
+      + block.feedForwardNormScale.byteLength + block.feedForwardNormBias.byteLength
+      + block.feedForwardUpWeights.data.byteLength + block.feedForwardUpBias.byteLength
+      + block.feedForwardDownWeights.data.byteLength + block.feedForwardDownBias.byteLength;
+  }
+  return bytes;
+}
+
+/**
+ * A single-model, single-request runtime. The owner controls artifact loading;
+ * this class never duplicates model weights and releases its reference on unload.
+ */
+export class BersaModelRuntime {
+  private weights: BersaModelWeights | null;
+  private activeRequests = 0;
+  private completedRequests = 0;
+  private rejectedRequests = 0;
+  private readonly weightBytes: number;
+  private readonly parameterCount: number;
+
+  constructor(
+    readonly config: BersaModelConfig,
+    weights: BersaModelWeights,
+    private readonly options: BersaRuntimeOptions,
+  ) {
+    validateBersaModelConfig(config);
+    if (!Number.isSafeInteger(options.maximumWeightBytes) || options.maximumWeightBytes <= 0
+      || !Number.isSafeInteger(options.maximumNewTokens) || options.maximumNewTokens <= 0
+      || (options.maximumConcurrentRequests !== undefined && options.maximumConcurrentRequests !== 1)) {
+      throw new Error("Invalid BERSA runtime resource limits.");
+    }
+    this.weightBytes = estimateActualWeightBytes(weights);
+    this.parameterCount = countBersaParameters(config).total;
+    if (this.weightBytes > options.maximumWeightBytes) {
+      throw new Error(
+        `Model weights (${this.weightBytes} bytes) exceed the runtime memory budget (${options.maximumWeightBytes} bytes).`,
+      );
+    }
+    this.validateWeightShapes(weights);
+    this.weights = weights;
+  }
+
+  private validateWeightShapes(weights: BersaModelWeights): void {
+    if (weights.tokenEmbeddings.rows !== this.config.vocabularySize
+      || weights.tokenEmbeddings.columns !== this.config.hiddenSize
+      || weights.positionEmbeddings.rows < this.config.maximumSequenceLength
+      || weights.positionEmbeddings.columns !== this.config.hiddenSize
+      || weights.blocks.length !== this.config.layerCount
+      || weights.finalNormScale.length !== this.config.hiddenSize
+      || weights.finalNormBias.length !== this.config.hiddenSize) {
+      throw new Error("BERSA runtime weights do not match the configured architecture.");
+    }
+  }
+
+  status(): BersaRuntimeStatus {
+    return {
+      loaded: this.weights !== null,
+      modelName: this.config.name,
+      parameterCount: this.parameterCount,
+      estimatedWeightBytes: this.weightBytes,
+      maximumWeightBytes: this.options.maximumWeightBytes,
+      maximumNewTokens: this.options.maximumNewTokens,
+      activeRequests: this.activeRequests,
+      completedRequests: this.completedRequests,
+      rejectedRequests: this.rejectedRequests,
+    };
+  }
+
+  generate(
+    promptTokenIds: readonly number[],
+    requestOptions: BersaRuntimeGenerationOptions,
+  ): BersaGenerationResult {
+    const weights = this.weights;
+    if (!weights) {
+      this.rejectedRequests += 1;
+      throw new Error("BERSA model runtime is unloaded.");
+    }
+    if (this.activeRequests !== 0) {
+      this.rejectedRequests += 1;
+      throw new Error("BERSA model runtime is busy; retry after the current generation.");
+    }
+    if (!Number.isSafeInteger(requestOptions.maxNewTokens) || requestOptions.maxNewTokens <= 0
+      || requestOptions.maxNewTokens > this.options.maximumNewTokens) {
+      this.rejectedRequests += 1;
+      throw new Error("Requested generation length exceeds the BERSA runtime limit.");
+    }
+    if (promptTokenIds.length === 0 || promptTokenIds.length > this.config.maximumSequenceLength) {
+      this.rejectedRequests += 1;
+      throw new Error("Prompt length is outside the BERSA runtime context window.");
+    }
+
+    this.activeRequests = 1;
+    try {
+      const result = generateBersaTokens(promptTokenIds, this.config, weights, requestOptions);
+      this.completedRequests += 1;
+      return result;
+    } catch (error) {
+      this.rejectedRequests += 1;
+      throw error;
+    } finally {
+      this.activeRequests = 0;
+    }
+  }
+
+  /** Release this runtime's reference to model weights. */
+  unload(): void {
+    if (this.activeRequests !== 0) {
+      throw new Error("Cannot unload BERSA model while a generation is active.");
+    }
+    this.weights = null;
+  }
+}
+
+/** Float32 weight budget estimate; excludes activations and runtime overhead. */
+export function estimateBersaRuntimeWeightBytes(config: BersaModelConfig): number {
+  return countBersaParameters(config).approximateFloat32WeightBytes;
+}
