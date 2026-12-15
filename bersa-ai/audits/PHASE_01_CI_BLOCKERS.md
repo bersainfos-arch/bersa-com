@@ -78,3 +78,12 @@ Les fixtures de tests de rédaction longue ont été mises à jour pour refléte
 **CI finale vérifiée :** workflow `49599061034`, commit `f19775eca2b349f39c55360847521e502a44702d`, conclusion `success`. TypeScript, tests automatisés (222), tests du cœur conversationnel (231), tests BERSA-LM/entraînement et build de production réussis.
 
 Cette étape détecte la perte de connexion, mais ne réalise pas encore une continuation automatique de génération à partir du texte partiel. Une continuation sûre doit être une nouvelle requête explicite qui inclut le passage déjà reçu et demande au modèle de poursuivre sans le répéter ; elle reste à concevoir et tester. Aucun déploiement n'a été lancé.
+## Continuation explicite des réponses interrompues — 15 décembre 2026
+
+Le Chat dispose maintenant d'une action « Continuer » pour la dernière réponse interrompue. Elle conserve le message partiel, reconstruit le contexte des derniers échanges, puis envoie une consigne dédiée au moteur pour poursuivre sans répéter l'introduction ni les passages déjà rédigés. Les fragments sont ajoutés à la réponse existante ; un utilitaire supprime les chevauchements exacts entre la fin du texte conservé et le début du nouveau fragment. Si la continuation échoue ou est arrêtée, le texte cumulé reste disponible et le bouton peut être utilisé à nouveau.
+
+L'état `interrupted` est persisté dans l'historique local et dans les charges utiles de synchronisation cloud. Des tests dédiés couvrent la jonction des fragments, la sauvegarde locale et la transmission cloud de cet état.
+
+**CI vérifiée :** workflow `49600078042`, commit `f9d93a61f34d01cd39dfcb11d1ef96975066f71f`, conclusion `success`. TypeScript et build de production réussis ; suites exécutées : 33 fichiers / 222 tests, 30 fichiers / 237 tests, 77 fichiers / 342 tests, tous réussis.
+
+Limites : l'instruction de continuation ne peut pas garantir qu'un modèle ne reformulera jamais une phrase déjà produite ; la suppression automatique ne traite que les chevauchements textuels exacts à la jonction. Le comportement complet doit encore être validé avec le vrai moteur BERSA-LM hébergé. L'infrastructure native, les poids du modèle et l'audit du contrôle d'accès restent ouverts. Aucun déploiement n'a été lancé.
