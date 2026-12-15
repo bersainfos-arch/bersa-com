@@ -53,6 +53,36 @@ describe("BERSA AI public page retrieval", () => {
 });
 
 describe("BERSA AI Worker binding", () => {
+  it("searches public social platforms through indexed public web results", async () => {
+    const requested: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requested.push(url);
+      if (url.includes("duckduckgo.com")) {
+        return new Response('<div class="result results_links"><a class="result__a" href="https://www.reddit.com/r/example/comments/1">Discussion publique</a><a class="result__snippet">Extrait public.</a></div>', { status: 200 });
+      }
+      if (url.includes("bing.com")) return new Response("<rss><channel></channel></rss>", { status: 200 });
+      if (url.includes("google.com/search")) return new Response("<html></html>", { status: 200 });
+      if (url.includes("news.google.com")) return new Response("<rss><channel></channel></rss>", { status: 200 });
+      return new Response("<html><title>Page</title><main>" + "Contenu public vérifiable. ".repeat(8) + "</main></html>", { status: 200, headers: { "content-type": "text/html" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/research", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.45" },
+        body: JSON.stringify({ query: "intelligence artificielle en RDC" }),
+      }),
+      {},
+      {},
+    );
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { sources: Array<{ url: string }> };
+    expect(requested.some((url) => url.includes("site%3Areddit.com"))).toBe(true);
+    expect(requested.some((url) => url.includes("site%3Afacebook.com"))).toBe(true);
+    expect(payload.sources.some((source) => source.url.includes("reddit.com"))).toBe(true);
+  });
+
   it("reports unavailable when the AI binding is absent", async () => {
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/health"),
