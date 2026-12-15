@@ -190,41 +190,47 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     return Response.json({ error: "Un message de la conversation est vide ou invalide." }, { status: 400 });
   }
   try {
+    // Utiliser une réponse JSON non-streamée côté fournisseur, puis l'exposer
+    // sous forme SSE stable au navigateur. Les flux natifs Workers AI varient
+    // selon le modèle et ont provoqué des réponses vides côté client.
     const inferenceInput = {
       messages: [
-        {
-          role: "system",
-          content: buildChatSystemPrompt(),
-        },
+        { role: "system", content: buildChatSystemPrompt() },
         ...messages,
       ],
       temperature: 0.35,
-      max_tokens: 4096,
-      stream: true,
+      max_tokens: 2048,
+      stream: false,
     };
-    // Le modèle principal reste prioritaire. En cas d'échec avant l'ouverture du flux,
-    // basculer vers le modèle rapide 8B évite de bloquer toute la conversation.
     const models = [
       "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
       "@cf/meta/llama-3.1-8b-instruct-fast",
     ];
-    let result: unknown;
+    let answer = "";
     let inferenceError: unknown;
     for (const model of models) {
       try {
-        const candidate = await ai.run(model, inferenceInput);
-        if (candidate && typeof candidate === "object" && typeof (candidate as ReadableStream<Uint8Array>).getReader === "function") {
-          result = candidate;
-          break;
+        const candidate = await ai.run(model, inferenceInput) as
+          | { response?: unknown; output?: unknown; result?: { response?: unknown } }
+          | string;
+        if (typeof candidate === "string") {
+          answer = candidate;
+        } else if (candidate && typeof candidate === "object") {
+          const value = candidate.response ?? candidate.result?.response ?? candidate.output;
+          if (typeof value === "string") answer = value;
         }
-        inferenceError = new Error("Le modèle " + model + " n'a pas retourné de flux.");
+        if (answer.trim()) break;
+        inferenceError = new Error("Le modèle " + model + " n'a retourné aucun texte.");
       } catch (error) {
         inferenceError = error;
         console.error("BERSA AI model inference failed", model, error);
       }
     }
-    if (!result) throw inferenceError ?? new Error("Aucun modèle Workers AI n'a retourné de flux.");
-    return new Response(result as ReadableStream<Uint8Array>, {
+    if (!answer.trim()) throw inferenceError ?? new Error("Aucun modèle Workers AI n'a produit de réponse.");
+    const encoder = new TextEncoder();
+    const safeAnswer = answer.replace(/\r/g, "");
+    const event = "data: " + JSON.stringify({ response: safeAnswer }) + "\\n\\n" + "data: [DONE]\\n\\n";
+    return new Response(encoder.encode(event), {
       status: 200,
       headers: {
         "content-type": "text/event-stream; charset=utf-8",
