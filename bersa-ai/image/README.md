@@ -1,0 +1,43 @@
+# BERSA Image — architecture foundation
+
+## Objective
+
+Create a BERSA-owned text-to-image model and toolchain. The target is a latent-diffusion system that produces 512×512 images from prompts. The architecture contract is implemented in `architecture.ts`; it is a validated specification, not an executable generator.
+
+## Initial architecture contract
+
+- Latent diffusion with a 4-channel latent grid at 64×64 for a 512×512 output.
+- BERSA-owned VAE, text tokenizer/encoder and conditional U-Net components.
+- Text vocabulary target: 32,000 tokens; text encoder target: 8 layers, hidden size 512, 8 attention heads and 128-token context.
+- U-Net base width 128 with channel multipliers [1, 2, 4, 4].
+- 1,000-step cosine diffusion schedule with epsilon prediction and classifier-free guidance.
+- Weight provenance is explicitly restricted to weights trained by BERSA. The contract does not load third-party model weights.
+
+## Independence and safety rules
+
+1. No Cloudflare Workers AI, Gemini, OpenAI, Stability, Replicate, or other hosted image-generation provider may silently become the generator.
+2. Cloudflare may remain the application/control plane; it is not the image model.
+3. Every training image must have documented provenance and explicit permission for model training. Publicly reachable does not mean public-domain or training-authorized.
+4. Private user images, conversations and uploaded documents are excluded unless the user gives separate, explicit training permission.
+5. Store immutable model versions with tokenizer/VAE/U-Net configuration, training-data manifest, evaluation report and checksums.
+6. Do not expose a generation action as available until BERSA-owned weights are trained, loaded by a BERSA-controlled inference runtime and pass real image-generation tests.
+
+## Current implementation status
+
+Implemented:
+- A typed architecture contract and configuration validator.
+- Latent-shape derivation for the target output size.
+- Unit tests for dimension compatibility and invalid configurations.
+
+Not implemented:
+- VAE encoder/decoder weights.
+- BERSA text tokenizer and text encoder trained for image conditioning.
+- U-Net/DiT tensor implementation and training loop.
+- Licensed training corpus, captions and deduplication pipeline.
+- Trained weights, checkpoint registry, sampler, inference runtime or production deployment.
+
+**Therefore BERSA Image is not yet capable of generating images.** The current server route is only a secure future adapter and fails closed until a genuine private BERSA image engine is connected.
+
+## Compute reality
+
+Training a useful diffusion model from scratch requires a large, well-curated image-caption corpus and substantial accelerator time. The present project has no dedicated GPU host or training budget, so this architecture contract is deliberately not presented as a running model. The next engineering stage is the provenance-aware corpus ingestion and review pipeline, followed by small-scale experiments on suitable compute before any production claim.
