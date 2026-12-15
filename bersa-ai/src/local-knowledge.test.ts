@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyMemory, compareLocalDocuments, rankKnowledge, retrieveDocumentEvidence, type KnowledgeItem } from "./local-knowledge";
+import { classifyMemory, compareLocalDocuments, extractKnowledgeCards, rankKnowledge, retrieveDocumentEvidence, type KnowledgeItem, type StoredWebSource } from "./local-knowledge";
 
 const items: KnowledgeItem[] = [
   {
@@ -149,5 +149,44 @@ describe("BERSA AI cross-document comparison", () => {
 
   it("bounds the number of comparisons", () => {
     expect(compareLocalDocuments([sourceA, sourceB], "délai traitement", 1)).toHaveLength(1);
+  });
+});
+
+
+describe("BERSA AI knowledge card extraction", () => {
+  const source: StoredWebSource = {
+    title: "Rapport sur le travail en RDC",
+    url: "https://example.org/rapport-travail",
+    excerpt: "Le contrat de travail en République démocratique du Congo doit respecter les dispositions légales applicables. Les employeurs doivent conserver les documents administratifs requis.",
+    provider: "OpenAlex",
+    publishedAt: "2025",
+    collectedAt: 123456,
+  };
+
+  it("extracts query-relevant propositions with source provenance", () => {
+    const cards = extractKnowledgeCards([source], "contrat travail");
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards[0]).toMatchObject({
+      sourceTitle: source.title,
+      sourceUrl: source.url,
+      provider: "OpenAlex",
+      publishedAt: "2025",
+      collectedAt: 123456,
+      status: "proposition_a_verifier",
+    });
+    expect(cards[0]?.proposition).toContain("contrat de travail");
+  });
+
+  it("does not produce knowledge cards for unrelated queries", () => {
+    expect(extractKnowledgeCards([source], "astronomie galactique")).toEqual([]);
+  });
+
+  it("does not create cards from very short fragments or empty queries", () => {
+    expect(extractKnowledgeCards([{ ...source, excerpt: "Texte court." }], "contrat travail")).toEqual([]);
+    expect(extractKnowledgeCards([source], "   ")).toEqual([]);
+  });
+
+  it("deduplicates identical propositions from the same URL", () => {
+    expect(extractKnowledgeCards([source, source], "contrat travail")).toHaveLength(2);
   });
 });
