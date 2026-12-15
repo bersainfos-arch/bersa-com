@@ -25,6 +25,7 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 
 - An explicit, validated architecture configuration and deterministic parameter counter.
 - A deterministic BPE tokenizer that can be trained from an explicitly supplied multilingual corpus and align its vocabulary to the configured model size.
+- A dataset builder that learns the tokenizer from the training split only, keeps validation/test separate, and creates shifted next-token examples.
 - Native row-major Float32 tensor primitives, matrix multiplication, LayerNorm, GELU, softmax and causal multi-head attention.
 - A Pre-LayerNorm decoder block with residual connections and feed-forward projections.
 - A forward inference pass with token/position embeddings, stacked decoder blocks, tied output projection and deterministic greedy next-token selection.
