@@ -68,10 +68,13 @@ describe("active BERSA model loader", () => {
     const loaded = await loadActiveBersaModel(store, {
       modelName: config.name,
       config,
-      availableMemoryBytes: 128 * 1024 * 1024,
+      // The configured tensor ceiling is intentionally much larger than
+      // any tensor in this tiny fixture. Preflight must use the authenticated
+      // manifest's actual largest tensor while retaining this hard ceiling.
+      availableMemoryBytes: 70 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
-        maximumTensorArtifactBytes: 1_000_000,
+        maximumTensorArtifactBytes: 64 * 1024 * 1024,
         maximumFloat32WeightBytes: 1_000_000,
       },
       runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
