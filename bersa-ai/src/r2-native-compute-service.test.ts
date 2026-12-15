@@ -12,7 +12,7 @@ function options(availableMemoryBytes?: number) {
     model: {
       modelName: BERSA_110M_CONFIG.name,
       config: BERSA_110M_CONFIG,
-      availableMemoryBytes: availableMemoryBytes ?? 0,
+      ...(availableMemoryBytes !== undefined ? { availableMemoryBytes } : {}),
       artifacts: {
         maximumArtifactBytes: 512 * 1024 * 1024,
         maximumTensorArtifactBytes: 256 * 1024 * 1024,
