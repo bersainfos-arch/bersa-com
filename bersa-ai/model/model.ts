@@ -95,18 +95,51 @@ export function selectGreedyToken(logits: Matrix, row = logits.rows - 1): number
   return bestToken;
 }
 
+function computeFinalHiddenStates(
+  tokenIds: readonly number[],
+  config: BersaModelConfig,
+  weights: BersaModelWeights,
+): Matrix {
+  validateModelWeights(config, weights);
+  let hiddenStates = embedTokens(tokenIds, weights, config);
+  for (const block of weights.blocks) {
+    hiddenStates = transformerBlockForward(hiddenStates, block, config.attentionHeadCount);
+  }
+  return layerNorm(hiddenStates, weights.finalNormScale, weights.finalNormBias);
+}
+
+/**
+ * Computes only the final position's vocabulary scores.
+ * Autoregressive decoding needs these logits alone; avoiding a sequenceLength
+ * × vocabulary allocation reduces temporary memory on every generated token.
+ */
+export function bersaNextTokenLogits(
+  tokenIds: readonly number[],
+  config: BersaModelConfig,
+  weights: BersaModelWeights,
+): Float32Array {
+  const hiddenStates = computeFinalHiddenStates(tokenIds, config, weights);
+  const lastOffset = (hiddenStates.rows - 1) * hiddenStates.columns;
+  const logits = new Float32Array(weights.tokenEmbeddings.rows);
+  for (let token = 0; token < weights.tokenEmbeddings.rows; token += 1) {
+    const embeddingOffset = token * weights.tokenEmbeddings.columns;
+    let score = 0;
+    for (let dimension = 0; dimension < hiddenStates.columns; dimension += 1) {
+      score += hiddenStates.data[lastOffset + dimension]!
+        * weights.tokenEmbeddings.data[embeddingOffset + dimension]!;
+    }
+    logits[token] = score;
+  }
+  return logits;
+}
+
 /** Executes embedding, all decoder blocks, final LayerNorm and tied vocabulary projection. */
 export function bersaForward(
   tokenIds: readonly number[],
   config: BersaModelConfig,
   weights: BersaModelWeights,
 ): BersaForwardResult {
-  validateModelWeights(config, weights);
-  let hiddenStates = embedTokens(tokenIds, weights, config);
-  for (const block of weights.blocks) {
-    hiddenStates = transformerBlockForward(hiddenStates, block, config.attentionHeadCount);
-  }
-  hiddenStates = layerNorm(hiddenStates, weights.finalNormScale, weights.finalNormBias);
+  const hiddenStates = computeFinalHiddenStates(tokenIds, config, weights);
   const logits = projectToVocabulary(hiddenStates, weights.tokenEmbeddings);
   return {
     hiddenStates,
