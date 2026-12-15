@@ -5,7 +5,6 @@
 import type { BersaModelConfig } from "./architecture";
 import {
   adLayerNorm,
-  adMatmul,
   type ADTensor,
   type GradientTape,
 } from "./autograd";
