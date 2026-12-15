@@ -1,0 +1,56 @@
+# BERSA private compute service contract
+
+## Purpose
+
+The Cloudflare application Worker remains the public application gateway. It should not attempt to load the 110M-parameter float32 model. A separate BERSA-controlled compute deployment owns model loading and token generation. The application reaches it through a Cloudflare Service Binding.
+
+This is an internal BERSA component, not a third-party inference provider. The adapter does not require a public AI API key, Gemini, OpenAI, Supabase AI or a model download in the user's browser.
+
+## Worker-side adapter
+
+`src/service-binding-provider.ts` implements the existing `BersaProvider` contract using a Cloudflare-compatible binding with a `fetch(Request)` method.
+
+The binding must be configured by the Worker environment and passed explicitly to `createBersaServiceBindingProvider`. It does not read global environment state and does not silently fall back to another provider.
+
+### Internal endpoints
+
+The compute service must implement:
+
+- `GET /internal/bersa-ai/health`
+  - returns JSON such as `{"ready":true,"model":"BERSA-LM-110M"}` only when a validated active model is loaded;
+  - returns `{"ready":false,"model":""}` otherwise.
+- `POST /internal/bersa-ai/chat`
+  - accepts JSON with `messages`, `maxTokens` and `temperature`;
+  - streams Server-Sent Events using the current Chat delta envelope:
+    `data: {"choices":[{"delta":{"content":"..."}}]}\n\n`;
+  - terminates with `data: [DONE]\n\n`;
+  - errors use `data: {"error":"message"}\n\n` followed by the done event.
+
+The adapter validates the request, applies a bounded timeout, forwards cancellation, validates the SSE payload and hides internal service failures. It never includes an inference credential in the request.
+
+## Security requirements for the compute deployment
+
+1. Configure the binding as a private Cloudflare Service Binding from the application Worker to the compute Worker/service.
+2. Do not attach a public route or public custom domain to the internal compute service. The protocol marker header is for versioning, not authentication.
+3. Do not trust caller-supplied account identity or user IDs. If authorization is required, the application must pass a verified, server-derived identity through a separately specified signed internal contract.
+4. Keep R2 bucket access and model artifact permissions on the compute side. The browser must never receive bucket credentials or model storage secrets.
+5. Enforce request size, prompt length, token count, concurrency, timeouts and cancellation again on the compute side. The application-side checks are not a substitute.
+6. Health must not reveal secrets, bucket names, artifact paths, stack traces or user data.
+
+## Resource boundary
+
+R2 is persistent storage, not compute memory. The 110M float32 weights alone are about 424 MiB. The model loader also needs temporary artifact buffers, tokenizer memory, KV cache, activations and runtime overhead. The compute service must provide and measure a memory budget that covers the actual peak, and it must pass the existing load preflight before publishing readiness.
+
+A Cloudflare Worker should not be treated as a guaranteed host for the full model. The internal compute service needs a runtime with suitable memory and execution limits. The Service Binding adapter only establishes the private transport contract; it does not create that compute capacity.
+
+## Current status
+
+- The application-side Service Binding adapter and unit tests have been added.
+- The adapter is exported from `src/provider.ts`.
+- The internal compute service endpoints have not yet been implemented.
+- No Service Binding is configured in the production Worker.
+- No trained BERSA-LM weights or validated active model are available.
+- The adapter is not yet wired into `src/server.ts`; the existing chat route is unchanged.
+- Tests have been authored but have not been executed.
+
+Do not mark BERSA AI operational until the compute service, active model, binding, server integration, automated tests and end-to-end streaming checks are all complete.
