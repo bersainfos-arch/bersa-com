@@ -58,9 +58,21 @@ describe("BERSA Supabase artifact store", () => {
     }
   });
 
-  it("rejects an unsafe prefix", () => {
+  it.each([
+    "../outside",
+    "models//version",
+    "models/./version",
+    "models/../outside",
+    "models\\version",
+    "models/\u0000/version",
+  ])("rejects an unsafe prefix: %s", (prefix) => {
     const bucket = makeBucket();
-    expect(() => createBersaSupabaseArtifactStore({ bucket, prefix: "../outside" }))
+    expect(() => createBersaSupabaseArtifactStore({ bucket, prefix }))
       .toThrow("prefix");
   });
-});
+
+  it("rejects control characters in artifact keys", async () => {
+    const bucket = makeBucket();
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    await expect(store.get("models/\u0001/weights.i8")).rejects.toThrow("key");
+  });});
