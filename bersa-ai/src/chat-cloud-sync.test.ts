@@ -3,6 +3,9 @@ import {
   BersaChatSyncError,
   createCloudChat,
   listCloudChats,
+  listCloudTrash,
+  restoreCloudChat,
+  permanentlyDeleteCloudChat,
   updateCloudChat,
 } from "./chat-cloud-sync";
 import type { Chat } from "./chat-history";
