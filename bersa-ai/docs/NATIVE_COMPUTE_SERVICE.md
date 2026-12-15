@@ -272,3 +272,20 @@ The Chat deletion handler now refuses to run while the displayed history namespa
 If the post-request identity check fails, the UI leaves the local history untouched and reports that the account changed. Guest deletion remains scoped to the loaded guest namespace.
 
 This is a source-level guard. No browser interaction test, project test suite, build, D1 migration application or deployment check was run for this corrective change.
+
+
+## Phase 37 — Corbeille sécurisée et récupération des conversations
+
+La corbeille exploite les tombstones de la phase 36 sans modifier le moteur de génération BERSA AI.
+
+- Le dépôt D1 expose une liste owner-scoped des conversations supprimées, une restauration qui retire le tombstone et incrémente la révision, et un effacement définitif limité aux lignes déjà supprimées.
+- L'API Worker expose la liste authentifiée `GET /api/bersa-ai/conversations/trash`, la restauration `POST /api/bersa-ai/conversations/:id/restore` et l'effacement irréversible `DELETE /api/bersa-ai/conversations/:id/permanent`.
+- L'identité propriétaire provient exclusivement de la session vérifiée côté Worker. Les opérations de corbeille n'acceptent aucun identifiant de propriétaire fourni par le navigateur.
+- L'interface BERSA AI ajoute une corbeille avec les actions Restaurer et Effacer définitivement. L'effacement définitif demande une confirmation explicite. Les opérations vérifient le compte avant et après les échanges réseau.
+- L'historique local crée désormais une copie de sauvegarde avant chaque écriture. Si la donnée principale est corrompue ou si une interruption survient pendant son remplacement, le chargement tente de récupérer la dernière copie valide. Les échecs de quota restent signalés par le mécanisme de retour booléen existant.
+
+Limites opérationnelles à respecter :
+- La corbeille synchronisée nécessite que la base Cloudflare D1 BERSA soit provisionnée et que les migrations 0001, 0002 et 0003 soient appliquées. Le dépôt ne crée ni n'invente de base, d'identifiant ou de binding.
+- Les comptes invités ne disposent pas encore d'une corbeille multi-appareils : leur historique reste local à l'appareil.
+- La liste de corbeille affichée dans l'interface est limitée à la première page de 50 éléments pour cette première intégration.
+- Les tests et le build n'ont pas été exécutés dans cette modification; aucune migration D1 ni aucun déploiement n'a été effectué.
