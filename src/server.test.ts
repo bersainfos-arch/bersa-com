@@ -67,7 +67,7 @@ describe("BERSA AI Worker binding", () => {
     await expect(response.text()).resolves.toContain("Réponse BERSA");
     expect(run).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledWith(
-      "@cf/meta/llama-3.1-8b-instruct-fast",
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
       expect.objectContaining({ stream: true }),
     );
   });
