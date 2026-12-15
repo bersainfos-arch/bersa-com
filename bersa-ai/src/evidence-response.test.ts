@@ -25,6 +25,15 @@ describe("buildEvidenceBasedReply", () => {
     expect(answer).not.toContain("https://example.org/cuisine");
   });
 
+  it("reports the number of distinct references and domains without claiming reliability", () => {
+    const answer = buildEvidenceBasedReply("intelligence artificielle Afrique", [
+      { title: "Étude IA", url: "https://research.example.org/ia", excerpt: "L’intelligence artificielle transforme certains secteurs en Afrique.", provider: "OpenAlex" },
+      { title: "Rapport IA", url: "https://policy.example.net/ia", excerpt: "Les politiques d’intelligence artificielle progressent en Afrique.", provider: "Bing" },
+    ]);
+    expect(answer).toContain("2 référence(s) distincte(s)");
+    expect(answer).toContain("2 domaine(s)");
+    expect(answer).toContain("pas leur fiabilité");
+  });
   it("does not invent an answer when no relevant passage exists", () => {
     const answer = buildEvidenceBasedReply("géologie lunaire", sources);
     expect(answer).toContain("Je n’ai pas trouvé de passage suffisamment pertinent");
