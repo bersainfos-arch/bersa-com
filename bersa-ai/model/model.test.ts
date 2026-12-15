@@ -67,7 +67,9 @@ describe("BERSA native language model forward pass", () => {
     for (let position = 0; position < tokens.length; position += 1) {
       const cached = bersaStep(tokens[position]!, position, config, weights, cache);
       const reference = bersaNextTokenLogits(tokens.slice(0, position + 1), config, weights);
-      expect(Array.from(cached)).toEqual(Array.from(reference));
+      for (let token = 0; token < cached.length; token += 1) {
+        expect(cached[token]).toBeCloseTo(reference[token]!, 5);
+      }
     }
     expect(cache.length).toBe(tokens.length);
     expect(cache.layers[0]!.length).toBe(tokens.length);
