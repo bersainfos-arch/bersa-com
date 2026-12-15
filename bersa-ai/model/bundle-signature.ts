@@ -69,7 +69,7 @@ function validatePrefix(value: string): string {
 }
 
 function signaturePayload(keyId: string, integrityBytes: Uint8Array): Uint8Array {
-  const domain = new TextEncoder().encode(`BERSA-BUNDLE-RELEASE-V2\\n${keyId}\\n`);
+  const domain = new TextEncoder().encode(`BERSA-BUNDLE-RELEASE-V2\n${keyId}\n`);
   const payload = new Uint8Array(domain.length + integrityBytes.length);
   payload.set(domain);
   payload.set(integrityBytes, domain.length);
@@ -134,8 +134,11 @@ export async function verifyBersaModelBundleSignature(
     throw new Error("BERSA bundle signature record is invalid or obsolete.");
   }
   validateKeyId(record.keyId);
-  if (!Array.isArray(trustPolicy.acceptedKeyIds) || !Array.isArray(trustPolicy.revokedKeyIds)
-    || !trustPolicy.keys || typeof trustPolicy.keys !== "object") {
+  if (!Array.isArray(trustPolicy.acceptedKeyIds) || trustPolicy.acceptedKeyIds.length === 0
+    || !Array.isArray(trustPolicy.revokedKeyIds)
+    || !trustPolicy.keys || typeof trustPolicy.keys !== "object"
+    || new Set(trustPolicy.acceptedKeyIds).size !== trustPolicy.acceptedKeyIds.length
+    || new Set(trustPolicy.revokedKeyIds).size !== trustPolicy.revokedKeyIds.length) {
     throw new Error("BERSA release trust policy is invalid.");
   }
   if (trustPolicy.revokedKeyIds.includes(record.keyId)) {
@@ -144,7 +147,8 @@ export async function verifyBersaModelBundleSignature(
   if (!trustPolicy.acceptedKeyIds.includes(record.keyId)) {
     throw new Error(`BERSA release signing key is not accepted: ${record.keyId}.`);
   }
-  const trustedJwk = trustPolicy.keys[record.keyId];
+  const trustedJwk = Object.prototype.hasOwnProperty.call(trustPolicy.keys, record.keyId)
+    ? trustPolicy.keys[record.keyId] : undefined;
   if (!trustedJwk) throw new Error("BERSA release signing key is not present in the trusted keyring.");
   let publicKey: CryptoKey;
   try {
