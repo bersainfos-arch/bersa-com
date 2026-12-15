@@ -9,8 +9,7 @@ function tensor(rows: number, columns: number, fill = 0) {
   return matrix(rows, columns, data);
 }
 
-function weights(): DifferentiableTransformerBlockWeights {
-  const tape = new GradientTape();
+function weights(tape: GradientTape): DifferentiableTransformerBlockWeights {
   const variable = (rows: number, columns: number, fill = 0) => tape.variable(tensor(rows, columns, fill));
   return {
     attentionNormScale: variable(1, 2, 1),
@@ -30,7 +29,7 @@ describe("Differentiable BERSA Transformer block", () => {
   it("builds a complete reverse-mode graph and propagates finite gradients", () => {
     const tape = new GradientTape();
     const input = tape.variable(tensor(2, 2, 0.5));
-    const blockWeights = weights();
+    const blockWeights = weights(tape);
     const output = differentiableTransformerBlockForward(tape, input, blockWeights, 1);
     tape.backward(output, new Float32Array([1, 1, 1, 1]));
     expect(output.value.rows).toBe(2);
