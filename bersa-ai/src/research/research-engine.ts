@@ -5,6 +5,8 @@ export interface RankedResearchSource {
   url: string;
   excerpt: string;
   provider: ResearchProvider | "Wikimedia" | "Crossref";
+  publishedAt?: string;
+  updatedAt?: string;
 }
 const LEGAL_TERMS = /droit|jurid|loi|code|constitution|jurisprudence|tribunal|cour|cpi|ohada|rdc|congo|décret|arrêté|ordonnance|législation|responsabilité|infraction|pénal/i;
 const SCIENTIFIC_TERMS = /étude|recherche|scientifique|mémoire|thèse|article|publication|revue|statistique|donnée|santé|économie|climat|intelligence artificielle|science|technologie/i;
@@ -37,7 +39,13 @@ export function buildResearchQueries(query: string): string[] {
     queries.push(normalized + " étude analyse données expertise");
     queries.push(normalized + " Afrique RDC contexte sources fiables");
   }
-  return [...new Set(queries)].slice(0, 4);
+  const freshnessSensitive = CURRENT_TERMS.test(normalized) || STATISTICS_TERMS.test(normalized)
+    || /prix|taux de change|cours|gouvernement|ministre|président|élection|résultat|conflit|crise|météo|disponibilité|version|mise à jour/i.test(normalized);
+  if (freshnessSensitive) {
+    const year = new Date().getUTCFullYear();
+    queries.push(normalized + " " + year + " dernières données");
+  }
+  return [...new Set(queries)].slice(0, 5);
 }
 
 function domainOf(rawUrl: string): string {
@@ -78,6 +86,22 @@ function authorityScore(host: string, query: string): number {
   if (isDomain(host, "wikipedia.org")) return 3;
   return 5;
 }
+function freshnessScore(source: RankedResearchSource, query: string): number {
+  const timeSensitive = CURRENT_TERMS.test(query) || STATISTICS_TERMS.test(query)
+    || /prix|taux de change|cours|gouvernement|ministre|président|élection|résultat|conflit|crise|météo|disponibilité|version|mise à jour/i.test(query);
+  if (!timeSensitive) return 0;
+  const rawDate = source.updatedAt || source.publishedAt;
+  if (!rawDate) return -1;
+  const timestamp = Date.parse(rawDate);
+  if (!Number.isFinite(timestamp) || timestamp > Date.now() + 86_400_000) return -2;
+  const ageDays = Math.max(0, (Date.now() - timestamp) / 86_400_000);
+  if (ageDays <= 7) return 8;
+  if (ageDays <= 30) return 6;
+  if (ageDays <= 90) return 4;
+  if (ageDays <= 365) return 1;
+  return -2;
+}
+
 function relevanceScore(source: RankedResearchSource, query: string): number {
   const haystack = (source.title + " " + source.excerpt).toLowerCase();
   const terms = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 3);
@@ -96,7 +120,7 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
   }
   const ranked = [...unique.values()].map((source) => ({
     source,
-    score: authorityScore(domainOf(source.url), query) * 2 + relevanceScore(source, query),
+    score: authorityScore(domainOf(source.url), query) * 2 + relevanceScore(source, query) + freshnessScore(source, query),
     host: domainOf(source.url),
   })).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
   const selected: T[] = [];
