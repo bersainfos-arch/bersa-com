@@ -60,10 +60,12 @@ async function* readSseText(response: Response): AsyncGenerator<string, void, un
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  const processLine = (line: string): string | undefined => {
+  let receivedDone = false;
+  const processLine = (line: string): string | undefined | null => {
     if (!line.startsWith("data:")) return undefined;
     const data = line.slice(5).trim();
-    if (!data || data === "[DONE]") return undefined;
+    if (!data) return undefined;
+    if (data === "[DONE]") return null;
     let payload: unknown;
     try { payload = JSON.parse(data); }
     catch { throw new BersaAIError("Le flux interne BERSA est mal formé.", 502); }
@@ -91,13 +93,18 @@ async function* readSseText(response: Response): AsyncGenerator<string, void, un
       buffer = lines.pop() ?? "";
       for (const line of lines) {
         const chunk = processLine(line);
-        if (chunk) yield chunk;
+        if (chunk === null) receivedDone = true;
+        else if (chunk) yield chunk;
       }
       if (done) break;
     }
     if (buffer) {
       const chunk = processLine(buffer);
-      if (chunk) yield chunk;
+      if (chunk === null) receivedDone = true;
+      else if (chunk) yield chunk;
+    }
+    if (!receivedDone) {
+      throw new BersaAIError("Le flux interne BERSA s’est interrompu avant le marqueur de fin.", 502);
     }
   } finally {
     try { await reader.cancel(); } catch { /* Le flux peut déjà être fermé ou annulé. */ }
