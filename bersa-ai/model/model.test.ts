@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bersaForward, selectGreedyToken, type BersaModelWeights } from "./model";
+import { bersaForward, bersaNextTokenLogits, selectGreedyToken, type BersaModelWeights } from "./model";
 import { matrix } from "./tensor";
 import type { BersaModelConfig } from "./architecture";
 import type { BersaTransformerBlockWeights } from "./transformer-block";
@@ -45,6 +45,16 @@ describe("BERSA native language model forward pass", () => {
     expect(result.logits.columns).toBe(4);
     expect(result.nextTokenId).toBeGreaterThanOrEqual(0);
     expect(result.nextTokenId).toBeLessThan(4);
+  });
+
+  it("returns only final-position logits equal to the full forward pass", () => {
+    const weights = smallWeights();
+    const full = bersaForward([0, 1, 2], config, weights);
+    const last = bersaNextTokenLogits([0, 1, 2], config, weights);
+    expect(last.length).toBe(config.vocabularySize);
+    expect(Array.from(last)).toEqual(
+      Array.from(full.logits.data.slice(2 * config.vocabularySize, 3 * config.vocabularySize)),
+    );
   });
 
   it("rejects token IDs outside the configured vocabulary", () => {
