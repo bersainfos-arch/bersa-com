@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { prepareTrainingCorpus, type CorpusInputRecord } from "../src/corpus-preparation";
+import type { BersaArtifactStore } from "./artifact-store";
+import { appendBersaPreparedCorpusBatch } from "./corpus-batch-store";
+import { assertBersaStoredCorpusAdmitted, assessBersaStoredCorpusAdmission } from "./stored-corpus-admission";
+import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
+
+function memoryStore(): BersaArtifactStore {
+  const values = new Map<string, Uint8Array>();
+  return {
+    get: async (key) => values.get(key) ?? null,
+    put: async (key, value) => { values.set(key, value.slice()); },
+  };
+}
+function record(id: string, dossierId: string): CorpusInputRecord {
+  return {
+    id, title: "Document " + id,
+    text: "Contenu scientifique suffisamment long pour le dossier " + dossierId + ", référence " + id + ".",
+    language: "fr", authorization: "cc-by", includeInTraining: true,
+    attribution: "Source ouverte attribuée", sourceUrl: "https://example.org/" + id,
+  };
+}
+describe("BERSA stored corpus admission", () => {
+  it("audits every dossier from persisted batches", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "audit-test" };
+    for (let index = 0; index < BERSA_TRAINING_DOSSIERS.length; index += 1) {
+      const dossier = BERSA_TRAINING_DOSSIERS[index]!;
+      const prepared = prepareTrainingCorpus([record("doc-" + index, dossier.id)]).records
+        .map((item) => ({ ...item, dossierId: dossier.id }));
+      await appendBersaPreparedCorpusBatch(store, storage, {
+        dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+        records: prepared, rejectedCount: 0,
+      });
+    }
+    const options = { minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0 };
+    const report = await assessBersaStoredCorpusAdmission(store, storage, options);
+    expect(report.passed).toBe(true);
+    expect(report.acceptedRecords).toBe(10);
+    expect(report.requiredRecords).toBe(10);
+    await expect(assertBersaStoredCorpusAdmitted(store, storage, options)).resolves.toMatchObject({ passed: true });
+  });
+  it("blocks when a dossier is below threshold", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "incomplete-test" };
+    const dossier = BERSA_TRAINING_DOSSIERS[0]!;
+    const prepared = prepareTrainingCorpus([record("only-one", dossier.id)]).records
+      .map((item) => ({ ...item, dossierId: dossier.id }));
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: prepared, rejectedCount: 0,
+    });
+    const options = { minimumRecordsPerDossier: 2, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0 };
+    const report = await assessBersaStoredCorpusAdmission(store, storage, options);
+    expect(report.passed).toBe(false);
+    expect(report.failures.some((failure) => failure.includes("manquant"))).toBe(true);
+    await expect(assertBersaStoredCorpusAdmitted(store, storage, options)).rejects.toThrow("BERSA training blocked");
+  });
+});
