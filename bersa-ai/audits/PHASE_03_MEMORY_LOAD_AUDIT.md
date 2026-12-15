@@ -124,3 +124,9 @@ const runtimeOptions = {
 ```
 
 Cet exemple décrit le raccordement prévu ; il ne signifie pas qu'un hôte Node/Bun est déjà configuré. Le champ `availableMemoryBytes` du chargeur reste une valeur fournie par l'opérateur : le code vérifie sa forme et calcule le précontrôle, mais ne prouve pas lui-même que cette valeur correspond à la mémoire réellement libre. Il faudra comparer les relevés du processus et les limites du conteneur/serveur avant de valider 1 Gio.
+
+### Addendum 5 — distinction entre budget configuré et mémoire mesurée
+
+La revue de composition du service a confirmé que `createBersaNativeComputeService` reçoit `availableMemoryBytes` comme une valeur fournie par l'exploitant. Le service vérifie qu'il s'agit d'un entier positif sûr, mais ne lit pas lui-même la mémoire libre de l'hôte et ne compare pas automatiquement cette valeur à une limite de conteneur. Le message d'erreur a été corrigé pour parler d'un **budget explicite/configuré**, et non d'un budget prétendument mesuré.
+
+L'adaptateur `createBersaNodeMemorySampler` reste à raccorder par le processus Node/Bun qui hébergera réellement l'inférence, en le transmettant dans `model.runtime.sampleMemory`. Le Worker Cloudflare ne doit pas être présenté comme ce serveur de calcul. Tant que ce raccordement et un benchmark réel ne sont pas exécutés, le plafond de 1 Gio demeure non démontré.
