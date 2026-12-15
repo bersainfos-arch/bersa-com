@@ -61,7 +61,6 @@ async function defaultPdfParser(): Promise<BersaPdfParser> {
     async load(data, options) {
       const task = pdfjs.getDocument({
         data: new Uint8Array(data),
-        isEvalSupported: false,
         useSystemFonts: true,
         disableFontFace: true,
         maxImageSize: 0,
@@ -71,7 +70,7 @@ async function defaultPdfParser(): Promise<BersaPdfParser> {
       });
       const document = await task.promise;
       if (document.numPages > options.maximumPages) {
-        await document.destroy();
+        await task.destroy();
         throw new Error("PDF page count exceeds the configured BERSA limit.");
       }
       return {
@@ -87,7 +86,7 @@ async function defaultPdfParser(): Promise<BersaPdfParser> {
           const metadata = await document.getMetadata();
           return { info: metadata.info as unknown as Readonly<Record<string, unknown>> };
         },
-        destroy: () => document.destroy(),
+        destroy: () => task.destroy(),
       };
     },
   };
@@ -135,10 +134,10 @@ export async function extractBersaPdfText(
     }
     const metadata = await document.getMetadata?.();
     const info = metadata?.info ?? {};
-    title = typeof info.Title === "string" && info.Title.trim() ? info.Title.trim().slice(0, 500) : undefined;
-    authors = typeof info.Author === "string" && info.Author.trim()
+    title = typeof info["Title"] === "string" && info.Title.trim() ? info.Title.trim().slice(0, 500) : undefined;
+    authors = typeof info["Author"] === "string" && info.Author.trim()
       ? [info.Author.trim().slice(0, 300)] : [];
-    publicationDate = typeof info.CreationDate === "string" ? info.CreationDate.slice(0, 100) : undefined;
+    publicationDate = typeof info["CreationDate"] === "string" ? info.CreationDate.slice(0, 100) : undefined;
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
       const page = await document.getPage(pageNumber);
       try {
