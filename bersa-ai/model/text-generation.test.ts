@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import type { BersaModelConfig } from "./architecture";
+import { initializeBersaModelWeights } from "./initialize";
+import { encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
+import { trainBersaTokenizer } from "./tokenizer";
+import { generateBersaText, generateBersaTextFromCheckpoint } from "./text-generation";
+
+const config: BersaModelConfig = {
+  name: "tiny-text-generation", architecture: "decoder-only-transformer",
+  vocabularySize: 64, hiddenSize: 4, layerCount: 1, attentionHeadCount: 2,
+  feedForwardSize: 8, maximumSequenceLength: 16, tiedTokenEmbeddings: true,
+  normalization: "layernorm", positionEncoding: "learned", parameterDtype: "float32",
+};
+
+describe("BERSA text generation integration", () => {
+  it("encodes a text prompt and decodes generated tokens", () => {
+    const tokenizer = trainBersaTokenizer(["Le savoir construit le pouvoir."], 64);
+    const initialized = initializeBersaModelWeights(config, { seed: 7 });
+    const raw = {
+      tokenEmbeddings: initialized.weights.tokenEmbeddings.value,
+      positionEmbeddings: initialized.weights.positionEmbeddings.value,
+      blocks: initialized.weights.blocks.map((block) => ({
+        attentionNormScale: block.attentionNormScale.value.data,
+        attentionNormBias: block.attentionNormBias.value.data,
+        queryWeights: block.queryWeights.value,
+        queryBias: block.queryBias.value.data,
+        keyWeights: block.keyWeights.value,
+        keyBias: block.keyBias.value.data,
+        valueWeights: block.valueWeights.value,
+        valueBias: block.valueBias.value.data,
+        attentionOutputWeights: block.attentionOutputWeights.value,
+        attentionOutputBias: block.attentionOutputBias.value.data,
+        feedForwardNormScale: block.feedForwardNormScale.value.data,
+        feedForwardNormBias: block.feedForwardNormBias.value.data,
+        feedForwardUpWeights: block.feedForwardUpWeights.value,
+        feedForwardUpBias: block.feedForwardUpBias.value.data,
+        feedForwardDownWeights: block.feedForwardDownWeights.value,
+        feedForwardDownBias: block.feedForwardDownBias.value.data,
+      })),
+      finalNormScale: initialized.weights.finalNormScale.value.data,
+      finalNormBias: initialized.weights.finalNormBias.value.data,
+    };
+    const result = generateBersaText("Le savoir", tokenizer, config, raw, { maxNewTokens: 2 });
+    expect(result.promptTokenIds[0]).toBe(2);
+    expect(result.generatedTokenIds).toHaveLength(2);
+    expect(typeof result.text).toBe("string");
+  });
+
+  it("generates from a saved BERSA checkpoint", () => {
+    const tokenizer = trainBersaTokenizer(["Le savoir construit le pouvoir."], 64);
+    const initialized = initializeBersaModelWeights(config, { seed: 9 });
+    const bytes = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
+    const result = generateBersaTextFromCheckpoint("Le savoir", bytes, tokenizer, config, { maxNewTokens: 2 });
+    expect(result.generatedTokenIds).toHaveLength(2);
+  });
+});
