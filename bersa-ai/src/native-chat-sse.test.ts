@@ -47,6 +47,22 @@ describe("native BERSA chat SSE adapter", () => {
     expect(body.trimEnd().endsWith("data: [DONE]")).toBe(true);
   });
 
+  it("closes quietly when the request signal is aborted during generation", async () => {
+    const controller = new AbortController();
+    const stream = vi.fn(async function* (request: BersaGenerationRequest) {
+      await new Promise<void>((resolve) => {
+        request.signal?.addEventListener("abort", () => resolve(), { once: true });
+      });
+      throw new DOMException("Aborted", "AbortError");
+    });
+    const response = createBersaNativeSseResponse(providerFrom(stream), {
+      messages: [{ role: "user", content: "Annuler" }],
+      signal: controller.signal,
+    });
+    controller.abort();
+    await expect(response.text()).resolves.toBe("");
+  });
+
   it("forwards the request abort signal to the provider", async () => {
     const controller = new AbortController();
     let receivedSignal: AbortSignal | undefined;
