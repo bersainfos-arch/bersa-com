@@ -8,7 +8,12 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { interfaceTranslations } from "./tooling/interface-translations";
 
 export default defineConfig({
-  vite: { plugins: [interfaceTranslations()] },
+  vite: {
+    plugins: [interfaceTranslations()],
+    // Cloudflare fournit ce module natif à l’exécution du Worker ; le bundler
+    // GitHub/Lovable ne doit pas tenter de le résoudre comme une dépendance npm.
+    build: { rolldownOptions: { external: ["cloudflare:workers"] } },
+  },
   // Ensure Nitro emits the deployment config from the repository's wrangler.jsonc.
   // That file already declares the existing Workers AI binding as "AI".
   nitro: {
