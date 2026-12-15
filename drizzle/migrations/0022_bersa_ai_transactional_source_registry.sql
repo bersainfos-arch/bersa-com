@@ -47,8 +47,7 @@ SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_item jsonb;
-  v_inserted integer := 0;
-  v_refreshed integer := 0;
+  v_processed integer := 0;
   v_count integer;
   v_candidate_id text;
   v_url text;
@@ -121,15 +120,7 @@ BEGIN
       RAISE EXCEPTION 'BERSA candidate URL and identity conflict';
     END IF;
 
-    IF EXISTS (
-      SELECT 1 FROM public.bersa_ai_source_candidates
-      WHERE dossier_id = p_dossier_id AND candidate_id = v_candidate_id
-        AND created_at = updated_at
-    ) THEN
-      v_inserted := v_inserted + 1;
-    ELSE
-      v_refreshed := v_refreshed + 1;
-    END IF;
+    v_processed := v_processed + 1;
   END LOOP;
 
   SELECT count(*) INTO v_count
@@ -141,7 +132,7 @@ BEGIN
 
   RETURN jsonb_build_object(
     'dossierId', p_dossier_id,
-    'insertedOrRefreshed', v_inserted + v_refreshed,
+    'processed', v_processed,
     'total', v_count,
     'trainingEligible', false
   );
