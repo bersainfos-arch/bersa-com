@@ -124,6 +124,12 @@ export function buildEvidenceBasedReply(
       return (index + 1) + ". **" + clean(source.title) + "** (" + source.provider + " · catégorie : " + classifySource(source) + date + collectionDate + ")\n" +
         excerpt + "\nSource : " + source.url;
     }));
+    const distinctUrls = new Set(usable.map(({ source }) => source.url.replace(/#.*$/, "").replace(/\/$/, "").toLowerCase()));
+    const domains = new Set(usable.map(({ source }) => {
+      try { return new URL(source.url).hostname.toLowerCase().replace(/^www\./, ""); }
+      catch { return ""; }
+    }).filter(Boolean));
+    sections.push("Couverture documentaire : " + distinctUrls.size + " référence(s) distincte(s) issue(s) de " + domains.size + " domaine(s). Ce décompte décrit les résultats disponibles, pas leur fiabilité ni leur indépendance éditoriale.");
     sections.push("Ces passages sont des éléments extraits des résultats disponibles. Ils ne suffisent pas toujours à établir une conclusion définitive : vérifiez les documents originaux, leur date et leur contexte, surtout pour les décisions juridiques, les chiffres et les sujets sensibles.");
   } else {
     sections.push("Je n’ai pas trouvé de passage suffisamment pertinent dans les sources consultées. BERSA ne va pas inventer une réponse. Essayez de préciser la question ou de fournir un document de référence.");
