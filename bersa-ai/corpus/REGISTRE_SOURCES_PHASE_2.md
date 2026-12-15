@@ -21,7 +21,11 @@
 
 La couverture linguistique est un objectif de collecte, pas une affirmation que les ressources existent déjà en quantité suffisante.
 
-## 2. Catégories de sources à inventorier
+## 2. Catalogue initial des fournisseurs
+
+Le catalogue de fournisseurs, avec les conditions d'utilisation et les limites de réutilisation vérifiées au niveau institutionnel, est maintenu dans [`CATALOGUE_FOURNISSEURS_ET_REGLES.md`](./CATALOGUE_FOURNISSEURS_ET_REGLES.md). Il documente notamment OpenAlex, Crossref, Europe PMC, arXiv, Open Library, Wikimedia, DOAJ, le Journal officiel de la RDC, la Banque mondiale, l'OMS et l'UNESCO. Ce catalogue n'admet aucun document par lui-même.
+
+## 3. Catégories de sources à inventorier
 
 - Textes officiels et journaux officiels : lois, règlements, décisions et publications institutionnelles, avec juridiction, date et version.
 - Revues scientifiques et dépôts d'articles : DOI, auteurs, éditeur, version, licence exacte et conditions de réutilisation.
@@ -31,7 +35,7 @@ La couverture linguistique est un objectif de collecte, pas une affirmation que 
 - Ressources linguistiques : corpus, dictionnaires et grammaires, avec consentement/documentation des contributeurs et droits sur les enregistrements.
 - Ouvrages et manuels : uniquement domaine public vérifié ou permission écrite couvrant l'entraînement, l'usage commercial et les adaptations nécessaires.
 
-## 3. Champs obligatoires par source
+## 4. Champs obligatoires par source
 
 Chaque candidat doit disposer d'une fiche vérifiable contenant au minimum :
 
@@ -48,7 +52,7 @@ Chaque candidat doit disposer d'une fiche vérifiable contenant au minimum :
 
 Une licence NC, ND, inconnue ou ambiguë est mise en quarantaine jusqu'à résolution. Ne pas déduire l'autorisation d'entraînement du seul accès gratuit.
 
-## 4. États de traitement
+## 5. États de traitement
 
 `discovered` → `metadata_inspected` → `rights_pending` → `human_approved` ou `rejected` → `extracted` → `quality_checked` → `admitted`.
 
@@ -58,7 +62,7 @@ Une licence NC, ND, inconnue ou ambiguë est mise en quarantaine jusqu'à résol
 - Seul le processus d'admission distinct peut produire un enregistrement utilisable pour l'entraînement.
 - Tout changement de licence, de version ou de périmètre d'autorisation invalide l'approbation antérieure jusqu'à réexamen.
 
-## 5. Qualité scientifique et dédoublonnage
+## 6. Qualité scientifique et dédoublonnage
 
 - Conserver les identifiants DOI/ISBN/URI, la version et la date de publication.
 - Détecter les doublons exacts par SHA-256 et les quasi-doublons par empreinte de contenu.
@@ -68,11 +72,11 @@ Une licence NC, ND, inconnue ou ambiguë est mise en quarantaine jusqu'à résol
 - Exclure les contenus manifestement corrompus, incomplets, générés en boucle ou sans provenance.
 - Conserver les partitions train/validation/test sans fuite entre documents ou versions d'une même source.
 
-## 6. Objectifs de couverture — non acquis
+## 7. Objectifs de couverture — non acquis
 
 Les objectifs quantitatifs seront fixés après un inventaire réel et des tests de qualité. Les anciennes estimations de dizaines de milliers de documents ou de centaines de fournisseurs ne constituent pas des acquisitions. Aucun chiffre de corpus ne doit être annoncé sans registre des sources, empreintes et preuves de droits.
 
-## 7. Blocages actuels
+## 8. Blocages actuels
 
 - Aucun inventaire réel de sources n'est approuvé par ce registre.
 - Aucun corpus scientifique réel n'est déclaré prêt pour entraînement.
