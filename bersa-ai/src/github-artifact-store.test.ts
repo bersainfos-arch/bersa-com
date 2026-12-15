@@ -47,4 +47,32 @@ describe("BERSA GitHub artifact store", () => {
     const store = createBersaGitHubArtifactStore({ owner: "bersainfos-arch", repository: "bersa-com", ref: "icon-512.png" });
     await expect(store.put("weights/shard.bin", new Uint8Array([1]))).rejects.toThrow("read-only");
   });
+  it("enforces the object limit while streaming when Content-Length is absent", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1, 2]));
+        controller.enqueue(new Uint8Array([3, 4]));
+        controller.close();
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+    const store = createBersaGitHubArtifactStore({
+      owner: "bersainfos-arch",
+      repository: "bersa-com",
+      ref: "icon-512.png",
+      maximumObjectBytes: 3,
+    });
+    await expect(store.get("weights/shard.i8")).rejects.toThrow("size limit");
+  });
+
+  it("surfaces non-404 GitHub HTTP failures without treating them as missing files", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 503 })));
+    const store = createBersaGitHubArtifactStore({
+      owner: "bersainfos-arch",
+      repository: "bersa-com",
+      ref: "icon-512.png",
+    });
+    await expect(store.get("weights/shard.i8")).rejects.toThrow("HTTP 503");
+  });
+
 });
