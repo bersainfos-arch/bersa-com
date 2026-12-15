@@ -39,11 +39,12 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 - AdamW parameter updates with persistent moments, bias correction and global gradient clipping.
 - A binary checkpoint codec for named Float32 tensors, shape metadata, model metadata and corruption detection.
 - Model-aware checkpoint save/restore for all Transformer parameters, with architecture compatibility checks and restoration into trainable autodiff tensors.
+- Resumable training checkpoints that preserve AdamW first/second moments, optimizer step and optimizer hyperparameters alongside model weights.
 - Unit tests for tensor math, causal masking, decoder gradients, end-to-end model gradients, one-step training, optimizer updates and checkpoint round-trips.
 
 ## What is not yet implemented
 
-The repository does not yet contain trained BERSA weights, a large-scale corpus batching/streaming scheduler, a production tokenizer-to-model serving integration, optimizer-state checkpointing for exact training resume, a production sampling policy and inference server. Basic greedy/temperature/top-k token generation is implemented, but conversation-level prompting and production serving are not. The orchestration path is currently a correctness prototype and must not be used to attempt full 110M-parameter training on Cloudflare Workers or memory-limited devices. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
+The repository does not yet contain trained BERSA weights, a large-scale corpus batching/streaming scheduler, a production tokenizer-to-model serving integration, full distributed optimizer-state checkpointing for multi-worker training resume, a production sampling policy and inference server. Basic greedy/temperature/top-k token generation is implemented, but conversation-level prompting and production serving are not. The orchestration path is currently a correctness prototype and must not be used to attempt full 110M-parameter training on Cloudflare Workers or memory-limited devices. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
 
 ## Compute reality
 
