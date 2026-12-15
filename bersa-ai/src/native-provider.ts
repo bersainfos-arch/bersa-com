@@ -2,9 +2,7 @@
  * Adapter from the native BERSA-LM runtime to the existing chat provider
  * contract. It does not call a remote inference API.
  *
- * Note: the current synchronous model runtime completes inference before
- * stream() emits its buffered text. True token-by-token Worker streaming is
- * a separate runtime capability and is deliberately not simulated here.
+ * The async stream delegates to the native runtime's cancellable token loop.
  */
 import type { BersaModelRuntime } from "../model/runtime";
 import type { BersaTokenizer } from "../model/tokenizer";
@@ -17,7 +15,6 @@ import {
 export interface BersaNativeProviderOptions {
   readonly runtime: BersaModelRuntime;
   readonly tokenizer: BersaTokenizer;
-  readonly outputChunkCharacters?: number;
 }
 
 function buildPrompt(request: BersaGenerationRequest): string {
@@ -33,10 +30,6 @@ function buildPrompt(request: BersaGenerationRequest): string {
 /** Uses an already-loaded BERSA-owned model and its matching tokenizer. */
 export function createNativeBersaProvider(options: BersaNativeProviderOptions): BersaProvider {
   const { runtime, tokenizer } = options;
-  const chunkCharacters = options.outputChunkCharacters ?? 512;
-  if (!Number.isSafeInteger(chunkCharacters) || chunkCharacters < 1 || chunkCharacters > 4096) {
-    throw new Error("Native BERSA output chunk size must be between 1 and 4096 characters.");
-  }
   if (tokenizer.tokens.length !== runtime.config.vocabularySize
     || tokenizer.tokens[0] !== "<pad>" || tokenizer.tokens[1] !== "<unk>"
     || tokenizer.tokens[2] !== "<bos>" || tokenizer.tokens[3] !== "<eos>") {
