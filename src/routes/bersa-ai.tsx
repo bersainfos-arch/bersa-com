@@ -29,8 +29,7 @@ export const Route = createFileRoute("/bersa-ai")({
   component: BersaAIPage,
 });
 
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; researching?: boolean; researchProviders?: string[]; imageUrl?: string };
-type Chat = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
+import { loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -109,39 +108,23 @@ function BersaAIPage() {
   const activeChat = chats.find((chat) => chat.id === activeId);
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]") as Chat[];
-      if (Array.isArray(saved) && saved.length > 0 && saved[0]) {
-        setChats(saved);
-        setActiveId(saved[0].id);
-        setLoadedKey(storageKey);
-      } else {
-        const first = newChat();
-        setChats([first]);
-        setActiveId(first.id);
-        setLoadedKey(storageKey);
-      }
-    } catch {
+    const saved = loadChatHistory(localStorage, storageKey);
+    if (saved.length > 0) {
+      setChats(saved);
+      setActiveId(saved[0].id);
+    } else {
       const first = newChat();
       setChats([first]);
       setActiveId(first.id);
-      setLoadedKey(storageKey);
     }
+    setLoadedKey(storageKey);
   }, [storageKey]);
 
   useEffect(() => {
     if (loadedKey === storageKey && chats.length) {
-      const persistentChats = chats.slice(0, 30).map((chat) => ({
-        ...chat,
-        messages: chat.messages.map((message) => {
-          const storedMessage = { ...message };
-          delete storedMessage.imageUrl;
-          return storedMessage;
-        }),
-      }));
-      localStorage.setItem(storageKey, JSON.stringify(persistentChats));
+      saveChatHistory(localStorage, storageKey, chats, activeId);
     }
-  }, [chats, loadedKey, storageKey]);
+  }, [chats, loadedKey, storageKey, activeId]);
   useEffect(() => {
     let active = true;
     async function loadAndSyncKnowledge() {
