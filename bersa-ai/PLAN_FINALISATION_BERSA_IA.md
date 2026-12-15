@@ -159,3 +159,17 @@ La V1 ne sera déclarée terminée que lorsque les conditions suivantes sont tou
 - CI complète réussie sur le commit `978b556ea22cc9a4f69cd660690d128d7c0bb73a`, run `49610921805`.
 
 **Étape 4 — hôte privé de calcul : BLOQUÉE PAR UNE RESSOURCE EXTERNE.** Le dépôt contient le service natif et les adaptateurs de stockage, mais aucun hôte BERSA, système d'exploitation, capacité RAM mesurée ni réseau privé confirmé. Aucun nom de service, adresse, bucket ou secret ne sera inventé.
+
+### Étape 4 — choix de l'hôte : voie Cloudflare Containers identifiée, décision externe requise
+
+Une voie additive a été évaluée sans modifier la configuration existante : un Worker de calcul distinct pourrait gérer un Container via Durable Object, tandis que le Worker applicatif l'appellerait par Service Binding. Les instances publiées vont jusqu'à 12 GiB RAM, 4 vCPU et 20 GB de disque, mais exigent Workers Paid. Le disque de Container étant éphémère par défaut, les artefacts doivent rester dans un stockage persistant comme R2.
+
+Les types d'instances documentés ne présentent pas d'option GPU. Cette voie peut être évaluée pour l'inférence CPU ; elle ne constitue pas une garantie de performance ni une solution de formation accélérée. La limite mémoire de 1 Gio devra être mesurée sur le modèle réel.
+
+Aucune configuration Containers, Durable Object, bucket, liaison ou déploiement n'a été ajouté. L'étape 4 attend la confirmation d'un compte Workers Paid autorisé pour Containers et du budget correspondant, ou la disponibilité d'un serveur Linux BERSA dédié.
+
+Références officielles :
+- https://developers.cloudflare.com/containers/
+- https://developers.cloudflare.com/containers/platform/limits/
+- https://developers.cloudflare.com/containers/api/durable-object-container/
+- https://developers.cloudflare.com/containers/platform/pricing/
