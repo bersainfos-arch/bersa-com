@@ -55,15 +55,23 @@ export interface CorpusPreparationReport {
   languages: Record<string, number>;
 }
 
-/** Stable, non-cryptographic fingerprint for deduplication and reproducible splits. */
+/**
+ * Stable 64-bit non-cryptographic fingerprint for deduplication and reproducible
+ * splits. Two independently seeded 32-bit lanes reduce accidental collisions in
+ * large corpora; this is an index, never a security or provenance proof.
+ */
 export function corpusFingerprint(value: string): string {
   const normalized = normalizeCorpusText(value).toLocaleLowerCase("und");
-  let hash = 0x811c9dc5;
+  let hashA = 0x811c9dc5;
+  let hashB = 0x9e3779b9;
   for (let index = 0; index < normalized.length; index += 1) {
-    hash ^= normalized.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
+    const code = normalized.charCodeAt(index);
+    hashA = Math.imul(hashA ^ code, 0x01000193);
+    hashB = Math.imul(hashB ^ code, 0x85ebca6b);
+    hashB ^= hashB >>> 13;
   }
-  return (hash >>> 0).toString(16).padStart(8, "0");
+  return (hashA >>> 0).toString(16).padStart(8, "0")
+    + (hashB >>> 0).toString(16).padStart(8, "0");
 }
 
 export function normalizeCorpusText(value: string): string {
