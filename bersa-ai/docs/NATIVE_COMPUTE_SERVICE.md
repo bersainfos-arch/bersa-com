@@ -289,3 +289,15 @@ Limites opérationnelles à respecter :
 - Les comptes invités disposent d'une corbeille locale sur l'appareil courant, avec restauration et effacement définitif explicite. Cette corbeille ne se synchronise pas entre appareils sans compte authentifié.
 - La liste de corbeille des comptes authentifiés suit maintenant tous les curseurs de pagination, avec une limite de sécurité contre les boucles.
 - Des tests unitaires couvrent maintenant la pagination cloud, la corbeille invitée et la récupération de sauvegarde. Ils ont été ajoutés mais ne sont pas encore exécutés; aucune migration D1 ni aucun déploiement n'a été effectué.
+
+
+
+## Storage-neutral compute composition
+
+`src/native-compute-service.ts` now exposes `createBersaNativeComputeService`. It accepts the provider-neutral `BersaArtifactStore` contract rather than requiring an R2 binding. A BERSA-controlled host can therefore supply a local-disk store or another private store without changing the model loader, tokenizer, native runtime, internal HTTP handler or application-side Service Binding protocol.
+
+The existing `createBersaR2NativeComputeService` remains available for an environment that intentionally chooses R2. It is not replaced, and the public application Worker is not changed to load model weights.
+
+The storage-neutral factory still requires an explicit measured host-memory budget and a registered, validated active model version. It loads lazily, refuses readiness when artifacts are absent or validation fails, and does not initialize random weights as a conversational fallback.
+
+This is a reusable compute-service composition layer, not a running server or a production deployment. A host-specific listener, durable artifact store, actual trained weights, resource benchmark and private network binding are still required before the Chat can generate model responses.
