@@ -92,7 +92,10 @@ export function createBersaNativeComputeHandler(
       try {
         await options.ensureReady();
         const loaded = options.manager.status();
-        const healthy = loaded.state === "ready" && await options.manager.provider().health();
+        const validVersionId = typeof loaded.versionId === "string"
+          && /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(loaded.versionId);
+        const healthy = loaded.state === "ready" && validVersionId
+          && await options.manager.provider().health();
         return Response.json({
           ready: healthy,
           model: healthy ? "BERSA-LM" : "",
@@ -102,9 +105,9 @@ export function createBersaNativeComputeHandler(
           headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
         });
       } catch {
-        return Response.json({ ready: false, model: "" }, {
+        return Response.json({ ready: false, model: "", versionId: null }, {
           status: 503,
-          headers: { "cache-control": "no-store" },
+          headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
         });
       }
     }
