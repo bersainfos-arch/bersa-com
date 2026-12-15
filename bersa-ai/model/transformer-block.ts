@@ -1,0 +1,109 @@
+/**
+ * BERSA decoder Transformer block.
+ * Pre-LayerNorm residual block with multi-head causal self-attention and GELU MLP.
+ * Weights are supplied by the model checkpoint; this module does not invent trained weights.
+ */
+import {
+  addMatrices,
+  causalSelfAttention,
+  gelu,
+  layerNorm,
+  linear,
+  type Matrix,
+} from "./tensor";
+
+export interface BersaTransformerBlockWeights {
+  readonly attentionNormScale: Float32Array;
+  readonly attentionNormBias: Float32Array;
+  readonly queryWeights: Matrix;
+  readonly queryBias: Float32Array;
+  readonly keyWeights: Matrix;
+  readonly keyBias: Float32Array;
+  readonly valueWeights: Matrix;
+  readonly valueBias: Float32Array;
+  readonly attentionOutputWeights: Matrix;
+  readonly attentionOutputBias: Float32Array;
+  readonly feedForwardNormScale: Float32Array;
+  readonly feedForwardNormBias: Float32Array;
+  readonly feedForwardUpWeights: Matrix;
+  readonly feedForwardUpBias: Float32Array;
+  readonly feedForwardDownWeights: Matrix;
+  readonly feedForwardDownBias: Float32Array;
+}
+
+function validateProjection(weights: Matrix, inputWidth: number, outputWidth: number, label: string): void {
+  if (weights.rows !== inputWidth || weights.columns !== outputWidth) {
+    throw new Error(`${label} has an incompatible shape.`);
+  }
+}
+
+function validateBias(bias: Float32Array, width: number, label: string): void {
+  if (bias.length !== width) throw new Error(`${label} has an incompatible shape.`);
+}
+
+export function validateTransformerBlockWeights(
+  hiddenSize: number,
+  feedForwardSize: number,
+  weights: BersaTransformerBlockWeights,
+): void {
+  for (const [label, matrixValue, input, output] of [
+    ["query", weights.queryWeights, hiddenSize, hiddenSize],
+    ["key", weights.keyWeights, hiddenSize, hiddenSize],
+    ["value", weights.valueWeights, hiddenSize, hiddenSize],
+    ["attention output", weights.attentionOutputWeights, hiddenSize, hiddenSize],
+    ["feed-forward up", weights.feedForwardUpWeights, hiddenSize, feedForwardSize],
+    ["feed-forward down", weights.feedForwardDownWeights, feedForwardSize, hiddenSize],
+  ] as const) validateProjection(matrixValue, input, output, label);
+
+  for (const [label, bias, width] of [
+    ["query bias", weights.queryBias, hiddenSize],
+    ["key bias", weights.keyBias, hiddenSize],
+    ["value bias", weights.valueBias, hiddenSize],
+    ["attention output bias", weights.attentionOutputBias, hiddenSize],
+    ["feed-forward up bias", weights.feedForwardUpBias, feedForwardSize],
+    ["feed-forward down bias", weights.feedForwardDownBias, hiddenSize],
+    ["attention norm scale", weights.attentionNormScale, hiddenSize],
+    ["attention norm bias", weights.attentionNormBias, hiddenSize],
+    ["feed-forward norm scale", weights.feedForwardNormScale, hiddenSize],
+    ["feed-forward norm bias", weights.feedForwardNormBias, hiddenSize],
+  ] as const) validateBias(bias, width, label);
+}
+
+export function transformerBlockForward(
+  input: Matrix,
+  weights: BersaTransformerBlockWeights,
+  attentionHeadCount: number,
+): Matrix {
+  const hiddenSize = input.columns;
+  const feedForwardSize = weights.feedForwardUpWeights.columns;
+  validateTransformerBlockWeights(hiddenSize, feedForwardSize, weights);
+  if (hiddenSize % attentionHeadCount !== 0) {
+    throw new Error("Hidden size must be divisible by attention head count.");
+  }
+
+  const normalizedForAttention = layerNorm(input, weights.attentionNormScale, weights.attentionNormBias);
+  const query = linear(normalizedForAttention, weights.queryWeights, weights.queryBias);
+  const key = linear(normalizedForAttention, weights.keyWeights, weights.keyBias);
+  const value = linear(normalizedForAttention, weights.valueWeights, weights.valueBias);
+  const attended = causalSelfAttention(query, key, value, attentionHeadCount);
+  const attentionProjection = linear(attended, weights.attentionOutputWeights, weights.attentionOutputBias);
+  const attentionResidual = addMatrices(input, attentionProjection);
+
+  const normalizedForFeedForward = layerNorm(
+    attentionResidual,
+    weights.feedForwardNormScale,
+    weights.feedForwardNormBias,
+  );
+  const expanded = linear(
+    normalizedForFeedForward,
+    weights.feedForwardUpWeights,
+    weights.feedForwardUpBias,
+  );
+  const activated = gelu(expanded);
+  const contracted = linear(
+    activated,
+    weights.feedForwardDownWeights,
+    weights.feedForwardDownBias,
+  );
+  return addMatrices(attentionResidual, contracted);
+}
