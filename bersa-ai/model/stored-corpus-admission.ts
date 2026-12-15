@@ -3,7 +3,7 @@
  * Reads one persisted batch at a time; never assembles the full text corpus.
  */
 import type { BersaArtifactStore } from "./artifact-store";
-import { corpusFingerprint, hasObviousTextCorruption } from "../src/corpus-preparation";
+import { corpusFingerprint, corpusSourceGroupFingerprint, hasObviousTextCorruption } from "../src/corpus-preparation";
 import {
   readBersaCorpusStoreManifest,
   readBersaPreparedCorpusBatch,
@@ -69,6 +69,7 @@ export async function assessBersaStoredCorpusAdmission(
     Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((d) => [d.id, {}]));
   const ids = new Set<string>();
   const fingerprints = new Set<string>();
+  const sourceSplitByFingerprint = new Map<string, string>();
   let acceptedRecords = 0;
   let missingAttribution = 0;
   let missingSourceUrl = 0;
@@ -113,7 +114,9 @@ export async function assessBersaStoredCorpusAdmission(
           failures.push(`Titre absent, trop long ou contenant des caractères de contrôle : ${record.id}.`);
         }
         if (!record.text.trim() || record.characterCount !== record.text.length
-          || record.characterCount > maxChars) failures.push(`Texte invalide ou hors limite : ${record.id}.`);        else if (hasObviousTextCorruption(record.text)) {
+          || record.characterCount > maxChars) {
+          failures.push(`Texte invalide ou hors limite : ${record.id}.`);
+        } else if (hasObviousTextCorruption(record.text)) {
           failures.push(`Texte corrompu ou répétitif : ${record.id}.`);
         }
         if (!["public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission", "user-authorized"].includes(record.authorization)) {
@@ -155,6 +158,19 @@ export async function assessBersaStoredCorpusAdmission(
             }
           } catch {
             failures.push(`URL source invalide : ${record.id}.`);
+          }
+        }
+        if (record.sourceUrl?.trim()) {
+          try {
+            const sourceGroup = corpusSourceGroupFingerprint(record.sourceUrl);
+            const previousSplit = sourceSplitByFingerprint.get(sourceGroup);
+            if (previousSplit && previousSplit !== record.split) {
+              failures.push(`Fuite entre partitions : documents issus de la même source canonique (${record.id}).`);
+            } else {
+              sourceSplitByFingerprint.set(sourceGroup, record.split);
+            }
+          } catch {
+            // The invalid URL is already reported by the source URL validation above.
           }
         }
         if (record.split === "train" || record.split === "validation" || record.split === "test") {
