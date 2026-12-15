@@ -156,13 +156,10 @@ export function createLocalBersaProvider(config: BersaProviderConfig): BersaProv
               if (chunk) yield chunk;
             }
           }
-          // Flush the decoder and process a final SSE data line even when the
-          // upstream closes without a trailing newline.
           buffer += decoder.decode();
           if (buffer) {
             const chunk = parseStreamLine(buffer);
             if (chunk) yield chunk;
-          }
           }
         } finally {
           reader.releaseLock();
