@@ -38,6 +38,7 @@ export * from "./continual-learning";
 export * from "./replay-buffer-store";
 export * from "./continual-training-session";
 export * from "./knowledge-index";
+export * from "./knowledge-index-store";
 export * from "./language-profile";
 export * from "./dossier-jsonl";
 export * from "./dossier-training-entrypoint";
