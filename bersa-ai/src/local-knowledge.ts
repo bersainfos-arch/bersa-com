@@ -20,6 +20,7 @@ const DB_VERSION = 1;
 const STORE = "items";
 const MAX_ITEM_CHARS = 180_000;
 const WEB_SOURCE_MIME = "application/x-bersa-web-source+json";
+const MAX_CACHED_WEB_SOURCES = 300;
 
 export interface StoredWebSource {
   title: string;
@@ -121,6 +122,19 @@ export async function saveResearchSources(owner: string, sources: readonly Store
     });
     byUrl.set(url, item);
     saved += 1;
+  }
+
+  // Bound local storage growth while preserving recently refreshed sources.
+  // Other knowledge kinds and other account namespaces are never touched.
+  const ownerSources = (await listKnowledge(owner))
+    .filter((item) => item.kind === "source" && item.mimeType === WEB_SOURCE_MIME)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const obsolete = ownerSources.slice(MAX_CACHED_WEB_SOURCES);
+  if (obsolete.length) {
+    await transact<void>("readwrite", (store, resolve, reject) => {
+      for (const item of obsolete) store.delete(item.id);
+      resolve();
+    });
   }
   return saved;
 }
