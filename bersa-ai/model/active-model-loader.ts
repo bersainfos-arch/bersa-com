@@ -141,7 +141,7 @@ export async function loadActiveBersaModel(
   const manifestBytes = await store.get(version.artifactManifestKey);
   if (!manifestBytes) throw new Error("Active BERSA artifact manifest is missing.");
   const artifactManifestSha256 = Array.from(new Uint8Array(
-    await crypto.subtle.digest("SHA-256", manifestBytes),
+    await crypto.subtle.digest("SHA-256", (() => { const copy = new Uint8Array(manifestBytes.byteLength); copy.set(manifestBytes); return copy.buffer; })()),
   )).map((byte) => byte.toString(16).padStart(2, "0")).join("");
   if (artifactManifestSha256 !== version.artifactManifestSha256) {
     throw new Error("Active BERSA artifact manifest fingerprint does not match its registered model version.");
@@ -165,7 +165,7 @@ export async function loadActiveBersaModel(
     throw new Error("Active BERSA version is missing its tokenizer SHA-256 fingerprint.");
   }
   const tokenizerSha256 = Array.from(new Uint8Array(
-    await crypto.subtle.digest("SHA-256", tokenizerBytes),
+    await crypto.subtle.digest("SHA-256", (() => { const copy = new Uint8Array(tokenizerBytes.byteLength); copy.set(tokenizerBytes); return copy.buffer; })()),
   )).map((byte) => byte.toString(16).padStart(2, "0")).join("");
   if (tokenizerSha256 !== version.tokenizerSha256) {
     throw new Error("Active BERSA tokenizer fingerprint does not match its registered model version.");
