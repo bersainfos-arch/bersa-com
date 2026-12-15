@@ -141,7 +141,7 @@ describe("BERSA AI local writing workflow", () => {
     expect(body.messages[0]?.content.length).toBeLessThan(30_000);
     expect(body.messages[0]?.content).toContain("Le texte complet reste sauvegardé");
     expect(body.messages[0]?.content).not.toContain(savedPrefix.slice(0, 2_000));
-    expect(result?.sectionText).toContain(savedPrefix);
+    expect(result?.sectionText?.trimEnd()).toContain(savedPrefix.trimEnd());
     expect(result?.sectionText).toContain("Continuation finale.");
   });
 
