@@ -57,6 +57,26 @@ describe("BERSA bounded inference runtime", () => {
     expect(() => runtime.generate([1], { maxNewTokens: 1 })).toThrow("unloaded");
   });
 
+  it("rejects malformed tensors inside transformer blocks before inference", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 102 });
+    const checkpoint = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
+    const weights = decodeBersaModelCheckpoint(checkpoint, config);
+    weights.blocks[0]!.queryBias = new Float32Array(1);
+    expect(() => new BersaModelRuntime(config, weights, {
+      maximumWeightBytes: 1_000_000, maximumNewTokens: 2,
+    })).toThrow("do not match the configured architecture");
+  });
+
+  it("rejects non-finite parameters before loading the runtime", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 103 });
+    const checkpoint = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
+    const weights = decodeBersaModelCheckpoint(checkpoint, config);
+    weights.blocks[0]!.queryBias[0] = Number.NaN;
+    expect(() => new BersaModelRuntime(config, weights, {
+      maximumWeightBytes: 1_000_000, maximumNewTokens: 2,
+    })).toThrow("non-finite parameter");
+  });
+
   it("estimates Float32 weight bytes from the architecture", () => {
     expect(estimateBersaRuntimeWeightBytes(config)).toBeGreaterThan(0);
   });
