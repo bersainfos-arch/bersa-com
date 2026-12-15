@@ -301,3 +301,10 @@ The existing `createBersaR2NativeComputeService` remains available for an enviro
 The storage-neutral factory still requires an explicit measured host-memory budget and a registered, validated active model version. It loads lazily, refuses readiness when artifacts are absent or validation fails, and does not initialize random weights as a conversational fallback.
 
 This is a reusable compute-service composition layer, not a running server or a production deployment. A host-specific listener, durable artifact store, actual trained weights, resource benchmark and private network binding are still required before the Chat can generate model responses.
+
+
+### Private filesystem storage adapter
+
+`src/file-artifact-store.ts` now implements the same artifact-store contract for a BERSA-controlled compute machine. It confines keys to a configured root directory, rejects absolute/traversal/empty path segments, returns `null` for missing artifacts, writes with restrictive file permissions and publishes each file through a same-volume atomic rename. Tests cover binary round-trips, missing objects, traversal rejection and replacement.
+
+The storage root must be owned by the BERSA service account and not writable by untrusted users. This adapter supplies durable local artifact access; it does not provision the machine, create trained weights or expose a network listener. The compute host must still be deployed and connected through a separately secured private transport.
