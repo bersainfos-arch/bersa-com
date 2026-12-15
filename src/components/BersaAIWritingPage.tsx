@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,8 @@ const DOCUMENT_TYPES: Array<{ value: BersaDocumentKind; label: string }> = [
 
 export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const backupInputRef = useRef<HTMLInputElement>(null);
   const storageKey = `${STORAGE_PREFIX}-${user?.id ?? "guest"}`;
   const [loaded, setLoaded] = useState(false);
   const [request, setRequest] = useState<WritingRequest>({
@@ -117,6 +120,57 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
     setPlan([]); setCheckpoint(null); setCurrentSection(""); setLiveDraft(""); setError("");
   }
 
+  function transferToWordEditor() {
+    if (!progress?.text?.trim()) return;
+    const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const html = progress.text.split(/\\r?\\n/).map((line) => {
+      const value = line.trim();
+      if (!value) return "<p></p>";
+      const heading = value.match(/^#{1,3}\\s+(.+)$/);
+      if (heading) return `<h${Math.min(3, value.match(/^#+/)?.[0].length ?? 2}>${escapeHtml(heading[1] ?? "")}</h${Math.min(3, value.match(/^#+/)?.[0].length ?? 2)}>`;
+      return `<p>${escapeHtml(value)}</p>`;
+    }).join("");
+    try {
+      sessionStorage.setItem("bersa-document-title", request.subject.trim().slice(0, 120) || "Document BERSA AI");
+      sessionStorage.setItem("bersa-document-html", html);
+      sessionStorage.setItem("bersa-document-origin", "bersa_ai_long_writing");
+      navigate({ to: "/redaction" });
+    } catch {
+      setError("Impossible de transmettre le document à l’atelier. Téléchargez d’abord une sauvegarde JSON.");
+    }
+  }
+
+  function downloadBackup() {
+    const data: SavedWriting = { request, plan, checkpoint };
+    const blob = new Blob([JSON.stringify(data)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "sauvegarde-document-bersa.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function restoreBackup(file?: File) {
+    if (!file || busy) return;
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new Error("La sauvegarde dépasse la limite de 20 Mo.");
+      const data = JSON.parse(await file.text()) as SavedWriting;
+      if (!data || typeof data.request?.subject !== "string" || !Array.isArray(data.plan)
+        || (data.checkpoint !== null && typeof data.checkpoint !== "object")) {
+        throw new Error("Ce fichier n’est pas une sauvegarde BERSA valide.");
+      }
+      setRequest({ ...data.request, targetWords: Math.min(MAX_DOCUMENT_WORDS, Math.max(300, Number(data.request.targetWords) || 5000)) });
+      setPlan(data.plan);
+      setCheckpoint(data.checkpoint);
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Restauration impossible.");
+    } finally {
+      if (backupInputRef.current) backupInputRef.current.value = "";
+    }
+  }
+
   return (
     <AppShell minimal>
       <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-5xl flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6">
@@ -128,6 +182,7 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
           </div>
         </header>
 
+        <input ref={backupInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => void restoreBackup(event.target.files?.[0])} />
         <section className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="mb-4"><h2 className="font-semibold">1. Définir le document</h2><p className="text-xs text-muted-foreground">Définissez le sujet, le type et le volume total, même pour un ouvrage de plusieurs centaines de pages.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -165,7 +220,7 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
         {checkpoint && progress && <section className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="font-semibold">3. Rédaction séquentielle</h2><p className="text-xs text-muted-foreground">Chaque rubrique est générée séparément et sauvegardée pour permettre la reprise.</p></div>
-            <div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => void copyDocument()} disabled={!progress.text}><Copy className="mr-1 size-4" /> Copier</Button><Button variant="outline" size="sm" onClick={downloadDocument} disabled={!progress.text}><Download className="mr-1 size-4" /> TXT</Button></div>
+            <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => void copyDocument()} disabled={!progress.text}><Copy className="mr-1 size-4" /> Copier</Button><Button variant="outline" size="sm" onClick={downloadDocument} disabled={!progress.text}><Download className="mr-1 size-4" /> TXT</Button><Button variant="outline" size="sm" onClick={downloadBackup}><Download className="mr-1 size-4" /> Sauvegarde</Button><Button variant="outline" size="sm" onClick={() => backupInputRef.current?.click()} disabled={busy}>Restaurer</Button></div>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
             <div className="rounded-lg bg-muted/50 p-2"><p className="text-lg font-bold tabular-nums">{progress.completedSections}/{progress.totalSections}</p><p className="text-[11px] text-muted-foreground">Rubriques</p></div>
@@ -176,7 +231,7 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress.completion}%` }} /></div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => void startDrafting()} disabled={!engineReady || busy || progress.remainingSections === 0} className="gap-2">{busy ? <LoaderCircle className="size-4 animate-spin" /> : <Play className="size-4" />}{busy ? "Rédaction en cours…" : progress.remainingSections ? "Continuer la rédaction" : "Document terminé"}</Button>
-            <Button variant="outline" onClick={resetDocument} disabled={busy} className="gap-2"><RotateCcw className="size-4" /> Nouveau document</Button>
+            <Button variant="outline" onClick={resetDocument} disabled={busy} className="gap-2"><RotateCcw className="size-4" /> Nouveau document</Button>\n            <Button variant="outline" onClick={transferToWordEditor} disabled={!progress.text || busy}>Ouvrir dans Mon atelier Word A4</Button>
           </div>
           {currentSection && <p className="mt-3 text-sm font-medium">Rubrique en cours : {currentSection}</p>}
           {liveDraft && <div className="mt-3 max-h-72 overflow-auto rounded-lg border bg-background p-3 text-sm leading-7 whitespace-pre-wrap">{liveDraft}</div>}
