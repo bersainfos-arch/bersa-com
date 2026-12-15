@@ -92,7 +92,6 @@ export function createBersaBrowserEngine(
     runtimeReserveBytes,
     maximumTokenizerBytes: 16 * MIB,
     artifacts: {
-      prefix: "resolved-from-active-version",
       maximumArtifactBytes,
       maximumTensorArtifactBytes,
       maximumFloat32WeightBytes,
