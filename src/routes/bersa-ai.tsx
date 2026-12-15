@@ -9,7 +9,7 @@ import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
-import { buildLocalKnowledgeContext, deleteKnowledge, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
+import { buildLocalKnowledgeContext, deleteKnowledge, extractExplicitMemoryInstruction, importLocalDocument, listKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -256,6 +256,21 @@ function BersaAIPage() {
       }
 
       let answer = "";
+      const memoryInstruction = extractExplicitMemoryInstruction(text);
+      if (memoryInstruction) {
+        try {
+          await saveKnowledge(knowledgeOwner, {
+            kind: "memory",
+            title: memoryInstruction.title,
+            content: memoryInstruction.content,
+            mimeType: "text/plain",
+          });
+          await refreshKnowledge();
+          setComposerNotice("Instruction mémorisée sur cet appareil pour ce compte.");
+        } catch {
+          setComposerNotice("La mémoire locale n'est pas disponible. La conversation continue sans enregistrer cette instruction.");
+        }
+      }
       const [knowledgeResult, dataAnalysisResult] = await Promise.allSettled([
         buildLocalKnowledgeContext(knowledgeOwner, text),
         Promise.resolve().then(() => buildLocalDataAnalysisContext(knowledgeItems, text)),
