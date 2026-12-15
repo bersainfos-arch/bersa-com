@@ -27,7 +27,7 @@ export interface BersaSupabaseStorageOptions {
 
 function validateKey(key: string): string {
   if (typeof key !== "string" || !key.trim() || key.startsWith("/")
-    || key.includes("\\") || key.includes("\0")) {
+    || key.includes("\\") || /[\u0000-\u001f\u007f]/.test(key)) {
     throw new Error("Invalid BERSA Supabase artifact key.");
   }
   const segments = key.split("/");
@@ -36,15 +36,16 @@ function validateKey(key: string): string {
   }
   return segments.map(encodeURIComponent).join("/");
 }
-
 export function createBersaSupabaseArtifactStore(
   options: BersaSupabaseStorageOptions,
 ): BersaArtifactStore {
   const prefix = options.prefix?.replace(/^\/+|\/+$/g, "") ?? "";
-  if (prefix.split("/").some((part) => part === "." || part === "..")) {
+  const prefixSegments = prefix.split("/");
+  if (prefix && (prefix.includes("\\") || /[\u0000-\u001f\u007f]/.test(prefix)
+    || prefixSegments.some((part) => !part || part === "." || part === ".."))) {
     throw new Error("Invalid BERSA Supabase storage prefix.");
   }
-  const normalizedPrefix = prefix ? prefix.split("/").map(encodeURIComponent).join("/") + "/" : "";
+  const normalizedPrefix = prefix ? prefixSegments.map(encodeURIComponent).join("/") + "/" : "";
   return {
     async get(key: string): Promise<Uint8Array | null> {
       const path = normalizedPrefix + validateKey(key);
