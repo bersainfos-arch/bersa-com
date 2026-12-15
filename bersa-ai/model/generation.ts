@@ -121,3 +121,84 @@ export function generateBersaTokens(
 
   return { promptTokenIds: [...promptTokenIds], generatedTokenIds, allTokenIds, stopReason };
 }
+
+
+export interface BersaTokenStreamEvent {
+  readonly tokenId: number;
+  readonly generatedTokenIds: readonly number[];
+  readonly allTokenIds: readonly number[];
+}
+
+export interface BersaAsyncGenerationOptions extends Omit<BersaGenerationOptions, "onToken"> {
+  /** Lets the host UI render between tokens. */
+  readonly yieldControl?: () => Promise<void>;
+}
+
+/** Cancellable asynchronous stream; ending iteration stops further model steps. */
+export async function* streamBersaTokens(
+  promptTokenIds: readonly number[],
+  config: BersaModelConfig,
+  weights: BersaModelWeights,
+  options: BersaAsyncGenerationOptions,
+): AsyncGenerator<BersaTokenStreamEvent, BersaGenerationResult, void> {
+  if (promptTokenIds.length === 0) throw new Error("Generation requires at least one prompt token.");
+  if (!Number.isSafeInteger(options.maxNewTokens) || options.maxNewTokens <= 0) {
+    throw new Error("Maximum generated token count must be a positive integer.");
+  }
+  const temperature = options.temperature ?? 0;
+  const topK = options.topK ?? config.vocabularySize;
+  const eosTokenId = options.eosTokenId ?? 3;
+  const seed = options.seed ?? 1;
+  if (!Number.isFinite(temperature) || temperature < 0) {
+    throw new Error("Generation temperature must be finite and non-negative.");
+  }
+  if (!Number.isSafeInteger(topK) || topK <= 0 || topK > config.vocabularySize) {
+    throw new Error("Top-k must be a positive integer no larger than the vocabulary.");
+  }
+  if (!Number.isSafeInteger(eosTokenId) || eosTokenId < 0 || eosTokenId >= config.vocabularySize) {
+    throw new Error("EOS token ID is outside the model vocabulary.");
+  }
+  if (!Number.isSafeInteger(seed)) throw new Error("Generation seed must be a safe integer.");
+  if (promptTokenIds.length > config.maximumSequenceLength) {
+    throw new Error("Prompt exceeds the configured context window.");
+  }
+
+  const yieldControl = options.yieldControl
+    ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+  const random = randomGenerator(seed);
+  const generatedTokenIds: number[] = [];
+  const allTokenIds = [...promptTokenIds];
+  let cache = createBersaModelKVCache(config);
+  let lastLogits = new Float32Array(config.vocabularySize);
+  for (let position = 0; position < promptTokenIds.length; position += 1) {
+    lastLogits = bersaStep(promptTokenIds[position]!, position, config, weights, cache);
+  }
+
+  let stopReason: BersaGenerationResult["stopReason"] = "length";
+  for (let step = 0; step < options.maxNewTokens; step += 1) {
+    const nextToken = sampleToken(lastLogits, temperature, topK, random);
+    generatedTokenIds.push(nextToken);
+    allTokenIds.push(nextToken);
+    yield {
+      tokenId: nextToken,
+      generatedTokenIds: [...generatedTokenIds],
+      allTokenIds: [...allTokenIds],
+    };
+    if (nextToken === eosTokenId) {
+      stopReason = "eos";
+      break;
+    }
+    await yieldControl();
+    if (cache.length >= config.maximumSequenceLength) {
+      const context = allTokenIds.slice(-config.maximumSequenceLength);
+      cache = createBersaModelKVCache(config);
+      for (let position = 0; position < context.length; position += 1) {
+        lastLogits = bersaStep(context[position]!, position, config, weights, cache);
+      }
+    } else {
+      lastLogits = bersaStep(nextToken, cache.length, config, weights, cache);
+    }
+  }
+
+  return { promptTokenIds: [...promptTokenIds], generatedTokenIds, allTokenIds, stopReason };
+}
