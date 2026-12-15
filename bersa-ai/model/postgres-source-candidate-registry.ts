@@ -121,13 +121,14 @@ export function createBersaPostgresSourceCandidateRegistry(
       const result = objectValue(data);
       if (result["dossierId"] !== dossierId
         || result["trainingEligible"] !== false
+        || result["processed"] !== candidates.length
         || !Number.isSafeInteger(result["total"])
         || Number(result["total"]) < 0) {
         throw new Error("Supabase returned an inconsistent BERSA source registry result.");
       }
       return {
         dossierId,
-        processed: candidates.length,
+        processed: Number(result["processed"]),
         total: Number(result["total"]),
         trainingEligible: false,
       };
