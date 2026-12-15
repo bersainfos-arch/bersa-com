@@ -318,3 +318,23 @@ The default request body limit is 256,000 bytes to support bounded multi-message
 The native compute service tests and all existing project checks passed on commit `978b556ea22cc9a4f69cd660690d128d7c0bb73a`, CI run `49610921805` (TypeScript, automated tests, conversation tests, BERSA-LM/training tests, production build and final workflow checks).
 
 The host, private network binding, trained weights and active model are still external deployment prerequisites. No production deployment was performed.
+
+## Infrastructure option assessed — Cloudflare Containers
+
+A possible deployment route, compatible with the existing Worker gateway, is a **separate compute Worker** that manages a Cloudflare Container through a Durable Object. The existing BERSA application Worker could call that compute Worker through its existing Service Binding provider. The container would run the BERSA native HTTP handler; the application Worker would remain the public gateway.
+
+Current Cloudflare documentation states:
+- Containers require a Workers Paid plan.
+- Published instance types range from 256 MiB to 12 GiB RAM, up to 4 vCPU and 20 GB disk.
+- A Container is accessed through its Durable Object; the DO starts it and forwards requests to its port.
+- Container disk is ephemeral by default; persistent model artifacts require an external store such as R2 or a supported persistent mount.
+
+Official documentation:
+- https://developers.cloudflare.com/containers/
+- https://developers.cloudflare.com/containers/platform/limits/
+- https://developers.cloudflare.com/containers/api/durable-object-container/
+- https://developers.cloudflare.com/containers/platform/pricing/
+
+**Important limits for BERSA:** the documented instance resources are CPU, memory and disk; no GPU instance option is listed in the current published instance types. This may be suitable for an inference proof of concept, but training the model from scratch on CPU must be benchmarked and is not assumed to be practical. A 1 GiB instance must not be declared sufficient until real peak-memory telemetry passes on the actual model and workload.
+
+**Decision not yet made:** no Containers configuration, Durable Object binding, Dockerfile, Service Binding, R2 bucket name or deployment was added. The existing `wrangler.jsonc` remains unchanged. This option requires confirmation that the BERSA Cloudflare account has Workers Paid access and approval of the resource/cost profile. If not, a separate BERSA-controlled Linux host is required.
