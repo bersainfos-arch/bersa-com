@@ -74,7 +74,7 @@ describe("Supabase BERSA model registry adapter", () => {
       .mockResolvedValueOnce({ data: {}, error: null })
       .mockResolvedValueOnce({ data: {}, error: null })
       .mockResolvedValueOnce({ data: { revision: 0, pointer: null, version: null }, error: null })
-      .mockResolvedValueOnce({ data: { ...activeResult.pointer, reason: "promotion" }, error: null });
+      .mockResolvedValueOnce({ data: { ...activeResult.pointer, reason: "promotion", revision: 1 }, error: null });
     const registry = createBersaSupabaseModelRegistry({ rpc });
     const candidateRecord = { ...activeResult.version, status: "candidate", validation: null };
     await registry.registerVersion(candidateRecord as never);
