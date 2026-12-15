@@ -16,32 +16,6 @@ export interface BersaTrainingStepResult {
   readonly tokenCount: number;
 }
 
-export function collectBersaTrainableTensors(
-  weights: DifferentiableBersaModelWeights,
-): ADTensor[] {
-  const tensors: ADTensor[] = [
-    weights.tokenEmbeddings,
-    weights.positionEmbeddings,
-    weights.finalNormScale,
-    weights.finalNormBias,
-  ];
-  for (const [index, block] of weights.blocks.entries()) {
-    tensors.push(
-      block.attentionNormScale, block.attentionNormBias,
-      block.queryWeights, block.queryBias,
-      block.keyWeights, block.keyBias,
-      block.valueWeights, block.valueBias,
-      block.attentionOutputWeights, block.attentionOutputBias,
-      block.feedForwardNormScale, block.feedForwardNormBias,
-      block.feedForwardUpWeights, block.feedForwardUpBias,
-      block.feedForwardDownWeights, block.feedForwardDownBias,
-    );
-    // The name prefix is carried separately by the deterministic traversal below.
-    void index;
-  }
-  return tensors;
-}
-
 function namedParameters(weights: DifferentiableBersaModelWeights): TrainableParameter[] {
   const parameters: TrainableParameter[] = [];
   const add = (name: string, tensor: ADTensor) => {
