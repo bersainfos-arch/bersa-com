@@ -157,3 +157,8 @@ Google et Wikipédia sont des sources de découverte ou de contexte, pas des gar
 ## 8. Règle d'avancement
 
 Une étape n'est marquée terminée qu'après modification du code ou des documents concernés, tests adaptés, CI vérifiée lorsque disponible et preuve du résultat. Les commits et tests de code ne prouvent pas qu'un modèle a été entraîné. Aucun déploiement n'est effectué sans autorisation explicite.
+
+
+## Principe éditorial obligatoire des réponses du chat
+
+Les moteurs de recherche, sites web, plateformes, encyclopédies, éditeurs et publications ne sont que des sources documentaires. Ils ne constituent jamais en eux-mêmes la réponse à l'utilisateur. BERSA doit extraire et comprendre les informations utiles, confronter les sources, puis rédiger une réponse autonome, structurée, approfondie et en français naturel et soigné. La réponse commence par traiter directement la question ; elle explique les faits et raisonnements au lieu de recopier les titres, liens ou extraits. Les références et liens détaillés restent dans la section documentaire distincte sous la réponse. Le moteur doit distinguer notice, extrait et texte intégral réellement consulté, et ne jamais inventer des faits ou des références.
