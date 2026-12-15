@@ -53,3 +53,11 @@ Exemple d'une ligne JSONL (une seule ligne par document) :
 Valeurs possibles pour `authorization` : `public-domain`, `cc0`, `cc-by`, `cc-by-sa`, `user-authorized`, `unknown`, `restricted`. Pour `user-authorized`, ajouter `"userConsent":true`. Les valeurs `unknown` et `restricted`, ou l'absence de consentement, seront refusées par la préparation du corpus en aval. L'importateur ne certifie pas lui-même une licence : la vérification des droits reste une étape humaine obligatoire.
 
 Les limites d'importation peuvent être ajustées via `maxLineCharacters` et `maxRecords`. Le parseur ne lit aucun fichier local et ne déclenche aucun entraînement ; il prépare les données à transmettre au pipeline existant.
+
+## Objectif de volume par dossier
+
+La cible du corpus complet est fixée à **10 001 enregistrements acceptés au minimum dans chacun des dix dossiers**, soit **100 010 enregistrements** au total. Ce seuil porte sur les documents effectivement préparés après le contrôle des droits, la validation du texte et la déduplication — jamais sur le nombre de lignes brutes d'un fichier.
+
+L'API `assessBersaCorpusCoverage` produit un état détaillé par dossier : volume accepté, manque restant et répartition par langue. `assertBersaCorpusReady` bloque explicitement la préparation de l'entraînement complet tant qu'un seul dossier reste sous le seuil. Les essais contrôlés peuvent utiliser un seuil inférieur explicite, mais cela ne valide pas le corpus complet.
+
+**Important :** le dépôt ne contient pas encore 100 010 documents réels. Aucun texte fictif, doublon, ligne vide ou fichier de remplissage n'est généré pour atteindre artificiellement l'objectif. Les documents doivent être collectés ou fournis avec leurs droits et attributions vérifiables.
