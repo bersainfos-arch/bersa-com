@@ -73,7 +73,7 @@ export function loadChatHistory(storage: Pick<Storage, "getItem">, key: string):
 
 /** Persist text history only; generated image data is deliberately excluded. */
 export function saveChatHistory(
-  storage: Pick<Storage, "setItem">,
+  storage: Pick<Storage, "getItem" | "setItem">,
   key: string,
   chats: Chat[],
   activeId: string,
