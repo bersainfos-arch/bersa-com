@@ -1,3 +1,4 @@
+import { env as cloudflareEnv } from "cloudflare:workers";
 /**
  * Lecture dynamique des liaisons Cloudflare Worker au moment de chaque requête.
  * Les variables VITE_* sont prioritaires afin que le serveur valide les sessions
@@ -12,19 +13,13 @@ export async function readRuntimeEnvironment(): Promise<RuntimeEnvironment> {
     Object.assign(values, process.env);
   }
 
-  try {
-    const cloudflare = await import("cloudflare:workers");
-    if (cloudflare.env && typeof cloudflare.env === "object") {
-      Object.assign(values, cloudflare.env);
-
-      // Cloudflare binding objects can expose bindings through runtime getters.
-      // Read Workers AI explicitly instead of relying only on Object.assign,
-      // which may omit non-enumerable/proxied properties in some runtimes.
-      const aiBinding = (cloudflare.env as Record<string, unknown>)["AI"];
-      if (aiBinding) values["AI"] = aiBinding;
-    }
-  } catch {
-    // Hors de Cloudflare (tests locaux Node / Vitest), process.env est conservé
+  // L'import statique de env est la voie native documentée par Cloudflare.
+  // On conserve la lecture explicite d'AI car les bindings peuvent être exposés
+  // par des getters/proxys non énumérables.
+  if (cloudflareEnv && typeof cloudflareEnv === "object") {
+    Object.assign(values, cloudflareEnv);
+    const aiBinding = (cloudflareEnv as Record<string, unknown>)["AI"];
+    if (aiBinding) values["AI"] = aiBinding;
   }
 
   const supabaseUrl =
