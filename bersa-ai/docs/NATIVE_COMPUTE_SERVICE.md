@@ -172,3 +172,22 @@ The repository accepts the owner ID as a trusted argument. Its future Worker rou
 Added `src/lib/bersa-conversation-repository.test.ts` covering owner predicates, trusted owner binding on create, optimistic update predicates, delete isolation, bounded pagination, oversized payload rejection and invalid revision rejection.
 
 This phase intentionally does not add API routes, browser synchronization, or a Wrangler D1 binding. No D1 database ID exists in the repository configuration, so the repository is not instantiated in production. The tests are authored but have not been executed; type-check/build status is unverified.
+
+
+### Phase 30 — Authenticated conversation Worker API (not yet cloud-enabled)
+
+Added `src/lib/bersa-conversations-api.ts` and routed `/api/bersa-ai/conversations` plus its item paths from the existing Worker in `src/server.ts`.
+
+The API contract is:
+
+- `GET /api/bersa-ai/conversations`: owner-scoped, bounded keyset-paginated list;
+- `POST /api/bersa-ai/conversations`: create, with owner identity derived only from verified Supabase Auth;
+- `GET /api/bersa-ai/conversations/:id`: read only within the authenticated owner scope;
+- `PUT /api/bersa-ai/conversations/:id`: update with expected revision;
+- `DELETE /api/bersa-ai/conversations/:id`: owner-scoped delete.
+
+The handler validates HTTP methods and same-origin requests, verifies the bearer session before touching D1, rejects client-supplied `ownerId`/`owner_id`, bounds request bytes, validates pagination input, returns 409 for revision conflicts, and uses no-store/nosniff response headers. A missing D1 binding returns 503; the route does not fall back to local fake storage, Supabase AI, Gemini, or another inference provider.
+
+Added `src/lib/bersa-conversations-api.test.ts` for missing-session rejection, absent D1 binding, cross-origin rejection, forged owner rejection and trusted identity propagation on create. These tests are authored only and have not been executed.
+
+The existing browser chat has not yet been switched to this API. No D1 database or Wrangler binding is configured, so authenticated users will receive a controlled 503 until the organization provisions D1 and configures the real binding. No deployment was performed or checked. The next integration step must preserve local history, send the active access token, and reconcile cloud/local revisions without data loss.
