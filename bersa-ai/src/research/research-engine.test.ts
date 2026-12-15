@@ -76,6 +76,24 @@ describe("BERSA research engine planning", () => {
     const ranked = rankResearchSources(sources, "étude scientifique sur la santé");
     expect(ranked[0]?.url).toContain("pubmed.ncbi.nlm.nih.gov");
   });
+  it("deduplicates equivalent URLs while preserving the richer excerpt", () => {
+    const sources = [
+      { title: "Short", url: "https://www.example.com/report?utm_source=google#section", excerpt: "Résumé bref", provider: "Bing" as const },
+      { title: "Full", url: "https://example.com/report", excerpt: "Résumé beaucoup plus détaillé du document consulté", provider: "Google" as const },
+    ];
+    const ranked = rankResearchSources(sources, "document consulté");
+    expect(ranked).toHaveLength(1);
+    expect(ranked[0]?.title).toBe("Full");
+  });
+  it("rejects non-web and credential-bearing source URLs", () => {
+    const sources = [
+      { title: "Local", url: "file:///etc/passwd", excerpt: "information utile", provider: "Bing" as const },
+      { title: "Credentials", url: "https://user:pass@example.com/article", excerpt: "information utile", provider: "Bing" as const },
+      { title: "Valid", url: "https://example.org/article", excerpt: "information utile", provider: "Bing" as const },
+    ];
+    const ranked = rankResearchSources(sources, "information utile");
+    expect(ranked.map((source) => source.title)).toEqual(["Valid"]);
+  });
   it("deduplicates URLs and limits duplicate domains", () => {
     const sources = Array.from({ length: 5 }, (_, index) => ({
       title: "Result " + index, url: "https://example.com/page-" + index,
