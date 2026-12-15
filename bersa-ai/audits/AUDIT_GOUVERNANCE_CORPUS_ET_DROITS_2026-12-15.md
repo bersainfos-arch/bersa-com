@@ -82,5 +82,8 @@ Aucun document n'est déclaré autorisé par cet audit. Aucun corpus réel, toke
 
 - La CI du commit `a22220d` a validé les tests du modèle et le build après correction de l'expression IPv4 et des données de test.
 - La protection SSRF a ensuite été renforcée pour échouer en mode fermé lorsqu'aucun transport réseau contrôlé n'est fourni.
-- La migration de stockage privé a été ajoutée au dépôt, mais elle n'a pas été appliquée. La CI du commit courant est en cours au moment de cette mise à jour.
-- Aucun accès réseau réel, stockage privé en production, corpus réel ou entraînement n'a été activé.
+- L'adaptateur Supabase d'artefacts utilise désormais `upsert: false` : une clé existante ne peut pas être remplacée silencieusement. Un test dédié vérifie le refus d'écrasement ; les versions doivent employer des préfixes immuables distincts.
+- La CI du commit `bba51ab` a terminé avec succès : TypeScript, tests automatisés, tests conversationnels, tests du modèle/entraînement, build de production et verrouillage Workers AI.
+- La surveillance BERSA AI du même commit a également terminé avec succès. Il s'agit de vérifications automatisées, pas d'une validation de stockage Supabase réel ni d'un déploiement.
+- La migration de stockage privé est toujours uniquement dans le dépôt ; l'étape d'application a été ignorée dans la CI car elle exige une autorisation explicite.
+- Aucun accès réseau réel contrôlé, stockage privé en production, corpus réel, poids entraînés ou entraînement n'a été activé.
