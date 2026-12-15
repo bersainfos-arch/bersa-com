@@ -169,3 +169,21 @@ Corrections apportées :
 Commits : `8a56f82c1251eee875fa8713fd1a00a1351e1df1`, `18253b914af6c0f9b52f4b1e614c51072fad6c0e`, `35e91479f1239b44d7802dcbb2ff63cd598ee7b4`, `153b3a9a2359afc71b43415bf53d7d068e25bade`, `2b08d72bc1e49f63a1f4c7261e02fcc056046840`, `64ee0ef254135afdc240e62f23f58e22da2c9148`.
 
 **Validation :** la CI du commit `f5ef56b6fa1f4b277909980dff4aa340a8195869` a réussi, mais aucune exécution CI n'est encore rapportée pour cette nouvelle série de changements du registre. Ne pas considérer l'étape comme validée avant le passage TypeScript, tests, tests conversationnels, tests BERSA-LM et build.
+
+
+### Addendum 9 — résultats intermédiaires et correction des tests du registre
+
+Les premières exécutions CI de la nouvelle règle d'inscription ont détecté deux problèmes :
+- une expression régulière de normalisation de préfixe mal échappée, corrigée ;
+- un ancien test du chargeur actif qui tentait d'inscrire une version sans tokenizer, alors que le nouveau contrat exige ce fichier à l'inscription. Le test fournit maintenant le tokenizer pour l'inscription, puis le retire afin de vérifier que le chargeur refuse bien son absence au moment de l'inférence.
+
+Le test dédié à l'inscription et à l'intégrité d'activation a également été complété. Commit du correctif de test : `20e4c72e4bc063318952eb3e2a20712db0cee114`.
+
+**CI de validation :** exécution `49607970884` (commit `20e4c72e4bc063318952eb3e2a20712db0cee114`) :
+- TypeScript : réussi ;
+- tests automatisés : réussis ;
+- tests du cœur conversationnel : réussis ;
+- tests du modèle et de l'entraînement : réussis ;
+- build de production : encore en cours lors de la rédaction de cet addendum.
+
+L'étape ne sera déclarée entièrement validée qu'après la fin réussie du build et des étapes restantes du workflow. Aucun déploiement applicatif n'a été demandé.
