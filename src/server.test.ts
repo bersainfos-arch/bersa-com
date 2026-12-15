@@ -359,6 +359,20 @@ describe("BERSA AI Worker binding", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("limits repeated chat requests without resetting active client counters", async () => {
+    const makeRequest = () => new Request("https://bersa.test/api/bersa-ai/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.86" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour" }] }),
+    });
+    for (let index = 0; index < 30; index++) {
+      const response = await worker.fetch(makeRequest(), {}, {});
+      expect(response.status).toBe(503);
+    }
+    const limited = await worker.fetch(makeRequest(), {}, {});
+    expect(limited.status).toBe(429);
+  });
+
   it("rejects chat requests with a non-JSON content type", async () => {
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/chat", {
