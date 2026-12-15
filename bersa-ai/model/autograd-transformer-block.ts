@@ -82,14 +82,14 @@ export function differentiableTransformerBlockCheckpointedForward(
   weights: DifferentiableTransformerBlockWeights,
   attentionHeadCount: number,
 ): ADTensor {
-  const forwardTape = new (tape.constructor as typeof GradientTape)();
+  const forwardTape = new GradientTape();
   const forwardInput = forwardTape.variable(input.value);
   const forwardOutput = differentiableTransformerBlockForward(
     forwardTape, forwardInput, weights, attentionHeadCount,
   );
 
   return tape.recordOperation(forwardOutput.value, (gradient) => {
-    const recomputeTape = new (tape.constructor as typeof GradientTape)();
+    const recomputeTape = new GradientTape();
     const recomputeInput = recomputeTape.variable(input.value);
     const recomputedOutput = differentiableTransformerBlockForward(
       recomputeTape, recomputeInput, weights, attentionHeadCount,
