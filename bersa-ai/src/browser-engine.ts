@@ -6,6 +6,7 @@
  * reste fail-closed tant qu'un véritable moteur BERSA autorisé n'est pas relié.
  */
 import { searchPublicWeb } from "./public-web-research";
+import { supabase } from "../../src/integrations/supabase/client";
 
 export type LocalEngineProgress = {
   progress: number;
@@ -116,12 +117,17 @@ export async function* streamHostedBersaResponse(
     boundedMessages.unshift({ role: message.role, content });
     remainingBytes -= encoder.encode(content).byteLength;
   }
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (sessionError || !accessToken) {
+    throw new Error("Connectez-vous à votre compte BERSA pour utiliser le chat.");
+  }
   for (let attempt = 0; attempt < 2; attempt++) {
     if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
     try {
       response = await fetch("/api/bersa-ai/chat", {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "text/event-stream" },
+        headers: { "content-type": "application/json", accept: "text/event-stream", authorization: "Bearer " + accessToken },
         body: JSON.stringify({
           messages: boundedMessages,
           ...(options.researchContext ? { researchContext: new TextDecoder().decode(encoder.encode(options.researchContext).slice(0, 10_000)) } : researchContext ? { researchContext } : {}),
