@@ -71,7 +71,7 @@ function validateActiveValidationReport(report: unknown): void {
 
 /** Reject a structurally valid artifact whose tensor set belongs to another architecture. */
 function validateManifestArchitecture(
-  manifest: Awaited<ReturnType<typeof readBersaArtifactManifest>>,
+  manifest: ReturnType<typeof decodeBersaArtifactManifest>,
   config: BersaModelConfig,
 ): void {
   const hidden = config.hiddenSize;
