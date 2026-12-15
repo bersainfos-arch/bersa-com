@@ -1,3 +1,4 @@
+import { env as cloudflareEnv } from "cloudflare:workers";
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -106,15 +107,12 @@ async function resolveWorkersAI(env: Record<string, unknown>): Promise<WorkersAI
   const direct = env["AI"] as WorkersAI | undefined;
   if (direct && typeof direct.run === "function") return direct;
 
-  try {
-    const cloudflare = await import("cloudflare:workers");
-    const nativeBinding = cloudflare.env && typeof cloudflare.env === "object"
-      ? (cloudflare.env as Record<string, unknown>)["AI"] as WorkersAI | undefined
-      : undefined;
-    if (nativeBinding && typeof nativeBinding.run === "function") return nativeBinding;
-  } catch {
-    // Le module Cloudflare n'existe pas dans les environnements locaux.
-  }
+  // Import statique recommandé par Cloudflare : le binding reste accessible
+  // même lorsque l'adaptateur SSR ne transmet pas correctement son objet env.
+  const nativeBinding = cloudflareEnv && typeof cloudflareEnv === "object"
+    ? (cloudflareEnv as Record<string, unknown>)["AI"] as WorkersAI | undefined
+    : undefined;
+  if (nativeBinding && typeof nativeBinding.run === "function") return nativeBinding;
   return undefined;
 }
 
@@ -158,7 +156,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
       max_tokens: 2048,
       stream: true,
     });
-    if (!(result instanceof ReadableStream)) {
+    if (!result || typeof result !== "object" || typeof (result as ReadableStream<Uint8Array>).getReader !== "function") {
       return Response.json({ error: "Le service IA n'a pas retourné de flux de réponse." }, { status: 502 });
     }
     return new Response(result, {
