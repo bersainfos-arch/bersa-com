@@ -81,7 +81,7 @@ export async function retrieveBersaDocument(
     if (response.status < 200 || response.status >= 300) {
       throw new Error("BERSA source returned a non-success HTTP status.");
     }
-    const mediaType = response.contentType.split(";")[0].trim().toLowerCase() as BersaRetrievedMediaType;
+    const mediaType = (response.contentType.split(";")[0] ?? "").trim().toLowerCase() as BersaRetrievedMediaType;
     if (!MEDIA_TYPES.has(mediaType)) throw new Error("Unsupported BERSA document media type.");
     if (!response.body) throw new Error("BERSA source returned an empty response body.");
     const reader = response.body.getReader();
