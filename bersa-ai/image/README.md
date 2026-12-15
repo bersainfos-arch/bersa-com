@@ -70,3 +70,8 @@ Le manifeste ne télécharge pas les images et ne prouve pas à lui seul la vali
 
 
 Le vérificateur du manifeste traite désormais le document comme une entrée non fiable : il contrôle la structure des enregistrements, les champs obligatoires, les URL HTTPS, les empreintes, les attributions, les dates, l'ordre des identifiants et l'unicité des contenus. Les documents malformés sont rejetés sans faire échouer le processus appelant.
+
+
+## Contrat de stockage du journal
+
+`corpus-store.ts` définit le contrat minimal d'un futur stockage durable : lecture d'un instantané versionné et ajout atomique conditionné par la dernière empreinte connue (contrôle anti-écrasement concurrent). Aucune opération de modification ou suppression n'est exposée. L'implémentation en mémoire sert uniquement de référence et de test ; elle ne persiste rien après l'arrêt du processus et ne doit pas être utilisée comme stockage de production. Un adaptateur durable devra implémenter la comparaison et l'ajout dans une même transaction, puis réussir les mêmes tests de conformité.
