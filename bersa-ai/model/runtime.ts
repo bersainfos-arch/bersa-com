@@ -20,6 +20,8 @@ export interface BersaRuntimeOptions {
   readonly maximumWeightBytes: number;
   /** Maximum generated tokens per request. */
   readonly maximumNewTokens: number;
+  /** Maximum temporary generation memory; defaults to maximumWeightBytes. */
+  readonly maximumGenerationMemoryBytes?: number;
   /** Maximum concurrent requests; this synchronous runtime supports one. */
   readonly maximumConcurrentRequests?: 1;
 }
@@ -31,6 +33,8 @@ export interface BersaRuntimeStatus {
   readonly estimatedWeightBytes: number;
   readonly maximumWeightBytes: number;
   readonly maximumNewTokens: number;
+  readonly estimatedGenerationMemoryBytes: number;
+  readonly maximumGenerationMemoryBytes: number;
   readonly activeRequests: number;
   readonly completedRequests: number;
   readonly rejectedRequests: number;
@@ -71,6 +75,8 @@ export class BersaModelRuntime {
   private rejectedRequests = 0;
   private readonly weightBytes: number;
   private readonly parameterCount: number;
+  private readonly generationMemoryBytes: number;
+  private readonly maximumGenerationMemoryBytes: number;
 
   constructor(
     readonly config: BersaModelConfig,
@@ -85,6 +91,14 @@ export class BersaModelRuntime {
     }
     this.weightBytes = estimateActualWeightBytes(weights);
     this.parameterCount = countBersaParameters(config).total;
+    this.generationMemoryBytes = estimateBersaGenerationMemoryBytes(config);
+    this.maximumGenerationMemoryBytes = options.maximumGenerationMemoryBytes ?? options.maximumWeightBytes;
+    if (!Number.isSafeInteger(this.maximumGenerationMemoryBytes) || this.maximumGenerationMemoryBytes <= 0) {
+      throw new Error("BERSA generation memory budget must be a positive safe integer.");
+    }
+    if (this.generationMemoryBytes > this.maximumGenerationMemoryBytes) {
+      throw new Error("Generation requires an estimated " + this.generationMemoryBytes + " bytes, exceeding the configured " + this.maximumGenerationMemoryBytes + "-byte generation memory budget.");
+    }
     if (this.weightBytes > options.maximumWeightBytes) {
       throw new Error(
         `Model weights (${this.weightBytes} bytes) exceed the runtime memory budget (${options.maximumWeightBytes} bytes).`,
@@ -148,6 +162,8 @@ export class BersaModelRuntime {
       estimatedWeightBytes: this.weightBytes,
       maximumWeightBytes: this.options.maximumWeightBytes,
       maximumNewTokens: this.options.maximumNewTokens,
+      estimatedGenerationMemoryBytes: this.generationMemoryBytes,
+      maximumGenerationMemoryBytes: this.maximumGenerationMemoryBytes,
       activeRequests: this.activeRequests,
       completedRequests: this.completedRequests,
       rejectedRequests: this.rejectedRequests,
@@ -240,6 +256,19 @@ export class BersaModelRuntime {
     }
     this.weights = null;
   }
+}
+
+/**
+ * Exact upper bound for fixed Float32 KV/scratch arrays and final vocabulary
+ * logits allocated by one generation. Excludes JS/object and temporary matrix overhead.
+ */
+export function estimateBersaGenerationMemoryBytes(config: BersaModelConfig): number {
+  validateBersaModelConfig(config);
+  const perLayer = 2 * config.maximumSequenceLength * config.hiddenSize
+    + 2 * config.maximumSequenceLength;
+  const bytes = (config.layerCount * perLayer + config.vocabularySize) * Float32Array.BYTES_PER_ELEMENT;
+  if (!Number.isSafeInteger(bytes)) throw new Error("BERSA generation memory estimate exceeds safe integer limits.");
+  return bytes;
 }
 
 /** Float32 weight budget estimate; excludes activations and runtime overhead. */
