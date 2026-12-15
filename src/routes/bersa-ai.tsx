@@ -7,7 +7,7 @@ import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
-import { streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
+import { shouldResearchBersaMessage, streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
 import { appendContinuationText, buildContinuationMessages } from "../../bersa-ai/src/continuation";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
@@ -504,22 +504,30 @@ function BersaAIPage() {
       const knowledge = knowledgeResult.status === "fulfilled" ? knowledgeResult.value : { context: "" };
       const dataAnalysis = dataAnalysisResult.status === "fulfilled" ? dataAnalysisResult.value : "";
 
-      setChats((previous) => previous.map((chat) => chat.id === chatId
-        ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: true, researchProviders: [] } : message), updatedAt: Date.now() }
-        : chat));
-      let researchResult = null;
-      try {
-        researchResult = await searchPublicWeb(text, controller.signal, (providers) => {
-          setChats((previous) => previous.map((chat) => chat.id === chatId
-            ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id && message.researching
-                ? { ...message, researchProviders: [...new Set([...(message.researchProviders ?? []), ...providers])] }
-                : message), updatedAt: Date.now() }
-            : chat));
-        });
-      } finally {
+      const shouldResearch = shouldResearchBersaMessage(text);
+      if (shouldResearch) {
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: false } : message), updatedAt: Date.now() }
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: true, researchProviders: [] } : message), updatedAt: Date.now() }
           : chat));
+      }
+      let researchResult = null;
+      if (shouldResearch) {
+        try {
+          researchResult = await searchPublicWeb(text, controller.signal, (providers) => {
+            setChats((previous) => previous.map((chat) => chat.id === chatId
+              ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id && message.researching
+                  ? { ...message, researchProviders: [...new Set([...(message.researchProviders ?? []), ...providers])] }
+                  : message), updatedAt: Date.now() }
+              : chat));
+          });
+        } catch (researchError) {
+          if (controller.signal.aborted) throw researchError;
+          console.warn("[BERSA AI] Recherche documentaire indisponible ; la réponse continue sans sources externes.", researchError);
+        } finally {
+          setChats((previous) => previous.map((chat) => chat.id === chatId
+            ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: false } : message), updatedAt: Date.now() }
+            : chat));
+        }
       }
 
       const liveSources = researchResult?.sources ?? [];
@@ -586,7 +594,7 @@ function BersaAIPage() {
         role: message.role as "user" | "assistant",
         content: index === items.length - 1 && message.role === "user" ? contextualPrompt : message.content,
       }));
-      for await (const chunk of streamHostedBersaResponse(modelMessages, controller.signal, 0, { maxTokens: 2048, temperature: 0.5 })) {
+      for await (const chunk of streamHostedBersaResponse(modelMessages, controller.signal, 0, { maxTokens: 2048, temperature: 0.5, research: false })) {
         answer += chunk;
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
