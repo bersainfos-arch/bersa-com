@@ -192,7 +192,7 @@ describe("BERSA autoregressive generation", () => {
       yieldControl: async () => undefined,
     });
     const first = await stream.next();
-    expect(first.done).toBe(false);
+    if (first.done) throw new Error("Expected a streamed token event.");
     expect(first.value.tokenId).toBe(3);
     expect(first.value.generatedTokenIds).toEqual([3]);
   });
