@@ -81,6 +81,7 @@ export function verifyBersaImageCorpusLedger(
   let previousHash = GENESIS_HASH;
   for (let index = 0; index < events.length; index += 1) {
     const event = events[index];
+    if (!event) return false;
     if (event.sequence !== index + 1 || event.previousHash !== previousHash) return false;
     if (!Number.isFinite(new Date(event.occurredAt).getTime())) return false;
     if (!/^[a-f0-9]{64}$/.test(event.eventHash)) return false;
