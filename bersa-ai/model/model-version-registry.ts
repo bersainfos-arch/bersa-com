@@ -79,6 +79,39 @@ async function writeVersion(store: BersaArtifactStore, record: BersaModelVersion
   });
 }
 
+function validateTimestamp(value: string, label: string): void {
+  if (typeof value !== "string" || !value.trim() || !Number.isFinite(Date.parse(value))) {
+    throw new Error(`${label} must be a valid timestamp.`);
+  }
+}
+
+function validatePassingReport(report: BersaModelValidationReport): void {
+  if (!report || report.passed !== true
+    || !Number.isSafeInteger(report.validationExamples) || report.validationExamples <= 0
+    || !Number.isFinite(report.validationLoss) || report.validationLoss < 0
+    || !Number.isFinite(report.validationPerplexity) || report.validationPerplexity < 1
+    || !Array.isArray(report.languageCoverage) || report.languageCoverage.length === 0
+    || !Array.isArray(report.dossierCoverage) || report.dossierCoverage.length === 0) {
+    throw new Error("A passing report with real validation examples and language/dossier coverage is required.");
+  }
+  validateTimestamp(report.evaluatedAt, "Validation report timestamp");
+  for (const [values, label] of [
+    [report.languageCoverage, "language"],
+    [report.dossierCoverage, "dossier"],
+  ] as const) {
+    if (values.some((value) => typeof value !== "string" || !value.trim())
+      || new Set(values).size !== values.length) {
+      throw new Error(`Validation report contains empty or duplicate ${label} coverage.`);
+    }
+  }
+}
+
+async function assertArtifactManifestExists(store: BersaArtifactStore, record: BersaModelVersionRecord): Promise<void> {
+  if (!(await store.get(record.artifactManifestKey))) {
+    throw new Error("The BERSA model artifact manifest is missing; activation was refused.");
+  }
+}
+
 async function readActive(store: BersaArtifactStore, modelName: string): Promise<BersaActiveModelPointer | null> {
   const bytes = await store.get(`model-versions/active/${encodeURIComponent(modelName)}.json`);
   if (!bytes) return null;
@@ -138,15 +171,16 @@ export async function validateBersaModelVersion(
   const versionId = validateId(versionIdValue, "Version ID");
   const record = await readVersion(store, versionId);
   if (record.status !== "candidate") throw new Error("Only candidate model versions can be validated.");
-  if (!report.passed || !Number.isSafeInteger(report.validationExamples) || report.validationExamples <= 0
-    || !Number.isFinite(report.validationLoss) || report.validationLoss < 0
-    || !Number.isFinite(report.validationPerplexity) || report.validationPerplexity < 1
-    || !Array.isArray(report.languageCoverage) || report.languageCoverage.length === 0
-    || !Array.isArray(report.dossierCoverage) || report.dossierCoverage.length === 0
-    || !report.evaluatedAt) {
-    throw new Error("A passing report with real validation examples and language/dossier coverage is required.");
-  }
-  const updated: BersaModelVersionRecord = { ...record, status: "validated", validation: report };
+  validatePassingReport(report);
+  const updated: BersaModelVersionRecord = {
+    ...record,
+    status: "validated",
+    validation: {
+      ...report,
+      languageCoverage: [...report.languageCoverage],
+      dossierCoverage: [...report.dossierCoverage],
+    },
+  };
   await writeVersion(store, updated);
   return updated;
 }
@@ -162,7 +196,16 @@ export async function promoteBersaModelVersion(
   if (candidate.status !== "validated" || !candidate.validation?.passed) {
     throw new Error("Only a validated BERSA model version can be promoted.");
   }
+  validatePassingReport(candidate.validation);
+  validateTimestamp(changedAt, "Activation timestamp");
+  await assertArtifactManifestExists(store, candidate);
   const previous = await readActive(store, candidate.modelName);
+  if (previous) {
+    const previousRecord = await readVersion(store, previous.versionId);
+    if (previousRecord.status !== "active" || previousRecord.modelName !== candidate.modelName) {
+      throw new Error("Current active model pointer is inconsistent; promotion was refused.");
+    }
+  }
   await writeVersion(store, { ...candidate, status: "active" });
   const pointer: BersaActiveModelPointer = {
     format: "BERSA-ACTIVE-MODEL",
@@ -197,7 +240,16 @@ export async function rollbackBersaModelVersion(
     || (target.status !== "archived" && target.status !== "validated" && target.status !== "active")) {
     throw new Error("Rollback target must be a previously validated version of this model.");
   }
+  validatePassingReport(target.validation);
+  validateTimestamp(changedAt, "Rollback timestamp");
+  await assertArtifactManifestExists(store, target);
   const previous = await readActive(store, modelName);
+  if (previous) {
+    const previousRecord = await readVersion(store, previous.versionId);
+    if (previousRecord.status !== "active" || previousRecord.modelName !== modelName) {
+      throw new Error("Current active model pointer is inconsistent; rollback was refused.");
+    }
+  }
   await writeVersion(store, { ...target, status: "active" });
   const pointer: BersaActiveModelPointer = {
     format: "BERSA-ACTIVE-MODEL",
