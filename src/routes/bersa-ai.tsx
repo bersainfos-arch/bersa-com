@@ -31,7 +31,7 @@ export const Route = createFileRoute("/bersa-ai")({
   component: BersaAIPage,
 });
 
-import { loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
+import { loadChatHistory, saveChatHistory, loadLocalChatTrash, moveChatToLocalTrash, restoreChatFromLocalTrash, permanentlyDeleteLocalTrashChat, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
 import { synchronizeChatHistory } from "../../bersa-ai/src/chat-history-sync";
 import { BersaChatSyncError, deleteCloudChat, listCloudTrash, restoreCloudChat, permanentlyDeleteCloudChat } from "../../bersa-ai/src/chat-cloud-sync";
  
@@ -258,8 +258,11 @@ function BersaAIPage() {
 
 
   async function openTrash() {
-    if (!user?.id || loadedKey !== storageKey || trashBusy) {
-      setChatSyncMessage("Connectez-vous pour consulter la corbeille synchronisée.");
+    if (loadedKey !== storageKey || trashBusy) return;
+    if (!user?.id) {
+      const items = loadLocalChatTrash(localStorage, storageKey).map((entry) => entry.chat);
+      setTrashChats(items);
+      setTrashOpen(true);
       return;
     }
     setTrashBusy(true);
@@ -278,7 +281,19 @@ function BersaAIPage() {
   }
 
   async function restoreChat(chatId: string) {
-    if (!user?.id || trashBusy || loadedKey !== storageKey) return;
+    if (trashBusy || loadedKey !== storageKey) return;
+    if (!user?.id) {
+      const restored = restoreChatFromLocalTrash(localStorage, storageKey, chatId);
+      if (!restored) {
+        setChatSyncMessage("La restauration locale a échoué. La conversation reste dans la corbeille.");
+        return;
+      }
+      setChats((current) => [restored, ...current.filter((item) => item.id !== restored.id)].sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 30));
+      setActiveId(restored.id);
+      setTrashChats((current) => current.filter((item) => item.id !== chatId));
+      setChatSyncMessage("Conversation restaurée sur cet appareil.");
+      return;
+    }
     setTrashBusy(true);
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -297,8 +312,17 @@ function BersaAIPage() {
   }
 
   async function permanentlyDeleteChat(chatId: string) {
-    if (!user?.id || trashBusy || loadedKey !== storageKey) return;
+    if (trashBusy || loadedKey !== storageKey) return;
     if (!window.confirm("Effacer définitivement cette conversation ? Cette action est irréversible.")) return;
+    if (!user?.id) {
+      if (!permanentlyDeleteLocalTrashChat(localStorage, storageKey, chatId)) {
+        setChatSyncMessage("L'effacement définitif local a échoué. La conversation reste dans la corbeille.");
+        return;
+      }
+      setTrashChats((current) => current.filter((item) => item.id !== chatId));
+      setChatSyncMessage("Conversation effacée définitivement de cet appareil.");
+      return;
+    }
     setTrashBusy(true);
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -662,6 +686,13 @@ function BersaAIPage() {
     // Do not let a stale sidebar from the previous account issue a delete.
     if (busy || chatSyncInFlightRef.current || loadedKey !== storageKey) return;
     const deletingOwnerId = user?.id ?? null;
+    if (!deletingOwnerId) {
+      const deletedChat = chats.find((chat) => chat.id === chatId);
+      if (!deletedChat || !moveChatToLocalTrash(localStorage, storageKey, deletedChat)) {
+        setChatSyncMessage("La corbeille locale est indisponible. La conversation a été conservée.");
+        return;
+      }
+    }
     if (deletingOwnerId) {
       try {
         const { data, error } = await supabase.auth.getSession();
