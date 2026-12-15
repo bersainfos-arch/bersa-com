@@ -25,6 +25,7 @@ export function resumeBersaTraining(
   const restored = decodeBersaTrainingCheckpoint(checkpointBytes, config, new GradientTape());
   const trainingOptions: BersaTrainingOptions = {
     ...options,
+    startingEpoch: options.startingEpoch ?? restored.completedEpoch,
     optimizerConfig: options.optimizerConfig ?? restored.optimizerConfig,
   };
   const result = trainBersaModel(
@@ -40,6 +41,8 @@ export function resumeBersaTraining(
     restored.weights,
     result.optimizerState,
     trainingOptions.optimizerConfig,
+    undefined,
+    result.history.at(-1)?.epoch ?? restored.completedEpoch,
   );
   return {
     checkpointBytes: nextCheckpoint,
