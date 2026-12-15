@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BersaArtifactStore } from "./artifact-store";
+import type { BersaModelRegistryControlPlane } from "./model-version-registry";
 import {
   getActiveBersaModelVersion,
   promoteBersaModelVersion,
@@ -318,6 +319,54 @@ describe("BERSA model version registry", () => {
       artifactPrefix: matching.prefix,
       artifactManifestKey: "artifacts/another-version/manifest.json",
     })).rejects.toThrow("manifest key must match");
+  });
+
+
+  it("uses PostgreSQL for registration, validation and atomic promotion when a control plane is supplied", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "postgres-version-001");
+    const calls: unknown[][] = [];
+    const controlPlane: BersaModelRegistryControlPlane = {
+      async getActive() { return null; },
+      async getRevision(modelName) {
+        calls.push(["getRevision", modelName]);
+        return 12;
+      },
+      async registerVersion(record) { calls.push(["registerVersion", record.versionId]); },
+      async validateVersion(modelName, versionId) { calls.push(["validateVersion", modelName, versionId]); },
+      async transitionActive(modelName, versionId, expectedRevision, reason) {
+        calls.push(["transitionActive", modelName, versionId, expectedRevision, reason]);
+        return {
+          format: "BERSA-ACTIVE-MODEL",
+          schemaVersion: 1,
+          modelName,
+          versionId,
+          changedAt: "2026-12-15T12:30:00.000Z",
+          reason,
+          revision: expectedRevision + 1,
+        };
+      },
+    };
+
+    await registerBersaModelVersion(store, {
+      versionId: "postgres-version-001",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
+    }, controlPlane);
+    await validateBersaModelVersion(store, "postgres-version-001", report, controlPlane);
+    const pointer = await promoteBersaModelVersion(
+      store, "postgres-version-001", "2026-12-15T12:30:00.000Z", controlPlane,
+    );
+
+    expect(pointer.versionId).toBe("postgres-version-001");
+    expect(calls).toEqual([
+      ["registerVersion", "postgres-version-001"],
+      ["validateVersion", "BERSA-LM-110M", "postgres-version-001"],
+      ["getRevision", "BERSA-LM-110M"],
+      ["transitionActive", "BERSA-LM-110M", "postgres-version-001", 12, "promotion"],
+    ]);
+    expect(await store.get("model-versions/active/BERSA-LM-110M.json")).toBeNull();
   });
 
   it("does not allow a version ID to be reused", async () => {
