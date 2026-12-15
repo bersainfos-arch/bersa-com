@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BersaArtifactStore } from "./artifact-store";
-import { trainBersaFromStoredCorpus, trainBersaStreamingFromStoredCorpus } from "./stored-corpus-training";
+import { trainBersaFromStoredCorpus, trainBersaStreamingFromStoredCorpus, resumeBersaStreamingFromStoredCorpus } from "./stored-corpus-training";
 import type { BersaModelConfig } from "./architecture";
 import type { BersaFromCorpusOptions } from "./train-from-corpus";
 
@@ -27,6 +27,21 @@ describe("audited persisted-corpus training entrypoint", () => {
     await expect(trainBersaStreamingFromStoredCorpus({
       store,
       storage: { prefix: "corpora", corpusId: "missing-streaming-corpus" },
+      config: {} as BersaModelConfig,
+      minimumRecordsPerDossier: 1,
+      training: {
+        checkpointPrefix: "training/bersa-lm",
+        epochs: 1,
+        maximumTrainingExamplesPerEpoch: 8,
+      },
+    })).rejects.toThrow("BERSA training blocked");
+  });
+
+  it("rechecks corpus admission before attempting a streaming checkpoint resume", async () => {
+    const store = new MemoryStore();
+    await expect(resumeBersaStreamingFromStoredCorpus({
+      store,
+      storage: { prefix: "corpora", corpusId: "missing-resume-corpus" },
       config: {} as BersaModelConfig,
       minimumRecordsPerDossier: 1,
       training: {
