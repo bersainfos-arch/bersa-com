@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { importBersaDossierJsonl, importBersaDossierJsonlBatch } from "./dossier-jsonl";
+
+const valid = {
+  id: "science-001",
+  title: "Texte scientifique autorisé",
+  text: "Un texte de démonstration suffisamment long pour le corpus scientifique BERSA.",
+  language: "fr",
+  authorization: "cc-by",
+  includeInTraining: true,
+  sourceUrl: "https://example.org/source",
+  attribution: "Auteur, titre et source",
+};
+
+describe("BERSA dossier JSONL importer", () => {
+  it("imports valid JSONL and assigns the dossier from its folder", () => {
+    const result = importBersaDossierJsonl("science", JSON.stringify(valid));
+    expect(result.records).toHaveLength(1);
+    expect(result.records[0]?.dossierId).toBe("science");
+    expect(result.records[0]?.id).toBe("science-001");
+    expect(result.issues).toHaveLength(0);
+  });
+
+  it("rejects malformed lines and missing explicit authorization fields without stopping the batch", () => {
+    const result = importBersaDossierJsonl("science", [
+      "{not-json}",
+      JSON.stringify({ ...valid, id: "missing-consent-flag", includeInTraining: undefined }),
+      JSON.stringify(valid),
+    ].join("\n"));
+    expect(result.records).toHaveLength(1);
+    expect(result.issues).toHaveLength(2);
+  });
+
+  it("keeps rights decisions for the downstream corpus gate", () => {
+    const result = importBersaDossierJsonl("science", JSON.stringify({
+      ...valid, authorization: "unknown", id: "unknown-rights",
+    }));
+    expect(result.records[0]?.authorization).toBe("unknown");
+  });
+
+  it("rejects duplicate IDs within a dossier", () => {
+    const line = JSON.stringify(valid);
+    const result = importBersaDossierJsonl("science", line + "\n" + line);
+    expect(result.records).toHaveLength(1);
+    expect(result.issues[0]?.reason).toContain("dupliqué");
+  });
+
+  it("rejects invalid dossier IDs and excessive lines", () => {
+    expect(() => importBersaDossierJsonl("unknown", JSON.stringify(valid)))
+      .toThrow("Unknown BERSA training dossier");
+    const result = importBersaDossierJsonl("science", JSON.stringify(valid) + "\n" + JSON.stringify({ ...valid, id: "second" }), { maxRecords: 1 });
+    expect(result.records).toHaveLength(1);
+    expect(result.issues.some((issue) => issue.reason.includes("Limite"))).toBe(true);
+  });
+
+  it("enforces unique IDs across all dossier folders", () => {
+    expect(() => importBersaDossierJsonlBatch({
+      science: JSON.stringify(valid),
+      education: JSON.stringify({ ...valid, title: "Autre titre" }),
+    })).toThrow("globally unique");
+  });
+
+  it("rejects an empty batch", () => {
+    expect(() => importBersaDossierJsonlBatch({})).toThrow("At least one JSONL dossier");
+  });
+});
