@@ -45,6 +45,20 @@ describe("BERSA native training primitives", () => {
       .toThrow("outside the vocabulary");
   });
 
+  it("rejects non-finite optimizer settings", () => {
+    expect(() => adamWStep([{ name: "x", values: new Float32Array([1]), gradients: new Float32Array([1]) }],
+      createAdamWState(), {
+        learningRate: Number.POSITIVE_INFINITY, beta1: 0.9, beta2: 0.999, epsilon: 1e-8,
+        weightDecay: 0, maxGradientNorm: 1,
+      })).toThrow("finite numbers");
+  });
+
+  it("rejects non-finite parameter values", () => {
+    expect(() => adamWStep([{
+      name: "bad", values: new Float32Array([Number.NaN]), gradients: new Float32Array([0]),
+    }], createAdamWState())).toThrow("Parameter values must be finite");
+  });
+
   it("rejects non-finite gradients", () => {
     expect(() => adamWStep([{
       name: "bad", values: new Float32Array([0]), gradients: new Float32Array([Number.NaN]),
