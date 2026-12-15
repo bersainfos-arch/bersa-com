@@ -22,9 +22,10 @@ describe("BERSA resumable training checkpoint", () => {
       weightDecay: 0.01, maxGradientNorm: 1,
     };
     trainBersaSequenceStep([0, 1], [1, 2], config, initialized.weights, state, optimizerConfig);
-    const bytes = encodeBersaTrainingCheckpoint(config, initialized.weights, state, optimizerConfig);
+    const bytes = encodeBersaTrainingCheckpoint(config, initialized.weights, state, optimizerConfig, undefined, 4);
     const restored = decodeBersaTrainingCheckpoint(bytes, config, new GradientTape());
     expect(restored.optimizerState.step).toBe(1);
+    expect(restored.completedEpoch).toBe(4);
     expect(restored.optimizerState.firstMoments.size).toBeGreaterThan(0);
     expect(restored.optimizerState.secondMoments.size).toBe(restored.optimizerState.firstMoments.size);
     expect(restored.optimizerConfig.learningRate).toBe(0.001);
