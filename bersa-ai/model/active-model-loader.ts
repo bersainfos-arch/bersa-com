@@ -3,7 +3,7 @@
  * The loader fails closed: no active pointer, validation report, artifact manifest,
  * tokenizer or architecture match means no runtime is returned.
  */
-import type { BersaModelConfig } from "./architecture";
+import { countBersaParameters, type BersaModelConfig } from "./architecture";
 import type { BersaArtifactStore } from "./artifact-store";
 import { readBersaArtifactManifest } from "./artifact-store";
 import { decodeBersaTokenizer } from "./tokenizer-checkpoint";
@@ -68,6 +68,53 @@ function validateActiveValidationReport(report: unknown): void {
   }
 }
 
+
+/** Reject a structurally valid artifact whose tensor set belongs to another architecture. */
+function validateManifestArchitecture(
+  manifest: Awaited<ReturnType<typeof readBersaArtifactManifest>>,
+  config: BersaModelConfig,
+): void {
+  const hidden = config.hiddenSize;
+  const expected = new Map<string, readonly number[]>([
+    ["token_embeddings", [config.vocabularySize, hidden]],
+    ["position_embeddings", [config.maximumSequenceLength, hidden]],
+    ["final_norm_scale", [hidden]],
+    ["final_norm_bias", [hidden]],
+  ]);
+  for (let index = 0; index < config.layerCount; index += 1) {
+    const prefix = `blocks.${index}.`;
+    for (const name of [
+      "attention_norm_scale", "attention_norm_bias", "query_bias", "key_bias",
+      "value_bias", "attention_output_bias", "feed_forward_norm_scale",
+      "feed_forward_norm_bias",
+    ]) expected.set(prefix + name, [hidden]);
+    for (const name of [
+      "query_weights", "key_weights", "value_weights", "attention_output_weights",
+    ]) expected.set(prefix + name, [hidden, hidden]);
+    expected.set(prefix + "feed_forward_up_weights", [hidden, config.feedForwardSize]);
+    expected.set(prefix + "feed_forward_up_bias", [config.feedForwardSize]);
+    expected.set(prefix + "feed_forward_down_weights", [config.feedForwardSize, hidden]);
+    expected.set(prefix + "feed_forward_down_bias", [hidden]);
+  }
+
+  if (manifest.totalParameterCount !== countBersaParameters(config).total
+    || manifest.tensors.length !== expected.size) {
+    throw new Error("Active BERSA artifact parameter count or tensor count does not match its architecture.");
+  }
+  const seen = new Set<string>();
+  for (const tensor of manifest.tensors) {
+    const shape = expected.get(tensor.name);
+    if (!shape || seen.has(tensor.name) || tensor.shape.length !== shape.length
+      || tensor.shape.some((dimension, index) => dimension !== shape[index])) {
+      throw new Error(`Active BERSA artifact tensor does not match its architecture: ${tensor.name}.`);
+    }
+    seen.add(tensor.name);
+  }
+  if (seen.size !== expected.size) {
+    throw new Error("Active BERSA artifact is missing architecture tensors.");
+  }
+}
+
 /** Loads only a registered active version with passing held-out validation. */
 export async function loadActiveBersaModel(
   store: BersaArtifactStore,
@@ -94,6 +141,7 @@ export async function loadActiveBersaModel(
   if (manifest.modelName !== options.modelName) {
     throw new Error("Stored BERSA artifact model name does not match the active model.");
   }
+  validateManifestArchitecture(manifest, options.config);
 
   const maximumTokenizerBytes = options.maximumTokenizerBytes ?? 16 * 1024 * 1024;
   if (!Number.isSafeInteger(maximumTokenizerBytes) || maximumTokenizerBytes <= 0) {
