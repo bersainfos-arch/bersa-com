@@ -9,6 +9,7 @@ import type { BersaArtifactStore } from "./artifact-store";
 import {
   readBersaCorpusStoreManifest,
   readBersaPreparedCorpusBatch,
+  fingerprintBersaCorpusManifest,
   type BersaCorpusStoreOptions,
 } from "./corpus-batch-store";
 import {
@@ -22,6 +23,8 @@ export interface BersaStoredCorpusStreamOptions extends BersaStoredCorpusAdmissi
   readonly storage: BersaCorpusStoreOptions;
   /** Re-run the expensive full admission audit for every newly opened stream. */
   readonly auditBeforeEachPass?: boolean;
+  /** Optional immutable manifest generation expected by the caller. */
+  readonly expectedManifestFingerprint?: string;
 }
 
 function expectedBatchKey(storage: BersaCorpusStoreOptions, dossierId: string, batchNumber: number): string {
@@ -44,6 +47,10 @@ export async function* streamBersaStoredCorpusRecords(
   }
   const manifest = await readBersaCorpusStoreManifest(options.store, options.storage);
   if (!manifest) throw new Error("BERSA persisted corpus manifest is missing.");
+  if (options.expectedManifestFingerprint
+    && fingerprintBersaCorpusManifest(manifest) !== options.expectedManifestFingerprint) {
+    throw new Error("BERSA corpus generation changed during tokenizer/training; restart from a fresh audit.");
+  }
 
   let yielded = 0;
   for (const batch of manifest.batches) {
