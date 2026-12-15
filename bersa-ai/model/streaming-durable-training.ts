@@ -84,7 +84,7 @@ async function reservoirSample(
   return { examples: reservoir, seen };
 }
 
-async function evaluateStream(
+export async function evaluateBersaAsyncExamples(
   source: AsyncIterable<BersaTrainingExample>,
   config: BersaModelConfig,
   weights: DifferentiableBersaModelWeights,
@@ -164,7 +164,7 @@ export async function trainBersaModelFromAsyncStreams(
     if (tokenCount === 0 || !Number.isFinite(weightedLoss)) {
       throw new Error("Streaming BERSA epoch produced invalid loss or no target tokens.");
     }
-    const validation = await evaluateStream(createValidationStream(), config, weights);
+    const validation = await evaluateBersaAsyncExamples(createValidationStream(), config, weights);
     const metrics: BersaEpochMetrics = {
       epoch: epoch + 1,
       trainingLoss: weightedLoss / tokenCount,
