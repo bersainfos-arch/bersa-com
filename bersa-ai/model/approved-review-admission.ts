@@ -59,6 +59,17 @@ export function approvedBersaReviewToCorpusInput(
       ? review.authors.join(", ") + " — " + review.title
       : review.title + " — source: " + review.sourceUrl,
     dossierId: review.dossierId,
+    rightsReview: {
+      reviewId: review.reviewId,
+      reviewerId: review.decision.reviewerId,
+      reviewedAt: review.decision.reviewedAt,
+      authorization: review.decision.authorization,
+      evidenceUrl: review.decision.evidenceUrl,
+      evidenceDescription: review.decision.evidenceDescription,
+      ...(review.decision.jurisdiction ? { jurisdiction: review.decision.jurisdiction } : {}),
+      commercialUseConfirmed: true,
+      derivativeUseConfirmed: true,
+    },
     includeInTraining: options.includeInTraining,
   };
 }
