@@ -225,7 +225,7 @@ export async function assessBersaStoredCorpusAdmission(
         failures.push(`${dossier.id}: ${requiredCount - actualCount} document(s) manquant(s) en langue ${language}.`);
       }
     }
-    const requiredLanguages = requiredLanguagesByDossier[dossier.id] ?? [];
+    const requiredLanguages = requiredLanguagesByDossier[dossier.id] ?? ["fr"];
     for (const language of requiredLanguages) {
       if (!(languageCountsByDossier[dossier.id]![language] ?? 0)) {
         failures.push(`Langue ${language} absente du dossier ${dossier.id}.`);
