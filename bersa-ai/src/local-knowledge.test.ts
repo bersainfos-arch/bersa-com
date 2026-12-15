@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyMemory, rankKnowledge, type KnowledgeItem } from "./local-knowledge";
+import { classifyMemory, rankKnowledge, retrieveDocumentEvidence, type KnowledgeItem } from "./local-knowledge";
 
 const items: KnowledgeItem[] = [
   {
@@ -65,5 +65,38 @@ describe("BERSA AI memory classification", () => {
   it("classifies older memories without requiring new database fields", () => {
     const legacy = { title: "Préférence de rédaction", content: "Toujours rédiger avec des références." };
     expect(classifyMemory(legacy)).toBe("instruction");
+  });
+});
+
+describe("BERSA AI document evidence retrieval", () => {
+  it("finds relevant passages near the end of a long document", () => {
+    const longDocument: KnowledgeItem = {
+      ...items[0]!,
+      id: "long",
+      content: "Contexte général sans rapport avec la question. ".repeat(2400)
+        + "\n\nLa responsabilité civile de l'employeur peut être engagée lorsque les conditions légales sont réunies.",
+    };
+    const evidence = retrieveDocumentEvidence([longDocument], "responsabilité civile employeur");
+    expect(evidence).toHaveLength(1);
+    expect(evidence[0]?.title).toBe("Code du travail congolais");
+    expect(evidence[0]?.excerpts[0]).toContain("responsabilité civile");
+  });
+
+  it("keeps evidence attributed to its original document", () => {
+    const evidence = retrieveDocumentEvidence(items, "contrat travail");
+    expect(evidence[0]).toMatchObject({ title: "Code du travail congolais" });
+    expect(evidence[0]?.excerpts.join(" ")).toContain("contrat de travail");
+  });
+
+  it("does not return irrelevant documents or empty-query matches", () => {
+    expect(retrieveDocumentEvidence(items, "astronomie galactique")).toEqual([]);
+    expect(retrieveDocumentEvidence(items, "   ")).toEqual([]);
+  });
+
+  it("bounds the number and length of returned excerpts", () => {
+    const long = { ...items[0]!, content: Array.from({ length: 12 }, (_, i) => `Le contrat de travail numéro ${i} présente des obligations juridiques précises pour les parties.`).join("\n\n") };
+    const evidence = retrieveDocumentEvidence([long], "contrat travail", { maxExcerptsPerDocument: 2, maxExcerptChars: 70 });
+    expect(evidence[0]?.excerpts).toHaveLength(2);
+    expect(evidence[0]?.excerpts.every((excerpt) => excerpt.length <= 70)).toBe(true);
   });
 });
