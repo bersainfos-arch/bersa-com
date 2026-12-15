@@ -25,11 +25,16 @@ function addExample(
     throw new Error("Validation example is incompatible with model context.");
   }
   const tape = new GradientTape();
-  const logits = differentiableBersaForward(tape, example.inputTokenIds, config, weights);
-  const result = tokenCrossEntropy(
-    logits.value.data, logits.value.rows, logits.value.columns, example.targetTokenIds,
-  );
-  return result.loss * example.targetTokenIds.length;
+  try {
+    const logits = differentiableBersaForward(tape, example.inputTokenIds, config, weights);
+    const result = tokenCrossEntropy(
+      logits.value.data, logits.value.rows, logits.value.columns, example.targetTokenIds,
+    );
+    return result.loss * example.targetTokenIds.length;
+  } finally {
+    // Evaluation never backpropagates; release every example's graph immediately.
+    tape.release();
+  }
 }
 function toEvaluation(value: MetricAccumulator): BersaEvaluation {
   if (!value.exampleCount || !value.tokenCount) {
