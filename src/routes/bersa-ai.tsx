@@ -49,7 +49,6 @@ function cleanAssistantText(value: string): string {
     .replace(/\x60{3}[a-zA-Z0-9_-]*\s*/g, "")
     .replace(/^\s{0,3}#{1,6}\s*/gm, "")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1")
-    .replace(/https?:\/\/\S+/gi, "")
     .replace(/\[(?:\s*\d+\s*(?:[,;–-]\s*\d+\s*)*)\]/g, "")
     .replace(/\*\*|__|\*|_|~~|\x60|[#\[\]<>]/g, "")
     .replace(/^\s*[-+•]\s+/gm, "")
