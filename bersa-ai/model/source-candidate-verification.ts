@@ -83,7 +83,7 @@ function resolveLicense(raw: string | undefined): { rights: BersaDeclaredRights;
   try { url = new URL(raw, "https://example.invalid"); }
   catch { return { rights: "unknown", evidence: "Déclaration de licence illisible." }; }
   const normalized = (url.hostname + url.pathname).toLowerCase();
-  if (/creativecommons\.org\/(publicdomain|licenses\/zero)/.test(normalized)) {
+  if (/creativecommons\.org\/(?:publicdomain\/zero|licenses\/zero)\//.test(normalized)) {
     return { rights: "cc0", evidence: "Lien de licence CC0 déclaré par la page.", url: raw };
   }
   if (/creativecommons\.org\/licenses\/by-sa\//.test(normalized)) {
@@ -92,7 +92,7 @@ function resolveLicense(raw: string | undefined): { rights: BersaDeclaredRights;
   if (/creativecommons\.org\/licenses\/by\//.test(normalized)) {
     return { rights: "cc-by", evidence: "Lien de licence CC BY déclaré par la page.", url: raw };
   }
-  if (/creativecommons\.org\/(licenses\/(by-nc|by-nd|by-nc-nd|by-nc-sa)|publicdomain\/mark)/.test(normalized)) {
+  if (/creativecommons\.org\/publicdomain\/mark\//.test(normalized)) {\n    return { rights: "unknown", evidence: "Creative Commons Public Domain Mark détecté : marque informative, pas une licence ni une preuve universelle de domaine public ; juridiction et droits sous-jacents à vérifier humainement.", url: raw };\n  }\n  if (/creativecommons\.org\/licenses\/(by-nc|by-nd|by-nc-nd|by-nc-sa)\//.test(normalized)) {
     return { rights: "restricted", evidence: "Licence déclarée comportant des restrictions ou une autorisation à vérifier.", url: raw };
   }
   if (/rightsstatements\.org/.test(normalized)) {
