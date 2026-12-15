@@ -5,7 +5,7 @@ import { encodeDifferentiableBersaModelCheckpoint, decodeBersaModelCheckpoint } 
 import { trainBersaSequenceStepWithAdafactor } from "./train-step";
 import { createAdafactorState } from "./training";
 import { trainBersaTokenizer } from "./tokenizer";
-import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
+import { decodeBersaTokenizer, encodeBersaTokenizer } from "./tokenizer-checkpoint";
 import { generateBersaText, generateBersaTextFromArtifacts, generateBersaTextFromCheckpoint, streamBersaText } from "./text-generation";
 
 const config: BersaModelConfig = {
