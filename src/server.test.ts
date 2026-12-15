@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import worker, { parseDuckDuckGoResults, parseGoogleResults, readSearchPage } from "./server";
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("BERSA AI web search parsers", () => {
@@ -180,6 +181,21 @@ describe("BERSA AI Worker binding", () => {
       {},
     );
     expect(response.status).toBe(400);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("rejects image generation without a verified user session", async () => {
+    const run = vi.fn();
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/image", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.48" },
+        body: JSON.stringify({ prompt: "Une illustration scientifique", kind: "illustration" }),
+      }),
+      { AI: { run }, SUPABASE_URL: "https://project.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test" },
+      {},
+    );
+    expect(response.status).toBe(401);
     expect(run).not.toHaveBeenCalled();
   });
 
