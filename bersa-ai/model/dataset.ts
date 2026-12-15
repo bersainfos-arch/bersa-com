@@ -9,7 +9,7 @@ import { trainBersaTokenizer, type BersaTokenizer } from "./tokenizer";
 export interface BersaTrainingExample {
   readonly recordId: string;
   readonly language: string;
-  readonly dossierId: string;
+  readonly dossierId?: string;
   readonly inputTokenIds: readonly number[];
   readonly targetTokenIds: readonly number[];
 }
