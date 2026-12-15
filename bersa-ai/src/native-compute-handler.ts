@@ -97,7 +97,10 @@ export function createBersaNativeComputeHandler(
           ready: healthy,
           model: healthy ? "BERSA-LM" : "",
           versionId: healthy ? loaded.versionId : null,
-        }, { headers: { "cache-control": "no-store" } });
+        }, {
+          status: healthy ? 200 : 503,
+          headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
+        });
       } catch {
         return Response.json({ ready: false, model: "" }, {
           status: 503,
@@ -108,7 +111,7 @@ export function createBersaNativeComputeHandler(
 
     if (url.pathname !== "/internal/bersa-ai/chat") return jsonError("Ressource interne introuvable.", 404);
     if (request.method !== "POST") return jsonError("Méthode non autorisée.", 405,);
-    if (!(request.headers.get("content-type") ?? "").includes("application/json")) {
+    if (!/^\\s*application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type") ?? "")) {
       return jsonError("Le format de la demande doit être JSON.", 415);
     }
 
