@@ -257,3 +257,8 @@ Les étapes A à L de `bersa-ai/docs/ARCHITECTURE_GITHUB_BROWSER.md` remplacent 
 - Les sources de recherche sont maintenant conservées dans l'historique du message assistant et la section de liens « Sources consultées » a été ajoutée à l'interface. Un test de persistance des sources a été ajouté.
 - **Validation encore requise :** la CI du dernier commit n'a pas retourné de run consultable dans cette session ; les tests TypeScript/Vitest/build ne sont donc pas déclarés réussis. Les essais Chrome, Edge et Android restent à effectuer.
 - **Reste majeur :** le lecteur GitHub est en lecture seule. L'écriture de données privées dans GitHub exige un dépôt privé et une authentification sûre côté serveur/Actions ; aucun jeton ne sera exposé dans le navigateur. Le stockage des conversations, du corpus, des checkpoints et des poids n'a pas encore été migré intégralement vers GitHub.
+
+
+## Principe éditorial obligatoire des réponses du chat
+
+Les moteurs de recherche, sites web, plateformes, encyclopédies, éditeurs et publications ne sont que des sources documentaires. Ils ne constituent jamais en eux-mêmes la réponse à l'utilisateur. BERSA doit extraire et comprendre les informations utiles, confronter les sources, puis rédiger une réponse autonome, structurée, approfondie et en français naturel et soigné. La réponse commence par traiter directement la question ; elle explique les faits et raisonnements au lieu de recopier les titres, liens ou extraits. Les références et liens détaillés restent dans la section documentaire distincte sous la réponse. Le moteur doit distinguer notice, extrait et texte intégral réellement consulté, et ne jamais inventer des faits ou des références.
