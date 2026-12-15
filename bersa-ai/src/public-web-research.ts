@@ -62,6 +62,13 @@ type OpenAlexPublisherResponse = { results?: Array<{ id?: string; display_name?:
 type OpenAlexSourceResponse = { results?: Array<{ id?: string; display_name?: string; type?: string; host_organization_name?: string | null; homepage_url?: string | null; works_count?: number }> };
 type CrossrefMemberResponse = { message?: { items?: Array<{ id?: number; "primary-name"?: string; location?: string; prefixes?: string[]; "total-dois"?: number }> } };
 
+/** OpenAlex IDs are normally absolute URLs; tolerate short IDs from older API fixtures. */
+function openAlexRecordUrl(id: string): string {
+  const value = id.trim();
+  if (/^https:\/\/openalex\.org\/[A-Z][0-9A-Za-z]+$/i.test(value)) return value;
+  return "https://openalex.org/" + value.replace(/^\/+/, "");
+}
+
 function boundedResearchSignal(signal?: AbortSignal, timeoutMs = 4200): AbortSignal {
   const timeout = AbortSignal.timeout(timeoutMs);
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -93,7 +100,7 @@ async function searchOpenAlexPublishers(query: string, signal?: AbortSignal): Pr
   return (data.results ?? []).flatMap((item) => {
     if (!item.display_name || !item.id) return [];
     const homepage = item.homepage_url && /^https?:\/\//i.test(item.homepage_url) ? item.homepage_url : "";
-    const url = homepage || "https://openalex.org/" + item.id;
+    const url = homepage || openAlexRecordUrl(item.id);
     const details = [item.country_code, typeof item.works_count === "number" ? item.works_count.toLocaleString("fr-FR") + " travaux indexés" : ""].filter(Boolean);
     return [{ title: item.display_name, url, excerpt: ["Maison d'édition ou organisation éditrice répertoriée par OpenAlex", ...details, "Notice d'annuaire : rechercher ensuite le catalogue de l'éditeur."].join(" · "), provider: "OpenAlex Publishers" as const }];
   });
