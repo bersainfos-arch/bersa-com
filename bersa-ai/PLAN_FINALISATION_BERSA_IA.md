@@ -285,3 +285,12 @@ Le rapport statique détaillé est enregistré dans bersa-ai/audits/ETAPE_01_AUD
 - [ ] Vérification du parcours chat avec un vrai runtime BERSA-LM et des poids entraînés.
 
 **Conclusion : audit statique et harmonisation documentaire terminés. Validation fonctionnelle non terminée et dépendante des tests d'exécution et de l'existence des poids/runtime.** Ne pas présenter l'étape comme entièrement validée en production.
+
+
+## Clôture de l'étape 1 — audit statique (15 décembre 2026)
+
+Le périmètre d'audit statique et de cartographie est maintenant terminé. Le rapport complet est disponible dans bersa-ai/audits/ETAPE_01_AUDIT_GENERAL_APPLICATION.md.
+
+La cartographie confirme deux parcours distincts dans browser-engine.ts : le chat hébergé, utilisé par la conversation principale et la rédaction, et l'ancien moteur WebLLM/Qwen, encore référencé par le sélecteur local et le laboratoire technique. Elle confirme également que le lecteur GitHub est en lecture seule et que le runtime natif conserve des dépendances R2/Supabase historiques.
+
+Décision de passage : l'étape 1 (audit statique) est clôturée. Les tests d'exécution, la recette navigateur et le test de bout en bout avec un modèle réellement entraîné restent des critères de validation ultérieurs ; ils ne sont pas déclarés réussis. La prochaine étape de construction sera l'étape 2 : finaliser l'architecture GitHub + navigateur, le stockage des artefacts shardés et le chargement BERSA-LM côté navigateur, sans serveur physique ni service de stockage tiers obligatoire.
