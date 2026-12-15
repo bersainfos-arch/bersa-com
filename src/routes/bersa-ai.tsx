@@ -7,7 +7,7 @@ import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
-import { buildEvidenceBasedReply } from "../../bersa-ai/src/evidence-response";
+import { streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
@@ -468,23 +468,35 @@ function BersaAIPage() {
           seenSourceUrls.add(key);
         }
       }
-      answer = buildEvidenceBasedReply(
+      const sourceContext = combinedSources.slice(0, 8).map((source, index) =>
+        `[${index + 1}] ${source.title}\nURL : ${source.url}\nExtrait : ${source.excerpt || "Aucun extrait disponible."}`
+      ).join("\n\n");
+      const contextualPrompt = [
         text,
-        combinedSources,
-        knowledge.context,
-        dataAnalysis,
-      );
-      setChats((previous) => previous.map((chat) => chat.id === chatId
-        ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
-        : chat));
-      if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
+        knowledge.context ? "\n\nÉLÉMENTS PERTINENTS DE LA MÉMOIRE BERSA :\n" + knowledge.context : "",
+        dataAnalysis ? "\n\nCONTEXTE D'ANALYSE DES DONNÉES :\n" + dataAnalysis : "",
+        sourceContext ? "\n\nSOURCES DOCUMENTAIRES RETOURNÉES :\n" + sourceContext + "\n\nUtilise ces sources avec prudence, cite-les par [1], [2], etc. et ne prétends pas avoir lu les pages au-delà des extraits fournis." : "",
+      ].filter(Boolean).join("");
+      const modelMessages = history.slice(-8).map((message, index, items) => ({
+        role: message.role as "user" | "assistant",
+        content: index === items.length - 1 && message.role === "user" ? contextualPrompt : message.content,
+      }));
+      for await (const chunk of streamHostedBersaResponse(modelMessages, controller.signal, 0, { maxTokens: 2048, temperature: 0.5 })) {
+        answer += chunk;
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+          : chat));
+      }
+      if (!answer.trim()) throw new Error("Le moteur natif BERSA n'a retourné aucun texte.");
       showResponseStartRef.current = true;
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         console.error("[BERSA AI] Échec de préparation ou de réception de la réponse.", error);
         const visibleContent = answer.trim()
-          ? `${answer.trim()}\n\nLa collecte documentaire a été interrompue. Vous pouvez relancer la recherche.`
-          : "La recherche documentaire de BERSA n’a pas pu aboutir. Vérifiez votre connexion et réessayez.";
+          ? `${answer.trim()}\n\nLa génération a été interrompue. Vous pouvez réessayer.`
+          : error instanceof Error
+            ? error.message
+            : "Le moteur natif BERSA n'est pas disponible pour le moment. Réessayez lorsque son service sera opérationnel.";
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id
               ? { ...item, content: visibleContent }
