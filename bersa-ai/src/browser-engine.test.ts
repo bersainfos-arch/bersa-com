@@ -42,9 +42,29 @@ describe("BERSA hosted response transport", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("reports an empty successful stream instead of silently returning no text", async () => {
-    const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(stream, { status: 200 })));
+  it("retries once when the server closes an empty stream", async () => {
+    const empty = () => new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
+    const answer = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse après reprise"}\n\n'));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(empty(), { status: 200 }))
+      .mockResolvedValueOnce(new Response(answer, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const chunks: string[] = [];
+    for await (const chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) chunks.push(chunk);
+    expect(chunks.join("")).toBe("Réponse après reprise");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports an empty successful stream after the retry is exhausted", async () => {
+    const empty = () => new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(new Response(empty(), { status: 200 }))
+      .mockResolvedValueOnce(new Response(empty(), { status: 200 })));
     await expect(async () => {
       for await (const _chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) { /* consume */ }
     }).rejects.toThrow("sans fournir de texte");
