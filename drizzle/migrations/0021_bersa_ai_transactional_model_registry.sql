@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS public.bersa_ai_model_registry (
   model_name text PRIMARY KEY CHECK (length(model_name) BETWEEN 1 AND 120),
   active_version_id text,
   revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
+  active_reason text NOT NULL DEFAULT 'promotion' CHECK (active_reason IN ('promotion', 'rollback')),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT bersa_ai_model_registry_active_fk
     FOREIGN KEY (model_name, active_version_id)
@@ -178,6 +179,7 @@ BEGIN
 
   UPDATE public.bersa_ai_model_registry
   SET active_version_id = p_version_id,
+      active_reason = p_reason,
       revision = revision + 1,
       updated_at = now()
   WHERE model_name = p_model_name
@@ -210,6 +212,7 @@ AS $
       'modelName', r.model_name,
       'versionId', r.active_version_id,
       'changedAt', r.updated_at,
+      'reason', r.active_reason,
       'revision', r.revision
     ) END,
     'version', v.record,
