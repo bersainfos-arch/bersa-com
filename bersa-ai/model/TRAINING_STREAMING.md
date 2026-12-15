@@ -1,0 +1,65 @@
+# BERSA-LM — entraînement par flux
+
+Le module `training-stream-runner.ts` expose `runBersaStreamingBatches` et
+`resumeBersaStreamingBatches`. Ces fonctions acceptent des fabriques de
+sources réitérables plutôt que des tableaux contenant tout le corpus.
+
+## Contrat des sources
+
+- Chaque appel à `readTrainingExamples()` doit produire exactement le même
+  corpus, dans le même ordre, pendant toute une session.
+- Chaque appel à `readValidationExamples()` doit produire exactement le même
+  jeu de validation.
+- Les fabriques doivent relire une source durable (par exemple un fichier JSONL
+  segmenté ou un ensemble d'objets R2) et ne doivent pas matérialiser tout le
+  corpus en mémoire.
+- Le chemin par flux conserve l'ordre fourni. Il ne réalise pas le mélange
+  équilibré du runner historique basé sur tableaux. Le producteur doit donc
+  fournir un ordre déterministe adapté aux dossiers et aux langues.
+- Le lot courant est conservé en mémoire. Les métriques de validation sont
+  calculées par parcours successifs de la source de validation.
+
+## Exemple d'intégration
+
+```ts
+const readTrainingExamples = () => streamTrainingJsonl(trainingObjectKeys);
+const readValidationExamples = () => streamValidationJsonl(validationObjectKeys);
+
+const result = await runBersaStreamingBatches(
+  artifactStore,
+  readTrainingExamples,
+  readValidationExamples,
+  modelConfig,
+  initializedWeights,
+  {
+    sessionId: "bersa-lm-fr-001",
+    modelName: "BERSA-LM-110M",
+    batchSize: 8,
+    statusAfterRun: "paused",
+  },
+);
+```
+
+Les fonctions `streamTrainingJsonl` et `streamValidationJsonl` ci-dessus
+illustrent des adaptateurs à fournir : elles ne sont pas créées implicitement
+par le runner.
+
+## Empreinte et reprise
+
+L'empreinte de session prend en compte la configuration, la taille des lots,
+la graine déclarée, les identifiants, langues, dossiers et séquences de tokens
+des deux sources. Une reprise avec une empreinte différente est refusée.
+L'empreinte utilise deux voies de hachage 32 bits combinées (contrôle de
+cohérence, pas preuve cryptographique).
+
+Le stockage doit garantir la persistance des checkpoints et des manifestes.
+L'adaptateur R2 existe séparément, mais son raccordement à un bucket réel,
+les autorisations et les routes de lancement restent à configurer.
+
+## Limites connues
+
+Ce runner réduit la mémoire consacrée aux exemples, mais ne réduit pas à lui
+seul la mémoire des poids, gradients et états AdamW du modèle. Le modèle
+BERSA-LM-110M complet reste trop lourd pour un entraînement fiable dans un
+Cloudflare Worker standard. Aucun corpus réel ni poids entraînés ne sont
+fournis par ce module.
