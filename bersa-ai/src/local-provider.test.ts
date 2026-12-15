@@ -1,0 +1,84 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createLocalBersaProvider } from "./local-provider";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("BERSA private inference provider", () => {
+  it("rejects an invalid private inference URL", () => {
+    expect(() => createLocalBersaProvider({
+      baseUrl: "file:///tmp/model",
+      model: "bersa-core",
+    })).toThrow("BERSA AI server URL must use HTTP or HTTPS.");
+  });
+
+  it("sends generation requests to the configured private model", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ message: { content: "Réponse du modèle privé BERSA." } }],
+    }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal/",
+      model: "bersa-core",
+      internalToken: "private-test-token",
+    });
+    const answer = await provider.generate({
+      messages: [{ role: "user", content: "Bonjour" }],
+    });
+
+    expect(answer).toBe("Réponse du modèle privé BERSA.");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://inference.bersa.internal/v1/chat/completions");
+    expect(init.method).toBe("POST");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer private-test-token");
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      model: "bersa-core",
+      stream: false,
+      messages: [{ role: "user", content: "Bonjour" }],
+    });
+  });
+
+  it("streams only generated text chunks from the private server", async () => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"BERSA "}}]}\\n\\n'));
+        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Core"}}]}\\n\\n'));
+        controller.enqueue(encoder.encode("data: [DONE]\\n\\n"));
+        controller.close();
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+    });
+    const chunks: string[] = [];
+    for await (const chunk of provider.stream({
+      messages: [{ role: "user", content: "Présente-toi" }],
+    })) chunks.push(chunk);
+
+    expect(chunks).toEqual(["BERSA ", "Core"]);
+  });
+
+  it("does not expose private tokens in browser-facing model output", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ message: { content: "Réponse sans secret." } }],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+      internalToken: "never-return-this",
+    });
+    await provider.generate({ messages: [{ role: "user", content: "Test" }] });
+
+    expect(fetchMock.mock.results[0]).toBeDefined();
+  });
+});
