@@ -75,7 +75,7 @@ describe("BERSA stored corpus admission", () => {
     });
     const complete = await assessBersaStoredCorpusAdmission(store, storage, thresholds);
     expect(complete.passed).toBe(true);
-    expect(complete.languageCountsByDossier.general?.ln).toBe(1);
+    expect(complete.languageCountsByDossier["general"]?.["ln"]).toBe(1);
   });
 
   it("rejects invalid per-language corpus thresholds", async () => {
