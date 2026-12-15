@@ -33,7 +33,7 @@ describe("BERSA PDF text extraction", () => {
       parser: fakeParser([
         "Cette première page contient une analyse scientifique suffisamment longue pour les tests.",
         "Cette deuxième page complète les résultats et la discussion méthodologique.",
-      ]),
+      ]), minimumTextCharacters: 40,
     });
     expect(result.extractionStatus).toBe("extracted");
     expect(result.text).toContain("première page");
@@ -50,7 +50,9 @@ describe("BERSA PDF text extraction", () => {
   });
 
   it("rejects oversized input without partial extraction", async () => {
-    const result = await extractBersaPdfText(pdfBytes(), {
+    const oversized = new Uint8Array(1200);
+    oversized.set(new TextEncoder().encode("%PDF-1.7"));
+    const result = await extractBersaPdfText(oversized, {
       parser: fakeParser(["Texte scientifique ".repeat(30)]), maximumBytes: 1024,
     });
     expect(result.extractionStatus).toBe("unsupported");
