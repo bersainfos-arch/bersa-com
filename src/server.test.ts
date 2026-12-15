@@ -147,7 +147,7 @@ describe("BERSA AI Worker binding", () => {
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/image", {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.46" },
+        headers: { "content-type": "application/json", origin: "https://bersa.test", authorization: "Bearer user-access-token", "cf-connecting-ip": "192.0.2.46" },
         body: JSON.stringify({ prompt: "Une illustration d'un livre ouvert sur un bureau", kind: "illustration" }),
       }),
       {
@@ -174,7 +174,7 @@ describe("BERSA AI Worker binding", () => {
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/image", {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.47" },
+        headers: { "content-type": "application/json", origin: "https://bersa.test", authorization: "Bearer user-access-token", "cf-connecting-ip": "192.0.2.47" },
         body: JSON.stringify({ prompt: "IA" }),
       }),
       { AI: { run }, SUPABASE_URL: "https://project.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test" },
