@@ -109,7 +109,7 @@ export async function assessBersaStoredCorpusAdmission(
         }
         fingerprints.add(record.contentFingerprint);
         if (!record.title?.trim() || record.title.length > 300
-          || /[\\u0000-\\u001f\\u007f]/u.test(record.title)) {
+          || /[\u0000-\u001f\u007f]/u.test(record.title)) {
           failures.push(`Titre absent, trop long ou contenant des caractères de contrôle : ${record.id}.`);
         }
         if (!record.text.trim() || record.characterCount !== record.text.length
