@@ -4,6 +4,8 @@
  * is retained by the optimizer. No hosted model/provider is used.
  */
 import type { BersaArtifactStore } from "./artifact-store";
+import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
+import { assertStoredCorpusRightsCurrent } from "./stored-corpus-training";
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
 import { GradientTape } from "./autograd";
