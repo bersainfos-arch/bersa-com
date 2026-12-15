@@ -20,6 +20,7 @@ export * from "./checkpoint";
 export * from "./model-checkpoint";
 export * from "./training-checkpoint";
 export * from "./resume";
+export * from "./training-session-store";
 export * from "./train-from-corpus";
 export * from "./training-dossiers";
 export * from "./generation";
