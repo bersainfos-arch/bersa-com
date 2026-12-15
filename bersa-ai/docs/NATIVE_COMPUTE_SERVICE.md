@@ -346,3 +346,16 @@ The R2-backed compute service now validates that `availableMemoryBytes` is a pos
 Full CI passed on commit `1953bd6c36e8b1d270ce661b4f11800ea4aa4b4d`, run `49611353736`: TypeScript, automated tests, conversation tests, BERSA-LM/training tests, production build and final workflow checks.
 
 This is only configuration validation. It does not measure the actual host's available RAM or prove that the 1 GiB target is achievable.
+
+
+## Default deployment: BERSA-owned local Linux host (no paid subscription)
+
+The default target is a BERSA-controlled computer or Linux server that already exists and can be operated without a recurring hosting subscription. Run the native compute handler with the free Node.js or Bun runtime, keep model artifacts and checkpoints on a protected local filesystem, and expose the handler only on a private interface/network. The application Worker remains the public gateway; it must not load the full model itself. A secure tunnel or private network path may be used only if it does not introduce a mandatory paid service. Do not expose the compute handler directly to the public Internet.
+
+R2 and Cloudflare Containers are optional integrations, not prerequisites. No paid Cloudflare plan, hosted GPU, commercial inference API, paid model endpoint or paid storage is part of the default architecture. The repository still needs a local filesystem implementation of `BersaArtifactStore`, with path confinement, atomic writes, permissions, integrity verification and restart/recovery tests, before this host mode can be called ready. The existing R2 adapter remains optional and must not be treated as the only storage path.
+
+This removes subscription dependency, not the need for physical compute resources. If no BERSA-controlled computer/server is available, the native model cannot run yet. No code or configuration can manufacture CPU, RAM, disk, electricity or network access.
+
+## Offline-first behavior
+
+Local model inference and local application features should work without Internet once their assets are installed. Google, Wikipedia, official websites and social networks are optional research connectors. A connector failure must produce a clear source/research warning and must not disable local chat or local document editing. External sources must be linked and identified; the model must not fabricate a successful lookup when offline.
