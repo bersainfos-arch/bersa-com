@@ -141,7 +141,7 @@ describe("BERSA private inference provider", () => {
   it("flushes a final SSE event when the upstream omits its trailing newline", async () => {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Dernier fragment"}}]}'));
+        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Dernier fragment"}}]}\n\ndata: [DONE]'));
         controller.close();
       },
     });
@@ -155,6 +155,27 @@ describe("BERSA private inference provider", () => {
       messages: [{ role: "user", content: "Test de fin de flux" }],
     })) chunks.push(chunk);
     expect(chunks).toEqual(["Dernier fragment"]);
+  });
+
+  it("rejects a truncated private stream while preserving its received text", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Texte reçu"}}]}\n\n'));
+        controller.close();
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+    });
+    const chunks: string[] = [];
+    await expect(async () => {
+      for await (const chunk of provider.stream({
+        messages: [{ role: "user", content: "Test flux tronqué" }],
+      })) chunks.push(chunk);
+    }).rejects.toThrow("avant le marqueur de fin");
+    expect(chunks.join("")).toBe("Texte reçu");
   });
 
   it("parses CRLF-delimited SSE events", async () => {
