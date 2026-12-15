@@ -26,6 +26,38 @@ describe("BERSA AI chat history persistence", () => {
     expect(loadChatHistory(storage, "history")[0]?.messages).toHaveLength(2);
   });
 
+  it("persists verified public research links with the assistant answer", () => {
+    const sourcedChat: Chat = {
+      ...sample,
+      messages: [
+        { id: "u1", role: "user", content: "Recherche scientifique." },
+        {
+          id: "a1",
+          role: "assistant",
+          content: "Voici la synthèse.",
+          researchSources: [{
+            title: "Publication scientifique",
+            url: "https://doi.org/10.1000/example",
+            excerpt: "Résumé disponible.",
+            provider: "Crossref",
+            publishedAt: "2025",
+          }],
+        },
+      ],
+    };
+    const storage = memoryStorage();
+    expect(saveChatHistory(storage, "history", [sourcedChat], sourcedChat.id)).toBe(true);
+    expect(loadChatHistory(storage, "history")[0]?.messages[1]?.researchSources).toEqual([
+      {
+        title: "Publication scientifique",
+        url: "https://doi.org/10.1000/example",
+        excerpt: "Résumé disponible.",
+        provider: "Crossref",
+        publishedAt: "2025",
+      },
+    ]);
+  });
+
   it("persists the interrupted state so a partial answer can be continued after reload", () => {
     const interruptedChat: Chat = {
       ...sample,
