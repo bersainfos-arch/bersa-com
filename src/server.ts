@@ -97,22 +97,12 @@ type WorkersAI = {
 };
 
 /**
- * Résout la liaison Workers AI depuis les deux contextes supportés :
- * l'objet env fourni au Worker et le contexte Cloudflare natif.
- * Cela évite de déclarer le moteur indisponible lorsqu'un adaptateur SSR
- * transmet un env incomplet au handler applicatif.
+ * Résout la liaison Workers AI transmise au Worker par Cloudflare.
+ * Le binding doit être lu depuis l'objet env du Worker.
  */
 async function resolveWorkersAI(env: Record<string, unknown>): Promise<WorkersAI | undefined> {
-  const direct = env["AI"] as WorkersAI | undefined;
-  if (direct && typeof direct.run === "function") return direct;
-
-  // Import statique recommandé par Cloudflare : le binding reste accessible
-  // même lorsque l'adaptateur SSR ne transmet pas correctement son objet env.
-  const nativeBinding = cloudflareEnv && typeof cloudflareEnv === "object"
-    ? (cloudflareEnv as Record<string, unknown>)["AI"] as WorkersAI | undefined
-    : undefined;
-  if (nativeBinding && typeof nativeBinding.run === "function") return nativeBinding;
-  return undefined;
+  const binding = env["AI"] as WorkersAI | undefined;
+  return binding && typeof binding.run === "function" ? binding : undefined;
 }
 
 async function handleBersaAIChat(request: Request, env: Record<string, unknown>): Promise<Response> {
