@@ -120,8 +120,9 @@ export async function discoverAllBersaDossierSources(options: {
     const group = BERSA_DOSSIER_SEARCH_PROFILES.slice(index, index + 2);
     const results = await Promise.all(group.map((profile) =>
       discoverBersaDossierSources(profile.dossierId, {
-        signal: options.signal,
-        maximumCandidates: options.maximumCandidatesPerDossier,
+        ...(options.signal ? { signal: options.signal } : {}),
+        ...(options.maximumCandidatesPerDossier !== undefined
+          ? { maximumCandidates: options.maximumCandidatesPerDossier } : {}),
       })));
     output.push(...results);
   }
