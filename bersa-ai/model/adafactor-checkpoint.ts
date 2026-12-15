@@ -117,9 +117,9 @@ export function* encodeBersaAdafactorCheckpointChunks(
 }
 
 export function decodeBersaAdafactorCheckpoint(
-  bytes: Uint8Array, config: BersaModelConfig, tape: GradientTape = new GradientTape(),
+  source: Uint8Array | BersaCheckpoint, config: BersaModelConfig, tape: GradientTape = new GradientTape(),
 ): RestoredBersaAdafactorCheckpoint {
-  const checkpoint = decodeBersaCheckpoint(bytes);
+  const checkpoint = source instanceof Uint8Array ? decodeBersaCheckpoint(source) : source;
   if (checkpoint.metadata.optimizerType !== "adafactor-v1") {
     throw new Error("Checkpoint does not contain an Adafactor optimizer state.");
   }
@@ -145,8 +145,8 @@ export function decodeBersaAdafactorCheckpoint(
 
   const modelTensors = checkpoint.tensors.filter((t) =>
     !t.name.startsWith(ROW) && !t.name.startsWith(COLUMN) && !t.name.startsWith(VECTOR));
-  const modelBytes = encodeBersaCheckpoint({ ...checkpoint, tensors: modelTensors });
-  const weights = decodeDifferentiableBersaModelCheckpoint(modelBytes, config, tape);
+  const modelCheckpoint: BersaCheckpoint = { ...checkpoint, tensors: modelTensors };
+  const weights = decodeDifferentiableBersaModelCheckpoint(modelCheckpoint, config, tape);
   const parameters = getBersaTrainableParameters(weights);
   const state = createAdafactorState();
   state.step = step;
