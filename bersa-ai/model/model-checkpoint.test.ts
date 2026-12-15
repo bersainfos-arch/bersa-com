@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GradientTape } from "./autograd";
 import type { BersaModelConfig } from "./architecture";
-import { decodeBersaModelCheckpoint, decodeDifferentiableBersaModelCheckpoint, encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
+import { decodeBersaModelCheckpoint, decodeDifferentiableBersaModelCheckpoint, encodeDifferentiableBersaModelCheckpoint, getBersaModelCheckpointTensors } from "./model-checkpoint";
 import { initializeBersaModelWeights } from "./initialize";
 
 const config: BersaModelConfig = {
