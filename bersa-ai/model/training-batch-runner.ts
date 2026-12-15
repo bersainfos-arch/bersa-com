@@ -33,6 +33,36 @@ import {
   type BersaTrainingSessionManifest,
 } from "./training-session-store";
 
+
+/** Stable 32-bit fingerprint over ordered examples and model/training settings. */
+export function fingerprintBersaTrainingCorpus(
+  examples: readonly BersaTrainingExample[],
+  config: BersaModelConfig,
+  batchSize: number,
+  seed: number,
+): string {
+  let hash = 0x811c9dc5;
+  const update = (value: string) => {
+    for (let index = 0; index < value.length; index += 1) {
+      hash ^= value.charCodeAt(index);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    hash ^= 0xff;
+    hash = Math.imul(hash, 0x01000193);
+  };
+  update(JSON.stringify(config));
+  update(String(batchSize));
+  update(String(seed));
+  for (const example of examples) {
+    update(example.recordId);
+    update(example.language);
+    update(example.dossierId ?? "general");
+    update(example.inputTokenIds.join(","));
+    update(example.targetTokenIds.join(","));
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
 export interface BersaBatchTrainingOptions {
   readonly sessionId: string;
   readonly modelName: string;
@@ -93,6 +123,7 @@ export async function runBersaTrainingBatches(
   let manifest: BersaTrainingSessionManifest | null = null;
   let completed = initialCompletedBatch;
   const seed = options.shuffleSeed ?? 1;
+  const corpusFingerprint = fingerprintBersaTrainingCorpus(trainingExamples, config, batchSize, seed);
   // Build the deterministic balanced order once, not once per batch.
   // This avoids repeatedly shuffling and allocating the complete training set.
   const ordered = selectBalancedBersaExamples(trainingExamples, trainingExamples.length, seed);
@@ -134,6 +165,7 @@ export async function runBersaTrainingBatches(
       metrics,
       languageMetrics: evaluateBersaExamplesByGroup(validationExamples, "language", config, weights),
       dossierMetrics: evaluateBersaExamplesByGroup(validationExamples, "dossier", config, weights),
+      corpusFingerprint,
     });
     completed = batchIndex + 1;
     options.onBatchSaved?.({ batch: completed, totalBatches, metrics, manifest });
@@ -162,6 +194,15 @@ export async function resumeBersaTrainingBatches(
   options: Omit<BersaBatchTrainingOptions, "sessionId" | "modelName">,
 ): Promise<BersaBatchTrainingResult> {
   const saved = await loadBersaTrainingSession(store, sessionId);
+  const batchSize = options.batchSize ?? 32;
+  const seed = options.shuffleSeed ?? 1;
+  const currentFingerprint = fingerprintBersaTrainingCorpus(trainingExamples, config, batchSize, seed);
+  if (!saved.manifest.corpusFingerprint) {
+    throw new Error("This legacy training session has no corpus fingerprint; start a new session to guarantee a safe resume.");
+  }
+  if (saved.manifest.corpusFingerprint !== currentFingerprint) {
+    throw new Error("Training data or training settings changed since the checkpoint; resume was refused.");
+  }
   const restored = decodeBersaTrainingCheckpoint(saved.checkpointBytes, config, new GradientTape());
   return runBersaTrainingBatches(
     store, trainingExamples, validationExamples, config, restored.weights,
