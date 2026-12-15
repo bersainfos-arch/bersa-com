@@ -80,11 +80,13 @@ describe("BERSA D1 conversation repository", () => {
     expect(statements[0]?.values.slice(2)).toEqual(["verified-user-1", "chat-1", 1]);
   });
 
-  it("uses an owner-scoped delete and reports no match without exposing another account", async () => {
-    const { database, statements } = fakeDatabase();
+  it("records an owner-scoped soft-delete tombstone instead of erasing the conversation", async () => {
+    const { database, statements } = fakeDatabase({ first: { id: "chat-1" } });
     const repository = createBersaConversationRepository(database);
-    await expect(repository.delete("verified-user-2", "chat-1")).resolves.toBe(false);
-    expect(statements[0]?.query).toContain("DELETE FROM bersa_conversations WHERE owner_id = ? AND id = ?");
+    await expect(repository.delete("verified-user-2", "chat-1")).resolves.toBe(true);
+    expect(statements[0]?.query).toContain("UPDATE bersa_conversations SET deleted_at");
+    expect(statements[0]?.query).toContain("WHERE owner_id = ? AND id = ?");
+    expect(statements[0]?.query).toContain("RETURNING id");
     expect(statements[0]?.values).toEqual(["verified-user-2", "chat-1"]);
   });
 
