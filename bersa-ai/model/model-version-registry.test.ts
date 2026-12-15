@@ -28,14 +28,40 @@ const report = {
   dossierCoverage: ["education", "science"],
 };
 
+async function publishTestArtifacts(store: MemoryStore, versionId: string, modelName = "BERSA-LM-110M") {
+  const prefix = `artifacts/${versionId}`;
+  const manifest = {
+    format: "BERSA-INT8-ARTIFACT",
+    version: 2,
+    modelName,
+    createdAt: "2026-12-15T12:00:00.000Z",
+    totalParameterCount: 1,
+    tensors: [{
+      name: "weight",
+      shape: [1],
+      scale: 1,
+      byteLength: 1,
+      shards: [{
+        key: `${prefix}/tensors/weight/000000.i8`,
+        offset: 0,
+        byteLength: 1,
+        checksum: 0,
+        sha256: "0".repeat(64),
+      }],
+    }],
+  };
+  await store.put(`${prefix}/manifest.json`, new TextEncoder().encode(JSON.stringify(manifest)));
+  await store.put(`${prefix}/tokenizer.json`, new TextEncoder().encode("{}"));
+  return { prefix, artifactManifestKey: `${prefix}/manifest.json` };
+}
+
 async function candidate(store: MemoryStore, versionId: string) {
-  const artifactManifestKey = `artifacts/${versionId}/manifest.json`;
-  await store.put(artifactManifestKey, new TextEncoder().encode("{}"));
+  const artifacts = await publishTestArtifacts(store, versionId);
   await registerBersaModelVersion(store, {
     versionId,
     modelName: "BERSA-LM-110M",
-    artifactPrefix: `artifacts/${versionId}`,
-    artifactManifestKey,
+    artifactPrefix: artifacts.prefix,
+    artifactManifestKey: artifacts.artifactManifestKey,
   });
   await validateBersaModelVersion(store, versionId, report);
 }
@@ -43,11 +69,11 @@ async function candidate(store: MemoryStore, versionId: string) {
 describe("BERSA model version registry", () => {
   it("requires a passing validation report before promotion", async () => {
     const store = new MemoryStore();
-    await store.put("artifacts/candidate-001/manifest.json", new Uint8Array([1]));
+    const artifacts = await publishTestArtifacts(store, "candidate-001");
     await registerBersaModelVersion(store, {
       versionId: "candidate-001", modelName: "BERSA-LM-110M",
-      artifactPrefix: "artifacts/candidate-001",
-      artifactManifestKey: "artifacts/candidate-001/manifest.json",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
     });
     await expect(promoteBersaModelVersion(store, "candidate-001")).rejects.toThrow("Only a validated");
     await expect(validateBersaModelVersion(store, "candidate-001", {
@@ -84,11 +110,11 @@ describe("BERSA model version registry", () => {
 
   it("rejects malformed validation evidence, including duplicate coverage", async () => {
     const store = new MemoryStore();
-    await store.put("artifacts/version-301/manifest.json", new Uint8Array([1]));
+    const artifacts = await publishTestArtifacts(store, "version-301");
     await registerBersaModelVersion(store, {
       versionId: "version-301", modelName: "BERSA-LM-110M",
-      artifactPrefix: "artifacts/version-301",
-      artifactManifestKey: "artifacts/version-301/manifest.json",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
     });
     await expect(validateBersaModelVersion(store, "version-301", {
       ...report, languageCoverage: ["fr", "fr"],
