@@ -106,19 +106,24 @@ describe("BERSA cloud chat adapter", () => {
   });
 
 
-  it("lists deleted conversations in the account trash", async () => {
-    const fetcher = vi.fn().mockResolvedValue(Response.json({
-      items: [{
-        id: "trashed-1", title: "À récupérer", revision: 4,
-        updatedAt: "2026-12-15T12:00:00.000Z", deletedAt: "2026-12-15T12:10:00.000Z",
-        payload: { updatedAt: 1_797_340_000_000, messages: [{ id: "m1", role: "user", content: "Important" }] },
-      }],
-      nextCursor: null,
-    }));
+  it("loads every page of the account trash without duplicates", async () => {
+    const first = {
+      id: "trashed-1", title: "À récupérer", revision: 4,
+      updatedAt: "2026-12-15T12:00:00.000Z", deletedAt: "2026-12-15T12:10:00.000Z",
+      payload: { updatedAt: 1_797_340_000_000, messages: [{ id: "m1", role: "user", content: "Important" }] },
+    };
+    const second = {
+      id: "trashed-2", title: "Deuxième page", revision: 2,
+      updatedAt: "2026-12-14T12:00:00.000Z", deletedAt: "2026-12-14T12:10:00.000Z",
+      payload: { updatedAt: 1_797_250_000_000, messages: [{ id: "m2", role: "assistant", content: "À retrouver" }] },
+    };
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(Response.json({ items: [first], nextCursor: { updatedAt: first.updatedAt, id: first.id } }))
+      .mockResolvedValueOnce(Response.json({ items: [second], nextCursor: null }));
     const result = await listCloudTrash("token", fetcher);
-    expect(result).toHaveLength(1);
-    expect(result[0]?.messages[0]?.content).toBe("Important");
-    expect(String(fetcher.mock.calls[0]?.[0])).toContain("/conversations/trash");
+    expect(result.map((chat) => chat.id)).toEqual(["trashed-1", "trashed-2"]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(String(fetcher.mock.calls[1]?.[0])).toContain("cursor=");
   });
 
   it("restores a conversation through the explicit restore endpoint", async () => {
