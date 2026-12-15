@@ -293,7 +293,7 @@ export async function readBersaPreparedCorpusBatch(
     if (typeof record["id"] !== "string" || !record["id"].trim()
       || typeof record["title"] !== "string" || typeof record["text"] !== "string"
       || typeof record["language"] !== "string" || typeof record["dossierId"] !== "string"
-      || typeof record["contentFingerprint"] !== "string" || !/^[a-f0-9]{64}$/i.test(record["contentFingerprint"])
+      || typeof record["contentFingerprint"] !== "string" || !/^[a-f0-9]{16}$/i.test(record["contentFingerprint"])
       || typeof record["attribution"] !== "string" || !record["attribution"].trim()
       || typeof record["authorization"] !== "string" || !allowedAuthorizations.has(record["authorization"])
       || !Number.isSafeInteger(record["characterCount"]) || (record["characterCount"] as number) < 0
