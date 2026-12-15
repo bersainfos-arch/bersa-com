@@ -114,6 +114,23 @@ describe("private BERSA native compute handler", () => {
     expect(body).toContain("data: [DONE]");
   });
 
+  it("accepts long multi-message context and generation limits supported by the gateway", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+    });
+    const response = await handler(request("/internal/bersa-ai/chat", "POST", {
+      messages: [
+        { role: "user", content: "A".repeat(15_000) },
+        { role: "assistant", content: "B".repeat(15_000) },
+        { role: "user", content: "C".repeat(15_000) },
+      ],
+      maxTokens: 2048,
+      temperature: 0.4,
+    }));
+    expect(response.status).toBe(200);
+  });
+
   it("accepts case-insensitive JSON content types with charset parameters", async () => {
     const handler = createBersaNativeComputeHandler({
       manager: makeManager(makeProvider()),
