@@ -13,9 +13,12 @@ export interface BersaJsonlImportIssue {
   readonly recordId?: string;
 }
 
+export interface BersaJsonlCorpusInput extends CorpusInputRecord {
+  readonly candidateId?: string;
+}
 export interface BersaJsonlImportResult {
   readonly dossierId: string;
-  readonly records: readonly CorpusInputRecord[];
+  readonly records: readonly BersaJsonlCorpusInput[];
   readonly issues: readonly BersaJsonlImportIssue[];
   readonly linesRead: number;
 }
@@ -57,7 +60,7 @@ export function importBersaDossierJsonl(
     throw new Error("JSONL import limits must be positive safe integers within supported bounds.");
   }
 
-  const records: CorpusInputRecord[] = [];
+  const records: BersaJsonlCorpusInput[] = [];
   const issues: BersaJsonlImportIssue[] = [];
   const seenIds = new Set<string>();
   const lines = source.split(/\r?\n/);
@@ -132,6 +135,11 @@ export function importBersaDossierJsonl(
       issues.push({ line, reason: "sourceUrl doit être une chaîne de caractères.", recordId: id });
       continue;
     }
+    if (parsed["candidateId"] !== undefined
+      && (typeof parsed["candidateId"] !== "string" || !/^[a-f0-9]{64}$/.test(parsed["candidateId"]))) {
+      issues.push({ line, reason: "candidateId doit être un identifiant SHA-256 valide.", recordId: id });
+      continue;
+    }
     if (parsed["attribution"] !== undefined && typeof parsed["attribution"] !== "string") {
       issues.push({ line, reason: "attribution doit être une chaîne de caractères.", recordId: id });
       continue;
@@ -147,6 +155,7 @@ export function importBersaDossierJsonl(
       includeInTraining,
       dossierId,
       ...(typeof parsed["sourceUrl"] === "string" ? { sourceUrl: parsed["sourceUrl"] } : {}),
+      ...(typeof parsed["candidateId"] === "string" ? { candidateId: parsed["candidateId"] } : {}),
       ...(typeof parsed["attribution"] === "string" ? { attribution: parsed["attribution"] } : {}),
       ...(typeof parsed["userConsent"] === "boolean" ? { userConsent: parsed["userConsent"] } : {}),
     });
