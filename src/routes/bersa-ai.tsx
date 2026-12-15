@@ -862,6 +862,7 @@ function BersaAIPage() {
                                   <div key={source.url + sourceIndex} className="min-w-0 rounded-lg border bg-muted/20 p-2.5">
                                     <a href={source.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-start gap-2 text-sm font-medium text-primary underline-offset-2 hover:underline">
                                       <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`} alt="" className="mt-0.5 size-4 shrink-0 rounded-sm" loading="lazy" />
+                                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">[{sourceIndex + 1}]</span>
                                       <span className="min-w-0 break-words">{source.title}</span>
                                     </a>
                                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
