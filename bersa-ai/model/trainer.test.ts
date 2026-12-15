@@ -57,6 +57,32 @@ describe("BERSA epoch trainer", () => {
     expect(result.history[0]!.validationPerplexity).toBeGreaterThan(0);
   });
 
+  it("emits durable per-epoch snapshots with dossier and language metrics", () => {
+    const weights = makeWeights(new GradientTape());
+    const snapshots: Array<{ epoch: number; bytes: number; languages: number; dossiers: number }> = [];
+    const result = trainBersaModel(
+      [{ ...examples[0]!, dossierId: "education" }, { ...examples[1]!, dossierId: "science" }],
+      [{ ...examples[1]!, dossierId: "science" }],
+      config, weights,
+      {
+        epochs: 1, startingEpoch: 2, shuffleSeed: 9,
+        optimizerConfig: {
+          learningRate: 0.001, beta1: 0.9, beta2: 0.999, epsilon: 1e-8,
+          weightDecay: 0, maxGradientNorm: 1,
+        },
+        onEpochEnd: (snapshot) => snapshots.push({
+          epoch: snapshot.metrics.epoch,
+          bytes: snapshot.checkpointBytes.length,
+          languages: snapshot.languageMetrics.length,
+          dossiers: snapshot.dossierMetrics.length,
+        }),
+      },
+    );
+    expect(result.history[0]!.epoch).toBe(3);
+    expect(snapshots).toEqual([{ epoch: 3, bytes: expect.any(Number), languages: 1, dossiers: 1 }]);
+    expect(snapshots[0]!.bytes).toBeGreaterThan(0);
+  });
+
   it("evaluates without training examples", () => {
     const weights = makeWeights(new GradientTape());
     const result = evaluateBersaExamples([], config, weights);
