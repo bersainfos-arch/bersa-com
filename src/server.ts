@@ -242,8 +242,8 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
             const safeMessage = error instanceof BersaAIError
               ? error.message
               : "La génération du texte a été interrompue. La partie déjà reçue est conservée.";
-            controller.enqueue(encoder.encode("data: " + JSON.stringify({ error: safeMessage }) + "\\n\\n"));
-            controller.enqueue(encoder.encode("data: [DONE]\\n\\n"));
+            controller.enqueue(encoder.encode("data: " + JSON.stringify({ error: safeMessage }) + "\n\n"));
+            controller.enqueue(encoder.encode("data: [DONE]\n\n"));
             controller.close();
           }
         },
