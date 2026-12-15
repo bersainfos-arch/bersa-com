@@ -201,6 +201,19 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   const nativeCompute = env["BERSA_NATIVE_COMPUTE"] as BersaServiceBinding | undefined;
   const nativeComputeConfigured = Boolean(nativeCompute && typeof nativeCompute.fetch === "function");
 
+  // Protect private inference from unauthenticated public access. The identity is
+  // verified by Supabase Auth; never trust a user ID supplied in the request body.
+  if (selfHostedConfigured || nativeComputeConfigured) {
+    const authentication = await authenticateBersaWorkerRequest(request, env);
+    if (!authentication.authenticated) {
+      const status = authentication.reason === "unavailable" ? 503 : 401;
+      return Response.json(
+        { error: status === 401 ? "Connectez-vous pour utiliser BERSA AI." : "La vérification de votre session est momentanément indisponible." },
+        { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
+      );
+    }
+  }
+
   let payload: {
     messages?: Array<{ role?: string; content?: string }>;
     maxTokens?: number;
