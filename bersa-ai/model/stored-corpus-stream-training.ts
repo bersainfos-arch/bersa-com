@@ -84,7 +84,7 @@ export async function trainBersaFromStoredCorpusStreams(
   const tokenizer = await trainBersaTokenizerFromAsyncSource(async function* () {
     for await (const record of readTrainingRecords()) yield record.text;
   }, options.vocabularySize ?? config.vocabularySize, 250_000, 500_000,
-  createBersaTokenizerCheckpointAdapter(options.store, options.tokenizerPrefix + "/training"),
+  createBersaTokenizerCheckpointAdapter(options.store, options.tokenizerPrefix + "/training/" + corpusGenerationFingerprint),
   corpusGenerationFingerprint);
 
   if (tokenizer.tokens.length !== config.vocabularySize) {
