@@ -98,6 +98,8 @@ export async function handleBersaConversations(
     let id = "";
     try { id = suffix.startsWith("/") ? decodeURIComponent(suffix.slice(1)) : ""; }
     catch { return json({ error: "Identifiant de conversation invalide." }, 400); }
+    if (!id && !["GET", "POST"].includes(request.method)) return json({ error: "Méthode non autorisée." }, 405);
+    if (id && !["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "Méthode non autorisée." }, 405);
     if (!id && request.method === "GET") {
       const rawLimit = url.searchParams.get("limit");
       const limit = rawLimit === null ? undefined : Number(rawLimit);
