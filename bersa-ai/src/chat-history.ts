@@ -23,19 +23,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isChatMessage(value: unknown): value is ChatMessage {
   if (!isRecord(value)) return false;
-  return typeof value.id === "string" &&
-    (value.role === "user" || value.role === "assistant") &&
-    typeof value.content === "string";
+  return typeof value['id'] === "string" &&
+    (value['role'] === "user" || value['role'] === "assistant") &&
+    typeof value['content'] === "string";
 }
 
 function isChat(value: unknown): value is Chat {
   return isRecord(value) &&
-    typeof value.id === "string" &&
-    typeof value.title === "string" &&
-    typeof value.updatedAt === "number" &&
-    Number.isFinite(value.updatedAt) &&
-    Array.isArray(value.messages) &&
-    value.messages.every(isChatMessage);
+    typeof value['id'] === "string" &&
+    typeof value['title'] === "string" &&
+    typeof value['updatedAt'] === "number" &&
+    Number.isFinite(value['updatedAt']) &&
+    Array.isArray(value['messages']) &&
+    value['messages'].every(isChatMessage);
 }
 
 /** Read both the legacy array and the versioned format without discarding valid history. */
@@ -46,8 +46,8 @@ export function loadChatHistory(storage: Pick<Storage, "getItem">, key: string):
     const parsed: unknown = JSON.parse(raw);
     const candidates = Array.isArray(parsed)
       ? parsed
-      : isRecord(parsed) && parsed.version === HISTORY_VERSION && Array.isArray(parsed.chats)
-        ? parsed.chats
+      : isRecord(parsed) && parsed['version'] === HISTORY_VERSION && Array.isArray(parsed['chats'])
+        ? parsed['chats']
         : [];
     return candidates.filter(isChat).slice(0, MAX_CHATS).map((chat) => ({
       ...chat,
