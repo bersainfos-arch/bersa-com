@@ -227,7 +227,18 @@ export async function decodeBersaCheckpointChunks(
     totalValues += count;
     if (!Number.isSafeInteger(totalValues)) throw new Error("Checkpoint is too large.");
     const values = new Float32Array(count);
-    await readInto(new Uint8Array(values.buffer), true);
+    // Decode little-endian float32 values portably with bounded scratch memory.
+    const scratch = new Uint8Array(64 * 1024);
+    const scratchView = new DataView(scratch.buffer);
+    for (let offset = 0; offset < count;) {
+      const valueCount = Math.min(count - offset, scratch.length / Float32Array.BYTES_PER_ELEMENT);
+      const byteCount = valueCount * Float32Array.BYTES_PER_ELEMENT;
+      await readInto(scratch.subarray(0, byteCount), true);
+      for (let index = 0; index < valueCount; index += 1) {
+        values[offset + index] = scratchView.getFloat32(index * 4, true);
+      }
+      offset += valueCount;
+    }
     tensors.push({ name: descriptor.name, shape: descriptor.shape, values });
   }
   const trailer = new Uint8Array(4);
