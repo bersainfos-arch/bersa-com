@@ -29,6 +29,18 @@ export interface CorpusInputRecord {
   dossierId?: string;
   /** Must be explicitly true for user-provided material. */
   userConsent?: boolean;
+  /** Structured evidence of the human rights decision; present for reviewed sources. */
+  rightsReview?: {
+    reviewId: string;
+    reviewerId: string;
+    reviewedAt: string;
+    authorization: string;
+    evidenceUrl: string;
+    evidenceDescription: string;
+    jurisdiction?: string;
+    commercialUseConfirmed: true;
+    derivativeUseConfirmed: true;
+  };
   /** Must be explicitly true before any record can enter the corpus. */
   includeInTraining: boolean;
 }
@@ -42,6 +54,8 @@ export interface PreparedCorpusRecord {
   sourceUrl?: string;
   attribution?: string;
   dossierId?: string;
+  /** Immutable review provenance carried into the persisted training corpus. */
+  rightsReview?: CorpusInputRecord["rightsReview"];
   contentFingerprint: string;
   split: CorpusSplit;
   characterCount: number;
@@ -163,6 +177,7 @@ export function prepareTrainingCorpus(
       ...(sourceUrl ? { sourceUrl } : {}),
       attribution: attribution.slice(0, 500),
       ...(input.dossierId?.trim() ? { dossierId: input.dossierId.trim() } : {}),
+      ...(input.rightsReview ? { rightsReview: { ...input.rightsReview } } : {}),
       contentFingerprint: fingerprint,
       split: selectSplit(fingerprint),
       characterCount: text.length,
