@@ -29,3 +29,6 @@ export type {
   BersaR2NativeComputeService,
   BersaR2NativeComputeServiceOptions,
 } from "./r2-native-compute-service";
+
+export { createBersaBrowserEngine } from "./browser-bersa-engine";
+export type { BersaBrowserEngine, BersaBrowserEngineOptions } from "./browser-bersa-engine";
