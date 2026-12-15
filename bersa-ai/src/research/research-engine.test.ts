@@ -15,6 +15,21 @@ describe("BERSA research engine planning", () => {
     expect(queries[2]).toContain("rapport institutionnel");
     expect(queries[3]).toContain("recherche universitaire");
   });
+  it("adds the current year to time-sensitive searches", () => {
+    const queries = buildResearchQueries("Dernières statistiques de la population en RDC");
+    expect(queries.length).toBe(5);
+    expect(queries[4]).toContain(String(new Date().getUTCFullYear()));
+  });
+  it("prefers newer evidence for current-events questions without overriding source authority", () => {
+    const recent = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    const old = new Date(Date.now() - 500 * 86_400_000).toISOString();
+    const sources = [
+      { title: "Old update", url: "https://example.com/old", excerpt: "actualité situation actuelle", provider: "Bing" as const, publishedAt: old },
+      { title: "Recent update", url: "https://example.net/new", excerpt: "actualité situation actuelle", provider: "Bing" as const, publishedAt: recent },
+    ];
+    const ranked = rankResearchSources(sources, "actualité situation actuelle");
+    expect(ranked[0]?.title).toBe("Recent update");
+  });
   it("ranks official and scholarly sources above general encyclopedias", () => {
     const sources = [
       { title: "Overview", url: "https://fr.wikipedia.org/wiki/Test", excerpt: "RDC responsabilité pénale", provider: "DuckDuckGo" as const },
