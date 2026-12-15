@@ -40,30 +40,35 @@ function isChat(value: unknown): value is Chat {
 
 /** Read both the legacy array and the versioned format without discarding valid history. */
 export function loadChatHistory(storage: Pick<Storage, "getItem">, key: string): Chat[] {
+  const parse = (raw: string | null): Chat[] | null => {
+    if (!raw) return null;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      const candidates = Array.isArray(parsed)
+        ? parsed
+        : isRecord(parsed) && parsed['version'] === HISTORY_VERSION && Array.isArray(parsed['chats'])
+          ? parsed['chats']
+          : null;
+      if (!candidates) return null;
+      return candidates.filter(isChat).slice(0, MAX_CHATS).map((chat) => ({
+        ...chat,
+        messages: chat.messages.map((message) => ({
+          id: message.id, role: message.role, content: message.content,
+          ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
+          ...(Array.isArray(message.researchProviders)
+            ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
+            : {}),
+        })),
+      }));
+    } catch { return null; }
+  };
   try {
-    const raw = storage.getItem(key);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    const candidates = Array.isArray(parsed)
-      ? parsed
-      : isRecord(parsed) && parsed['version'] === HISTORY_VERSION && Array.isArray(parsed['chats'])
-        ? parsed['chats']
-        : [];
-    return candidates.filter(isChat).slice(0, MAX_CHATS).map((chat) => ({
-      ...chat,
-      messages: chat.messages.map((message) => ({
-        id: message.id,
-        role: message.role,
-        content: message.content,
-        ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
-        ...(Array.isArray(message.researchProviders)
-          ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
-          : {}),
-      })),
-    }));
-  } catch {
-    return [];
-  }
+    const current = parse(storage.getItem(key));
+    if (current !== null) return current;
+    // A failed or interrupted write must not turn a damaged primary record
+    // into an empty history that is immediately saved over the backup.
+    return parse(storage.getItem(key + ":backup")) ?? [];
+  } catch { return []; }
 }
 
 /** Persist text history only; generated image data is deliberately excluded. */
