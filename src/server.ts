@@ -308,11 +308,16 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   }
   const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 240) : "";
   if (query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
-  const settled = await Promise.allSettled([searchDuckDuckGo(query), searchBing(query)]);
+  const legalResearch = /droit|jurid|loi|code pénal|constitution|jurisprudence|tribunal|cour|cpi|ohada|rdc|congo/i.test(query);
+  const researchQueries = legalResearch
+    ? [query, query + " textes officiels jurisprudence doctrine", query + " RDC Journal officiel législation recherche universitaire"]
+    : [query, query + " official government report research", query + " scientific study data statistics review"];
+  // Trois angles de recherche indépendants, chacun interrogé sur deux moteurs.
+  const settled = await Promise.allSettled(researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]));
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = [...new Map(results.map((item) => [item.url, item])).values()].slice(0, 8);
   const enrichedSources = await Promise.all(sources.slice(0, 5).map((source) => readSearchPage(source)));
-  const finalSources = [...enrichedSources, ...sources.slice(3)];
+  const finalSources = [...enrichedSources, ...sources.slice(5)];
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
     headers: { "cache-control": "public, max-age=120", "x-content-type-options": "nosniff" },
