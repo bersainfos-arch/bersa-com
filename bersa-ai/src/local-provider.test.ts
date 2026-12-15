@@ -192,4 +192,24 @@ describe("BERSA private inference provider", () => {
     expect(answer).toBe("Réponse sans secret.");
     expect(answer).not.toContain("never-return-this");
   });
+
+  it("cancels the private HTTP response body when generation is stopped early", async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Premier"}}]}\\n\\n'));
+      },
+      cancel() { cancelled = true; },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+    });
+    const iterator = provider.stream({ messages: [{ role: "user", content: "Test annulation" }] });
+    expect((await iterator.next()).value).toBe("Premier");
+    await iterator.return?.();
+    expect(cancelled).toBe(true);
+  });
+
 });
