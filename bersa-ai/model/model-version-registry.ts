@@ -3,7 +3,7 @@
  * Promotion requires an explicit validation report; this module does not
  * pretend that registering an artifact means the model has been trained.
  */
-import { decodeBersaArtifactManifest, type BersaArtifactStore } from "./artifact-store";
+import { decodeBersaArtifactManifest, type BersaArtifactStore, verifyBersaArtifactShards } from "./artifact-store";
 
 export type BersaModelVersionStatus = "candidate" | "validated" | "active" | "archived";
 
@@ -129,6 +129,7 @@ async function assertArtifactManifestExists(store: BersaArtifactStore, record: B
   if (await sha256Hex(manifestBytes) !== record.artifactManifestSha256) {
     throw new Error("The BERSA model artifact manifest changed after registration; activation was refused.");
   }
+  await verifyBersaArtifactShards(store, record.artifactPrefix, manifestBytes);
   const tokenizerBytes = await store.get(`${record.artifactPrefix.replace(/\/+$/g, "")}/tokenizer.json`);
   if (!tokenizerBytes || await sha256Hex(tokenizerBytes) !== record.tokenizerSha256) {
     throw new Error("The BERSA tokenizer artifact is missing or changed after registration; activation was refused.");
@@ -176,6 +177,7 @@ export async function registerBersaModelVersion(
   if (manifest.modelName !== input.modelName) {
     throw new Error("The artifact manifest model name does not match the registered model.");
   }
+  await verifyBersaArtifactShards(store, input.artifactPrefix, manifestBytes);
   const manifestDigestInput = new Uint8Array(manifestBytes.byteLength);
   manifestDigestInput.set(manifestBytes);
   const artifactManifestSha256 = Array.from(new Uint8Array(
