@@ -531,3 +531,17 @@ Vérifications effectuées après validation de la CI de la phase 18 :
 
 **Validation phase 18 :** commit `34959834719a57d4a80e946d89eaeb548a4365d3`, CI complète `49631128107` — TypeScript, tests automatiques, tests chat, tests modèle/entraînement et build réussis. Migration privée des mémoires ignorée car elle exige une autorisation explicite. Aucun déploiement de production.
 
+### Phase 20 — contrôle préalable des ressources du serveur privé (15 décembre 2026)
+
+Ajout de `model/compute-host-preflight.ts`, exporté depuis l'API publique du modèle :
+- reçoit les mesures réelles du processus hôte : mémoire disponible, espace disque libre et cœurs CPU logiques ;
+- reçoit les exigences de stockage prévues et les métadonnées de taille maximale du shard et du tokenizer ;
+- calcule séparément la mémoire conservatrice de l'entraînement (poids, gradients, moments AdamW, activations, attention et logits) et celle du chargement d'inférence ;
+- retourne deux décisions indépendantes `canTrain` et `canLoadModel`, ainsi que les blocages explicites ;
+- refuse les mesures manquantes, négatives, non entières ou incohérentes ; ne devine ni RAM, ni espace disque, ni performances ;
+- ne requiert pas obligatoirement de GPU : un hôte CPU peut être éligible en mémoire, mais son débit doit être mesuré séparément.
+
+Tests ajoutés : hôte suffisamment dimensionné, blocage du profil 110M avec 1 Gio et disque insuffisant, rejet des mesures invalides, absence de promesse de performance basée sur le nombre de cœurs.
+
+**Portée et limites :** ce préflight est une fonction d'évaluation de mesures fournies par l'opérateur. Il ne détecte pas lui-même le matériel, ne réserve aucune ressource, ne crée pas de serveur et ne prouve pas qu'un entraînement est rapide. Aucun serveur de calcul n'a encore été fourni ; aucun modèle n'a été entraîné ou activé. La configuration Cloudflare et le chat public restent inchangés.
+
