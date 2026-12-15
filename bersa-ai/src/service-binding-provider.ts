@@ -112,7 +112,7 @@ export function createBersaServiceBindingProvider(
   const serviceName = options.serviceName ?? "BERSA inference";
   const timeoutMs = options.requestTimeoutMs ?? 120_000;
 
-  async function call(path: string, init: RequestInit = {}): Promise<Response> {
+  async function call(path: string, init: RequestInit = {}): Promise<{ response: Response; cleanup: () => void }> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     const abort = (): void => controller.abort();
@@ -120,7 +120,7 @@ export function createBersaServiceBindingProvider(
     if (externalSignal?.aborted) controller.abort();
     else externalSignal?.addEventListener("abort", abort, { once: true });
     try {
-      return await options.service.fetch(new Request("https://bersa.internal" + path, {
+      const response = await options.service.fetch(new Request("https://bersa.internal" + path, {
         ...init,
         signal: controller.signal,
         headers: {
@@ -129,14 +129,22 @@ export function createBersaServiceBindingProvider(
           ...init.headers,
         },
       }));
+      return {
+        response,
+        cleanup: () => {
+          clearTimeout(timeout);
+          externalSignal?.removeEventListener("abort", abort);
+        },
+      };
     } catch {
       if (controller.signal.aborted) {
         throw new BersaAIError("La demande au moteur BERSA a été annulée ou a dépassé son délai.", 504);
       }
       throw new BersaAIError("Le service interne de calcul BERSA est momentanément indisponible.", 503);
-    } finally {
+    } catch (error) {
       clearTimeout(timeout);
       externalSignal?.removeEventListener("abort", abort);
+      throw error;
     }
   }
 
@@ -150,13 +158,15 @@ export function createBersaServiceBindingProvider(
     },
     async *stream(request) {
       const body = createRequestBody(request);
-      const response = await call("/internal/bersa-ai/chat", {
+      const upstream = await call("/internal/bersa-ai/chat", {
         method: "POST",
         body,
         signal: request.signal,
         headers: { accept: "text/event-stream" },
       });
+      const response = upstream.response;
       if (!response.ok) {
+        upstream.cleanup();
         try { await response.body?.cancel(); } catch { /* ignore upstream cleanup */ }
         throw new BersaAIError(
           response.status === 503
@@ -165,14 +175,22 @@ export function createBersaServiceBindingProvider(
           response.status >= 400 && response.status <= 599 ? response.status : 502,
         );
       }
-      yield* readSseText(response);
+      try {
+        yield* readSseText(response);
+      } finally {
+        upstream.cleanup();
+      }
     },
     async health() {
       try {
-        const response = await call("/internal/bersa-ai/health", { method: "GET" });
-        if (!response.ok) return false;
-        const payload = await response.json() as { ready?: unknown; model?: unknown };
-        return payload.ready === true && typeof payload.model === "string" && payload.model.length > 0;
+        const upstream = await call("/internal/bersa-ai/health", { method: "GET" });
+        try {
+          if (!upstream.response.ok) return false;
+          const payload = await upstream.response.json() as { ready?: unknown; model?: unknown };
+          return payload.ready === true && typeof payload.model === "string" && payload.model.length > 0;
+        } finally {
+          upstream.cleanup();
+        }
       } catch {
         return false;
       }
