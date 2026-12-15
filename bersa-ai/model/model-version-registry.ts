@@ -1,0 +1,230 @@
+/**
+ * Immutable BERSA model version records and controlled active-version pointer.
+ * Promotion requires an explicit validation report; this module does not
+ * pretend that registering an artifact means the model has been trained.
+ */
+import type { BersaArtifactStore } from "./artifact-store";
+
+export type BersaModelVersionStatus = "candidate" | "validated" | "active" | "archived";
+
+export interface BersaModelValidationReport {
+  readonly passed: boolean;
+  readonly evaluatedAt: string;
+  readonly validationExamples: number;
+  readonly validationLoss: number;
+  readonly validationPerplexity: number;
+  readonly languageCoverage: readonly string[];
+  readonly dossierCoverage: readonly string[];
+  readonly notes?: string;
+}
+
+export interface BersaModelVersionRecord {
+  readonly format: "BERSA-MODEL-VERSION";
+  readonly schemaVersion: 1;
+  readonly versionId: string;
+  readonly modelName: string;
+  readonly artifactPrefix: string;
+  readonly artifactManifestKey: string;
+  readonly createdAt: string;
+  readonly status: BersaModelVersionStatus;
+  readonly parentVersionId: string | null;
+  readonly validation: BersaModelValidationReport | null;
+}
+
+export interface BersaActiveModelPointer {
+  readonly format: "BERSA-ACTIVE-MODEL";
+  readonly schemaVersion: 1;
+  readonly modelName: string;
+  readonly versionId: string;
+  readonly changedAt: string;
+  readonly reason: "promotion" | "rollback";
+}
+
+function validateId(value: string, label: string): string {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(value)) {
+    throw new Error(`${label} must contain 3 to 80 safe characters.`);
+  }
+  return value;
+}
+
+function keyFor(versionId: string): string {
+  return `model-versions/${versionId}/version.json`;
+}
+
+function parseJson<T>(bytes: Uint8Array, label: string): T {
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes)) as T;
+  } catch {
+    throw new Error(`${label} is not valid JSON.`);
+  }
+}
+
+async function readVersion(store: BersaArtifactStore, versionId: string): Promise<BersaModelVersionRecord> {
+  const bytes = await store.get(keyFor(versionId));
+  if (!bytes) throw new Error(`BERSA model version not found: ${versionId}.`);
+  const record = parseJson<BersaModelVersionRecord>(bytes, "Model version record");
+  if (record.format !== "BERSA-MODEL-VERSION" || record.schemaVersion !== 1
+    || record.versionId !== versionId || !["candidate", "validated", "active", "archived"].includes(record.status)
+    || typeof record.artifactPrefix !== "string" || !record.artifactPrefix
+    || typeof record.artifactManifestKey !== "string" || !record.artifactManifestKey) {
+    throw new Error("BERSA model version record is invalid.");
+  }
+  return record;
+}
+
+async function writeVersion(store: BersaArtifactStore, record: BersaModelVersionRecord): Promise<void> {
+  await store.put(keyFor(record.versionId), new TextEncoder().encode(JSON.stringify(record)), {
+    "content-type": "application/json",
+    "bersa-format": "model-version-v1",
+  });
+}
+
+async function readActive(store: BersaArtifactStore, modelName: string): Promise<BersaActiveModelPointer | null> {
+  const bytes = await store.get(`model-versions/active/${encodeURIComponent(modelName)}.json`);
+  if (!bytes) return null;
+  const pointer = parseJson<BersaActiveModelPointer>(bytes, "Active model pointer");
+  if (pointer.format !== "BERSA-ACTIVE-MODEL" || pointer.schemaVersion !== 1
+    || pointer.modelName !== modelName) throw new Error("BERSA active model pointer is invalid.");
+  return pointer;
+}
+
+/** Register a version only after its immutable quantized artifact was published. */
+export async function registerBersaModelVersion(
+  store: BersaArtifactStore,
+  input: {
+    versionId: string;
+    modelName: string;
+    artifactPrefix: string;
+    artifactManifestKey: string;
+    parentVersionId?: string | null;
+    createdAt?: string;
+  },
+): Promise<BersaModelVersionRecord> {
+  const versionId = validateId(input.versionId, "Version ID");
+  if (!input.modelName.trim() || !input.artifactPrefix.trim() || !input.artifactManifestKey.trim()) {
+    throw new Error("Model name and artifact references are required.");
+  }
+  if (await store.get(keyFor(versionId))) throw new Error("BERSA model version IDs are immutable and cannot be reused.");
+  const parentVersionId = input.parentVersionId ? validateId(input.parentVersionId, "Parent version ID") : null;
+  if (parentVersionId) {
+    const parent = await readVersion(store, parentVersionId);
+    if (parent.modelName !== input.modelName) throw new Error("Parent version belongs to a different model.");
+  }
+  const record: BersaModelVersionRecord = {
+    format: "BERSA-MODEL-VERSION",
+    schemaVersion: 1,
+    versionId,
+    modelName: input.modelName,
+    artifactPrefix: input.artifactPrefix,
+    artifactManifestKey: input.artifactManifestKey,
+    createdAt: input.createdAt ?? new Date().toISOString(),
+    status: "candidate",
+    parentVersionId,
+    validation: null,
+  };
+  await writeVersion(store, record);
+  return record;
+}
+
+/** Attach explicit held-out evaluation evidence to a candidate version. */
+export async function validateBersaModelVersion(
+  store: BersaArtifactStore,
+  versionIdValue: string,
+  report: BersaModelValidationReport,
+): Promise<BersaModelVersionRecord> {
+  const versionId = validateId(versionIdValue, "Version ID");
+  const record = await readVersion(store, versionId);
+  if (record.status !== "candidate") throw new Error("Only candidate model versions can be validated.");
+  if (!report.passed || !Number.isSafeInteger(report.validationExamples) || report.validationExamples <= 0
+    || !Number.isFinite(report.validationLoss) || report.validationLoss < 0
+    || !Number.isFinite(report.validationPerplexity) || report.validationPerplexity < 1
+    || !Array.isArray(report.languageCoverage) || report.languageCoverage.length === 0
+    || !Array.isArray(report.dossierCoverage) || report.dossierCoverage.length === 0
+    || !report.evaluatedAt) {
+    throw new Error("A passing report with real validation examples and language/dossier coverage is required.");
+  }
+  const updated: BersaModelVersionRecord = { ...record, status: "validated", validation: report };
+  await writeVersion(store, updated);
+  return updated;
+}
+
+/** Promote only a version carrying an explicit passing validation report. */
+export async function promoteBersaModelVersion(
+  store: BersaArtifactStore,
+  versionIdValue: string,
+  changedAt = new Date().toISOString(),
+): Promise<BersaActiveModelPointer> {
+  const versionId = validateId(versionIdValue, "Version ID");
+  const candidate = await readVersion(store, versionId);
+  if (candidate.status !== "validated" || !candidate.validation?.passed) {
+    throw new Error("Only a validated BERSA model version can be promoted.");
+  }
+  const previous = await readActive(store, candidate.modelName);
+  if (previous && previous.versionId !== versionId) {
+    const oldRecord = await readVersion(store, previous.versionId);
+    await writeVersion(store, { ...oldRecord, status: "archived" });
+  }
+  await writeVersion(store, { ...candidate, status: "active" });
+  const pointer: BersaActiveModelPointer = {
+    format: "BERSA-ACTIVE-MODEL",
+    schemaVersion: 1,
+    modelName: candidate.modelName,
+    versionId,
+    changedAt,
+    reason: "promotion",
+  };
+  await store.put(`model-versions/active/${encodeURIComponent(candidate.modelName)}.json`,
+    new TextEncoder().encode(JSON.stringify(pointer)), {
+      "content-type": "application/json",
+      "bersa-format": "active-model-v1",
+    });
+  return pointer;
+}
+
+/** Restore a previous validated or archived version without deleting newer versions. */
+export async function rollbackBersaModelVersion(
+  store: BersaArtifactStore,
+  modelName: string,
+  targetVersionIdValue: string,
+  changedAt = new Date().toISOString(),
+): Promise<BersaActiveModelPointer> {
+  const targetVersionId = validateId(targetVersionIdValue, "Version ID");
+  const target = await readVersion(store, targetVersionId);
+  if (target.modelName !== modelName || !target.validation?.passed
+    || (target.status !== "archived" && target.status !== "validated" && target.status !== "active")) {
+    throw new Error("Rollback target must be a previously validated version of this model.");
+  }
+  const previous = await readActive(store, modelName);
+  if (previous && previous.versionId !== targetVersionId) {
+    const oldRecord = await readVersion(store, previous.versionId);
+    await writeVersion(store, { ...oldRecord, status: "archived" });
+  }
+  await writeVersion(store, { ...target, status: "active" });
+  const pointer: BersaActiveModelPointer = {
+    format: "BERSA-ACTIVE-MODEL",
+    schemaVersion: 1,
+    modelName,
+    versionId: targetVersionId,
+    changedAt,
+    reason: "rollback",
+  };
+  await store.put(`model-versions/active/${encodeURIComponent(modelName)}.json`,
+    new TextEncoder().encode(JSON.stringify(pointer)), {
+      "content-type": "application/json",
+      "bersa-format": "active-model-v1",
+    });
+  return pointer;
+}
+
+export async function getActiveBersaModelVersion(
+  store: BersaArtifactStore,
+  modelName: string,
+): Promise<{ pointer: BersaActiveModelPointer; version: BersaModelVersionRecord } | null> {
+  const pointer = await readActive(store, modelName);
+  if (!pointer) return null;
+  const version = await readVersion(store, pointer.versionId);
+  if (version.status !== "active" || version.modelName !== modelName) {
+    throw new Error("Active model pointer and version record are inconsistent.");
+  }
+  return { pointer, version };
+}
