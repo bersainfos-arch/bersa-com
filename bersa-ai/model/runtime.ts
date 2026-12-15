@@ -16,6 +16,8 @@ import {
 import type { BersaModelWeights } from "./model";
 import { BersaMemoryMonitor, type BersaMemorySnapshot, type BersaMemoryTelemetry } from "./memory-telemetry";
 
+export type BersaMemorySamplePhase = "weights-loaded" | "generation-start" | "token" | "generation-end" | "unloaded";
+
 export interface BersaRuntimeOptions {
   /** Maximum resident weight bytes accepted by this runtime instance. */
   readonly maximumWeightBytes: number;
@@ -24,7 +26,7 @@ export interface BersaRuntimeOptions {
   /** Maximum concurrent requests; this synchronous runtime supports one. */
   readonly maximumConcurrentRequests?: 1;
   /** Optional host-provided sampler; e.g. Node/Bun process.memoryUsage(). */
-  readonly sampleMemory?: () => BersaMemorySnapshot;
+  readonly sampleMemory?: (phase: BersaMemorySamplePhase) => BersaMemorySnapshot;
 }
 
 export interface BersaRuntimeStatus {
@@ -148,10 +150,10 @@ export class BersaModelRuntime {
     }
   }
 
-  private sampleMemory(_phase: "weights-loaded" | "generation-start" | "token" | "generation-end" | "unloaded"): void {
+  private sampleMemory(phase: BersaMemorySamplePhase): void {
     if (!this.options.sampleMemory) return;
     try {
-      this.memoryMonitor.record(this.options.sampleMemory());
+      this.memoryMonitor.record(this.options.sampleMemory(phase));
     } catch {
       // Telemetry must never interrupt inference; failures remain visible in status.
       this.memorySampleFailures += 1;
