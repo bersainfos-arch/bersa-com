@@ -149,7 +149,7 @@ async function handleBersaAIImage(request: Request, env: Record<string, unknown>
       prompt: fullPrompt,
       steps: 4,
     }) as { image?: unknown };
-    if (typeof generated?.image !== "string" || generated.image.length < 100 || generated.image.length > 12_000_000) {
+    if (typeof generated?.image !== "string" || generated.image.length < 100 || generated.image.length > 4_000_000) {
       throw new Error("Invalid image model response");
     }
     return Response.json(
