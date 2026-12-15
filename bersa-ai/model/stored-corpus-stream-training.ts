@@ -13,6 +13,7 @@ import {
   trainBersaTokenizerFromAsyncSource,
 } from "./tokenizer";
 import { writeBersaTokenizerArtifact } from "./tokenizer-checkpoint";
+import { createBersaTokenizerCheckpointAdapter } from "./tokenizer-training-checkpoint";
 import { streamBersaDatasetExamplesFromAsyncRecords } from "./dataset";
 import {
   createBersaStoredCorpusRecordReader,
@@ -74,7 +75,8 @@ export async function trainBersaFromStoredCorpusStreams(
 
   const tokenizer = await trainBersaTokenizerFromAsyncSource(async function* () {
     for await (const record of readTrainingRecords()) yield record.text;
-  }, options.vocabularySize ?? config.vocabularySize);
+  }, options.vocabularySize ?? config.vocabularySize, 250_000, 500_000,
+  createBersaTokenizerCheckpointAdapter(options.store, options.tokenizerPrefix + "/training"));
 
   if (tokenizer.tokens.length !== config.vocabularySize) {
     throw new Error("BERSA tokenizer vocabulary size does not match the model configuration.");
