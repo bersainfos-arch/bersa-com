@@ -40,4 +40,13 @@ describe("BERSA Adafactor durable checkpoint", () => {
     expect(restored.optimizerState.columnMoments.size).toBe(0);
     expect(restored.optimizerState.vectorMoments.size).toBe(0);
   });
+  it("restores directly from decoded tensors without serializing a second model blob", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 11 });
+    const bytes = encodeBersaAdafactorCheckpoint(config, initialized.weights, createAdafactorState());
+    const parsed = decodeBersaCheckpoint(bytes);
+    const restored = decodeBersaAdafactorCheckpoint(parsed, config, new GradientTape());
+    expect(Array.from(restored.weights.tokenEmbeddings.value.data))
+      .toEqual(Array.from(initialized.weights.tokenEmbeddings.value.data));
+    expect(restored.optimizerState.step).toBe(0);
+  });
 });
