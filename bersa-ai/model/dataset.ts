@@ -96,3 +96,55 @@ export function buildBersaDataset(
   };
   return { tokenizer, sequenceLength, splits };
 }
+
+export interface BersaDatasetStream {
+  readonly tokenizer: BersaTokenizer;
+  readonly sequenceLength: number;
+  createTrainingExamples(): Generator<BersaTrainingExample, void, undefined>;
+  createValidationExamples(): Generator<BersaTrainingExample, void, undefined>;
+  createTestExamples(): Generator<BersaTrainingExample, void, undefined>;
+}
+
+/**
+ * Prepare a repeatable, low-retention dataset source. The callback must return
+ * the same authorized corpus snapshot on each call. Tokenizer training reads
+ * only train records; each split can then be consumed independently in batches.
+ */
+export function prepareBersaDatasetStream(
+  readRecords: () => Iterable<PreparedCorpusRecord>,
+  vocabularySize = 32_000,
+  sequenceLength = 2_048,
+  stride = sequenceLength,
+): BersaDatasetStream {
+  if (!Number.isSafeInteger(sequenceLength) || sequenceLength <= 0
+    || !Number.isSafeInteger(stride) || stride <= 0) {
+    throw new Error("Dataset sequence length and stride must be positive integers.");
+  }
+  const tokenizer = trainBersaTokenizerFromSource(function* () {
+    let foundTrainingRecord = false;
+    for (const record of readRecords()) {
+      if (record.split === "train") {
+        foundTrainingRecord = true;
+        yield record.text;
+      }
+    }
+    if (!foundTrainingRecord) {
+      throw new Error("At least one authorized training-split record is required to train the tokenizer.");
+    }
+  }, vocabularySize);
+
+  const createSplit = (split: CorpusSplit) => function* () {
+    function* selectedRecords() {
+      for (const record of readRecords()) if (record.split === split) yield record;
+    }
+    yield* streamBersaDatasetExamples(selectedRecords(), tokenizer, sequenceLength, stride);
+  };
+
+  return {
+    tokenizer,
+    sequenceLength,
+    createTrainingExamples: createSplit("train"),
+    createValidationExamples: createSplit("validation"),
+    createTestExamples: createSplit("test"),
+  };
+}
