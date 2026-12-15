@@ -5,11 +5,12 @@
  * licences, or start model training. Every accepted record must explicitly
  * opt in, carry an allowed authorization, attribution and (by default) a URL.
  */
+import type { PreparedCorpusRecord } from "../src/corpus-preparation";
 import {
-  prepareTrainingCorpus,
-  type CorpusInputRecord,
-  type PreparedCorpusRecord,
-} from "../src/corpus-preparation";
+  prepareBersaReviewedCorpus,
+  type BersaApprovedRightsEvidenceProvider,
+  type BersaReviewedCorpusInput,
+} from "./reviewed-corpus-preparation";
 import type { BersaArtifactStore } from "./artifact-store";
 import {
   appendBersaPreparedCorpusBatch,
@@ -22,6 +23,7 @@ import {
   streamBersaDossierJsonlChunks,
   type BersaStreamingJsonlOptions,
 } from "./dossier-jsonl-stream";
+import type { BersaJsonlCorpusInput } from "./dossier-jsonl";
 
 export interface BersaJsonlStoreIngestionOptions extends BersaStreamingJsonlOptions {
   readonly store: BersaArtifactStore;
@@ -29,6 +31,8 @@ export interface BersaJsonlStoreIngestionOptions extends BersaStreamingJsonlOpti
   /** Require a traceable source URL before a record can be persisted. Default true. */
   readonly requireSourceUrl?: boolean;
   readonly maximumCharactersPerRecord?: number;
+  /** Trusted server-side lookup into the PostgreSQL human-rights ledger. */
+  readonly rightsEvidenceProvider: BersaApprovedRightsEvidenceProvider;
 }
 
 export interface BersaJsonlStoreIngestionReport {
@@ -69,17 +73,19 @@ export async function ingestBersaDossierJsonlToStore(
       throw new Error(`BERSA batch ${batch.batchNumber} already exists in this corpus run; use a new corpusId.`);
     }
 
-    const eligible: CorpusInputRecord[] = [];
+    const eligible: BersaReviewedCorpusInput[] = [];
     let sourceUrlRejected = 0;
-    for (const record of batch.records) {
-      if (requireSourceUrl && !record.sourceUrl?.trim()) {
+    for (const record of batch.records as readonly BersaJsonlCorpusInput[]) {
+      if ((requireSourceUrl && !record.sourceUrl?.trim()) || !record.candidateId) {
         sourceUrlRejected += 1;
         continue;
       }
-      eligible.push(record);
+      eligible.push(record as BersaReviewedCorpusInput);
     }
 
-    const prepared = prepareTrainingCorpus(eligible, maximumCharacters);
+    const prepared = await prepareBersaReviewedCorpus(
+      eligible, options.rightsEvidenceProvider, maximumCharacters,
+    );
     const preparedForDossier: PreparedCorpusRecord[] = prepared.records.map((record) => ({
       ...record,
       dossierId,
