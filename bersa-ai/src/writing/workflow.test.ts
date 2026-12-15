@@ -154,7 +154,7 @@ describe("BERSA AI local writing workflow", () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new TextEncoder().encode(
-          'data: {"response":' + JSON.stringify(JSON.stringify({ sections })) + '}\n\n',
+          'data: {"response":' + JSON.stringify(JSON.stringify({ sections })) + '}\n\n' + 'data: [DONE]\n\n',
         ));
         controller.close();
       },
