@@ -150,7 +150,7 @@ export async function trainBersaStreamingFromStoredCorpus(
     weights: initialized.weights,
     testEvaluation,
     corpusFingerprint: dataset.manifestFingerprint,
-    tokenizerVocabularySize: dataset.tokenizer.vocabulary.length,
+    tokenizerVocabularySize: dataset.tokenizer.tokens.length,
     parameterCount: initialized.parameterCount,
     estimatedTrainingBytes: initialized.estimatedTrainingBytes,
   };
