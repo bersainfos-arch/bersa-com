@@ -211,3 +211,12 @@ Added `bersa-ai/src/chat-history-sync.ts`. It compares local and cloud conversat
 The cloud adapter now also returns the revision map from the list endpoint, allowing optimistic updates to use the exact revision returned by D1. Added `bersa-ai/src/chat-history-sync.test.ts` for local-only upload, cloud-only download, newer-local update, newer-cloud selection, unconfigured storage and revision conflict behavior.
 
 This phase adds the reconciliation logic and tests only. The Chat page has not yet invoked it: doing so before D1 exists would repeatedly encounter 503 responses, and activating automatic writes without an explicit UI lifecycle guard could race with messages being generated. Local per-account history remains the active source of recovery. Tests are authored but have not been executed; no deployment was performed or checked.
+
+
+### Phase 33 — Manual synchronization integrated in the Chat UI
+
+The existing `src/routes/bersa-ai.tsx` now imports the reconciliation adapter and exposes an explicit **Synchroniser l'historique** action in the conversation sidebar. It is available only when a signed-in user is present and the local account history has finished loading. The handler obtains the current Supabase Auth access token at click time, verifies that the session user matches the page account, and checks the session again before applying results.
+
+Synchronization is manual and opt-in; it does not run on page load, during generation, or for guest sessions. The local history remains persisted through the existing localStorage mechanism. A failed API call leaves that local history intact and displays a status message. Revision conflicts are reported rather than silently overwritten. The state merge also keeps any local conversation modified while a sync request was in flight. Local image attachments are retained in memory when a newer cloud text version is downloaded; image data itself is not uploaded to D1.
+
+Added a test that checks local image attachment preservation during a cloud download. The UI integration has been committed but not built or browser-tested. D1 is still not provisioned/configured, so the manual action will report the controlled API 503 until the binding exists. No deployment was performed or checked.
