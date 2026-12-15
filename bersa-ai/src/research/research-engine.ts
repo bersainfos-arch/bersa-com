@@ -4,7 +4,7 @@ export interface RankedResearchSource {
   title: string;
   url: string;
   excerpt: string;
-  provider: ResearchProvider | "Wikimedia" | "Crossref";
+  provider: ResearchProvider | "Wikimedia" | "Crossref" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT";
   publishedAt?: string;
   updatedAt?: string;
 }
@@ -71,7 +71,10 @@ function authorityScore(host: string, query: string): number {
   if (primaryLegalAuthorities.some((domain) => isDomain(host, domain))) return 10;
   if (["un.org", "treaties.un.org", "ohchr.org", "au.int"].some((domain) => isDomain(host, domain))) return legal ? 10 : 9;
 
-  if (["pubmed.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov", "who.int"].some((domain) => isDomain(host, domain))) return scientific ? 10 : 9;
+  if (["pubmed.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov", "who.int", "europepmc.org"].some((domain) => isDomain(host, domain))) return scientific ? 10 : 9;
+  if (["openalex.org", "arxiv.org"].some((domain) => isDomain(host, domain))) return scientific ? 9 : 7;
+  if (isDomain(host, "openlibrary.org")) return 7;
+  if (isDomain(host, "gdeltproject.org")) return 7;
   if (["doi.org", "crossref.org"].some((domain) => isDomain(host, domain))) return scientific ? 9 : 8;
   if (["worldbank.org", "oecd.org", "imf.org", "afdb.org", "europa.eu"].some((domain) => isDomain(host, domain))) return 9;
 
