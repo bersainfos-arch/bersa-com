@@ -51,7 +51,7 @@ describe("private BERSA native compute handler", () => {
     });
     const response = await handler(request("/internal/bersa-ai/health"));
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ ready: true, model: "BERSA-LM" });
+    await expect(response.json()).resolves.toEqual({ ready: true, model: "BERSA-LM", versionId: "v-test" });
     expect(ensureReady).toHaveBeenCalledOnce();
   });
 
