@@ -61,6 +61,8 @@ export async function runBersaStreamingBatches(
   let completed = initialCompletedBatch;
   let batch: BersaTrainingExample[] = [];
   let batchIndex = 0;
+  let skippedExamples = 0;
+  const examplesToSkip = initialCompletedBatch * batchSize;
 
   const trainBatch = async (items: BersaTrainingExample[], index: number) => {
     let weightedLoss = 0;
@@ -100,9 +102,8 @@ export async function runBersaStreamingBatches(
   };
 
   for (const example of readTrainingExamples()) {
-    if (batchIndex < initialCompletedBatch) {
-      batchIndex += 1 / batchSize;
-      if (batchIndex >= initialCompletedBatch) { batchIndex = Math.floor(batchIndex); }
+    if (skippedExamples < examplesToSkip) {
+      skippedExamples += 1;
       continue;
     }
     batch.push(example);
