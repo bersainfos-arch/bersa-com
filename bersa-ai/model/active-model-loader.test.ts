@@ -118,7 +118,7 @@ describe("active BERSA model loader", () => {
       runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
     })).rejects.toThrow("missing its tokenizer artifact");
   });
-});
+
   it("requires an explicit memory budget before loading the active model", async () => {
     const store = new MemoryStore();
     await expect(loadActiveBersaModel(store, {
@@ -131,5 +131,22 @@ describe("active BERSA model loader", () => {
       },
       runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
     } as Parameters<typeof loadActiveBersaModel>[1])).rejects.toThrow();
+  
+  it("requires an explicit memory budget before reading model artifacts", async () => {
+    const store = new MemoryStore();
+    await expect(loadActiveBersaModel(store, {
+      modelName: config.name,
+      config,
+      artifacts: {
+        maximumArtifactBytes: 1_000_000,
+        maximumTensorArtifactBytes: 1_000_000,
+        maximumFloat32WeightBytes: 1_000_000,
+      },
+      runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
+    } as Parameters<typeof loadActiveBersaModel>[1])).rejects.toThrow(
+      "Available memory budget must be a positive safe integer",
+    );
+    expect(store.values.size).toBe(0);
   });
+});
 
