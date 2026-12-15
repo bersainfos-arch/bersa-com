@@ -1,4 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("../../src/integrations/supabase/client", () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({
+        data: { session: { access_token: "test-bersa-access-token" } },
+        error: null,
+      }),
+    },
+  },
+}));
 import { checkLocalEngineCapability, DEFAULT_LOCAL_BERSA_MODEL, loadLocalBersaEngine, LOCAL_BERSA_MODELS, shouldResearchBersaMessage, streamHostedBersaResponse } from "./browser-engine";
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -44,6 +54,7 @@ describe("BERSA hosted response transport", () => {
     for await (const chunk of streamHostedBersaResponse([{ role: "user", content: "Bonjour" }])) chunks.push(chunk);
     expect(chunks.join("")).toBe("Réponse rétablie");
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(new Headers((fetchMock.mock.calls[0]?.[1] as RequestInit).headers).get("authorization")).toBe("Bearer test-bersa-access-token");
   });
 
   it("retries once when the server closes an empty stream", async () => {
