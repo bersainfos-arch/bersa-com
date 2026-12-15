@@ -1,0 +1,62 @@
+/**
+ * Trusted server-only entry point for BERSA AI artifacts in Supabase Storage.
+ *
+ * The dedicated bucket is configured explicitly with BERSA_AI_STORAGE_BUCKET.
+ * Existing application buckets are rejected. The service-role client is
+ * imported only from this .server.ts module and must never reach browser code.
+ */
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { BersaArtifactStore } from "./artifact-store";
+import {
+  createBersaSupabaseArtifactStore,
+  type BersaSupabaseStorageBucket,
+} from "./supabase-artifact-store";
+
+const RESERVED_APPLICATION_BUCKETS = new Set(["books", "community"]);
+
+export interface BersaServerSupabaseArtifactStoreOptions {
+  readonly bucketName: string;
+  readonly storage: {
+    from(name: string): BersaSupabaseStorageBucket;
+  };
+}
+
+export function validateBersaAiStorageBucketName(value: string): string {
+  const bucketName = typeof value === "string" ? value.trim() : "";
+  if (!/^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$/.test(bucketName)) {
+    throw new Error("BERSA_AI_STORAGE_BUCKET must be a valid dedicated Storage bucket name.");
+  }
+  if (RESERVED_APPLICATION_BUCKETS.has(bucketName)) {
+    throw new Error("BERSA AI must not reuse the application books or community Storage buckets.");
+  }
+  return bucketName;
+}
+
+/** Injectable composition point for tests and trusted server runtimes. */
+export function createBersaServerSupabaseArtifactStore(
+  options: BersaServerSupabaseArtifactStoreOptions,
+): BersaArtifactStore {
+  const bucketName = validateBersaAiStorageBucketName(options.bucketName);
+  const bucket = options.storage.from(bucketName);
+  return createBersaSupabaseArtifactStore({
+    bucket,
+    prefix: "bersa-ai",
+  });
+}
+
+/**
+ * Resolves the production store lazily. It fails closed when the dedicated
+ * bucket is not configured; it never guesses or falls back to an app bucket.
+ */
+export function getBersaServerSupabaseArtifactStore(): BersaArtifactStore {
+  const bucketName = process.env["BERSA_AI_STORAGE_BUCKET"];
+  if (!bucketName) {
+    throw new Error(
+      "BERSA_AI_STORAGE_BUCKET is not configured. Create and authorize a dedicated private BERSA AI bucket first.",
+    );
+  }
+  return createBersaServerSupabaseArtifactStore({
+    bucketName,
+    storage: supabaseAdmin.storage,
+  });
+}
