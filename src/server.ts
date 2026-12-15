@@ -1,4 +1,3 @@
-import { env as cloudflareEnv } from "cloudflare:workers";
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
