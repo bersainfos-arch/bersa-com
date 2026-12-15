@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Cloudflare application Worker remains the public application gateway. It should not attempt to load the 110M-parameter float32 model. A separate BERSA-controlled compute deployment owns model loading and token generation. The application reaches it through a Cloudflare Service Binding.
+The existing application Worker/serverless runtime remains the public application gateway and execution environment. GitHub stores source code; Supabase Database and Storage persist application data, model artifacts, tokenizer, manifests and checkpoints. No separately administered BERSA physical server is part of the target architecture. The runtime must still be benchmarked against actual CPU, memory, duration and payload limits.
 
 This is an internal BERSA component, not a third-party inference provider. The adapter does not require a public AI API key, Gemini, OpenAI, Supabase AI or a model download in the user's browser.
 
@@ -33,7 +33,7 @@ The adapter validates the request, applies a bounded timeout, forwards cancellat
 1. Configure the binding as a private Cloudflare Service Binding from the application Worker to the compute Worker/service.
 2. Do not attach a public route or public custom domain to the internal compute service. The protocol marker header is for versioning, not authentication.
 3. Do not trust caller-supplied account identity or user IDs. If authorization is required, the application must pass a verified, server-derived identity through a separately specified signed internal contract.
-4. Keep R2 bucket access and model artifact permissions on the compute side. The browser must never receive bucket credentials or model storage secrets.
+4. Keep Supabase Storage access and model artifact permissions server-side. The browser must never receive a service-role key or privileged storage secret. Use authenticated user access and RLS or a server-only secret held in runtime configuration.
 5. Enforce request size, prompt length, token count, concurrency, timeouts and cancellation again on the compute side. The application-side checks are not a substitute.
 6. Health must not reveal secrets, bucket names, artifact paths, stack traces or user data.
 
@@ -373,3 +373,10 @@ CI succeeded on commit `02a39ad5d522cdc7dbdcd0a582d4139e5d177d92` (run `49612952
 `../src/filesystem-native-compute-service.ts` is the explicit Node.js/Bun host entry point. It composes `createBersaFilesystemArtifactStore` with the existing storage-neutral `createBersaNativeComputeService`, retains lazy model loading and all active-version, integrity and memory-budget gates, and exposes the same private `fetch`/SSE contract. It does not require R2, a Cloudflare binding, a hosted AI API or a paid subscription. Tests verify lazy startup, not-ready behavior with no active artifact, and rejection of an invalid memory budget.
 
 CI succeeded on commit `95247f012f169239179644834da5f2ef220875b3` (run `49613276902): TypeScript, automated tests, BERSA conversation tests, BERSA model/training tests, production build and final checks all passed. The service has not been installed or started on a real Linux host, and no trained model artifact is available yet.
+
+
+## Target storage: Supabase Storage (not local disk)
+
+The code repository is the source of truth for implementation; Supabase is the persistent data layer. `../model/supabase-artifact-store.ts` implements the `BersaArtifactStore` contract over a Supabase Storage bucket, with a configurable prefix, binary download/upload, upsert, missing-object handling and path traversal rejection. `../src/supabase-native-compute-service.ts` composes it with the existing native service. A server-authorized bucket client must be injected by the runtime. Never embed a service-role key in GitHub source or browser bundles; use RLS/user-scoped access or a server-side secret. Model weights/checkpoints are binary data and belong in Supabase Storage, not Git commits.
+
+No physical BERSA server is required by this design. The app's existing serverless runtime performs execution. This is not unlimited compute: before enabling full inference/training, benchmark actual CPU time, memory, request duration, artifact transfer sizes and free-tier quotas. If the runtime cannot sustain the operation, split the work into bounded resumable jobs and use client-side WebGPU/WebAssembly only as an optional compute path where supported; do not silently add paid infrastructure.
