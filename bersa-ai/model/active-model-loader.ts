@@ -138,7 +138,7 @@ export async function loadActiveBersaModel(
   }
 
   const manifest = await readBersaArtifactManifest(store, version.artifactPrefix);
-  if (manifest.modelName !== options.modelName) {
+  if (manifest.version !== 2) {\n    throw new Error("Active BERSA model artifacts must use SHA-256 protected manifest version 2.");\n  }\n  if (manifest.modelName !== options.modelName) {
     throw new Error("Stored BERSA artifact model name does not match the active model.");
   }
   validateManifestArchitecture(manifest, options.config);
