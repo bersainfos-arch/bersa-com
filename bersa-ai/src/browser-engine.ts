@@ -5,6 +5,8 @@
  * Le chat utilise uniquement le transport serveur BERSA existant ; celui-ci
  * reste fail-closed tant qu'un véritable moteur BERSA autorisé n'est pas relié.
  */
+import { searchPublicWeb } from "./public-web-research";
+
 export type LocalEngineProgress = {
   progress: number;
   text: string;
@@ -47,6 +49,12 @@ export async function* streamLocalBersaResponse(
   throw new Error(LOCAL_INFERENCE_DISABLED);
 }
 
+export function shouldResearchBersaMessage(value: string): boolean {
+  const query = value.trim();
+  if (query.length < 24) return false;
+  return !/^(bonjour|bonsoir|salut|merci|ok|d'accord|au revoir|bonne nuit|ça va|comment vas-tu)[.!?\s]*$/i.test(query);
+}
+
 export interface HostedBersaGenerationOptions {
   maxTokens?: number;
   temperature?: number;
@@ -60,6 +68,17 @@ export async function* streamHostedBersaResponse(
 ): AsyncGenerator<string, void, unknown> {
   let response: Response | undefined;
   let lastError: unknown;
+  const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
+  let researchContext = "";
+  if (latestUserMessage && shouldResearchBersaMessage(latestUserMessage.content) && !signal?.aborted) {
+    try {
+      const research = await searchPublicWeb(latestUserMessage.content, signal);
+      researchContext = research.context.slice(0, 10_000);
+    } catch (error) {
+      if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+      researchContext = "";
+    }
+  }
   // Borner le corps en octets UTF-8, pas seulement en caractères :
   // les historiques longs et les contextes de recherche ne doivent pas provoquer
   // un rejet 413 avant même l'appel au moteur Cloudflare.
@@ -100,6 +119,7 @@ export async function* streamHostedBersaResponse(
         headers: { "content-type": "application/json", accept: "text/event-stream" },
         body: JSON.stringify({
           messages: boundedMessages,
+          ...(researchContext ? { researchContext } : {}),
           maxTokens: options.maxTokens,
           temperature: options.temperature,
         }),
