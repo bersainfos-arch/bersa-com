@@ -18,3 +18,9 @@ export type {
 
 export { createBersaNativeComputeHandler } from "./native-compute-handler";
 export type { BersaNativeComputeHandlerOptions } from "./native-compute-handler";
+
+export { createBersaR2NativeComputeService } from "./r2-native-compute-service";
+export type {
+  BersaR2NativeComputeService,
+  BersaR2NativeComputeServiceOptions,
+} from "./r2-native-compute-service";
