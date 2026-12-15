@@ -301,3 +301,10 @@ Décision de passage : l'étape 1 (audit statique) est clôturée. Les tests d'e
 Un point d'entrée navigateur GitHub → runtime BERSA-LM a été ajouté dans `bersa-ai/src/browser-bersa-engine.ts`, avec tests de garde et export dans le fournisseur public. Le chemin navigateur est paresseux, lecture seule, n'utilise aucun jeton GitHub et exige un budget mémoire explicite. L'import de l'ancien adaptateur R2 a été rendu dynamique pour ne pas le charger dans le parcours navigateur.
 
 **Étape 2 non clôturée.** Aucun pointeur de version active, artefact de modèle, tokenizer entraîné ou checkpoint validé n'a été trouvé dans le dépôt. Le chat n'est pas encore raccordé à ce chargeur. Le runtime de calcul existant est JavaScript/CPU ; aucun backend WebGPU BERSA-LM n'a été confirmé. Les tests ajoutés n'ont pas été exécutés. Voir le rapport d'audit, section 13, pour les critères précis restant à satisfaire.
+
+
+### Étape 2 — contrat de publication GitHub
+
+Le contrat de publication des artefacts est documenté dans `bersa-ai/docs/GITHUB_MODEL_ARTIFACT_PUBLICATION.md` : structure versionnée, shards INT8 de 4 MiB recommandés, manifeste SHA-256, tokenizer lié à la version, publication immuable et promotion conditionnée par une vraie évaluation. Deux tests du lecteur GitHub couvrent maintenant les limites de taille en streaming et les erreurs HTTP non-404. Ils restent à exécuter.
+
+L'étape 2 n'est pas terminée : pas de checkpoint entraîné et validé, pas de tokenizer/manifest publié et pas de pointeur actif réel. Le navigateur ne peut qu'effectuer la lecture ; la publication nécessite un contexte autorisé de mainteneur ou une tâche CI à permissions limitées, sans jeton côté client.
