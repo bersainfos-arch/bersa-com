@@ -99,3 +99,10 @@ The active loader now requires an explicit positive host-memory budget; it refus
 Tokenizer decoding now validates the serialized vocabulary layout, Unicode base-symbol entries, merge operand dependencies, merge ordering, duplicate merge pairs, and malformed merge records before constructing the encoder/decoder. The model loader still checks that tokenizer vocabulary size matches the architecture and validates all model tensor shapes and finite values.
 
 Regression tests were added for missing memory budget, malformed tokenizer merge entries, and invalid vocabulary layout. These tests are authored but have not been run.
+
+
+## Architecture-to-artifact gate
+
+Before loading the tokenizer or allocating model weights, the active loader now compares the INT8 manifest against the selected architecture. It requires the exact expected parameter count, exact tensor count, every expected tensor name, and every tensor shape for embeddings, positional embeddings, normalization, attention and feed-forward layers. Unknown, missing, duplicated or mis-shaped tensors are rejected even when the manifest's own byte lengths and shard checksums are internally consistent.
+
+A regression test changes the token-embedding descriptor to a different shape with the same element count; the artifact remains structurally valid but must fail the architecture gate. Tests have been authored but not executed.
