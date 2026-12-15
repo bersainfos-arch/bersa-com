@@ -96,10 +96,27 @@ export async function assessBersaStoredCorpusAdmission(
           failures.push(`Empreinte absente ou dupliquée : ${record.id}.`);
         }
         fingerprints.add(record.contentFingerprint);
+        if (!record.title?.trim() || record.title.length > 300) failures.push(`Titre absent ou trop long : ${record.id}.`);
         if (!record.text.trim() || record.characterCount !== record.text.length
           || record.characterCount > maxChars) failures.push(`Texte invalide ou hors limite : ${record.id}.`);
+        if (!["public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission", "user-authorized"].includes(record.authorization)) {
+          failures.push(`Autorisation absente ou non admise : ${record.id}.`);
+        }
+        if (record.authorization === "user-authorized") {
+          failures.push(`Consentement utilisateur non vérifiable dans le corpus préparé : ${record.id}.`);
+        }
         if (!record.attribution?.trim()) missingAttribution += 1;
         if (!record.sourceUrl?.trim()) missingSourceUrl += 1;
+        else {
+          try {
+            const source = new URL(record.sourceUrl);
+            if (!["http:", "https:"].includes(source.protocol) || source.username || source.password) {
+              failures.push(`URL source invalide : ${record.id}.`);
+            }
+          } catch {
+            failures.push(`URL source invalide : ${record.id}.`);
+          }
+        }
         if (record.split === "train" || record.split === "validation" || record.split === "test") {
           splitCounts[record.split] += 1;
         } else failures.push(`Partition invalide : ${record.id}.`);
