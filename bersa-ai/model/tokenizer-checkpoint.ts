@@ -38,13 +38,16 @@ export function decodeBersaTokenizer(bytes: Uint8Array): BersaTokenizer {
     throw new Error("BERSA tokenizer vocabulary contains invalid or duplicate tokens.");
   }
 
-  const known = new Set(snapshot.tokens.slice(0, BERSA_SPECIAL_TOKENS.length));
+  const baseSymbols = snapshot.tokens.slice(BERSA_SPECIAL_TOKENS.length)
+    .filter((token) => Array.from(token).length === 1);
+  const mergeStart = BERSA_SPECIAL_TOKENS.length + baseSymbols.length;
+  const known = new Set([...BERSA_SPECIAL_TOKENS, ...baseSymbols]);
   for (let index = 0; index < snapshot.merges.length; index += 1) {
     const merge = snapshot.merges[index]!;
     if (typeof merge.left !== "string" || typeof merge.right !== "string"
       || typeof merge.result !== "string" || merge.result !== merge.left + merge.right
       || !known.has(merge.left) || !known.has(merge.right)
-      || snapshot.tokens[BERSA_SPECIAL_TOKENS.length + index] !== merge.result) {
+      || snapshot.tokens[mergeStart + index] !== merge.result) {
       throw new Error("BERSA tokenizer merge table is inconsistent.");
     }
     known.add(merge.result);
