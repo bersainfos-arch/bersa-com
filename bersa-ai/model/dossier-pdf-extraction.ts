@@ -134,10 +134,10 @@ export async function extractBersaPdfText(
     }
     const metadata = await document.getMetadata?.();
     const info = metadata?.info ?? {};
-    title = typeof info["Title"] === "string" && info.Title.trim() ? info.Title.trim().slice(0, 500) : undefined;
-    authors = typeof info["Author"] === "string" && info.Author.trim()
-      ? [info.Author.trim().slice(0, 300)] : [];
-    publicationDate = typeof info["CreationDate"] === "string" ? info.CreationDate.slice(0, 100) : undefined;
+    title = typeof info["Title"] === "string" && info["Title"].trim() ? info["Title"].trim().slice(0, 500) : undefined;
+    authors = typeof info["Author"] === "string" && info["Author"].trim()
+      ? [info["Author"].trim().slice(0, 300)] : [];
+    publicationDate = typeof info["CreationDate"] === "string" ? info["CreationDate"].slice(0, 100) : undefined;
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
       const page = await document.getPage(pageNumber);
       try {
