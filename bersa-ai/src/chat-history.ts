@@ -191,14 +191,14 @@ function parseLocalTrash(raw: string | null): LocalChatTrashEntry[] | null {
     if (!Array.isArray(parsed)) return null;
     return parsed.filter((entry): entry is LocalChatTrashEntry =>
       isRecord(entry) &&
-      typeof entry.deletedAt === "number" &&
-      Number.isFinite(entry.deletedAt) &&
-      isChat(entry.chat),
+      typeof entry["deletedAt"] === "number" &&
+      Number.isFinite(entry["deletedAt"]) &&
+      isChat(entry["chat"]),
     ).map((entry) => ({
-      deletedAt: entry.deletedAt,
+      deletedAt: entry["deletedAt"],
       chat: {
-        ...entry.chat,
-        messages: entry.chat.messages.map((message) => ({
+        ...entry["chat"],
+        messages: entry["chat"].messages.map((message) => ({
           id: message.id,
           role: message.role,
           content: message.content,
@@ -238,7 +238,7 @@ function saveLocalTrash(storage: Pick<Storage, "getItem" | "setItem">, key: stri
 
 /** Move a guest conversation into a recoverable, device-local trash. */
 export function moveChatToLocalTrash(storage: Pick<Storage, "getItem" | "setItem">, key: string, chat: Chat, deletedAt = Date.now()): boolean {
-  const entries = loadLocalChatTrash(storage, key).filter((entry) => entry.chat.id !== chat.id);
+  const entries = loadLocalChatTrash(storage, key).filter((entry) => entry["chat"].id !== chat.id);
   return saveLocalTrash(storage, key, [{ chat, deletedAt }, ...entries]);
 }
 
@@ -252,10 +252,10 @@ export function restoreChatFromLocalTrash(storage: Pick<Storage, "getItem" | "se
   // trash copy until that durable write succeeds; a failed cleanup may create
   // a harmless duplicate, but must never destroy the only recoverable copy.
   const currentHistory = loadChatHistory(storage, key);
-  const nextHistory = [entry.chat, ...currentHistory.filter((chat) => chat.id !== chatId)];
+  const nextHistory = [entry["chat"], ...currentHistory.filter((chat) => chat.id !== chatId)];
   if (!saveChatHistory(storage, key, nextHistory, chatId)) return null;
   if (!saveLocalTrash(storage, key, entries.filter((item) => item.chat.id !== chatId))) return null;
-  return entry.chat;
+  return entry["chat"];
 }
 
 /** Irreversibly remove one guest conversation from the device-local trash. */
