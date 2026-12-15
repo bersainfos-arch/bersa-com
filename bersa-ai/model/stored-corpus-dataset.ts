@@ -29,13 +29,14 @@ export async function openBersaAdmittedCorpusSource(
   const manifest = await readBersaCorpusStoreManifest(store, storage);
   if (!manifest) throw new Error("BERSA admitted corpus manifest disappeared.");
   const manifestFingerprint = fingerprintBersaCorpusManifest(manifest);
+  const admittedBatches = manifest.batches;
 
   async function* readRecords(): AsyncGenerator<PreparedCorpusRecord, void, undefined> {
     const current = await readBersaCorpusStoreManifest(store, storage);
     if (!current || fingerprintBersaCorpusManifest(current) !== manifestFingerprint) {
       throw new Error("BERSA corpus manifest changed after admission; dataset read refused.");
     }
-    for (const batch of manifest.batches) {
+    for (const batch of admittedBatches) {
       const expectedKey = `${storage.prefix}/${storage.corpusId}/batches/${batch.dossierId}/${String(batch.batchNumber).padStart(8, "0")}.json`;
       if (batch.contentKey !== expectedKey) {
         throw new Error("BERSA corpus batch escaped its admitted storage namespace.");
@@ -68,12 +69,12 @@ export async function prepareBersaStoredCorpusDataset(
 ): Promise<BersaAdmittedCorpusSource & BersaAsyncDatasetStream> {
   const source = await openBersaAdmittedCorpusSource(store, storage, options);
   const dataset = await prepareBersaAsyncDatasetStream(source.readRecords, {
-    vocabularySize: options.vocabularySize,
-    sequenceLength: options.sequenceLength,
-    stride: options.stride,
-    maximumPairCandidates: options.maximumPairCandidates,
-    maximumUniqueSegments: options.maximumUniqueSegments,
-    tokenizerCheckpoint: options.tokenizerCheckpoint,
+    ...(options.vocabularySize !== undefined ? { vocabularySize: options.vocabularySize } : {}),
+    ...(options.sequenceLength !== undefined ? { sequenceLength: options.sequenceLength } : {}),
+    ...(options.stride !== undefined ? { stride: options.stride } : {}),
+    ...(options.maximumPairCandidates !== undefined ? { maximumPairCandidates: options.maximumPairCandidates } : {}),
+    ...(options.maximumUniqueSegments !== undefined ? { maximumUniqueSegments: options.maximumUniqueSegments } : {}),
+    ...(options.tokenizerCheckpoint ? { tokenizerCheckpoint: options.tokenizerCheckpoint } : {}),
     corpusFingerprint: source.manifestFingerprint,
   });
   return { ...source, ...dataset };
