@@ -61,13 +61,37 @@ export function encodeBersaTrainingCheckpoint(
   );
   const parameters = getBersaTrainableParameters(weights);
   const parameterSizes = new Map(parameters.map((parameter) => [parameter.name, parameter.values.length]));
+  if (!(optimizerState.firstMoments instanceof Map) || !(optimizerState.secondMoments instanceof Map)) {
+    throw new Error("Training checkpoint optimizer moments are invalid.");
+  }
+  const momentNames = new Set([...optimizerState.firstMoments.keys(), ...optimizerState.secondMoments.keys()]);
+  if (optimizerState.step === 0 && momentNames.size > 0) {
+    throw new Error("Fresh optimizer state cannot contain AdamW moments.");
+  }
+  if (optimizerState.step > 0 && (
+    momentNames.size !== parameters.length
+    || parameters.some((parameter) => !optimizerState.firstMoments.has(parameter.name)
+      || !optimizerState.secondMoments.has(parameter.name))
+  )) {
+    throw new Error("Training checkpoint requires complete AdamW moments for every parameter.");
+  }
   const tensors = [...model.tensors];
   for (const [name, values] of optimizerState.firstMoments) {
-    if (parameterSizes.get(name) !== values.length) throw new Error(`First moment shape mismatch: ${name}.`);
+    if (!parameterSizes.has(name) || parameterSizes.get(name) !== values.length) {
+      throw new Error(`First moment shape mismatch: ${name}.`);
+    }
+    for (const value of values) if (!Number.isFinite(value)) {
+      throw new Error(`First moment contains a non-finite value: ${name}.`);
+    }
     tensors.push({ name: MOMENT_PREFIX + name, shape: [values.length], values: new Float32Array(values) });
   }
   for (const [name, values] of optimizerState.secondMoments) {
-    if (parameterSizes.get(name) !== values.length) throw new Error(`Second moment shape mismatch: ${name}.`);
+    if (!parameterSizes.has(name) || parameterSizes.get(name) !== values.length) {
+      throw new Error(`Second moment shape mismatch: ${name}.`);
+    }
+    for (const value of values) if (!Number.isFinite(value) || value < 0) {
+      throw new Error(`Second moment contains an invalid value: ${name}.`);
+    }
     tensors.push({ name: SECOND_MOMENT_PREFIX + name, shape: [values.length], values: new Float32Array(values) });
   }
   return encodeBersaCheckpoint({
@@ -137,12 +161,22 @@ export function decodeBersaTrainingCheckpoint(
       throw new Error(`Training checkpoint optimizer tensor shape mismatch: ${name}.`);
     }
     const destination = isFirst ? optimizerState.firstMoments : optimizerState.secondMoments;
+    if (destination.has(name)) throw new Error(`Duplicate optimizer moment tensor: ${name}.`);
+    for (const value of tensor.values) {
+      if (!Number.isFinite(value) || (isSecond && value < 0)) {
+        throw new Error(`Training checkpoint contains an invalid optimizer moment: ${name}.`);
+      }
+    }
     destination.set(name, new Float32Array(tensor.values));
   }
 
-  if (step > 0 && parameters.some((parameter) =>
-    !optimizerState.firstMoments.has(parameter.name) || !optimizerState.secondMoments.has(parameter.name))) {
-    throw new Error("Training checkpoint is missing AdamW moments for one or more model parameters.");
+  const restoredMomentNames = new Set([
+    ...optimizerState.firstMoments.keys(), ...optimizerState.secondMoments.keys(),
+  ]);
+  if ((step === 0 && restoredMomentNames.size > 0)
+    || (step > 0 && (restoredMomentNames.size !== parameters.length || parameters.some((parameter) =>
+      !optimizerState.firstMoments.has(parameter.name) || !optimizerState.secondMoments.has(parameter.name))))) {
+    throw new Error("Training checkpoint has incomplete or unexpected AdamW moments.");
   }
   return { weights, optimizerState, optimizerConfig, createdAt: checkpoint.createdAt, completedEpoch };
 }
