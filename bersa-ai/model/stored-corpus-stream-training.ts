@@ -56,6 +56,14 @@ export interface BersaStoredCorpusTrainingResult extends BersaStreamingTrainingR
  * initializes native weights, then feeds repeatable train/validation streams
  * into the checkpointed optimizer.
  */
+function validateArtifactPrefix(value: string, label: string): string {
+  const prefix = value.replace(/^\\/+|\\/+$/g, "");
+  if (!prefix || prefix.length > 150 || prefix.includes("..") || prefix.includes("\\\\")) {
+    throw new Error(`Invalid BERSA ${label} prefix.`);
+  }
+  return prefix;
+}
+
 export async function trainBersaFromStoredCorpusStreams(
   config: BersaModelConfig,
   options: BersaStoredCorpusStreamTrainingOptions,
@@ -63,6 +71,8 @@ export async function trainBersaFromStoredCorpusStreams(
   if (options.corpus.store !== options.store) {
     throw new Error("BERSA corpus audit and model artifacts must use the same durable store instance.");
   }
+  const checkpointBase = validateArtifactPrefix(options.checkpointPrefix, "checkpoint");
+  const tokenizerBase = validateArtifactPrefix(options.tokenizerPrefix, "tokenizer");
   await assertBersaStoredCorpusAdmitted(
     options.store,
     options.corpus.storage,
@@ -84,7 +94,7 @@ export async function trainBersaFromStoredCorpusStreams(
   const tokenizer = await trainBersaTokenizerFromAsyncSource(async function* () {
     for await (const record of readTrainingRecords()) yield record.text;
   }, options.vocabularySize ?? config.vocabularySize, 250_000, 500_000,
-  createBersaTokenizerCheckpointAdapter(options.store, options.tokenizerPrefix + "/training/" + corpusGenerationFingerprint),
+  createBersaTokenizerCheckpointAdapter(options.store, tokenizerBase + "/training/" + corpusGenerationFingerprint),
   corpusGenerationFingerprint);
 
   if (tokenizer.tokens.length !== config.vocabularySize) {
@@ -92,7 +102,7 @@ export async function trainBersaFromStoredCorpusStreams(
   }
   const tokenizerArtifactKey = await writeBersaTokenizerArtifact(
     options.store,
-    options.tokenizerPrefix,
+    tokenizerBase,
     tokenizer,
   );
 
@@ -119,7 +129,7 @@ export async function trainBersaFromStoredCorpusStreams(
     initialized.weights,
     {
       store: options.store,
-      checkpointPrefix: options.checkpointPrefix,
+      checkpointPrefix: checkpointBase + "/" + corpusGenerationFingerprint,
       epochs: options.epochs,
       maximumTrainingExamplesPerEpoch: options.maximumTrainingExamplesPerEpoch,
       ...(options.shuffleSeed !== undefined ? { shuffleSeed: options.shuffleSeed } : {}),
