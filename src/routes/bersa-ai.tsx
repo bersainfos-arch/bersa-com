@@ -47,6 +47,16 @@ const suggestions = [
 
 
 
+function appendContinuationText(existing: string, continuation: string): string {
+  if (!continuation) return existing;
+  const maxOverlap = Math.min(existing.length, continuation.length, 1200);
+  for (let size = maxOverlap; size > 0; size -= 1) {
+    if (existing.slice(-size) === continuation.slice(0, size)) return existing + continuation.slice(size);
+  }
+  if (!existing) return continuation;
+  return existing + (/[\\s]$/.test(existing) || /^[\\s]/.test(continuation) ? "" : "\\n") + continuation;
+}
+
 function cleanAssistantText(value: string): string {
   return value
     .replace(/\x60{3}[a-zA-Z0-9_-]*\s*/g, "")
@@ -575,20 +585,80 @@ function BersaAIPage() {
       if (!answer.trim()) throw new Error("Le moteur natif BERSA n'a retourné aucun texte.");
       showResponseStartRef.current = true;
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
-        console.error("[BERSA AI] Échec de préparation ou de réception de la réponse.", error);
-        const visibleContent = answer.trim()
-          ? `${answer.trim()}\n\nLa génération a été interrompue. Vous pouvez réessayer.`
+      const wasCancelled = error instanceof DOMException && error.name === "AbortError";
+      if (!wasCancelled) console.error("[BERSA AI] Échec de préparation ou de réception de la réponse.", error);
+      const visibleContent = answer.trim()
+        ? answer.trim()
+        : wasCancelled
+          ? ""
           : error instanceof Error
             ? error.message
             : "Le moteur natif BERSA n'est pas disponible pour le moment. Réessayez lorsque son service sera opérationnel.";
+      setChats((previous) => previous.map((chat) => chat.id === chatId
+        ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id
+            ? { ...item, content: visibleContent, ...(answer.trim() ? { interrupted: true } : {}) }
+            : item) }
+        : chat));
+      if (answer.trim()) showResponseStartRef.current = true;
+    } finally {
+      setBusy(false);
+      abortRef.current = null;
+      textareaRef.current?.focus();
+    }
+  }
+
+  async function continueInterruptedResponse(message: ChatMessage) {
+    if (busy || !activeChat || message.role !== "assistant" || !message.interrupted || !message.content.trim()) return;
+    const chatId = activeChat.id;
+    const messageIndex = activeChat.messages.findIndex((item) => item.id === message.id);
+    if (messageIndex < 0 || messageIndex !== activeChat.messages.length - 1) return;
+
+    const originalText = message.content;
+    const contextMessages = activeChat.messages.slice(0, messageIndex + 1).slice(-8).map((item) => ({
+      role: item.role as "user" | "assistant",
+      content: item.content,
+    }));
+    const continuationInstruction = [
+      "CONTINUATION D'UNE RÉPONSE INTERROMPUE.",
+      "Poursuis directement le texte de l'assistant ci-dessus à partir de son dernier caractère.",
+      "Ne répète ni ne résume aucun passage déjà écrit. N'ajoute pas de nouvelle introduction.",
+      "Conserve la langue, le ton, le plan et le niveau de détail. Termine normalement la réponse.",
+    ].join("\\n");
+
+    setBusy(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let continuation = "";
+    setChats((previous) => previous.map((chat) => chat.id === chatId
+      ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, interrupted: false } : item), updatedAt: Date.now() }
+      : chat));
+
+    try {
+      for await (const chunk of streamHostedBersaResponse(
+        [...contextMessages, { role: "user", content: continuationInstruction }],
+        controller.signal,
+        0,
+        { maxTokens: 2048, temperature: 0.35 },
+      )) {
+        continuation += chunk;
+        const combined = appendContinuationText(originalText, continuation);
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id
-              ? { ...item, content: visibleContent }
-              : item) }
+          ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, content: combined, interrupted: false } : item), updatedAt: Date.now() }
           : chat));
-        if (answer.trim()) showResponseStartRef.current = true;
       }
+      if (!continuation.trim()) throw new Error("Le moteur BERSA n'a fourni aucun texte de continuation.");
+      showResponseStartRef.current = true;
+    } catch (error) {
+      const wasCancelled = error instanceof DOMException && error.name === "AbortError";
+      if (!wasCancelled) console.error("[BERSA AI] Échec de continuation de la réponse.", error);
+      const combined = appendContinuationText(originalText, continuation);
+      setChats((previous) => previous.map((chat) => chat.id === chatId
+        ? { ...chat, messages: chat.messages.map((item) => item.id === message.id
+            ? { ...item, content: combined, interrupted: true }
+            : item), updatedAt: Date.now() }
+        : chat));
+      setComposerNotice("Continuation interrompue. Le texte reçu est conservé ; vous pouvez reprendre.");
+      showResponseStartRef.current = true;
     } finally {
       setBusy(false);
       abortRef.current = null;
@@ -828,11 +898,20 @@ function BersaAIPage() {
                           </div>
                         )}
                         {message.imageUrl && <div className="mt-3 max-w-full overflow-hidden rounded-xl border bg-muted/20"><img src={message.imageUrl} alt={message.content || "Visuel créé par BERSA AI"} className="h-auto max-h-[70vh] w-full object-contain" loading="lazy" /><a href={message.imageUrl} download="bersa-visuel.jpg" className="block px-3 py-2 text-center text-xs font-medium text-primary">Enregistrer le visuel</a></div>}
+                        {message.role === "assistant" && message.interrupted && (
+                          <p className="mt-2 text-xs text-muted-foreground">Réponse interrompue — le texte reçu est conservé.</p>
+                        )}
                         {message.role === "assistant" && message.content && (
                           <div className="mt-3 flex w-full min-w-0 items-center gap-2 border-t border-border/50 pt-2">
                             <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40" onClick={() => void copyMessage(message)} aria-label="Copier la réponse" title={copiedId === message.id ? "Copié" : "Copier"}>
                               {copiedId === message.id ? <Check className="size-[18px]" /> : <Copy className="size-[18px]" />}
                             </Button>
+                            {index === activeChat.messages.length - 1 && message.interrupted && !busy && (
+                              <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 gap-1.5 rounded-full px-3 text-xs" onClick={() => void continueInterruptedResponse(message)} aria-label="Continuer la réponse interrompue" title="Continuer la réponse interrompue">
+                                <RefreshCw className="size-3.5" />
+                                Continuer
+                              </Button>
+                            )}
                             {index === activeChat.messages.length - 1 && !busy && (
                               <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40" onClick={regenerate} aria-label="Régénérer la réponse" title="Régénérer la réponse">
                                 <RefreshCw className="size-[18px]" />
