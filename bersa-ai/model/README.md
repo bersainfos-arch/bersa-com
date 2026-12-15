@@ -28,13 +28,16 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 - A Pre-LayerNorm decoder block with residual connections and feed-forward projections.
 - A forward inference pass with token/position embeddings, stacked decoder blocks, tied output projection and deterministic greedy next-token selection.
 - Native mean next-token cross-entropy with stable softmax/log-sum-exp handling and logits gradients.
+- Reverse-mode automatic differentiation for matrix multiplication, bias addition, LayerNorm, GELU and causal multi-head attention.
+- A differentiable Transformer block and complete differentiable language-model forward path, including tied token embeddings.
+- A next-token training step that computes cross-entropy, backpropagates through the model and applies AdamW updates to its trainable tensors.
 - AdamW parameter updates with persistent moments, bias correction and global gradient clipping.
 - A binary checkpoint codec for named Float32 tensors, shape metadata, model metadata and corruption detection.
-- Unit tests for tensor math, causal masking, decoder residual behavior, forward inference, loss, optimizer updates and checkpoint round-trips.
+- Unit tests for tensor math, causal masking, decoder gradients, end-to-end model gradients, one-step training, optimizer updates and checkpoint round-trips.
 
 ## What is not yet implemented
 
-The repository does not yet contain trained BERSA weights, automatic differentiation or a backward pass through the Transformer, a complete training loop, a model-specific checkpoint loader, tokenizer-to-model integration, sampling strategies, or a production inference server. The generic checkpoint codec is implemented, but mapping every model parameter to and from that format remains future work. The forward pass only runs when valid weight tensors are supplied. The loss and optimizer primitives are not yet connected to Transformer parameter gradients. It is not yet a conversational model and has not learned language.
+The repository does not yet contain trained BERSA weights, a corpus batching/epoch scheduler, tokenizer-to-model integration, production checkpoint mapping for every model tensor, sampling strategies, or a production inference server. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
 
 ## Compute reality
 
