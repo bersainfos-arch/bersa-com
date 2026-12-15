@@ -121,6 +121,39 @@ export function createBersaConversationRepository(database: BersaD1Database) {
       };
     },
 
+
+    async listDeleted(ownerId: string, options: { limit?: number; cursor?: BersaConversationCursor } = {}) {
+      const owner = validateOwner(ownerId);
+      const limit = Number.isInteger(options.limit) ? Math.min(50, Math.max(1, options.limit as number)) : 20;
+      const cursor = options.cursor;
+      const statement = cursor
+        ? database.prepare("SELECT id, owner_id, title, payload_json, revision, created_at, updated_at, deleted_at FROM bersa_conversations WHERE owner_id = ? AND deleted_at IS NOT NULL AND (updated_at < ? OR (updated_at = ? AND id < ?)) ORDER BY updated_at DESC, id DESC LIMIT ?").bind(owner, requireBoundedString(cursor.updatedAt, "cursor.updatedAt", 64), cursor.updatedAt, requireBoundedString(cursor.id, "cursor.id", MAX_ID_LENGTH), limit)
+        : database.prepare("SELECT id, owner_id, title, payload_json, revision, created_at, updated_at, deleted_at FROM bersa_conversations WHERE owner_id = ? AND deleted_at IS NOT NULL ORDER BY updated_at DESC, id DESC LIMIT ?").bind(owner, limit);
+      const result = await statement.all<BersaD1Row>();
+      const rows = result.results ?? [];
+      const last = rows.length === limit ? rows[rows.length - 1] : undefined;
+      return { items: rows.map(mapRow), nextCursor: last ? { updatedAt: last.updated_at, id: last.id } : null };
+    },
+
+    async restore(ownerId: string, id: string) {
+      const owner = validateOwner(ownerId);
+      const conversationId = requireBoundedString(id, "id", MAX_ID_LENGTH);
+      const row = await database.prepare(
+        "UPDATE bersa_conversations SET deleted_at = NULL, revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE owner_id = ? AND id = ? AND deleted_at IS NOT NULL RETURNING id, owner_id, title, payload_json, revision, created_at, updated_at, deleted_at",
+      ).bind(owner, conversationId).first<BersaD1Row>();
+      if (!row) throw new BersaConversationConflictError();
+      return mapRow(row);
+    },
+
+    async permanentlyDelete(ownerId: string, id: string) {
+      const owner = validateOwner(ownerId);
+      const conversationId = requireBoundedString(id, "id", MAX_ID_LENGTH);
+      const row = await database.prepare(
+        "DELETE FROM bersa_conversations WHERE owner_id = ? AND id = ? AND deleted_at IS NOT NULL RETURNING id",
+      ).bind(owner, conversationId).first<{ id: string }>();
+      return Boolean(row);
+    },
+
     async get(ownerId: string, id: string) {
       const owner = validateOwner(ownerId);
       const conversationId = requireBoundedString(id, "id", MAX_ID_LENGTH);
