@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initializeBersaModelWeights } from "./initialize";
+import { estimateBersaTrainingMemory, initializeBersaModelWeights } from "./initialize";
 import type { BersaModelConfig } from "./architecture";
 
 const config: BersaModelConfig = {
@@ -25,6 +25,25 @@ describe("BERSA from-scratch initialization", () => {
   it("rejects a model whose estimated training memory exceeds the safety ceiling", () => {
     expect(() => initializeBersaModelWeights(config, { maxEstimatedTrainingBytes: 1 }))
       .toThrow("exceeds the configured safety ceiling");
+  });
+
+
+  it("includes attention probabilities and vocabulary logits in the memory ceiling", () => {
+    const estimate = estimateBersaTrainingMemory(config);
+    expect(estimate.weightBytes).toBeGreaterThan(0);
+    expect(estimate.gradientBytes).toBe(estimate.weightBytes);
+    expect(estimate.optimizerMomentBytes).toBe(estimate.weightBytes * 2);
+    expect(estimate.attentionProbabilityBytes).toBe(
+      config.attentionHeadCount * config.maximumSequenceLength
+        * (config.maximumSequenceLength + 1) / 2 * Float32Array.BYTES_PER_ELEMENT,
+    );
+    expect(estimate.logitsAndLossGradientBytes).toBe(
+      2 * config.maximumSequenceLength * config.vocabularySize * Float32Array.BYTES_PER_ELEMENT,
+    );
+    expect(estimate.totalBytes).toBeGreaterThan(
+      estimate.weightBytes * 5,
+    );
+    expect(initializeBersaModelWeights(config).estimatedTrainingBytes).toBe(estimate.totalBytes);
   });
 
   it("rejects invalid initialization seeds", () => {
