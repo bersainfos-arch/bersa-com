@@ -14,7 +14,7 @@ import { deleteCloudMemory, syncUserMemories } from "../../bersa-ai/src/cloud-me
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { loadLocalBersaEngine, streamHostedBersaResponse, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
+import { loadLocalBersaEngine, streamHostedBersaResponse, streamLocalBersaResponse, checkLocalEngineCapability, LOCAL_BERSA_MODELS, DEFAULT_LOCAL_BERSA_MODEL, type LocalBersaModelId } from "../../bersa-ai/src/browser-engine";
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, PanelLeft, Lightbulb,
@@ -435,15 +435,18 @@ function BersaAIPage() {
               ? "Consigne pour cette étape : " + message.content
               : message.content).join("\n\n");
             let generated = "";
-            for await (const chunk of streamHostedBersaResponse(
-              [{ role: "user", content: prompt }],
-              signal,
-              0,
-              {
-                maxTokens,
-                temperature: stage === "review" ? 0.1 : stage === "plan" ? 0.2 : 0.45,
-              },
-            )) {
+            const generation = engineReady
+              ? streamLocalBersaResponse([{ role: "user", content: prompt }], signal)
+              : streamHostedBersaResponse(
+                  [{ role: "user", content: prompt }],
+                  signal,
+                  0,
+                  {
+                    maxTokens,
+                    temperature: stage === "review" ? 0.1 : stage === "plan" ? 0.2 : 0.45,
+                  },
+                );
+            for await (const chunk of generation) {
               generated += chunk;
               if (stage === "draft") {
                 answer = generated;
@@ -460,12 +463,15 @@ function BersaAIPage() {
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
           : chat));
       } else {
-        for await (const chunk of streamHostedBersaResponse(
-          modelHistory,
-          controller.signal,
-          0,
-          { maxTokens: 3072, temperature: 0.5 },
-        )) {
+        const generation = engineReady
+          ? streamLocalBersaResponse(modelHistory, controller.signal)
+          : streamHostedBersaResponse(
+              modelHistory,
+              controller.signal,
+              0,
+              { maxTokens: 3072, temperature: 0.5 },
+            );
+        for await (const chunk of generation) {
           answer += chunk;
           setChats((previous) => previous.map((chat) => chat.id === chatId
             ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
