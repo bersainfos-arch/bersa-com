@@ -80,7 +80,7 @@ function parseManifest(bytes: Uint8Array): BersaTrainingSessionManifest {
     || !Number.isSafeInteger(manifest.checkpointChecksum)
     || !Array.isArray(manifest.languageMetrics) || !Array.isArray(manifest.dossierMetrics)
     || (manifest.corpusFingerprint !== undefined
-      && !/^[a-f0-9]{8}$/.test(manifest.corpusFingerprint))) {
+      && !/^[a-f0-9]{8}(?:[a-f0-9]{8})?$/.test(manifest.corpusFingerprint))) {
     throw new Error("Training session manifest fields are invalid.");
   }
   validateSessionId(manifest.sessionId);
@@ -103,8 +103,7 @@ export async function saveBersaTrainingSession(
   const manifestKey = `training-sessions/${sessionId}/session.json`;
   const previousBytes = await store.get(manifestKey);
   const previous = previousBytes ? parseManifest(previousBytes) : null;
-  if (previous?.corpusFingerprint && input.corpusFingerprint
-    && previous.corpusFingerprint !== input.corpusFingerprint) {
+  if (previous && previous.corpusFingerprint !== input.corpusFingerprint) {
     throw new Error("Training session corpus fingerprint changed; create a new session instead of mixing datasets.");
   }
   const revision = (previous?.revision ?? 0) + 1;
