@@ -33,7 +33,7 @@ describe("storage-neutral BERSA native compute service", () => {
     expect(() => createBersaNativeComputeService({
       ...options,
       model: { ...options.model, availableMemoryBytes: 0 },
-    })).toThrow("A measured compute-host memory budget is required");
+    })).toThrow("An explicit compute-host memory budget is required");
   });
 
   it("constructs lazily without reading model artifacts", () => {
