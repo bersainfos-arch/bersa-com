@@ -45,6 +45,14 @@ Le validateur du corpus persistant contrôle les métadonnées de droits enregis
 
 Les fonctions bas niveau d'entraînement restent utiles pour les tests synthétiques isolés. Elles ne doivent pas être exposées comme voie opérationnelle de collecte ou d'entraînement en production.
 
+## Compléments de contrôle ajoutés après l'audit initial
+
+- Les fonctions de préparation de l'entraînement depuis le corpus persistant revalident les droits courants auprès du fournisseur serveur de confiance avant de charger le jeu de données, d'initialiser les poids ou de reprendre un checkpoint.
+- La reconstruction des entrées d'entraînement conserve les métadonnées de revue afin qu'elles ne disparaissent pas pendant la préparation.
+- Le stockage des lots vérifie désormais l'identifiant de dossier, l'empreinte du texte, l'attribution, l'URL de provenance, la présence de la revue humaine, la cohérence de l'autorisation et l'absence de doublons d'identifiants ou d'empreintes dans un même lot.
+- Les tests automatisés ont mis en évidence deux adaptations nécessaires après le renforcement du stockage : recalculer l'empreinte dans le test d'idempotence modifiée et attendre le rejet à l'écriture d'un document sans preuve de droits. Ces tests ont été corrigés dans les commits `a8944168` et `b06b47b2`.
+- La CI du commit `16e4aa10` a échoué sur ces deux attentes de tests, et non sur une preuve de réussite globale. La CI de la correction finale doit encore être observée avant de déclarer ce bloc validé.
+
 ## Ordre de finalisation obligatoire
 
 1. **Verrouiller les admissions** : faire échouer toute voie de production qui ne peut pas revalider le candidat, son URL canonique, son dossier, la décision courante et les droits d'usage ; couvrir approbation, rejet, révocation, remplacement, doublons et tentative de falsification par des tests.
