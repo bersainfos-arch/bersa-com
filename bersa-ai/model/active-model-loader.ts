@@ -28,6 +28,42 @@ export interface BersaLoadedActiveModel {
   readonly tokenizer: ReturnType<typeof decodeBersaTokenizer>;
 }
 
+function validateActiveValidationReport(report: unknown): void {
+  if (!report || typeof report !== "object") {
+    throw new Error("Active BERSA version is missing its validation report.");
+  }
+  const value = report as {
+    passed?: unknown;
+    evaluatedAt?: unknown;
+    validationExamples?: unknown;
+    validationLoss?: unknown;
+    validationPerplexity?: unknown;
+    languageCoverage?: unknown;
+    dossierCoverage?: unknown;
+  };
+  if (value.passed !== true
+    || typeof value.evaluatedAt !== "string"
+    || !Number.isFinite(Date.parse(value.evaluatedAt))
+    || !Number.isSafeInteger(value.validationExamples)
+    || Number(value.validationExamples) <= 0
+    || !Number.isFinite(value.validationLoss)
+    || Number(value.validationLoss) < 0
+    || !Number.isFinite(value.validationPerplexity)
+    || Number(value.validationPerplexity) < 1) {
+    throw new Error("Active BERSA version has an invalid held-out validation report.");
+  }
+  for (const [coverage, label] of [
+    [value.languageCoverage, "language"],
+    [value.dossierCoverage, "dossier"],
+  ] as const) {
+    if (!Array.isArray(coverage) || coverage.length === 0
+      || coverage.some((entry) => typeof entry !== "string" || !entry.trim())
+      || new Set(coverage).size !== coverage.length) {
+      throw new Error(`Active BERSA validation report has invalid ${label} coverage.`);
+    }
+  }
+}
+
 /** Loads only a registered active version with passing held-out validation. */
 export async function loadActiveBersaModel(
   store: BersaArtifactStore,
