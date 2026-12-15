@@ -17,6 +17,7 @@ describe("BERSA streaming corpus fingerprint", () => {
     const first = fingerprintBersaTrainingStream(source, () => [example("v", 5)], BERSA_110M_CONFIG, 16, 7);
     const second = fingerprintBersaTrainingStream(source, () => [example("v", 5)], BERSA_110M_CONFIG, 16, 7);
     expect(first).toBe(second);
+    expect(first).toMatch(/^[a-f0-9]{16}$/);
   });
 
   it("changes when training or validation content changes", () => {
@@ -31,6 +32,10 @@ describe("BERSA streaming corpus fingerprint", () => {
     );
     expect(changedTraining).not.toBe(first);
     expect(changedValidation).not.toBe(first);
+    const changedSeed = fingerprintBersaTrainingStream(
+      () => [example("a")], () => [example("v")], BERSA_110M_CONFIG, 16, 8,
+    );
+    expect(changedSeed).not.toBe(first);
   });
 
   it("rejects an empty training source", () => {
