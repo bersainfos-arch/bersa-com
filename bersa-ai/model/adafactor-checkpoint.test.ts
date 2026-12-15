@@ -68,8 +68,8 @@ describe("BERSA Adafactor durable checkpoint", () => {
     expect(restored.optimizerState.step).toBe(state.step);
     expect(restored.completedEpoch).toBe(1);
     expect(restored.completedBatch).toBe(3);
-    expect(Array.from(Array.from(restored.optimizerState.rowMoments.values())[0] ?? []))
-      .toEqual(Array.from(Array.from(state.rowMoments.values())[0] ?? []));
+    expect(Array.from(restored.optimizerState.rowMoments.values())[0] ?? [])
+      .toEqual(Array.from(state.rowMoments.values())[0] ?? []);
     expect(Array.from(restored.weights.tokenEmbeddings.value.data))
       .toEqual(Array.from(initialized.weights.tokenEmbeddings.value.data));
   });
