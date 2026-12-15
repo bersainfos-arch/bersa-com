@@ -157,3 +157,67 @@ Le barrel bersa-ai/src/provider.ts exporte le lecteur GitHub et des contrats nat
 L'accès au dépôt par l'API GitHub permet de lire et modifier les fichiers, mais ne fournit pas un environnement de build local dans cette session. Aucun résultat de test, TypeScript, lint ou build n'a été généré dans cette intervention. Les badges/mentions CI trouvés dans des documents historiques ne prouvent pas la réussite de la révision documentaire actuelle.
 
 Pour ne pas transformer une hypothèse en résultat, l'audit reste qualifié de **statique**. Les validations d'exécution restent ouvertes.
+
+
+## 10. Cartographie détaillée des dépendances du parcours IA
+
+### 10.1 Scripts disponibles dans le dépôt
+
+Le package.json courant définit explicitement les scripts suivants : dev (vite dev), build (vite build), lint (eslint .), typecheck (tsc --noEmit), test (vitest run), test:bersa-model et test:bersa-core. Ces scripts indiquent les commandes prévues ; ils ne prouvent pas qu'elles ont été exécutées avec succès sur le dernier commit. Le présent audit ne modifie pas les scripts de build, afin de préserver la compatibilité Lovable/TanStack/Cloudflare.
+
+### 10.2 Parcours conversation principal
+
+src/routes/bersa-ai.tsx importe et utilise streamHostedBersaResponse. Cette fonction est définie dans bersa-ai/src/browser-engine.ts et effectue une requête HTTP vers /api/bersa-ai/chat. src/server.ts valide la requête, puis utilise un Service Binding BERSA_NATIVE_COMPUTE ou les variables d'environnement BERSA_AI_BASE_URL et BERSA_AI_MODEL. Si aucun moteur privé n'est configuré, le serveur retourne 503. Ce comportement est cohérent avec l'absence de moteur raccordé, mais ne répond pas encore à l'architecture finale navigateur + GitHub.
+
+### 10.3 Parcours local WebLLM historique
+
+Le même fichier browser-engine.ts contient deux parcours distincts :
+- le transport hébergé streamHostedBersaResponse, utilisé par le chat principal et le workflow de rédaction ;
+- le moteur local loadLocalBersaEngine / streamLocalBersaResponse, qui charge WebLLM via un CDN et propose deux profils Qwen.
+
+Le sélecteur de modèles et l'activation locale sont encore référencés dans src/routes/bersa-ai.tsx. Le laboratoire technique src/components/BersaAITechnicalLab.tsx utilise aussi le moteur local pour son test d'inférence. Les tests bersa-ai/src/browser-engine.test.ts valident actuellement les identifiants Qwen et le transport hébergé.
+
+Conséquence : retirer les identifiants Qwen sans remplacer les interfaces, les états UI et les tests casserait le parcours local et potentiellement le build. La migration doit conserver les contrats UI, remplacer l'implémentation locale par un chargeur BERSA-LM, puis mettre à jour les tests et le laboratoire.
+
+### 10.4 Runtime natif et stockage
+
+Le runtime BERSA-LM est préparé par les modules tokenizer, runtime, manifeste, registre de versions, chargeur et gestionnaire de cycle de vie. Cependant :
+- native-provider.ts importe encore directement l'adaptateur R2 et expose loadNativeBersaProviderFromR2 ;
+- native-engine-manager.ts expose le chargement générique par BersaArtifactStore et le chargement R2 ;
+- provider.ts exporte le fournisseur natif, le lecteur GitHub et le service R2 ;
+- le service natif générique accepte un magasin injecté ;
+- un adaptateur Supabase et un service Supabase dédiés existent dans le dépôt, sans être le chemin d'inférence du chat principal observé.
+
+Le lecteur GitHub ne fournit que get() et refuse put(). Il n'est donc pas encore directement suffisant pour le registre/chargeur complet si ceux-ci ont besoin d'écritures, ni pour les artefacts dépassant la limite par objet configurée (32 MiB par défaut, 64 MiB maximum dans ce lecteur). Le modèle envisagé nécessite une stratégie de découpage des poids en shards, de manifeste, d'intégrité et de récupération adaptée aux limites réelles de GitHub.
+
+### 10.5 Authentification et protection du point d'entrée
+
+Le handler de chat contrôle la méthode, l'origine, le type de contenu, la taille, la forme des messages et une limite de débit locale. Il ne fait pas appel à authenticateBersaWorkerRequest dans le code du handler de chat inspecté. L'accès invité semble donc compatible avec l'architecture actuelle, mais l'endpoint n'a pas de vérification de session explicite à ce niveau. La limite de débit repose sur une Map mémoire du Worker et ne constitue pas une limitation globale distribuée. Avant toute modification, il faudra définir clairement les protections anti-abus compatibles avec le mode invité et éviter de bloquer les utilisateurs légitimes.
+
+### 10.6 Contradictions à corriger dans le code lors d'une étape ultérieure
+
+- Les descriptions de native-compute-service.ts parlent encore de disque local ou d'un magasin privé générique comme options de calcul ; ne pas les utiliser comme architecture cible.
+- Les exports et imports R2 restent présents dans les couches natives.
+- Le stockage Supabase des poids/checkpoints demeure un prototype dans le dépôt.
+- Les deux parcours hébergé et WebLLM local sont encore visibles dans l'interface ; le chemin utilisateur final doit être unifié autour du runtime BERSA-LM navigateur.
+- Le package déclare Vite dans les scripts et dépendances : aucune modification du système de build n'est justifiée par cet audit.
+
+## 11. Matrice des tests existants et preuves manquantes
+
+| Domaine | Tests ou mécanismes repérés | Preuve manquante |
+|---|---|---|
+| Transport SSE | Tests de reprise, flux tronqué, événements malformés | Exécution actuelle de la suite |
+| Modèle local | Tests de profils Qwen | Tests du chargeur BERSA-LM navigateur |
+| Runtime natif | Tests de tokenizer, runtime, chargeur et gestionnaire repérés | Chargement avec un checkpoint réellement entraîné |
+| Stockage GitHub | Tests du lecteur GitHub | Chargement réel d'un modèle complet shardé depuis le dépôt |
+| Recherche | Tests des parseurs et connecteurs repérés | Vérification en conditions réelles de chaque fournisseur et des pages complètes |
+| Interface | Laboratoire de compatibilité WebGPU/IndexedDB | Essai réel sur Android, Chrome et Edge |
+| Sécurité chat | Validation d'entrée, origine et limite de débit locale | Modèle de protection invité/compte validé et protection anti-abus distribuée |
+
+Aucun test n'a été lancé depuis cette session d'accès au dépôt. Les scripts existent, mais un accès GitHub en lecture/écriture ne remplace pas l'environnement d'exécution nécessaire à Vitest, TypeScript, ESLint ou Vite.
+
+## 12. Décision de sortie de l'étape 1
+
+L'étape 1 est terminée pour son périmètre d'audit statique et de cartographie. Les points qui nécessitent un appareil ou un environnement de build sont transférés comme critères d'acceptation explicites dans les étapes de réalisation et de recette ; ils ne sont pas faussement déclarés réussis.
+
+La prochaine étape de construction devra commencer par la correction de l'architecture de stockage/chargement : concevoir un chargeur d'artefacts GitHub en lecture seule, compatible avec le découpage en shards, puis une initialisation du runtime BERSA-LM dans le navigateur. Cette étape devra préserver les contrats d'interface et les tests existants jusqu'à leur remplacement validé.
