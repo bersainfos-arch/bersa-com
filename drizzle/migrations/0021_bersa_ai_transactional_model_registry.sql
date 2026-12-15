@@ -82,16 +82,14 @@ DECLARE
 BEGIN
   IF jsonb_typeof(p_validation) <> 'object'
      OR p_validation->>'passed' <> 'true'
-     OR COALESCE(jsonb_array_length(p_validation->'languageCoverage'), 0) < 1
-     OR COALESCE(jsonb_array_length(p_validation->'dossierCoverage'), 0) < 1
+     OR jsonb_typeof(p_validation->'languageCoverage') <> 'array'
+     OR jsonb_array_length(p_validation->'languageCoverage') < 1
+     OR jsonb_typeof(p_validation->'dossierCoverage') <> 'array'
+     OR jsonb_array_length(p_validation->'dossierCoverage') < 1
      OR COALESCE((p_validation->>'validationExamples')::bigint, 0) < 1
      OR COALESCE((p_validation->>'validationLoss')::numeric, -1) < 0
      OR COALESCE((p_validation->>'validationPerplexity')::numeric, 0) < 1
-     OR (p_validation->>'evaluatedAt') IS NULL
-     OR NOT EXISTS (
-       SELECT 1 FROM pg_catalog.pg_timezone_names
-       WHERE true
-     ) THEN
+     OR NOT pg_catalog.pg_input_is_valid(p_validation->>'evaluatedAt', 'timestamp with time zone') THEN
     RAISE EXCEPTION 'A valid passing BERSA model evaluation report is required';
   END IF;
 
