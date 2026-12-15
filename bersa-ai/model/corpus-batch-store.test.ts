@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appendBersaPreparedCorpusBatch, filterBersaCorpusDuplicates, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
 import type { BersaArtifactStore } from "./artifact-store";
-import type { PreparedCorpusRecord } from "../src/corpus-preparation";
+import { corpusFingerprint, type PreparedCorpusRecord } from "../src/corpus-preparation";
 
 class MemoryStore implements BersaArtifactStore {
   readonly values = new Map<string, Uint8Array>();
@@ -18,7 +18,14 @@ const record: PreparedCorpusRecord = {
   sourceUrl: "https://example.org/source",
   attribution: "Auteur identifié — CC BY",
   dossierId: "science",
-  contentFingerprint: "a1b2c3d4e5f60718",
+  contentFingerprint: corpusFingerprint("Un contenu scientifique suffisamment long, vérifié et autorisé pour constituer une donnée du corpus BERSA."),
+  rightsReview: {
+    reviewId: "review-record-1", reviewerId: "test-reviewer",
+    reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
+    evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+    evidenceDescription: "Synthetic test evidence only.",
+    commercialUseConfirmed: true, derivativeUseConfirmed: true,
+  },
   split: "train",
   characterCount: 105,
 };
@@ -79,6 +86,22 @@ describe("BERSA durable corpus batch store", () => {
     const retry = await appendBersaPreparedCorpusBatch(store, options, input);
     expect(retry).toEqual(first);
     expect(retry.acceptedRecords).toBe(1);
+  });
+
+  it("rejects a record whose stored fingerprint does not match its text", async () => {
+    const store = new MemoryStore();
+    await expect(appendBersaPreparedCorpusBatch(store, { prefix: "corpus", corpusId: "bad-fingerprint" }, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [{ ...record, contentFingerprint: "0000000000000000" }], rejectedCount: 0,
+    })).rejects.toThrow("invalid content fingerprint");
+  });
+
+  it("rejects duplicate IDs or content inside one batch", async () => {
+    const store = new MemoryStore();
+    await expect(appendBersaPreparedCorpusBatch(store, { prefix: "corpus", corpusId: "duplicate-batch" }, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 2,
+      records: [record, { ...record, id: "record-2" }], rejectedCount: 0,
+    })).rejects.toThrow("duplicate record IDs or content");
   });
 
   it("rejects records from a different dossier", async () => {
