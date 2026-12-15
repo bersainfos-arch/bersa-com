@@ -87,3 +87,12 @@ L'état `interrupted` est persisté dans l'historique local et dans les charges 
 **CI vérifiée :** workflow `49600078042`, commit `f9d93a61f34d01cd39dfcb11d1ef96975066f71f`, conclusion `success`. TypeScript et build de production réussis ; suites exécutées : 33 fichiers / 222 tests, 30 fichiers / 237 tests, 77 fichiers / 342 tests, tous réussis.
 
 Limites : l'instruction de continuation ne peut pas garantir qu'un modèle ne reformulera jamais une phrase déjà produite ; la suppression automatique ne traite que les chevauchements textuels exacts à la jonction. Le comportement complet doit encore être validé avec le vrai moteur BERSA-LM hébergé. L'infrastructure native, les poids du modèle et l'audit du contrôle d'accès restent ouverts. Aucun déploiement n'a été lancé.
+## Continuation explicite des réponses — 15 décembre 2026
+
+Le Chat dispose d'une action « Continuer » pour la dernière réponse interrompue. Le contexte transmis comprend les échanges précédents et le texte partiel de l'assistant, puis une instruction distincte demandant de poursuivre sans répéter ni réintroduire. Les nouveaux fragments sont ajoutés au texte existant ; un chevauchement exact à la jonction est supprimé.
+
+Correction de fiabilité : l'état `interrupted` reste vrai pendant toute la continuation et n'est effacé qu'après réception d'un texte non vide et fermeture normale du flux. En cas de nouvelle interruption ou d'annulation, le texte reçu est conservé et l'action de reprise reste disponible. L'assemblage du contexte fait l'objet d'un test dédié ; la persistance locale de l'état interrompu est également testée.
+
+**CI vérifiée :** workflow `49601084304`, commit `3407bfb053b3709e90086fc20c34c2a21f782380`, conclusion `success` ; TypeScript, tests automatisés, tests du cœur conversationnel, tests BERSA-LM/entraînement et build de production réussis.
+
+Limites : cette continuation reste tributaire du service d'inférence privé. Aucun test réel avec les poids BERSA-LM n'est possible tant que le serveur privé et l'artefact du modèle ne sont pas raccordés. Le contrôle d'accès du Chat reste à auditer. Aucun déploiement de production n'a été lancé.
