@@ -23,18 +23,19 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 
 ## What is implemented
 
-- An explicit, validated architecture configuration.
-- A deterministic parameter-count calculation.
-- Tests ensuring the configuration exceeds 100 million parameters.
-- Float32 weight-storage estimate.
+- An explicit, validated architecture configuration and deterministic parameter counter.
+- Native row-major Float32 tensor primitives, matrix multiplication, LayerNorm, GELU, softmax and causal multi-head attention.
+- A Pre-LayerNorm decoder block with residual connections and feed-forward projections.
+- A forward inference pass with token/position embeddings, stacked decoder blocks, tied output projection and deterministic greedy next-token selection.
+- Unit tests for mathematical primitives, causal masking, decoder residual behavior and the model forward pass.
 
 ## What is not yet implemented
 
-This folder does not contain trained weights, a neural-network forward pass, backpropagation, an optimizer, a checkpoint loader, or a serving runtime. The parameter count is an architectural target, not evidence that the model has been trained or can already generate useful text.
+The repository does not yet contain trained BERSA weights, automatic differentiation/backpropagation, an optimizer, a training loop, checkpoint serialization/loading, tokenizer-to-model integration, sampling strategies, or a production inference server. The forward pass only runs when valid weight tensors are supplied. It is not yet a conversational model and has not learned language.
 
 ## Compute reality
 
-111,204,864 float32 weights alone require about 444.8 MB (about 424 MiB) before gradients, optimizer state, activations, temporary tensors, and runtime overhead. Full training needs substantially more memory and compute. Cloudflare Workers are not a suitable environment for training this model. A separately controlled training machine is required; inference can later be optimized and hosted on BERSA-controlled infrastructure.
+111,204,864 float32 weights alone require about 444.8 MB (about 424 MiB) before gradients, optimizer state, activations, temporary tensors, and runtime overhead. The current pure TypeScript CPU implementation is a correctness-oriented foundation, not an optimized high-throughput runtime. Full training needs substantially more memory and compute. Cloudflare Workers are not a suitable environment for training this model. A separately controlled training machine is required; inference can later be optimized and hosted on BERSA-controlled infrastructure.
 
 ## Training data governance
 
