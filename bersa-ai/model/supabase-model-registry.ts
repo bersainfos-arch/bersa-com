@@ -36,19 +36,19 @@ function parseActiveResult(value: unknown, modelName: string): ActiveModelResult
   }
   const pointer = result.pointer as Record<string, unknown>;
   const version = result.version as Record<string, unknown>;
-  if (pointer.format !== "BERSA-ACTIVE-MODEL"
-    || pointer.schemaVersion !== 1
-    || pointer.modelName !== modelName
-    || typeof pointer.versionId !== "string"
-    || typeof pointer.changedAt !== "string"
-    || !Number.isFinite(Date.parse(pointer.changedAt))
-    || !Number.isSafeInteger(pointer.revision)
-    || Number(pointer.revision) < 1
-    || version.format !== "BERSA-MODEL-VERSION"
-    || version.schemaVersion !== 1
-    || version.modelName !== modelName
-    || version.versionId !== pointer.versionId
-    || version.status !== "active") {
+  if (pointer["format"] !== "BERSA-ACTIVE-MODEL"
+    || pointer["schemaVersion"] !== 1
+    || pointer["modelName"] !== modelName
+    || typeof pointer["versionId"] !== "string"
+    || typeof pointer["changedAt"] !== "string"
+    || !Number.isFinite(Date.parse(pointer["changedAt"]))
+    || !Number.isSafeInteger(pointer["revision"])
+    || Number(pointer["revision"]) < 1
+    || version["format"] !== "BERSA-MODEL-VERSION"
+    || version["schemaVersion"] !== 1
+    || version["modelName"] !== modelName
+    || version["versionId"] !== pointer["versionId"]
+    || version["status"] !== "active") {
     throw new Error("Supabase returned an inconsistent BERSA active-model registry result.");
   }
   return {
