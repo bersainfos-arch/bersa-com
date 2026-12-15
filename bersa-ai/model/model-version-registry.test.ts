@@ -4,6 +4,7 @@ import {
   getActiveBersaModelVersion,
   promoteBersaModelVersion,
   registerBersaModelVersion,
+  reconcileBersaModelVersionRegistry,
   rollbackBersaModelVersion,
   validateBersaModelVersion,
 } from "./model-version-registry";
@@ -24,6 +25,18 @@ class FailingPointerStore extends MemoryStore {
   override async put(key: string, value: Uint8Array, metadata?: Readonly<Record<string, string>>): Promise<void> {
     if (this.failPointerWrites && key.startsWith("model-versions/active/")) {
       throw new Error("simulated active pointer write failure");
+    }
+    await super.put(key, value, metadata);
+  }
+}
+
+class FailingArchiveStore extends MemoryStore {
+  failArchiveWrites = false;
+
+  override async put(key: string, value: Uint8Array, metadata?: Readonly<Record<string, string>>): Promise<void> {
+    if (this.failArchiveWrites && key.endsWith("/version.json")) {
+      const record = JSON.parse(new TextDecoder().decode(value));
+      if (record.status === "archived") throw new Error("simulated archive write failure");
     }
     await super.put(key, value, metadata);
   }
@@ -144,6 +157,32 @@ describe("BERSA model version registry", () => {
     await expect(validateBersaModelVersion(store, "version-301", {
       ...report, evaluatedAt: "not-a-date",
     })).rejects.toThrow("valid timestamp");
+  });
+
+  it("reconciles a promotion whose pointer committed but previous archival failed", async () => {
+    const store = new FailingArchiveStore();
+    await candidate(store, "reconcile-101");
+    await candidate(store, "reconcile-102");
+    await promoteBersaModelVersion(store, "reconcile-101");
+    store.failArchiveWrites = true;
+
+    await expect(promoteBersaModelVersion(store, "reconcile-102"))
+      .rejects.toThrow("Promotion committed");
+
+    const committed = await getActiveBersaModelVersion(store, "BERSA-LM-110M");
+    expect(committed?.pointer.versionId).toBe("reconcile-102");
+    const previousBefore = JSON.parse(new TextDecoder().decode(
+      (await store.get("model-versions/reconcile-101/version.json"))!,
+    ));
+    expect(previousBefore.status).toBe("active");
+
+    store.failArchiveWrites = false;
+    const repaired = await reconcileBersaModelVersionRegistry(store, "BERSA-LM-110M");
+    expect(repaired?.version.versionId).toBe("reconcile-102");
+    const previousAfter = JSON.parse(new TextDecoder().decode(
+      (await store.get("model-versions/reconcile-101/version.json"))!,
+    ));
+    expect(previousAfter.status).toBe("archived");
   });
 
   it("restores the candidate status when promotion cannot persist the active pointer", async () => {
