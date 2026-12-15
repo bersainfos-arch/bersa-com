@@ -1,0 +1,124 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  createBersaConversationRepository,
+  type BersaD1Database,
+  type BersaD1Statement,
+} from "./bersa-conversation-repository";
+
+class FakeStatement implements BersaD1Statement {
+  values: unknown[] = [];
+  constructor(
+    readonly query: string,
+    private readonly result: { first?: unknown; rows?: unknown[] },
+  ) {}
+  bind(...values: unknown[]) { this.values = values; return this; }
+  async first<T>() { return (this.result.first ?? null) as T | null; }
+  async all<T>() { return { results: (this.result.rows ?? []) as T[] }; }
+}
+
+function fakeDatabase(result: { first?: unknown; rows?: unknown[] } = {}) {
+  const statements: FakeStatement[] = [];
+  const database: BersaD1Database = {
+    prepare(query: string) {
+      const statement = new FakeStatement(query, result);
+      statements.push(statement);
+      return statement;
+    },
+  };
+  return { database, statements };
+}
+
+const row = {
+  id: "chat-1",
+  owner_id: "verified-user-1",
+  title: "Mon échange",
+  payload_json: JSON.stringify([{ role: "user", content: "Bonjour" }]),
+  revision: 1,
+  created_at: "2026-12-15T10:00:00.000Z",
+  updated_at: "2026-12-15T10:00:00.000Z",
+};
+
+describe("BERSA D1 conversation repository", () => {
+  it("scopes reads to the authenticated owner and conversation ID", async () => {
+    const { database, statements } = fakeDatabase({ first: row });
+    const repository = createBersaConversationRepository(database);
+    const result = await repository.get("verified-user-1", "chat-1");
+    expect(result?.payload).toEqual([{ role: "user", content: "Bonjour" }]);
+    expect(statements[0]?.query).toContain("WHERE owner_id = ? AND id = ?");
+    expect(statements[0]?.values).toEqual(["verified-user-1", "chat-1"]);
+  });
+
+  it("takes the owner from its trusted argument when creating a conversation", async () => {
+    const { database, statements } = fakeDatabase({ first: row });
+    const repository = createBersaConversationRepository(database);
+    await repository.create("verified-user-1", {
+      id: "chat-1",
+      title: "Mon échange",
+      payload: [{ role: "user", content: "Bonjour" }],
+    });
+    expect(statements[0]?.query).toContain("ON CONFLICT(owner_id, id) DO NOTHING");
+    expect(statements[0]?.values).toEqual([
+      "chat-1",
+      "verified-user-1",
+      "Mon échange",
+      JSON.stringify([{ role: "user", content: "Bonjour" }]),
+    ]);
+  });
+
+  it("uses owner, ID and expected revision for optimistic updates", async () => {
+    const updated = { ...row, revision: 2, title: "Modifié" };
+    const { database, statements } = fakeDatabase({ first: updated });
+    const repository = createBersaConversationRepository(database);
+    const result = await repository.update("verified-user-1", {
+      id: "chat-1",
+      expectedRevision: 1,
+      title: "Modifié",
+      payload: [{ role: "assistant", content: "Réponse" }],
+    });
+    expect(result.revision).toBe(2);
+    expect(statements[0]?.query).toContain("WHERE owner_id = ? AND id = ? AND revision = ?");
+    expect(statements[0]?.values.slice(2)).toEqual(["verified-user-1", "chat-1", 1]);
+  });
+
+  it("uses an owner-scoped delete and reports no match without exposing another account", async () => {
+    const { database, statements } = fakeDatabase();
+    const repository = createBersaConversationRepository(database);
+    await expect(repository.delete("verified-user-2", "chat-1")).resolves.toBe(false);
+    expect(statements[0]?.query).toContain("DELETE FROM bersa_conversations WHERE owner_id = ? AND id = ?");
+    expect(statements[0]?.values).toEqual(["verified-user-2", "chat-1"]);
+  });
+
+  it("bounds page size and applies an owner-scoped keyset cursor", async () => {
+    const { database, statements } = fakeDatabase({ rows: [] });
+    const repository = createBersaConversationRepository(database);
+    await repository.list("verified-user-1", {
+      limit: 500,
+      cursor: { updatedAt: "2026-12-15T10:00:00.000Z", id: "chat-9" },
+    });
+    expect(statements[0]?.query).toContain("WHERE owner_id = ?");
+    expect(statements[0]?.query).toContain("updated_at < ?");
+    expect(statements[0]?.values.at(-1)).toBe(50);
+  });
+
+  it("rejects oversized payloads before issuing a database statement", async () => {
+    const { database, statements } = fakeDatabase();
+    const repository = createBersaConversationRepository(database);
+    await expect(repository.create("verified-user-1", {
+      id: "chat-large",
+      payload: { text: "x".repeat(262_145) },
+    })).rejects.toThrow("taille maximale");
+    expect(statements).toHaveLength(0);
+  });
+
+  it("rejects invalid revision numbers before issuing an update", async () => {
+    const { database, statements } = fakeDatabase();
+    const repository = createBersaConversationRepository(database);
+    await expect(repository.update("verified-user-1", {
+      id: "chat-1",
+      expectedRevision: 0,
+      title: "Titre",
+      payload: [],
+    })).rejects.toThrow("Révision");
+    expect(statements).toHaveLength(0);
+  });
+});
