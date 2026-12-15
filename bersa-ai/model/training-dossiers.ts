@@ -84,7 +84,7 @@ export function trainBersaFromDossiers(
   const inputs = validateBersaDossierInputs(dossiers);
   const training = trainBersaFromAuthorizedCorpus(inputs, config, options);
   const summaries = BERSA_TRAINING_DOSSIERS
-    .filter((dossier) => Object.hasOwn(dossiers, dossier.id))
+    .filter((dossier) => Object.prototype.hasOwnProperty.call(dossiers, dossier.id))
     .map((dossier): BersaDossierTrainingSummary => {
       const accepted = training.corpus.records.filter((record) => record.dossierId === dossier.id);
       const rejectedIds = new Set(training.corpus.rejected.map((record) => record.id));
