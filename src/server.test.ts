@@ -45,7 +45,7 @@ describe("BERSA AI Worker binding", () => {
   it("uses the native binding to stream an AI answer", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse BERSA"}\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse BERSA"}\n\n'));
         controller.close();
       },
     });
