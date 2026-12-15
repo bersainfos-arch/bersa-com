@@ -202,24 +202,24 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = pg_catalog, public
-AS $$
-  SELECT CASE WHEN r.active_version_id IS NULL THEN NULL
-    ELSE jsonb_build_object(
-      'pointer', jsonb_build_object(
-        'format', 'BERSA-ACTIVE-MODEL',
-        'schemaVersion', 1,
-        'modelName', r.model_name,
-        'versionId', r.active_version_id,
-        'changedAt', r.updated_at,
-        'revision', r.revision
-      ),
-      'version', v.record
-    ) END
+AS $
+  SELECT jsonb_build_object(
+    'pointer', CASE WHEN r.active_version_id IS NULL THEN NULL ELSE jsonb_build_object(
+      'format', 'BERSA-ACTIVE-MODEL',
+      'schemaVersion', 1,
+      'modelName', r.model_name,
+      'versionId', r.active_version_id,
+      'changedAt', r.updated_at,
+      'revision', r.revision
+    ) END,
+    'version', v.record,
+    'revision', r.revision
+  )
   FROM public.bersa_ai_model_registry r
   LEFT JOIN public.bersa_ai_model_versions v
     ON v.model_name = r.model_name AND v.version_id = r.active_version_id
   WHERE r.model_name = p_model_name;
-$$;
+$;
 
 REVOKE ALL ON FUNCTION public.bersa_register_model_version(jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bersa_validate_model_version(text, text, jsonb) FROM PUBLIC, anon, authenticated;
