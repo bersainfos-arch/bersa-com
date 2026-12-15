@@ -3,7 +3,8 @@ import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
 import { encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
 import { trainBersaTokenizer } from "./tokenizer";
-import { generateBersaText, generateBersaTextFromCheckpoint } from "./text-generation";
+import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
+import { generateBersaText, generateBersaTextFromArtifacts, generateBersaTextFromCheckpoint } from "./text-generation";
 
 const config: BersaModelConfig = {
   name: "tiny-text-generation", architecture: "decoder-only-transformer",
@@ -53,4 +54,17 @@ describe("BERSA text generation integration", () => {
     const result = generateBersaTextFromCheckpoint("Le savoir", bytes, tokenizer, config, { maxNewTokens: 2 });
     expect(result.generatedTokenIds).toHaveLength(2);
   });
+
+  it("generates using only serialized BERSA model and tokenizer artifacts", () => {
+    const tokenizer = trainBersaTokenizer(["Le savoir construit le pouvoir."], 64);
+    const initialized = initializeBersaModelWeights(config, { seed: 12 });
+    const modelBytes = encodeDifferentiableBersaModelCheckpoint(config, initialized.weights);
+    const tokenizerBytes = encodeBersaTokenizer(tokenizer);
+    const result = generateBersaTextFromArtifacts(
+      "Le savoir", modelBytes, tokenizerBytes, config, { maxNewTokens: 2 },
+    );
+    expect(result.generatedTokenIds).toHaveLength(2);
+    expect(result.promptTokenIds[0]).toBe(2);
+  });
+
 });
