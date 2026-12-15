@@ -110,6 +110,15 @@ describe("BERSA research engine planning", () => {
     expect(ranked.some((source) => source.title === "Publisher directory result")).toBe(true);
   });
 
+  it("prioritizes verified Congolese statistical sources for data questions", () => {
+    const sources = [
+      { title: "General statistics", url: "https://example.com/data", excerpt: "statistiques population RDC", provider: "Bing" as const },
+      { title: "INS official data", url: "https://ins.gouv.cd/portail-statistique", excerpt: "statistiques population RDC", provider: "Bing" as const },
+    ];
+    const ranked = rankResearchSources(sources, "statistiques de la population en RDC");
+    expect(ranked[0]?.url).toContain("ins.gouv.cd");
+  });
+
   it("deduplicates URLs and limits duplicate domains", () => {
     const sources = Array.from({ length: 5 }, (_, index) => ({
       title: "Result " + index, url: "https://example.com/page-" + index,
