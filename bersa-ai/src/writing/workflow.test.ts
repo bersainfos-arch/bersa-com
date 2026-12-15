@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+afterEach(() => { vi.unstubAllGlobals(); });
 import {
   buildPlanGenerationPrompt,
   createDraftCheckpoint,
+  draftNextHostedSection,
   getWritingProgress,
   parseGeneratedPlan,
 } from "./workflow";
@@ -54,6 +57,50 @@ describe("BERSA AI local writing workflow", () => {
       completion: 0,
       text: "",
     });
+  });
+
+  it("continues a section automatically after the private model reaches its output limit", async () => {
+    const plan = parseGeneratedPlan(JSON.stringify({
+      sections: [
+        { title: "Introduction générale", level: 1 },
+        { title: "Développement", level: 1 },
+      ],
+    }));
+    const checkpoint = createDraftCheckpoint("continuation-test", plan, 1000);
+    const first = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(
+          'data: {"response":"Premier passage du texte."}\\n\\n' +
+          'data: {"error":"La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation."}\\n\\n',
+        ));
+        controller.close();
+      },
+    });
+    const second = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Suite du texte et fin de la rubrique."}\\n\\n'));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(first, { status: 200, headers: { "content-type": "text/event-stream" } }))
+      .mockResolvedValueOnce(new Response(second, { status: 200, headers: { "content-type": "text/event-stream" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await draftNextHostedSection(checkpoint, {
+      subject: "Étude scientifique BERSA",
+      kind: "memoire",
+      targetWords: 1000,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result?.sectionText).toContain("Premier passage du texte.");
+    expect(result?.sectionText).toContain("Suite du texte et fin de la rubrique.");
+    expect(result?.checkpoint.completedSectionIds).toContain(plan[0]?.id);
+    const secondBody = JSON.parse(String((fetchMock.mock.calls[1]?.[1] as RequestInit).body)) as {
+      messages: Array<{ content: string }>;
+    };
+    expect(secondBody.messages[0]?.content).toContain("Premier passage du texte.");
+    expect(secondBody.messages[0]?.content).toContain("Ne le réécris pas");
   });
 
   it("includes the exact subject and target in the plan prompt", () => {
