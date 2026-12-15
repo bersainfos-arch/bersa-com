@@ -145,3 +145,19 @@ Required implementation sequence before enabling cloud conversation storage:
 The invalid-image-prompt Worker test now supplies the existing Supabase Auth configuration required by the Phase 26 authentication guard. Without that fixture, the request would stop at the missing-auth-configuration check and would not exercise prompt validation. The test remains authored but unexecuted.
 
 No database, D1 binding, schema migration, conversation API, or cloud synchronization has been created or configured in this phase. The BERSA native inference engine remains separate from this storage decision.
+
+
+### Phase 28 — D1 conversation schema prepared (not provisioned)
+
+A first Cloudflare D1 migration has been added at `migrations/0001_bersa_conversations.sql`. It defines an owner-scoped conversation table with:
+
+- composite primary key `(owner_id, id)`, preventing the same conversation ID from colliding across accounts;
+- JSON-valid conversation payload with a 256 KiB per-conversation bound;
+- bounded identifiers and title length;
+- creation/update timestamps and optimistic-concurrency revision;
+- an owner/update-time index for bounded account-scoped listing;
+- a trigger preventing owner, ID, and creation-time reassignment.
+
+Security contract for the future Worker repository: every SELECT, UPDATE and DELETE must include both the authenticated `owner_id` and the conversation `id`; INSERT must set owner_id only from the verified Worker identity. A client-supplied owner field must be ignored/rejected. Updates should include the expected revision in the WHERE clause and return a conflict when no row matches.
+
+The migration is a schema artifact only. No D1 database has been provisioned, no `wrangler.jsonc` binding or database ID has been invented, and no cloud API or browser synchronization has been activated. Apply the migration only after the organization creates a D1 database and configures its real binding. A later implementation phase must add and test the repository/API layer before the UI uses cloud persistence.
