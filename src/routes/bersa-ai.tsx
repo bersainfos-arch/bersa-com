@@ -485,7 +485,9 @@ function BersaAIPage() {
         console.error("[BERSA AI] Échec de préparation ou de réception de la réponse.", error);
         const visibleContent = answer.trim()
           ? `${answer.trim()}\n\nLa réponse a été interrompue. Vous pouvez demander la suite.`
-          : "Je n’ai pas pu terminer cette réponse. Veuillez réessayer.";
+          : !engineReady
+            ? "Le moteur de réponse hébergé n’est pas disponible et le moteur local BERSA n’est pas encore activé. Ouvrez le menu, choisissez « Tester le moteur local », puis lancez son activation. Le modèle sera téléchargé une fois sur cet appareil ; s’il ne prend pas en charge WebGPU ou manque de mémoire, BERSA ne pourra pas encore générer de réponse localement."
+            : "Le moteur local BERSA n’a pas pu produire de réponse. Vérifiez le message technique du moteur dans le menu, puis réessayez.";
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id
               ? { ...item, content: visibleContent }
