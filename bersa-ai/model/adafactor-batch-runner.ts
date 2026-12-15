@@ -96,6 +96,15 @@ export async function runBersaAdafactorTrainingBatches(
 ): Promise<BersaAdafactorBatchResult> {
   const batchSize = options.batchSize ?? 1;
   validateBatchInputs(trainingExamples, config, batchSize);
+  const memoryPlan = planBersaAdafactorSequenceLength(
+    config, options.memoryBudgetBytes ?? BERSA_TRAINING_MEMORY_LIMIT_BYTES,
+  );
+  if (!memoryPlan.fits) throw new Error("BERSA-LM cannot fit even a one-token sequence within the memory budget.");
+  for (const example of [...trainingExamples, ...validationExamples]) {
+    if (example.inputTokenIds.length > memoryPlan.sequenceLength) {
+      throw new Error(`Training example ${example.recordId} exceeds the ${memoryPlan.sequenceLength}-token memory plan. Rebuild the dataset with shorter windows; no content was truncated.`);
+    }
+  }
   if (!Number.isSafeInteger(initialCompletedBatch) || initialCompletedBatch < 0) {
     throw new Error("BERSA Adafactor completed-batch cursor is invalid.");
   }
@@ -104,7 +113,7 @@ export async function runBersaAdafactorTrainingBatches(
   const seed = options.shuffleSeed ?? 1;
   const fingerprint = fingerprintAdafactorCorpus(
     [...trainingExamples, ...validationExamples], config, batchSize, seed,
-  );
+  ) + `-mem${memoryPlan.budgetBytes}-seq${memoryPlan.sequenceLength}`;
   const ordered = selectBalancedBersaExamples(trainingExamples, trainingExamples.length, seed);
   const optimizerConfig = options.optimizerConfig ?? BERSA_ADAFACTOR_DEFAULTS;
   let completed = initialCompletedBatch;
@@ -148,7 +157,7 @@ export async function runBersaAdafactorTrainingBatches(
   if (!manifest) manifest = (await loadBersaTrainingSession(store, options.sessionId)).manifest;
   return {
     manifest, weights, optimizerState: initialOptimizerState,
-    batchesCompleted: completed - initialCompletedBatch, nextBatch: completed,
+    batchesCompleted: completed - initialCompletedBatch, nextBatch: completed, memoryPlan,
   };
 }
 
@@ -165,9 +174,18 @@ export async function resumeBersaAdafactorTrainingBatches(
   const batchSize = options.batchSize ?? 1;
   validateBatchInputs(trainingExamples, config, batchSize);
   const seed = options.shuffleSeed ?? 1;
+  const memoryPlan = planBersaAdafactorSequenceLength(
+    config, options.memoryBudgetBytes ?? BERSA_TRAINING_MEMORY_LIMIT_BYTES,
+  );
+  if (!memoryPlan.fits) throw new Error("BERSA-LM cannot fit within the resumed memory budget.");
+  for (const example of [...trainingExamples, ...validationExamples]) {
+    if (example.inputTokenIds.length > memoryPlan.sequenceLength) {
+      throw new Error(`Training example ${example.recordId} exceeds the resumed memory plan; rebuild the dataset without truncating content.`);
+    }
+  }
   const fingerprint = fingerprintAdafactorCorpus(
     [...trainingExamples, ...validationExamples], config, batchSize, seed,
-  );
+  ) + `-mem${memoryPlan.budgetBytes}-seq${memoryPlan.sequenceLength}`;
   if (!saved.manifest.corpusFingerprint || saved.manifest.corpusFingerprint !== fingerprint) {
     throw new Error("BERSA Adafactor training data or settings changed; resume was refused.");
   }
