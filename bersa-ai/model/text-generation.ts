@@ -6,6 +6,7 @@ import type { BersaGenerationOptions, BersaGenerationResult } from "./generation
 import { generateBersaTokens } from "./generation";
 import { decodeBersaModelCheckpoint } from "./model-checkpoint";
 import type { BersaTokenizer } from "./tokenizer";
+import { decodeBersaTokenizer } from "./tokenizer-checkpoint";
 
 export interface BersaTextGenerationResult {
   readonly text: string;
@@ -45,4 +46,18 @@ export function generateBersaTextFromCheckpoint(
 ): BersaTextGenerationResult {
   const weights = decodeBersaModelCheckpoint(checkpointBytes, config);
   return generateBersaText(prompt, tokenizer, config, weights, options);
+}
+
+/** Generate text using both BERSA-owned model and tokenizer artifacts. */
+export function generateBersaTextFromArtifacts(
+  prompt: string,
+  modelCheckpointBytes: Uint8Array,
+  tokenizerCheckpointBytes: Uint8Array,
+  config: BersaModelConfig,
+  options: BersaGenerationOptions,
+): BersaTextGenerationResult {
+  const tokenizer = decodeBersaTokenizer(tokenizerCheckpointBytes);
+  return generateBersaTextFromCheckpoint(
+    prompt, modelCheckpointBytes, tokenizer, config, options,
+  );
 }
