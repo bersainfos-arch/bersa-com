@@ -253,7 +253,7 @@ function BersaAIPage() {
         const earlyResearch = await Promise.race([
           researchTask,
           new Promise<null>((resolve) => {
-            researchTimeout = window.setTimeout(() => resolve(null), 4500);
+            researchTimeout = window.setTimeout(() => resolve(null), 5500);
           }),
         ]);
         if (researchTimeout !== undefined) window.clearTimeout(researchTimeout);
