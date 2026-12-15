@@ -53,6 +53,22 @@ describe("buildEvidenceBasedReply", () => {
     expect(institutional).toContain("catégorie : institutionnelle à vérifier");
   });
 
+  it("flags differing figures across relevant public sources without deciding which is correct", () => {
+    const answer = buildEvidenceBasedReply("délai administratif demandes", [
+      { title: "Délai administratif", url: "https://example.org/a", excerpt: "Le délai administratif de traitement des demandes est de 30 jours.", provider: "Bing" },
+      { title: "Délai administratif", url: "https://example.org/b", excerpt: "Le délai administratif de traitement des demandes est de 45 jours.", provider: "DuckDuckGo" },
+    ]);
+    expect(answer).toContain("Valeurs chiffrées différentes");
+    expect(answer).toContain("ne constituent pas une preuve de contradiction");
+  });
+
+  it("flags apparently opposite wording across relevant public sources", () => {
+    const answer = buildEvidenceBasedReply("autorisation administrative préalable", [
+      { title: "Autorisation administrative", url: "https://example.org/a", excerpt: "L’autorisation administrative préalable est obligatoire.", provider: "Bing" },
+      { title: "Autorisation administrative", url: "https://example.org/b", excerpt: "L’autorisation administrative préalable est facultative.", provider: "DuckDuckGo" },
+    ]);
+    expect(answer).toContain("Formulations apparemment opposées");
+  });
   it("shows when a reused source was stored locally", () => {
     const collectedAt = new Date("2026-12-01T00:00:00.000Z").getTime();
     const answer = buildEvidenceBasedReply("intelligence artificielle", [{
