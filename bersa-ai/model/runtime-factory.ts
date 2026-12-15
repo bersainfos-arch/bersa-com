@@ -15,6 +15,8 @@ export interface BersaRuntimeArtifactOptions {
   readonly maximumArtifactBytes: number;
   readonly maximumTensorArtifactBytes: number;
   readonly maximumFloat32WeightBytes: number;
+  /** Exact authenticated manifest bytes supplied by the active-version loader. */
+  readonly manifestBytes?: Uint8Array;
 }
 
 /**
@@ -35,6 +37,7 @@ export async function loadBersaRuntimeFromArtifacts(
     maximumTotalBytes: artifactOptions.maximumArtifactBytes,
     maximumTensorBytes: artifactOptions.maximumTensorArtifactBytes,
     maximumFloat32WeightBytes: artifactOptions.maximumFloat32WeightBytes,
+    ...(artifactOptions.manifestBytes ? { manifestBytes: artifactOptions.manifestBytes } : {}),
   });
   return new BersaModelRuntime(config, weights, runtimeOptions);
 }
