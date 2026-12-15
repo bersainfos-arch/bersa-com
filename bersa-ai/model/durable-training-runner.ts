@@ -10,7 +10,6 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { BersaTrainingExample } from "./dataset";
 import {
   evaluateBersaExamples,
-  evaluateBersaExamplesByGroup,
   selectBalancedBersaExamples,
   type BersaEpochMetrics,
 } from "./trainer";
