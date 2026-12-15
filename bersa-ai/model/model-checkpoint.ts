@@ -161,10 +161,10 @@ function requireTensor(
 }
 
 export function decodeBersaModelCheckpoint(
-  bytes: Uint8Array,
+  source: Uint8Array | BersaCheckpoint,
   config: BersaModelConfig,
 ): BersaModelWeights {
-  const checkpoint = decodeBersaCheckpoint(bytes);
+  const checkpoint = source instanceof Uint8Array ? decodeBersaCheckpoint(source) : source;
   if (checkpoint.modelName !== config.name) throw new Error("Checkpoint model name does not match.");
   const expectedMetadata = configMetadata(config);
   for (const [key, expected] of Object.entries(expectedMetadata)) {
@@ -213,11 +213,11 @@ export function decodeBersaModelCheckpoint(
 }
 
 export function decodeDifferentiableBersaModelCheckpoint(
-  bytes: Uint8Array,
+  source: Uint8Array | BersaCheckpoint,
   config: BersaModelConfig,
   tape: GradientTape,
 ): DifferentiableBersaModelWeights {
-  const raw = decodeBersaModelCheckpoint(bytes, config);
+  const raw = decodeBersaModelCheckpoint(source, config);
   const variableMatrix = (value: Matrix) => tape.variable(value);
   const variableVector = (value: Float32Array) => tape.variable(matrix(1, value.length, value));
   const blocks: DifferentiableTransformerBlockWeights[] = raw.blocks.map((block) => ({
