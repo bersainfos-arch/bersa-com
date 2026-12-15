@@ -105,6 +105,10 @@ export async function resumeBersaTrainingSession(
 ): Promise<BersaTrainingSessionRunResult> {
   const saved = await loadBersaTrainingSession(store, sessionId);
   const restored = decodeBersaTrainingCheckpoint(saved.checkpointBytes, config, new GradientTape());
+  if (restored.completedEpoch !== saved.manifest.completedEpoch
+    || restored.optimizerState.step !== saved.manifest.optimizerStep) {
+    throw new Error("Training session manifest and checkpoint progress do not match; resume was refused.");
+  }
   return runBersaTrainingSession(
     store,
     trainingExamples,
