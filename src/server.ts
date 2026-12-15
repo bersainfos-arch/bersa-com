@@ -572,7 +572,7 @@ export default {
     const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
     const pathname = new URL(request.url).pathname;
     if (pathname === "/api/bersa-ai/conversations" || pathname.startsWith("/api/bersa-ai/conversations/")) {
-      return handleBersaConversations(request, bindings);
+      return handleBersaConversations(request, bindings as Parameters<typeof handleBersaConversations>[1]);
     }
     if (pathname === "/api/bersa-ai/currency") {
       if (request.method !== "GET") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "GET" } });
