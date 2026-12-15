@@ -7,7 +7,7 @@ import type { BersaTrainingExample } from "./dataset";
 
 export function fingerprintBersaTrainingStream(
   readTrainingExamples: () => Iterable<BersaTrainingExample>,
-  validationExamples: readonly BersaTrainingExample[],
+  readValidationExamples: () => Iterable<BersaTrainingExample>,
   config: BersaModelConfig,
   batchSize: number,
   seed: number,
@@ -38,6 +38,6 @@ export function fingerprintBersaTrainingStream(
   }
   if (count === 0) throw new Error("Training split is empty.");
   update("VALIDATION-SPLIT");
-  for (const example of validationExamples) updateExample(example);
+  for (const example of readValidationExamples()) updateExample(example);
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
