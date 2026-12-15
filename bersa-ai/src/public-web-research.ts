@@ -149,11 +149,60 @@ async function searchCrossref(query: string, signal?: AbortSignal): Promise<Rese
   });
 }
 
+const COMPARISON_STOP_WORDS = new Set([
+  "avec", "dans", "pour", "cette", "cela", "plus", "moins", "selon", "entre", "depuis",
+  "étude", "rapport", "source", "donnée", "données", "article", "document", "résultat",
+  "the", "and", "for", "from", "with", "this", "that", "report", "study", "data",
+]);
+
+/** Flags comparable numeric values with shared subject terms; it does not decide which source is correct. */
+export function findPossibleSourceDivergences(sources: readonly ResearchSource[]): string[] {
+  const findings: string[] = [];
+  const numericPattern = /(\d+(?:[.,]\d+)?)\s*(%|pour cent|usd|eur|cdf|fcfa|km|kg|millions?|milliards?)/gi;
+  const terms = (value: string) => new Set(value.toLowerCase().split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 4 && !COMPARISON_STOP_WORDS.has(word)));
+  const values = (value: string) => {
+    const found = new Map<string, Set<string>>();
+    for (const match of value.matchAll(numericPattern)) {
+      const unit = (match[2] ?? "").toLowerCase().replace(/\s+/g, " ");
+      const number = (match[1] ?? "").replace(",", ".");
+      if (!found.has(unit)) found.set(unit, new Set());
+      found.get(unit)!.add(number);
+    }
+    return found;
+  };
+  for (let i = 0; i < sources.length; i++) {
+    for (let j = i + 1; j < sources.length; j++) {
+      const left = sources[i]!;
+      const right = sources[j]!;
+      let leftHost = "", rightHost = "";
+      try { leftHost = new URL(left.url).hostname.replace(/^www\./, ""); } catch { continue; }
+      try { rightHost = new URL(right.url).hostname.replace(/^www\./, ""); } catch { continue; }
+      if (!leftHost || !rightHost || leftHost === rightHost) continue;
+      const leftTerms = terms(left.title + " " + left.excerpt);
+      const rightTerms = terms(right.title + " " + right.excerpt);
+      const shared = [...leftTerms].filter((word) => rightTerms.has(word));
+      if (shared.length < 2) continue;
+      const leftValues = values(left.excerpt);
+      const rightValues = values(right.excerpt);
+      const differentUnits = [...leftValues.keys()].filter((unit) =>
+        rightValues.has(unit) && [...leftValues.get(unit)!].some((value) =>
+          [...rightValues.get(unit)!].some((other) => other !== value)));
+      if (!differentUnits.length) continue;
+      findings.push("Divergence numérique possible sur « " + shared.slice(0, 4).join(", ") +
+        " » : " + leftHost + " et " + rightHost + " présentent des valeurs différentes (" +
+        differentUnits.join(", ") + "). Vérifier les périodes, définitions et méthodes avant de conclure.");
+    }
+  }
+  return findings.slice(0, 5);
+}
+
 /** Formats retrieved evidence without exposing raw links or citation tokens to the chat model. */
 export function buildResearchEvidenceContext(sources: readonly ResearchSource[]): string {
   if (!sources.length) {
     return "\n\nLa recherche Internet n'a fourni aucune source exploitable. Ne prétends pas avoir vérifié les faits en ligne.";
   }
+  const possibleDivergences = findPossibleSourceDivergences(sources);
   const evidence = sources.map((source, index) => {
     let domain = "";
     try { domain = new URL(source.url).hostname.replace(/^www\./, ""); } catch { domain = "domaine non vérifié"; }
@@ -172,6 +221,10 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
   return [
     "\n\nDOSSIER DE PREUVES ISSU DE LA RECHERCHE INTERNET :",
     evidence,
+    "",
+    "CONTRÔLE DES DIVERGENCES ENTRE SOURCES :",
+    ...(possibleDivergences.length ? possibleDivergences : ["Aucune divergence numérique comparable n'a été détectée automatiquement dans les extraits disponibles. Cela ne prouve pas l'absence de contradiction."]),
+    "Ces alertes sont des pistes de vérification, pas la preuve d'une erreur. Compare les dates, périmètres, définitions, unités et méthodes. Si une divergence subsiste, présente les deux versions et précise ce qui manque pour trancher.",
     "",
     "RÈGLES STRICTES D'UTILISATION DES SOURCES :",
     "Les documents ci-dessus sont des résultats de recherche et des extraits, pas nécessairement des documents intégralement lus. Ne prétends jamais avoir consulté le texte intégral si seul un extrait est fourni. La date de recherche indique quand les résultats ont été collectés, pas quand les pages ont été publiées.",
