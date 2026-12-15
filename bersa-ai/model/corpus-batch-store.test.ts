@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendBersaPreparedCorpusBatch, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
+import { appendBersaPreparedCorpusBatch, filterBersaCorpusDuplicates, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
 import type { BersaArtifactStore } from "./artifact-store";
 import type { PreparedCorpusRecord } from "../src/corpus-preparation";
 
