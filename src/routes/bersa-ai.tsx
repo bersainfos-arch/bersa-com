@@ -28,7 +28,7 @@ export const Route = createFileRoute("/bersa-ai")({
   component: BersaAIPage,
 });
 
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; researching?: boolean; researchProviders?: string[] };
 type Chat = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
  
 const suggestions = [
@@ -265,6 +265,9 @@ function BersaAIPage() {
 
       let researchContext = "";
       if (researchEnabled) {
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === userMessage.id ? { ...message, researching: true, researchProviders: [] } : message), updatedAt: Date.now() }
+          : chat));
         const researchTask = searchPublicWeb(text, controller.signal).catch(() => null);
         let researchTimeout: number | undefined;
         const earlyResearch = await Promise.race([
@@ -274,10 +277,14 @@ function BersaAIPage() {
           }),
         ]);
         if (researchTimeout !== undefined) window.clearTimeout(researchTimeout);
+        const providers = [...new Set((earlyResearch?.sources ?? []).map((source) => source.provider))];
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === userMessage.id ? { ...message, researching: false, researchProviders: providers } : message), updatedAt: Date.now() }
+          : chat));
         if (earlyResearch?.context) {
           researchContext = earlyResearch.context;
         } else {
-          researchContext = "\n\nÉTAT DE LA RECHERCHE : aucune source Web exploitable n'a été reçue dans le délai prévu. Ne prétends pas avoir consulté des sources ni inventer de références ; réponds avec prudence et signale brièvement que la vérification documentaire n'a pas abouti.";
+          researchContext = "\\n\\nÉTAT DE LA RECHERCHE : aucune source Web exploitable n'a été reçue dans le délai prévu. Ne prétends pas avoir consulté des sources ni inventer de références ; réponds avec prudence et signale brièvement que la vérification documentaire n'a pas abouti.";
         }
       }
 
@@ -481,6 +488,15 @@ function BersaAIPage() {
                     <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full"}`}>
                         <div className="max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex items-center gap-2 text-muted-foreground"><span className="size-2 animate-pulse rounded-full bg-primary" /> Réflexion en cours…</span> : "")}</div>
+                        {message.role === "user" && (message.researching || (message.researchProviders?.length ?? 0) > 0) && (
+                          <div className="mt-2 flex min-h-5 items-center gap-1.5" aria-label="Sites consultés pour cette recherche">
+                            {message.researching && <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className="size-1.5 animate-pulse rounded-full bg-primary" /> Recherche en cours</span>}
+                            {(message.researchProviders ?? []).map((provider) => {
+                              const domain = provider === "Wikimedia" ? "wikipedia.org" : provider === "Crossref" ? "crossref.org" : provider === "Google News" ? "news.google.com" : provider === "DuckDuckGo" ? "duckduckgo.com" : provider.toLowerCase() + ".com";
+                              return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />;
+                            })}
+                          </div>
+                        )}
                         {message.role === "assistant" && message.content && (
                           <div className="mt-2 flex flex-wrap items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                             <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={() => void copyMessage(message)}>{copiedId === message.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{copiedId === message.id ? "Copié" : "Copier"}</Button>
@@ -506,14 +522,7 @@ function BersaAIPage() {
                   <div className="flex min-w-0 items-center gap-1">
                     <Button type="button" size="icon" variant="ghost" className="size-10 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={busy || libraryBusy} aria-label="Joindre un fichier"><Paperclip className="size-5" /></Button>
                     <Button type="button" size="icon" variant={voiceListening ? "secondary" : "ghost"} className="size-10 rounded-full" onClick={startVoiceInput} disabled={busy} aria-label={voiceListening ? "Arrêter le microphone" : "Parler au microphone"}><Mic className={`size-5 ${voiceListening ? "text-red-600" : ""}`} /></Button>
-                    <button type="button" onClick={() => setResearchEnabled((enabled) => !enabled)} disabled={busy} aria-label={researchEnabled ? "Désactiver les recherches Internet" : "Activer les recherches Internet"} title={researchEnabled ? "Recherches Internet activées" : "Recherches Internet désactivées"} className={`ml-1 flex size-10 shrink-0 items-center justify-center rounded-full border ${researchEnabled ? "border-neutral-900 bg-neutral-950" : "border-border bg-muted"}`}>
-                      <span className="grid grid-cols-2 gap-0.5">
-                        <img src="https://www.google.com/s2/favicons?domain=google.com&sz=32" alt="Google" className="size-3.5 rounded-sm" />
-                        <img src="https://www.google.com/s2/favicons?domain=wikipedia.org&sz=32" alt="Wikipédia" className="size-3.5 rounded-sm" />
-                        <img src="https://www.google.com/s2/favicons?domain=bing.com&sz=32" alt="Bing" className="size-3.5 rounded-sm" />
-                        <img src="https://www.google.com/s2/favicons?domain=duckduckgo.com&sz=32" alt="Web" className="size-3.5 rounded-sm" />
-                      </span>
-                    </button>
+
                   </div>
                   {busy ? <Button size="icon" variant="destructive" className="size-10 rounded-full" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-10 rounded-full bg-[#102c68] hover:bg-[#173b82]" onClick={() => void sendMessage()} disabled={!input.trim()} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
