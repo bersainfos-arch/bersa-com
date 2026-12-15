@@ -1,0 +1,62 @@
+# Audit de chargement mémoire BERSA-LM — 15 décembre 2026
+
+## Périmètre
+
+Lecture statique des composants suivants sur la branche `icon-512.png` :
+- `bersa-ai/model/architecture.ts`
+- `bersa-ai/model/artifact-store.ts`
+- `bersa-ai/model/artifact-model-loader.ts`
+- `bersa-ai/model/load-memory-budget.ts`
+- `bersa-ai/model/runtime-factory.ts`
+- `bersa-ai/model/runtime.ts`
+
+Cet audit n'est ni un benchmark sur un hôte réel, ni une preuve de chargement d'un modèle entraîné.
+
+## Calcul de la taille du modèle configuré
+
+La configuration `BERSA_110M_CONFIG` décrit 111 204 864 paramètres.
+
+- Poids Float32 résidents : 111 204 864 × 4 = **444 819 456 octets**, soit environ **424,3 MiB**.
+- Artefacts quantifiés INT8 : environ **106,1 MiB** pour les valeurs, hors manifeste et tokenizer.
+- Ces valeurs sont des tailles théoriques calculées à partir de l'architecture, pas des mesures de mémoire résidente du processus.
+
+## Ce que le chargeur contrôle déjà
+
+- Le nombre de paramètres et les formes des tenseurs doivent correspondre à l'architecture.
+- Le chargeur refuse les tenseurs non finis ou inattendus.
+- Les poids Float32 finaux ont un plafond explicite.
+- Les fragments INT8 et le tokenizer sont vérifiés par SHA-256.
+- Le manifeste doit correspondre à l'empreinte enregistrée dans la version active.
+- Le précontrôle mémoire additionne les poids Float32, deux fois la limite du plus grand tenseur INT8, le tokenizer et une réserve runtime.
+- Le runtime vérifie les dimensions, les limites de poids et les limites de génération.
+
+## Limites de preuve et travaux requis
+
+Le calcul actuel est un **précontrôle**, pas une mesure du pic mémoire réel. Il ne mesure pas le RSS/heap du processus ni la mémoire libre réellement disponible sur la machine. La réserve runtime est configurable et ne constitue pas une mesure des activations, des buffers temporaires, du cache de contexte, des logits, de la mémoire du système ou des autres services de l'hôte.
+
+Le chargeur assemble l'ensemble des poids Float32 en mémoire pour le runtime. Il ne permet donc pas de conclure que l'entraînement complet peut tenir dans 1 Gio. Le budget d'inférence et le budget d'entraînement sont deux sujets différents.
+
+Avant de déclarer la contrainte de 1 Gio satisfaite :
+1. définir précisément si 1 Gio s'applique au processus BERSA seul ou à l'hôte entier ;
+2. exécuter un benchmark sur l'hôte cible avec le vrai tokenizer et un vrai artefact entraîné ;
+3. mesurer le pic RSS/heap pendant chargement, génération au contexte cible, annulation et déchargement ;
+4. enregistrer les tailles de tenseur, la réserve et les mesures réelles dans un rapport reproductible ;
+5. tester sous charge et après plusieurs cycles de chargement/déchargement.
+
+Aucune valeur de mémoire maximale n'est garantie par cet audit.
+
+## Compatibilité du format d'artefact
+
+Le manifeste courant est en version 2 et exige un SHA-256 par fragment. Le lecteur refuse explicitement les manifestes version 1. Cela renforce l'intégrité, mais rend les anciens artefacts v1 incompatibles avec le lecteur actuel. Avant toute activation d'un artefact existant, inventorier les versions enregistrées et, si nécessaire, effectuer une conversion contrôlée vers v2 avec nouvelle inscription et nouvelle empreinte. Ne pas modifier ni supprimer silencieusement les anciens artefacts.
+
+## Validation CI associée
+
+Sur le commit `532b2462d7545f08f701bffff414d80900fc3cfc`, le workflow principal `CI — TypeScript, tests et build` (run `49604549468`) a terminé avec succès :
+- vérification TypeScript ;
+- tests automatisés ;
+- tests du cœur conversationnel ;
+- tests du modèle et de l'entraînement ;
+- build de production ;
+- étapes de configuration et migrations du workflow.
+
+Cette réussite confirme les contrôles automatisés du dépôt sur ce commit. Elle ne prouve ni un déploiement, ni l'existence de poids entraînés, ni le fonctionnement d'un hôte privé, ni le respect réel d'un plafond de 1 Gio.
