@@ -38,7 +38,11 @@ export function createAdamWState(): AdamWState {
   return { firstMoments: new Map(), secondMoments: new Map(), step: 0 };
 }
 
-export function validateAdamWConfig(config: AdamWConfig): void {
+export export function validateAdamWConfig(config: AdamWConfig): void {
+  if (![config.learningRate, config.beta1, config.beta2, config.epsilon,
+    config.weightDecay, config.maxGradientNorm].every(Number.isFinite)) {
+    throw new Error("AdamW settings must all be finite numbers.");
+  }
   if (!(config.learningRate > 0) || !(config.epsilon > 0) || !(config.maxGradientNorm > 0)) {
     throw new Error("AdamW learning rate, epsilon and gradient norm limit must be positive.");
   }
@@ -104,8 +108,10 @@ export function adamWStep(
     if (!parameter.name || parameter.values.length !== parameter.gradients.length) {
       throw new Error("Parameter names and gradient shapes must be valid.");
     }
-    for (const gradient of parameter.gradients) {
+    for (let index = 0; index < parameter.gradients.length; index += 1) {
+      const gradient = parameter.gradients[index]!;
       if (!Number.isFinite(gradient)) throw new Error("Gradients must be finite.");
+      if (!Number.isFinite(parameter.values[index]!)) throw new Error("Parameter values must be finite.");
       squaredNorm += gradient * gradient;
     }
   }
