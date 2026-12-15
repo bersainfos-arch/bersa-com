@@ -5,7 +5,8 @@
  * one shared tokenizer and one shared language model to preserve cross-domain
  * language ability. No external AI provider is used.
  */
-import type { CorpusInputRecord } from "../src/corpus-preparation";
+import { prepareTrainingCorpus, type CorpusInputRecord } from "../src/corpus-preparation";
+import { assertBersaCorpusAdmitted } from "./corpus-admission";
 import type { BersaModelConfig } from "./architecture";
 import {
   trainBersaFromAuthorizedCorpus,
@@ -168,6 +169,19 @@ export function trainBersaFromDossiers(
   options: BersaFromCorpusOptions,
 ): BersaMultiDossierTrainingResult {
   const inputs = validateBersaDossierInputs(dossiers);
+  const prepared = prepareTrainingCorpus(inputs);
+  assertBersaCorpusReady(prepared.records);
+  assertBersaCorpusAdmitted(prepared.records, {
+    minimumRecords: BERSA_MIN_TOTAL_CORPUS_RECORDS,
+    minimumTrainingRecords: 1,
+    minimumValidationRecords: 1,
+    minimumTestRecords: 1,
+    requiredDossiers: BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id),
+    requiredLanguages: ["fr"],
+    requireAttribution: true,
+    requireSourceUrl: true,
+    maximumCharactersPerRecord: 100_000,
+  });
   const training = trainBersaFromAuthorizedCorpus(inputs, config, options);
   const summaries = BERSA_TRAINING_DOSSIERS
     .filter((dossier) => Object.prototype.hasOwnProperty.call(dossiers, dossier.id))
