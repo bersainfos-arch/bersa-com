@@ -30,7 +30,7 @@ export const Route = createFileRoute("/bersa-ai")({
   component: BersaAIPage,
 });
 
-import { loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
+import { getChatHistoryStorageKey, loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -74,7 +74,7 @@ function BersaAIPage() {
   const [libraryError, setLibraryError] = useState("");
   const [memoryTitle, setMemoryTitle] = useState("");
   const [memoryText, setMemoryText] = useState("");
-  const storageKey = `bersa-ai-chats-${user?.id ?? "guest"}`;
+  const storageKey = getChatHistoryStorageKey(user?.id);
   const [chats, setChats] = useState<Chat[]>([]);
   const [loadedKey, setLoadedKey] = useState("");
   const [activeId, setActiveId] = useState("");
@@ -107,6 +107,15 @@ function BersaAIPage() {
   const activeChat = chats.find((chat) => chat.id === activeId);
 
   useEffect(() => {
+    // A switch of authenticated identity ends the previous account's in-flight
+    // generation before another account's conversation is restored.
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setBusy(false);
+    setInput("");
+    setChats([]);
+    setActiveId("");
+    setLoadedKey("");
     const saved = loadChatHistory(localStorage, storageKey);
     if (saved.length > 0) {
       setChats(saved);
@@ -117,6 +126,10 @@ function BersaAIPage() {
       setActiveId(first.id);
     }
     setLoadedKey(storageKey);
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
   }, [storageKey]);
 
   useEffect(() => {
