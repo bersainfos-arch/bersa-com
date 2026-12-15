@@ -98,3 +98,23 @@ Le nouveau test `sync-dossier-sources-postgres.server.test.ts` vérifie le chemi
 - arrêt avant toute recherche lorsque le client privé ne peut pas être initialisé.
 
 Une correction associée conserve désormais les compteurs de découverte et les avertissements même si la persistance échoue. Cela évite de présenter une erreur d'écriture comme une absence de sources découvertes.
+
+## Registre humain des droits et liaison à la préparation du corpus — 15 décembre 2026
+
+Les éléments suivants ont été ajoutés au dépôt :
+
+- Migration `0023_bersa_ai_source_rights_review_ledger.sql` : table d'événements de revue des droits, liée au candidat documentaire ; décisions `approved`, `rejected` et `revoked` ; preuves URL, description, référence du vérificateur, date serveur, confirmation des usages et lien vers la décision remplacée.
+- Les écritures et lectures passent par deux RPC `SECURITY DEFINER` réservées à `service_role` ; accès directs révoqués et RLS activé.
+- `source-rights-review-registry.ts` valide les réponses du registre et ne fournit une preuve d'admission que si la dernière décision est approuvée.
+- `source-rights-review-registry.server.ts` compose le client administratif exclusivement côté serveur.
+- `reviewed-corpus-preparation.ts` relie le candidat à son URL canonique et à son identifiant SHA-256, récupère la preuve approuvée depuis le registre et vérifie que la licence correspond avant la préparation.
+- `reviewed-corpus-preparation.server.ts` fournit le point d'entrée serveur ; les tests couvrent la source falsifiée, l'autorisation divergente, la révocation/absence de décision et l'absence d'inclusion explicite.
+
+### Limites et sécurité opérationnelle
+
+- La migration 0023 est enregistrée dans le journal Drizzle mais n'a pas été appliquée au projet Supabase.
+- Aucun opérateur humain n'a encore enregistré de décision réelle ; les tests utilisent des données fictives.
+- Le champ `reviewerId` reste une référence d'opérateur fournie par le workflow serveur ; une future interface d'administration devra lier cette référence à une session authentifiée et journalisée.
+- Une décision `approved` n'autorise que la source et les usages vérifiés. Elle ne rend pas automatiquement le candidat admissible à l'entraînement : le texte intégral, son attribution, son intégrité, son consentement éventuel et les seuils du corpus restent à vérifier.
+- Aucune collecte, récupération de texte intégral, écriture réelle Supabase ou exécution d'entraînement n'a été lancée.
+- Les tests CI des commits récents doivent encore terminer avec succès avant toute déclaration de validation complète.
