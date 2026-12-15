@@ -34,6 +34,8 @@ import {
 export interface BersaStoredCorpusStreamTrainingOptions
   extends Omit<BersaStreamingTrainingOptions, "store" | "checkpointPrefix"> {
   readonly store: BersaArtifactStore;
+  /** Trusted current PostgreSQL rights-ledger lookup; mandatory for this path. */
+  readonly rightsEvidenceProvider: BersaApprovedRightsEvidenceProvider;
   readonly checkpointPrefix: string;
   readonly tokenizerPrefix: string;
   readonly corpus: BersaStoredCorpusStreamOptions;
@@ -79,6 +81,9 @@ export async function trainBersaFromStoredCorpusStreams(
     options.store,
     options.corpus.storage,
     options.corpus,
+  );
+  await assertStoredCorpusRightsCurrent(
+    options.store, options.corpus.storage, options.rightsEvidenceProvider,
   );
 
   const corpusManifest = await readBersaCorpusStoreManifest(options.store, options.corpus.storage);
