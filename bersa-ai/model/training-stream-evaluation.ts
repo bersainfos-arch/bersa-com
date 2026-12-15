@@ -6,7 +6,7 @@ import type { BersaModelConfig } from "./architecture";
 import { GradientTape } from "./autograd";
 import { differentiableBersaForward } from "./autograd-model";
 import type { BersaTrainingExample } from "./dataset";
-import { tokenCrossEntropy } from "./train-step";
+import { tokenCrossEntropy } from "./training";
 import type { BersaEvaluation, BersaGroupedEvaluation } from "./trainer";
 
 interface MetricAccumulator {
