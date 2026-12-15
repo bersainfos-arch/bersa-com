@@ -128,6 +128,20 @@ describe("BERSA AI cross-document comparison", () => {
     expect(comparisons.some((entry) => entry.signals.some((signal) => signal.includes("Valeurs chiffrées différentes")))).toBe(true);
   });
 
+  it("flags opposite obligation wording as a review signal", () => {
+    const mandatory: KnowledgeItem = {
+      ...sourceA,
+      id: "mandatory",
+      content: "Autorisation administrative préalable obligatoire pour cette procédure.",
+    };
+    const optional: KnowledgeItem = {
+      ...sourceB,
+      id: "optional",
+      content: "Autorisation administrative préalable facultative pour cette procédure.",
+    };
+    const comparisons = compareLocalDocuments([mandatory, optional], "autorisation administrative préalable");
+    expect(comparisons.some((entry) => entry.signals.some((signal) => signal.includes("Formulations apparemment opposées")))).toBe(true);
+  });
   it("does not compare a document with itself or unrelated topics", () => {
     expect(compareLocalDocuments([sourceA], "délai traitement")).toEqual([]);
     expect(compareLocalDocuments([sourceA, sourceB], "astronomie galactique")).toEqual([]);
