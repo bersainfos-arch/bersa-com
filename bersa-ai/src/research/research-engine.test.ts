@@ -4,16 +4,16 @@ import { buildResearchQueries, rankResearchSources } from "./research-engine";
 describe("BERSA research engine planning", () => {
   it("creates distinct legal research angles", () => {
     const queries = buildResearchQueries("La responsabilité pénale en RDC");
-    expect(queries).toHaveLength(4);
+    expect(queries).toHaveLength(5);
     expect(queries[1]).toContain("jurisprudence");
     expect(queries[2]).toContain("Journal officiel");
-    expect(queries[3]).toContain("analyse comparative");
+    expect(queries[3]).toContain("analyse comparative");\n    expect(queries[4]).toContain(String(new Date().getUTCFullYear()));
   });
   it("creates scientific research angles for academic questions", () => {
     const queries = buildResearchQueries("Étude scientifique sur l'intelligence artificielle");
     expect(queries[1]).toContain("DOI");
     expect(queries[2]).toContain("rapport institutionnel");
-    expect(queries[3]).toContain("recherche universitaire");
+    expect(queries[3]).toContain("recherche universitaire");\n    expect(queries[4]).toContain("publication récente");
   });
   it("adds the current year to time-sensitive searches", () => {
     const queries = buildResearchQueries("Dernières statistiques de la population en RDC");
