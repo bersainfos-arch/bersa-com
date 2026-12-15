@@ -18,7 +18,7 @@ export interface BersaNativeComputeHandlerOptions {
   readonly maximumTokens?: number;
 }
 
-const DEFAULT_MAX_REQUEST_BYTES = 32_000;
+const DEFAULT_MAX_REQUEST_BYTES = 256_000;
 
 async function readBody(request: Request, maximumBytes: number): Promise<string> {
   const declaredLength = Number(request.headers.get("content-length") ?? 0);
@@ -36,7 +36,7 @@ async function readBody(request: Request, maximumBytes: number): Promise<string>
       if (item.done) break;
       size += item.value.byteLength;
       if (size > maximumBytes) {
-        await reader.cancel();
+        await reader.cancel().catch(() => undefined);
         throw new Error("REQUEST_TOO_LARGE");
       }
       body += decoder.decode(item.value, { stream: true });
@@ -75,7 +75,7 @@ export function createBersaNativeComputeHandler(
   const maximumRequestBytes = options.maximumRequestBytes ?? DEFAULT_MAX_REQUEST_BYTES;
   const maximumMessages = options.maximumMessages ?? 12;
   const maximumMessageCharacters = options.maximumMessageCharacters ?? 16_000;
-  const maximumTokens = options.maximumTokens ?? 1024;
+  const maximumTokens = options.maximumTokens ?? 4096;
   for (const [name, value] of Object.entries({
     maximumRequestBytes, maximumMessages, maximumMessageCharacters, maximumTokens,
   })) {
