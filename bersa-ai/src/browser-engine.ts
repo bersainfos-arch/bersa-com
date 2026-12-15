@@ -232,10 +232,8 @@ export async function* streamHostedBersaResponse(
       try {
         const payload = await response.json() as { error?: string; diagnostic?: string };
         if (payload.error) message = payload.error;
-        // Le diagnostic sûr du Worker reste destiné aux journaux techniques :
-        // il n'est jamais affiché directement dans la conversation.
         if (payload.diagnostic) {
-          message += " [Diagnostic moteur : " + payload.diagnostic.slice(0, 240) + "]";
+          console.warn("[BERSA AI] Diagnostic technique du Worker :", payload.diagnostic.slice(0, 240));
         }
       } catch { /* Keep the HTTP fallback message. */ }
       const retryable = response.status === 429 || response.status >= 500;
