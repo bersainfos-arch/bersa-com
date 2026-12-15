@@ -202,12 +202,28 @@ export async function* streamHostedBersaResponse(
   // un rejet 413 avant même l'appel au moteur Cloudflare.
   const encoder = new TextEncoder();
   const boundedMessages: Array<{ role: "user" | "assistant"; content: string }> = [];
-  let remainingBytes = 24_000;
+  let remainingBytes = 14_000;
   for (const message of messages.slice(-8).reverse()) {
     if (remainingBytes <= 0) break;
     let content = message.content;
-    while (content && encoder.encode(content).byteLength > remainingBytes) {
-      content = Array.from(content).slice(0, Math.max(1, Math.floor(Array.from(content).length * 0.8))).join("");
+    if (encoder.encode(content).byteLength > remainingBytes) {
+      const characters = Array.from(content);
+      const marker = "\n[… passage central abrégé pour respecter la fenêtre du modèle …]\n";
+      let keep = Math.max(1, Math.floor(characters.length * 0.8));
+      while (keep > 1) {
+        const headLength = Math.ceil(keep * 0.55);
+        const tailLength = Math.max(1, keep - headLength);
+        const candidate = characters.slice(0, headLength).join("")
+          + marker + characters.slice(-tailLength).join("");
+        if (encoder.encode(candidate).byteLength <= remainingBytes) {
+          content = candidate;
+          break;
+        }
+        keep = Math.floor(keep * 0.8);
+      }
+      if (encoder.encode(content).byteLength > remainingBytes) {
+        content = characters.slice(-Math.max(1, Math.floor(remainingBytes / 4))).join("");
+      }
     }
     if (!content) continue;
     boundedMessages.unshift({ role: message.role, content });
