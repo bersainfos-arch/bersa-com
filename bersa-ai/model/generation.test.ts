@@ -46,9 +46,9 @@ describe("BERSA autoregressive generation", () => {
 
   it("stops when the configured EOS token is generated", () => {
     const result = generateBersaTokens([0], config, weights(), {
-      maxNewTokens: 4, eosTokenId: 0,
+      maxNewTokens: 4, eosTokenId: 1,
     });
-    expect(result.generatedTokenIds).toEqual([0]);
+    expect(result.generatedTokenIds).toEqual([1]);
     expect(result.stopReason).toBe("eos");
   });
 
