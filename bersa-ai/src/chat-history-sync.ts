@@ -19,6 +19,17 @@ export type ChatSyncResult = {
  * records are downloaded. Missing records are never interpreted as deletions.
  * A per-record failure leaves the local record intact.
  */
+function preserveLocalAttachments(local: Chat, cloud: Chat): Chat {
+  const localMessages = new Map(local.messages.map((message) => [message.id, message]));
+  return {
+    ...cloud,
+    messages: cloud.messages.map((message) => {
+      const localMessage = localMessages.get(message.id);
+      return localMessage?.imageUrl ? { ...message, imageUrl: localMessage.imageUrl } : message;
+    }),
+  };
+}
+
 export async function synchronizeChatHistory(
   localChats: Chat[],
   accessToken: string,
@@ -68,7 +79,9 @@ export async function synchronizeChatHistory(
         merged.set(local.id, local);
       }
     } else {
-      merged.set(cloud.id, cloud);
+      merged.set(cloud.id, localIds.has(cloud.id)
+        ? preserveLocalAttachments(localChats.find((chat) => chat.id === cloud.id)!, cloud)
+        : cloud);
       downloaded += 1;
     }
   }
