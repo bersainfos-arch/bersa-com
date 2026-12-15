@@ -111,6 +111,9 @@ export function transformerBlockForward(
 export interface BersaLayerKVCache {
   readonly keys: Float32Array;
   readonly values: Float32Array;
+  /** Reused attention scratch buffers; avoids per-token allocations. */
+  readonly scores: Float32Array;
+  readonly probabilities: Float32Array;
   length: number;
   readonly maximumSequenceLength: number;
   readonly hiddenSize: number;
@@ -128,6 +131,8 @@ export function createBersaLayerKVCache(
   return {
     keys: new Float32Array(maximumSequenceLength * hiddenSize),
     values: new Float32Array(maximumSequenceLength * hiddenSize),
+    scores: new Float32Array(maximumSequenceLength),
+    probabilities: new Float32Array(maximumSequenceLength),
     length: 0,
     maximumSequenceLength,
     hiddenSize,
@@ -153,7 +158,9 @@ export function transformerBlockStep(
   if (!Number.isSafeInteger(cache.maximumSequenceLength) || cache.maximumSequenceLength <= 0
     || !Number.isSafeInteger(cache.length) || cache.length < 0
     || cache.keys.length !== cache.maximumSequenceLength * hiddenSize
-    || cache.values.length !== cache.maximumSequenceLength * hiddenSize) {
+    || cache.values.length !== cache.maximumSequenceLength * hiddenSize
+    || cache.scores.length !== cache.maximumSequenceLength
+    || cache.probabilities.length !== cache.maximumSequenceLength) {
     throw new Error("KV cache buffers or dimensions are invalid.");
   }
   if (cache.length >= cache.maximumSequenceLength) {
@@ -175,8 +182,8 @@ export function transformerBlockStep(
 
   const headSize = hiddenSize / attentionHeadCount;
   const attended = matrix(1, hiddenSize);
-  const scores = new Float32Array(cache.length);
-  const probabilities = new Float32Array(cache.length);
+  const scores = cache.scores;
+  const probabilities = cache.probabilities;
   const scale = 1 / Math.sqrt(headSize);
   for (let head = 0; head < attentionHeadCount; head += 1) {
     const headOffset = head * headSize;
