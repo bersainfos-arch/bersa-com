@@ -133,4 +133,26 @@ describe("BERSA durable corpus batch store", () => {
       .rejects.toThrow("Invalid BERSA corpus batch metadata");
   });
 
+  it("rejects persisted records with malformed training metadata or rights evidence", async () => {
+    const store = new MemoryStore();
+    const key = "corpus/run-malformed/batches/science/00000001.json";
+    store.values.set(key, new TextEncoder().encode(JSON.stringify([{
+      ...record,
+      rightsReview: { reviewId: "review-1", reviewerId: "reviewer-1" },
+    }])));
+    await expect(readBersaPreparedCorpusBatch(store, key))
+      .rejects.toThrow("malformed rights-review evidence");
+  });
+
+  it("rejects persisted records with invalid content fingerprints", async () => {
+    const store = new MemoryStore();
+    const key = "corpus/run-malformed/batches/science/00000001.json";
+    store.values.set(key, new TextEncoder().encode(JSON.stringify([{
+      ...record,
+      contentFingerprint: "not-a-sha256",
+    }])));
+    await expect(readBersaPreparedCorpusBatch(store, key))
+      .rejects.toThrow("invalid prepared record");
+  });
+
 });
