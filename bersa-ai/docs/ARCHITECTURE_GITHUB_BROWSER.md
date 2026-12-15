@@ -162,3 +162,17 @@ Une étape n'est marquée terminée qu'après modification du code ou des docume
 ## Principe éditorial obligatoire des réponses du chat
 
 Les moteurs de recherche, sites web, plateformes, encyclopédies, éditeurs et publications ne sont que des sources documentaires. Ils ne constituent jamais en eux-mêmes la réponse à l'utilisateur. BERSA doit extraire et comprendre les informations utiles, confronter les sources, puis rédiger une réponse autonome, structurée, approfondie et en français naturel et soigné. La réponse commence par traiter directement la question ; elle explique les faits et raisonnements au lieu de recopier les titres, liens ou extraits. Les références et liens détaillés restent dans la section documentaire distincte sous la réponse. Le moteur doit distinguer notice, extrait et texte intégral réellement consulté, et ne jamais inventer des faits ou des références.
+
+## Addendum — clarification impérative des contraintes de calcul (15 décembre 2026)
+
+Cette clarification prévaut sur toute phrase antérieure du présent document qui ferait du téléchargement ou de l'exécution d'un modèle sur le téléphone de l'utilisateur une solution retenue.
+
+- Le téléchargement de poids sur le téléphone, WebGPU et WASM comme moteur de conversation ne sont pas des solutions retenues pour le produit BERSA actuel.
+- Aucun fournisseur de modèle externe (Gemini, OpenAI, Claude, Qwen hébergé, Workers AI ou autre) ne peut être présenté comme le moteur autonome BERSA-LM.
+- Aucun serveur physique, GPU ou budget de calcul dédié n'est actuellement disponible ou autorisé comme prérequis implicite.
+- Les connecteurs de recherche peuvent collecter, vérifier, classer et transmettre des informations provenant de sources publiques. Ils ne constituent pas, à eux seuls, un modèle génératif et ne peuvent pas être présentés comme une inférence BERSA-LM.
+- Tant qu'un environnement d'inférence compatible et autorisé n'existe pas, le chat ne doit pas prétendre exécuter BERSA-LM, inventer des poids ou répondre comme si un modèle entraîné était chargé. Le statut doit rester indisponible pour l'inférence autonome, avec un diagnostic honnête.
+- Le développement peut continuer sur les composants indépendants du calcul : recherche multi-sources, extraction et corroboration des informations, gestion des références, préparation/licences du corpus, tokenizer, entraînement reproductible, manifeste, intégrité des artefacts, évaluations et tests.
+- La mise en service d'une véritable génération autonome exige une décision ultérieure sur une capacité de calcul réellement disponible. Aucun déploiement, achat, abonnement, migration ou activation de service ne doit être supposé.
+
+**Conséquence :** l'architecture GitHub + navigateur demeure valable pour le code, les métadonnées et les artefacts autorisés, mais le sous-système d'inférence dans le navigateur n'est pas une solution produit approuvée. Le code browser-bersa-engine.ts et les anciens adaptateurs WebLLM/Qwen doivent rester hors du parcours actif tant qu'une décision explicite contraire n'est pas prise. Cette clarification ne prétend pas rendre le chat autonome en l'absence de moteur de calcul.
