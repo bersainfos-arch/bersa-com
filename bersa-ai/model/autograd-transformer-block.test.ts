@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GradientTape } from "./autograd";
-import { differentiableTransformerBlockForward, type DifferentiableTransformerBlockWeights } from "./autograd-transformer-block";
+import { differentiableTransformerBlockCheckpointedForward, differentiableTransformerBlockForward, type DifferentiableTransformerBlockWeights } from "./autograd-transformer-block";
 import { matrix } from "./tensor";
 
 function tensor(rows: number, columns: number, fill = 0) {
@@ -26,6 +26,32 @@ function weights(tape: GradientTape): DifferentiableTransformerBlockWeights {
 }
 
 describe("Differentiable BERSA Transformer block", () => {
+  it("recomputes block activations with the same outputs and gradients", () => {
+    const standardTape = new GradientTape();
+    const checkpointTape = new GradientTape();
+    const standardInput = standardTape.variable(tensor(2, 2, 0.5));
+    const checkpointInput = checkpointTape.variable(tensor(2, 2, 0.5));
+    const standardWeights = weights(standardTape);
+    const checkpointWeights = weights(checkpointTape);
+
+    const standardOutput = differentiableTransformerBlockForward(
+      standardTape, standardInput, standardWeights, 1,
+    );
+    const checkpointOutput = differentiableTransformerBlockCheckpointedForward(
+      checkpointTape, checkpointInput, checkpointWeights, 1,
+    );
+    const seed = new Float32Array([1, -0.5, 0.25, 2]);
+    standardTape.backward(standardOutput, seed);
+    checkpointTape.backward(checkpointOutput, seed);
+
+    expect(Array.from(checkpointOutput.value.data)).toEqual(Array.from(standardOutput.value.data));
+    expect(Array.from(checkpointInput.grad ?? [])).toEqual(Array.from(standardInput.grad ?? []));
+    expect(Array.from(checkpointWeights.queryWeights.grad ?? []))
+      .toEqual(Array.from(standardWeights.queryWeights.grad ?? []));
+    expect(Array.from(checkpointWeights.feedForwardUpWeights.grad ?? []))
+      .toEqual(Array.from(standardWeights.feedForwardUpWeights.grad ?? []));
+  });
+
   it("builds a complete reverse-mode graph and propagates finite gradients", () => {
     const tape = new GradientTape();
     const input = tape.variable(tensor(2, 2, 0.5));
