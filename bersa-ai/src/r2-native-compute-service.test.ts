@@ -3,7 +3,7 @@ import { BERSA_110M_CONFIG } from "../model/architecture";
 import type { BersaR2Bucket } from "../model/cloudflare-r2-store";
 import { createBersaR2NativeComputeService } from "./r2-native-compute-service";
 
-function options(availableMemoryBytes?: number) {
+function options(availableMemoryBytes?: number, withRegistry = true) {
   return {
     bucket: {
       get: vi.fn(async () => null),
@@ -22,11 +22,25 @@ function options(availableMemoryBytes?: number) {
         maximumWeightBytes: 512 * 1024 * 1024,
         maximumNewTokens: 512,
       },
+      ...(withRegistry ? {
+        registryControlPlane: {
+          getActive: vi.fn(async () => null),
+          getRevision: vi.fn(async () => 0),
+          registerVersion: vi.fn(async () => {}),
+          validateVersion: vi.fn(async () => {}),
+          transitionActive: vi.fn(async () => { throw new Error("not used in this test"); }),
+        },
+      } : {}),
     },
   } as unknown as Parameters<typeof createBersaR2NativeComputeService>[0];
 }
 
 describe("R2-backed BERSA native compute service", () => {
+  it("refuses to start without the authoritative PostgreSQL registry", () => {
+    expect(() => createBersaR2NativeComputeService(options(2 * 1024 * 1024 * 1024, false)))
+      .toThrow("A PostgreSQL BERSA model registry control plane is required");
+  });
+
   it("refuses to start without a positive safe host memory budget", () => {
     expect(() => createBersaR2NativeComputeService(options())).toThrow(
       "An explicit positive compute-host memory budget is required",
