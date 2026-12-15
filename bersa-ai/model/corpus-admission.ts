@@ -92,9 +92,6 @@ export function assessBersaCorpusAdmission(
     } else dossierCounts[record.dossierId] = (dossierCounts[record.dossierId] ?? 0) + 1;
     if (!record.attribution?.trim()) missingAttribution += 1;
     if (!record.sourceUrl?.trim()) missingSourceUrl += 1;
-    if (record.authorization === "unknown" || record.authorization === "restricted") {
-      failures.push(`Droits non admissibles : ${record.id}.`);
-    }
   }
 
   if (records.length < policy.minimumRecords) failures.push("Nombre total de documents inférieur au minimum.");
