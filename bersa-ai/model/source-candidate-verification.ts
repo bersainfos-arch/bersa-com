@@ -68,7 +68,6 @@ function extractMeta(html: string, key: string): string | undefined {
     new RegExp('<meta[^>]+(?:name|property|itemprop)="' + escaped + '"[^>]+content="([^"]*)"[^>]*>', "i"),
     new RegExp('<meta[^>]+content="([^"]*)"[^>]+(?:name|property|itemprop)="' + escaped + '"[^>]*>', "i"),
   ];
-  ];
   for (const pattern of patterns) {
     const value = html.match(pattern)?.[1]?.trim();
     if (value) return decodeEntities(value).slice(0, 500);
