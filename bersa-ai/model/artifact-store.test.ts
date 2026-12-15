@@ -83,6 +83,18 @@ describe("BERSA progressive artifact storage", () => {
     const changed = original.slice();
     changed[0] = changed[0]! ^ 0xff;
     await store.put(shardKey, changed);
+    // Recompute the legacy checksum so this test reaches the SHA-256 comparison.
+    let legacyChecksum = 0x811c9dc5;
+    for (const byte of changed) {
+      legacyChecksum ^= byte;
+      legacyChecksum = Math.imul(legacyChecksum, 0x01000193);
+    }
+    const manifestBytes = await store.get("models/sha256-corrupt/manifest.json");
+    if (!manifestBytes) throw new Error("Test manifest missing.");
+    const alteredManifest = JSON.parse(new TextDecoder().decode(manifestBytes));
+    alteredManifest.tensors[0].shards[0].checksum = legacyChecksum >>> 0;
+    await store.put("models/sha256-corrupt/manifest.json",
+      new TextEncoder().encode(JSON.stringify(alteredManifest)));
     const iterator = loadBersaQuantizedArtifacts(store, { prefix: "models/sha256-corrupt" });
     await expect(iterator.next()).rejects.toThrow("corrupted");
   });
