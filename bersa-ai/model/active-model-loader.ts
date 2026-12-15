@@ -13,11 +13,15 @@ import {
   type BersaRuntimeArtifactOptions,
 } from "./runtime-factory";
 import type { BersaRuntimeOptions, BersaModelRuntime } from "./runtime";
+import { assertBersaModelLoadFitsMemoryBudget, estimateBersaModelLoadMemory } from "./load-memory-budget";
 
 export interface BersaActiveRuntimeLoadOptions {
   readonly modelName: string;
   readonly config: BersaModelConfig;
   readonly maximumTokenizerBytes?: number;
+  /** Explicit host budget; when supplied, loading fails before allocating weights if insufficient. */
+  readonly availableMemoryBytes?: number;
+  readonly runtimeReserveBytes?: number;
   readonly artifacts: Omit<BersaRuntimeArtifactOptions, "prefix">;
   readonly runtime: BersaRuntimeOptions;
 }
@@ -98,6 +102,14 @@ export async function loadActiveBersaModel(
     throw new Error("BERSA tokenizer artifact exceeds the configured loading limit.");
   }
   const tokenizer = decodeBersaTokenizer(tokenizerBytes);
+  if (options.availableMemoryBytes !== undefined) {
+    const estimate = estimateBersaModelLoadMemory(options.config, {
+      maximumTensorArtifactBytes: options.artifacts.maximumTensorArtifactBytes,
+      tokenizerBytes: tokenizerBytes.byteLength,
+      ...(options.runtimeReserveBytes !== undefined ? { runtimeReserveBytes: options.runtimeReserveBytes } : {}),
+    });
+    assertBersaModelLoadFitsMemoryBudget(estimate, options.availableMemoryBytes);
+  }
   if (tokenizer.tokens.length !== options.config.vocabularySize) {
     throw new Error("Active BERSA tokenizer vocabulary does not match the model architecture.");
   }
