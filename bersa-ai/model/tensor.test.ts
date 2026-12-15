@@ -8,6 +8,26 @@ describe("BERSA native tensor primitives", () => {
     expect(Array.from(matmul(a, b).data)).toEqual([58, 64, 139, 154]);
   });
 
+  it("preserves matrix multiplication across tile boundaries", () => {
+    const rows = 35;
+    const inner = 37;
+    const columns = 33;
+    const left = matrix(rows, inner);
+    const right = matrix(inner, columns);
+    for (let i = 0; i < left.data.length; i += 1) left.data[i] = ((i % 13) - 6) / 7;
+    for (let i = 0; i < right.data.length; i += 1) right.data[i] = ((i % 11) - 5) / 9;
+    const actual = matmul(left, right);
+    for (const row of [0, 17, 34]) {
+      for (const column of [0, 16, 32]) {
+        let expected = 0;
+        for (let k = 0; k < inner; k += 1) {
+          expected += left.data[row * inner + k]! * right.data[k * columns + column]!;
+        }
+        expect(actual.data[row * columns + column]).toBeCloseTo(expected, 4);
+      }
+    }
+  });
+
   it("adds matrices and validates shapes", () => {
     const a = matrix(1, 2, new Float32Array([1, 2]));
     const b = matrix(1, 2, new Float32Array([3, 4]));
@@ -44,6 +64,22 @@ describe("BERSA native tensor primitives", () => {
     expect(output.data[0]).toBeCloseTo(2, 6);
     expect(output.data[1]).toBeGreaterThan(2);
     expect(output.data[1]).toBeLessThan(100);
+  });
+
+  it("computes causal attention with finite outputs on a longer sequence", () => {
+    const sequence = 96;
+    const hidden = 24;
+    const query = matrix(sequence, hidden);
+    const key = matrix(sequence, hidden);
+    const value = matrix(sequence, hidden);
+    for (let i = 0; i < query.data.length; i += 1) {
+      query.data[i] = Math.sin(i * 0.013);
+      key.data[i] = Math.cos(i * 0.017);
+      value.data[i] = Math.sin(i * 0.023) * 3;
+    }
+    const output = causalSelfAttention(query, key, value, 4);
+    expect(output.data.length).toBe(sequence * hidden);
+    expect(Array.from(output.data).every(Number.isFinite)).toBe(true);
   });
 
   it("rejects incompatible matrix multiplication dimensions", () => {
