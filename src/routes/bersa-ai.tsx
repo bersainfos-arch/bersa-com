@@ -736,17 +736,17 @@ function BersaAIPage() {
                         )}
                         {message.imageUrl && <div className="mt-3 max-w-full overflow-hidden rounded-xl border bg-muted/20"><img src={message.imageUrl} alt={message.content || "Visuel créé par BERSA AI"} className="h-auto max-h-[70vh] w-full object-contain" loading="lazy" /><a href={message.imageUrl} download="bersa-visuel.jpg" className="block px-3 py-2 text-center text-xs font-medium text-primary">Enregistrer le visuel</a></div>}
                         {message.role === "assistant" && message.content && (
-                          <div className="mt-3 flex w-full min-w-0 items-center gap-4 border-t border-border/50 pt-2">
-                            <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground" onClick={() => void copyMessage(message)} aria-label="Copier la réponse" title={copiedId === message.id ? "Copié" : "Copier"}>
-                              {copiedId === message.id ? <Check className="size-4" /> : <Copy className="size-4" />}
+                          <div className="mt-3 flex w-full min-w-0 items-center gap-2 border-t border-border/50 pt-2">
+                            <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40" onClick={() => void copyMessage(message)} aria-label="Copier la réponse" title={copiedId === message.id ? "Copié" : "Copier"}>
+                              {copiedId === message.id ? <Check className="size-[18px]" /> : <Copy className="size-[18px]" />}
                             </Button>
-                            {index === activeChat.messages.length - 1 && !busy ? (
-                              <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground" onClick={regenerate} aria-label="Régénérer la réponse" title="Régénérer la réponse">
-                                <RefreshCw className="size-4" />
+                            {index === activeChat.messages.length - 1 && !busy && (
+                              <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40" onClick={regenerate} aria-label="Régénérer la réponse" title="Régénérer la réponse">
+                                <RefreshCw className="size-[18px]" />
                               </Button>
-                            ) : <span aria-hidden="true" />}
-                            <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground" onClick={() => void shareMessage(message)} aria-label="Partager la réponse" title="Partager la réponse">
-                              <Share2 className="size-4" />
+                            )}
+                            <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40" onClick={() => void shareMessage(message)} aria-label="Partager la réponse" title="Partager la réponse">
+                              <Share2 className="size-[18px]" />
                             </Button>
                           </div>
                         )}
