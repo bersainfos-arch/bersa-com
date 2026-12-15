@@ -157,7 +157,7 @@ export async function handleBersaConversations(
       const deleted = await repository.permanentlyDelete(authentication.identity.userId, id);
       return deleted ? json({ deleted: true, permanent: true }) : json({ error: "Élément introuvable dans la corbeille." }, 404);
     }
-    if (action) return json({ error: "Action de corbeille non autorisée." }, 405);\n    if (action === "restore" && request.method === "POST") {\n      const conversation = await repository.restore(authentication.identity.userId, id);\n      return json({ conversation, restored: true });\n    }\n    if (action === "permanent" && request.method === "DELETE") {\n      const deleted = await repository.permanentlyDelete(authentication.identity.userId, id);\n      return deleted ? json({ deleted: true, permanent: true }) : json({ error: "Élément introuvable dans la corbeille." }, 404);\n    }\n    if (action) return json({ error: "Action de corbeille non autorisée." }, 405);
+    if (action) return json({ error: "Action de corbeille non autorisée." }, 405);
     if (request.method === "GET") {
       const conversation = await repository.get(authentication.identity.userId, id);
       return conversation ? json({ conversation }) : json({ error: "Conversation introuvable." }, 404);
