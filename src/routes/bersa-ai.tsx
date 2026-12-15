@@ -340,8 +340,10 @@ function BersaAIPage() {
   }
 
   function stopGeneration() {
+    // Keep the composer locked until the aborted stream reaches finally.
+    // Releasing busy here could allow overlapping requests and let an older
+    // request clear the controller/state of a newer conversation.
     abortRef.current?.abort();
-    setBusy(false);
   }
 
   async function copyMessage(message: ChatMessage) {
