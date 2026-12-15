@@ -126,6 +126,7 @@ export async function extractBersaPdfText(
   let authors: string[] = [];
   let publicationDate: string | undefined;
   const warnings: string[] = [];
+  let characters = 0;
   try {
     document = await parser.load(input, { maximumPages });
     if (!Number.isSafeInteger(document.numPages) || document.numPages < 1
