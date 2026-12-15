@@ -113,3 +113,10 @@ Official sources:
 Le constructeur du service natif R2 vérifie désormais que `availableMemoryBytes` est un entier sûr strictement positif, comme le constructeur storage-neutral. Une valeur absente, nulle, négative, non entière ou non finie est refusée avant de créer le service. Les tests couvrent l'absence, zéro et NaN.
 
 CI complète réussie sur le commit `1953bd6c36e8b1d270ce661b4f11800ea4aa4b4d`, run `49611353736` : TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement, build et contrôles finaux réussis.
+
+
+## Décision après contrainte de coût — 15 décembre 2026
+
+La solution Cloudflare Containers / Workers Paid est retirée des prérequis. L'architecture par défaut doit fonctionner sans abonnement obligatoire : hôte Linux BERSA déjà disponible, Node.js/Bun, stockage local persistant, service natif privé et passerelle applicative existante. R2 et tout hébergement payant sont facultatifs. Une implémentation `BersaArtifactStore` sur système de fichiers local, avec confinement des chemins, permissions strictes, écritures atomiques, empreintes et tests de reprise, reste à réaliser avant de déclarer l'hôte local prêt.
+
+Les fonctionnalités locales doivent être offline-first. Les recherches Google, Wikipédia, sites officiels et réseaux sociaux sont des extensions facultatives, jamais des dépendances nécessaires au chat local. L'absence de matériel BERSA reste un blocage physique, non une raison d'ajouter un abonnement payant.
