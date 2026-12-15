@@ -445,3 +445,15 @@ Tests de régression ajoutés pour les identifiants trop longs, les caractères 
 
 **Limites :** tests, typage et build non exécutés dans cet environnement. Aucun document réel importé et aucune licence vérifiée par ces changements. L'importateur conserve encore le contenu JSONL reçu en mémoire ; une importation de corpus massif devra être effectuée par lots bornés, pas par un fichier monolithique. Aucun entraînement n'a été lancé.
 
+### Phase 13 — importation JSONL progressive (15 décembre 2026)
+
+**Fonction ajoutée :** `importBersaDossierJsonlLines` accepte un `AsyncIterable<string>` de lignes JSONL et produit des lots bornés (500 lignes par défaut, maximum configurable de 10 000). Le contenu d'un lot est libéré par l'appelant après traitement ; l'importateur conserve uniquement le lot courant et un index compact des identifiants déjà vus. Les doublons d'identifiants sont détectés même lorsqu'ils apparaissent dans des lots différents. Les limites de taille de ligne, nombre total d'enregistrements et longueur d'identifiant sont appliquées pendant la lecture.
+
+Fichiers modifiés :
+- `bersa-ai/model/dossier-jsonl.ts`
+- `bersa-ai/model/dossier-jsonl.test.ts`
+
+Un test asynchrone vérifie les lots successifs et la détection d'un doublon entre lots. Cette API fournit le mécanisme de lecture progressive, mais elle ne lit pas elle-même un fichier R2 ou un fichier local : l'adaptateur doit lui fournir un flux de lignes. Elle ne persiste pas encore les lots et ne remplace pas l'admission juridique du corpus.
+
+**Limites :** tests et build non exécutés. Aucun corpus réel importé, aucun stockage R2 configuré ou vérifié, aucun entraînement lancé. Le contrôle des doublons de contenu et la persistance doivent être exécutés par le pipeline de stockage existant après préparation et admission de chaque lot.
+
