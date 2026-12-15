@@ -99,7 +99,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal): Prom
     ...settled.slice(1).flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."] : []),
     ...(settled[0]?.status === "rejected" ? ["La recherche Web générale est momentanément indisponible."] : []),
   ];
-  const unique = [...new Map(sources.map((source) => [source.url, source])).values()].slice(0, 5);
+  const unique = [...new Map(sources.map((source) => [source.url, source])).values()].slice(0, 8);
   const context = unique.length
     ? "\n\nRÉSULTATS DE RECHERCHE INTERNET (extraits de sources publiques, à vérifier) :\n" +
       unique.map((source, index) => `[SOURCE ${index + 1}] ${source.title}\nOrigine : ${source.provider}\nURL : ${source.url}\nExtrait : ${source.excerpt}`).join("\n\n") +
