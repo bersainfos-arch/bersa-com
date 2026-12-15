@@ -4,7 +4,7 @@
  * are encoded with that frozen tokenizer.
  */
 import type { PreparedCorpusRecord, CorpusSplit } from "../src/corpus-preparation";
-import { trainBersaTokenizerFromSource, type BersaTokenizer } from "./tokenizer";
+import { trainBersaTokenizerFromSource, trainBersaTokenizerFromAsyncSource, type BersaTokenizer, type BersaTokenizerCheckpointAdapter } from "./tokenizer";
 import type { BersaModelConfig } from "./architecture";
 import { BERSA_TRAINING_MEMORY_LIMIT_BYTES, planBersaAdafactorSequenceLength, type BersaTrainingMemoryPlan } from "./adafactor-memory-budget";
 
@@ -168,6 +168,69 @@ export function prepareBersaDatasetStream(
     yield* streamBersaDatasetExamples(selectedRecords(), tokenizer, sequenceLength, stride);
   };
 
+  return {
+    tokenizer,
+    sequenceLength,
+    createTrainingExamples: createSplit("train"),
+    createValidationExamples: createSplit("validation"),
+    createTestExamples: createSplit("test"),
+  };
+}
+
+
+export interface BersaAsyncDatasetStream {
+  readonly tokenizer: BersaTokenizer;
+  readonly sequenceLength: number;
+  createTrainingExamples(): AsyncGenerator<BersaTrainingExample, void, undefined>;
+  createValidationExamples(): AsyncGenerator<BersaTrainingExample, void, undefined>;
+  createTestExamples(): AsyncGenerator<BersaTrainingExample, void, undefined>;
+}
+
+/**
+ * Prepare a repeatable async dataset from durable corpus storage.
+ * Tokenizer statistics are built exclusively from train records; validation
+ * and test records are encoded only after the tokenizer has been frozen.
+ */
+export async function prepareBersaAsyncDatasetStream(
+  readRecords: () => AsyncIterable<PreparedCorpusRecord>,
+  options: {
+    readonly vocabularySize?: number;
+    readonly sequenceLength?: number;
+    readonly stride?: number;
+    readonly maximumPairCandidates?: number;
+    readonly maximumUniqueSegments?: number;
+    readonly tokenizerCheckpoint?: BersaTokenizerCheckpointAdapter;
+    readonly corpusFingerprint?: string;
+  } = {},
+): Promise<BersaAsyncDatasetStream> {
+  const vocabularySize = options.vocabularySize ?? 32_000;
+  const sequenceLength = options.sequenceLength ?? 2_048;
+  const stride = options.stride ?? sequenceLength;
+  if (!Number.isSafeInteger(sequenceLength) || sequenceLength <= 0
+    || !Number.isSafeInteger(stride) || stride <= 0) {
+    throw new Error("Dataset sequence length and stride must be positive integers.");
+  }
+  const tokenizer = await trainBersaTokenizerFromAsyncSource(async function* () {
+    let foundTrainingRecord = false;
+    for await (const record of readRecords()) {
+      if (record.split !== "train") continue;
+      foundTrainingRecord = true;
+      yield record.text;
+    }
+    if (!foundTrainingRecord) {
+      throw new Error("At least one authorized training-split record is required to train the tokenizer.");
+    }
+  }, vocabularySize, options.maximumPairCandidates, options.maximumUniqueSegments,
+  options.tokenizerCheckpoint, options.corpusFingerprint);
+
+  const createSplit = (split: CorpusSplit) => async function* () {
+    async function* selectedRecords() {
+      for await (const record of readRecords()) {
+        if (record.split === split) yield record;
+      }
+    }
+    yield* streamBersaDatasetExamplesFromAsyncRecords(selectedRecords(), tokenizer, sequenceLength, stride);
+  };
   return {
     tokenizer,
     sequenceLength,
