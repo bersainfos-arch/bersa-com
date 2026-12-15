@@ -79,6 +79,53 @@ function parseManifest(bytes: Uint8Array, corpusId: string): BersaCorpusStoreMan
   return manifest;
 }
 
+
+function indexKey(prefix: string, corpusId: string, kind: "ids" | "content", value: string): string {
+  if (!value || value.length > 1000) throw new Error("Invalid BERSA corpus index value.");
+  return `${prefix}/${corpusId}/index/${kind}/${encodeURIComponent(value)}.json`;
+}
+
+/** Check persistent ID and content indexes; orphan markers are ignored until manifest publication. */
+export async function filterBersaCorpusDuplicates(
+  store: BersaArtifactStore,
+  options: BersaCorpusStoreOptions,
+  records: readonly PreparedCorpusRecord[],
+  manifest?: BersaCorpusStoreManifest | null,
+): Promise<{ records: PreparedCorpusRecord[]; duplicates: PreparedCorpusRecord[] }> {
+  const current = manifest === undefined ? await readBersaCorpusStoreManifest(store, options) : manifest;
+  const committedKeys = new Set((current?.batches ?? []).map((batch) => batch.contentKey));
+  const accepted: PreparedCorpusRecord[] = [];
+  const duplicates: PreparedCorpusRecord[] = [];
+  const localIds = new Set<string>();
+  const localFingerprints = new Set<string>();
+  for (const record of records) {
+    if (localIds.has(record.id) || localFingerprints.has(record.contentFingerprint)) {
+      duplicates.push(record);
+      continue;
+    }
+    localIds.add(record.id);
+    localFingerprints.add(record.contentFingerprint);
+    const [idBytes, contentBytes] = await Promise.all([
+      store.get(indexKey(options.prefix, options.corpusId, "ids", record.id)),
+      store.get(indexKey(options.prefix, options.corpusId, "content", record.contentFingerprint)),
+    ]);
+    let committedDuplicate = false;
+    for (const bytes of [idBytes, contentBytes]) {
+      if (!bytes) continue;
+      let marker: unknown;
+      try { marker = JSON.parse(new TextDecoder().decode(bytes)); }
+      catch { throw new Error("BERSA corpus deduplication index is corrupted."); }
+      if (!marker || typeof marker !== "object" || typeof (marker as {contentKey?: unknown}).contentKey !== "string") {
+        throw new Error("BERSA corpus deduplication index has an invalid marker.");
+      }
+      if (committedKeys.has((marker as {contentKey: string}).contentKey)) committedDuplicate = true;
+    }
+    if (committedDuplicate) duplicates.push(record);
+    else accepted.push(record);
+  }
+  return { records: accepted, duplicates };
+}
+
 export async function readBersaCorpusStoreManifest(
   store: BersaArtifactStore,
   options: BersaCorpusStoreOptions,
