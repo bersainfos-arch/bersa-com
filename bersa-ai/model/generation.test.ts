@@ -161,6 +161,48 @@ describe("BERSA autoregressive generation", () => {
       .toThrow("non-finite logits");
   });
 
+
+  it("never samples banned reserved tokens during greedy decoding", () => {
+    const result = generateBersaTokens([0], config, weights(), {
+      maxNewTokens: 1,
+      eosTokenId: 3,
+      bannedTokenIds: [0, 1, 2],
+    });
+    expect(result.generatedTokenIds).toEqual([3]);
+    expect(result.stopReason).toBe("eos");
+  });
+
+  it("never samples banned reserved tokens during temperature sampling", () => {
+    const result = generateBersaTokens([0], config, weights(), {
+      maxNewTokens: 8,
+      temperature: 0.8,
+      topK: 4,
+      eosTokenId: 3,
+      bannedTokenIds: [0, 1, 2],
+      seed: 42,
+    });
+    expect(result.generatedTokenIds.every((tokenId) => tokenId === 3)).toBe(true);
+  });
+
+  it("applies reserved-token filtering to streamed generation", async () => {
+    const stream = streamBersaTokens([0], config, weights(), {
+      maxNewTokens: 2,
+      eosTokenId: 3,
+      bannedTokenIds: [0, 1, 2],
+      yieldControl: async () => undefined,
+    });
+    const first = await stream.next();
+    expect(first.done).toBe(false);
+    expect(first.value.tokenId).toBe(3);
+    expect(first.value.generatedTokenIds).toEqual([3]);
+  });
+
+  it("rejects banned token IDs outside the vocabulary", () => {
+    expect(() => generateBersaTokens([0], config, weights(), {
+      maxNewTokens: 1, bannedTokenIds: [config.vocabularySize],
+    })).toThrow("banned token ID is outside");
+  });
+
   it("rejects an invalid top-k", () => {
     expect(() => generateBersaTokens([0], config, weights(), { maxNewTokens: 1, topK: 5 }))
       .toThrow("Top-k");
