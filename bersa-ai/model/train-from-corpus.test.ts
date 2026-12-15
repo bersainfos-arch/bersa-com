@@ -18,6 +18,14 @@ function inputRecord(id: string, text: string): CorpusInputRecord {
   return {
     id, title: id, text, language: "fr", authorization: "cc-by",
     attribution: "Synthetic test fixture only", includeInTraining: true,
+    sourceUrl: "https://example.org/" + id,
+    rightsReview: {
+      reviewId: "review-" + id, reviewerId: "test-reviewer",
+      reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
+      evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+      evidenceDescription: "Synthetic test fixture; license evidence is mocked.",
+      commercialUseConfirmed: true, derivativeUseConfirmed: true,
+    },
   };
 }
 
