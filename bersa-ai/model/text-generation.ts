@@ -2,8 +2,8 @@
  * Text-level BERSA generation using the BERSA tokenizer and native model weights.
  */
 import type { BersaModelConfig } from "./architecture";
-import type { BersaGenerationOptions, BersaGenerationResult } from "./generation";
-import { generateBersaTokens } from "./generation";
+import type { BersaAsyncGenerationOptions, BersaGenerationOptions, BersaGenerationResult } from "./generation";
+import { generateBersaTokens, streamBersaTokens } from "./generation";
 import { decodeBersaModelCheckpoint } from "./model-checkpoint";
 import type { BersaTokenizer } from "./tokenizer";
 import { decodeBersaTokenizer } from "./tokenizer-checkpoint";
@@ -72,4 +72,46 @@ export function generateBersaTextFromArtifacts(
   return generateBersaTextFromCheckpoint(
     prompt, modelCheckpointBytes, tokenizer, config, options,
   );
+}
+
+
+export interface BersaTextStreamEvent {
+  readonly text: string;
+  readonly tokenId: number;
+  readonly generatedTokenIds: readonly number[];
+}
+
+export interface BersaAsyncTextGenerationOptions extends BersaAsyncGenerationOptions {}
+
+ /** Stream decoded text after each generated token, with a final result on completion. */
+export async function* streamBersaText(
+  prompt: string,
+  tokenizer: BersaTokenizer,
+  config: BersaModelConfig,
+  weights: Parameters<typeof generateBersaTokens>[2],
+  options: BersaAsyncTextGenerationOptions,
+): AsyncGenerator<BersaTextStreamEvent, BersaTextGenerationResult, void> {
+  if (tokenizer.tokens.length !== config.vocabularySize) {
+    throw new Error("Tokenizer vocabulary size does not match the BERSA model.");
+  }
+  const beginningTokenId = tokenizer.tokens.indexOf("<bos>");
+  if (beginningTokenId < 0) throw new Error("Tokenizer is missing its BOS token.");
+  const promptTokenIds = [beginningTokenId, ...tokenizer.encode(prompt)];
+  const iterator = streamBersaTokens(promptTokenIds, config, weights, options);
+  while (true) {
+    const item = await iterator.next();
+    if (item.done) {
+      return {
+        text: tokenizer.decode(item.value.generatedTokenIds),
+        promptTokenIds,
+        generatedTokenIds: item.value.generatedTokenIds,
+        stopReason: item.value.stopReason,
+      };
+    }
+    yield {
+      text: tokenizer.decode(item.value.generatedTokenIds),
+      tokenId: item.value.tokenId,
+      generatedTokenIds: item.value.generatedTokenIds,
+    };
+  }
 }
