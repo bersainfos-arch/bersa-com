@@ -17,7 +17,7 @@ const candidate: BersaSourceCandidate = {
 describe("BERSA PostgreSQL source candidate registry", () => {
   it("normalizes URLs and submits only quarantined metadata to the transactional RPC", async () => {
     const rpc = vi.fn(async (_functionName: string, _args: Readonly<Record<string, unknown>>) => ({
-      data: { dossierId: "science", total: 1, trainingEligible: false },
+      data: { dossierId: "science", processed: 1, total: 1, trainingEligible: false },
       error: null,
     }));
     const registry = createBersaPostgresSourceCandidateRegistry(
@@ -61,7 +61,7 @@ describe("BERSA PostgreSQL source candidate registry", () => {
 
   it("rejects a database response that marks material eligible for training", async () => {
     const rpc = vi.fn(async () => ({
-      data: { dossierId: "science", total: 1, trainingEligible: true },
+      data: { dossierId: "science", processed: 1, total: 1, trainingEligible: true },
       error: null,
     }));
     const registry = createBersaPostgresSourceCandidateRegistry({ rpc });
