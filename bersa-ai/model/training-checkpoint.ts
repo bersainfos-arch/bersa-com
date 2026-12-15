@@ -16,6 +16,7 @@ import {
   createAdamWState,
   type AdamWConfig,
   type AdamWState,
+  validateAdamWConfig,
 } from "./training";
 
 export interface RestoredBersaTrainingCheckpoint {
@@ -46,6 +47,7 @@ export function encodeBersaTrainingCheckpoint(
   optimizerConfig: AdamWConfig = BERSA_ADAMW_DEFAULTS,
   createdAt = new Date().toISOString(),
 ): Uint8Array {
+  validateAdamWConfig(optimizerConfig);
   if (!Number.isSafeInteger(optimizerState.step) || optimizerState.step < 0) {
     throw new Error("Optimizer step must be a non-negative safe integer.");
   }
@@ -99,6 +101,7 @@ export function decodeBersaTrainingCheckpoint(
     weightDecay: configValue("weightDecay"),
     maxGradientNorm: configValue("maxGradientNorm"),
   };
+  validateAdamWConfig(optimizerConfig);
 
   const modelTensors = checkpoint.tensors.filter(
     (tensor) => !tensor.name.startsWith(MOMENT_PREFIX) && !tensor.name.startsWith(SECOND_MOMENT_PREFIX),
