@@ -62,6 +62,7 @@ export interface HostedBersaGenerationOptions {
   maxTokens?: number;
   temperature?: number;
   research?: boolean;
+  researchContext?: string;
 }
 
 export async function* streamHostedBersaResponse(
@@ -123,7 +124,7 @@ export async function* streamHostedBersaResponse(
         headers: { "content-type": "application/json", accept: "text/event-stream" },
         body: JSON.stringify({
           messages: boundedMessages,
-          ...(researchContext ? { researchContext } : {}),
+          ...(options.researchContext ? { researchContext: new TextDecoder().decode(encoder.encode(options.researchContext).slice(0, 10_000)) } : researchContext ? { researchContext } : {}),
           maxTokens: options.maxTokens,
           temperature: options.temperature,
         }),
