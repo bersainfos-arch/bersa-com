@@ -407,3 +407,17 @@ Vérifications effectuées sur la branche `icon-512.png` :
 
 **Limites de vérification :** audit statique GitHub uniquement. Les tests, le typage et le build n'ont pas été exécutés dans cet environnement ; aucun déploiement n'a été lancé.
 
+### Phase 10 — durcissement de l'identité des documents du corpus (15 décembre 2026)
+
+**Correction de code enregistrée :** `prepareTrainingCorpus` rejette désormais un identifiant déjà utilisé par un document accepté, même si le texte du second document est différent. Un identifiant n'est toutefois pas réservé par une entrée qui échoue auparavant aux contrôles de droits, de texte, de langue ou d'attribution ; une entrée corrigée peut donc réutiliser cet identifiant. La déduplication du contenu reste distincte de l'unicité des identifiants.
+
+Fichiers modifiés :
+- `bersa-ai/src/corpus-preparation.ts`
+- `bersa-ai/src/corpus-preparation.test.ts`
+
+Deux tests de régression ont été ajoutés : réutilisation d'un identifiant avec un contenu différent, et réutilisation après rejet de la première entrée.
+
+**Contrôle statique :** les dossiers d'entraînement contiennent encore uniquement leurs README de consignes ; aucun corpus JSONL réel n'a été trouvé dans les dix dossiers. L'importateur JSONL et les portes d'admission existent déjà, mais ils ne remplacent pas la vérification humaine des licences et des autorisations.
+
+**Limites :** les tests ajoutés n'ont pas été exécutés dans cet environnement. Aucun corpus n'a été importé, aucun tokenizer final n'a été appris et aucun entraînement n'a été lancé. La phase 10 est terminée au niveau du correctif et de la documentation, sous réserve d'exécution de la suite de tests.
+
