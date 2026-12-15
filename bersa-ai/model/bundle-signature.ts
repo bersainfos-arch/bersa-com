@@ -13,6 +13,38 @@ export interface BersaBundleSignature {
   readonly signatureHex: string;
 }
 
+/** Generate a release key pair in an offline, BERSA-controlled environment. */
+export async function generateBersaReleaseKeyPair(): Promise<CryptoKeyPair> {
+  return globalThis.crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign", "verify"],
+  ) as Promise<CryptoKeyPair>;
+}
+
+/** Export only the public key for pinning in trusted compute configuration. */
+export async function exportBersaReleasePublicKey(publicKey: CryptoKey): Promise<JsonWebKey> {
+  if (publicKey.type !== "public" || publicKey.algorithm.name !== "ECDSA") {
+    throw new Error("A public ECDSA key is required.");
+  }
+  return globalThis.crypto.subtle.exportKey("jwk", publicKey);
+}
+
+/** Import an offline PKCS#8 private key for release signing. */
+export async function importBersaReleasePrivateKey(pkcs8: Uint8Array): Promise<CryptoKey> {
+  try {
+    return await globalThis.crypto.subtle.importKey(
+      "pkcs8",
+      new Uint8Array(pkcs8),
+      { name: "ECDSA", namedCurve: "P-256" },
+      false,
+      ["sign"],
+    );
+  } catch {
+    throw new Error("BERSA release private key could not be imported.");
+  }
+}
+
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
