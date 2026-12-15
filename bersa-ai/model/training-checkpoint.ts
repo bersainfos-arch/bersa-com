@@ -24,6 +24,7 @@ export interface RestoredBersaTrainingCheckpoint {
   readonly optimizerState: AdamWState;
   readonly optimizerConfig: AdamWConfig;
   readonly createdAt: string;
+  readonly completedEpoch: number;
 }
 
 const MOMENT_PREFIX = "optimizer.first.";
@@ -46,8 +47,12 @@ export function encodeBersaTrainingCheckpoint(
   optimizerState: AdamWState,
   optimizerConfig: AdamWConfig = BERSA_ADAMW_DEFAULTS,
   createdAt = new Date().toISOString(),
+  completedEpoch = 0,
 ): Uint8Array {
   validateAdamWConfig(optimizerConfig);
+  if (!Number.isSafeInteger(completedEpoch) || completedEpoch < 0) {
+    throw new Error("Completed epoch must be a non-negative safe integer.");
+  }
   if (!Number.isSafeInteger(optimizerState.step) || optimizerState.step < 0) {
     throw new Error("Optimizer step must be a non-negative safe integer.");
   }
@@ -70,6 +75,7 @@ export function encodeBersaTrainingCheckpoint(
     metadata: {
       ...model.metadata,
       optimizerStep: optimizerState.step,
+      completedEpoch,
       ...optimizerMetadata(optimizerConfig),
     },
     tensors,
@@ -83,6 +89,10 @@ export function decodeBersaTrainingCheckpoint(
 ): RestoredBersaTrainingCheckpoint {
   const checkpoint = decodeBersaCheckpoint(bytes);
   const step = checkpoint.metadata["optimizerStep"];
+  const completedEpoch = checkpoint.metadata["completedEpoch"] ?? 0;
+  if (typeof completedEpoch !== "number" || !Number.isSafeInteger(completedEpoch) || completedEpoch < 0) {
+    throw new Error("Training checkpoint has an invalid completed epoch.");
+  }
   if (typeof step !== "number" || !Number.isSafeInteger(step) || step < 0) {
     throw new Error("Training checkpoint has an invalid optimizer step.");
   }
@@ -134,5 +144,5 @@ export function decodeBersaTrainingCheckpoint(
     !optimizerState.firstMoments.has(parameter.name) || !optimizerState.secondMoments.has(parameter.name))) {
     throw new Error("Training checkpoint is missing AdamW moments for one or more model parameters.");
   }
-  return { weights, optimizerState, optimizerConfig, createdAt: checkpoint.createdAt };
+  return { weights, optimizerState, optimizerConfig, createdAt: checkpoint.createdAt, completedEpoch };
 }
