@@ -499,9 +499,17 @@ function BersaAIPage() {
                 <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Posez votre question…" disabled={busy} rows={2} className="max-h-40 min-h-[64px] min-w-0 resize-y border-0 bg-transparent text-sm shadow-none [overflow-wrap:anywhere] focus-visible:ring-0" />
                 <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.docx,.txt,.md,.csv,.json,.xml,.html,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.tiff" onChange={(event) => { const file = event.target.files?.[0]; if (file) void handleDocumentImport(file); event.currentTarget.value = ""; }} />
                 <div className="flex items-center justify-between gap-2 border-t px-1 py-1.5">
-                  <div className="flex items-center gap-1">
+                  <div className="flex min-w-0 items-center gap-1">
                     <Button type="button" size="icon" variant="ghost" className="size-10 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={busy || libraryBusy} aria-label="Joindre un fichier"><Paperclip className="size-5" /></Button>
                     <Button type="button" size="icon" variant={voiceListening ? "secondary" : "ghost"} className="size-10 rounded-full" onClick={startVoiceInput} disabled={busy} aria-label={voiceListening ? "Arrêter le microphone" : "Parler au microphone"}><Mic className={`size-5 ${voiceListening ? "text-red-600" : ""}`} /></Button>
+                    <button type="button" onClick={() => setResearchEnabled((enabled) => !enabled)} disabled={busy} aria-label={researchEnabled ? "Désactiver les recherches Internet" : "Activer les recherches Internet"} title={researchEnabled ? "Recherches Internet activées" : "Recherches Internet désactivées"} className={`ml-1 flex size-10 shrink-0 items-center justify-center rounded-full border ${researchEnabled ? "border-neutral-900 bg-neutral-950" : "border-border bg-muted"}`}>
+                      <span className="grid grid-cols-2 gap-0.5">
+                        <img src="https://www.google.com/s2/favicons?domain=google.com&sz=32" alt="Google" className="size-3.5 rounded-sm" />
+                        <img src="https://www.google.com/s2/favicons?domain=wikipedia.org&sz=32" alt="Wikipédia" className="size-3.5 rounded-sm" />
+                        <img src="https://www.google.com/s2/favicons?domain=bing.com&sz=32" alt="Bing" className="size-3.5 rounded-sm" />
+                        <img src="https://www.google.com/s2/favicons?domain=duckduckgo.com&sz=32" alt="Web" className="size-3.5 rounded-sm" />
+                      </span>
+                    </button>
                   </div>
                   {busy ? <Button size="icon" variant="destructive" className="size-10 rounded-full" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-10 rounded-full bg-[#102c68] hover:bg-[#173b82]" onClick={() => void sendMessage()} disabled={!input.trim()} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
                 </div>
