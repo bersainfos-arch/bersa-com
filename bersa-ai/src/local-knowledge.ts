@@ -270,7 +270,8 @@ export function extractExplicitMemoryInstruction(message: string): ExplicitMemor
 
 export async function buildLocalKnowledgeContext(owner: string, query: string): Promise<{ context: string; sources: string[] }> {
   const items = await listKnowledge(owner);
-  const memories = items.filter((item) => item.kind === "memory").slice(0, 8);
+  const allMemories = items.filter((item) => item.kind === "memory");
+  const memories = [...new Map([...rankKnowledge(allMemories, query, 6), ...allMemories.slice(0, 4)].map((item) => [item.id, item])).values()].slice(0, 8);
   const documents = rankKnowledge(items.filter((item) => item.kind === "document"), query, 3);
   const memoryContext = memories.map((item, index) =>
     `[INFORMATION MÉMORISÉE ${index + 1} — ${item.title}]\n${item.content.slice(0, 1100)}`
