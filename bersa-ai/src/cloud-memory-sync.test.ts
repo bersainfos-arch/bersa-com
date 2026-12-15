@@ -3,15 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   listKnowledge: vi.fn(),
   upsertLocalKnowledgeItem: vi.fn(),
+  deleteKnowledge: vi.fn(),
   from: vi.fn(),
   select: vi.fn(),
   eq: vi.fn(),
   order: vi.fn(),
   range: vi.fn(),
   upsert: vi.fn(),
-  delete: vi.fn(),
-  deleteOwnerFilter: vi.fn(),
-  deleteIdFilter: vi.fn(),
+  update: vi.fn(),
+  updateOwnerFilter: vi.fn(),
+  updateIdFilter: vi.fn(),
+  deleteKnowledge: vi.fn(),
 }));
 
 vi.mock("../../src/integrations/supabase/client", () => ({
@@ -21,6 +23,7 @@ vi.mock("../../src/integrations/supabase/client", () => ({
 vi.mock("./local-knowledge", () => ({
   listKnowledge: mocks.listKnowledge,
   upsertLocalKnowledgeItem: mocks.upsertLocalKnowledgeItem,
+  deleteKnowledge: mocks.deleteKnowledge,
 }));
 
 import { deleteCloudMemory, syncUserMemories } from "./cloud-memory-sync";
@@ -31,7 +34,7 @@ const localMemory = (id: string, updatedAt: number, content = "local") => ({
 });
 
 const remoteMemory = (id: string, updatedAt: string, content = "cloud") => ({
-  id, user_id: "user-1", title: id, content,
+  id, user_id: "user-1", title: id, content, deleted_at: null,
   created_at: new Date(Date.parse(updatedAt) - 100).toISOString(),
   updated_at: updatedAt,
 });
@@ -42,13 +45,13 @@ function configureQuery(data: unknown, error: unknown = null) {
   mocks.eq.mockReturnValue({ order: mocks.order });
   mocks.select.mockReturnValue({ eq: mocks.eq });
   mocks.upsert.mockResolvedValue({ error: null });
-  mocks.deleteIdFilter.mockResolvedValue({ error: null });
-  mocks.deleteOwnerFilter.mockReturnValue({ eq: mocks.deleteIdFilter });
-  mocks.delete.mockReturnValue({ eq: mocks.deleteOwnerFilter });
+  mocks.updateIdFilter.mockResolvedValue({ error: null });
+  mocks.updateOwnerFilter.mockReturnValue({ eq: mocks.updateIdFilter });
+  mocks.update.mockReturnValue({ eq: mocks.updateOwnerFilter });
   mocks.from.mockReturnValue({
     select: mocks.select,
     upsert: mocks.upsert,
-    delete: mocks.delete,
+    update: mocks.update,
   });
 }
 
@@ -57,6 +60,7 @@ describe("BERSA AI private cloud memory", () => {
     vi.clearAllMocks();
     mocks.listKnowledge.mockResolvedValue([]);
     mocks.upsertLocalKnowledgeItem.mockResolvedValue(undefined);
+  mocks.deleteKnowledge.mockResolvedValue(undefined);
     configureQuery([]);
   });
 
@@ -84,6 +88,15 @@ describe("BERSA AI private cloud memory", () => {
     })], { onConflict: "user_id,id" });
   });
 
+  it("propagates a newer cloud tombstone instead of resurrecting a deleted local memory", async () => {
+    const deletedAt = "2026-12-15T10:00:00.000Z";
+    mocks.listKnowledge.mockResolvedValue([localMemory("gone-1", Date.parse("2026-12-14T10:00:00.000Z"), "stale local")]);
+    configureQuery([{ ...remoteMemory("gone-1", deletedAt), deleted_at: deletedAt }]);
+    await syncUserMemories("user-1");
+    expect(mocks.deleteKnowledge).toHaveBeenCalledWith("user-1", "gone-1");
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
   it("preserves local data and reports a clear error when the cloud table is unavailable", async () => {
     configureQuery(null, { message: "relation does not exist" });
     await expect(syncUserMemories("user-1")).rejects.toThrow("Vos souvenirs locaux sont conservés");
@@ -92,8 +105,8 @@ describe("BERSA AI private cloud memory", () => {
   it("deletes only the requested memory belonging to the signed-in user", async () => {
     await deleteCloudMemory("user-1", "memory-7");
     expect(mocks.from).toHaveBeenCalledWith("user_ai_memories");
-    expect(mocks.delete).toHaveBeenCalled();
-    expect(mocks.deleteOwnerFilter).toHaveBeenCalledWith("user_id", "user-1");
-    expect(mocks.deleteIdFilter).toHaveBeenCalledWith("id", "memory-7");
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ deleted_at: expect.any(String), updated_at: expect.any(String) }));
+    expect(mocks.updateOwnerFilter).toHaveBeenCalledWith("user_id", "user-1");
+    expect(mocks.updateIdFilter).toHaveBeenCalledWith("id", "memory-7");
   });
 });
