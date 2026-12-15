@@ -37,7 +37,7 @@ describe("BERSA corpus preparation", () => {
 
   it("keeps documents from the same canonical source in one split", () => {
     const report = prepareTrainingCorpus([
-      base({ id: "source-copy-a", sourceUrl: "https://example.org/research/page?utm_source=one",
+      base({ id: "source-copy-a", sourceUrl: "https://example.org/research/page/?utm_source=one",
         text: "Premier contenu de recherche suffisamment long pour entrer dans le corpus documentaire BERSA." }),
       base({ id: "source-copy-b", sourceUrl: "https://EXAMPLE.org/research/page?utm_source=two",
         text: "Second contenu de recherche suffisamment long et distinct pour entrer dans le corpus BERSA." }),
