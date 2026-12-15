@@ -9,7 +9,7 @@ import {
   adLayerNorm,
   adLinear,
   type ADTensor,
-  type GradientTape,
+  GradientTape,
 } from "./autograd";
 
 export interface DifferentiableTransformerBlockWeights {
