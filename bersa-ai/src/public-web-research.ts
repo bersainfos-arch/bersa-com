@@ -299,7 +299,7 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
     "Pour les affirmations importantes, recherche une corroboration indépendante. Si les sources se contredisent, expose précisément la divergence et n'invente pas de résolution.",
     "Distingue les faits établis par les éléments disponibles, les interprétations et les hypothèses. Pour les sujets évolutifs, privilégie les publications récentes après contrôle de leur date, sans écarter une source primaire plus ancienne qui demeure juridiquement ou scientifiquement déterminante. Ne confonds jamais date de découverte, date de publication et date de mise à jour.",
     "N'invente jamais auteur, titre, date, numéro de décision, article de loi, page, DOI, statistique ou citation.",
-    "Dans la réponse destinée à l'utilisateur, cite naturellement le nom de l'institution ou le titre identifiable de la source lorsque c'est pertinent. N'affiche ni URL, ni numéro entre crochets, ni marqueur technique. Si l'identité ou le contenu d'une source est insuffisant, dis que la vérification reste nécessaire.",
+    "Dans la réponse destinée à l'utilisateur, rattache les affirmations importantes aux documents numérotés du dossier en utilisant [1], [2], etc. Chaque numéro doit correspondre exactement au document qui soutient l'affirmation ; ne cite jamais une source qui ne la soutient pas. N'affiche ni URL ni marqueur technique. Si l'identité ou le contenu d'une source est insuffisant, dis que la vérification reste nécessaire.",
   ].join("\n");
 }
 
