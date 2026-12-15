@@ -13,6 +13,7 @@ import type { AdamWState } from "./training";
 import {
   trainBersaModel,
   type BersaEpochMetrics,
+  type BersaEpochSnapshot,
   type BersaTrainingOptions,
 } from "./trainer";
 import {
@@ -57,7 +58,7 @@ export async function runBersaTrainingSession(
   const history: BersaEpochMetrics[] = [];
 
   for (let index = 0; index < options.epochs; index += 1) {
-    let snapshot: Parameters<NonNullable<BersaTrainingOptions["onEpochEnd"]>>[0] | null = null;
+    const snapshots: BersaEpochSnapshot[] = [];
     const result = trainBersaModel(
       trainingExamples,
       validationExamples,
@@ -69,13 +70,13 @@ export async function runBersaTrainingSession(
         maxTrainingExamplesPerEpoch: options.maxTrainingExamplesPerEpoch,
         optimizerConfig: options.optimizerConfig,
         startingEpoch: completedEpoch,
-        onEpochEnd: (value) => { snapshot = value; },
+        onEpochEnd: (value) => { snapshots.push(value); },
       },
       optimizerState,
     );
-    if (!snapshot) throw new Error("Training epoch did not produce a checkpoint snapshot.");
+    const current = snapshots[0];
+    if (!current) throw new Error("Training epoch did not produce a checkpoint snapshot.");
     optimizerState = result.optimizerState;
-    const current = snapshot;
     manifest = await saveBersaTrainingSession(store, {
       sessionId: options.sessionId,
       modelName: options.modelName,
