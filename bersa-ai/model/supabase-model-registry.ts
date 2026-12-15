@@ -31,10 +31,10 @@ function parsePointer(value: unknown, modelName: string): BersaActiveModelPointe
     || typeof pointer["versionId"] !== "string"
     || typeof pointer["changedAt"] !== "string"
     || !Number.isFinite(Date.parse(pointer["changedAt"]))
-    || !Number.isSafeInteger(pointer["revision"])
+    || !Number.isSafeInteger(Number(pointer["revision"]))
     || Number(pointer["revision"]) < 1
     || (pointer["reason"] !== "promotion" && pointer["reason"] !== "rollback")) {
-    throw new Error("Supabase returned an inconsistent BERSA active-model pointer.");
+    throw new Error(`Supabase returned an inconsistent BERSA active-model pointer (revision=${String(pointer["revision"])}, reason=${String(pointer["reason"])}).`);
   }
   return pointer as unknown as BersaActiveModelPointer;
 }
