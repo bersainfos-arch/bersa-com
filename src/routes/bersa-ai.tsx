@@ -39,6 +39,21 @@ const suggestions = [
   { label: "Aide en programmation", icon: Code2, prompt: "Aide-moi à comprendre ou écrire du code pour :" },
 ];
 
+function cleanAssistantText(value: string): string {
+  return value
+    .replace(/\x60{3}[a-zA-Z0-9_-]*\s*/g, "")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1")
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/\[(?:\s*\d+\s*(?:[,;–-]\s*\d+\s*)*)\]/g, "")
+    .replace(/\*\*|__|\*|_|~~|\x60|[#\[\]<>]/g, "")
+    .replace(/^\s*[-+•]\s+/gm, "")
+    .replace(/^\s*\d+[.)]\s+/gm, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const newChat = (): Chat => ({ id: makeId(), title: "Nouvelle conversation", updatedAt: Date.now(), messages: [] });
 
@@ -211,8 +226,6 @@ function BersaAIPage() {
       }
 
       let answer = "";
-      let webSources: ResearchSource[] = [];
-      let googleSearchUrl = "";
       const [knowledgeResult, dataAnalysisResult] = await Promise.allSettled([
         buildLocalKnowledgeContext(knowledgeOwner, text),
         Promise.resolve().then(() => buildLocalDataAnalysisContext(knowledgeItems, text)),
@@ -220,37 +233,9 @@ function BersaAIPage() {
       const knowledge = knowledgeResult.status === "fulfilled" ? knowledgeResult.value : { context: "" };
       const dataAnalysis = dataAnalysisResult.status === "fulfilled" ? dataAnalysisResult.value : "";
 
-      // Recherche Internet en arrière-plan : elle ne retarde jamais le premier jet.
-      let generationFinished = false;
-      let researchSourcesAdded = false;
-      const appendResearchSources = () => {
-        if (!generationFinished || researchSourcesAdded || (!webSources.length && !googleSearchUrl)) return;
-        researchSourcesAdded = true;
-        const references = "\n\nRésultats de recherche complémentaires :\n" +
-          webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n") +
-          (googleSearchUrl ? "\n\nRecherche Google complémentaire : " + googleSearchUrl : "");
-        answer += references;
-        setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
-          : chat));
-      };
-
       let researchContext = "";
       if (researchEnabled) {
-        googleSearchUrl = "https://www.google.com/search?q=" + encodeURIComponent(text);
-        // La recherche démarre en parallèle. On lui accorde au maximum 700 ms
-        // pour enrichir le prompt initial ; au-delà, la génération commence sans attendre.
-        const researchTask = searchPublicWeb(text, controller.signal).then((research) => {
-          webSources = research.sources;
-          googleSearchUrl = research.googleSearchUrl ?? googleSearchUrl;
-          appendResearchSources();
-          return research;
-        }).catch((error) => {
-          if (!(error instanceof DOMException && error.name === "AbortError" && controller.signal.aborted)) {
-            // Une panne de recherche ne doit jamais interrompre la génération.
-          }
-          return null;
-        });
+        const researchTask = searchPublicWeb(text, controller.signal).catch(() => null);
         const earlyResearch = await Promise.race([
           researchTask,
           new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 700)),
@@ -277,13 +262,11 @@ function BersaAIPage() {
           : chat));
       }
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
-      generationFinished = true;
-      appendResearchSources();
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
-        const message = error instanceof Error ? error.message : "Une erreur est survenue.";
+        setComposerNotice("Je n’ai pas pu préparer la réponse. Veuillez réessayer.");
         setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id ? { ...item, content: item.content ? item.content + "\n\n" + message : message } : item) }
+          ? { ...chat, messages: chat.messages.filter((item) => item.id !== assistantMessage.id) }
           : chat));
       }
     } finally {
@@ -347,7 +330,7 @@ function BersaAIPage() {
 
   async function copyMessage(message: ChatMessage) {
     try {
-      await navigator.clipboard.writeText(message.content);
+      await navigator.clipboard.writeText(message.role === "assistant" ? cleanAssistantText(message.content) : message.content);
       setCopiedId(message.id);
       window.setTimeout(() => setCopiedId(""), 1600);
     } catch { /* Clipboard permission may be unavailable on some browsers. */ }
@@ -464,7 +447,7 @@ function BersaAIPage() {
                   {activeChat.messages.map((message, index) => (
                     <article key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full"}`}>
-                        <div className="max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{message.content || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex items-center gap-2 text-muted-foreground"><span className="size-2 animate-pulse rounded-full bg-primary" /> Réflexion en cours…</span> : "")}</div>
+                        <div className="max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex items-center gap-2 text-muted-foreground"><span className="size-2 animate-pulse rounded-full bg-primary" /> Réflexion en cours…</span> : "")}</div>
                         {message.role === "assistant" && message.content && (
                           <div className="mt-2 flex flex-wrap items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                             <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={() => void copyMessage(message)}>{copiedId === message.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{copiedId === message.id ? "Copié" : "Copier"}</Button>
