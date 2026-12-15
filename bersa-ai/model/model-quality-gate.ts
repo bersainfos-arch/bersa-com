@@ -1,0 +1,132 @@
+/**
+ * Deterministic quality gate for held-out BERSA model evaluations.
+ * Thresholds are supplied by the research team; this module invents no
+ * universal quality score and never treats missing groups as passing.
+ */
+import type { BersaEvaluation, BersaGroupedEvaluation } from "./trainer";
+import type { BersaModelValidationReport } from "./model-version-registry";
+
+export interface BersaModelQualityPolicy {
+  readonly minimumValidationExamples: number;
+  readonly maximumValidationLoss: number;
+  readonly maximumValidationPerplexity: number;
+  readonly maximumGroupLoss: number;
+  readonly maximumGroupPerplexity: number;
+  readonly requiredLanguages: readonly string[];
+  readonly requiredDossiers: readonly string[];
+}
+
+export interface BersaModelQualityAssessment {
+  readonly report: BersaModelValidationReport;
+  readonly failures: readonly string[];
+  readonly passed: boolean;
+}
+
+function requirePositiveInteger(value: number, label: string): void {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${label} must be a positive integer.`);
+  }
+}
+
+function requireFinitePositive(value: number, label: string): void {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(`${label} must be a finite positive number.`);
+  }
+}
+
+function validateGroups(
+  groups: readonly BersaGroupedEvaluation[],
+  label: string,
+): void {
+  const ids = new Set<string>();
+  for (const group of groups) {
+    if (!group.groupId || ids.has(group.groupId)
+      || !Number.isSafeInteger(group.examplesEvaluated) || group.examplesEvaluated <= 0
+      || !Number.isSafeInteger(group.tokenCount) || group.tokenCount <= 0
+      || !Number.isFinite(group.loss) || group.loss < 0
+      || !Number.isFinite(group.perplexity) || group.perplexity < 1) {
+      throw new Error(`Invalid or duplicate ${label} evaluation group.`);
+    }
+    ids.add(group.groupId);
+  }
+}
+
+/** Assess one candidate against an explicit, reproducible acceptance policy. */
+export function assessBersaModelQuality(input: {
+  readonly overall: BersaEvaluation;
+  readonly languageMetrics: readonly BersaGroupedEvaluation[];
+  readonly dossierMetrics: readonly BersaGroupedEvaluation[];
+  readonly policy: BersaModelQualityPolicy;
+  readonly evaluatedAt?: string;
+}): BersaModelQualityAssessment {
+  const { overall, languageMetrics, dossierMetrics, policy } = input;
+  requirePositiveInteger(policy.minimumValidationExamples, "Minimum validation examples");
+  for (const [value, label] of [
+    [policy.maximumValidationLoss, "Maximum validation loss"],
+    [policy.maximumValidationPerplexity, "Maximum validation perplexity"],
+    [policy.maximumGroupLoss, "Maximum group loss"],
+    [policy.maximumGroupPerplexity, "Maximum group perplexity"],
+  ] as const) requireFinitePositive(value, label);
+  if (policy.requiredLanguages.length === 0 || policy.requiredDossiers.length === 0
+    || policy.requiredLanguages.some((id) => !id.trim())
+    || policy.requiredDossiers.some((id) => !id.trim())) {
+    throw new Error("Quality policy must declare required languages and dossiers.");
+  }
+  validateGroups(languageMetrics, "language");
+  validateGroups(dossierMetrics, "dossier");
+  if (!Number.isSafeInteger(overall.examplesEvaluated) || overall.examplesEvaluated < 0
+    || !Number.isSafeInteger(overall.tokenCount) || overall.tokenCount < 0
+    || !Number.isFinite(overall.loss) || overall.loss < 0
+    || !Number.isFinite(overall.perplexity) || overall.perplexity < 1) {
+    throw new Error("Overall validation metrics are invalid.");
+  }
+
+  const failures: string[] = [];
+  if (overall.examplesEvaluated < policy.minimumValidationExamples) {
+    failures.push("Insufficient held-out validation examples.");
+  }
+  if (overall.examplesEvaluated === 0 || overall.tokenCount === 0) {
+    failures.push("No usable held-out validation tokens were evaluated.");
+  }
+  if (overall.loss > policy.maximumValidationLoss) failures.push("Overall validation loss exceeds policy.");
+  if (overall.perplexity > policy.maximumValidationPerplexity) {
+    failures.push("Overall validation perplexity exceeds policy.");
+  }
+
+  const languageById = new Map(languageMetrics.map((metric) => [metric.groupId, metric]));
+  const dossierById = new Map(dossierMetrics.map((metric) => [metric.groupId, metric]));
+  for (const language of policy.requiredLanguages) {
+    const metric = languageById.get(language);
+    if (!metric) {
+      failures.push(`Missing required language evaluation: ${language}.`);
+    } else if (metric.loss > policy.maximumGroupLoss || metric.perplexity > policy.maximumGroupPerplexity) {
+      failures.push(`Language quality threshold failed: ${language}.`);
+    }
+  }
+  for (const dossier of policy.requiredDossiers) {
+    const metric = dossierById.get(dossier);
+    if (!metric) {
+      failures.push(`Missing required dossier evaluation: ${dossier}.`);
+    } else if (metric.loss > policy.maximumGroupLoss || metric.perplexity > policy.maximumGroupPerplexity) {
+      failures.push(`Dossier quality threshold failed: ${dossier}.`);
+    }
+  }
+
+  const evaluatedAt = input.evaluatedAt ?? new Date().toISOString();
+  if (!Number.isFinite(Date.parse(evaluatedAt))) throw new Error("Evaluation timestamp must be valid.");
+  const passed = failures.length === 0;
+  return {
+    passed,
+    failures,
+    report: {
+      passed,
+      evaluatedAt,
+      validationExamples: overall.examplesEvaluated,
+      validationLoss: overall.loss,
+      validationPerplexity: overall.perplexity,
+      languageCoverage: languageMetrics.map((metric) => metric.groupId).sort(),
+      dossierCoverage: dossierMetrics.map((metric) => metric.groupId).sort(),
+      notes: passed ? "All configured BERSA quality gates passed." : failures.join(" "),
+    },
+  };
+}
