@@ -1,3 +1,6 @@
+> **DÉCISION ARCHITECTURALE EN VIGUEUR — GitHub + navigateur (15 décembre 2026).**  
+> Ce README conserve ci-dessous des notes historiques sur les prototypes WebLLM/Qwen. Elles ne décrivent PAS le fonctionnement cible ni un chat actuellement opérationnel. La cible est le modèle indépendant BERSA-LM, exécuté prioritairement dans le navigateur (WebGPU, puis WASM/JavaScript si les ressources le permettent), avec GitHub comme source de vérité des ressources versionnées. Aucun modèle Qwen/WebLLM, Gemini, OpenAI, Workers AI, serveur physique, stockage local serveur, R2 ou Supabase Storage ne doit être requis pour l'inférence finale. Les données privées ne vont jamais dans le dépôt public. Le chat BERSA-LM reste non opérationnel tant que les poids entraînés et le runtime navigateur n'ont pas passé les tests de bout en bout. Voir [l'architecture de référence](./docs/ARCHITECTURE_GITHUB_BROWSER.md).
+
 # BERSA AI — moteur indépendant
 
 BERSA AI est un sous-système séparé du moteur de rédaction principal de BERSA.
