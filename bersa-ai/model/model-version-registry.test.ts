@@ -30,6 +30,16 @@ const report = {
 
 async function publishTestArtifacts(store: MemoryStore, versionId: string, modelName = "BERSA-LM-110M") {
   const prefix = `artifacts/${versionId}`;
+  const shardKey = `${prefix}/tensors/weight/000000.i8`;
+  const shardBytes = new Uint8Array([0]);
+  let shardChecksum = 0x811c9dc5;
+  for (const byte of shardBytes) {
+    shardChecksum ^= byte;
+    shardChecksum = Math.imul(shardChecksum, 0x01000193);
+  }
+  shardChecksum >>>= 0;
+  const shardSha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", shardBytes.slice().buffer)))
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
   const manifest = {
     format: "BERSA-INT8-ARTIFACT",
     version: 2,
@@ -42,14 +52,15 @@ async function publishTestArtifacts(store: MemoryStore, versionId: string, model
       scale: 1,
       byteLength: 1,
       shards: [{
-        key: `${prefix}/tensors/weight/000000.i8`,
+        key: shardKey,
         offset: 0,
         byteLength: 1,
-        checksum: 0,
-        sha256: "0".repeat(64),
+        checksum: shardChecksum,
+        sha256: shardSha256,
       }],
     }],
   };
+  await store.put(shardKey, shardBytes);
   await store.put(`${prefix}/manifest.json`, new TextEncoder().encode(JSON.stringify(manifest)));
   await store.put(`${prefix}/tokenizer.json`, new TextEncoder().encode("{}"));
   return { prefix, artifactManifestKey: `${prefix}/manifest.json` };
@@ -130,6 +141,27 @@ describe("BERSA model version registry", () => {
     store.values.delete("artifacts/version-302/manifest.json");
     await expect(promoteBersaModelVersion(store, "version-302"))
       .rejects.toThrow("artifact manifest is missing");
+  });
+
+  it("refuses registration or promotion when a tensor shard is missing or modified", async () => {
+    const missingStore = new MemoryStore();
+    const missing = await publishTestArtifacts(missingStore, "missing-shard");
+    missingStore.values.delete(`${missing.prefix}/tensors/weight/000000.i8`);
+    await expect(registerBersaModelVersion(missingStore, {
+      versionId: "missing-shard",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: missing.prefix,
+      artifactManifestKey: missing.artifactManifestKey,
+    })).rejects.toThrow("Missing or corrupted BERSA artifact shard");
+
+    const changedStore = new MemoryStore();
+    await candidate(changedStore, "changed-shard");
+    changedStore.values.set(
+      "artifacts/changed-shard/tensors/weight/000000.i8",
+      new Uint8Array([1]),
+    );
+    await expect(promoteBersaModelVersion(changedStore, "changed-shard"))
+      .rejects.toThrow("Missing or corrupted BERSA artifact shard");
   });
 
   it("refuses promotion if the registered manifest or tokenizer changes", async () => {
