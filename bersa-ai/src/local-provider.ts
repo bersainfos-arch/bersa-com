@@ -32,6 +32,10 @@ function normalizeBaseUrl(value: string): string {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new BersaAIError("BERSA AI server URL must use HTTP or HTTPS.", 500);
   }
+  const isLoopback = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]";
+  if (parsed.protocol === "http:" && !isLoopback) {
+    throw new BersaAIError("Remote BERSA AI server URLs must use HTTPS.", 500);
+  }
   return trimmed;
 }
 
@@ -183,7 +187,13 @@ export function createLocalBersaProvider(config: BersaProviderConfig): BersaProv
           headers: headers(),
           signal: AbortSignal.timeout(8_000),
         });
-        return response.ok;
+        if (!response.ok) return false;
+        const data = await response.json() as {
+          data?: Array<{ id?: unknown }>;
+        };
+        return Array.isArray(data.data) && data.data.some(
+          (entry) => typeof entry.id === "string" && entry.id === config.model,
+        );
       } catch {
         return false;
       }
