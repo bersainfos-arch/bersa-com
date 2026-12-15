@@ -31,3 +31,4 @@ export * from "./runtime";
 export * from "./artifact-model-loader";
 export * from "./runtime-factory";
 export * from "./dossier-jsonl";
+export * from "./dossier-training-entrypoint";
