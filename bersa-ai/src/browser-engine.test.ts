@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LOCAL_BERSA_MODEL, LOCAL_BERSA_MODELS, streamHostedBersaResponse } from "./browser-engine";
+
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("BERSA AI local model profiles", () => {
   it("offers a lightweight model and a balanced model", () => {
