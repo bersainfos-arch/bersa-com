@@ -26,6 +26,22 @@ describe("BERSA AI chat history persistence", () => {
     expect(loadChatHistory(storage, "history")[0]?.messages).toHaveLength(2);
   });
 
+  it("persists the interrupted state so a partial answer can be continued after reload", () => {
+    const interruptedChat: Chat = {
+      ...sample,
+      messages: [
+        { id: "u1", role: "user", content: "Explique ce sujet." },
+        { id: "a1", role: "assistant", content: "Premier passage conservé.", interrupted: true },
+      ],
+    };
+    const storage = memoryStorage();
+    expect(saveChatHistory(storage, "history", [interruptedChat], interruptedChat.id)).toBe(true);
+    expect(loadChatHistory(storage, "history")[0]?.messages[1]).toMatchObject({
+      content: "Premier passage conservé.",
+      interrupted: true,
+    });
+  });
+
   it("writes a versioned format and excludes generated image payloads", () => {
     const storage = memoryStorage();
     expect(saveChatHistory(storage, "history", [sample], sample.id)).toBe(true);
