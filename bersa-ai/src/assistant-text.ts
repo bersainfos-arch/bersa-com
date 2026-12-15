@@ -12,7 +12,6 @@ export function cleanAssistantText(value: string): string {
     .trim();
 }
 
-
 /** Convert Markdown assistant output to readable plain text for copy/share. */export function toPlainAssistantText(value: string): string {
   return value
     .replace(/```[a-zA-Z0-9_-]*\s*([\s\S]*?)```/g, "$1")
