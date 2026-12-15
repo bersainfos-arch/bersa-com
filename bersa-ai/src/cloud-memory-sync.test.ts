@@ -13,10 +13,11 @@ const mocks = vi.hoisted(() => ({
   updateOwnerFilter: vi.fn(),
   updateIdFilter: vi.fn(),
   deleteKnowledge: vi.fn(),
+  getUser: vi.fn(),
 }));
 
 vi.mock("../../src/integrations/supabase/client", () => ({
-  supabase: { from: mocks.from },
+  supabase: { from: mocks.from, auth: { getUser: mocks.getUser } },
 }));
 
 vi.mock("./local-knowledge", () => ({
@@ -60,7 +61,20 @@ describe("BERSA AI private cloud memory", () => {
     mocks.listKnowledge.mockResolvedValue([]);
     mocks.upsertLocalKnowledgeItem.mockResolvedValue(undefined);
     mocks.deleteKnowledge.mockResolvedValue(undefined);
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
     configureQuery([]);
+  });
+
+  it("rejects cloud reads when the authenticated account differs from the requested owner", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-2" } }, error: null });
+    await expect(syncUserMemories("user-1")).rejects.toThrow("La session ne correspond plus au compte demandé");
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("rejects cloud deletion when the authenticated session is missing", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: { message: "no session" } });
+    await expect(deleteCloudMemory("user-1", "memory-7")).rejects.toThrow("La session ne correspond plus au compte demandé");
+    expect(mocks.from).not.toHaveBeenCalled();
   });
 
   it("does not contact the cloud for a guest account", async () => {
