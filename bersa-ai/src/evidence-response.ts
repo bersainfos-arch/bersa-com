@@ -1,12 +1,51 @@
 import type { ResearchSource } from "./public-web-research";
 
+const STOP_WORDS = new Set([
+  "avec", "dans", "pour", "sans", "sous", "entre", "chez", "depuis", "vers",
+  "comment", "pourquoi", "quelle", "quelles", "quel", "quels", "est", "sont",
+  "être", "avoir", "faire", "plus", "moins", "cette", "cela", "ceci", "leur",
+  "leurs", "les", "des", "une", "uns", "aux", "sur", "par", "qui", "que",
+  "quoi", "dont", "donc", "mais", "ou", "et", "car", "the", "and", "for",
+  "with", "from", "what", "when", "where", "which", "who",
+]);
+
+function normalize(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 function clean(value: string): string {
-  return value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&")
+    .replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+}
+
+function queryTerms(question: string): string[] {
+  return [...new Set(normalize(question).split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 2 && !STOP_WORDS.has(word)))].slice(0, 18);
+}
+
+function scoreText(value: string, terms: readonly string[]): number {
+  const normalized = normalize(value);
+  return terms.reduce((score, term) => score + (normalized.includes(term) ? 1 : 0), 0);
+}
+
+function selectRelevantExcerpt(question: string, excerpt: string): string {
+  const cleaned = clean(excerpt);
+  if (!cleaned) return "";
+  const terms = queryTerms(question);
+  const sentences = cleaned.split(/(?<=[.!?])\s+/).filter(Boolean);
+  if (sentences.length < 2 || terms.length === 0) return cleaned.slice(0, 520);
+  const ranked = sentences.map((sentence, index) => ({
+    sentence, index, score: scoreText(sentence, terms),
+  })).filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, 3)
+    .sort((a, b) => a.index - b.index);
+  return (ranked.length ? ranked.map((item) => item.sentence).join(" ") : cleaned).slice(0, 520);
 }
 
 /**
- * Deterministic, evidence-led response for deployments without an inference model.
- * This is deliberately not presented as free-form AI reasoning.
+ * Evidence-led fallback for deployments without an inference model.
+ * This ranks and extracts source passages; it does not claim to be a trained language model.
  */
 export function buildEvidenceBasedReply(
   question: string,
@@ -14,36 +53,38 @@ export function buildEvidenceBasedReply(
   savedKnowledge = "",
   dataContext = "",
 ): string {
-  const usable = sources.filter((source) => clean(source.title) && clean(source.excerpt)).slice(0, 8);
-  const sections: string[] = [
-    "Voici les éléments que BERSA a pu réunir pour répondre à votre question.",
-  ];
+  const terms = queryTerms(question);
+  const usable = sources
+    .filter((source) => clean(source.title) && clean(source.excerpt) && /^https?:\/\//i.test(source.url))
+    .map((source) => ({
+      source,
+      score: scoreText(source.title + " " + source.excerpt, terms),
+    }))
+    .filter((item) => item.score > 0 || terms.length === 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
 
+  const sections: string[] = [];
   if (usable.length) {
-    sections.push(
-      "Éléments documentaires :",
-      ...usable.map((source, index) => {
-        const excerpt = clean(source.excerpt).slice(0, 650);
-        const date = source.publishedAt ? " — " + source.publishedAt : "";
-        return (index + 1) + ". " + clean(source.title) + " (" + source.provider + date + ")\n" +
-          excerpt + "\nSource : " + source.url;
-      }),
-      "Synthèse prudente : les extraits ci-dessus constituent les informations effectivement retournées par les sources. Ils permettent d'orienter la réponse, mais ne remplacent pas la lecture intégrale des documents. Pour une conclusion solide, il faut confronter les sources primaires et vérifier leur date, leur contexte et leur pertinence par rapport à la question."
-    );
+    sections.push("Résultats documentaires les plus pertinents pour votre question :");
+    sections.push(...usable.map(({ source }, index) => {
+      const excerpt = selectRelevantExcerpt(question, source.excerpt);
+      const date = source.publishedAt ? " · " + source.publishedAt : "";
+      return (index + 1) + ". **" + clean(source.title) + "** (" + source.provider + date + ")\n" +
+        excerpt + "\nSource : " + source.url;
+    }));
+    sections.push("Ces passages sont des éléments extraits des résultats disponibles. Ils ne suffisent pas toujours à établir une conclusion définitive : vérifiez les documents originaux, leur date et leur contexte, surtout pour les décisions juridiques, les chiffres et les sujets sensibles.");
   } else {
-    sections.push(
-      "La recherche documentaire n'a retourné aucun extrait exploitable pour cette demande. BERSA ne va donc pas inventer de faits ni prétendre avoir vérifié la réponse sur Internet."
-    );
+    sections.push("Je n’ai pas trouvé de passage suffisamment pertinent dans les sources consultées. BERSA ne va pas inventer une réponse. Essayez de préciser la question ou de fournir un document de référence.");
   }
 
   if (savedKnowledge.trim()) {
-    sections.push("Connaissances déjà enregistrées dans BERSA :\n" + clean(savedKnowledge).slice(0, 1800));
+    sections.push("Informations déjà enregistrées dans BERSA :\n" + clean(savedKnowledge).slice(0, 1200));
   }
   if (dataContext.trim()) {
-    sections.push("Données locales pertinentes :\n" + clean(dataContext).slice(0, 1200));
+    sections.push("Données locales disponibles :\n" + clean(dataContext).slice(0, 800));
   }
-
-  sections.push("Question traitée : " + clean(question));
-  sections.push("Limite actuelle : cette réponse documentaire est construite par le système de collecte et de structuration de BERSA. Elle n'est pas encore produite par un modèle linguistique propre entraîné par BERSA.");
+  sections.push("Question : " + clean(question));
+  sections.push("Statut : réponse documentaire déterministe. Le moteur linguistique propre à BERSA reste à développer et à entraîner.");
   return sections.join("\n\n");
 }
