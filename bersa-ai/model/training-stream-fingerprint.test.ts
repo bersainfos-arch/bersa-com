@@ -15,7 +15,7 @@ describe("BERSA streaming corpus fingerprint", () => {
   it("is stable for repeatable source factories", () => {
     const source = () => [example("a"), example("b", 3)];
     const first = fingerprintBersaTrainingStream(source, () => [example("v", 5)], BERSA_110M_CONFIG, 16, 7);
-    const second = fingerprintBersaTrainingStream(source, [example("v", 5)], BERSA_110M_CONFIG, 16, 7);
+    const second = fingerprintBersaTrainingStream(source, () => [example("v", 5)], BERSA_110M_CONFIG, 16, 7);
     expect(first).toBe(second);
   });
 
@@ -24,7 +24,7 @@ describe("BERSA streaming corpus fingerprint", () => {
       () => [example("a")], () => [example("v")], BERSA_110M_CONFIG, 16, 7,
     );
     const changedTraining = fingerprintBersaTrainingStream(
-      () => [example("a", 9)], [example("v")], BERSA_110M_CONFIG, 16, 7,
+      () => [example("a", 9)], () => [example("v")], BERSA_110M_CONFIG, 16, 7,
     );
     const changedValidation = fingerprintBersaTrainingStream(
       () => [example("a")], () => [example("v", 9)], BERSA_110M_CONFIG, 16, 7,
