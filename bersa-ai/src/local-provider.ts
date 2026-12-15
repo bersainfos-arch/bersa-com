@@ -10,22 +10,23 @@ function parseStreamLine(line: string): string | undefined {
   if (!normalized.startsWith("data:")) return undefined;
   const data = normalized.slice(5).trim();
   if (!data || data === "[DONE]") return undefined;
+  let event: {
+    choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
+  };
   try {
-    const event = JSON.parse(data) as {
-      choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
-    };
-    const choice = event.choices?.[0];
-    if (choice?.finish_reason === "length") {
-      throw new BersaAIError(
-        "La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation.",
-        502,
-      );
-    }
-    const chunk = choice?.delta?.content;
-    return typeof chunk === "string" && chunk ? chunk : undefined;
+    event = JSON.parse(data) as typeof event;
   } catch {
     return undefined;
   }
+  const choice = event.choices?.[0];
+  if (choice?.finish_reason === "length") {
+    throw new BersaAIError(
+      "La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation.",
+      502,
+    );
+  }
+  const chunk = choice?.delta?.content;
+  return typeof chunk === "string" && chunk ? chunk : undefined;
 }
 
 function normalizeBaseUrl(value: string): string {
