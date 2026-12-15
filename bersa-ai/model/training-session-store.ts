@@ -192,10 +192,15 @@ export async function saveBersaTrainingSessionChunks(
       "content-type": "application/octet-stream",
       "bersa-format": "training-checkpoint-chunk",
     });
+    // Verify the immutable chunk before publishing a manifest that references it.
+    const persisted = await store.get(key);
+    if (!persisted || persisted.length !== chunk.length || checksum(persisted) !== checksum(chunk)) {
+      throw new Error("Training checkpoint chunk failed read-after-write verification.");
+    }
     keys.push(key);
-    totalBytes += chunk.length;
+    totalBytes += persisted.length;
     if (!Number.isSafeInteger(totalBytes)) throw new Error("Checkpoint stream is too large.");
-    for (const byte of chunk) {
+    for (const byte of persisted) {
       hash ^= byte;
       hash = Math.imul(hash, 0x01000193);
     }
@@ -221,10 +226,20 @@ export async function saveBersaTrainingSessionChunks(
     latestMetrics: input.metrics, languageMetrics: input.languageMetrics,
     dossierMetrics: input.dossierMetrics,
   };
-  await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(manifest)), {
+  const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
+  await store.put(manifestKey, manifestBytes, {
     "content-type": "application/json", "bersa-format": "training-session-v2",
   });
-  return manifest;
+  // Read back the pointer to ensure the intended immutable revision is published.
+  const publishedBytes = await store.get(manifestKey);
+  if (!publishedBytes) throw new Error("Training session manifest could not be read after publication.");
+  const published = parseManifest(publishedBytes);
+  if (published.sessionId !== sessionId || published.revision !== revision
+    || published.checkpointChecksum !== manifest.checkpointChecksum
+    || published.checkpointBytes !== manifest.checkpointBytes) {
+    throw new Error("Training session manifest publication verification failed.");
+  }
+  return published;
 }
 
 /**
