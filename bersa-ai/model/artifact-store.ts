@@ -18,6 +18,8 @@ export interface BersaArtifactShard {
   readonly offset: number;
   readonly byteLength: number;
   readonly checksum: number;
+  /** SHA-256 digest of the exact shard bytes (hex, lowercase). */
+  readonly sha256: string;
 }
 
 export interface BersaArtifactTensorDescriptor {
@@ -30,7 +32,7 @@ export interface BersaArtifactTensorDescriptor {
 
 export interface BersaArtifactManifest {
   readonly format: "BERSA-INT8-ARTIFACT";
-  readonly version: 1;
+  readonly version: 2;
   readonly modelName: string;
   readonly createdAt: string;
   readonly totalParameterCount: number;
@@ -70,6 +72,12 @@ function checksum(bytes: Uint8Array): number {
   return hash >>> 0;
 }
 
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(bytes);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", copy.buffer);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function validatePrefix(prefix: string): string {
   const normalized = prefix.replace(/^\/+|\/+$/g, "");
   if (!normalized || normalized.includes("..") || normalized.includes("\\\\")) {
@@ -81,7 +89,7 @@ function validatePrefix(prefix: string): string {
 function validateManifest(value: unknown): BersaArtifactManifest {
   if (!value || typeof value !== "object") throw new Error("Invalid BERSA artifact manifest.");
   const manifest = value as BersaArtifactManifest;
-  if (manifest.format !== "BERSA-INT8-ARTIFACT" || manifest.version !== 1
+  if (manifest.format !== "BERSA-INT8-ARTIFACT" || manifest.version !== 2
     || typeof manifest.modelName !== "string" || !manifest.modelName.trim()
     || typeof manifest.createdAt !== "string" || !Number.isFinite(Date.parse(manifest.createdAt))
     || !Number.isSafeInteger(manifest.totalParameterCount) || manifest.totalParameterCount < 1
@@ -112,7 +120,7 @@ function validateManifest(value: unknown): BersaArtifactManifest {
       if (typeof shard.key !== "string" || !shard.key.trim() || shardKeys.has(shard.key)
         || !Number.isSafeInteger(shard.offset) || shard.offset !== offset
         || !Number.isSafeInteger(shard.byteLength) || shard.byteLength <= 0
-        || !Number.isSafeInteger(shard.checksum) || shard.checksum < 0 || shard.checksum > 0xffffffff) {
+        || !Number.isSafeInteger(shard.checksum) || shard.checksum < 0 || shard.checksum > 0xffffffff\n        || typeof shard.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(shard.sha256)) {
         throw new Error("Invalid or discontinuous BERSA artifact shard.");
       }
       shardKeys.add(shard.key);
@@ -160,7 +168,7 @@ export async function writeBersaQuantizedArtifacts(
       const part = bytes.slice(offset, Math.min(offset + shardBytes, bytes.length));
       const key = `${prefix}/tensors/${encodeURIComponent(source.name)}/${shardIndex.toString().padStart(6, "0")}.i8`;
       await store.put(key, part, { "content-type": "application/octet-stream", "bersa-format": "int8" });
-      shards.push({ key, offset, byteLength: part.length, checksum: checksum(part) });
+      shards.push({ key, offset, byteLength: part.length, checksum: checksum(part), sha256: await sha256Hex(part) });
     }
     descriptors.push({
       name: quantized.name,
@@ -182,7 +190,7 @@ export async function writeBersaQuantizedArtifacts(
   const encoded = new TextEncoder().encode(JSON.stringify(manifest));
   await store.put(`${prefix}/${MANIFEST_FILE}`, encoded, {
     "content-type": "application/json",
-    "bersa-format": "manifest-v1",
+    "bersa-format": "manifest-v2",
   });
   return manifest;
 }
@@ -234,7 +242,7 @@ export async function* loadBersaQuantizedArtifacts(
         throw new Error("BERSA artifact shard key escapes its model prefix.");
       }
       const bytes = await store.get(shard.key);
-      if (!bytes || bytes.byteLength !== shard.byteLength || checksum(bytes) !== shard.checksum) {
+      if (!bytes || bytes.byteLength !== shard.byteLength || checksum(bytes) !== shard.checksum\n        || await sha256Hex(bytes) !== shard.sha256) {
         throw new Error(`Missing or corrupted BERSA artifact shard: ${shard.key}.`);
       }
       quantizedValues.set(bytes, shard.offset);
