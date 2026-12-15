@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBersaDataset, prepareBersaDatasetStream, streamBersaDatasetExamples } from "./dataset";
+import { buildBersaDataset, prepareBersaDatasetStream, prepareBersaAsyncDatasetStream, streamBersaDatasetExamples } from "./dataset";
 import type { PreparedCorpusRecord } from "../src/corpus-preparation";
 
 function record(id: string, text: string, split: PreparedCorpusRecord["split"]): PreparedCorpusRecord {
@@ -34,6 +34,40 @@ describe("BERSA leakage-aware dataset builder", () => {
     expect(example.inputTokenIds).toHaveLength(6);
     expect(example.targetTokenIds).toHaveLength(6);
     expect(example.targetTokenIds.slice(0, -1)).toEqual(example.inputTokenIds.slice(1));
+  });
+
+  it("prepares asynchronous splits without training the tokenizer on validation or test", async () => {
+    const records = [
+      record("async-train", "La recherche scientifique améliore la connaissance.", "train"),
+      record("async-validation", "Validation avec symbole Ω absent de l'entraînement.", "validation"),
+      record("async-test", "Test indépendant du modèle BERSA.", "test"),
+    ];
+    async function* readRecords() {
+      for (const item of records) yield item;
+    }
+    const prepared = await prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128, sequenceLength: 5, stride: 5,
+      maximumUniqueSegments: 1_000,
+    });
+    const train: BersaTrainingExample[] = [];
+    for await (const example of prepared.createTrainingExamples()) train.push(example);
+    const validation: BersaTrainingExample[] = [];
+    for await (const example of prepared.createValidationExamples()) validation.push(example);
+    const test: BersaTrainingExample[] = [];
+    for await (const example of prepared.createTestExamples()) test.push(example);
+    expect(train.length).toBeGreaterThan(0);
+    expect(validation.every((example) => example.recordId === "async-validation")).toBe(true);
+    expect(test.every((example) => example.recordId === "async-test")).toBe(true);
+    expect(prepared.tokenizer.encode("Ω")).toEqual([prepared.tokenizer.unknownTokenId]);
+  });
+
+  it("rejects an asynchronous corpus without training records", async () => {
+    async function* readRecords() {
+      yield record("only-validation", "Validation uniquement.", "validation");
+    }
+    await expect(prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 64, sequenceLength: 4,
+    })).rejects.toThrow("training-split record");
   });
 
   it("requires an authorized training split", () => {
