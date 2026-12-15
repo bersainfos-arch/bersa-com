@@ -87,3 +87,14 @@ Une deuxième voie de registre, plus adaptée à la synchronisation multi-instan
 La migration 0022 est enregistrée dans le journal Drizzle mais **n'a pas été appliquée** au projet Supabase. Tant qu'elle ne l'est pas, le nouvel adaptateur échouera volontairement avec l'erreur PostgreSQL correspondante. Aucune découverte n'a été lancée et aucune donnée n'a été écrite.
 
 Ce registre PostgreSQL est destiné à remplacer le JSON Storage comme source d'autorité pour les candidats. Le stockage Supabase dédié reste réservé aux artefacts binaires et aux futurs checkpoints, pas à l'état transactionnel du registre.
+
+## Tests d'orchestration PostgreSQL — ajout du 15 décembre 2026
+
+Le nouveau test `sync-dossier-sources-postgres.server.test.ts` vérifie le chemin explicite découverte → registre PostgreSQL :
+- séquentialité stricte des dossiers (découverte puis persistance avant le dossier suivant) ;
+- maintien du nombre de candidats découverts lorsqu'une écriture PostgreSQL échoue ;
+- poursuite des dossiers suivants après une erreur isolée ;
+- refus des identifiants inconnus/dupliqués et d'un signal déjà annulé ;
+- arrêt avant toute recherche lorsque le client privé ne peut pas être initialisé.
+
+Une correction associée conserve désormais les compteurs de découverte et les avertissements même si la persistance échoue. Cela évite de présenter une erreur d'écriture comme une absence de sources découvertes.
