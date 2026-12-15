@@ -660,6 +660,9 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
         cleanedSection = stripDuplicateTitle(cleanedSection, partTitle);
         let currentSectionWords = countDocumentWords(cleanedSection);
         let generationAttempt = 0;
+        const continuityMemory = buildSectionContinuityMemory(
+          plannedParts.filter(p => p.kind === 'body' && p.completed && p.id !== partItem.id)
+        );
 
         // Continuation autonome : aucune limite arbitraire de six appels et aucun arrêt
         // pour volume insuffisant. Le contenu reçu est sauvegardé après chaque complément.
@@ -684,10 +687,8 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
             desiredWords,
             citationStyle: data.citationStyle || 'APA',
             context: [
-              buildSectionContinuityMemory(
-                plannedParts.filter(p => p.kind === 'body' && p.completed && p.id !== partItem.id)
-              )
-                ? `MÉMOIRE DE CONTINUITÉ DU DOCUMENT — synthèse déterministe des rubriques achevées :\n${buildSectionContinuityMemory(plannedParts.filter(p => p.kind === 'body' && p.completed && p.id !== partItem.id))}\n\nFais progresser l'argumentation sans répéter ces acquis et établis une transition logique depuis la dernière rubrique.`
+              continuityMemory
+                ? `MÉMOIRE DE CONTINUITÉ DU DOCUMENT — synthèse déterministe des rubriques achevées :\n${continuityMemory}\n\nFais progresser l'argumentation sans répéter ces acquis et établis une transition logique depuis la dernière rubrique.`
                 : 'Première rubrique du corps : pose les fondements du raisonnement sans anticiper les chapitres suivants.',
               `POSITION DANS LE PLAN VALIDÉ : ${i + 1}/${bodyParts.length}. Rubrique suivante (à ne pas développer maintenant) : ${bodyParts[i + 1]?.title || 'aucune — dernière rubrique du corps'}.`,
               isExpansion ? `TEXTE DÉJÀ RÉDIGÉ POUR CETTE RUBRIQUE (à compléter sans le recopier) :\n${cleanedSection.slice(-9000)}` : ''
