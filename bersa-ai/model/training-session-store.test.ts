@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import type { BersaArtifactStore } from "./artifact-store";
+import {
+  loadBersaTrainingSession,
+  saveBersaTrainingSession,
+} from "./training-session-store";
+
+class MemoryStore implements BersaArtifactStore {
+  readonly values = new Map<string, Uint8Array>();
+  async get(key: string): Promise<Uint8Array | null> {
+    const value = this.values.get(key);
+    return value ? value.slice() : null;
+  }
+  async put(key: string, value: Uint8Array): Promise<void> {
+    this.values.set(key, value.slice());
+  }
+}
+
+const metrics = {
+  epoch: 2, trainingLoss: 1.2, validationLoss: 1.4,
+  validationPerplexity: 4.05, examplesTrained: 12, optimizerStep: 24,
+};
+
+describe("BERSA persistent training sessions", () => {
+  it("saves a checkpoint revision and reloads verified bytes", async () => {
+    const store = new MemoryStore();
+    const checkpointBytes = new Uint8Array([1, 2, 3, 4]);
+    const manifest = await saveBersaTrainingSession(store, {
+      sessionId: "session-fr-001",
+      modelName: "BERSA-LM-110M",
+      checkpointBytes,
+      metrics,
+      languageMetrics: [{ groupId: "fr", loss: 1.4, perplexity: 4.05, examplesEvaluated: 3, tokenCount: 12 }],
+      dossierMetrics: [],
+      updatedAt: "2026-12-15T12:00:00.000Z",
+    });
+    expect(manifest.revision).toBe(1);
+    const loaded = await loadBersaTrainingSession(store, "session-fr-001");
+    expect(Array.from(loaded.checkpointBytes)).toEqual([1, 2, 3, 4]);
+    expect(loaded.manifest.completedEpoch).toBe(2);
+    expect(loaded.manifest.status).toBe("paused");
+  });
+
+  it("keeps older immutable revisions when a new checkpoint is saved", async () => {
+    const store = new MemoryStore();
+    const input = {
+      sessionId: "session-fr-002",
+      modelName: "BERSA-LM-110M",
+      metrics,
+      languageMetrics: [],
+      dossierMetrics: [],
+    };
+    await saveBersaTrainingSession(store, { ...input, checkpointBytes: new Uint8Array([1]) });
+    const second = await saveBersaTrainingSession(store, {
+      ...input, checkpointBytes: new Uint8Array([2, 3]), status: "running",
+    });
+    expect(second.revision).toBe(2);
+    expect(store.values.has("training-sessions/session-fr-002/revisions/checkpoint-00000001.bin")).toBe(true);
+    expect((await loadBersaTrainingSession(store, "session-fr-002")).manifest.status).toBe("running");
+  });
+
+  it("detects checkpoint corruption", async () => {
+    const store = new MemoryStore();
+    await saveBersaTrainingSession(store, {
+      sessionId: "session-fr-003", modelName: "BERSA-LM-110M",
+      checkpointBytes: new Uint8Array([7, 8]), metrics,
+      languageMetrics: [], dossierMetrics: [],
+    });
+    store.values.set(
+      "training-sessions/session-fr-003/revisions/checkpoint-00000001.bin",
+      new Uint8Array([7, 9]),
+    );
+    await expect(loadBersaTrainingSession(store, "session-fr-003")).rejects.toThrow("missing or corrupted");
+  });
+
+  it("rejects unsafe session IDs", async () => {
+    const store = new MemoryStore();
+    await expect(loadBersaTrainingSession(store, "../escape")).rejects.toThrow("safe characters");
+  });
+});
