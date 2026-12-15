@@ -3,12 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import bersaWorker from "../../server";
 
-type Action = "chat" | "research" | "health";
+type Action = "chat" | "research" | "health" | "image";
 
 async function dispatch(request: Request, action: string): Promise<Response> {
   const expectedPath = `/api/bersa-ai/${action}`;
   const actualPath = new URL(request.url).pathname;
-  if (actualPath !== expectedPath || !["chat", "research", "health"].includes(action)) {
+  if (actualPath !== expectedPath || !["chat", "research", "health", "image"].includes(action)) {
     return Response.json({ error: "Service BERSA AI introuvable." }, { status: 404 });
   }
 
