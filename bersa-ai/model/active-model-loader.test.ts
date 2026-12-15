@@ -97,6 +97,25 @@ describe("active BERSA model loader", () => {
     expect(loaded.tokenizer.tokens).toEqual(tokenizer.tokens);
     expect(loaded.runtime.status().loaded).toBe(true);
 
+    const signatureBytes = await store.get(`${prefix}/bundle-signature.json`);
+    if (!signatureBytes) throw new Error("Test release signature missing.");
+    const signatureRecord = JSON.parse(new TextDecoder().decode(signatureBytes));
+    signatureRecord.signatureHex = "00".repeat(64);
+    await store.put(`${prefix}/bundle-signature.json`, new TextEncoder().encode(JSON.stringify(signatureRecord)));
+    await expect(loadActiveBersaModel(store, {
+      modelName: config.name,
+      config,
+      releasePublicKey: await trustedReleasePublicKey(),
+      availableMemoryBytes: 128 * 1024 * 1024,
+      artifacts: {
+        maximumArtifactBytes: 1_000_000,
+        maximumTensorArtifactBytes: 1_000_000,
+        maximumFloat32WeightBytes: 1_000_000,
+      },
+      runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
+    })).rejects.toThrow("release signature verification failed");
+    await signTestBundle(store, prefix);
+
     const tokenizerBytes = await store.get(`${prefix}/tokenizer.json`);
     if (!tokenizerBytes) throw new Error("Test tokenizer missing.");
     tokenizerBytes[0] = tokenizerBytes[0]! ^ 0x01;
