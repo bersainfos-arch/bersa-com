@@ -9,12 +9,24 @@ import { differentiableBersaForward } from "./autograd-model";
 import type { BersaTrainingExample } from "./dataset";
 import { createAdamWState, tokenCrossEntropy, type AdamWConfig, type AdamWState } from "./training";
 import { trainBersaSequenceStep } from "./train-step";
+import { encodeBersaTrainingCheckpoint } from "./training-checkpoint";
 
 export interface BersaTrainingOptions {
   readonly epochs: number;
   readonly shuffleSeed?: number;
   readonly maxTrainingExamplesPerEpoch?: number;
   readonly optimizerConfig?: AdamWConfig;
+  /** Completed epochs before this call; keeps shuffle order deterministic on resume. */
+  readonly startingEpoch?: number;
+  /** Called after each completed epoch with metrics and a durable checkpoint. */
+  readonly onEpochEnd?: (snapshot: BersaEpochSnapshot) => void;
+}
+
+export interface BersaEpochSnapshot {
+  readonly metrics: BersaEpochMetrics;
+  readonly languageMetrics: readonly BersaGroupedEvaluation[];
+  readonly dossierMetrics: readonly BersaGroupedEvaluation[];
+  readonly checkpointBytes: Uint8Array;
 }
 
 export interface BersaEpochMetrics {
@@ -187,13 +199,18 @@ export function trainBersaModel(
   validateExamples(validationExamples, config);
 
   const seed = options.shuffleSeed ?? 1;
+  const startingEpoch = options.startingEpoch ?? 0;
+  if (!Number.isSafeInteger(startingEpoch) || startingEpoch < 0) {
+    throw new Error("Starting epoch must be a non-negative safe integer.");
+  }
   const limit = options.maxTrainingExamplesPerEpoch ?? trainingExamples.length;
   if (!Number.isSafeInteger(limit) || limit <= 0) {
     throw new Error("Maximum training examples per epoch must be a positive integer.");
   }
 
   const history: BersaEpochMetrics[] = [];
-  for (let epoch = 0; epoch < options.epochs; epoch += 1) {
+  for (let epochIndex = 0; epochIndex < options.epochs; epochIndex += 1) {
+    const epoch = startingEpoch + epochIndex;
     const ordered = selectBalancedBersaExamples(trainingExamples, limit, seed + epoch);
     let totalLoss = 0;
     let tokenCount = 0;
@@ -212,14 +229,23 @@ export function trainBersaModel(
     const validation = validationExamples.length > 0
       ? evaluateBersaExamples(validationExamples, config, weights)
       : null;
-    history.push({
+    const metrics: BersaEpochMetrics = {
       epoch: epoch + 1,
       trainingLoss: totalLoss / tokenCount,
       validationLoss: validation?.loss ?? null,
       validationPerplexity: validation?.perplexity ?? null,
       examplesTrained: ordered.length,
       optimizerStep: optimizerState.step,
-    });
+    };
+    history.push(metrics);
+    if (options.onEpochEnd) {
+      const languageMetrics = evaluateBersaExamplesByGroup(validationExamples, "language", config, weights);
+      const dossierMetrics = evaluateBersaExamplesByGroup(validationExamples, "dossier", config, weights);
+      const checkpointBytes = encodeBersaTrainingCheckpoint(
+        config, weights, optimizerState, options.optimizerConfig,
+      );
+      options.onEpochEnd({ metrics, languageMetrics, dossierMetrics, checkpointBytes });
+    }
   }
   return { history, optimizerState };
 }
