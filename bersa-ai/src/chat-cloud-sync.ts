@@ -1,0 +1,174 @@
+import type { Chat, ChatMessage } from "./chat-history";
+
+type CloudConversation = {
+  id: string;
+  title: string;
+  payload: unknown;
+  revision: number;
+  updatedAt: string;
+};
+
+type CloudListResponse = {
+  items?: CloudConversation[];
+  nextCursor?: { updatedAt: string; id: string } | null;
+};
+
+export class BersaChatSyncError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "BersaChatSyncError";
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function cleanMessages(value: unknown): ChatMessage[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is ChatMessage =>
+    isRecord(item) &&
+    typeof item.id === "string" &&
+    (item.role === "user" || item.role === "assistant") &&
+    typeof item.content === "string",
+  ).map((message) => ({
+    id: message.id,
+    role: message.role,
+    content: message.content,
+    ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
+    ...(Array.isArray(message.researchProviders)
+      ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
+      : {}),
+  }));
+}
+
+function toLocalChat(item: CloudConversation): Chat | null {
+  if (!isRecord(item.payload)) return null;
+  const messages = cleanMessages(item.payload.messages);
+  const updatedAt = typeof item.payload.updatedAt === "number" && Number.isFinite(item.payload.updatedAt)
+    ? item.payload.updatedAt
+    : Date.parse(item.updatedAt);
+  if (!Number.isFinite(updatedAt)) return null;
+  return { id: item.id, title: item.title, updatedAt, messages };
+}
+
+async function callApi<T>(
+  path: string,
+  accessToken: string,
+  init: RequestInit,
+  fetcher: typeof fetch,
+): Promise<T> {
+  if (!accessToken.trim()) throw new BersaChatSyncError("Session utilisateur absente.", 401);
+  const headers = new Headers(init.headers);
+  headers.set("authorization", "Bearer " + accessToken);
+  headers.set("accept", "application/json");
+  if (init.body !== undefined) headers.set("content-type", "application/json");
+  let response: Response;
+  try {
+    response = await fetcher(path, { ...init, headers, credentials: "same-origin" });
+  } catch {
+    throw new BersaChatSyncError("Synchronisation des conversations indisponible.", 0);
+  }
+  let body: unknown;
+  try { body = await response.json(); } catch { body = null; }
+  if (!response.ok) {
+    const message = isRecord(body) && typeof body.error === "string"
+      ? body.error
+      : "Synchronisation des conversations indisponible.";
+    throw new BersaChatSyncError(message, response.status);
+  }
+  return body as T;
+}
+
+function toPayload(chat: Chat) {
+  return {
+    updatedAt: chat.updatedAt,
+    messages: chat.messages.map((message) => ({
+      id: message.id,
+      role: message.role,
+      content: message.content,
+      ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
+      ...(message.researchProviders ? { researchProviders: message.researchProviders } : {}),
+    })),
+  };
+}
+
+/** Cloud adapter only. Callers must keep local history as the source of recovery. */
+export async function listCloudChats(
+  accessToken: string,
+  fetcher: typeof fetch = fetch,
+): Promise<{ chats: Chat[]; nextCursor: CloudListResponse["nextCursor"] }> {
+  const result = await callApi<CloudListResponse>(
+    "/api/bersa-ai/conversations?limit=50",
+    accessToken,
+    { method: "GET" },
+    fetcher,
+  );
+  return {
+    chats: (Array.isArray(result.items) ? result.items : [])
+      .map(toLocalChat)
+      .filter((chat): chat is Chat => chat !== null),
+    nextCursor: result.nextCursor ?? null,
+  };
+}
+
+export async function createCloudChat(
+  chat: Chat,
+  accessToken: string,
+  fetcher: typeof fetch = fetch,
+): Promise<{ revision: number }> {
+  const result = await callApi<{ conversation?: { revision?: number } }>(
+    "/api/bersa-ai/conversations",
+    accessToken,
+    {
+      method: "POST",
+      body: JSON.stringify({ id: chat.id, title: chat.title, payload: toPayload(chat) }),
+    },
+    fetcher,
+  );
+  if (!Number.isSafeInteger(result.conversation?.revision)) {
+    throw new BersaChatSyncError("Réponse de synchronisation invalide.", 502);
+  }
+  return { revision: result.conversation.revision as number };
+}
+
+export async function updateCloudChat(
+  chat: Chat,
+  expectedRevision: number,
+  accessToken: string,
+  fetcher: typeof fetch = fetch,
+): Promise<{ revision: number }> {
+  const result = await callApi<{ conversation?: { revision?: number } }>(
+    "/api/bersa-ai/conversations/" + encodeURIComponent(chat.id),
+    accessToken,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        expectedRevision,
+        title: chat.title,
+        payload: toPayload(chat),
+      }),
+    },
+    fetcher,
+  );
+  if (!Number.isSafeInteger(result.conversation?.revision)) {
+    throw new BersaChatSyncError("Réponse de synchronisation invalide.", 502);
+  }
+  return { revision: result.conversation.revision as number };
+}
+
+export async function deleteCloudChat(
+  chatId: string,
+  accessToken: string,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  await callApi<{ deleted: boolean }>(
+    "/api/bersa-ai/conversations/" + encodeURIComponent(chatId),
+    accessToken,
+    { method: "DELETE" },
+    fetcher,
+  );
+}
