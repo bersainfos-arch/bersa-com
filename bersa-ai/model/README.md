@@ -24,6 +24,7 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 ## What is implemented
 
 - An explicit, validated architecture configuration and deterministic parameter counter.
+- A deterministic BPE tokenizer that can be trained from an explicitly supplied multilingual corpus and align its vocabulary to the configured model size.
 - Native row-major Float32 tensor primitives, matrix multiplication, LayerNorm, GELU, softmax and causal multi-head attention.
 - A Pre-LayerNorm decoder block with residual connections and feed-forward projections.
 - A forward inference pass with token/position embeddings, stacked decoder blocks, tied output projection and deterministic greedy next-token selection.
@@ -37,7 +38,7 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 
 ## What is not yet implemented
 
-The repository does not yet contain trained BERSA weights, a corpus batching/epoch scheduler, tokenizer-to-model integration, production checkpoint mapping for every model tensor, sampling strategies, or a production inference server. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
+The repository does not yet contain trained BERSA weights, a corpus batching/epoch scheduler, production tokenizer-to-model pipeline integration, production checkpoint mapping for every model tensor, sampling strategies, or a production inference server. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
 
 ## Compute reality
 
