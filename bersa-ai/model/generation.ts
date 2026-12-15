@@ -34,12 +34,52 @@ function randomGenerator(seed: number): () => number {
   };
 }
 
+function validatePromptTokens(promptTokenIds: readonly number[], config: BersaModelConfig): void {
+  if (promptTokenIds.length === 0) throw new Error("Generation requires at least one prompt token.");
+  if (promptTokenIds.length > config.maximumSequenceLength) {
+    throw new Error("Prompt exceeds the configured context window.");
+  }
+  for (const tokenId of promptTokenIds) {
+    if (!Number.isSafeInteger(tokenId) || tokenId < 0 || tokenId >= config.vocabularySize) {
+      throw new Error("Prompt token ID is outside the BERSA model vocabulary.");
+    }
+  }
+}
+
+function validateGenerationOptions(
+  config: BersaModelConfig,
+  options: BersaGenerationOptions,
+): { temperature: number; topK: number; eosTokenId: number; seed: number } {
+  if (!Number.isSafeInteger(options.maxNewTokens) || options.maxNewTokens <= 0) {
+    throw new Error("Maximum generated token count must be a positive integer.");
+  }
+  const temperature = options.temperature ?? 0;
+  const topK = options.topK ?? config.vocabularySize;
+  const eosTokenId = options.eosTokenId ?? 3;
+  const seed = options.seed ?? 1;
+  if (!Number.isFinite(temperature) || temperature < 0) {
+    throw new Error("Generation temperature must be finite and non-negative.");
+  }
+  if (!Number.isSafeInteger(topK) || topK <= 0 || topK > config.vocabularySize) {
+    throw new Error("Top-k must be a positive integer no larger than the vocabulary.");
+  }
+  if (!Number.isSafeInteger(eosTokenId) || eosTokenId < 0 || eosTokenId >= config.vocabularySize) {
+    throw new Error("EOS token ID is outside the model vocabulary.");
+  }
+  if (!Number.isSafeInteger(seed)) throw new Error("Generation seed must be a safe integer.");
+  return { temperature, topK, eosTokenId, seed };
+}
+
 function sampleToken(
   logits: Float32Array,
   temperature: number,
   topK: number,
   random: () => number,
 ): number {
+  if (logits.length === 0) throw new Error("Model returned an empty logits vector.");
+  for (const logit of logits) {
+    if (!Number.isFinite(logit)) throw new Error("Model returned non-finite logits; generation was stopped.");
+  }
   const candidates = Array.from({ length: logits.length }, (_, tokenId) => tokenId)
     .sort((left, right) => {
       const difference = logits[right]! - logits[left]!;
@@ -65,28 +105,8 @@ export function generateBersaTokens(
   weights: BersaModelWeights,
   options: BersaGenerationOptions,
 ): BersaGenerationResult {
-  if (promptTokenIds.length === 0) throw new Error("Generation requires at least one prompt token.");
-  if (!Number.isSafeInteger(options.maxNewTokens) || options.maxNewTokens <= 0) {
-    throw new Error("Maximum generated token count must be a positive integer.");
-  }
-  const temperature = options.temperature ?? 0;
-  const topK = options.topK ?? config.vocabularySize;
-  const eosTokenId = options.eosTokenId ?? 3;
-  const seed = options.seed ?? 1;
-  if (!Number.isFinite(temperature) || temperature < 0) {
-    throw new Error("Generation temperature must be finite and non-negative.");
-  }
-  if (!Number.isSafeInteger(topK) || topK <= 0 || topK > config.vocabularySize) {
-    throw new Error("Top-k must be a positive integer no larger than the vocabulary.");
-  }
-  if (!Number.isSafeInteger(eosTokenId) || eosTokenId < 0 || eosTokenId >= config.vocabularySize) {
-    throw new Error("EOS token ID is outside the model vocabulary.");
-  }
-  if (!Number.isSafeInteger(seed)) throw new Error("Generation seed must be a safe integer.");
-
-  if (promptTokenIds.length > config.maximumSequenceLength) {
-    throw new Error("Prompt exceeds the configured context window.");
-  }
+  validatePromptTokens(promptTokenIds, config);
+  const { temperature, topK, eosTokenId, seed } = validateGenerationOptions(config, options);
   const random = randomGenerator(seed);
   const generatedTokenIds: number[] = [];
   const allTokenIds = [...promptTokenIds];
@@ -155,27 +175,8 @@ export async function* streamBersaTokens(
   options: BersaAsyncGenerationOptions,
 ): AsyncGenerator<BersaTokenStreamEvent, BersaGenerationResult, void> {
   throwIfGenerationAborted(options.signal);
-  if (promptTokenIds.length === 0) throw new Error("Generation requires at least one prompt token.");
-  if (!Number.isSafeInteger(options.maxNewTokens) || options.maxNewTokens <= 0) {
-    throw new Error("Maximum generated token count must be a positive integer.");
-  }
-  const temperature = options.temperature ?? 0;
-  const topK = options.topK ?? config.vocabularySize;
-  const eosTokenId = options.eosTokenId ?? 3;
-  const seed = options.seed ?? 1;
-  if (!Number.isFinite(temperature) || temperature < 0) {
-    throw new Error("Generation temperature must be finite and non-negative.");
-  }
-  if (!Number.isSafeInteger(topK) || topK <= 0 || topK > config.vocabularySize) {
-    throw new Error("Top-k must be a positive integer no larger than the vocabulary.");
-  }
-  if (!Number.isSafeInteger(eosTokenId) || eosTokenId < 0 || eosTokenId >= config.vocabularySize) {
-    throw new Error("EOS token ID is outside the model vocabulary.");
-  }
-  if (!Number.isSafeInteger(seed)) throw new Error("Generation seed must be a safe integer.");
-  if (promptTokenIds.length > config.maximumSequenceLength) {
-    throw new Error("Prompt exceeds the configured context window.");
-  }
+  validatePromptTokens(promptTokenIds, config);
+  const { temperature, topK, eosTokenId, seed } = validateGenerationOptions(config, options);
 
   const yieldControl = options.yieldControl
     ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
