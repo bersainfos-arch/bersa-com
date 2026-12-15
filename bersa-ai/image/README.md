@@ -75,3 +75,6 @@ Le vérificateur du manifeste traite désormais le document comme une entrée no
 ## Contrat de stockage du journal
 
 `corpus-store.ts` définit le contrat minimal d'un futur stockage durable : lecture d'un instantané versionné et ajout atomique conditionné par la dernière empreinte connue (contrôle anti-écrasement concurrent). Aucune opération de modification ou suppression n'est exposée. L'implémentation en mémoire sert uniquement de référence et de test ; elle ne persiste rien après l'arrêt du processus et ne doit pas être utilisée comme stockage de production. Un adaptateur durable devra implémenter la comparaison et l'ajout dans une même transaction, puis réussir les mêmes tests de conformité.
+
+
+Le vérificateur du journal traite également les événements relus depuis un stockage comme des données non fiables. Il refuse les objets malformés, les types d'événements ou statuts incohérents, les décisions sans réviseur, les dates invalides, les séquences incorrectes et les empreintes ou liens de chaîne incorrects, sans propager d'exception.
