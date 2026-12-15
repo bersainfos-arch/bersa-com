@@ -106,11 +106,11 @@ export async function handleBersaConversations(
       if (rawCursor) {
         try {
           const parsed = JSON.parse(rawCursor) as unknown;
-          if (!isRecord(parsed) || typeof parsed.updatedAt !== "string" || typeof parsed.id !== "string" ||
-              !parsed.updatedAt.trim() || !parsed.id.trim()) {
+          if (!isRecord(parsed) || typeof parsed["updatedAt"] !== "string" || typeof parsed["id"] !== "string" ||
+              !parsed["updatedAt"].trim() || !parsed["id"].trim()) {
             return json({ error: "Curseur de corbeille invalide." }, 400);
           }
-          cursor = { updatedAt: parsed.updatedAt, id: parsed.id };
+          cursor = { updatedAt: parsed["updatedAt"], id: parsed["id"] };
         } catch {
           return json({ error: "Curseur de corbeille invalide." }, 400);
         }
@@ -135,15 +135,15 @@ export async function handleBersaConversations(
       if (rawCursor) {
         try {
           const parsed = JSON.parse(rawCursor) as unknown;
-          if (!isRecord(parsed) || typeof parsed.updatedAt !== "string" || typeof parsed.id !== "string") {
+          if (!isRecord(parsed) || typeof parsed["updatedAt"] !== "string" || typeof parsed["id"] !== "string") {
             return json({ error: "Curseur de pagination invalide." }, 400);
           }
-          cursor = { updatedAt: parsed.updatedAt, id: parsed.id };
+          cursor = { updatedAt: parsed["updatedAt"], id: parsed["id"] };
         } catch {
           return json({ error: "Curseur de pagination invalide." }, 400);
         }
       }
-      return json(await repository.list(authentication.identity.userId, { limit, ...(cursor ? { cursor } : {}) }));
+      return json(await repository.list(authentication.identity.userId, { ...(limit !== undefined ? { limit } : {}), ...(cursor ? { cursor } : {}) }));
     }
 
     if (!id && request.method === "POST") {
@@ -154,14 +154,14 @@ export async function handleBersaConversations(
         return json({ error: "Contenu de conversation invalide." }, 400);
       }
       if (!isRecord(body) || "ownerId" in body || "owner_id" in body ||
-          typeof body.id !== "string" || !("payload" in body) ||
-          (body.title !== undefined && typeof body.title !== "string")) {
+          typeof body["id"] !== "string" || !("payload" in body) ||
+          (body["title"] !== undefined && typeof body["title"] !== "string")) {
         return json({ error: "Données de création invalides." }, 400);
       }
       const conversation = await repository.create(authentication.identity.userId, {
-        id: body.id,
-        ...(typeof body.title === "string" ? { title: body.title } : {}),
-        payload: body.payload,
+        id: body["id"],
+        ...(typeof body["title"] === "string" ? { title: body["title"] } : {}),
+        payload: body["payload"],
       });
       return json({ conversation }, 201);
     }
@@ -192,15 +192,15 @@ export async function handleBersaConversations(
       return json({ error: "Contenu de conversation invalide." }, 400);
     }
     if (!isRecord(body) || "ownerId" in body || "owner_id" in body ||
-        !Number.isSafeInteger(body.expectedRevision) || typeof body.title !== "string" ||
+        !Number.isSafeInteger(body["expectedRevision"]) || typeof body["title"] !== "string" ||
         !("payload" in body)) {
       return json({ error: "Données de modification invalides." }, 400);
     }
     const conversation = await repository.update(authentication.identity.userId, {
       id,
-      expectedRevision: body.expectedRevision as number,
-      title: body.title,
-      payload: body.payload,
+      expectedRevision: body["expectedRevision"] as number,
+      title: body["title"],
+      payload: body["payload"],
     });
     return json({ conversation });
   } catch (error) {
