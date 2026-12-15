@@ -144,6 +144,22 @@ describe("private BERSA native compute handler", () => {
     expect(ensureReady).not.toHaveBeenCalled();
   });
 
+  it("rejects out-of-range generation parameters before loading the engine", async () => {
+    const ensureReady = vi.fn(async () => {});
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady,
+      maximumTokens: 64,
+    });
+    const response = await handler(request("/internal/bersa-ai/chat", "POST", {
+      messages: [{ role: "user", content: "Test" }],
+      maxTokens: 65,
+      temperature: 2.1,
+    }));
+    expect(response.status).toBe(400);
+    expect(ensureReady).not.toHaveBeenCalled();
+  });
+
   it("enforces request body size limits", async () => {
     const handler = createBersaNativeComputeHandler({
       manager: makeManager(makeProvider()),
