@@ -150,6 +150,12 @@ export function transformerBlockStep(
   if (input.rows !== 1 || cache.hiddenSize !== hiddenSize) {
     throw new Error("KV cache step requires one token and a matching hidden size.");
   }
+  if (!Number.isSafeInteger(cache.maximumSequenceLength) || cache.maximumSequenceLength <= 0
+    || !Number.isSafeInteger(cache.length) || cache.length < 0
+    || cache.keys.length !== cache.maximumSequenceLength * hiddenSize
+    || cache.values.length !== cache.maximumSequenceLength * hiddenSize) {
+    throw new Error("KV cache buffers or dimensions are invalid.");
+  }
   if (cache.length >= cache.maximumSequenceLength) {
     throw new Error("KV cache has reached its configured sequence limit.");
   }
