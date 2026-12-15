@@ -144,7 +144,7 @@ export function* encodeBersaCheckpointChunks(
   const alignedChunkBytes = Math.max(4, Math.floor(chunkBytes / 4) * 4);
   let pending = new Uint8Array(alignedChunkBytes);
   let used = 0;
-  const view = new DataView(pending.buffer);
+  let view = new DataView(pending.buffer);
   for (const tensor of checkpoint.tensors) {
     for (const value of tensor.values) {
       view.setFloat32(used, value, true);
@@ -152,6 +152,7 @@ export function* encodeBersaCheckpointChunks(
       if (used === pending.length) {
         yield emit(pending);
         pending = new Uint8Array(alignedChunkBytes);
+        view = new DataView(pending.buffer);
         used = 0;
       }
     }
