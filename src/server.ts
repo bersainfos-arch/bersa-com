@@ -92,13 +92,39 @@ async function readRequestBodyWithLimit(request: Request, maxBytes: number): Pro
   }
 }
 
+type WorkersAI = {
+  run: (model: string, input: Record<string, unknown>) => Promise<ReadableStream<Uint8Array> | unknown>;
+};
+
+/**
+ * Résout la liaison Workers AI depuis les deux contextes supportés :
+ * l'objet env fourni au Worker et le contexte Cloudflare natif.
+ * Cela évite de déclarer le moteur indisponible lorsqu'un adaptateur SSR
+ * transmet un env incomplet au handler applicatif.
+ */
+async function resolveWorkersAI(env: Record<string, unknown>): Promise<WorkersAI | undefined> {
+  const direct = env["AI"] as WorkersAI | undefined;
+  if (direct && typeof direct.run === "function") return direct;
+
+  try {
+    const cloudflare = await import("cloudflare:workers");
+    const nativeBinding = cloudflare.env && typeof cloudflare.env === "object"
+      ? (cloudflare.env as Record<string, unknown>)["AI"] as WorkersAI | undefined
+      : undefined;
+    if (nativeBinding && typeof nativeBinding.run === "function") return nativeBinding;
+  } catch {
+    // Le module Cloudflare n'existe pas dans les environnements locaux.
+  }
+  return undefined;
+}
+
 async function handleBersaAIChat(request: Request, env: Record<string, unknown>): Promise<Response> {
   if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "Origine de requête non autorisée." }, { status: 403 });
   if (!allowBersaRequest(request)) return Response.json({ error: "Trop de demandes rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
-  const ai = env["AI"] as { run?: (model: string, input: Record<string, unknown>) => Promise<ReadableStream<Uint8Array> | unknown> } | undefined;
-  if (!ai || typeof ai.run !== "function") {
+  const ai = await resolveWorkersAI(env);
+  if (!ai) {
     return Response.json({ error: "Le moteur IA hébergé n'est pas encore activé sur ce Worker. Ajoutez la liaison Workers AI puis republiez." }, { status: 503 });
   }
   let payload: { messages?: Array<{ role?: string; content?: string }> };
@@ -303,7 +329,7 @@ export default {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "GET, HEAD" } });
       }
-      const ai = bindings["AI"] as { run?: unknown } | undefined;
+      const ai = await resolveWorkersAI(bindings);
       const available = !!ai && typeof ai.run === "function";
       return Response.json(
         { status: available ? "ready" : "unavailable", worker: "bersa", aiBinding: available },
