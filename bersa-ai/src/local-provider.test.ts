@@ -66,6 +66,44 @@ describe("BERSA private inference provider", () => {
     expect(chunks).toEqual(["BERSA ", "Core"]);
   });
 
+  it("flushes a final SSE event when the upstream omits its trailing newline", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Dernier fragment"}}]}'));
+        controller.close();
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+    });
+    const chunks: string[] = [];
+    for await (const chunk of provider.stream({
+      messages: [{ role: "user", content: "Test de fin de flux" }],
+    })) chunks.push(chunk);
+    expect(chunks).toEqual(["Dernier fragment"]);
+  });
+
+  it("parses CRLF-delimited SSE events", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"CRLF"}}]}\r\n\r\ndata: [DONE]\r\n\r\n'));
+        controller.close();
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+    });
+    const chunks: string[] = [];
+    for await (const chunk of provider.stream({
+      messages: [{ role: "user", content: "Test CRLF" }],
+    })) chunks.push(chunk);
+    expect(chunks).toEqual(["CRLF"]);
+  });
+
   it("does not expose private tokens in browser-facing model output", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       choices: [{ message: { content: "Réponse sans secret." } }],
