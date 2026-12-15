@@ -132,6 +132,37 @@ describe("BERSA model version registry", () => {
       .rejects.toThrow("artifact manifest is missing");
   });
 
+  it("refuses registration when the tokenizer artifact is missing", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "missing-tokenizer");
+    store.values.delete(`${artifacts.prefix}/tokenizer.json`);
+    await expect(registerBersaModelVersion(store, {
+      versionId: "missing-tokenizer",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
+    })).rejects.toThrow("tokenizer artifact must exist");
+  });
+
+  it("refuses a manifest for a different model or an unrelated manifest key", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "wrong-model", "OTHER-MODEL");
+    await expect(registerBersaModelVersion(store, {
+      versionId: "wrong-model",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
+    })).rejects.toThrow("model name does not match");
+
+    const matching = await publishTestArtifacts(store, "wrong-key");
+    await expect(registerBersaModelVersion(store, {
+      versionId: "wrong-key",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: matching.prefix,
+      artifactManifestKey: "artifacts/another-version/manifest.json",
+    })).rejects.toThrow("manifest key must match");
+  });
+
   it("does not allow a version ID to be reused", async () => {
     const store = new MemoryStore();
     await candidate(store, "version-201");
