@@ -36,3 +36,11 @@ Ces diagnostics empêchent actuellement d'atteindre les étapes de tests et de b
 - Phase 1 : **non validée**.
 - Prochaine tâche : corriger les diagnostics TypeScript par groupes, relancer la CI, puis seulement exécuter les tests et le build.
 - Aucun déploiement de production n'a été lancé.
+
+## Résolution et nouveau contrôle — 15 décembre 2026
+
+Les diagnostics TypeScript listés ci-dessus ont été corrigés sans désactiver les règles strictes. Les échecs de tests qui sont apparus ensuite ont également été traités : limites sérialisées de la mémoire conversationnelle, flux de génération sans pause après le dernier token, fixtures de provenance et de JSONL, couverture de validation, et ordre des contrôles d'artefacts tokenizer.
+
+**Résultat final vérifié :** workflow CI `49595780855`, commit `c4086f8d14f7eaf3652b4e1fa6334b95c4a3fccf`, conclusion `success`. Étapes réussies : TypeScript, tests automatisés, tests du cœur conversationnel, tests du modèle et de l'entraînement BERSA, build de production, migration privée des mémoires et contrôle de configuration Worker.
+
+Ce résultat ne prouve ni le déploiement en production, ni l'existence de poids BERSA-LM entraînés, ni le fonctionnement d'un hôte d'inférence privé. Aucun déploiement n'a été lancé. La phase 1 reste ouverte pour les essais bout en bout du moteur natif, l'authentification, l'annulation et la reprise.
