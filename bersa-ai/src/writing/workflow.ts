@@ -98,7 +98,10 @@ export async function generateHostedPlan(request: WritingRequest, signal?: Abort
   const chunks: string[] = [];
   for await (const chunk of streamHostedBersaResponse(
     [{ role: "user", content: buildPlanGenerationPrompt({ ...request, targetWords }) }], signal, 0,
-    { maxTokens: 2048, temperature: 0.25 },
+    {
+      maxTokens: Math.min(4096, Math.max(2048, requiredDocumentSections(targetWords) * 32)),
+      temperature: 0.25,
+    },
   )) chunks.push(chunk);
   const plan = parseGeneratedPlan(chunks.join(""));
   const minimumSections = requiredDocumentSections(targetWords);
