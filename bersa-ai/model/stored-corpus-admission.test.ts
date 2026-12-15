@@ -90,6 +90,32 @@ describe("BERSA stored corpus admission", () => {
     })).rejects.toThrow("fully rights-reviewed");
   });
 
+  it("blocks corrupted text introduced after corpus preparation", async () => {
+    const values = new Map<string, Uint8Array>();
+    const store: BersaArtifactStore = {
+      get: async (key) => values.get(key)?.slice() ?? null,
+      put: async (key, value) => { values.set(key, value.slice()); },
+    };
+    const storage = { prefix: "corpus", corpusId: "tampered-text" };
+    const dossier = BERSA_TRAINING_DOSSIERS[0]!;
+    const prepared = prepareTrainingCorpus([record("tampered-text-doc", dossier.id)]).records
+      .map((item) => ({ ...item, dossierId: dossier.id }));
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: prepared, rejectedCount: 0,
+    });
+    const key = "corpus/tampered-text/batches/general/00000001.json";
+    const saved = JSON.parse(new TextDecoder().decode(values.get(key)!));
+    saved[0].text += String.fromCharCode(0xfffd);
+    saved[0].characterCount += 1;
+    values.set(key, new TextEncoder().encode(JSON.stringify(saved)));
+    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+      minimumRecordsPerDossier: 0, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0,
+    });
+    expect(report.passed).toBe(false);
+    expect(report.failures.some((failure) => failure.includes("Texte corrompu"))).toBe(true);
+  });
   it("blocks when a dossier is below threshold", async () => {
     const store = memoryStore();
     const storage = { prefix: "corpus", corpusId: "incomplete-test" };
