@@ -27,8 +27,8 @@ const candidate: BersaImageCorpusCandidate = {
   attributionText: "Creator, CC BY 4.0",
 };
 
-function approvedEntry(id = candidate.candidateId) {
-  const pending = registerBersaImageCandidate({ ...candidate, candidateId: id });
+function approvedEntry(id = candidate.candidateId, digest = candidate.assetSha256) {
+  const pending = registerBersaImageCandidate({ ...candidate, candidateId: id, assetSha256: digest });
   return reviewBersaImageCandidate(pending, "approved", {
     reviewerId: "rights-reviewer",
     note: "Rights evidence reviewed.",
@@ -50,7 +50,7 @@ describe("BERSA Image corpus manifest", () => {
 
   it("produces a stable hash regardless of input order", () => {
     const first = approvedEntry("a");
-    const second = approvedEntry("b");
+    const second = approvedEntry("b", "e".repeat(64));
     const left = createBersaImageCorpusManifest([first, second], "2026-12-15T12:00:00.000Z");
     const right = createBersaImageCorpusManifest([second, first], "2026-12-15T12:00:00.000Z");
     expect(left.manifestSha256).toBe(right.manifestSha256);
@@ -69,7 +69,7 @@ describe("BERSA Image corpus manifest", () => {
       records: [{ ...firstRecord, caption: "Altered caption" }],
     })).toBe(false);
     expect(() => createBersaImageCorpusManifest(
-      [approvedEntry(), approvedEntry()],
+      [approvedEntry("same-id", "d".repeat(64)), approvedEntry("same-id", "e".repeat(64))],
       "2026-12-15T12:00:00.000Z",
     )).toThrow("Duplicate BERSA Image candidate identifier");
   });
