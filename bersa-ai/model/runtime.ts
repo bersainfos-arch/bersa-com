@@ -6,7 +6,7 @@
  * limits. It does not fetch artifacts or allocate the 110M model implicitly.
  */
 import { countBersaParameters, validateBersaModelConfig, type BersaModelConfig } from "./architecture";
-import { generateBersaTokens, type BersaGenerationResult } from "./generation";
+import {\n  generateBersaTokens,\n  streamBersaTokens,\n  type BersaAsyncGenerationOptions,\n  type BersaGenerationResult,\n  type BersaTokenStreamEvent,\n} from "./generation";
 import type { BersaModelWeights } from "./model";
 
 export interface BersaRuntimeOptions {
@@ -176,6 +176,49 @@ export class BersaModelRuntime {
       const result = generateBersaTokens(promptTokenIds, this.config, weights, requestOptions);
       this.completedRequests += 1;
       return result;
+    } catch (error) {
+      this.rejectedRequests += 1;
+      throw error;
+    } finally {
+      this.activeRequests = 0;
+    }
+  }
+
+  /** Token-by-token async inference with cancellation and bounded single-request access. */
+  async *stream(
+    promptTokenIds: readonly number[],
+    requestOptions: BersaAsyncGenerationOptions,
+  ): AsyncGenerator<BersaTokenStreamEvent, BersaGenerationResult, void> {
+    const weights = this.weights;
+    if (!weights) {
+      this.rejectedRequests += 1;
+      throw new Error("BERSA model runtime is unloaded.");
+    }
+    if (this.activeRequests !== 0) {
+      this.rejectedRequests += 1;
+      throw new Error("BERSA model runtime is busy; retry after the current generation.");
+    }
+    if (!Number.isSafeInteger(requestOptions.maxNewTokens) || requestOptions.maxNewTokens <= 0
+      || requestOptions.maxNewTokens > this.options.maximumNewTokens) {
+      this.rejectedRequests += 1;
+      throw new Error("Requested generation length exceeds the BERSA runtime limit.");
+    }
+    if (promptTokenIds.length === 0 || promptTokenIds.length > this.config.maximumSequenceLength) {
+      this.rejectedRequests += 1;
+      throw new Error("Prompt length is outside the BERSA runtime context window.");
+    }
+
+    this.activeRequests = 1;
+    try {
+      const iterator = streamBersaTokens(promptTokenIds, this.config, weights, requestOptions);
+      while (true) {
+        const item = await iterator.next();
+        if (item.done) {
+          this.completedRequests += 1;
+          return item.value;
+        }
+        yield item.value;
+      }
     } catch (error) {
       this.rejectedRequests += 1;
       throw error;
