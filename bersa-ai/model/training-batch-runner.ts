@@ -52,7 +52,6 @@ export interface BersaBatchTrainingResult {
 
 function orderedBatch(
   examples: readonly BersaTrainingExample[],
-  batchNumber: number,
   seed: number,
 ): BersaTrainingExample[] {
   const copy = [...examples];
@@ -108,7 +107,7 @@ export async function runBersaTrainingBatches(
   const optimizerConfig = options.optimizerConfig ?? BERSA_ADAMW_DEFAULTS;
 
   for (let batchIndex = initialCompletedBatch; batchIndex < totalBatches; batchIndex += 1) {
-    const ordered = orderedBatch(trainingExamples, batchIndex, seed);
+    const ordered = orderedBatch(trainingExamples, seed);
     const batch = ordered.slice(batchIndex * batchSize, (batchIndex + 1) * batchSize);
     let weightedLoss = 0;
     let tokenCount = 0;
