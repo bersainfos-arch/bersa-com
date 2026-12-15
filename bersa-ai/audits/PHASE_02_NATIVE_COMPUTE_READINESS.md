@@ -120,3 +120,10 @@ CI complète réussie sur le commit `1953bd6c36e8b1d270ce661b4f11800ea4aa4b4d`, 
 La solution Cloudflare Containers / Workers Paid est retirée des prérequis. L'architecture par défaut doit fonctionner sans abonnement obligatoire : hôte Linux BERSA déjà disponible, Node.js/Bun, stockage local persistant, service natif privé et passerelle applicative existante. R2 et tout hébergement payant sont facultatifs. Une implémentation `BersaArtifactStore` sur système de fichiers local, avec confinement des chemins, permissions strictes, écritures atomiques, empreintes et tests de reprise, reste à réaliser avant de déclarer l'hôte local prêt.
 
 Les fonctionnalités locales doivent être offline-first. Les recherches Google, Wikipédia, sites officiels et réseaux sociaux sont des extensions facultatives, jamais des dépendances nécessaires au chat local. L'absence de matériel BERSA reste un blocage physique, non une raison d'ajouter un abonnement payant.
+
+
+## Vérification de l'étape stockage local — 15 décembre 2026
+
+L'adaptateur `bersa-ai/model/filesystem-artifact-store.ts` et ses tests sont présents. Les contrôles couvrent la persistance, le remplacement atomique par fichier temporaire, les chemins de traversée, les liens symboliques et l'indépendance des buffers lus. Le module n'est pas exporté depuis le barrel commun afin de garder les imports Node.js exclusivement côté hôte privé.
+
+CI complète réussie sur `02a39ad5d522cdc7dbdcd0a582d4139e5d177d92`, run `49612952248` : TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement, build et contrôles finaux. Le stockage local est donc validé au niveau du code et de la CI. Le raccordement au gestionnaire natif et la vérification sur un véritable hôte restent à faire.
