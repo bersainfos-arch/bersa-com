@@ -22,14 +22,14 @@ describe("BERSA corpus preparation", () => {
     expect(corpusFingerprint("École et savoir")).toBe(corpusFingerprint("École   et savoir"));
     const first = prepareTrainingCorpus([base()]);
     const second = prepareTrainingCorpus([base()]);
-    expect(first.records[0].contentFingerprint).toBe(second.records[0].contentFingerprint);
-    expect(first.records[0].split).toBe(second.records[0].split);
+    expect(first.records[0]?.contentFingerprint).toBe(second.records[0]?.contentFingerprint);
+    expect(first.records[0]?.split).toBe(second.records[0]?.split);
   });
 
   it("rejects records that were not explicitly approved for training", () => {
     const report = prepareTrainingCorpus([base({ includeInTraining: false })]);
     expect(report.records).toHaveLength(0);
-    expect(report.rejected[0].reason).toContain("non autorisée explicitement");
+    expect(report.rejected[0]?.reason).toContain("non autorisée explicitement");
   });
 
   it("rejects unknown rights and user material without explicit consent", () => {
@@ -44,7 +44,7 @@ describe("BERSA corpus preparation", () => {
   it("accepts user-provided material only with explicit consent", () => {
     const report = prepareTrainingCorpus([base({ authorization: "user-authorized", userConsent: true })]);
     expect(report.records).toHaveLength(1);
-    expect(report.records[0].authorization).toBe("user-authorized");
+    expect(report.records[0]?.authorization).toBe("user-authorized");
   });
 
   it("removes duplicate text while preserving source provenance", () => {
@@ -54,7 +54,7 @@ describe("BERSA corpus preparation", () => {
     ]);
     expect(report.records).toHaveLength(1);
     expect(report.duplicatesRemoved).toBe(1);
-    expect(report.records[0].sourceUrl).toBe("https://example.org/document");
+    expect(report.records[0]?.sourceUrl).toBe("https://example.org/document");
   });
 
   it("reports language and split counts", () => {
