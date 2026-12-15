@@ -76,3 +76,18 @@ L'estimateur de chargement précédent ne couvrait pas ce cache d'inférence. Le
 Optimisation ajoutée dans `bersa-ai/model/generation.ts` : en décodage glouton (température zéro), la sélection du prochain token parcourt directement le vecteur logits au lieu de créer puis trier un tableau de tous les identifiants du vocabulaire à chaque token. Le chemin d'échantillonnage température/top-k reste distinct.
 
 **Limite restante :** les activations temporaires des opérations matricielles, les allocations internes du runtime JavaScript, les structures de sortie et la mémoire de l'hôte doivent encore être mesurées sur l'infrastructure cible. Aucun benchmark RSS n'a été exécuté ici.
+
+
+## Addendum 2 — allocations transitoires du forward pass
+
+L'inspection de `transformer-block.ts`, `tensor.ts`, `model.ts` et `generation.ts` précise les limites du précontrôle :
+
+- Le cache KV et les deux buffers d'attention par couche sont alloués à la taille maximale du contexte.
+- Le préremplissage du prompt utilise `causalSelfAttention` avec un accumulateur Float64 de taille égale à la dimension d'une tête et une matrice de sortie séquence × dimension cachée ; il ne matérialise pas une matrice complète séquence × séquence de scores.
+- Chaque passage de couche crée toutefois plusieurs matrices intermédiaires : normalisation, projections Q/K/V, sortie d'attention, résidus, expansion GELU et contraction MLP.
+- Le décodage unitaire crée également des matrices temporaires par token et une nouvelle matrice de logits.
+- Le code JavaScript ne force pas la libération immédiate de ces objets : le ramasse-miettes peut conserver temporairement les buffers devenus inaccessibles.
+
+Par conséquent, l'estimateur `inference-memory-budget.ts` ne comptabilise que les buffers persistants connus (cache KV, scratch d'attention, vecteur logits) plus une réserve opérateur. Il **ne représente pas le pic mémoire total** et ne doit pas être utilisé comme garantie de conformité à 1 Gio.
+
+La prochaine validation technique doit instrumenter le processus réel (RSS/heap et mémoire externe des ArrayBuffer) sur l'hôte cible, au cours du préremplissage, de plusieurs tokens générés, du contexte maximal, d'une annulation et d'un cycle unload/reload. Il faut aussi tester la pression mémoire avec plusieurs requêtes successives, même si le runtime limite la concurrence à une seule.
