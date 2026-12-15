@@ -23,7 +23,7 @@ The target model weights, tokenizer vocabulary, training corpus, checkpoints, ev
 
 ## Public API
 
-Import the native model primitives through `bersa-ai/model/index.ts`. This entry point exports the architecture, tokenizer, dataset builder, initialization, forward inference, reverse-mode training, checkpoint, text-generation, quantization, progressive artifact-storage and bounded inference-runtime APIs.
+Import the native model primitives through `bersa-ai/model/index.ts`. This entry point exports the architecture, tokenizer, dataset builder, initialization, forward inference, reverse-mode training, checkpoint, text-generation, quantization, progressive artifact-storage, artifact-to-model loading and bounded inference-runtime APIs.
 
 ## What is implemented
 
@@ -44,7 +44,9 @@ Import the native model primitives through `bersa-ai/model/index.ts`. This entry
 - A binary checkpoint codec for named Float32 tensors, shape metadata, model metadata and corruption detection.
 - Model-aware checkpoint save/restore for all Transformer parameters, with architecture compatibility checks and restoration into trainable autodiff tensors.
 - Zero-copy views of model parameter buffers for artifact export, avoiding an additional full Float32 checkpoint copy before quantization and sharding.
-- A bounded inference runtime that accepts already-loaded BERSA weights, checks actual Float32 weight memory against a caller-supplied budget, limits context and generated tokens, serializes access to one synchronous runtime instance, reports usage counters and releases its weight reference on unload.
+- An artifact-to-model loader that validates the configured architecture and every tensor name/shape, applies explicit INT8 artifact and final Float32 memory ceilings, and builds native matrices/vectors without a second Float32 copy.
+- A runtime factory that loads versioned BERSA artifacts and constructs the bounded native inference runtime without calling any AI provider.
+- A bounded inference runtime that checks actual Float32 weight memory against a caller-supplied budget, limits context and generated tokens, serializes access to one synchronous runtime instance, reports usage counters and releases its weight reference on unload.
 - Portable tokenizer artifacts preserving exact vocabulary IDs and BPE merge order.
 - Text generation directly from BERSA-owned model and tokenizer checkpoint artifacts.
 - Resumable training checkpoints that preserve AdamW first/second moments, optimizer step and optimizer hyperparameters alongside model weights.
@@ -67,7 +69,7 @@ Therefore:
 
 ## What is not yet implemented
 
-The repository does not yet contain trained BERSA weights, a large-scale corpus batching/streaming scheduler, a production artifact endpoint and production R2 bucket binding, a production tokenizer-to-model serving integration, a Worker route that exposes the native runtime, full distributed optimizer-state checkpointing for multi-worker training resume, a production sampling policy or inference server. Basic greedy/temperature/top-k token generation is implemented, but conversation-level prompting and production serving are not. The orchestration path is currently a correctness prototype and must not be used to attempt full 110M-parameter training on Cloudflare Workers or memory-limited devices. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The bounded runtime currently accepts already-loaded Float32 weights; the artifact loader and runtime are separate primitives and still need an explicit model-specific assembly/serving adapter. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
+The repository does not yet contain trained BERSA weights, a large-scale corpus batching/streaming scheduler, a production artifact endpoint and production R2 bucket binding, a production tokenizer-to-model serving integration, a Worker route that exposes the native runtime, full distributed optimizer-state checkpointing for multi-worker training resume, a production sampling policy or inference server. Basic greedy/temperature/top-k token generation is implemented, but conversation-level prompting and production serving are not. The orchestration path is currently a correctness prototype and must not be used to attempt full 110M-parameter training on Cloudflare Workers or memory-limited devices. The generic checkpoint codec and one-sequence training step are implemented, but a complete large-corpus training pipeline and durable resume workflow remain future work. The artifact loader, model assembly and bounded runtime factory are implemented and tested on small model fixtures. A production Worker route, R2 binding, deployment wiring and production-size benchmark remain unimplemented. The forward pass and training step require correctly initialized weight tensors. It is not yet a conversational model and has not learned language.
 
 ## Compute reality
 
