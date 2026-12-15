@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker, { parseDuckDuckGoResults, parseGoogleResults } from "./server";
+import worker, { parseDuckDuckGoResults, parseGoogleResults, readSearchPage } from "./server";
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -18,6 +18,37 @@ describe("BERSA AI web search parsers", () => {
       { title: "Résultat Google", url: "https://example.org/doc?a=1&b=2", provider: "Google" },
       { title: "Résultat direct", url: "https://example.net/page", provider: "Google" },
     ]);
+  });
+});
+
+describe("BERSA AI public page retrieval", () => {
+  it("follows a limited public redirect and records the final page content", async () => {
+    const pageText = "Contenu principal de la page publique. ".repeat(12);
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response("", { status: 302, headers: { location: "https://example.org/final" } }))
+      .mockResolvedValueOnce(new Response("<html><title>Page finale</title><main>" + pageText + "</main></html>", {
+        status: 200, headers: { "content-type": "text/html; charset=utf-8" },
+      }));
+    vi.stubGlobal("fetch", fetchMock);
+    const source = { title: "Résultat", url: "https://example.com/start", excerpt: "Extrait initial", provider: "Bing" as const };
+    const result = await readSearchPage(source);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.url).toBe("https://example.org/final");
+    expect(result.title).toBe("Page finale");
+    expect(result.contentFetched).toBe(true);
+    expect(result.excerpt).toContain("Contenu principal");
+  });
+
+  it("refuses redirects to private network addresses", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response("", {
+      status: 302, headers: { location: "http://127.0.0.1/private" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const source = { title: "Résultat", url: "https://example.com/start", excerpt: "Extrait initial", provider: "Bing" as const };
+    const result = await readSearchPage(source);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(result.url).toBe(source.url);
+    expect(result.contentFetched).toBeUndefined();
   });
 });
 
