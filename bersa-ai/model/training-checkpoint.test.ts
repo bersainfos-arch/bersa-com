@@ -32,6 +32,14 @@ describe("BERSA resumable training checkpoint", () => {
       .toEqual(Array.from(initialized.weights.tokenEmbeddings.value.data));
   });
 
+  it("rejects invalid optimizer settings before checkpoint serialization", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 3 });
+    expect(() => encodeBersaTrainingCheckpoint(
+      config, initialized.weights, createAdamWState(),
+      { learningRate: -1, beta1: 0.9, beta2: 0.999, epsilon: 1e-8, weightDecay: 0, maxGradientNorm: 1 },
+    )).toThrow("must be positive");
+  });
+
   it("restores a fresh checkpoint before the first optimizer step", () => {
     const initialized = initializeBersaModelWeights(config, { seed: 5 });
     const bytes = encodeBersaTrainingCheckpoint(config, initialized.weights, createAdamWState());
