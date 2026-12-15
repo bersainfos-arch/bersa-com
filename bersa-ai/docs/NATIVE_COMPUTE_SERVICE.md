@@ -359,3 +359,10 @@ This removes subscription dependency, not the need for physical compute resource
 ## Offline-first behavior
 
 Local model inference and local application features should work without Internet once their assets are installed. Google, Wikipedia, official websites and social networks are optional research connectors. A connector failure must produce a clear source/research warning and must not disable local chat or local document editing. External sources must be linked and identified; the model must not fabricate a successful lookup when offline.
+
+
+## Local filesystem artifact store — implementation validated
+
+`../model/filesystem-artifact-store.ts` provides a BERSA-owned Node.js/Bun disk adapter for `BersaArtifactStore`. It requires an absolute root, rejects unsafe keys and symbolic links in the artifact tree, uses restrictive directory/file modes, writes through exclusive temporary files and atomically renames completed bytes into place. It returns independent byte copies. It is deliberately not exported from the shared model barrel, preventing accidental `node:fs` inclusion in Worker/browser bundles. Tests cover persistence, replacement, missing keys, path traversal and symbolic-link rejection.
+
+CI succeeded on commit `02a39ad5d522cdc7dbdcd0a582d4139e5d177d92` (run `49612952248`): TypeScript, automated tests, BERSA conversation tests, BERSA model/training tests, production build and final checks all passed. This validates the adapter and repository build only. The adapter is not yet wired into the native engine manager or installed on an actual BERSA host.
