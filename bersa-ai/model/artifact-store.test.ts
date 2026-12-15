@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   loadBersaQuantizedArtifacts,
   readBersaArtifactManifest,
+  verifyBersaArtifactShards,
   writeBersaQuantizedArtifacts,
   type BersaArtifactStore,
 } from "./artifact-store";
@@ -53,6 +54,45 @@ describe("BERSA progressive artifact storage", () => {
         expect(Math.abs(restored[i]![j]! - original[j]!)).toBeLessThanOrEqual(0.01);
       }
     }
+  });
+
+  it("verifies every published shard without loading tensor values", async () => {
+    const store = new MemoryArtifactStore();
+    const manifest = await writeBersaQuantizedArtifacts(store, tensors, {
+      prefix: "models/verify-shards",
+      modelName: "BERSA-test",
+      shardBytes: 1024,
+    });
+    await expect(verifyBersaArtifactShards(store, "models/verify-shards"))
+      .resolves.toBeUndefined();
+
+    const shardKey = manifest.tensors[0]!.shards[0]!.key;
+    store.values.delete(shardKey);
+    await expect(verifyBersaArtifactShards(store, "models/verify-shards"))
+      .rejects.toThrow("Missing or corrupted");
+  });
+
+  it("rejects shard keys that escape the model artifact prefix", async () => {
+    const store = new MemoryArtifactStore();
+    const valid = await writeBersaQuantizedArtifacts(store, tensors, {
+      prefix: "models/unsafe-shard-key",
+      modelName: "BERSA-test",
+      shardBytes: 1024,
+    });
+    const altered = {
+      ...valid,
+      tensors: valid.tensors.map((tensor, tensorIndex) => tensorIndex === 0
+        ? {
+            ...tensor,
+            shards: tensor.shards.map((shard, shardIndex) => shardIndex === 0
+              ? { ...shard, key: "models/unsafe-shard-key/tensors/../outside.i8" }
+              : shard),
+          }
+        : tensor),
+    };
+    const manifestBytes = new TextEncoder().encode(JSON.stringify(altered));
+    await expect(verifyBersaArtifactShards(store, "models/unsafe-shard-key", manifestBytes))
+      .rejects.toThrow("escapes its model prefix");
   });
 
   it("rejects corrupted shards", async () => {
