@@ -1,0 +1,148 @@
+/**
+ * Deterministic BERSA epoch trainer and validation evaluator.
+ * Runs on caller-provided weights; no remote model, dataset or compute service.
+ */
+import type { BersaModelConfig } from "./architecture";
+import { GradientTape } from "./autograd";
+import type { DifferentiableBersaModelWeights } from "./autograd-model";
+import { differentiableBersaForward } from "./autograd-model";
+import type { BersaTrainingExample } from "./dataset";
+import { createAdamWState, tokenCrossEntropy, type AdamWConfig, type AdamWState } from "./training";
+import { trainBersaSequenceStep } from "./train-step";
+
+export interface BersaTrainingOptions {
+  readonly epochs: number;
+  readonly shuffleSeed?: number;
+  readonly maxTrainingExamplesPerEpoch?: number;
+  readonly optimizerConfig?: AdamWConfig;
+}
+
+export interface BersaEpochMetrics {
+  readonly epoch: number;
+  readonly trainingLoss: number;
+  readonly validationLoss: number | null;
+  readonly validationPerplexity: number | null;
+  readonly examplesTrained: number;
+  readonly optimizerStep: number;
+}
+
+export interface BersaTrainingResult {
+  readonly history: readonly BersaEpochMetrics[];
+  readonly optimizerState: AdamWState;
+}
+
+export interface BersaEvaluation {
+  readonly loss: number;
+  readonly perplexity: number;
+  readonly examplesEvaluated: number;
+  readonly tokenCount: number;
+}
+
+function validateExamples(examples: readonly BersaTrainingExample[], config: BersaModelConfig): void {
+  for (const example of examples) {
+    if (example.inputTokenIds.length === 0
+      || example.inputTokenIds.length !== example.targetTokenIds.length
+      || example.inputTokenIds.length > config.maximumSequenceLength) {
+      throw new Error("Dataset example sequence shape is incompatible with model context.");
+    }
+  }
+}
+
+export function evaluateBersaExamples(
+  examples: readonly BersaTrainingExample[],
+  config: BersaModelConfig,
+  weights: DifferentiableBersaModelWeights,
+): BersaEvaluation {
+  if (examples.length === 0) {
+    return { loss: 0, perplexity: 1, examplesEvaluated: 0, tokenCount: 0 };
+  }
+  validateExamples(examples, config);
+  let totalLoss = 0;
+  let tokenCount = 0;
+  for (const example of examples) {
+    const tape = new GradientTape();
+    const logits = differentiableBersaForward(tape, example.inputTokenIds, config, weights);
+    const result = tokenCrossEntropy(
+      logits.value.data,
+      logits.value.rows,
+      logits.value.columns,
+      example.targetTokenIds,
+    );
+    totalLoss += result.loss * example.targetTokenIds.length;
+    tokenCount += example.targetTokenIds.length;
+  }
+  const loss = totalLoss / tokenCount;
+  return {
+    loss,
+    perplexity: Math.exp(Math.min(loss, 80)),
+    examplesEvaluated: examples.length,
+    tokenCount,
+  };
+}
+
+function shuffleExamples(
+  examples: readonly BersaTrainingExample[],
+  seed: number,
+): BersaTrainingExample[] {
+  const shuffled = [...examples];
+  let state = seed >>> 0 || 1;
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    const target = state % (index + 1);
+    [shuffled[index], shuffled[target]] = [shuffled[target]!, shuffled[index]!];
+  }
+  return shuffled;
+}
+
+export function trainBersaModel(
+  trainingExamples: readonly BersaTrainingExample[],
+  validationExamples: readonly BersaTrainingExample[],
+  config: BersaModelConfig,
+  weights: DifferentiableBersaModelWeights,
+  options: BersaTrainingOptions,
+  optimizerState: AdamWState = createAdamWState(),
+): BersaTrainingResult {
+  if (!Number.isSafeInteger(options.epochs) || options.epochs <= 0) {
+    throw new Error("Training epoch count must be a positive integer.");
+  }
+  if (trainingExamples.length === 0) throw new Error("At least one training example is required.");
+  validateExamples(trainingExamples, config);
+  validateExamples(validationExamples, config);
+
+  const seed = options.shuffleSeed ?? 1;
+  const limit = options.maxTrainingExamplesPerEpoch ?? trainingExamples.length;
+  if (!Number.isSafeInteger(limit) || limit <= 0) {
+    throw new Error("Maximum training examples per epoch must be a positive integer.");
+  }
+
+  const history: BersaEpochMetrics[] = [];
+  for (let epoch = 0; epoch < options.epochs; epoch += 1) {
+    const ordered = shuffleExamples(trainingExamples, seed + epoch).slice(0, limit);
+    let totalLoss = 0;
+    let tokenCount = 0;
+    for (const example of ordered) {
+      const result = trainBersaSequenceStep(
+        example.inputTokenIds,
+        example.targetTokenIds,
+        config,
+        weights,
+        optimizerState,
+        options.optimizerConfig,
+      );
+      totalLoss += result.loss * result.tokenCount;
+      tokenCount += result.tokenCount;
+    }
+    const validation = validationExamples.length > 0
+      ? evaluateBersaExamples(validationExamples, config, weights)
+      : null;
+    history.push({
+      epoch: epoch + 1,
+      trainingLoss: totalLoss / tokenCount,
+      validationLoss: validation?.loss ?? null,
+      validationPerplexity: validation?.perplexity ?? null,
+      examplesTrained: ordered.length,
+      optimizerStep: optimizerState.step,
+    });
+  }
+  return { history, optimizerState };
+}
