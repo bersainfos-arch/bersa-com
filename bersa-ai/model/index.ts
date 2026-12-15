@@ -19,6 +19,7 @@ export * from "./initialize";
 export * from "./checkpoint";
 export * from "./model-checkpoint";
 export * from "./training-checkpoint";
+export * from "./resume";
 export * from "./train-from-corpus";
 export * from "./generation";
 export * from "./text-generation";
