@@ -148,6 +148,44 @@ describe("BERSA AI Worker binding", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("routes chat exclusively to the private BERSA server when configured", async () => {
+    const privateStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Réponse privée BERSA"}}]}\n\n'));
+        controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(privateStream, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const cloudflareRun = vi.fn();
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.88" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+      }),
+      {
+        AI: { run: cloudflareRun },
+        BERSA_AI_BASE_URL: "https://inference.bersa.internal",
+        BERSA_AI_MODEL: "bersa-core",
+        BERSA_AI_INTERNAL_TOKEN: "private-test-token",
+      },
+      {},
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    await expect(response.text()).resolves.toContain("Réponse privée BERSA");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://inference.bersa.internal/v1/chat/completions");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer private-test-token");
+    expect(cloudflareRun).not.toHaveBeenCalled();
+  });
+
   it("uses the Worker AI binding to stream an AI answer", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
