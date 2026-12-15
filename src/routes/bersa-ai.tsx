@@ -33,7 +33,7 @@ export const Route = createFileRoute("/bersa-ai")({
 
 import { loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
 import { synchronizeChatHistory } from "../../bersa-ai/src/chat-history-sync";
-import { BersaChatSyncError } from "../../bersa-ai/src/chat-cloud-sync";
+import { BersaChatSyncError, deleteCloudChat } from "../../bersa-ai/src/chat-cloud-sync";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -556,8 +556,23 @@ function BersaAIPage() {
     void sendMessage(previousUser.content, historyBeforeLastQuestion);
   }
 
-  function deleteChat(chatId: string) {
-    if (busy) return;
+  async function deleteChat(chatId: string) {
+    if (busy || chatSyncInFlightRef.current) return;
+    if (user?.id) {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (error || !token || data.session?.user?.id !== user.id) {
+          throw new BersaChatSyncError("Reconnectez-vous au compte actif pour supprimer cette conversation du cloud.", 401);
+        }
+        await deleteCloudChat(chatId, token);
+      } catch (error) {
+        setChatSyncMessage(error instanceof Error
+          ? error.message + " La conversation locale a été conservée."
+          : "Suppression cloud indisponible. La conversation locale a été conservée.");
+        return;
+      }
+    }
     const remaining = chats.filter((chat) => chat.id !== chatId);
     if (remaining.length) {
       setChats(remaining);
@@ -568,6 +583,7 @@ function BersaAIPage() {
       setChats([first]);
       setActiveId(first.id);
     }
+    setChatSyncMessage(user?.id ? "Conversation supprimée et suppression synchronisée." : "Conversation supprimée de cet appareil.");
   }
 
   if (writingMode) return <BersaAIWritingPage onBack={() => setWritingMode(false)} />;
