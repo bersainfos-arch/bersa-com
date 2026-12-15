@@ -6,6 +6,13 @@ const input = (id: string, text: string, overrides: Partial<CorpusInputRecord> =
   id, title: `Document ${id}`, text, language: "fr", dossierId: "general",
   authorization: "cc-by", includeInTraining: true,
   sourceUrl: `https://example.org/${id}`, attribution: "Source CC-BY",
+  rightsReview: {
+    reviewId: "review-" + id, reviewerId: "test-reviewer",
+    reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
+    evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+    evidenceDescription: "Licence vérifiée pour le document de test.",
+    commercialUseConfirmed: true, derivativeUseConfirmed: true,
+  },
   ...overrides,
 });
 const policy = {
