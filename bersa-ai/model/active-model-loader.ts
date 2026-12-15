@@ -7,7 +7,7 @@ import { countBersaParameters, type BersaModelConfig } from "./architecture";
 import type { BersaArtifactStore } from "./artifact-store";
 import { computeBersaSha256, readBersaArtifactManifest } from "./artifact-store";
 import { decodeBersaTokenizer } from "./tokenizer-checkpoint";
-import { verifyBersaModelBundleSignature } from "./bundle-signature";
+import { verifyBersaModelBundleSignature, type BersaReleaseTrustPolicy } from "./bundle-signature";
 import { getActiveBersaModelVersion } from "./model-version-registry";
 import {
   loadBersaRuntimeFromArtifacts,
@@ -21,7 +21,7 @@ export interface BersaActiveRuntimeLoadOptions {
   readonly config: BersaModelConfig;
   readonly maximumTokenizerBytes?: number;
   /** Public key pinned by trusted BERSA deployment configuration, never read from R2. */
-  readonly releasePublicKey: JsonWebKey;
+  readonly releaseTrustPolicy: BersaReleaseTrustPolicy;
   /** Explicit measured host budget; required before loading any model weights. */
   readonly availableMemoryBytes: number;
   readonly runtimeReserveBytes?: number;
@@ -149,7 +149,7 @@ export async function loadActiveBersaModel(
   }
   validateManifestArchitecture(manifest, options.config);
 
-  await verifyBersaModelBundleSignature(store, version.artifactPrefix, options.releasePublicKey);
+  await verifyBersaModelBundleSignature(store, version.artifactPrefix, options.releaseTrustPolicy);
 
   const integrityBytes = await store.get(`${version.artifactPrefix}/bundle-integrity.json`);
   if (!integrityBytes) throw new Error("Active BERSA bundle is missing its integrity record.");
