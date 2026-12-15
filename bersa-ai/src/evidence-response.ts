@@ -66,6 +66,36 @@ function selectRelevantExcerpt(question: string, excerpt: string): string {
  * Evidence-led fallback for deployments without an inference model.
  * This ranks and extracts source passages; it does not claim to be a trained language model.
  */
+function comparePublicEvidence(sources: readonly EvidenceResearchSource[], terms: readonly string[]): string[] {
+  const candidates = sources.filter((source) => /^https?:\/\//i.test(source.url) && clean(source.excerpt))
+    .map((source) => ({ source, tokens: new Set(queryTerms(source.title + " " + source.excerpt)) }))
+    .filter(({ tokens }) => terms.filter((term) => tokens.has(term)).length >= 2).slice(0, 6);
+  const findings: string[] = [];
+  for (let i = 0; i < candidates.length; i += 1) {
+    for (let j = i + 1; j < candidates.length; j += 1) {
+      const left = candidates[i]!; const right = candidates[j]!;
+      if (left.source.url === right.source.url) continue;
+      const shared = terms.filter((term) => left.tokens.has(term) && right.tokens.has(term));
+      if (shared.length < 2) continue;
+      const leftNumbers = [...new Set(left.source.excerpt.match(/\b\d+(?:[.,]\d+)?\s*(?:%|jours?|mois|ans?|années?)?\b/gi) ?? [])];
+      const rightNumbers = [...new Set(right.source.excerpt.match(/\b\d+(?:[.,]\d+)?\s*(?:%|jours?|mois|ans?|années?)?\b/gi) ?? [])];
+      if (leftNumbers.length && rightNumbers.length && leftNumbers.join("|") !== rightNumbers.join("|")) {
+        findings.push("Valeurs chiffrées différentes sur un thème commun (" + shared.slice(0, 4).join(", ") + ") : vérifier les périodes, unités et périmètres. Sources : " + left.source.url + " | " + right.source.url);
+      }
+      const polarity = (value: string): "positive" | "negative" | "unknown" => {
+        if (/\b(?:aucun|aucune|jamais|sans|interdit|interdite|facultatif|facultative)\b/i.test(value) || /\bne\b.{0,45}\bpas\b/i.test(value)) return "negative";
+        if (/\b(?:obligatoire|obligatoires|autorisé|autorisée|autorisés|autorisées|doit|doivent|nécessaire|nécessaires|requis|requise)\b/i.test(value)) return "positive";
+        return "unknown";
+      };
+      const a = polarity(left.source.excerpt); const b = polarity(right.source.excerpt);
+      if (a !== "unknown" && b !== "unknown" && a !== b) {
+        findings.push("Formulations apparemment opposées sur un thème commun (" + shared.slice(0, 4).join(", ") + ") : lire les textes complets avant de conclure. Sources : " + left.source.url + " | " + right.source.url);
+      }
+      if (findings.length >= 3) return findings;
+    }
+  }
+  return findings;
+}
 export function buildEvidenceBasedReply(
   question: string,
   sources: readonly EvidenceResearchSource[],
@@ -99,6 +129,10 @@ export function buildEvidenceBasedReply(
     sections.push("Je n’ai pas trouvé de passage suffisamment pertinent dans les sources consultées. BERSA ne va pas inventer une réponse. Essayez de préciser la question ou de fournir un document de référence.");
   }
 
+  const crossSourceFindings = comparePublicEvidence(usable.map(({ source }) => source), terms);
+  if (crossSourceFindings.length) {
+    sections.push("Points de divergence à examiner entre sources indépendantes :\n" + crossSourceFindings.map((finding, index) => (index + 1) + ". " + finding).join("\n") + "\nCes signaux automatiques ne constituent pas une preuve de contradiction.");
+  }
   if (savedKnowledge.trim()) {
     sections.push("Informations déjà enregistrées dans BERSA :\n" + clean(savedKnowledge).slice(0, 1200));
   }
