@@ -18,10 +18,10 @@ type ConversationEnvironment = {
 const COLLECTION_PATH = "/api/bersa-ai/conversations";
 const MAX_REQUEST_BYTES = 270_000;
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, extraHeaders?: HeadersInit): Response {
   return Response.json(data, {
     status,
-    headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
+    headers: { "cache-control": "no-store", "x-content-type-options": "nosniff", ...Object.fromEntries(new Headers(extraHeaders).entries()) },
   });
 }
 
@@ -98,8 +98,8 @@ export async function handleBersaConversations(
     let id = "";
     try { id = suffix.startsWith("/") ? decodeURIComponent(suffix.slice(1)) : ""; }
     catch { return json({ error: "Identifiant de conversation invalide." }, 400); }
-    if (!id && !["GET", "POST"].includes(request.method)) return json({ error: "Méthode non autorisée." }, 405);
-    if (id && !["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "Méthode non autorisée." }, 405);
+    if (!id && !["GET", "POST"].includes(request.method)) return json({ error: "Méthode non autorisée." }, 405, { Allow: "GET, POST" });
+    if (id && !["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "Méthode non autorisée." }, 405, { Allow: "GET, PUT, DELETE" });
     if (!id && request.method === "GET") {
       const rawLimit = url.searchParams.get("limit");
       const limit = rawLimit === null ? undefined : Number(rawLimit);
