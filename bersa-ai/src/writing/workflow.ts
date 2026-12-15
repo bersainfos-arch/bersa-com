@@ -101,6 +101,7 @@ export async function generateHostedPlan(request: WritingRequest, signal?: Abort
     {
       maxTokens: Math.min(4096, Math.max(2048, requiredDocumentSections(targetWords) * 32)),
       temperature: 0.25,
+      research: false,
     },
   )) chunks.push(chunk);
   const plan = parseGeneratedPlan(chunks.join(""));
@@ -186,7 +187,7 @@ export async function draftNextHostedSection(
     try {
       for await (const chunk of streamHostedBersaResponse(
         [{ role: "user", content: prompt }], options.signal, 0,
-        { maxTokens: 3072, temperature: 0.35 },
+        { maxTokens: 3072, temperature: 0.35, research: false },
       )) {
         sectionText += chunk;
         chunkCount += 1;
