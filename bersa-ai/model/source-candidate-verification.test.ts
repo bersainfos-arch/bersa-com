@@ -1,0 +1,53 @@
+import { describe, expect, it, vi } from "vitest";
+import type { BersaSourceCandidate } from "./dossier-source-discovery";
+import { verifyBersaSourceCandidate } from "./source-candidate-verification";
+
+const candidate = (url = "https://publisher.example/article"): BersaSourceCandidate => ({
+  dossierId: "science", title: "Article", url, provider: "OpenAlex",
+  excerpt: "Notice bibliographique", discoveryStatus: "candidate_only",
+  rightsStatus: "not_assessed", fullTextStatus: "not_retrieved", trainingEligible: false,
+});
+
+describe("BERSA source candidate verification", () => {
+  it("inspects page metadata and a declared Creative Commons licence without authorizing training", async () => {
+    const html = '<html><head><title>Étude scientifique</title><meta name="citation_author" content="A. Auteur"><meta name="citation_publication_date" content="2025-02-01"><link rel="license" href="https://creativecommons.org/licenses/by/4.0/"></head><body><h1>Résultats</h1><p>Texte scientifique public pour contrôle documentaire.</p></body></html>';
+    const fetcher = vi.fn(async () => new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }));
+    const result = await verifyBersaSourceCandidate(candidate(), { fetcher: fetcher as typeof fetch });
+    expect(result.verificationStatus).toBe("metadata_inspected");
+    expect(result.declaredRights).toBe("cc-by");
+    expect(result.author).toBe("A. Auteur");
+    expect(result.trainingAuthorization).toBe("unknown");
+    expect(result.trainingEligible).toBe(false);
+  });
+
+  it("blocks private network and unsafe URLs before making a request", async () => {
+    const fetcher = vi.fn();
+    const result = await verifyBersaSourceCandidate(candidate("http://127.0.0.1/private"), { fetcher: fetcher as typeof fetch });
+    expect(result.verificationStatus).toBe("blocked");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("does not infer a licence when none is declared", async () => {
+    const fetcher = vi.fn(async () => new Response("<html><title>Page</title><p>Texte public.</p></html>", {
+      status: 200, headers: { "content-type": "text/html" },
+    }));
+    const result = await verifyBersaSourceCandidate(candidate(), { fetcher: fetcher as typeof fetch });
+    expect(result.declaredRights).toBe("unknown");
+    expect(result.trainingAuthorization).toBe("unknown");
+    expect(result.warnings.some((warning) => warning.includes("licence"))).toBe(true);
+  });
+
+  it("revalidates redirects and refuses a redirect to a private host", async () => {
+    const fetcher = vi.fn(async () => new Response(null, {
+      status: 302, headers: { location: "http://localhost/admin" },
+    }));
+    const result = await verifyBersaSourceCandidate(candidate(), { fetcher: fetcher as typeof fetch });
+    expect(result.verificationStatus).toBe("blocked");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects oversized configured limits", async () => {
+    await expect(verifyBersaSourceCandidate(candidate(), { maximumBytes: 10_000_000 }))
+      .rejects.toThrow("Invalid BERSA candidate verification limits");
+  });
+});
