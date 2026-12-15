@@ -42,6 +42,7 @@ export * from "./knowledge-index";
 export * from "./knowledge-context";
 export * from "./knowledge-training";
 export * from "./corpus-admission";
+export * from "./stored-corpus-admission";
 export * from "./training-batches";
 export * from "./training-batch-runner";
 export * from "./conversation-memory";
