@@ -154,6 +154,13 @@ export async function draftNextHostedSection(
     userRequirements: request.userRequirements ?? [], sourceNotes: request.sourceNotes ?? [],
   });
   const existingDraft = checkpoint.sectionDrafts[next.id]?.trim() ?? "";
+  // Keep the complete draft in the checkpoint, but send only a bounded tail to the
+  // model when resuming. This prevents long sections from exhausting context after
+  // a reload while preserving every previously generated character locally.
+  const resumeContext = existingDraft.length > 16_000
+    ? "[Début de la rubrique déjà sauvegardé et conservé localement. Extrait final pour assurer la continuité :]\\n"
+      + existingDraft.slice(-16_000)
+    : existingDraft;
   let sectionText = existingDraft ? existingDraft + "\n\n" : "";
   let partialCheckpoint = checkpoint;
   let chunkCount = 0;
