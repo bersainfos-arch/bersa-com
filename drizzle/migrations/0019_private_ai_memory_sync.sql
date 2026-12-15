@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS public.user_ai_memories (
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   id text NOT NULL,
   title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 180),
-  content text NOT NULL CHECK (char_length(content) BETWEEN 1 AND 5000),
+  content text NOT NULL CHECK (char_length(content) BETWEEN 1 AND 180000),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, id)
