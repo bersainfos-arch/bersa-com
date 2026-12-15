@@ -266,6 +266,38 @@ describe("BERSA AI Worker binding", () => {
     expect(cloudflareRun).not.toHaveBeenCalled();
   });
 
+  it("propagates a client cancellation to the private inference request", async () => {
+    let upstreamSignal: AbortSignal | undefined;
+    vi.stubGlobal("fetch", vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      upstreamSignal = init?.signal as AbortSignal | undefined;
+      return Promise.resolve(new Response(new ReadableStream<Uint8Array>({
+        start() { /* Keep the upstream stream open until the client cancels. */ },
+      }), {
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+      }));
+    }));
+    const client = new AbortController();
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        signal: client.signal,
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.87" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Continue puis annule." }] }),
+      }),
+      {
+        BERSA_AI_BASE_URL: "https://inference.bersa.internal",
+        BERSA_AI_MODEL: "bersa-core",
+      },
+      {},
+    );
+    expect(response.status).toBe(200);
+    expect(upstreamSignal).toBeDefined();
+    client.abort();
+    await vi.waitFor(() => expect(upstreamSignal?.aborted).toBe(true));
+    await response.body?.cancel();
+  });
+
   it("returns a safe stream error when private text generation is interrupted", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("upstream unavailable", { status: 503 })));
     const response = await worker.fetch(
