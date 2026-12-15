@@ -60,6 +60,5 @@ export function approvedBersaReviewToCorpusInput(
       : review.title + " — source: " + review.sourceUrl,
     dossierId: review.dossierId,
     includeInTraining: options.includeInTraining,
-    ...(authorization === "explicit-permission" ? { userConsent: true } : {}),
   };
 }
