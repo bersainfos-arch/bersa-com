@@ -111,7 +111,7 @@ function BersaAIPage() {
     const saved = loadChatHistory(localStorage, storageKey);
     if (saved.length > 0) {
       setChats(saved);
-      setActiveId(saved[0].id);
+      setActiveId(saved[0]?.id ?? "");
     } else {
       const first = newChat();
       setChats([first]);
