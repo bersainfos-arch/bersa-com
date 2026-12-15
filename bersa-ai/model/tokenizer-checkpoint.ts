@@ -3,6 +3,7 @@
  * Preserves vocabulary IDs and merge order so inference reproduces training tokenization.
  */
 import { BERSA_SPECIAL_TOKENS, type BersaBpeMerge, type BersaTokenizer } from "./tokenizer";
+import type { BersaArtifactStore } from "./artifact-store";
 
 export interface BersaTokenizerSnapshot {
   readonly formatVersion: 1;
@@ -88,4 +89,24 @@ export function decodeBersaTokenizer(bytes: Uint8Array): BersaTokenizer {
     return result;
   };
   return { tokens, merges, unknownTokenId, encode, decode };
+}
+
+
+/** Publishes the tokenizer beside a model artifact before version registration. */
+export async function writeBersaTokenizerArtifact(
+  store: BersaArtifactStore,
+  prefixValue: string,
+  tokenizer: BersaTokenizer,
+): Promise<string> {
+  const prefix = prefixValue.replace(/^\\/+|\\/+$/g, "");
+  if (!prefix || prefix.includes("..") || prefix.includes("\\\\")) {
+    throw new Error("Invalid BERSA tokenizer artifact prefix.");
+  }
+  const bytes = encodeBersaTokenizer(tokenizer);
+  const key = `${prefix}/tokenizer.json`;
+  await store.put(key, bytes, {
+    "content-type": "application/json",
+    "bersa-format": "tokenizer-v1",
+  });
+  return key;
 }
