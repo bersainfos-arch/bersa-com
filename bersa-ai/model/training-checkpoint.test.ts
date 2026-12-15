@@ -46,4 +46,33 @@ describe("BERSA resumable training checkpoint", () => {
     const bytes = encodeBersaTrainingCheckpoint(config, initialized.weights, createAdamWState());
     expect(() => decodeBersaTrainingCheckpoint(bytes, config)).not.toThrow();
   });
+
+  it("refuses to save an incomplete optimizer state after training has started", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 5 });
+    const state = createAdamWState();
+    state.step = 1;
+    state.firstMoments.set("token_embeddings",
+      new Float32Array(initialized.weights.tokenEmbeddings.value.data.length));
+    expect(() => encodeBersaTrainingCheckpoint(config, initialized.weights, state))
+      .toThrow("complete AdamW moments");
+  });
+
+  it("refuses non-finite optimizer moments before saving", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 5 });
+    const state = createAdamWState();
+    state.step = 1;
+    const parameters = [
+      ["token_embeddings", initialized.weights.tokenEmbeddings.value.data.length],
+      ["position_embeddings", initialized.weights.positionEmbeddings.value.data.length],
+      ["final_norm_scale", initialized.weights.finalNormScale.value.data.length],
+      ["final_norm_bias", initialized.weights.finalNormBias.value.data.length],
+    ] as const;
+    for (const [name, length] of parameters) {
+      state.firstMoments.set(name, new Float32Array(length));
+      state.secondMoments.set(name, new Float32Array(length));
+    }
+    state.firstMoments.get("token_embeddings")![0] = Number.NaN;
+    expect(() => encodeBersaTrainingCheckpoint(config, initialized.weights, state))
+      .toThrow("non-finite value");
+  });
 });
