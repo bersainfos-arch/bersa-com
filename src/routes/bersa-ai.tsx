@@ -29,7 +29,7 @@ export const Route = createFileRoute("/bersa-ai")({
   component: BersaAIPage,
 });
 
-import { loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
+import { buildConversationRecallContext, loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -398,8 +398,16 @@ function BersaAIPage() {
 
       // Garder une taille de contexte prévisible : le Worker accepte 32 Ko
       // et le modèle doit conserver une marge pour son instruction système.
-      const modelHistory = history.slice(-8).map(({ role, content }) => ({ role, content }));
-      const additionalContext = (knowledge.context + dataAnalysis + researchContext).slice(0, 6000);
+      const recentHistory = history.slice(-8);
+      const modelHistory = recentHistory.map(({ role, content }) => ({ role, content }));
+      const conversationRecall = buildConversationRecallContext(
+        chats,
+        chatId,
+        recentHistory.map((message) => message.id),
+        text,
+        3200,
+      );
+      const additionalContext = (knowledge.context + conversationRecall + dataAnalysis + researchContext).slice(0, 6000);
       if (additionalContext) {
         const lastUserIndex = modelHistory.map((item) => item.role).lastIndexOf("user");
         if (lastUserIndex >= 0) {
