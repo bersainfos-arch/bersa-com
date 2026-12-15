@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConversationRecallContext, getChatHistoryStorageKey, loadChatHistory, saveChatHistory, type Chat } from "./chat-history";
+import { buildConversationRecallContext, getChatHistoryStorageKey, isCurrentChatRequest, loadChatHistory, saveChatHistory, type Chat } from "./chat-history";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -21,6 +21,14 @@ const sample: Chat = {
 };
 
 describe("BERSA AI chat history persistence", () => {
+  it("does not let a stale request release the current account request lock", () => {
+    const previous = new AbortController();
+    const current = new AbortController();
+    expect(isCurrentChatRequest(current, previous)).toBe(false);
+    expect(isCurrentChatRequest(current, current)).toBe(true);
+    expect(isCurrentChatRequest(null, previous)).toBe(false);
+  });
+
   it("isolates authenticated accounts in separate storage namespaces and preserves the guest namespace", () => {
     expect(getChatHistoryStorageKey("account-a")).not.toBe(getChatHistoryStorageKey("account-b"));
     expect(getChatHistoryStorageKey("account/a")).not.toBe(getChatHistoryStorageKey("account%2Fa"));
