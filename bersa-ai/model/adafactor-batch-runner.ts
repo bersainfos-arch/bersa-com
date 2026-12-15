@@ -20,9 +20,6 @@ import {
   type BersaEpochMetrics,
 } from "./trainer";
 import {
-  fingerprintBersaTrainingCorpus,
-} from "./training-batch-runner";
-import {
   loadBersaTrainingSession, saveBersaTrainingSession,
   type BersaTrainingSessionManifest,
 } from "./training-session-store";
@@ -45,6 +42,26 @@ export interface BersaAdafactorBatchResult {
   readonly optimizerState: AdafactorState;
   readonly batchesCompleted: number;
   readonly nextBatch: number;
+}
+
+function fingerprintAdafactorCorpus(
+  examples: readonly BersaTrainingExample[], config: BersaModelConfig, batchSize: number, seed: number,
+): string {
+  let hash = 0x811c9dc5;
+  const update = (value: string) => {
+    for (let index = 0; index < value.length; index += 1) {
+      hash ^= value.charCodeAt(index);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    hash ^= 0xff;
+    hash = Math.imul(hash, 0x01000193);
+  };
+  update(JSON.stringify(config)); update(String(batchSize)); update(String(seed));
+  for (const example of examples) {
+    update(example.recordId); update(example.language); update(example.dossierId ?? "general");
+    update(example.inputTokenIds.join(",")); update(example.targetTokenIds.join(","));
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
 function validateBatchInputs(
@@ -81,7 +98,7 @@ export async function runBersaAdafactorTrainingBatches(
   const totalBatches = Math.ceil(trainingExamples.length / batchSize);
   if (initialCompletedBatch > totalBatches) throw new Error("BERSA Adafactor cursor exceeds dataset length.");
   const seed = options.shuffleSeed ?? 1;
-  const fingerprint = fingerprintBersaTrainingCorpus(
+  const fingerprint = fingerprintAdafactorCorpus(
     [...trainingExamples, ...validationExamples], config, batchSize, seed,
   );
   const ordered = selectBalancedBersaExamples(trainingExamples, trainingExamples.length, seed);
@@ -144,7 +161,7 @@ export async function resumeBersaAdafactorTrainingBatches(
   const batchSize = options.batchSize ?? 1;
   validateBatchInputs(trainingExamples, config, batchSize);
   const seed = options.shuffleSeed ?? 1;
-  const fingerprint = fingerprintBersaTrainingCorpus(
+  const fingerprint = fingerprintAdafactorCorpus(
     [...trainingExamples, ...validationExamples], config, batchSize, seed,
   );
   if (!saved.manifest.corpusFingerprint || saved.manifest.corpusFingerprint !== fingerprint) {
