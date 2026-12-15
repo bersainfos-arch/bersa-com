@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { BersaArtifactStore } from "./artifact-store";
 import {
-  loadBersaTrainingSession,
-  saveBersaTrainingSession,
+  loadBersaTrainingSession, openBersaTrainingSessionCheckpointStream,
+  saveBersaTrainingSession, saveBersaTrainingSessionChunks,
 } from "./training-session-store";
 
 class MemoryStore implements BersaArtifactStore {
@@ -77,4 +77,82 @@ describe("BERSA persistent training sessions", () => {
     const store = new MemoryStore();
     await expect(loadBersaTrainingSession(store, "../escape")).rejects.toThrow("safe characters");
   });
+  it("streams v2 chunks in order without joining them in the session store", async () => {
+    const store = new MemoryStore();
+    const bytes = new Uint8Array([10, 11, 12, 13, 14, 15, 16]);
+    const manifest = await saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-stream-001", modelName: "BERSA-LM-110M",
+      checkpointChunks: [bytes.subarray(0, 2), bytes.subarray(2, 5), bytes.subarray(5)],
+      metrics, languageMetrics: [], dossierMetrics: [], corpusFingerprint: "1234abcd",
+    });
+    expect(manifest.version).toBe(2);
+    const opened = await openBersaTrainingSessionCheckpointStream(store, manifest.sessionId);
+    const received: number[] = [];
+    for await (const chunk of opened.checkpointChunks) received.push(...chunk);
+    expect(received).toEqual(Array.from(bytes));
+  });
+
+  it("refuses to publish an interrupted checkpoint revision", async () => {
+    const store = new MemoryStore();
+    const bytes = new Uint8Array([1, 2, 3, 4]);
+    const first = await saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-stream-002", modelName: "BERSA-LM-110M",
+      checkpointChunks: [bytes], metrics, languageMetrics: [], dossierMetrics: [],
+      corpusFingerprint: "1234abcd",
+    });
+    async function* interrupted() {
+      yield new Uint8Array([9, 8]);
+      throw new Error("simulated interruption");
+    }
+    await expect(saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-stream-002", modelName: "BERSA-LM-110M",
+      checkpointChunks: interrupted(), metrics, languageMetrics: [], dossierMetrics: [],
+      corpusFingerprint: "1234abcd",
+    })).rejects.toThrow("simulated interruption");
+    const current = await openBersaTrainingSessionCheckpointStream(store, "session-stream-002");
+    expect(current.manifest.revision).toBe(first.revision);
+    const received: number[] = [];
+    for await (const chunk of current.checkpointChunks) received.push(...chunk);
+    expect(received).toEqual(Array.from(bytes));
+  });
+
+  it("detects missing or corrupted chunks during streamed restore", async () => {
+    const store = new MemoryStore();
+    const manifest = await saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-stream-003", modelName: "BERSA-LM-110M",
+      checkpointChunks: [new Uint8Array([1, 2]), new Uint8Array([3, 4])],
+      metrics, languageMetrics: [], dossierMetrics: [], corpusFingerprint: "1234abcd",
+    });
+    const key = manifest.checkpointChunkKeys![1]!;
+    store.values.delete(key);
+    const missing = await openBersaTrainingSessionCheckpointStream(store, manifest.sessionId);
+    const consume = async (stream: AsyncIterable<Uint8Array>) => {
+      for await (const _chunk of stream) { /* consume and verify */ }
+    };
+    await expect(consume(missing.checkpointChunks)).rejects.toThrow("chunk is missing");
+
+    const replacement = await saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-stream-004", modelName: "BERSA-LM-110M",
+      checkpointChunks: [new Uint8Array([1, 2, 3, 4])],
+      metrics, languageMetrics: [], dossierMetrics: [], corpusFingerprint: "1234abcd",
+    });
+    store.values.set(replacement.checkpointChunkKeys![0]!, new Uint8Array([4, 3, 2, 1]));
+    const corrupted = await openBersaTrainingSessionCheckpointStream(store, replacement.sessionId);
+    await expect(consume(corrupted.checkpointChunks)).rejects.toThrow("checksum mismatch");
+  });
+
+  it("exposes legacy v1 checkpoints as a one-chunk stream", async () => {
+    const store = new MemoryStore();
+    const bytes = new Uint8Array([5, 6, 7]);
+    await saveBersaTrainingSession(store, {
+      sessionId: "session-stream-005", modelName: "BERSA-LM-110M",
+      checkpointBytes: bytes, metrics, languageMetrics: [], dossierMetrics: [],
+    });
+    const opened = await openBersaTrainingSessionCheckpointStream(store, "session-stream-005");
+    expect(opened.manifest.version).toBe(1);
+    const received: number[] = [];
+    for await (const chunk of opened.checkpointChunks) received.push(...chunk);
+    expect(received).toEqual(Array.from(bytes));
+  });
+
 });
