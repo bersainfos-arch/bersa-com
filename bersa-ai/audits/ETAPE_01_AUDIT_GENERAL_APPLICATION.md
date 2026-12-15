@@ -277,3 +277,10 @@ Le module est exporté depuis `bersa-ai/model/index.ts`. Trois tests de prévali
 L'exporteur ne crée volontairement ni rapport de validation, ni pointeur actif. La promotion demeure séparée et exige une évaluation tenue à l'écart. Cela évite qu'un simple export, ou des poids aléatoires, puissent rendre le modèle actif.
 
 **Blocage restant :** aucun checkpoint réellement entraîné n'est disponible dans la branche. La génération de l'artefact réel et la mesure de qualité ne peuvent donc pas encore être effectuées. L'entraînement complet du modèle 110M nécessite une machine de calcul adaptée ; ni le Worker Cloudflare ni un téléphone Android ne sont déclarés comme environnement d'entraînement viable.
+
+
+## 16. Étape 3 — chaîne d'intégration pilote entraînement/export (15 décembre 2026)
+
+Le test `model/candidate-export.integration.test.ts` a été ajouté. Il assemble le corpus de test autorisé synthétique, l'entraînement d'une architecture minuscule, l'évaluation sur le split test, la sérialisation du checkpoint et du tokenizer, l'export INT8 versionné et la vérification de chaque shard. Les données sont des fixtures artificielles, uniquement pour vérifier le câblage logiciel.
+
+Ce test n'a pas été exécuté. Il ne prouve ni la qualité du modèle, ni les performances, ni la capacité d'entraîner BERSA-LM-110M. Aucun checkpoint de production n'a été généré. Le prochain jalon reste l'exécution des tests dans un environnement Bun/Vitest puis un essai de calcul réellement disponible, avec corpus autorisé et mesures mémoire/temps.
