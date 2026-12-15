@@ -96,3 +96,12 @@ Correction de fiabilité : l'état `interrupted` reste vrai pendant toute la con
 **CI vérifiée :** workflow `49601084304`, commit `3407bfb053b3709e90086fc20c34c2a21f782380`, conclusion `success` ; TypeScript, tests automatisés, tests du cœur conversationnel, tests BERSA-LM/entraînement et build de production réussis.
 
 Limites : cette continuation reste tributaire du service d'inférence privé. Aucun test réel avec les poids BERSA-LM n'est possible tant que le serveur privé et l'artefact du modèle ne sont pas raccordés. Le contrôle d'accès du Chat reste à auditer. Aucun déploiement de production n'a été lancé.
+## Audit du contrôle d'accès du Chat — 15 décembre 2026
+
+**Comportement confirmé dans le code et les tests :**
+- Le Chat est actuellement accessible sans session Supabase ; un test d'intégration appelle le moteur privé sans jeton utilisateur et vérifie la réponse. Cela correspond au parcours invité présent dans l'interface.
+- La route vérifie l'origine lorsqu'un en-tête `Origin` est fourni et rejette les origines différentes. En revanche, un appel sans en-tête `Origin` n'est pas rejeté.
+- Le quota actuel est de 30 demandes par adresse IP et par minute dans la mémoire d'une instance Worker ; il n'est ni global ni durable.
+- Le jeton interne du moteur privé est ajouté côté Worker et n'est pas fourni par le navigateur.
+
+**Décision nécessaire avant modification :** faut-il conserver le Chat accessible aux visiteurs non connectés, ou imposer une session authentifiée ? Imposer l'authentification maintenant casserait le mode invité. Le contrôle d'origine seul ne constitue pas une authentification ni une protection complète contre l'abus automatisé. Avant une ouverture publique à grande échelle, il faudra une limitation distribuée (par exemple Durable Object ou service équivalent), des quotas d'usage et une surveillance des coûts. Aucun changement d'authentification ou de configuration Cloudflare n'a été effectué dans cet audit, afin de ne pas supprimer le mode invité sans accord produit.
