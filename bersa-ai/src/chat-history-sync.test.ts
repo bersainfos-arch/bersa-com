@@ -52,6 +52,21 @@ describe("BERSA local/cloud history reconciliation", () => {
     expect(result.uploaded).toBe(0);
   });
 
+  it("preserves local-only image attachments when a newer cloud text version is downloaded", async () => {
+    const localWithImage: Chat = {
+      ...local,
+      updatedAt: 100,
+      messages: [{ id: "m1", role: "assistant", content: "Texte local", imageUrl: "data:image/png;base64,local-image" }],
+    };
+    const fetcher = vi.fn().mockResolvedValue(Response.json({
+      items: [cloudItem("local-1", "Version cloud", 300, 4)],
+      nextCursor: null,
+    }));
+    const result = await synchronizeChatHistory([localWithImage], "token", fetcher);
+    expect(result.chats[0]?.title).toBe("Version cloud");
+    expect(result.chats[0]?.messages[0]?.imageUrl).toBe("data:image/png;base64,local-image");
+  });
+
   it("preserves local history when cloud storage is unavailable", async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json(
       { error: "D1 non configurée" },
