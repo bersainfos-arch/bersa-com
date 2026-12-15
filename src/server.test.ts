@@ -224,6 +224,28 @@ describe("BERSA AI Worker binding", () => {
     expect(cloudflareRun).not.toHaveBeenCalled();
   });
 
+  it("returns a safe stream error when private text generation is interrupted", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("upstream unavailable", { status: 503 })));
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.91" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Rédige un texte." }] }),
+      }),
+      {
+        BERSA_AI_BASE_URL: "https://inference.bersa.internal",
+        BERSA_AI_MODEL: "bersa-core",
+        BERSA_AI_INTERNAL_TOKEN: "private-test-token",
+      },
+      {},
+    );
+    expect(response.status).toBe(200);
+    const stream = await response.text();
+    expect(stream).toContain('"error":"BERSA AI inference server returned HTTP 503."');
+    expect(stream).toContain("data: [DONE]");
+    expect(stream).not.toContain("private-test-token");
+  });
+
   it("fails closed instead of using Workers AI when private configuration is incomplete", async () => {
     const cloudflareRun = vi.fn();
     const response = await worker.fetch(
