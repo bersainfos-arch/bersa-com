@@ -52,6 +52,16 @@ describe("BERSA source candidate verification", () => {
     expect(result.trainingEligible).toBe(false);
   });
 
+  it("does not mistake the Public Domain Mark for a legal public-domain licence", async () => {
+    const html = '<html><head><link rel="license" href="https://creativecommons.org/publicdomain/mark/1.0/"></head><body><p>Document signalé sans garantie de statut juridique.</p></body></html>';
+    const fetcher = vi.fn(async () => new Response(html, { status: 200, headers: { "content-type": "text/html" } }));
+    const result = await verifyBersaSourceCandidate(candidate(), { fetcher: fetcher as typeof fetch });
+    expect(result.declaredRights).toBe("unknown");
+    expect(result.rightsEvidence).toContain("Public Domain Mark");
+    expect(result.trainingAuthorization).toBe("unknown");
+    expect(result.trainingEligible).toBe(false);
+  });
+
   it("does not infer a licence when none is declared", async () => {
     const fetcher = vi.fn(async () => new Response("<html><title>Page</title><p>Texte public.</p></html>", {
       status: 200, headers: { "content-type": "text/html" },
