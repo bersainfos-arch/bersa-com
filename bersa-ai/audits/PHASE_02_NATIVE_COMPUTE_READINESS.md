@@ -72,3 +72,22 @@ La voie préférée reste un hôte de calcul contrôlé par BERSA, avec magasin 
 - Artefact entraîné : non confirmé.
 - Chat BERSA-LM opérationnel : non démontré.
 - Déploiement : non effectué.
+
+## Addendum — durcissement du contrat natif, CI vérifiée
+
+Le contrat du service natif a été resserré et validé :
+
+- L'endpoint de santé retourne HTTP 503 si le moteur n'est pas sain ou si l'identifiant de version active n'est pas valide. Il ne signale plus une disponibilité HTTP 200 lorsque le modèle n'est pas prêt.
+- Le type de contenu JSON est vérifié sans sensibilité à la casse et accepte les paramètres MIME tels que `charset=utf-8`.
+- Les corps JSON `null`, les tableaux et les types de contenu non JSON sont rejetés proprement avant le chargement du moteur.
+- Le plafond par défaut de corps de requête passe à 256 000 octets afin de prendre en charge plusieurs messages de contexte, tout en conservant une limite stricte.
+- Le plafond de génération du handler est aligné sur celui du fournisseur Service Binding : 4 096 tokens demandés au maximum. Le runtime natif applique ensuite sa propre limite effective `maximumNewTokens`; cela ne garantit donc pas 4 096 tokens générés.
+- L'annulation du lecteur en cas de dépassement de taille ne masque plus l'erreur 413 si l'opération d'annulation échoue.
+
+Tests ajoutés pour l'état de santé, les identifiants de version, les types MIME, les corps invalides, les contextes de plusieurs messages et les paramètres de génération.
+
+Commits : `873c3205c34dbe53aa9b5923f14c3ba20051ef8a`, `cc0f7e975e302d4587950330fde7bacf5a04a64a`, `f40aa79474ea98fb3cdeebd7e39162f6b9d8288b`, `494f5bc39dce2cf2f8a31f1f376b35f35a8fd02c`, `c7a3f30e20cbe0d999b4d44bb14f3daef156b1b6`, `19fa600b0d94ff55d2d38530107a0a2afac588c0`, `667ff20eca26ab76a1b5db2f5829a698e5055760`, `238c3f09af955479c358e28bc8358ce1cd58c98d`, `9f42b0cb002bca61767b7825b1eee589883724a5`, `fa27d7de57b710b6a3d70e9e4206bd866604abe0`, `978b556ea22cc9a4f69cd660690d128d7c0bb73a`.
+
+**Validation complète :** commit `978b556ea22cc9a4f69cd660690d128d7c0bb73a`, CI run `49610921805` — TypeScript, tests automatisés, tests conversationnels, tests BERSA-LM/entraînement, build et contrôles finaux réussis.
+
+Ce résultat valide le contrat logiciel et les tests. Il ne signifie pas que le serveur privé ou un modèle entraîné sont déjà disponibles.
