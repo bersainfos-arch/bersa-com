@@ -171,7 +171,7 @@ export async function draftNextHostedSection(
   for (let continuation = 0; continuation < 3 && !completedStream; continuation += 1) {
     const prompt = continuation === 0
       ? (sectionText
-        ? basePrompt + "\n\nTEXTE DÉJÀ PRODUIT POUR CETTE RUBRIQUE — À CONSERVER :\n" + sectionText + "\n\nPoursuis exactement à partir de la dernière phrase. Ne répète pas le texte déjà produit et ne recommence pas la rubrique."
+        ? basePrompt + "\n\nTEXTE DÉJÀ PRODUIT POUR CETTE RUBRIQUE — À CONSERVER :\n" + resumeContext + "\n\nLe texte complet reste sauvegardé dans BERSA. L’extrait ci-dessus se termine à la dernière phrase disponible. Poursuis exactement à partir de celle-ci, sans répéter ni recommencer la rubrique."
         : basePrompt)
       : [
           "Tu poursuis une rubrique de document BERSA interrompue parce que la limite de sortie a été atteinte.",
