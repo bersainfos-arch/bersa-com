@@ -92,7 +92,7 @@ describe("BERSA autoregressive generation", () => {
     let yields = 0;
     const stream = streamBersaTokens([0], config, weights(), {
       maxNewTokens: 3,
-      eosTokenId: 0,
+      eosTokenId: 3,
       yieldControl: async () => { yields += 1; },
     });
     for await (const event of stream) events.push(event.tokenId);
