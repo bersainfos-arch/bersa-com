@@ -13,7 +13,7 @@ class MemoryStore implements BersaArtifactStore {
   async get(key: string): Promise<Uint8Array | null> {
     return this.values.get(key)?.slice() ?? null;
   }
-  async put(key: string, value: Uint8Array): Promise<void> {
+  async put(key: string, value: Uint8Array, _metadata?: Readonly<Record<string, string>>): Promise<void> {
     this.values.set(key, value.slice());
   }
 }
