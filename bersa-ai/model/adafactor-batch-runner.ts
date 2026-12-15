@@ -141,22 +141,23 @@ export async function runBersaAdafactorTrainingBatches(
       throw new Error("BERSA Adafactor batch produced invalid training metrics.");
     }
     const validation = evaluateBersaExamples(validationExamples, config, weights);
+    const isLast = batchIndex + 1 === totalBatches;
     const metrics: BersaEpochMetrics = {
-      epoch: batchIndex + 1, trainingLoss: weightedLoss / tokenCount,
+      // This runner completes one epoch over its ordered dataset.
+      epoch: isLast ? 1 : 0, trainingLoss: weightedLoss / tokenCount,
       validationLoss: validation.examplesEvaluated ? validation.loss : null,
       validationPerplexity: validation.examplesEvaluated ? validation.perplexity : null,
       examplesTrained: batch.length, optimizerStep: optimizerState.step,
     };
     const checkpointBytes = encodeBersaAdafactorCheckpoint(
-      config, weights, optimizerState, optimizerConfig, undefined, batchIndex + 1,
+      config, weights, optimizerState, optimizerConfig, undefined, metrics.epoch, batchIndex + 1,
     );
-    const isLast = batchIndex + 1 === totalBatches;
     manifest = await saveBersaTrainingSession(store, {
       sessionId: options.sessionId, modelName: options.modelName,
       status: isLast ? "paused" : "running", checkpointBytes, metrics,
       languageMetrics: evaluateBersaExamplesByGroup(validationExamples, "language", config, weights),
       dossierMetrics: evaluateBersaExamplesByGroup(validationExamples, "dossier", config, weights),
-      corpusFingerprint: fingerprint,
+      corpusFingerprint: fingerprint, completedBatch: batchIndex + 1,
     });
     completed = batchIndex + 1;
     options.onBatchSaved?.({ batch: completed, totalBatches, metrics, manifest });
@@ -197,7 +198,9 @@ export async function resumeBersaAdafactorTrainingBatches(
     throw new Error("BERSA Adafactor training data or settings changed; resume was refused.");
   }
   const restored = decodeBersaAdafactorCheckpoint(saved.checkpointBytes, config, new GradientTape());
+  const savedBatch = saved.manifest.completedBatch ?? restored.completedBatch;
   if (restored.completedEpoch !== saved.manifest.completedEpoch
+    || restored.completedBatch !== savedBatch
     || restored.optimizerState.step !== saved.manifest.optimizerStep) {
     throw new Error("BERSA Adafactor session manifest and checkpoint do not match.");
   }
@@ -205,6 +208,6 @@ export async function resumeBersaAdafactorTrainingBatches(
     store, trainingExamples, validationExamples, config, restored.weights,
     { ...options, sessionId, modelName: saved.manifest.modelName,
       optimizerConfig: options.optimizerConfig ?? restored.optimizerConfig },
-    restored.optimizerState, saved.manifest.completedEpoch,
+    restored.optimizerState, savedBatch,
   );
 }
