@@ -74,6 +74,27 @@ describe("BERSA Image corpus manifest", () => {
     )).toThrow("Duplicate BERSA Image candidate identifier");
   });
 
+  it("rejects malformed or incomplete serialized records without throwing", () => {
+    const manifest = createBersaImageCorpusManifest(
+      [approvedEntry()],
+      "2026-12-15T12:00:00.000Z",
+    );
+    const first = manifest.records[0];
+    if (!first) throw new Error("Expected one manifest record.");
+    expect(verifyBersaImageCorpusManifest({
+      ...manifest,
+      records: [{ ...first, sourceUri: "http://insecure.example/image" }],
+    })).toBe(false);
+    expect(verifyBersaImageCorpusManifest({
+      ...manifest,
+      records: [null as unknown as typeof first],
+    })).toBe(false);
+    expect(verifyBersaImageCorpusManifest({
+      ...manifest,
+      records: [{ ...first, attributionText: null, attributionRequired: true }],
+    })).toBe(false);
+  });
+
   it("rejects invalid timestamps", () => {
     expect(() => createBersaImageCorpusManifest([], "invalid"))
       .toThrow("BERSA Image manifest requires a valid creation timestamp.");
