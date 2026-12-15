@@ -113,3 +113,10 @@ A regression test changes the token-embedding descriptor to a different shape wi
 New INT8 artifact bundles are written as manifest version 2. Each shard carries both the legacy 32-bit corruption check and a lowercase SHA-256 digest of its exact bytes. The loader verifies the byte length, legacy checksum and SHA-256 digest before accepting each shard; an altered shard is rejected before dequantization. The active-model loader refuses older manifest versions so an unprotected legacy bundle cannot be activated accidentally.
 
 This protects shard payload integrity in transit and at rest. It does not authenticate who published a manifest, prove corpus licensing, validate model quality, or replace access controls and signed release provenance. A separate signed bundle/release attestation remains a future hardening step. SHA-256 regression tests have been added but have not been executed.
+
+
+## Full bundle consistency gate
+
+Tokenizer publication now also writes `bundle-integrity.json`, binding the exact model manifest bytes and tokenizer bytes to SHA-256 digests and the expected model name. Before loading weights, the active loader validates this record and verifies the manifest digest; before decoding the tokenizer, it verifies the tokenizer digest. The active loader therefore rejects a missing, malformed or mismatched bundle record.
+
+This is a tamper/corruption consistency check, not a digital signature: because the record is stored beside the artifacts, an actor with write access to the whole bucket could replace both the files and their digest record. A future release-signing phase must anchor a signature or trusted digest outside the writable artifact bundle. SHA-256 regression coverage has been added for tokenizer alteration and for a manifest whose digest is deliberately updated so the independent architecture gate is still exercised. Tests remain unexecuted.
