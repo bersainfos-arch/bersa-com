@@ -7,7 +7,7 @@ export interface ResearchSource {
   title: string;
   url: string;
   excerpt: string;
-  provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing" | "Google News";
+  provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing" | "Google" | "Google News";
   publishedAt?: string;
   updatedAt?: string;
 }
