@@ -24,3 +24,4 @@ export * from "./train-from-corpus";
 export * from "./generation";
 export * from "./text-generation";
 export * from "./quantization";
+export * from "./artifact-store";
