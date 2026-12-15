@@ -233,7 +233,7 @@ export async function saveBersaTrainingSessionChunks(
     completedEpoch: input.metrics.epoch,
     completedBatch: input.completedBatch ?? previous?.completedBatch ?? 0,
     optimizerStep: input.metrics.optimizerStep,
-    checkpointKey: keys[0], checkpointChunkKeys: keys,
+    checkpointKey: keys[0]!, checkpointChunkKeys: keys,
     checkpointBytes: totalBytes, checkpointChecksum: hash >>> 0,
     updatedAt: input.updatedAt ?? new Date().toISOString(),
     ...(input.corpusFingerprint ? { corpusFingerprint: input.corpusFingerprint } : {}),
