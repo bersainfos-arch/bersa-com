@@ -3,7 +3,7 @@
  * Promotion requires an explicit validation report; this module does not
  * pretend that registering an artifact means the model has been trained.
  */
-import type { BersaArtifactStore } from "./artifact-store";
+import { decodeBersaArtifactManifest, type BersaArtifactStore } from "./artifact-store";
 
 export type BersaModelVersionStatus = "candidate" | "validated" | "active" | "archived";
 
@@ -26,9 +26,9 @@ export interface BersaModelVersionRecord {
   readonly artifactPrefix: string;
   readonly artifactManifestKey: string;
   /** SHA-256 of the exact manifest.json bytes published with this version. */
-  readonly artifactManifestSha256?: string;
+  readonly artifactManifestSha256: string;
   /** SHA-256 of the exact tokenizer.json bytes published with this version. */
-  readonly tokenizerSha256?: string;
+  readonly tokenizerSha256: string;
   readonly createdAt: string;
   readonly status: BersaModelVersionStatus;
   readonly parentVersionId: string | null;
@@ -71,10 +71,10 @@ async function readVersion(store: BersaArtifactStore, versionId: string): Promis
     || record.versionId !== versionId || !["candidate", "validated", "active", "archived"].includes(record.status)
     || typeof record.artifactPrefix !== "string" || !record.artifactPrefix
     || typeof record.artifactManifestKey !== "string" || !record.artifactManifestKey
-    || (record.artifactManifestSha256 !== undefined
-      && !/^[a-f0-9]{64}$/.test(record.artifactManifestSha256))
-    || (record.tokenizerSha256 !== undefined
-      && !/^[a-f0-9]{64}$/.test(record.tokenizerSha256))) {
+    || typeof record.artifactManifestSha256 !== "string"
+    || !/^[a-f0-9]{64}$/.test(record.artifactManifestSha256)
+    || typeof record.tokenizerSha256 !== "string"
+    || !/^[a-f0-9]{64}$/.test(record.tokenizerSha256)) {
     throw new Error("BERSA model version record is invalid.");
   }
   return record;
@@ -146,8 +146,9 @@ export async function registerBersaModelVersion(
     throw new Error("Model name and artifact references are required.");
   }
   if (await store.get(keyFor(versionId))) throw new Error("BERSA model version IDs are immutable and cannot be reused.");
-  if (!(await store.get(input.artifactManifestKey))) {
-    throw new Error("The referenced BERSA model artifact manifest does not exist.");
+  const expectedManifestKey = `${input.artifactPrefix.replace(/\\/+$/g, "")}/manifest.json`;
+  if (input.artifactManifestKey !== expectedManifestKey) {
+    throw new Error("The model manifest key must match the artifact prefix.");
   }
   const parentVersionId = input.parentVersionId ? validateId(input.parentVersionId, "Parent version ID") : null;
   if (parentVersionId) {
@@ -156,16 +157,21 @@ export async function registerBersaModelVersion(
   }
   const manifestBytes = await store.get(input.artifactManifestKey);
   if (!manifestBytes) throw new Error("The referenced BERSA model artifact manifest does not exist.");
+  const manifest = decodeBersaArtifactManifest(manifestBytes);
+  if (manifest.modelName !== input.modelName) {
+    throw new Error("The artifact manifest model name does not match the registered model.");
+  }
   const manifestDigestInput = new Uint8Array(manifestBytes.byteLength);
   manifestDigestInput.set(manifestBytes);
   const artifactManifestSha256 = Array.from(new Uint8Array(
     await crypto.subtle.digest("SHA-256", manifestDigestInput.buffer),
   )).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  const tokenizerBytes = await store.get(input.artifactPrefix.replace(/\/+$/g, "") + "/tokenizer.json");
-  const tokenizerSha256 = tokenizerBytes
-    ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", (() => { const copy = new Uint8Array(tokenizerBytes.byteLength); copy.set(tokenizerBytes); return copy.buffer; })())))
-      .map((byte) => byte.toString(16).padStart(2, "0")).join("")
-    : undefined;
+  const tokenizerBytes = await store.get(input.artifactPrefix.replace(/\\/+$/g, "") + "/tokenizer.json");
+  if (!tokenizerBytes || tokenizerBytes.byteLength === 0) {
+    throw new Error("The tokenizer artifact must exist before a BERSA model version can be registered.");
+  }
+  const tokenizerSha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", (() => { const copy = new Uint8Array(tokenizerBytes.byteLength); copy.set(tokenizerBytes); return copy.buffer; })())))
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
   const record: BersaModelVersionRecord = {
     format: "BERSA-MODEL-VERSION",
     schemaVersion: 1,
@@ -173,8 +179,8 @@ export async function registerBersaModelVersion(
     modelName: input.modelName,
     artifactPrefix: input.artifactPrefix,
     artifactManifestKey: input.artifactManifestKey,
-    ...(artifactManifestSha256 ? { artifactManifestSha256 } : {}),
-    ...(tokenizerSha256 ? { tokenizerSha256 } : {}),
+    artifactManifestSha256,
+    tokenizerSha256,
     createdAt: input.createdAt ?? new Date().toISOString(),
     status: "candidate",
     parentVersionId,
