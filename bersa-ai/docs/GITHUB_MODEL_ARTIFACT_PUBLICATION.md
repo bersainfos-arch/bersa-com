@@ -99,3 +99,10 @@ Le module `model/candidate-export.ts` expose maintenant `exportBersaCandidateArt
 L'exporteur écrit le tokenizer, écrit les fragments INT8 et le manifeste en dernier, puis relit et vérifie chaque fragment. Il refuse un préfixe contenant déjà un manifeste ou un tokenizer. Il renvoie les clés du manifeste et du tokenizer ainsi que le manifeste vérifié.
 
 **Limite de sécurité importante :** cette opération ne crée pas un enregistrement de version, ne fournit pas un rapport d'évaluation et n'active pas le modèle. L'enregistrement candidat, l'évaluation tenue à l'écart et la promotion restent des opérations distinctes. Un checkpoint initialisé aléatoirement ne doit jamais être présenté comme entraîné.
+
+
+## 9. Test d'intégration entraînement → artefacts
+
+Le test `model/candidate-export.integration.test.ts` relie le pipeline d'entraînement natif à l'exporteur : il prépare un corpus synthétique explicitement autorisé, entraîne une architecture minuscule dédiée aux tests, évalue le jeu de test, sérialise checkpoint et tokenizer, exporte les shards et vérifie le manifeste.
+
+Ce test est une preuve d'intégration logicielle sur une architecture jouet, **pas** un entraînement du modèle BERSA-LM 110M et **pas** une validation scientifique de qualité. Les données synthétiques du test ne constituent pas un corpus de production.
