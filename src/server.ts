@@ -302,7 +302,7 @@ async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
     const response = await fetch(source.url, {
       redirect: "manual",
       headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html, text/plain;q=0.9" },
-      signal: AbortSignal.timeout(2600),
+      signal: AbortSignal.timeout(1500),
     });
     if (!response.ok || response.status >= 300) return source;
     const contentType = response.headers.get("content-type") ?? "";
