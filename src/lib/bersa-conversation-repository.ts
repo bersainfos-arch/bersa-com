@@ -13,6 +13,7 @@ export type BersaD1Row = {
   revision: number;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
 };
 
 export type BersaConversation = {
@@ -22,6 +23,7 @@ export type BersaConversation = {
   revision: number;
   createdAt: string;
   updatedAt: string;
+  deletedAt: string | null;
 };
 
 export type BersaConversationCursor = { updatedAt: string; id: string };
@@ -68,6 +70,7 @@ function mapRow(row: BersaD1Row): BersaConversation {
     revision: row.revision,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    deletedAt: row.deleted_at ?? null,
   };
 }
 
@@ -101,11 +104,11 @@ export function createBersaConversationRepository(database: BersaD1Database) {
         const cursorUpdatedAt = requireBoundedString(options.cursor.updatedAt, "cursor.updatedAt", 64);
         const cursorId = requireBoundedString(options.cursor.id, "cursor.id", MAX_ID_LENGTH);
         statement = database.prepare(
-          "SELECT id, owner_id, title, payload_json, revision, created_at, updated_at FROM bersa_conversations WHERE owner_id = ? AND (updated_at < ? OR (updated_at = ? AND id < ?)) ORDER BY updated_at DESC, id DESC LIMIT ?",
+          "SELECT id, owner_id, title, payload_json, revision, created_at, updated_at, deleted_at FROM bersa_conversations WHERE owner_id = ? AND (updated_at < ? OR (updated_at = ? AND id < ?)) ORDER BY updated_at DESC, id DESC LIMIT ?",
         ).bind(owner, cursorUpdatedAt, cursorUpdatedAt, cursorId, limit);
       } else {
         statement = database.prepare(
-          "SELECT id, owner_id, title, payload_json, revision, created_at, updated_at FROM bersa_conversations WHERE owner_id = ? ORDER BY updated_at DESC, id DESC LIMIT ?",
+          "SELECT id, owner_id, title, payload_json, revision, created_at, updated_at, deleted_at FROM bersa_conversations WHERE owner_id = ? ORDER BY updated_at DESC, id DESC LIMIT ?",
         ).bind(owner, limit);
       }
       const result = await statement.all<BersaD1Row>();
@@ -122,7 +125,7 @@ export function createBersaConversationRepository(database: BersaD1Database) {
       const owner = validateOwner(ownerId);
       const conversationId = requireBoundedString(id, "id", MAX_ID_LENGTH);
       const row = await database.prepare(
-        "SELECT id, owner_id, title, payload_json, revision, created_at, updated_at FROM bersa_conversations WHERE owner_id = ? AND id = ? LIMIT 1",
+        "SELECT id, owner_id, title, payload_json, revision, created_at, updated_at, deleted_at FROM bersa_conversations WHERE owner_id = ? AND id = ? AND deleted_at IS NULL LIMIT 1",
       ).bind(owner, conversationId).first<BersaD1Row>();
       return row ? mapRow(row) : null;
     },
@@ -133,7 +136,7 @@ export function createBersaConversationRepository(database: BersaD1Database) {
       const title = input.title === undefined ? "" : validateTitle(input.title);
       const payloadJson = serializePayload(input.payload);
       const row = await database.prepare(
-        "INSERT INTO bersa_conversations (id, owner_id, title, payload_json) VALUES (?, ?, ?, ?) ON CONFLICT(owner_id, id) DO NOTHING RETURNING id, owner_id, title, payload_json, revision, created_at, updated_at",
+        "INSERT INTO bersa_conversations (id, owner_id, title, payload_json) VALUES (?, ?, ?, ?) ON CONFLICT(owner_id, id) DO NOTHING RETURNING id, owner_id, title, payload_json, revision, created_at, updated_at, deleted_at",
       ).bind(id, owner, title, payloadJson).first<BersaD1Row>();
       if (!row) throw new BersaConversationConflictError();
       return mapRow(row);
@@ -148,7 +151,7 @@ export function createBersaConversationRepository(database: BersaD1Database) {
       }
       const payloadJson = serializePayload(input.payload);
       const row = await database.prepare(
-        "UPDATE bersa_conversations SET title = ?, payload_json = ?, revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE owner_id = ? AND id = ? AND revision = ? RETURNING id, owner_id, title, payload_json, revision, created_at, updated_at",
+        "UPDATE bersa_conversations SET title = ?, payload_json = ?, revision = revision + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE owner_id = ? AND id = ? AND revision = ? AND deleted_at IS NULL RETURNING id, owner_id, title, payload_json, revision, created_at, updated_at",
       ).bind(title, payloadJson, owner, id, input.expectedRevision).first<BersaD1Row>();
       if (!row) throw new BersaConversationConflictError();
       return mapRow(row);
@@ -158,7 +161,7 @@ export function createBersaConversationRepository(database: BersaD1Database) {
       const owner = validateOwner(ownerId);
       const conversationId = requireBoundedString(id, "id", MAX_ID_LENGTH);
       const row = await database.prepare(
-        "DELETE FROM bersa_conversations WHERE owner_id = ? AND id = ? RETURNING id",
+        "UPDATE bersa_conversations SET deleted_at = COALESCE(deleted_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE owner_id = ? AND id = ? RETURNING id",
       ).bind(owner, conversationId).first<{ id: string }>();
       return Boolean(row);
     },
