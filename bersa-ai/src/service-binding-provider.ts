@@ -144,15 +144,7 @@ export function createBersaServiceBindingProvider(
     }
   }
 
-  return {
-    kind: "self-hosted",
-    async generate(request) {
-      let text = "";
-      for await (const chunk of this.stream(request)) text += chunk;
-      if (!text.trim()) throw new BersaAIError("Le moteur BERSA n'a produit aucun texte.", 502);
-      return text;
-    },
-    async *stream(request) {
+  async function* stream(request: BersaGenerationRequest): AsyncGenerator<string, void, unknown> {
       const body = createRequestBody(request);
       const upstream = await call("/internal/bersa-ai/chat", {
         method: "POST",
@@ -176,7 +168,17 @@ export function createBersaServiceBindingProvider(
       } finally {
         upstream.cleanup();
       }
+  }
+
+  return {
+    kind: "self-hosted",
+    async generate(request) {
+      let text = "";
+      for await (const chunk of stream(request)) text += chunk;
+      if (!text.trim()) throw new BersaAIError("Le moteur BERSA n'a produit aucun texte.", 502);
+      return text;
     },
+    stream,
     async health() {
       try {
         const upstream = await call("/internal/bersa-ai/health", { method: "GET" });
