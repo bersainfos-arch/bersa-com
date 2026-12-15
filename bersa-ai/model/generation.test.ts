@@ -108,7 +108,7 @@ describe("BERSA autoregressive generation", () => {
     });
     const first = await stream.next();
     expect(first.done).toBe(false);
-    await stream.return(undefined);
+    await stream.return({ promptTokenIds: [0], generatedTokenIds: [], allTokenIds: [0], stopReason: "length" });
     expect((await stream.next()).done).toBe(true);
   });
 
