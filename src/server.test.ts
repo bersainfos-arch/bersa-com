@@ -1,11 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "./server";
-import { env as cloudflareEnv } from "cloudflare:workers";
-
-const cloudflareBindings = cloudflareEnv as Record<string, unknown>;
-
 afterEach(() => {
-  delete cloudflareBindings["AI"];
   vi.restoreAllMocks();
 });
 
@@ -24,14 +19,10 @@ describe("BERSA AI Worker binding", () => {
     });
   });
 
-  it("finds the native Cloudflare AI binding and reports ready", async () => {
-    cloudflareBindings["AI"] = {
-      run: vi.fn(),
-    };
-
+  it("finds the Cloudflare AI binding from the Worker environment and reports ready", async () => {
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/health"),
-      {},
+      { AI: { run: vi.fn() } },
       {},
     );
 
@@ -42,7 +33,7 @@ describe("BERSA AI Worker binding", () => {
     });
   });
 
-  it("uses the native binding to stream an AI answer", async () => {
+  it("uses the Worker AI binding to stream an AI answer", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse BERSA"}\n\n'));
@@ -50,15 +41,13 @@ describe("BERSA AI Worker binding", () => {
       },
     });
     const run = vi.fn().mockResolvedValue(stream);
-    cloudflareBindings["AI"] = { run };
-
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/chat", {
         method: "POST",
         headers: { "content-type": "application/json", origin: "https://bersa.test" },
         body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour" }] }),
       }),
-      {},
+      { AI: { run } },
       {},
     );
 
