@@ -194,7 +194,7 @@ export function createBersaConversationRepository(database: BersaD1Database) {
       const owner = validateOwner(ownerId);
       const conversationId = requireBoundedString(id, "id", MAX_ID_LENGTH);
       const row = await database.prepare(
-        "UPDATE bersa_conversations SET deleted_at = COALESCE(deleted_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE owner_id = ? AND id = ? RETURNING id",
+        "UPDATE bersa_conversations SET deleted_at = COALESCE(deleted_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), revision = CASE WHEN deleted_at IS NULL THEN revision + 1 ELSE revision END, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE owner_id = ? AND id = ? RETURNING id",
       ).bind(owner, conversationId).first<{ id: string }>();
       return Boolean(row);
     },
