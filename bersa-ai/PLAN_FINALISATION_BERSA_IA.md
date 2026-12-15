@@ -514,3 +514,5 @@ Modifications :
 
 **Limites :** le lanceur utilise un réservoir borné par époque, donc il parcourt le flux d'entraînement pour sélectionner un sous-ensemble plafonné ; il ne garantit pas encore un passage d'optimisation sur chaque exemple du corpus à chaque époque. Le point d'entrée historique `trainBersaFromStoredCorpus` reste disponible et conserve son comportement matérialisant les textes. Le nouveau point d'entrée streaming est distinct et doit être appelé explicitement. Aucun corpus réel n'a été admis ni entraîné. Les tests/typecheck/build ne sont pas déclarés réussis avant la fin de la CI.
 
+Complément de la phase 18 : ajout de `resumeBersaStreamingFromStoredCorpus`. La reprise réexécute d'abord l'admission et la préparation sur le snapshot courant, puis utilise le préfixe de checkpoint lié à l'empreinte du manifeste. Le lanceur de reprise vérifie ensuite le journal et le checkpoint avant de continuer. Un test confirme qu'une reprise est refusée si le corpus ne passe pas l'admission. La voie de reprise réévalue également le jeu test après restauration.
+
