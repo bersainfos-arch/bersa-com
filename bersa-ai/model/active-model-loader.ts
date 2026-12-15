@@ -5,7 +5,7 @@
  */
 import { countBersaParameters, type BersaModelConfig } from "./architecture";
 import type { BersaArtifactStore } from "./artifact-store";
-import { readBersaArtifactManifest } from "./artifact-store";
+import { decodeBersaArtifactManifest } from "./artifact-store";
 import { decodeBersaTokenizer } from "./tokenizer-checkpoint";
 import { getActiveBersaModelVersion } from "./model-version-registry";
 import {
@@ -146,7 +146,9 @@ export async function loadActiveBersaModel(
   if (artifactManifestSha256 !== version.artifactManifestSha256) {
     throw new Error("Active BERSA artifact manifest fingerprint does not match its registered model version.");
   }
-  const manifest = await readBersaArtifactManifest(store, version.artifactPrefix);
+  // Validate the exact bytes whose SHA-256 was checked above. Re-reading the
+  // object here would create a time-of-check/time-of-use window in mutable stores.
+  const manifest = decodeBersaArtifactManifest(manifestBytes);
   if (manifest.modelName !== options.modelName) {
     throw new Error("Stored BERSA artifact model name does not match the active model.");
   }
