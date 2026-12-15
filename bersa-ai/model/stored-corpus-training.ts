@@ -105,9 +105,9 @@ async function assertStoredCorpusRightsCurrent(
         if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) source.searchParams.delete(key);
       }
       source.hostname = source.hostname.toLowerCase();
-      if (source.pathname.length > 1) source.pathname = source.pathname.replace(/\\/+$/, "");
+      if (source.pathname.length > 1) source.pathname = source.pathname.replace(/\/+$/, "");
       source.searchParams.sort();
-      const bytes = new TextEncoder().encode(record.dossierId + "\\n" + source.toString());
+      const bytes = new TextEncoder().encode(record.dossierId + "\n" + source.toString());
       const digest = await crypto.subtle.digest("SHA-256", bytes);
       const candidateId = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
       let current: Awaited<ReturnType<BersaApprovedRightsEvidenceProvider["getApprovedCorpusEvidence"]>>;
@@ -242,7 +242,9 @@ export async function resumeBersaStreamingFromStoredCorpus(
     || (datasetOptions.sequenceLength ?? options.config.maximumSequenceLength) > options.config.maximumSequenceLength) {
     throw new Error("BERSA resume dataset vocabulary or sequence length is incompatible with the model.");
   }
-  await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);\n  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);\n  const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
+  await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
+  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
+  const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
   const basePrefix = options.training.checkpointPrefix.replace(/^\/+|\/+$/g, "");
   if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\")) {
     throw new Error("Invalid BERSA stored-corpus checkpoint prefix.");
