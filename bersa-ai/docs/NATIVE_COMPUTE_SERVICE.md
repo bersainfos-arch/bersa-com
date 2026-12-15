@@ -131,3 +131,10 @@ The private signing key must remain offline in BERSA's controlled release proces
 Packaging order is: write INT8 model shards and manifest; write tokenizer and bundle integrity record; sign the exact integrity-record bytes with the offline private key; register and validate the version; only then promote it. If any model or tokenizer bytes change, regenerate the integrity record and sign again.
 
 Tests now generate an ephemeral ECDSA key pair, sign a test bundle, and check rejection of a forged signature. This is test scaffolding only; no production signing key or trusted public key has been provisioned. Tests have not been executed.
+
+
+### Offline key lifecycle
+
+The signing module exposes helpers to generate an ECDSA P-256 key pair in an offline BERSA-controlled environment, export the public JWK for trusted compute configuration, import a PKCS#8 private key for signing, and sign a completed bundle. The private key must be backed up and access-controlled outside the application and R2. Never commit the private key or place it in Worker variables exposed to the public application. Only the public JWK is supplied as `releasePublicKey` to the active model loader.
+
+The compute deployment must pin that public key in trusted configuration. It must not accept a key supplied by a browser request, a model manifest, R2 metadata or the signed bundle itself. Key rotation requires a controlled deployment of the replacement public key and a newly signed model bundle. The current implementation supports one trusted public key at a time; overlapping-key rotation and revocation lists are future work.
