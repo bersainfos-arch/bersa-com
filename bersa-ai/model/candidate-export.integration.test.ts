@@ -53,6 +53,14 @@ function record(id: string, split: "train" | "validation" | "test"): CorpusInput
     authorization: "cc-by",
     attribution: "Synthetic test fixture authored for BERSA automated tests.",
     includeInTraining: true,
+    sourceUrl: "https://example.org/" + id,
+    rightsReview: {
+      reviewId: "review-" + id, reviewerId: "test-reviewer",
+      reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
+      evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+      evidenceDescription: "Synthetic test fixture; license evidence is mocked.",
+      commercialUseConfirmed: true, derivativeUseConfirmed: true,
+    },
   };
 }
 
