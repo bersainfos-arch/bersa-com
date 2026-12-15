@@ -104,6 +104,7 @@ export async function runBersaStreamingBatches(
   for (const example of readTrainingExamples()) {
     if (skippedExamples < examplesToSkip) {
       skippedExamples += 1;
+      if (skippedExamples === examplesToSkip) batchIndex = initialCompletedBatch;
       continue;
     }
     batch.push(example);
