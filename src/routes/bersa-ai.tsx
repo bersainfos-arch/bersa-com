@@ -7,6 +7,7 @@ import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
+import { toPlainAssistantText } from "../../bersa-ai/src/assistant-text";
 import { shouldResearchBersaMessage, streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
 import { appendContinuationText, buildContinuationMessages } from "../../bersa-ai/src/continuation";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
@@ -46,19 +47,6 @@ const suggestions = [
 
 
 
-
-function cleanAssistantText(value: string): string {
-  return value
-    .replace(/\x60{3}[a-zA-Z0-9_-]*\s*/g, "")
-    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1")
-    .replace(/\*\*|__|\*|_|~~|\x60|[#<>]/g, "")
-    .replace(/^\s*[-+•]\s+/gm, "")
-    .replace(/^\s*\d+[.)]\s+/gm, "")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
 
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const newChat = (): Chat => ({ id: makeId(), title: "Nouvelle conversation", updatedAt: Date.now(), messages: [] });
