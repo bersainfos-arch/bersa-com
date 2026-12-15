@@ -113,6 +113,31 @@ describe("BERSA private inference provider", () => {
     expect(chunks).toEqual(["BERSA ", "Core"]);
   });
 
+
+  it("rejects a section when the private model reports output truncation", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(
+          'data: {"choices":[{"delta":{"content":"Texte partiel"},"finish_reason":null}]}\\n\\n' +
+          'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\\n\\n',
+        ));
+        controller.close();
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+    });
+    const chunks: string[] = [];
+    await expect(async () => {
+      for await (const chunk of provider.stream({
+        messages: [{ role: "user", content: "Rédige une section longue" }],
+      })) chunks.push(chunk);
+    }).rejects.toThrow("atteint sa limite de sortie");
+    expect(chunks.join("")).toBe("Texte partiel");
+  });
+
   it("flushes a final SSE event when the upstream omits its trailing newline", async () => {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
