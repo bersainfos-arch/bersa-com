@@ -186,6 +186,27 @@ describe("BERSA AI Worker binding", () => {
     expect(cloudflareRun).not.toHaveBeenCalled();
   });
 
+  it("fails closed instead of using Workers AI when private configuration is incomplete", async () => {
+    const cloudflareRun = vi.fn();
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.89" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+      }),
+      {
+        AI: { run: cloudflareRun },
+        BERSA_AI_BASE_URL: "https://inference.bersa.internal",
+      },
+      {},
+    );
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "La configuration du moteur privé BERSA est incomplète.",
+    });
+    expect(cloudflareRun).not.toHaveBeenCalled();
+  });
+
   it("uses the Worker AI binding to stream an AI answer", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
