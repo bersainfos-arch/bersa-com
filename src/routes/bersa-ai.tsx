@@ -317,6 +317,8 @@ function BersaAIPage() {
     setBusy(true);
     const controller = new AbortController();
     abortRef.current = controller;
+    // Garder la réponse partielle accessible au bloc catch si le flux est interrompu.
+    let answer = "";
 
     try {
       const unitConversion = convertExplicitUnits(text);
@@ -350,7 +352,6 @@ function BersaAIPage() {
         return;
       }
 
-      let answer = "";
       const memoryInstruction = extractExplicitMemoryInstruction(text);
       if (memoryInstruction) {
         try {
