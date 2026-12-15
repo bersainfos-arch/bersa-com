@@ -123,6 +123,45 @@ async function resolveWorkersAI(env: Record<string, unknown>): Promise<WorkersAI
   return undefined;
 }
 
+async function handleBersaAIImage(request: Request, env: Record<string, unknown>): Promise<Response> {
+  if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "Origine de requête non autorisée." }, { status: 403 });
+  if (!allowBersaRequest(request)) return Response.json({ error: "Trop de générations rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
+  const ai = await resolveWorkersAI(env);
+  if (!ai) return Response.json({ error: "La création d'images nécessite la liaison Workers AI de Cloudflare." }, { status: 503 });
+  let payload: { prompt?: unknown; kind?: unknown };
+  try {
+    const rawBody = await readRequestBodyWithLimit(request, 2_500);
+    payload = JSON.parse(rawBody) as typeof payload;
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return Response.json({ error: "La description de l'image est trop longue." }, { status: 413 });
+    return Response.json({ error: "Demande de création d'image invalide." }, { status: 400 });
+  }
+  const prompt = typeof payload.prompt === "string" ? payload.prompt.trim().slice(0, 1_800) : "";
+  const kind = payload.kind === "icon" ? "icon" : "illustration";
+  if (prompt.length < 5) return Response.json({ error: "Décrivez l'image à créer en au moins cinq caractères." }, { status: 400 });
+  const fullPrompt = kind === "icon"
+    ? "Create a clean, original, recognizable standalone icon. Simple composition, clear silhouette, balanced spacing, no text, no watermark. " + prompt
+    : prompt;
+  try {
+    const generated = await ai.run("@cf/black-forest-labs/flux-1-schnell", {
+      prompt: fullPrompt,
+      steps: 4,
+    }) as { image?: unknown };
+    if (typeof generated?.image !== "string" || generated.image.length < 100 || generated.image.length > 12_000_000) {
+      throw new Error("Invalid image model response");
+    }
+    return Response.json(
+      { dataURI: "data:image/jpeg;base64," + generated.image, kind },
+      { headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
+    );
+  } catch (error) {
+    console.error("BERSA image generation failed", error);
+    return Response.json({ error: "La création de l'image est momentanément indisponible. Réessayez plus tard." }, { status: 503, headers: { "cache-control": "no-store" } });
+  }
+}
+
 async function handleBersaAIChat(request: Request, env: Record<string, unknown>): Promise<Response> {
   if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   const origin = request.headers.get("origin");
@@ -506,6 +545,7 @@ export default {
       );
     }
     if (pathname === "/api/bersa-ai/chat") return handleBersaAIChat(request, bindings);
+    if (pathname === "/api/bersa-ai/image") return handleBersaAIImage(request, bindings);
     if (pathname === "/api/bersa-ai/research") return handleBersaAIResearch(request);
     // Keep the same Supabase URL and publishable key as the browser build.
     // Never silently fall back to credentials from an old Supabase project.
