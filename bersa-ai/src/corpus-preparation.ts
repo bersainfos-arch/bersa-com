@@ -104,6 +104,19 @@ function selectSplit(fingerprint: string): CorpusSplit {
   return "test";
 }
 
+/** Group records from the same canonical source URL into one dataset split. */
+function sourceGroupFingerprint(sourceUrl: string): string {
+  const source = new URL(sourceUrl);
+  source.hash = "";
+  source.hostname = source.hostname.toLowerCase();
+  if (source.pathname.length > 1) source.pathname = source.pathname.replace(/\\/+$/, "");
+  for (const key of [...source.searchParams.keys()]) {
+    if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) source.searchParams.delete(key);
+  }
+  source.searchParams.sort();
+  return corpusFingerprint(source.toString());
+}
+
 export function hasObviousTextCorruption(value: string): boolean {
   if (value.includes("\u0000") || value.includes("\uFFFD")) return true;
   if (/[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(value)) return true;
@@ -222,7 +235,7 @@ export function prepareTrainingCorpus(
       ...(input.dossierId?.trim() ? { dossierId: input.dossierId.trim() } : {}),
       ...(input.rightsReview ? { rightsReview: { ...input.rightsReview } } : {}),
       contentFingerprint: fingerprint,
-      split: selectSplit(fingerprint),
+      split: selectSplit(sourceGroupFingerprint(sourceUrl)),
       characterCount: text.length,
     });
   }
