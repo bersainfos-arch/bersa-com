@@ -177,7 +177,7 @@ export function decodeBersaAdafactorCheckpoint(
     const parameterName = name.slice(separator + 1);
     const destination = kind === "row" ? state.rowMoments : kind === "column" ? state.columnMoments : state.vectorMoments;
     if (destination.has(parameterName)) throw new Error(`Duplicate Adafactor tensor: ${key}.`);
-    destination.set(parameterName, new Float32Array(tensor.values));
+    destination.set(parameterName, tensor.values);
   }
   if (state.rowMoments.size !== (step ? parameters.filter(p => p.rows > 1 && p.columns > 1).length : 0)
     || state.columnMoments.size !== (step ? parameters.filter(p => p.rows > 1 && p.columns > 1).length : 0)
