@@ -6,6 +6,7 @@ import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources }
 import { createLocalBersaProvider } from "../bersa-ai/src/local-provider";
 import { createBersaServiceBindingProvider, type BersaServiceBinding } from "../bersa-ai/src/service-binding-provider";
 import { BersaAIError } from "../bersa-ai/src/types";
+import { authenticateBersaWorkerRequest } from "./lib/bersa-worker-auth";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -129,6 +130,14 @@ async function handleBersaAIImage(request: Request, env: Record<string, unknown>
   if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "Origine de requête non autorisée." }, { status: 403 });
+  const authentication = await authenticateBersaWorkerRequest(request, env);
+  if (!authentication.authenticated) {
+    const status = authentication.reason === "unavailable" ? 503 : 401;
+    return Response.json(
+      { error: status === 401 ? "Connectez-vous pour créer un visuel." : "La vérification de votre session est momentanément indisponible." },
+      { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
+    );
+  }
   if (!allowBersaRequest(request)) return Response.json({ error: "Trop de générations rapprochées. Attendez une minute puis réessayez." }, { status: 429 });
   const ai = await resolveWorkersAI(env);
   if (!ai) return Response.json({ error: "La création d'images nécessite la liaison Workers AI de Cloudflare." }, { status: 503 });
