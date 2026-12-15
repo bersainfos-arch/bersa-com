@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyMemory, compareLocalDocuments, extractKnowledgeCards, rankKnowledge, retrieveDocumentEvidence, type KnowledgeItem, type StoredWebSource } from "./local-knowledge";
+import { classifyMemory, compareLocalDocuments, buildKnowledgeRelations, extractKnowledgeCards, rankKnowledge, retrieveDocumentEvidence, type KnowledgeItem, type StoredWebSource } from "./local-knowledge";
 
 const items: KnowledgeItem[] = [
   {
@@ -188,5 +188,43 @@ describe("BERSA AI knowledge card extraction", () => {
 
   it("deduplicates identical propositions from the same URL", () => {
     expect(extractKnowledgeCards([source, source], "contrat travail")).toHaveLength(2);
+  });
+});
+
+
+describe("BERSA AI knowledge graph links", () => {
+  const card = (proposition: string, sourceUrl: string, topics = ["contrat", "travail", "autorisation"]): import("./local-knowledge").KnowledgeCard => ({
+    proposition,
+    sourceTitle: sourceUrl.includes("a.test") ? "Source A" : "Source B",
+    sourceUrl,
+    provider: "OpenAlex",
+    topics,
+    status: "proposition_a_verifier",
+  });
+
+  it("links propositions that share at least two query topics", () => {
+    const relations = buildKnowledgeRelations([
+      card("Le contrat de travail exige une autorisation préalable obligatoire.", "https://a.test"),
+      card("Le contrat de travail prévoit une autorisation préalable facultative.", "https://b.test"),
+    ]);
+    expect(relations).toHaveLength(1);
+    expect(relations[0]?.sharedTopics).toEqual(["contrat", "travail", "autorisation"]);
+    expect(relations[0]?.signals.some((signal) => signal.includes("opposées"))).toBe(true);
+  });
+
+  it("does not link unrelated cards or duplicate identical propositions from one URL", () => {
+    expect(buildKnowledgeRelations([
+      card("Le contrat de travail est encadré.", "https://a.test"),
+      card("Le contrat de travail est encadré.", "https://a.test"),
+      card("Les galaxies sont très éloignées.", "https://b.test", ["galaxies", "astronomie"]),
+    ])).toEqual([]);
+  });
+
+  it("flags differing numerical values as review signals", () => {
+    const relations = buildKnowledgeRelations([
+      card("Le délai du contrat de travail est de 30 jours.", "https://a.test"),
+      card("Le délai du contrat de travail est de 45 jours.", "https://b.test"),
+    ]);
+    expect(relations[0]?.signals.some((signal) => signal.includes("Valeurs chiffrées différentes"))).toBe(true);
   });
 });
