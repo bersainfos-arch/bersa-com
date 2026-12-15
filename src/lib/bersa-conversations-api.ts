@@ -96,8 +96,26 @@ export async function handleBersaConversations(
 
   try {
     if (suffix === "/trash" && request.method === "GET") {
-      const result = await repository.listDeleted(authentication.identity.userId, { limit: 50 });
-      return json(result);
+      const rawLimit = url.searchParams.get("limit");
+      const limit = rawLimit === null ? 50 : Number(rawLimit);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        return json({ error: "Limite de pagination invalide." }, 400);
+      }
+      const rawCursor = url.searchParams.get("cursor");
+      let cursor: { updatedAt: string; id: string } | undefined;
+      if (rawCursor) {
+        try {
+          const parsed = JSON.parse(rawCursor) as unknown;
+          if (!isRecord(parsed) || typeof parsed.updatedAt !== "string" || typeof parsed.id !== "string" ||
+              !parsed.updatedAt.trim() || !parsed.id.trim()) {
+            return json({ error: "Curseur de corbeille invalide." }, 400);
+          }
+          cursor = { updatedAt: parsed.updatedAt, id: parsed.id };
+        } catch {
+          return json({ error: "Curseur de corbeille invalide." }, 400);
+        }
+      }
+      return json(await repository.listDeleted(authentication.identity.userId, { limit, ...(cursor ? { cursor } : {}) }));
     }
     let id = "";
     let action = "";
