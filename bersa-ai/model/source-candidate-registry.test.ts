@@ -27,7 +27,7 @@ describe("BERSA persistent candidate registry", () => {
     expect(result.inserted).toBe(1);
     expect(result.candidates[0]).toMatchObject({
       dossierId: "science", status: "discovered", trainingEligible: false,
-      canonicalUrl: "https://example.org/article?utm_source=search",
+      canonicalUrl: "https://example.org/article",
       discoveryCount: 1,
     });
     expect(await readBersaCandidateRegistry(store, { prefix: "candidates" }, "science")).toHaveLength(1);
