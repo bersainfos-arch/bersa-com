@@ -38,7 +38,7 @@ function classifySource(source: ResearchSource): SourceClass {
   if (["Google News", "GDELT"].includes(source.provider)) return "actualité";
   try {
     const host = new URL(source.url).hostname.toLowerCase();
-    if (/\\.(gov|gouv|edu|ac|int)(\\.[a-z]{2})?$/i.test(host) || /(^|\\.)gov\\.[a-z]{2}$/i.test(host)) {
+    if (/\.(gov|gouv|edu|ac|int)(\.[a-z]{2})?$/i.test(host) || /(^|\.)gov\.[a-z]{2}$/i.test(host)) {
       return "institutionnelle à vérifier";
     }
   } catch { /* Invalid URLs are excluded before classification. */ }
