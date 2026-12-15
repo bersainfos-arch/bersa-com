@@ -114,9 +114,24 @@ function validatePassingReport(report: BersaModelValidationReport): void {
   }
 }
 
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", copy.buffer)))
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 async function assertArtifactManifestExists(store: BersaArtifactStore, record: BersaModelVersionRecord): Promise<void> {
-  if (!(await store.get(record.artifactManifestKey))) {
+  const manifestBytes = await store.get(record.artifactManifestKey);
+  if (!manifestBytes) {
     throw new Error("The BERSA model artifact manifest is missing; activation was refused.");
+  }
+  if (await sha256Hex(manifestBytes) !== record.artifactManifestSha256) {
+    throw new Error("The BERSA model artifact manifest changed after registration; activation was refused.");
+  }
+  const tokenizerBytes = await store.get(`${record.artifactPrefix.replace(/\\/+$/g, "")}/tokenizer.json`);
+  if (!tokenizerBytes || await sha256Hex(tokenizerBytes) !== record.tokenizerSha256) {
+    throw new Error("The BERSA tokenizer artifact is missing or changed after registration; activation was refused.");
   }
 }
 
