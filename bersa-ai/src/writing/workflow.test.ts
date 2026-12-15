@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../../../src/integrations/supabase/client", () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({
+        data: { session: { access_token: "test-bersa-access-token" } },
+        error: null,
+      }),
+    },
+  },
+}));
+
 afterEach(() => { vi.unstubAllGlobals(); });
 import {
   buildPlanGenerationPrompt,
