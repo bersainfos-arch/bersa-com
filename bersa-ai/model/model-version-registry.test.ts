@@ -18,6 +18,17 @@ class MemoryStore implements BersaArtifactStore {
   }
 }
 
+class FailingPointerStore extends MemoryStore {
+  failPointerWrites = false;
+
+  override async put(key: string, value: Uint8Array, metadata?: Readonly<Record<string, string>>): Promise<void> {
+    if (this.failPointerWrites && key.startsWith("model-versions/active/")) {
+      throw new Error("simulated active pointer write failure");
+    }
+    await super.put(key, value, metadata);
+  }
+}
+
 const report = {
   passed: true,
   evaluatedAt: "2026-12-15T12:00:00.000Z",
@@ -133,6 +144,40 @@ describe("BERSA model version registry", () => {
     await expect(validateBersaModelVersion(store, "version-301", {
       ...report, evaluatedAt: "not-a-date",
     })).rejects.toThrow("valid timestamp");
+  });
+
+  it("restores the candidate status when promotion cannot persist the active pointer", async () => {
+    const store = new FailingPointerStore();
+    await candidate(store, "pointer-failure");
+    store.failPointerWrites = true;
+
+    await expect(promoteBersaModelVersion(store, "pointer-failure"))
+      .rejects.toThrow("simulated active pointer write failure");
+
+    const record = JSON.parse(new TextDecoder().decode(
+      (await store.get("model-versions/pointer-failure/version.json"))!,
+    ));
+    expect(record.status).toBe("validated");
+    expect(await store.get("model-versions/active/BERSA-LM-110M.json")).toBeNull();
+  });
+
+  it("restores the rollback target status when pointer persistence fails", async () => {
+    const store = new FailingPointerStore();
+    await candidate(store, "rollback-safe-101");
+    await candidate(store, "rollback-safe-102");
+    await promoteBersaModelVersion(store, "rollback-safe-101");
+    await promoteBersaModelVersion(store, "rollback-safe-102");
+    store.failPointerWrites = true;
+
+    await expect(rollbackBersaModelVersion(store, "BERSA-LM-110M", "rollback-safe-101"))
+      .rejects.toThrow("simulated active pointer write failure");
+
+    const active = await getActiveBersaModelVersion(store, "BERSA-LM-110M");
+    expect(active?.pointer.versionId).toBe("rollback-safe-102");
+    const target = JSON.parse(new TextDecoder().decode(
+      (await store.get("model-versions/rollback-safe-101/version.json"))!,
+    ));
+    expect(target.status).toBe("archived");
   });
 
   it("refuses promotion when the published artifact manifest has disappeared", async () => {
