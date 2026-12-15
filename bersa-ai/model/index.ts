@@ -40,6 +40,7 @@ export * from "./continual-training-session";
 export * from "./knowledge-index";
 export * from "./knowledge-context";
 export * from "./conversation-memory";
+export * from "./long-term-memory";
 export * from "./knowledge-index-store";
 export * from "./language-profile";
 export * from "./dossier-jsonl";
