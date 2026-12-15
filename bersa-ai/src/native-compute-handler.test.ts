@@ -1,0 +1,119 @@
+import { describe, expect, it, vi } from "vitest";
+import { createBersaNativeComputeHandler } from "./native-compute-handler";
+import type { BersaNativeEngineManager } from "./native-engine-manager";
+import type { BersaProvider } from "./types";
+
+function makeManager(provider: BersaProvider, state: "ready" | "unavailable" = "ready") {
+  return {
+    status: () => ({ state, versionId: state === "ready" ? "v-test" : null, lastError: null }),
+    provider: () => provider,
+  } as unknown as BersaNativeEngineManager;
+}
+
+function makeProvider(): BersaProvider {
+  return {
+    kind: "self-hosted",
+    generate: async () => "not used",
+    async *stream() {
+      yield "Réponse ";
+      yield "BERSA";
+    },
+    health: async () => true,
+  };
+}
+
+function request(path: string, method = "GET", body?: unknown): Request {
+  return new Request("https://compute.internal" + path, {
+    method,
+    headers: {
+      "x-bersa-internal-protocol": "1",
+      ...(body !== undefined ? { "content-type": "application/json" } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+describe("private BERSA native compute handler", () => {
+  it("rejects requests without the private protocol marker", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+    });
+    const response = await handler(new Request("https://compute.internal/internal/bersa-ai/health"));
+    expect(response.status).toBe(403);
+  });
+
+  it("reports readiness only after the active native provider is healthy", async () => {
+    const ensureReady = vi.fn(async () => {});
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady,
+    });
+    const response = await handler(request("/internal/bersa-ai/health"));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ ready: true, model: "BERSA-LM" });
+    expect(ensureReady).toHaveBeenCalledOnce();
+  });
+
+  it("returns not-ready when model startup fails", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider(), "unavailable"),
+      ensureReady: async () => { throw new Error("private artifact path"); },
+    });
+    const response = await handler(request("/internal/bersa-ai/health"));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({ ready: false, model: "" });
+  });
+
+  it("streams the existing chat SSE envelope from the native provider", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+    });
+    const response = await handler(request("/internal/bersa-ai/chat", "POST", {
+      messages: [{ role: "user", content: "Bonjour" }],
+      maxTokens: 32,
+      temperature: 0.2,
+    }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    const body = await response.text();
+    expect(body).toContain('"content":"Réponse "');
+    expect(body).toContain('"content":"BERSA"');
+    expect(body).toContain("data: [DONE]");
+  });
+
+  it("rejects malformed message content before starting inference", async () => {
+    const ensureReady = vi.fn(async () => {});
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady,
+    });
+    const response = await handler(request("/internal/bersa-ai/chat", "POST", {
+      messages: [{ role: "user", content: " " }],
+    }));
+    expect(response.status).toBe(400);
+    expect(ensureReady).not.toHaveBeenCalled();
+  });
+
+  it("enforces request body size limits", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+      maximumRequestBytes: 30,
+    });
+    const response = await handler(request("/internal/bersa-ai/chat", "POST", {
+      messages: [{ role: "user", content: "Cette demande dépasse la limite." }],
+    }));
+    expect(response.status).toBe(413);
+  });
+
+  it("rejects unsupported methods and paths", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+    });
+    expect((await handler(request("/internal/bersa-ai/chat", "GET"))).status).toBe(405);
+    expect((await handler(request("/internal/bersa-ai/unknown"))).status).toBe(404);
+  });
+});
