@@ -34,7 +34,7 @@ describe("BERSA corpus admission", () => {
     ]).records;
     const report = assessBersaCorpusAdmission(prepared, policy);
     expect(report.passed).toBe(false);
-    expect(report.failures.some((item) => item.includes("sans attribution"))).toBe(true);
+    expect(report.failures.some((item) => item.includes("sans URL de source"))).toBe(true);
     expect(() => assertBersaCorpusAdmitted(prepared, policy)).toThrow("admission rejected");
   });
 
