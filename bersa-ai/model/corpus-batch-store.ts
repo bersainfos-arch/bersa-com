@@ -4,7 +4,7 @@
  * A single writer per corpus prefix is required. Batch payloads are written
  * before the manifest, so an interrupted write cannot publish partial data.
  */
-import { corpusFingerprint, type PreparedCorpusRecord } from "../src/corpus-preparation";
+import { corpusFingerprint, hasObviousTextCorruption, type PreparedCorpusRecord } from "../src/corpus-preparation";
 import type { BersaArtifactStore } from "./artifact-store";
 
 export interface BersaCorpusStoredBatch {
@@ -196,6 +196,18 @@ export async function appendBersaPreparedCorpusBatch(
     if (record["dossierId"] !== dossierId) throw new Error("Corpus batch contains a record from another dossier.");
     if (!record["contentFingerprint"] || record["contentFingerprint"] !== corpusFingerprint(record["text"])) {
       throw new Error("Corpus batch contains a record with an invalid content fingerprint.");
+    }
+    if (!record["text"].trim() || record["characterCount"] !== record["text"].length
+      || hasObviousTextCorruption(record["text"])) {
+      throw new Error("Corpus batch contains corrupted or inconsistent source text.");
+    }
+    try {
+      const source = new URL(record["sourceUrl"] ?? "");
+      if (!["http:", "https:"].includes(source.protocol) || source.username || source.password) {
+        throw new Error("invalid");
+      }
+    } catch {
+      throw new Error("Corpus batch contains an invalid source URL.");
     }
     if (!record["attribution"]?.trim() || !record["authorization"] || !record["sourceUrl"]?.trim()
       || !record["rightsReview"] || !record["rightsReview"].reviewId.trim()
