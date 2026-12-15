@@ -48,6 +48,7 @@ export interface BersaRuntimeGenerationOptions {
   readonly temperature?: number;
   readonly topK?: number;
   readonly eosTokenId?: number;
+  readonly bannedTokenIds?: readonly number[];
   readonly seed?: number;
 }
 
