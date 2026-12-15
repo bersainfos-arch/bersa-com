@@ -18,6 +18,10 @@ import {
   type BersaFromCorpusResult,
 } from "./train-from-corpus";
 import type { BersaModelConfig } from "./architecture";
+import { initializeBersaModelWeights } from "./initialize";
+import { prepareBersaStoredCorpusDataset, type BersaStoredDatasetOptions } from "./stored-corpus-dataset";
+import { trainBersaModelFromAsyncStreams, evaluateBersaAsyncExamples, type BersaStreamingTrainingOptions, type BersaStreamingTrainingResult } from "./streaming-durable-training";
+import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
 
 export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
@@ -69,4 +73,72 @@ export async function trainBersaFromStoredCorpus(
     throw new Error("BERSA training blocked: persisted record count changed after admission audit.");
   }
   return trainBersaFromAuthorizedCorpus(inputs, options.config, options.training);
+}
+
+
+export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
+  readonly store: BersaArtifactStore;
+  readonly storage: BersaCorpusStoreOptions;
+  readonly config: BersaModelConfig;
+  readonly dataset?: BersaStoredDatasetOptions;
+  readonly training: Omit<BersaStreamingTrainingOptions, "store" | "checkpointPrefix"> & {
+    readonly checkpointPrefix: string;
+  };
+  readonly initializationSeed?: number;
+  readonly maxEstimatedTrainingBytes?: number;
+}
+
+export interface BersaStreamingStoredCorpusTrainingResult extends BersaStreamingTrainingResult {
+  readonly weights: DifferentiableBersaModelWeights;
+  readonly testEvaluation: Awaited<ReturnType<typeof evaluateBersaAsyncExamples>>;
+  readonly corpusFingerprint: string;
+  readonly tokenizerVocabularySize: number;
+  readonly parameterCount: number;
+  readonly estimatedTrainingBytes: number;
+}
+
+/**
+ * Bounded-memory end-to-end path: admit persisted corpus, prepare tokenizer
+ * and split streams, initialize native weights, train from train only,
+ * validate on validation only, then report final test-only metrics.
+ * The checkpoint namespace is tied to the admitted manifest fingerprint.
+ */
+export async function trainBersaStreamingFromStoredCorpus(
+  options: BersaStreamingStoredCorpusTrainingOptions,
+): Promise<BersaStreamingStoredCorpusTrainingResult> {
+  const dataset = await prepareBersaStoredCorpusDataset(
+    options.store, options.storage, { ...options, ...(options.dataset ?? {}) },
+  );
+  const initialized = initializeBersaModelWeights(options.config, {
+    ...(options.initializationSeed !== undefined ? { seed: options.initializationSeed } : {}),
+    ...(options.maxEstimatedTrainingBytes !== undefined
+      ? { maxEstimatedTrainingBytes: options.maxEstimatedTrainingBytes } : {}),
+  });
+  const basePrefix = options.training.checkpointPrefix.replace(/^\\/+|\\/+$/g, "");
+  if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\\\")) {
+    throw new Error("Invalid BERSA stored-corpus checkpoint prefix.");
+  }
+  const training = await trainBersaModelFromAsyncStreams(
+    dataset.createTrainingExamples,
+    dataset.createValidationExamples,
+    options.config,
+    initialized.weights,
+    {
+      ...options.training,
+      store: options.store,
+      checkpointPrefix: `${basePrefix}/${dataset.manifestFingerprint}`,
+    },
+  );
+  const testEvaluation = await evaluateBersaAsyncExamples(
+    dataset.createTestExamples(), options.config, initialized.weights,
+  );
+  return {
+    ...training,
+    weights: initialized.weights,
+    testEvaluation,
+    corpusFingerprint: dataset.manifestFingerprint,
+    tokenizerVocabularySize: dataset.tokenizer.vocabulary.length,
+    parameterCount: initialized.parameterCount,
+    estimatedTrainingBytes: initialized.estimatedTrainingBytes,
+  };
 }
