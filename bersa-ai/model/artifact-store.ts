@@ -211,6 +211,33 @@ export function decodeBersaArtifactManifest(bytes: Uint8Array): BersaArtifactMan
   return validateManifest(parsed);
 }
 
+/**
+ * Verifies every published shard without assembling or dequantizing tensors.
+ * Suitable for candidate registration and activation preflight.
+ */
+export async function verifyBersaArtifactShards(
+  store: BersaArtifactStore,
+  prefixValue: string,
+  manifestBytes?: Uint8Array,
+): Promise<void> {
+  const prefix = validatePrefix(prefixValue);
+  const manifest = manifestBytes
+    ? decodeBersaArtifactManifest(manifestBytes)
+    : await readBersaArtifactManifest(store, prefix);
+  for (const tensor of manifest.tensors) {
+    for (const shard of tensor.shards) {
+      if (!shard.key.startsWith(`${prefix}/tensors/`) || shard.key.includes("..")) {
+        throw new Error("BERSA artifact shard key escapes its model prefix.");
+      }
+      const bytes = await store.get(shard.key);
+      if (!bytes || bytes.byteLength !== shard.byteLength
+        || checksum(bytes) !== shard.checksum || await sha256(bytes) !== shard.sha256) {
+        throw new Error(`Missing or corrupted BERSA artifact shard: ${shard.key}.`);
+      }
+    }
+  }
+}
+
 /** Reads and validates the manifest without loading any model tensor payload. */
 export async function readBersaArtifactManifest(
   store: BersaArtifactStore,
