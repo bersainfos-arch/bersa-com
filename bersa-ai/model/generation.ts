@@ -4,7 +4,7 @@
  */
 import type { BersaModelConfig } from "./architecture";
 import type { BersaModelWeights } from "./model";
-import { bersaNextTokenLogits } from "./model";
+import { bersaNextTokenLogits, bersaStep, createBersaModelKVCache } from "./model";
 
 export interface BersaGenerationOptions {
   readonly maxNewTokens: number;
@@ -82,20 +82,37 @@ export function generateBersaTokens(
   }
   if (!Number.isSafeInteger(seed)) throw new Error("Generation seed must be a safe integer.");
 
+  if (promptTokenIds.length > config.maximumSequenceLength) {
+    throw new Error("Prompt exceeds the configured context window.");
+  }
   const random = randomGenerator(seed);
   const generatedTokenIds: number[] = [];
   const allTokenIds = [...promptTokenIds];
+  let cache = createBersaModelKVCache(config);
+  let lastLogits = new Float32Array(config.vocabularySize);
+  for (let position = 0; position < promptTokenIds.length; position += 1) {
+    lastLogits = bersaStep(promptTokenIds[position]!, position, config, weights, cache);
+  }
   let stopReason: BersaGenerationResult["stopReason"] = "length";
 
   for (let step = 0; step < options.maxNewTokens; step += 1) {
-    const context = allTokenIds.slice(-config.maximumSequenceLength);
-    const lastLogits = bersaNextTokenLogits(context, config, weights);
     const nextToken = sampleToken(lastLogits, temperature, topK, random);
     generatedTokenIds.push(nextToken);
     allTokenIds.push(nextToken);
     if (nextToken === eosTokenId) {
       stopReason = "eos";
       break;
+    }
+
+    if (cache.length >= config.maximumSequenceLength) {
+      // Rebase learned position embeddings when the sliding context advances.
+      const context = allTokenIds.slice(-config.maximumSequenceLength);
+      cache = createBersaModelKVCache(config);
+      for (let position = 0; position < context.length; position += 1) {
+        lastLogits = bersaStep(context[position]!, position, config, weights, cache);
+      }
+    } else {
+      lastLogits = bersaStep(nextToken, cache.length, config, weights, cache);
     }
   }
 
