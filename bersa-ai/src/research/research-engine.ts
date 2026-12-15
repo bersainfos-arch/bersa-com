@@ -41,10 +41,10 @@ export function buildResearchQueries(query: string): string[] {
   }
   const freshnessSensitive = CURRENT_TERMS.test(normalized) || STATISTICS_TERMS.test(normalized)
     || /prix|taux de change|cours|gouvernement|ministre|président|élection|résultat|conflit|crise|météo|disponibilité|version|mise à jour/i.test(normalized);
-  if (freshnessSensitive) {
-    const year = new Date().getUTCFullYear();
-    queries.push(normalized + " " + year + " dernières données");
-  }
+  const year = new Date().getUTCFullYear();
+  queries.push(freshnessSensitive
+    ? normalized + " " + year + " dernières données et mises à jour"
+    : normalized + " " + year + " publication récente dernière version");
   return [...new Set(queries)].slice(0, 5);
 }
 
