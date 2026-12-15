@@ -48,3 +48,24 @@ Les compartiments applicatifs existants `books` et `community` ne doivent pas ê
 ## Décision
 
 La validation logicielle est terminée. Le raccordement réel au stockage documentaire est bloqué par l'absence d'un compartiment dédié confirmé. Aucun changement de production, création de compartiment, modification de politique ou migration n'est effectué par cette étape.
+
+## Extension serveur — commit(s) de travail suivants
+
+Les fichiers suivants ont maintenant été ajoutés sur la branche :
+
+- `bersa-ai/model/supabase-artifact-store.server.ts` : point d'entrée serveur qui lit exclusivement `BERSA_AI_STORAGE_BUCKET`, utilise le client administratif existant et impose le préfixe `bersa-ai/`.
+- `bersa-ai/model/supabase-artifact-store.server.test.ts` : tests du nom de compartiment, du préfixe, du refus des compartiments réservés et de l'échec fermé lorsque la variable manque.
+- `bersa-ai/model/dossier-source-registry-supabase.server.ts` : composition serveur explicite de la synchronisation du registre. Elle résout le stockage avant toute découverte réseau.
+- `bersa-ai/model/dossier-source-registry-supabase.server.test.ts` : vérifie que l'absence de configuration bloque la découverte.
+
+La variable attendue est `BERSA_AI_STORAGE_BUCKET`. Elle doit désigner un compartiment privé dédié, par exemple `bersa-ai-private`; cet exemple est un nom de configuration possible, pas l'affirmation qu'un compartiment de ce nom existe.
+
+## Limites qui demeurent
+
+- L'adaptateur serveur est implémenté mais n'a pas encore été testé contre le projet Supabase réel.
+- La configuration `BERSA_AI_STORAGE_BUCKET` n'est pas ajoutée automatiquement et aucun compartiment n'a été créé.
+- La fonction de synchronisation est une entrée serveur protégée par conception, pas une route HTTP publique et pas une tâche planifiée.
+- Aucune découverte n'a été lancée par ces commits ; aucune donnée n'a été écrite dans Supabase.
+- Un seul écrivain à la fois par dossier reste requis tant que le registre JSON n'a pas de transaction/CAS. Pour un fonctionnement multi-instance, la table PostgreSQL transactionnelle existante reste la cible à privilégier après validation de sa migration et de ses politiques.
+
+Les workflows CI des derniers commits doivent être vérifiés séparément avant de déclarer cette extension validée.
