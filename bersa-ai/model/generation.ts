@@ -205,6 +205,9 @@ export async function* streamBersaTokens(
       stopReason = "eos";
       break;
     }
+    // Yield only when another token step remains; do not schedule work after
+    // the final requested token has already been emitted.
+    if (step + 1 >= options.maxNewTokens) continue;
     await yieldControl();
     throwIfGenerationAborted(options.signal);
     if (cache.length >= config.maximumSequenceLength) {
