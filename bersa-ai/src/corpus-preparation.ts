@@ -168,17 +168,19 @@ export function prepareTrainingCorpus(
     }
 
     const sourceUrl = input.sourceUrl?.trim();
-    if (sourceUrl) {
-      try {
-        const parsed = new URL(sourceUrl);
-        if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) {
-          rejected.push({ id, reason: "URL de provenance non valide." });
-          continue;
-        }
-      } catch {
+    if (!sourceUrl) {
+      rejected.push({ id, reason: "URL de provenance absente : une source traçable est obligatoire." });
+      continue;
+    }
+    try {
+      const parsed = new URL(sourceUrl);
+      if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) {
         rejected.push({ id, reason: "URL de provenance non valide." });
         continue;
       }
+    } catch {
+      rejected.push({ id, reason: "URL de provenance non valide." });
+      continue;
     }
 
     if (seenIds.has(id)) {
@@ -197,7 +199,7 @@ export function prepareTrainingCorpus(
       text,
       language,
       authorization: input.authorization as PreparedCorpusRecord["authorization"],
-      ...(sourceUrl ? { sourceUrl } : {}),
+      sourceUrl,
       attribution: attribution.slice(0, 500),
       ...(input.dossierId?.trim() ? { dossierId: input.dossierId.trim() } : {}),
       ...(input.rightsReview ? { rightsReview: { ...input.rightsReview } } : {}),
