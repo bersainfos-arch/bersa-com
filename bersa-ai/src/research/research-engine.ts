@@ -13,13 +13,13 @@ const STATISTICS_TERMS = /statistique|chiffre|taux|population|recensement|indica
 
 /** Build targeted, complementary searches according to the actual question. */
 export function buildResearchQueries(query: string): string[] {
-  const normalized = query.trim().replace(/\\s+/g, " ").slice(0, 240);
+  const normalized = query.trim().replace(/\s+/g, " ").slice(0, 240);
   if (!normalized) return [];
   const queries = [normalized];
   if (LEGAL_TERMS.test(normalized)) {
     queries.push(normalized + " texte officiel loi décision jurisprudence source primaire");
     queries.push(normalized + " RDC Journal officiel cour tribunal doctrine universitaire");
-    if (SCIENTIFIC_TERMS.test(normalized)) queries.push(normalized + " article scientifique DOI étude");
+    queries.push(normalized + " analyse comparative étude universitaire sources primaires");
   } else if (SCIENTIFIC_TERMS.test(normalized)) {
     queries.push(normalized + " article scientifique revue DOI publication");
     queries.push(normalized + " rapport institutionnel étude données");
