@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { BersaModelConfig } from "../model/architecture";
-import type { BersaModelRuntime } from "../model/runtime";
+import type { BersaModelRuntime, BersaRuntimeGenerationOptions } from "../model/runtime";
 import { createNativeBersaProvider } from "./native-provider";
 import type { BersaTokenizer } from "../model/tokenizer";
 
@@ -31,7 +31,7 @@ const tokenizer: BersaTokenizer = {
 };
 
 function fakeRuntime() {
-  const generate = vi.fn(() => ({
+  const generate = vi.fn((_promptTokenIds: readonly number[], _options: BersaRuntimeGenerationOptions) => ({
     promptTokenIds: [2],
     generatedTokenIds: [4, 5],
     allTokenIds: [2, 4, 5],
