@@ -34,6 +34,84 @@ export const BERSA_TRAINING_DOSSIERS: readonly BersaTrainingDossier[] = [
   { id: "environment", folder: "10-environnement", title: "Environnement et agriculture", purpose: "Biodiversité, climat, ressources naturelles et systèmes agricoles.", recommendedLanguages: ["fr", "en", "sw", "ln"] },
 ] as const;
 
+
+/** Minimum real, rights-screened records required in each dossier before full training. */
+export const BERSA_MIN_RECORDS_PER_DOSSIER = 10_001;
+export const BERSA_MIN_TOTAL_CORPUS_RECORDS =
+  BERSA_MIN_RECORDS_PER_DOSSIER * BERSA_TRAINING_DOSSIERS.length;
+
+export interface BersaDossierCoverage {
+  readonly dossierId: string;
+  readonly folder: string;
+  readonly acceptedRecords: number;
+  readonly requiredRecords: number;
+  readonly missingRecords: number;
+  readonly ready: boolean;
+  readonly languages: Readonly<Record<string, number>>;
+}
+
+export interface BersaCorpusCoverageReport {
+  readonly dossiers: readonly BersaDossierCoverage[];
+  readonly acceptedTotal: number;
+  readonly requiredTotal: number;
+  readonly ready: boolean;
+}
+
+/**
+ * Counts only prepared/authorized records. This prevents empty templates,
+ * rejected documents or synthetic filler from being reported as training data.
+ */
+export function assessBersaCorpusCoverage(
+  records: readonly import("../src/corpus-preparation").PreparedCorpusRecord[],
+  minimumPerDossier = BERSA_MIN_RECORDS_PER_DOSSIER,
+): BersaCorpusCoverageReport {
+  if (!Number.isSafeInteger(minimumPerDossier) || minimumPerDossier < 1) {
+    throw new Error("Minimum dossier corpus size must be a positive safe integer.");
+  }
+  const dossiers = BERSA_TRAINING_DOSSIERS.map((dossier): BersaDossierCoverage => {
+    const dossierRecords = records.filter((record) => record.dossierId === dossier.id);
+    const languages: Record<string, number> = {};
+    for (const record of dossierRecords) {
+      languages[record.language] = (languages[record.language] ?? 0) + 1;
+    }
+    const acceptedRecords = dossierRecords.length;
+    const missingRecords = Math.max(0, minimumPerDossier - acceptedRecords);
+    return {
+      dossierId: dossier.id,
+      folder: dossier.folder,
+      acceptedRecords,
+      requiredRecords: minimumPerDossier,
+      missingRecords,
+      ready: missingRecords === 0,
+      languages,
+    };
+  });
+  const acceptedTotal = dossiers.reduce((sum, dossier) => sum + dossier.acceptedRecords, 0);
+  const requiredTotal = minimumPerDossier * BERSA_TRAINING_DOSSIERS.length;
+  return {
+    dossiers,
+    acceptedTotal,
+    requiredTotal,
+    ready: dossiers.every((dossier) => dossier.ready),
+  };
+}
+
+/** Fail closed before the full training run if even one dossier is under target. */
+export function assertBersaCorpusReady(
+  records: readonly import("../src/corpus-preparation").PreparedCorpusRecord[],
+  minimumPerDossier = BERSA_MIN_RECORDS_PER_DOSSIER,
+): BersaCorpusCoverageReport {
+  const report = assessBersaCorpusCoverage(records, minimumPerDossier);
+  if (!report.ready) {
+    const shortages = report.dossiers
+      .filter((dossier) => !dossier.ready)
+      .map((dossier) => `${dossier.dossierId}: ${dossier.missingRecords} manquants`)
+      .join(", ");
+    throw new Error(`BERSA corpus incomplete; full training blocked. ${shortages}`);
+  }
+  return report;
+}
+
 export interface BersaDossierInputRecord extends CorpusInputRecord {
   readonly dossierId: string;
 }
