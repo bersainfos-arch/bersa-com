@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   listKnowledge: vi.fn(),
   upsertLocalKnowledgeItem: vi.fn(),
-  deleteKnowledge: vi.fn(),
   from: vi.fn(),
   select: vi.fn(),
   eq: vi.fn(),
@@ -60,7 +59,7 @@ describe("BERSA AI private cloud memory", () => {
     vi.clearAllMocks();
     mocks.listKnowledge.mockResolvedValue([]);
     mocks.upsertLocalKnowledgeItem.mockResolvedValue(undefined);
-  mocks.deleteKnowledge.mockResolvedValue(undefined);
+    mocks.deleteKnowledge.mockResolvedValue(undefined);
     configureQuery([]);
   });
 
