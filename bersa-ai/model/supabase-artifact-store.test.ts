@@ -10,6 +10,7 @@ function makeBucket() {
       error: objects.has(key) ? null : { message: "Object not found" },
     })),
     upload: vi.fn(async (key: string, body: Blob) => {
+      if (objects.has(key)) return { data: null, error: { message: "Object already exists" } };
       objects.set(key, body);
       return { data: { path: key }, error: null };
     }),
@@ -26,9 +27,19 @@ describe("BERSA Supabase artifact store", () => {
     expect(bucket.upload).toHaveBeenCalledWith(
       "bersa/models/v1/weights/000001.i8",
       expect.any(Blob),
-      { contentType: "application/octet-stream", upsert: true },
+      { contentType: "application/octet-stream", upsert: false },
     );
     expect([...(await store.get("v1/weights/000001.i8"))!]).toEqual([2, 4, 8]);
+  });
+
+  it("does not overwrite an existing versioned artifact key", async () => {
+    const bucket = makeBucket();
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    await store.put("models/v1/manifest.json", new Uint8Array([1]));
+    await expect(store.put("models/v1/manifest.json", new Uint8Array([2])))
+      .rejects.toThrow("Object already exists");
+    expect(bucket.objects.get("models/v1/manifest.json")).toBeInstanceOf(Blob);
+    expect([...(await store.get("models/v1/manifest.json"))!]).toEqual([1]);
   });
 
   it("returns null for a missing object and propagates other storage errors", async () => {
