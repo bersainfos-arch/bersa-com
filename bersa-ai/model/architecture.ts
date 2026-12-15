@@ -66,9 +66,6 @@ export function validateBersaModelConfig(config: BersaModelConfig): void {
   if (config.architecture !== "decoder-only-transformer") {
     throw new Error("Unsupported BERSA architecture.");
   }
-  if (!config.tiedTokenEmbeddings && config.outputProjection === undefined) {
-    // The explicit branch below documents that untied heads add another matrix.
-  }
 }
 
 /** Count dense GPT-style parameters, including learned positions, biases and LayerNorm. */
