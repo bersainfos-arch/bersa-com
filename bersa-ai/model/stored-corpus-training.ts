@@ -26,7 +26,7 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
 import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
 
-export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
+export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {\n  /** Current trusted PostgreSQL rights-ledger lookup; required for training. */\n  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
