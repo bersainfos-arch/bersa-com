@@ -338,3 +338,11 @@ Official documentation:
 **Important limits for BERSA:** the documented instance resources are CPU, memory and disk; no GPU instance option is listed in the current published instance types. This may be suitable for an inference proof of concept, but training the model from scratch on CPU must be benchmarked and is not assumed to be practical. A 1 GiB instance must not be declared sufficient until real peak-memory telemetry passes on the actual model and workload.
 
 **Decision not yet made:** no Containers configuration, Durable Object binding, Dockerfile, Service Binding, R2 bucket name or deployment was added. The existing `wrangler.jsonc` remains unchanged. This option requires confirmation that the BERSA Cloudflare account has Workers Paid access and approval of the resource/cost profile. If not, a separate BERSA-controlled Linux host is required.
+
+### Host memory configuration guard
+
+The R2-backed compute service now validates that `availableMemoryBytes` is a positive safe integer, matching the storage-neutral service. Missing, zero, negative, fractional, or non-finite values are rejected before service construction. Tests cover missing, zero and NaN budgets.
+
+Full CI passed on commit `1953bd6c36e8b1d270ce661b4f11800ea4aa4b4d`, run `49611353736`: TypeScript, automated tests, conversation tests, BERSA-LM/training tests, production build and final workflow checks.
+
+This is only configuration validation. It does not measure the actual host's available RAM or prove that the 1 GiB target is achievable.
