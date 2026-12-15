@@ -204,3 +204,12 @@ Un adaptateur `bersa-ai/model/filesystem-artifact-store.ts` implémente désorma
 Tests ajoutés pour persistance, copies de buffers, remplacement, absence d'objet, chemins dangereux et lien symbolique. **CI complète réussie sur le commit `02a39ad5d522cdc7dbdcd0a582d4139e5d177d92`, run `49612952248`** : TypeScript, tests automatisés, tests du cœur conversationnel, tests BERSA-LM/entraînement, build et contrôles finaux réussis.
 
 **Limite restante :** l'adaptateur est créé et testé, mais n'est pas encore raccordé au gestionnaire du moteur natif ni à un processus Linux opérationnel. Il ne prouve ni la présence d'un serveur BERSA, ni la disponibilité de poids entraînés, ni une mesure mémoire réelle.
+
+
+### Étape suivante — composition du moteur natif sur disque local : CODE ET CI VALIDÉS
+
+Le point d'entrée `bersa-ai/src/filesystem-native-compute-service.ts` compose désormais l'adaptateur disque avec le service natif storage-neutral existant. Il construit le service sans lecture immédiate des poids, conserve le chargement paresseux, réutilise les validations d'artefacts/versions/mémoire et expose le même contrat privé `fetch`/SSE. Aucun bucket R2, binding Cloudflare, API externe ou abonnement n'est requis pour cette composition. Tests ajoutés : démarrage paresseux, réponse 503 tant qu'aucun modèle actif validé n'existe sur disque et refus d'un budget mémoire invalide.
+
+**CI complète réussie sur le commit `95247f012f169239179644834da5f2ef220875b3`, run `49613276902`** : TypeScript, tests automatisés, tests du cœur conversationnel, tests du modèle/entraînement, build et contrôles finaux réussis.
+
+**Limite :** cette composition est validée en tests, mais aucun processus Linux n'a été installé ni démarré sur un ordinateur BERSA. Aucun modèle entraîné n'est encore disponible ; l'endpoint de santé reste donc volontairement non prêt.
