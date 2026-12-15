@@ -63,7 +63,7 @@ describe("BERSA stored corpus admission", () => {
       new TextEncoder().encode(JSON.stringify(prepared)));
 
     const report = await assessBersaStoredCorpusAdmission(store, storage, {
-      minimumRecordsPerDossier: 0, minimumTrainingRecords: 0,
+      minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
       minimumValidationRecords: 0, minimumTestRecords: 0,
     });
     expect(report.passed).toBe(false);
