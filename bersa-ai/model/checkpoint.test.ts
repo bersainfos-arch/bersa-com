@@ -82,4 +82,15 @@ describe("BERSA checkpoint codec", () => {
     await expect(decodeBersaCheckpointChunks(truncated())).rejects.toThrow("truncated");
   });
 
+  it("rejects a corrupted async checkpoint stream checksum", async () => {
+    const encoded = encodeBersaCheckpoint(sample);
+    encoded[encoded.length - 5] = (encoded[encoded.length - 5] ?? 0) ^ 0x01;
+    async function* corrupted() {
+      for (let offset = 0; offset < encoded.length; offset += 7) {
+        yield encoded.subarray(offset, Math.min(offset + 7, encoded.length));
+      }
+    }
+    await expect(decodeBersaCheckpointChunks(corrupted())).rejects.toThrow("checksum mismatch");
+  });
+
 });
