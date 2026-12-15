@@ -50,6 +50,8 @@ export interface BersaArtifactLoadOptions {
   readonly prefix: string;
   readonly maximumTotalBytes?: number;
   readonly maximumTensorBytes?: number;
+  /** Optional exact manifest bytes already authenticated by a versioned loader. */
+  readonly manifestBytes?: Uint8Array;
 }
 
 export interface BersaLoadedTensor {
@@ -229,7 +231,9 @@ export async function* loadBersaQuantizedArtifacts(
   options: BersaArtifactLoadOptions,
 ): AsyncGenerator<BersaLoadedTensor, void, void> {
   const prefix = validatePrefix(options.prefix);
-  const manifest = await readBersaArtifactManifest(store, prefix);
+  const manifest = options.manifestBytes
+    ? decodeBersaArtifactManifest(options.manifestBytes)
+    : await readBersaArtifactManifest(store, prefix);
   const maximumTotal = options.maximumTotalBytes ?? DEFAULT_MAX_TOTAL_BYTES;
   const maximumTensor = options.maximumTensorBytes ?? DEFAULT_MAX_TENSOR_BYTES;
   if (!Number.isSafeInteger(maximumTotal) || maximumTotal <= 0
