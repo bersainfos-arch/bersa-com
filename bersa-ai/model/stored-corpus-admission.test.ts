@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prepareTrainingCorpus, type CorpusInputRecord } from "../src/corpus-preparation";
+import { corpusFingerprint, prepareTrainingCorpus, type CorpusInputRecord } from "../src/corpus-preparation";
 import type { BersaArtifactStore } from "./artifact-store";
 import { appendBersaPreparedCorpusBatch } from "./corpus-batch-store";
 import { assertBersaStoredCorpusAdmitted, assessBersaStoredCorpusAdmission } from "./stored-corpus-admission";
@@ -146,6 +146,21 @@ describe("BERSA stored corpus admission", () => {
     });
     expect(report.passed).toBe(false);
     expect(report.failures.some((failure) => failure.includes("Fuite entre partitions"))).toBe(true);
+  });
+  it("refuses corrupted source text before writing a corpus batch", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "corrupted-before-write" };
+    const dossier = BERSA_TRAINING_DOSSIERS[0]!;
+    const prepared = prepareTrainingCorpus([record("corrupted-before-write-doc", dossier.id)]).records
+      .map((item) => {
+        const text = item.text + String.fromCharCode(0xfffd);
+        return { ...item, text, characterCount: text.length, contentFingerprint: corpusFingerprint(text),
+          dossierId: dossier.id };
+      });
+    await expect(appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: prepared, rejectedCount: 0,
+    })).rejects.toThrow("corrupted or inconsistent source text");
   });
   it("blocks when a dossier is below threshold", async () => {
     const store = memoryStore();
