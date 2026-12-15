@@ -44,3 +44,10 @@ Les diagnostics TypeScript listés ci-dessus ont été corrigés sans désactive
 **Résultat final vérifié :** workflow CI `49595780855`, commit `c4086f8d14f7eaf3652b4e1fa6334b95c4a3fccf`, conclusion `success`. Étapes réussies : TypeScript, tests automatisés, tests du cœur conversationnel, tests du modèle et de l'entraînement BERSA, build de production, migration privée des mémoires et contrôle de configuration Worker.
 
 Ce résultat ne prouve ni le déploiement en production, ni l'existence de poids BERSA-LM entraînés, ni le fonctionnement d'un hôte d'inférence privé. Aucun déploiement n'a été lancé. La phase 1 reste ouverte pour les essais bout en bout du moteur natif, l'authentification, l'annulation et la reprise.
+## Vérification complémentaire du flux d'annulation — 15 décembre 2026
+
+Un test a été ajouté dans `src/server.test.ts` pour vérifier qu'une annulation initiée par le client est propagée jusqu'au signal de la requête d'inférence privée. Le test a été exécuté avec succès dans le workflow CI `49596762132`, commit `11f9780e463225387ef5551d27cc8744f0af630f`.
+
+Résultat du workflow : succès pour TypeScript, tests automatisés, tests du cœur conversationnel, tests BERSA-LM/entraînement et build de production.
+
+La phase fonctionnelle reste ouverte : le moteur natif n'est pas raccordé dans l'environnement versionné, et il n'existe donc pas encore de test de bout en bout qui prouve qu'une question utilisateur est traitée par des poids BERSA-LM. La reprise automatique d'un flux déjà interrompu n'est pas non plus prouvée. L'authentification ne doit pas être rendue obligatoire sans décision produit, car le Chat prend actuellement en charge les visiteurs invités ; une revue du contrôle d'accès et des limites anti-abus reste nécessaire.
