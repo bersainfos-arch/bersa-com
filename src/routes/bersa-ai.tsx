@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
@@ -256,9 +257,16 @@ function BersaAIPage() {
     const controller = new AbortController();
     abortRef.current = controller;
     try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (sessionError || !accessToken) throw new Error("Connectez-vous pour créer un visuel.");
       const response = await fetch("/api/bersa-ai/image", {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json",
+          authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({ prompt, kind: imageKind }),
         signal: controller.signal,
       });
