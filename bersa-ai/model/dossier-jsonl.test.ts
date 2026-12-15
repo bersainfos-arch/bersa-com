@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importBersaDossierJsonl, importBersaDossierJsonlBatch } from "./dossier-jsonl";
+import { importBersaDossierJsonl, importBersaDossierJsonlBatch, importBersaDossierJsonlLines } from "./dossier-jsonl";
 
 const valid = {
   id: "science-001",
@@ -74,6 +74,23 @@ describe("BERSA dossier JSONL importer", () => {
       science: JSON.stringify(valid),
       education: JSON.stringify({ ...valid, title: "Autre titre" }),
     })).toThrow("globally unique");
+  });
+
+  it("streams JSONL in bounded batches and detects IDs across batch boundaries", async () => {
+    async function* lines() {
+      yield JSON.stringify(valid);
+      yield JSON.stringify({ ...valid, id: "science-002" });
+      yield JSON.stringify({ ...valid, title: "Duplicate ID" });
+    }
+    const batches = [];
+    for await (const batch of importBersaDossierJsonlLines("science", lines(), { batchSize: 1 })) {
+      batches.push(batch);
+    }
+    expect(batches).toHaveLength(3);
+    expect(batches[0]?.records[0]?.id).toBe("science-001");
+    expect(batches[1]?.records[0]?.id).toBe("science-002");
+    expect(batches[2]?.records).toHaveLength(0);
+    expect(batches[2]?.issues[0]?.reason).toContain("dupliqué");
   });
 
   it("rejects an empty batch", () => {
