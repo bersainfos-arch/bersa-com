@@ -86,12 +86,12 @@ export function importBersaDossierJsonl(
       continue;
     }
 
-    const id = typeof parsed.id === "string" ? parsed.id.trim() : "";
-    const title = typeof parsed.title === "string" ? parsed.title.trim() : "";
-    const text = typeof parsed.text === "string" ? parsed.text : "";
-    const language = typeof parsed.language === "string" ? parsed.language.trim() : "";
-    const authorization = parsed.authorization;
-    const includeInTraining = parsed.includeInTraining;
+    const id = typeof parsed["id"] === "string" ? parsed["id"].trim() : "";
+    const title = typeof parsed["title"] === "string" ? parsed["title"].trim() : "";
+    const text = typeof parsed["text"] === "string" ? parsed["text"] : "";
+    const language = typeof parsed["language"] === "string" ? parsed["language"].trim() : "";
+    const authorization = parsed["authorization"];
+    const includeInTraining = parsed["includeInTraining"];
 
     if (!id || !title || !text.trim() || !language) {
       issues.push({ line, reason: "Champs obligatoires absents : id, title, text ou language.", ...(id ? { recordId: id } : {}) });
@@ -109,15 +109,15 @@ export function importBersaDossierJsonl(
       issues.push({ line, reason: "includeInTraining doit être un booléen explicite.", recordId: id });
       continue;
     }
-    if (parsed.userConsent !== undefined && typeof parsed.userConsent !== "boolean") {
+    if (parsed["userConsent"] !== undefined && typeof parsed["userConsent"] !== "boolean") {
       issues.push({ line, reason: "userConsent doit être un booléen.", recordId: id });
       continue;
     }
-    if (parsed.sourceUrl !== undefined && typeof parsed.sourceUrl !== "string") {
+    if (parsed["sourceUrl"] !== undefined && typeof parsed["sourceUrl"] !== "string") {
       issues.push({ line, reason: "sourceUrl doit être une chaîne de caractères.", recordId: id });
       continue;
     }
-    if (parsed.attribution !== undefined && typeof parsed.attribution !== "string") {
+    if (parsed["attribution"] !== undefined && typeof parsed["attribution"] !== "string") {
       issues.push({ line, reason: "attribution doit être une chaîne de caractères.", recordId: id });
       continue;
     }
@@ -131,9 +131,9 @@ export function importBersaDossierJsonl(
       authorization: authorization as CorpusAuthorization,
       includeInTraining,
       dossierId,
-      ...(typeof parsed.sourceUrl === "string" ? { sourceUrl: parsed.sourceUrl } : {}),
-      ...(typeof parsed.attribution === "string" ? { attribution: parsed.attribution } : {}),
-      ...(typeof parsed.userConsent === "boolean" ? { userConsent: parsed.userConsent } : {}),
+      ...(typeof parsed["sourceUrl"] === "string" ? { sourceUrl: parsed["sourceUrl"] } : {}),
+      ...(typeof parsed["attribution"] === "string" ? { attribution: parsed["attribution"] } : {}),
+      ...(typeof parsed["userConsent"] === "boolean" ? { userConsent: parsed["userConsent"] } : {}),
     });
   }
 
