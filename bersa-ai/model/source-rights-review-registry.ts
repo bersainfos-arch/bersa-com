@@ -64,7 +64,7 @@ function parseRecord(value: unknown, dossierId: string, candidateId: string): Be
     throw new Error("BERSA rights-review RPC returned inconsistent or incomplete evidence.");
   }
   const date = new Date(reviewedAt);
-  if (date.toISOString() !== reviewedAt) throw new Error("BERSA rights-review timestamp is invalid.");
+  if (!Number.isFinite(date.getTime())) throw new Error("BERSA rights-review timestamp is invalid.");
   const evidence = new URL(item["evidenceUrl"]);
   if (!["http:", "https:"].includes(evidence.protocol) || evidence.username || evidence.password) {
     throw new Error("BERSA rights-review evidence URL is invalid.");
@@ -73,7 +73,7 @@ function parseRecord(value: unknown, dossierId: string, candidateId: string): Be
     && (item["commercialUseConfirmed"] !== true || item["derivativeUseConfirmed"] !== true)) {
     throw new Error("BERSA rights approval does not confirm required usage rights.");
   }
-  return item as unknown as BersaRightsReviewRecord;
+  return { ...item, reviewedAt: date.toISOString() } as unknown as BersaRightsReviewRecord;
 }
 export function createBersaSourceRightsReviewRegistry(client: BersaRightsReviewRpcClient) {
   return {
