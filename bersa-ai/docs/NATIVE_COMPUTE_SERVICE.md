@@ -229,3 +229,18 @@ Added `migrations/0002_bersa_conversations_revision_guard.sql`. It replaces the 
 The migration is additive and must be applied after `0001_bersa_conversations.sql`. It does not provision a D1 database, add a Wrangler binding, or change the existing Worker configuration. The current repository update already increments the revision and updates `updated_at` in the same SQL statement, so no application behavior or API contract was changed.
 
 Validation performed: an isolated local SQLite simulation applied the v1 schema/trigger and the v2 migration, confirmed a repository-style update succeeds, and confirmed the three invalid revision transitions are rejected. This is a local SQL simulation only—not a test against a provisioned Cloudflare D1 database. Automated project tests, build, and deployment were not run.
+
+
+### Phase 35 — Complete cloud pagination
+
+The cloud adapter no longer reads only the first 50 conversations. `listCloudChats` follows the D1 keyset cursor until the API reports the end of the collection, collecting each page's conversation records and revision numbers before reconciliation begins.
+
+Safety properties:
+- every page uses the same authenticated bearer token;
+- the cursor is URL-encoded as JSON and sent to the existing owner-scoped API;
+- malformed cursors and repeated cursors fail the synchronization instead of returning a misleading partial history;
+- a hard ceiling of 1,000 pages prevents unbounded pagination;
+- records are deduplicated by conversation ID before mapping;
+- no local record is deleted if any page fails, because reconciliation starts only after the complete list succeeds.
+
+Added adapter tests for multi-page retrieval, revision collection and repeated-cursor rejection. Tests are written but have not been executed. This change does not yet synchronize deletion tombstones: local deletion remains local-only until a separate durable tombstone design is implemented, so a cloud copy can reappear on a later sync. D1 remains unprovisioned and no deployment was performed.
