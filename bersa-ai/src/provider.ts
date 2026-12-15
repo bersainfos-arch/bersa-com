@@ -4,6 +4,8 @@
  * or remote model API is required once BERSA model artifacts are available.
  */
 export type { BersaProvider, BersaGenerationRequest, BersaMessage } from "./types";
+export { createBersaGitHubArtifactStore } from "./github-artifact-store";
+export type { BersaGitHubArtifactStoreOptions } from "./github-artifact-store";
 export { createNativeBersaProvider } from "./native-provider";
 export type { BersaNativeProviderOptions, BersaLoadedNativeProvider } from "./native-provider";
 export { BersaNativeEngineManager } from "./native-engine-manager";
