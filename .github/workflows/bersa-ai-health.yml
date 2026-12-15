@@ -17,11 +17,12 @@ concurrency:
 
 jobs:
   health:
-    name: Vérifier le moteur IA publié
+    name: Vérifier le Worker et le moteur privé BERSA
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
-      - name: Contrôler le endpoint de santé Cloudflare
+      - name: Contrôler le Worker et l'état réel du moteur privé
+        id: health
         env:
           HEALTH_URL: https://bersa.comai.workers.dev/api/bersa-ai/health
         run: |
@@ -31,21 +32,16 @@ jobs:
             --connect-timeout 10 --max-time 25 \
             --output "$response_file" --write-out "%{http_code}" \
             "$HEALTH_URL")" || {
-              echo "::error::BERSA AI : impossible de joindre le Worker Cloudflare."
+              echo "::error::Impossible de joindre le Worker Cloudflare BERSA."
               exit 1
             }
 
-          echo "HTTP status: $status"
+          echo "Health HTTP status: $status"
           cat "$response_file"
 
-          if [ "$status" != "200" ]; then
-            echo "::error::BERSA AI : le endpoint de santé ne retourne pas HTTP 200."
-            exit 1
-          fi
-
-          node --input-type=module - "$response_file" <<'NODE'
-          import { readFileSync } from "node:fs";
-          const file = process.argv[2];
+          node --input-type=module - "$response_file" "$status" "$GITHUB_OUTPUT" <<'NODE'
+          import { readFileSync, appendFileSync } from "node:fs";
+          const [file, status, output] = process.argv.slice(2);
           let health;
           try {
             health = JSON.parse(readFileSync(file, "utf8"));
@@ -53,77 +49,112 @@ jobs:
             console.error("::error::Réponse de santé non JSON.");
             process.exit(1);
           }
-          if (health.status !== "ready" || health.aiBinding !== true) {
-            console.error("::error::BERSA AI n'est pas prête : binding AI absent ou indisponible.");
+
+          if (health.worker !== "bersa" || typeof health.privateServerConfigured !== "boolean") {
+            console.error("::error::Contrat de santé BERSA invalide.");
             process.exit(1);
           }
-          console.log("OK : Worker en ligne et binding Workers AI disponible.");
+
+          if (health.privateServerConfigured === true) {
+            if (status !== "200" || health.status !== "ready" || health.inference !== "self-hosted") {
+              console.error("::error::Le serveur privé est configuré mais n'est pas prêt.");
+              process.exit(1);
+            }
+            appendFileSync(output, "private_configured=true\n");
+            console.log("OK : Worker accessible et moteur privé BERSA prêt.");
+          } else {
+            if (status !== "503") {
+              console.error("::error::Le moteur privé est absent mais le endpoint ne signale pas son indisponibilité.");
+              process.exit(1);
+            }
+            appendFileSync(output, "private_configured=false\n");
+            console.log("OK : Worker accessible. Moteur privé non raccordé : état d'attente attendu, aucune fausse disponibilité.");
+          }
           NODE
 
-      - name: Vérifier les routes de conversation et de recherche sans consommer de génération
+      - name: Vérifier la route de conversation sans consommer de génération
         env:
           BASE_URL: https://bersa.comai.workers.dev
         run: |
           set -euo pipefail
-
-          chat_status="$(curl --silent --show-error --location \
+          status="$(curl --silent --show-error --location \
             --connect-timeout 10 --max-time 20 \
             --output /tmp/bersa-chat-smoke.json --write-out "%{http_code}" \
             -H "content-type: application/json" \
             -X POST "$BASE_URL/api/bersa-ai/chat" \
             --data '{"messages":[]}')"
-          if [ "$chat_status" != "400" ]; then
+
+          if [ "$status" = "503" ]; then
+            node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const x=JSON.parse(readFileSync("/tmp/bersa-chat-smoke.json","utf8"));
+              if (!String(x.error ?? "").includes("moteur privé BERSA")) process.exit(1);
+            '
+            echo "OK : chat fermé proprement tant que le serveur privé n'est pas raccordé."
+          elif [ "$status" = "400" ]; then
+            node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const x=JSON.parse(readFileSync("/tmp/bersa-chat-smoke.json","utf8"));
+              if (!String(x.error ?? "").includes("entre 1 et 12")) process.exit(1);
+            '
+            echo "OK : route chat active, validation d'entrée correcte."
+          else
             cat /tmp/bersa-chat-smoke.json
-            echo "::error::La route de conversation n'a pas répondu comme prévu (HTTP $chat_status)."
+            echo "::error::Réponse inattendue de la route chat : HTTP $status."
             exit 1
           fi
-          node -e 'const x=require("/tmp/bersa-chat-smoke.json"); if(!x.error || !x.error.includes("entre 1 et 12")) process.exit(1);'
 
-          research_status="$(curl --silent --show-error --location \
+      - name: Vérifier la route de recherche sans lancer de recherche externe
+        env:
+          BASE_URL: https://bersa.comai.workers.dev
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --location \
             --connect-timeout 10 --max-time 20 \
             --output /tmp/bersa-research-smoke.json --write-out "%{http_code}" \
             -H "content-type: application/json" \
             -X POST "$BASE_URL/api/bersa-ai/research" \
             --data '{"query":"x"}')"
-          if [ "$research_status" != "400" ]; then
+          if [ "$status" != "400" ]; then
             cat /tmp/bersa-research-smoke.json
-            echo "::error::La route de recherche n'a pas répondu comme prévu (HTTP $research_status)."
+            echo "::error::La route de recherche a répondu HTTP $status au lieu de 400."
             exit 1
           fi
-          node -e 'const x=require("/tmp/bersa-research-smoke.json"); if(!x.error || !x.error.includes("trois caractères")) process.exit(1);'
-          echo "OK : routes chat et recherche accessibles; aucun appel de génération ni recherche externe exécuté."
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const x=JSON.parse(readFileSync("/tmp/bersa-research-smoke.json","utf8"));
+            if (!String(x.error ?? "").includes("trois caractères")) process.exit(1);
+          '
+          echo "OK : route de recherche accessible et validation correcte."
 
-      - name: Tester une véritable génération Workers AI après publication
-        if: github.event_name != 'schedule'
+      - name: Tester une génération réelle sur le moteur privé
+        if: steps.health.outputs.private_configured == 'true' && github.event_name != 'schedule'
         env:
           BASE_URL: https://bersa.comai.workers.dev
         run: |
           set -euo pipefail
-          # Laisser le temps au déploiement Cloudflare déclenché par GitHub de se terminer.
           sleep 45
           response_file="$(mktemp)"
           status="$(curl --silent --show-error --location --no-buffer \
-            --connect-timeout 10 --max-time 90 \
+            --connect-timeout 10 --max-time 120 \
             --output "$response_file" --write-out "%{http_code}" \
             -H "content-type: application/json" \
             -H "accept: text/event-stream" \
             -X POST "$BASE_URL/api/bersa-ai/chat" \
             --data '{"messages":[{"role":"user","content":"Réponds simplement : BERSA fonctionne."}]}')" || {
-              echo "::error::La génération réelle BERSA AI a échoué au niveau réseau."
+              echo "::error::La génération privée BERSA a échoué au niveau réseau."
               exit 1
             }
-          echo "HTTP generation status: $status"
           if [ "$status" != "200" ]; then
             cat "$response_file"
-            echo "::error::Le moteur IA n'a pas produit une réponse HTTP 200."
+            echo "::error::Le moteur privé n'a pas produit une réponse HTTP 200."
             exit 1
           fi
           node --input-type=module - "$response_file" <<'NODE'
           import { readFileSync } from "node:fs";
           const body = readFileSync(process.argv[2], "utf8");
-          const events = body.split(/\r?\n\r?\n/);
           let answer = "";
-          for (const event of events) {
+          for (const event of body.split(/\r?\n\r?\n/)) {
             for (const line of event.split(/\r?\n/)) {
               if (!line.startsWith("data:")) continue;
               const data = line.slice(5).trim();
@@ -135,9 +166,8 @@ jobs:
             }
           }
           if (!answer.trim()) {
-            console.error("::error::Le Worker répond, mais aucun texte généré n'a été reçu dans le flux SSE.");
-            console.error(body.slice(0, 1200));
+            console.error("::error::Aucun texte généré reçu dans le flux SSE privé.");
             process.exit(1);
           }
-          console.log("OK : génération réelle reçue (" + answer.trim().length + " caractères).");
+          console.log("OK : génération privée reçue (" + answer.trim().length + " caractères).");
           NODE
