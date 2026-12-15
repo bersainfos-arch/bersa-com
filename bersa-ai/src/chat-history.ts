@@ -17,6 +17,12 @@ export type Chat = {
 const HISTORY_VERSION = 1;
 const MAX_CHATS = 30;
 
+/** Keep each authenticated account's chat archive in a distinct browser-storage namespace. */
+export function getChatHistoryStorageKey(ownerId: string | null | undefined): string {
+  const owner = ownerId?.trim() || "guest";
+  return `bersa-ai-chats-${encodeURIComponent(owner)}`;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
