@@ -60,7 +60,7 @@ export async function trainBersaFromStoredCorpus(
         authorization,
         sourceUrl: record.sourceUrl,
         attribution: record.attribution,
-        dossierId: record.dossierId,
+        ...(record.dossierId ? { dossierId: record.dossierId } : {}),
         includeInTraining: true,
       });
     }
