@@ -23,6 +23,7 @@ export interface BersaJsonlImportResult {
 export interface BersaJsonlImportOptions {
   readonly maxLineCharacters?: number;
   readonly maxRecords?: number;
+  readonly maxIdCharacters?: number;
 }
 
 const AUTHORIZATIONS = new Set<CorpusAuthorization>([
@@ -49,9 +50,11 @@ export function importBersaDossierJsonl(
   }
   const maxLineCharacters = options.maxLineCharacters ?? 250_000;
   const maxRecords = options.maxRecords ?? 100_000;
+  const maxIdCharacters = options.maxIdCharacters ?? 200;
   if (!Number.isSafeInteger(maxLineCharacters) || maxLineCharacters < 1
-    || !Number.isSafeInteger(maxRecords) || maxRecords < 1) {
-    throw new Error("JSONL import limits must be positive safe integers.");
+    || !Number.isSafeInteger(maxRecords) || maxRecords < 1
+    || !Number.isSafeInteger(maxIdCharacters) || maxIdCharacters < 1 || maxIdCharacters > 1_000) {
+    throw new Error("JSONL import limits must be positive safe integers within supported bounds.");
   }
 
   const records: CorpusInputRecord[] = [];
@@ -95,6 +98,18 @@ export function importBersaDossierJsonl(
 
     if (!id || !title || !text.trim() || !language) {
       issues.push({ line, reason: "Champs obligatoires absents : id, title, text ou language.", ...(id ? { recordId: id } : {}) });
+      continue;
+    }
+    if (id.length > maxIdCharacters || /[\\u0000-\\u001f\\u007f]/u.test(id)) {
+      issues.push({ line, reason: `Identifiant invalide ou supérieur à ${maxIdCharacters} caractères.`, recordId: id.slice(0, maxIdCharacters) });
+      continue;
+    }
+    if (title.length > 300 || /[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/u.test(title)) {
+      issues.push({ line, reason: "Titre invalide ou supérieur à 300 caractères.", recordId: id });
+      continue;
+    }
+    if (!/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(language)) {
+      issues.push({ line, reason: "Code de langue invalide (ex. fr, en, sw).", recordId: id });
       continue;
     }
     if (seenIds.has(id)) {
