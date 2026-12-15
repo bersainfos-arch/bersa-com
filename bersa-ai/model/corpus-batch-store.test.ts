@@ -56,8 +56,10 @@ describe("BERSA durable corpus batch store", () => {
     const first = await appendBersaPreparedCorpusBatch(store, options, input);
     const retry = await appendBersaPreparedCorpusBatch(store, options, input);
     expect(retry).toEqual(first);
+    const changedText = record.text + " Modification.";
     await expect(appendBersaPreparedCorpusBatch(store, options, {
-      ...input, records: [{ ...record, text: record.text + " Modification.", contentFingerprint: corpusFingerprint(record.text + " Modification.") }],
+      ...input, records: [{ ...record, text: changedText, characterCount: changedText.length,
+        contentFingerprint: corpusFingerprint(changedText) }],
     })).rejects.toThrow("already exists with different content");
   });
 
