@@ -421,3 +421,15 @@ Deux tests de régression ont été ajoutés : réutilisation d'un identifiant a
 
 **Limites :** les tests ajoutés n'ont pas été exécutés dans cet environnement. Aucun corpus n'a été importé, aucun tokenizer final n'a été appris et aucun entraînement n'a été lancé. La phase 10 est terminée au niveau du correctif et de la documentation, sous réserve d'exécution de la suite de tests.
 
+### Phase 11 — renforcement des empreintes de contenu du corpus (15 décembre 2026)
+
+**Correction de code enregistrée :** l'empreinte de contenu utilisée pour la déduplication et l'affectation déterministe des splits passe de 32 à 64 bits (deux voies de hachage 32 bits indépendantes). À 100 010 documents, une empreinte 32 bits exposait le corpus à un risque non négligeable de collisions accidentelles ; la nouvelle empreinte réduit fortement ce risque sans prétendre être une preuve cryptographique, une preuve de licence ou une signature de provenance.
+
+Fichiers modifiés :
+- `bersa-ai/src/corpus-preparation.ts`
+- `bersa-ai/src/corpus-preparation.test.ts`
+
+Le test couvre la longueur de 16 caractères hexadécimaux, la stabilité après normalisation et la différence entre deux contenus distincts. Les autres consommateurs stockent l'empreinte comme chaîne opaque ; l'audit statique n'a révélé aucune dépendance à une longueur de huit caractères.
+
+**Limites :** les tests n'ont pas été exécutés dans cet environnement. Aucun corpus réel n'a été importé, aucun tokenizer final n'a été appris et aucun entraînement n'a été lancé. Cette phase durcit le prétraitement ; elle ne constitue pas encore un modèle entraîné.
+
