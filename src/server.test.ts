@@ -114,7 +114,7 @@ describe("BERSA AI Worker binding", () => {
   });
 
   it("checks the actual private BERSA inference server health", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [{ id: "bersa-core" }] }), { status: 200, headers: { "content-type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/health"),
