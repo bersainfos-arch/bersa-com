@@ -230,7 +230,7 @@ function BersaAIPage() {
       const appendResearchSources = () => {
         if (!generationFinished || researchSourcesAdded || (!webSources.length && !googleSearchUrl)) return;
         researchSourcesAdded = true;
-        const references = "\n\nSources consultées :\n" +
+        const references = "\n\nRésultats de recherche complémentaires :\n" +
           webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n") +
           (googleSearchUrl ? "\n\nRecherche Google complémentaire : " + googleSearchUrl : "");
         answer += references;
@@ -264,7 +264,7 @@ function BersaAIPage() {
       }
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
       if (webSources.length || googleSearchUrl) {
-        answer += "\n\nSources consultées :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n") + (googleSearchUrl ? "\n\nRecherche Google complémentaire : " + googleSearchUrl : "");
+        answer += "\n\nRésultats de recherche complémentaires :\n" + webSources.map((source, index) => "[" + (index + 1) + "] " + source.title + " (" + source.provider + ") — " + source.url).join("\n") + (googleSearchUrl ? "\n\nRecherche Google complémentaire : " + googleSearchUrl : "");
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : messag      generationFinished = true;
       appendResearchSources();
