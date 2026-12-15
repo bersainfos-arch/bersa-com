@@ -235,21 +235,31 @@ function BersaAIPage() {
           : chat));
       };
 
+      let researchContext = "";
       if (researchEnabled) {
         googleSearchUrl = "https://www.google.com/search?q=" + encodeURIComponent(text);
-        void searchPublicWeb(text, controller.signal).then((research) => {
+        // La recherche démarre en parallèle. On lui accorde au maximum 700 ms
+        // pour enrichir le prompt initial ; au-delà, la génération commence sans attendre.
+        const researchTask = searchPublicWeb(text, controller.signal).then((research) => {
           webSources = research.sources;
           googleSearchUrl = research.googleSearchUrl ?? googleSearchUrl;
           appendResearchSources();
+          return research;
         }).catch((error) => {
           if (!(error instanceof DOMException && error.name === "AbortError" && controller.signal.aborted)) {
             // Une panne de recherche ne doit jamais interrompre la génération.
           }
+          return null;
         });
+        const earlyResearch = await Promise.race([
+          researchTask,
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 700)),
+        ]);
+        if (earlyResearch?.context) researchContext = earlyResearch.context;
       }
 
       const modelHistory = history.map(({ role, content }) => ({ role, content }));
-      const additionalContext = knowledge.context + dataAnalysis;
+      const additionalContext = knowledge.context + dataAnalysis + researchContext;
       if (additionalContext) {
         const lastUserIndex = modelHistory.map((item) => item.role).lastIndexOf("user");
         if (lastUserIndex >= 0) {
