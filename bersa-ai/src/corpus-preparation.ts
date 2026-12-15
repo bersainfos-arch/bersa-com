@@ -105,7 +105,7 @@ function selectSplit(fingerprint: string): CorpusSplit {
 }
 
 /** Group records from the same canonical source URL into one dataset split. */
-function sourceGroupFingerprint(sourceUrl: string): string {
+export function corpusSourceGroupFingerprint(sourceUrl: string): string {
   const source = new URL(sourceUrl);
   source.hash = "";
   source.hostname = source.hostname.toLowerCase();
@@ -235,7 +235,7 @@ export function prepareTrainingCorpus(
       ...(input.dossierId?.trim() ? { dossierId: input.dossierId.trim() } : {}),
       ...(input.rightsReview ? { rightsReview: { ...input.rightsReview } } : {}),
       contentFingerprint: fingerprint,
-      split: selectSplit(sourceGroupFingerprint(sourceUrl)),
+      split: selectSplit(corpusSourceGroupFingerprint(sourceUrl)),
       characterCount: text.length,
     });
   }
