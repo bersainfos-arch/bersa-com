@@ -133,7 +133,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     return Response.json({ error: "Un message de la conversation est vide ou invalide." }, { status: 400 });
   }
   try {
-    const result = await ai.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+    const inferenceInput = {
       messages: [
         {
           role: "system",
@@ -144,11 +144,30 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
       temperature: 0.35,
       max_tokens: 4096,
       stream: true,
-    });
-    if (!result || typeof result !== "object" || typeof (result as ReadableStream<Uint8Array>).getReader !== "function") {
-      return Response.json({ error: "Le service IA n'a pas retourné de flux de réponse." }, { status: 502 });
+    };
+    // Le modèle principal reste prioritaire. En cas d'échec avant l'ouverture du flux,
+    // basculer vers le modèle rapide 8B évite de bloquer toute la conversation.
+    const models = [
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "@cf/meta/llama-3.1-8b-instruct-fast",
+    ];
+    let result: unknown;
+    let inferenceError: unknown;
+    for (const model of models) {
+      try {
+        const candidate = await ai.run(model, inferenceInput);
+        if (candidate && typeof candidate === "object" && typeof (candidate as ReadableStream<Uint8Array>).getReader === "function") {
+          result = candidate;
+          break;
+        }
+        inferenceError = new Error("Le modèle " + model + " n'a pas retourné de flux.");
+      } catch (error) {
+        inferenceError = error;
+        console.error("BERSA AI model inference failed", model, error);
+      }
     }
-    return new Response(result as unknown as ReadableStream<Uint8Array>, {
+    if (!result) throw inferenceError ?? new Error("Aucun modèle Workers AI n'a retourné de flux.");
+    return new Response(result as ReadableStream<Uint8Array>, {
       status: 200,
       headers: {
         "content-type": "text/event-stream; charset=utf-8",
