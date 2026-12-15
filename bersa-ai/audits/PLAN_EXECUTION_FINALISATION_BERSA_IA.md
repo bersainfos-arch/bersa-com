@@ -52,7 +52,7 @@ Travaux : maintenir l'inventaire exact, harmoniser les documents contradictoires
 Sortie exigée : inventaire versionné, CI verte, aucune affirmation non prouvée.
 
 ### Phase 1 — Préparation reproductible du premier essai BERSA-LM
-État : à exécuter.  
+État : TERMINÉE — commit `514ff70253551bf35328b05407230dc933f9b32d`; CI principale et surveillance réussies.  
 Travaux :
 1. Vérifier les imports/exports publics et les interfaces de préparation des données.
 2. Créer un jeu de test minuscule, synthétique et clairement marqué TEST ONLY ; il ne doit jamais être présenté comme corpus de formation réel.
@@ -61,11 +61,11 @@ Travaux :
 5. Produire un rapport machine-readable avec seed, configuration, empreinte du jeu de test, métriques et limites.
 6. Garder un test d'apprentissage synthétique strictement séparé de l'admission des données réelles.
 
-Critère de sortie : essai reproductible de petite taille exécuté par CI, sans modèle tiers ni données privées. Cela valide le pipeline logiciel seulement, pas la qualité du modèle de production.
+Critère de sortie : SATISFAIT pour le pipeline logiciel de petite taille. Le test d'intégration couvre préparation synthétique, entraînement, évaluation tenue à l'écart, checkpoint durable, restauration de l'état AdamW, reprise et génération native de tokens. La CI a validé TypeScript, tests, build et indépendance des moteurs. Cela ne valide ni un corpus réel, ni la qualité conversationnelle, ni un modèle 110M entraîné.
 
 ### Phase 2 — Corpus linguistique réel
-État : non commencé en production.  
-Travaux : inventaire des sources, vérification humaine des droits, acquisition autorisée, extraction, normalisation, déduplication globale, contrôle qualité, segmentation par langue/domaine, split sans fuite, manifeste et stockage durable.  
+État : PRÉPARATION DOCUMENTAIRE TERMINÉE ; collecte réelle et approbations non commencées.  
+Travaux : un registre de constitution des sources a été ajouté dans `bersa-ai/corpus/REGISTRE_SOURCES_PHASE_2.md` et la découverte par dix dossiers existe déjà dans le code. Il reste à constituer une liste réelle de candidats, examiner chaque source et ses conditions, faire approuver humainement les droits, puis seulement acquérir, extraire, normaliser, dédupliquer, contrôler la qualité, segmenter par langue/domaine, créer les splits sans fuite et publier un manifeste.  
 Critère de sortie : documents réels inspectables, licences et attributions traçables, couverture mesurée, aucun contenu non autorisé. Le seuil 100 010 ne doit jamais être rempli par des données fictives.
 
 ### Phase 3 — Faisabilité du calcul
@@ -108,4 +108,4 @@ Critère de sortie : les outils ne sont annoncés disponibles qu'après généra
 
 ## Prochaine tâche active
 
-La seule phase ouverte immédiatement est la Phase 1 : preuve reproductible du pipeline d'entraînement sur un petit modèle et un jeu de test synthétique isolé. La Phase 2 peut être préparée en parallèle uniquement comme inventaire de sources et revue des droits, sans déclarer ces pistes comme données d'entraînement. Les Phases 3 à 8 restent bloquées par leurs prérequis et ne seront pas déclarées terminées prématurément.
+Phase 1 est clôturée sur le plan logiciel. La tâche active est la collecte contrôlée de candidats pour les dix dossiers de la Phase 2, avec provenance et état des droits explicitement non approuvé au départ. Aucune donnée ne sera intégrée au corpus tant qu'une décision humaine et les preuves correspondantes ne sont pas enregistrées. La Phase 3 reste bloquée faute de ressource de calcul mesurée ; les Phases 4 à 8 restent bloquées par leurs prérequis.
