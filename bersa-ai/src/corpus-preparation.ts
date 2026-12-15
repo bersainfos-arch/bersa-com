@@ -24,6 +24,8 @@ export interface CorpusInputRecord {
   authorization: CorpusAuthorization;
   sourceUrl?: string;
   attribution?: string;
+  /** Logical training dossier; defaults to the shared general corpus. */
+  dossierId?: string;
   /** Must be explicitly true for user-provided material. */
   userConsent?: boolean;
   /** Must be explicitly true before any record can enter the corpus. */
@@ -38,6 +40,7 @@ export interface PreparedCorpusRecord {
   authorization: Exclude<CorpusAuthorization, "unknown" | "restricted">;
   sourceUrl?: string;
   attribution?: string;
+  dossierId?: string;
   contentFingerprint: string;
   split: CorpusSplit;
   characterCount: number;
@@ -138,6 +141,7 @@ export function prepareTrainingCorpus(
       authorization: input.authorization as PreparedCorpusRecord["authorization"],
       ...(sourceUrl ? { sourceUrl } : {}),
       ...(input.attribution?.trim() ? { attribution: input.attribution.trim().slice(0, 500) } : {}),
+      ...(input.dossierId?.trim() ? { dossierId: input.dossierId.trim() } : {}),
       contentFingerprint: fingerprint,
       split: selectSplit(fingerprint),
       characterCount: text.length,
