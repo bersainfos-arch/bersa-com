@@ -53,7 +53,7 @@ export interface BersaStoredCorpusTrainingResult extends BersaStreamingTrainingR
 
 /**
 function validateArtifactPrefix(value: string, label: string): string {
-  const prefix = value.replace(/^\\/+|\\/+$/g, "");
+  const prefix = value.replace(/^\/+|\/+$/g, "");
   if (!prefix || prefix.length > 110 || prefix.includes("..") || prefix.includes("\\")) {
     throw new Error(`Invalid BERSA ${label} prefix.`);
   }
