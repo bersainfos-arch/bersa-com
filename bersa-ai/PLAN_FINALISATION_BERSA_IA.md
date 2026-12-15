@@ -262,3 +262,26 @@ Les étapes A à L de `bersa-ai/docs/ARCHITECTURE_GITHUB_BROWSER.md` remplacent 
 ## Principe éditorial obligatoire des réponses du chat
 
 Les moteurs de recherche, sites web, plateformes, encyclopédies, éditeurs et publications ne sont que des sources documentaires. Ils ne constituent jamais en eux-mêmes la réponse à l'utilisateur. BERSA doit extraire et comprendre les informations utiles, confronter les sources, puis rédiger une réponse autonome, structurée, approfondie et en français naturel et soigné. La réponse commence par traiter directement la question ; elle explique les faits et raisonnements au lieu de recopier les titres, liens ou extraits. Les références et liens détaillés restent dans la section documentaire distincte sous la réponse. Le moteur doit distinguer notice, extrait et texte intégral réellement consulté, et ne jamais inventer des faits ou des références.
+
+
+## Audit général — étape 1 (15 décembre 2026)
+
+Le rapport statique détaillé est enregistré dans bersa-ai/audits/ETAPE_01_AUDIT_GENERAL_APPLICATION.md (commit 91a64b9f51ea8fe862cbcba4e975a6270d790895). Il confirme l'existence de l'interface, de l'historique, de la bibliothèque documentaire, du pipeline de recherche, du contrat SSE et de briques préparatoires BERSA-LM. Il confirme aussi que le chat utilise un fournisseur privé et répond 503 lorsque celui-ci n'est pas configuré ; aucun poids BERSA-LM entraîné et validé n'a été prouvé.
+
+### Contradictions documentaires identifiées et neutralisées
+
+- bersa-ai/README.md présentait encore WebLLM/Qwen comme fonctionnement actuel : un avertissement de dépréciation est maintenant ajouté en tête.
+- bersa-ai/docs/NATIVE_COMPUTE_SERVICE.md contenait des procédures incompatibles (hôte Linux, R2, Supabase Storage, Containers et serveur privé) : un avertissement prioritaire et une décision de remplacement sont ajoutés en tête et en fin de document.
+- Les fichiers de prototypes locaux/R2/Supabase restent présents dans le dépôt : ils ne sont pas supprimés dans cet audit, car une suppression sans cartographie complète des imports pourrait casser le build. Ils sont classés comme composants historiques non retenus pour la cible.
+
+### État de clôture de l'étape 1
+
+- [x] Audit statique du dépôt et du parcours Chat/API.
+- [x] Inventaire des fonctions existantes et des composants de recherche/stockage.
+- [x] Identification des blocages d'inférence et des risques d'authentification.
+- [x] Identification et neutralisation documentaire des contradictions architecturales majeures.
+- [ ] Exécution des tests TypeScript, unitaires, lint et build sur la révision courante.
+- [ ] Vérification sur Chrome/Edge/Android.
+- [ ] Vérification du parcours chat avec un vrai runtime BERSA-LM et des poids entraînés.
+
+**Conclusion : audit statique et harmonisation documentaire terminés. Validation fonctionnelle non terminée et dépendante des tests d'exécution et de l'existence des poids/runtime.** Ne pas présenter l'étape comme entièrement validée en production.
