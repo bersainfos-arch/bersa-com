@@ -6,7 +6,13 @@
  * limits. It does not fetch artifacts or allocate the 110M model implicitly.
  */
 import { countBersaParameters, validateBersaModelConfig, type BersaModelConfig } from "./architecture";
-import {\n  generateBersaTokens,\n  streamBersaTokens,\n  type BersaAsyncGenerationOptions,\n  type BersaGenerationResult,\n  type BersaTokenStreamEvent,\n} from "./generation";
+import {
+  generateBersaTokens,
+  streamBersaTokens,
+  type BersaAsyncGenerationOptions,
+  type BersaGenerationResult,
+  type BersaTokenStreamEvent,
+} from "./generation";
 import type { BersaModelWeights } from "./model";
 
 export interface BersaRuntimeOptions {
