@@ -48,7 +48,7 @@ function validateLimits(options: BersaConversationMemoryOptions) {
     || limits.maximumMessages > 200
     || !Number.isSafeInteger(limits.maximumMessageCharacters) || limits.maximumMessageCharacters < 1
     || limits.maximumMessageCharacters > 20_000
-    || !Number.isSafeInteger(limits.maximumTotalCharacters) || limits.maximumTotalCharacters < 256
+    || !Number.isSafeInteger(limits.maximumTotalCharacters) || limits.maximumTotalCharacters < 1
     || limits.maximumTotalCharacters > 100_000) {
     throw new Error("Invalid BERSA conversation memory limits.");
   }
