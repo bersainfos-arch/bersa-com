@@ -6,33 +6,38 @@ export interface RankedResearchSource {
   excerpt: string;
   provider: ResearchProvider | "Wikimedia" | "Crossref";
 }
-const LEGAL_TERMS = /droit|jurid|loi|code|constitution|jurisprudence|tribunal|cour|cpi|ohada|rdc|congo|décret|arrêté|ordonnance|législation/i;
-const SCIENTIFIC_TERMS = /étude|recherche|scientifique|mémoire|thèse|article|publication|revue|statistique|donnée|santé|économie|climat|intelligence artificielle|science/i;
+const LEGAL_TERMS = /droit|jurid|loi|code|constitution|jurisprudence|tribunal|cour|cpi|ohada|rdc|congo|décret|arrêté|ordonnance|législation|responsabilité|infraction|pénal/i;
+const SCIENTIFIC_TERMS = /étude|recherche|scientifique|mémoire|thèse|article|publication|revue|statistique|donnée|santé|économie|climat|intelligence artificielle|science|technologie/i;
+const CURRENT_TERMS = /actuel|actualité|aujourd'hui|aujourd’hui|récent|récemment|dernier|dernière|202[5-9]|202[0-9]|cette année|en ce moment|situation actuelle/i;
+const STATISTICS_TERMS = /statistique|chiffre|taux|population|recensement|indicateur|pourcentage|évolution|données/i;
 
-/** Creates a small set of complementary searches instead of repeating the same query. */
+/** Build targeted, complementary searches according to the actual question. */
 export function buildResearchQueries(query: string): string[] {
-  const normalized = query.trim().replace(/\s+/g, " ").slice(0, 240);
+  const normalized = query.trim().replace(/\\s+/g, " ").slice(0, 240);
   if (!normalized) return [];
-  const primary = normalized;
+  const queries = [normalized];
   if (LEGAL_TERMS.test(normalized)) {
-    return [
-      primary,
-      primary + " texte officiel loi décision jurisprudence source primaire",
-      primary + " RDC Journal officiel doctrine universitaire commentaire",
-    ];
+    queries.push(normalized + " texte officiel loi décision jurisprudence source primaire");
+    queries.push(normalized + " RDC Journal officiel cour tribunal doctrine universitaire");
+    if (SCIENTIFIC_TERMS.test(normalized)) queries.push(normalized + " article scientifique DOI étude");
+  } else if (SCIENTIFIC_TERMS.test(normalized)) {
+    queries.push(normalized + " article scientifique revue DOI publication");
+    queries.push(normalized + " rapport institutionnel étude données");
+    queries.push(normalized + " recherche universitaire résultats limites");
+  } else if (STATISTICS_TERMS.test(normalized)) {
+    queries.push(normalized + " statistiques officielles données récentes");
+    queries.push(normalized + " rapport institut national statistiques");
+    queries.push(normalized + " Banque mondiale ONU données");
+  } else if (CURRENT_TERMS.test(normalized)) {
+    queries.push(normalized + " actualité source officielle communiqué");
+    queries.push(normalized + " dernières informations rapport institutionnel");
+    queries.push(normalized + " analyse médias fiables");
+  } else {
+    queries.push(normalized + " source officielle institution rapport");
+    queries.push(normalized + " étude analyse données expertise");
+    queries.push(normalized + " Afrique RDC contexte sources fiables");
   }
-  if (SCIENTIFIC_TERMS.test(normalized)) {
-    return [
-      primary,
-      primary + " revue scientifique article recherche DOI",
-      primary + " rapport institutionnel données étude systématique",
-    ];
-  }
-  return [
-    primary,
-    primary + " source officielle rapport institutionnel",
-    primary + " analyse recherche étude données fiables",
-  ];
+  return [...new Set(queries)].slice(0, 4);
 }
 
 function domainOf(rawUrl: string): string {
