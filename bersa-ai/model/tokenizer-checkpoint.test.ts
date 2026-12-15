@@ -26,7 +26,7 @@ describe("BERSA tokenizer artifacts", () => {
     expect(() => decodeBersaTokenizer(corrupted)).toThrow("merge table");
   });
 
-  it("rejects duplicate BPE merge pairs and malformed vocabulary layout", () => {
+  it("rejects malformed merge ordering and vocabulary layout", () => {
     const original = trainBersaTokenizer(["abab abab"], 32);
     const snapshot = JSON.parse(new TextDecoder().decode(encodeBersaTokenizer(original)));
     if (snapshot.merges.length > 0) {
