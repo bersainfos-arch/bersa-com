@@ -74,20 +74,29 @@ function parseManifest(bytes: Uint8Array, corpusId: string, prefix: string): Ber
     || !Number.isSafeInteger(manifest.rejectedRecords) || manifest.rejectedRecords < 0) {
     throw new Error("Unsupported or inconsistent BERSA corpus manifest.");
   }
+  if (typeof manifest.createdAt !== "string" || !Number.isFinite(Date.parse(manifest.createdAt))
+    || typeof manifest.updatedAt !== "string" || !Number.isFinite(Date.parse(manifest.updatedAt))
+    || Date.parse(manifest.updatedAt) < Date.parse(manifest.createdAt)) {
+    throw new Error("Invalid BERSA corpus manifest timestamps.");
+  }
   const keys = new Set<string>();
+  const batchIds = new Set<string>();
   let accepted = 0;
   let rejected = 0;
   for (const batch of manifest.batches) {
-    if (!batch || typeof batch.dossierId !== "string"
+    if (!batch || typeof batch.dossierId !== "string" || !BERSA_DOSSIER_IDS.has(batch.dossierId)
       || !Number.isSafeInteger(batch.batchNumber) || batch.batchNumber < 1
       || !Number.isSafeInteger(batch.recordCount) || batch.recordCount < 0
       || !Number.isSafeInteger(batch.rejectedCount) || batch.rejectedCount < 0
       || !Number.isSafeInteger(batch.firstLine) || batch.firstLine < 1
       || !Number.isSafeInteger(batch.lastLine) || batch.lastLine < batch.firstLine
-      || typeof batch.contentKey !== "string" || keys.has(batch.contentKey)\n      || batch.contentKey !== `${safePart(prefix)}/${safePart(corpusId)}/batches/${batch.dossierId}/${String(batch.batchNumber).padStart(8, "0")}.json`\n      || batchIds.has(`${batch.dossierId}:${batch.batchNumber}`)) {
+      || typeof batch.contentKey !== "string" || keys.has(batch.contentKey)
+      || batch.contentKey !== `${safePart(prefix)}/${safePart(corpusId)}/batches/${batch.dossierId}/${String(batch.batchNumber).padStart(8, "0")}.json`
+      || batchIds.has(`${batch.dossierId}:${batch.batchNumber}`)) {
       throw new Error("Invalid BERSA corpus batch metadata.");
     }
     keys.add(batch.contentKey);
+    batchIds.add(`${batch.dossierId}:${batch.batchNumber}`);
     accepted += batch.recordCount;
     rejected += batch.rejectedCount;
   }
@@ -96,7 +105,6 @@ function parseManifest(bytes: Uint8Array, corpusId: string, prefix: string): Ber
   }
   return manifest;
 }
-
 
 function indexKey(prefix: string, corpusId: string, kind: "ids" | "content", value: string): string {
   if (!value || value.length > 1000) throw new Error("Invalid BERSA corpus index value.");
