@@ -59,3 +59,4 @@ export * from "./load-memory-budget";
 export * from "./engine-lifecycle";
 export * from "./dossier-jsonl-stream";
 export * from "./corpus-batch-store";
+export * from "./dossier-jsonl-ingestion";
