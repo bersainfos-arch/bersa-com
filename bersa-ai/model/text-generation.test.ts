@@ -87,6 +87,35 @@ describe("BERSA text generation integration", () => {
     expect(pieces.at(-1)).toBe(finalResult.text);
   });
 
+  it("rejects a tokenizer whose reserved token IDs were altered", () => {
+    const tokenizer = trainBersaTokenizer(["Le savoir construit le pouvoir."], 64);
+    (tokenizer.tokens as string[])[2] = "<wrong-bos>";
+    const initialized = initializeBersaModelWeights(config, { seed: 19 });
+    const raw = {
+      tokenEmbeddings: initialized.weights.tokenEmbeddings.value,
+      positionEmbeddings: initialized.weights.positionEmbeddings.value,
+      blocks: initialized.weights.blocks.map((block) => ({
+        attentionNormScale: block.attentionNormScale.value.data,
+        attentionNormBias: block.attentionNormBias.value.data,
+        queryWeights: block.queryWeights.value, queryBias: block.queryBias.value.data,
+        keyWeights: block.keyWeights.value, keyBias: block.keyBias.value.data,
+        valueWeights: block.valueWeights.value, valueBias: block.valueBias.value.data,
+        attentionOutputWeights: block.attentionOutputWeights.value,
+        attentionOutputBias: block.attentionOutputBias.value.data,
+        feedForwardNormScale: block.feedForwardNormScale.value.data,
+        feedForwardNormBias: block.feedForwardNormBias.value.data,
+        feedForwardUpWeights: block.feedForwardUpWeights.value,
+        feedForwardUpBias: block.feedForwardUpBias.value.data,
+        feedForwardDownWeights: block.feedForwardDownWeights.value,
+        feedForwardDownBias: block.feedForwardDownBias.value.data,
+      })),
+      finalNormScale: initialized.weights.finalNormScale.value.data,
+      finalNormBias: initialized.weights.finalNormBias.value.data,
+    };
+    expect(() => generateBersaText("Le savoir", tokenizer, config, raw, { maxNewTokens: 1 }))
+      .toThrow("reserved tokens or vocabulary IDs are inconsistent");
+  });
+
   it("generates from a saved BERSA checkpoint", () => {
     const tokenizer = trainBersaTokenizer(["Le savoir construit le pouvoir."], 64);
     const initialized = initializeBersaModelWeights(config, { seed: 9 });
