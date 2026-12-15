@@ -95,6 +95,8 @@ export function saveChatHistory(
     })),
   };
   try {
+    const previous = storage.getItem?.(key);
+    if (previous) storage.setItem(key + ":backup", previous);
     storage.setItem(key, JSON.stringify(payload));
     return true;
   } catch {
