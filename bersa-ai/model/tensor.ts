@@ -26,16 +26,33 @@ export function assertSameShape(left: Matrix, right: Matrix): void {
   }
 }
 
+/**
+ * Cache-tiled row-major matrix multiplication.
+ * The inner reduction order for each output element remains ascending, while
+ * small tiles improve locality for larger projection matrices.
+ */
 export function matmul(left: Matrix, right: Matrix): Matrix {
   if (left.columns !== right.rows) throw new Error("Matrix dimensions are not compatible for multiplication.");
   const output = matrix(left.rows, right.columns);
-  for (let row = 0; row < left.rows; row += 1) {
-    for (let inner = 0; inner < left.columns; inner += 1) {
-      const value = left.data[row * left.columns + inner]!;
-      const rightOffset = inner * right.columns;
-      const outputOffset = row * right.columns;
-      for (let column = 0; column < right.columns; column += 1) {
-        output.data[outputOffset + column] = output.data[outputOffset + column]! + value * right.data[rightOffset + column]!;
+  const tile = 32;
+  for (let rowStart = 0; rowStart < left.rows; rowStart += tile) {
+    const rowEnd = Math.min(rowStart + tile, left.rows);
+    for (let columnStart = 0; columnStart < right.columns; columnStart += tile) {
+      const columnEnd = Math.min(columnStart + tile, right.columns);
+      for (let innerStart = 0; innerStart < left.columns; innerStart += tile) {
+        const innerEnd = Math.min(innerStart + tile, left.columns);
+        for (let row = rowStart; row < rowEnd; row += 1) {
+          const leftOffset = row * left.columns;
+          const outputOffset = row * right.columns;
+          for (let inner = innerStart; inner < innerEnd; inner += 1) {
+            const value = left.data[leftOffset + inner]!;
+            const rightOffset = inner * right.columns;
+            for (let column = columnStart; column < columnEnd; column += 1) {
+              const index = outputOffset + column;
+              output.data[index] = output.data[index]! + value * right.data[rightOffset + column]!;
+            }
+          }
+        }
       }
     }
   }
@@ -55,9 +72,9 @@ export function addVector(matrixValue: Matrix, vector: Float32Array): Matrix {
   if (matrixValue.columns !== vector.length) throw new Error("Vector width must match matrix columns.");
   const output = matrix(matrixValue.rows, matrixValue.columns);
   for (let row = 0; row < matrixValue.rows; row += 1) {
+    const offset = row * matrixValue.columns;
     for (let column = 0; column < matrixValue.columns; column += 1) {
-      const index = row * matrixValue.columns + column;
-      output.data[index] = matrixValue.data[index]! + vector[column]!;
+      output.data[offset + column] = matrixValue.data[offset + column]! + vector[column]!;
     }
   }
   return output;
@@ -121,6 +138,11 @@ export function linear(input: Matrix, weights: Matrix, bias?: Float32Array): Mat
   return bias ? addVector(projected, bias) : projected;
 }
 
+/**
+ * Causal attention using online, numerically stable softmax.
+ * It avoids allocating score and probability arrays for every token/head.
+ * Each position only keeps one small Float64 accumulator for its head output.
+ */
 export function causalSelfAttention(
   query: Matrix,
   key: Matrix,
@@ -142,23 +164,35 @@ export function causalSelfAttention(
 
   for (let head = 0; head < headCount; head += 1) {
     const headOffset = head * headSize;
+    const accumulator = new Float64Array(headSize);
     for (let position = 0; position < sequenceLength; position += 1) {
-      const scores = new Float32Array(position + 1);
+      accumulator.fill(0);
+      let runningMaximum = Number.NEGATIVE_INFINITY;
+      let denominator = 0;
+      const queryOffset = position * hiddenSize + headOffset;
       for (let prior = 0; prior <= position; prior += 1) {
-        let dot = 0;
+        const keyOffset = prior * hiddenSize + headOffset;
+        let score = 0;
         for (let dimension = 0; dimension < headSize; dimension += 1) {
-          dot += query.data[position * hiddenSize + headOffset + dimension]!
-            * key.data[prior * hiddenSize + headOffset + dimension]!;
+          score += query.data[queryOffset + dimension]! * key.data[keyOffset + dimension]!;
         }
-        scores[prior] = dot * scale;
+        score *= scale;
+        const nextMaximum = Math.max(runningMaximum, score);
+        const oldScale = runningMaximum === Number.NEGATIVE_INFINITY
+          ? 0
+          : Math.exp(runningMaximum - nextMaximum);
+        const newScale = Math.exp(score - nextMaximum);
+        denominator = denominator * oldScale + newScale;
+        const valueOffset = prior * hiddenSize + headOffset;
+        for (let dimension = 0; dimension < headSize; dimension += 1) {
+          accumulator[dimension] = accumulator[dimension]! * oldScale
+            + newScale * value.data[valueOffset + dimension]!;
+        }
+        runningMaximum = nextMaximum;
       }
-      const probabilities = softmax(scores);
+      const outputOffset = position * hiddenSize + headOffset;
       for (let dimension = 0; dimension < headSize; dimension += 1) {
-        let weighted = 0;
-        for (let prior = 0; prior <= position; prior += 1) {
-          weighted += probabilities[prior]! * value.data[prior * hiddenSize + headOffset + dimension]!;
-        }
-        output.data[position * hiddenSize + headOffset + dimension] = weighted;
+        output.data[outputOffset + dimension] = accumulator[dimension]! / denominator;
       }
     }
   }
