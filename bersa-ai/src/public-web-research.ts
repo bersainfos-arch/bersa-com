@@ -115,7 +115,7 @@ async function searchOpenAlexSources(query: string, signal?: AbortSignal): Promi
   return (data.results ?? []).flatMap((item) => {
     if (!item.display_name || !item.id) return [];
     const homepage = item.homepage_url && /^https?:\/\//i.test(item.homepage_url) ? item.homepage_url : "";
-    const url = homepage || "https://openalex.org/" + item.id;
+    const url = homepage || openAlexRecordUrl(item.id);
     const details = [item.type, item.host_organization_name, typeof item.works_count === "number" ? item.works_count.toLocaleString("fr-FR") + " travaux indexés" : ""].filter(Boolean);
     return [{ title: item.display_name, url, excerpt: ["Revue, conférence, dépôt ou plateforme répertorié par OpenAlex", ...details, "Notice de catalogue : vérifier le document original avant de citer."].join(" · "), provider: "OpenAlex Sources" as const }];
   });
