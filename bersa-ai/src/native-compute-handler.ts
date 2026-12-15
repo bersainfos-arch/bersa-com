@@ -120,7 +120,11 @@ export function createBersaNativeComputeHandler(
 
     let payload: { messages?: unknown; maxTokens?: unknown; temperature?: unknown };
     try {
-      payload = JSON.parse(await readBody(request, maximumRequestBytes)) as typeof payload;
+      const parsed: unknown = JSON.parse(await readBody(request, maximumRequestBytes));
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return jsonError("La demande reçue est invalide.", 400);
+      }
+      payload = parsed as typeof payload;
     } catch (error) {
       return error instanceof Error && error.message === "REQUEST_TOO_LARGE"
         ? jsonError("La conversation dépasse la taille autorisée.", 413)
