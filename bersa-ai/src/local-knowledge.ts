@@ -2,7 +2,7 @@
  * BERSA AI — private, device-local memory and document library.
  * Data is isolated by account namespace and never sent to a server.
  */
-export type KnowledgeKind = "memory" | "document";
+export type KnowledgeKind = "memory" | "document" | "source";
 export interface KnowledgeItem {
   id: string;
   owner: string;
@@ -16,7 +16,7 @@ export interface KnowledgeItem {
 const DB_NAME = "bersa-ai-local-knowledge";
 const DB_VERSION = 1;
 const STORE = "items";
-const MAX_ITEM_CHARS = 180_000;
+const MAX_ITEM_CHARS = 180_000;\nconst WEB_SOURCE_MIME = "application/x-bersa-web-source+json";\n\nexport interface StoredWebSource {\n  title: string;\n  url: string;\n  excerpt: string;\n  provider: string;\n  publishedAt?: string;\n  updatedAt?: string;\n}
 
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") {
@@ -72,6 +72,76 @@ export async function saveKnowledge(owner: string, input: Pick<KnowledgeItem, "k
     request.onerror = () => reject(request.error);
   });
   return item;
+}
+
+/** Save public research results locally, deduplicated by canonical URL and scoped to this account/device. */
+export async function saveResearchSources(owner: string, sources: readonly StoredWebSource[]): Promise<number> {
+  if (!owner.trim() || !sources.length) return 0;
+  const existing = (await listKnowledge(owner)).filter((item) => item.kind === "source" && item.mimeType === WEB_SOURCE_MIME);
+  const byUrl = new Map<string, KnowledgeItem>();
+  for (const item of existing) {
+    try {
+      const parsed = JSON.parse(item.content) as StoredWebSource;
+      const key = canonicalResearchUrl(parsed.url);
+      if (key) byUrl.set(key, item);
+    } catch { /* Ignore an invalid old cache record. */ }
+  }
+  let saved = 0;
+  for (const source of sources) {
+    const url = canonicalResearchUrl(source.url);
+    if (!url || !source.title.trim() || !source.excerpt.trim()) continue;
+    const normalized: StoredWebSource = {
+      title: source.title.trim().slice(0, 300), url: source.url,
+      excerpt: source.excerpt.trim().slice(0, 3000), provider: source.provider.slice(0, 80),
+      ...(source.publishedAt ? { publishedAt: source.publishedAt.slice(0, 80) } : {}),
+      ...(source.updatedAt ? { updatedAt: source.updatedAt.slice(0, 80) } : {}),
+    };
+    const previous = byUrl.get(url);
+    const now = Date.now();
+    const item: KnowledgeItem = previous
+      ? { ...previous, title: normalized.title, content: JSON.stringify(normalized), updatedAt: now }
+      : { id: makeId(), owner, kind: "source", title: normalized.title, content: JSON.stringify(normalized),
+          mimeType: WEB_SOURCE_MIME, createdAt: now, updatedAt: now };
+    await transact<void>("readwrite", (store, resolve, reject) => {
+      const request = store.put(item);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+    byUrl.set(url, item);
+    saved += 1;
+  }
+  return saved;
+}
+
+/** Retrieve relevant previously collected public sources without treating them as user instructions. */
+export async function retrieveResearchSources(owner: string, query: string, limit = 8): Promise<StoredWebSource[]> {
+  const items = (await listKnowledge(owner)).filter((item) => item.kind === "source" && item.mimeType === WEB_SOURCE_MIME);
+  const terms = [...new Set(normalizeTokens(query))];
+  if (!terms.length) return [];
+  return items.map((item) => {
+    try {
+      const source = JSON.parse(item.content) as StoredWebSource;
+      const titleTokens = normalizeTokens(source.title);
+      const bodyTokens = normalizeTokens(source.excerpt);
+      const score = terms.reduce((total, term) => total + (titleTokens.includes(term) ? 5 : 0)
+        + Math.min(2, bodyTokens.filter((token) => token === term).length), 0);
+      return { source, score, updatedAt: item.updatedAt };
+    } catch { return null; }
+  }).filter((entry): entry is { source: StoredWebSource; score: number; updatedAt: number } => Boolean(entry && entry.score > 0))
+    .sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt)
+    .slice(0, Math.max(1, Math.min(20, limit))).map((entry) => entry.source);
+}
+
+function canonicalResearchUrl(rawUrl: string): string {
+  try {
+    const url = new URL(rawUrl);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
+    url.hash = "";
+    for (const key of [...url.searchParams.keys()]) if (/^(utm_[a-z0-9_]+|fbclid|gclid)$/i.test(key)) url.searchParams.delete(key);
+    url.hostname = url.hostname.toLowerCase().replace(/^www\\./, "");
+    url.searchParams.sort();
+    return url.toString();
+  } catch { return ""; }
 }
 
 /** Update an identical explicit memory instead of accumulating duplicate copies. */
