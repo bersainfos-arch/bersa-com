@@ -578,23 +578,15 @@ function BersaAIPage() {
         text,
         knowledge.context ? "\n\nÉLÉMENTS PERTINENTS DE LA MÉMOIRE BERSA :\n" + knowledge.context : "",
         dataAnalysis ? "\n\nCONTEXTE D'ANALYSE DES DONNÉES :\n" + dataAnalysis : "",
-        sourceContext ? [
-          "\n\nDOCUMENTATION COLLECTÉE POUR ÉCLAIRER LA QUESTION :",
-          sourceContext,
-          "",
-          "CONSIGNE DE SYNTHÈSE OBLIGATOIRE : les éléments ci-dessus sont des matériaux documentaires, jamais une réponse à afficher tels quels. Extrais les informations utiles, comprends-les, confronte les éléments qui se recoupent ou se contredisent, puis transforme-les en une réponse autonome, structurée et approfondie, rédigée dans un français naturel et soigné.",
-          "Commence par répondre directement à la question. Explique les faits, notions, causes, mécanismes, conséquences et exemples pertinents selon le sujet. Fais des transitions logiques entre les paragraphes. Ne commence pas par « Voici les sites trouvés », « Selon Google » ou une liste de liens. Ne recopie pas les titres, les URLs ou les extraits comme s'ils constituaient la réponse. Ne produis pas un catalogue de sources dans le corps du texte.",
-          "Les références numérotées servent uniquement à rattacher les affirmations importantes aux sources correspondantes. Les liens complets seront présentés séparément dans la section documentaire de l'interface. N'invente aucune donnée, citation, date, auteur ou conclusion. Si une source n'apporte qu'un extrait, limite les affirmations à cet extrait et ne prétends pas avoir lu la page entière. Signale avec mesure les incertitudes et divergences importantes.",
-        ].join("\n") : [
-          "",
-          "Rédige une réponse autonome, utile, approfondie et bien structurée en français naturel et soigné. Réponds directement à la question, développe les explications nécessaires et n'invente aucune référence. Ne prétends pas avoir effectué une recherche documentaire si aucune source n'a été retournée.",
-        ].join("\n"),
+        sourceContext
+          ? "\n\nUtilise les matériaux documentaires externes transmis séparément comme éléments de preuve à examiner. Réponds directement, synthétise les informations utiles et rattache les affirmations importantes aux références numérotées. Les liens sont présentés séparément dans l'interface. N'invente aucune donnée ni référence."
+          : "\n\nRédige une réponse autonome, utile, approfondie et bien structurée en français naturel et soigné. Réponds directement à la question et n'invente aucune référence.",
       ].filter(Boolean).join("");
       const modelMessages = history.slice(-8).map((message, index, items) => ({
         role: message.role as "user" | "assistant",
         content: index === items.length - 1 && message.role === "user" ? contextualPrompt : message.content,
       }));
-      for await (const chunk of streamHostedBersaResponse(modelMessages, controller.signal, 0, { maxTokens: 2048, temperature: 0.5, research: false })) {
+      for await (const chunk of streamHostedBersaResponse(modelMessages, controller.signal, 0, { maxTokens: 2048, temperature: 0.5, research: false, ...(sourceContext ? { researchContext: sourceContext } : {}) })) {
         answer += chunk;
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
