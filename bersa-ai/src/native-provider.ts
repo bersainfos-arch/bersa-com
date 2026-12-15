@@ -58,6 +58,10 @@ export function createNativeBersaProvider(options: BersaNativeProviderOptions): 
       temperature: request.temperature ?? 0.4,
       topK: Math.min(40, tokenizer.tokens.length),
       eosTokenId: 3,
+      // Never expose padding, unknown, BOS or reserved unused vocabulary slots.
+      bannedTokenIds: tokenizer.tokens.flatMap((token, tokenId) =>
+        tokenId === 0 || tokenId === 1 || tokenId === 2 || token.startsWith("<unused_")
+          ? [tokenId] : []),
     };
   }
 
