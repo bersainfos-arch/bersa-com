@@ -105,3 +105,14 @@ Limites : cette continuation reste tributaire du service d'inférence privé. Au
 - Le jeton interne du moteur privé est ajouté côté Worker et n'est pas fourni par le navigateur.
 
 **Décision nécessaire avant modification :** faut-il conserver le Chat accessible aux visiteurs non connectés, ou imposer une session authentifiée ? Imposer l'authentification maintenant casserait le mode invité. Le contrôle d'origine seul ne constitue pas une authentification ni une protection complète contre l'abus automatisé. Avant une ouverture publique à grande échelle, il faudra une limitation distribuée (par exemple Durable Object ou service équivalent), des quotas d'usage et une surveillance des coûts. Aucun changement d'authentification ou de configuration Cloudflare n'a été effectué dans cet audit, afin de ne pas supprimer le mode invité sans accord produit.
+## Validation de fin de flux entre Worker et moteur privé — 15 décembre 2026
+
+L'audit a révélé que le client navigateur vérifiait déjà `[DONE]`, mais que les adaptateurs privés pouvaient ignorer ce marqueur et laisser le Worker annoncer une fin normale même si le moteur amont s'était interrompu. Le défaut a été corrigé aux deux niveaux :
+- `local-provider.ts` exige maintenant le marqueur terminal du serveur d'inférence HTTP privé ;
+- `service-binding-provider.ts` exige le marqueur terminal du service privé relié par Service Binding.
+
+Une fermeture prématurée déclenche une erreur explicite après conservation des fragments déjà reçus. Les tests couvrent un flux tronqué pour chacun des deux transports et la terminaison sans saut de ligne final.
+
+**CI vérifiée :** workflow `49601635684`, commit `ebd13f2407b3842b1d2ef2fe90f2a020a1760260`, conclusion `success` ; TypeScript, tests automatisés, tests du cœur conversationnel, tests BERSA-LM/entraînement et build de production réussis.
+
+La chaîne logicielle détecte désormais les fermetures prématurées du navigateur jusqu'aux deux adaptateurs d'inférence privés. Le test en conditions réelles reste impossible tant que le serveur de calcul et les poids BERSA-LM ne sont pas disponibles. Aucun déploiement n'a été lancé.
