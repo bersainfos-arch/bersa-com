@@ -4,7 +4,13 @@
  */
 import type { BersaModelConfig } from "./architecture";
 import { layerNorm, matrix, type Matrix } from "./tensor";
-import { transformerBlockForward, type BersaTransformerBlockWeights } from "./transformer-block";
+import {
+  createBersaLayerKVCache,
+  transformerBlockForward,
+  transformerBlockStep,
+  type BersaLayerKVCache,
+  type BersaTransformerBlockWeights,
+} from "./transformer-block";
 
 export interface BersaModelWeights {
   readonly tokenEmbeddings: Matrix;
@@ -146,4 +152,81 @@ export function bersaForward(
     logits,
     nextTokenId: selectGreedyToken(logits),
   };
+}
+
+
+export interface BersaModelKVCache {
+  readonly layers: BersaLayerKVCache[];
+  readonly maximumSequenceLength: number;
+  readonly hiddenSize: number;
+  length: number;
+}
+
+export function createBersaModelKVCache(config: BersaModelConfig): BersaModelKVCache {
+  validateModelWeightsShapeConfig(config);
+  return {
+    layers: Array.from(
+      { length: config.layerCount },
+      () => createBersaLayerKVCache(config.maximumSequenceLength, config.hiddenSize),
+    ),
+    maximumSequenceLength: config.maximumSequenceLength,
+    hiddenSize: config.hiddenSize,
+    length: 0,
+  };
+}
+
+function validateModelWeightsShapeConfig(config: BersaModelConfig): void {
+  if (!Number.isSafeInteger(config.layerCount) || config.layerCount <= 0
+    || !Number.isSafeInteger(config.hiddenSize) || config.hiddenSize <= 0
+    || !Number.isSafeInteger(config.maximumSequenceLength) || config.maximumSequenceLength <= 0) {
+    throw new Error("Model cache configuration dimensions must be positive safe integers.");
+  }
+}
+
+/** Process exactly one new token, reusing the per-layer K/V projections. */
+export function bersaStep(
+  tokenId: number,
+  position: number,
+  config: BersaModelConfig,
+  weights: BersaModelWeights,
+  cache: BersaModelKVCache,
+): Float32Array {
+  validateModelWeights(config, weights);
+  if (!Number.isSafeInteger(tokenId) || tokenId < 0 || tokenId >= config.vocabularySize) {
+    throw new Error("Token id is outside the vocabulary.");
+  }
+  if (!Number.isSafeInteger(position) || position < 0 || position >= config.maximumSequenceLength
+    || position !== cache.length) {
+    throw new Error("KV cache position is invalid or out of sequence.");
+  }
+  if (cache.layers.length !== config.layerCount
+    || cache.hiddenSize !== config.hiddenSize
+    || cache.maximumSequenceLength !== config.maximumSequenceLength) {
+    throw new Error("KV cache does not match model configuration.");
+  }
+
+  let hidden = matrix(1, config.hiddenSize);
+  const tokenOffset = tokenId * config.hiddenSize;
+  const positionOffset = position * config.hiddenSize;
+  for (let dimension = 0; dimension < config.hiddenSize; dimension += 1) {
+    hidden.data[dimension] = weights.tokenEmbeddings.data[tokenOffset + dimension]!
+      + weights.positionEmbeddings.data[positionOffset + dimension]!;
+  }
+  for (let layer = 0; layer < weights.blocks.length; layer += 1) {
+    hidden = transformerBlockStep(
+      hidden, weights.blocks[layer]!, config.attentionHeadCount, cache.layers[layer]!,
+    );
+  }
+  cache.length += 1;
+  hidden = layerNorm(hidden, weights.finalNormScale, weights.finalNormBias);
+  const logits = new Float32Array(config.vocabularySize);
+  for (let token = 0; token < config.vocabularySize; token += 1) {
+    const offset = token * config.hiddenSize;
+    let score = 0;
+    for (let dimension = 0; dimension < config.hiddenSize; dimension += 1) {
+      score += hidden.data[dimension]! * weights.tokenEmbeddings.data[offset + dimension]!;
+    }
+    logits[token] = score;
+  }
+  return logits;
 }
