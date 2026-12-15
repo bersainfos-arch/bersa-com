@@ -25,28 +25,42 @@ export interface BersaDatasetBundle {
   readonly splits: Readonly<Record<CorpusSplit, BersaDatasetSplit>>;
 }
 
+/**
+ * Lazily encode records into aligned next-token examples.
+ * Only one record's token IDs and one sequence window are needed at a time;
+ * callers can feed the iterator into bounded batch preparation.
+ */
+export function* streamBersaDatasetExamples(
+  records: Iterable<PreparedCorpusRecord>,
+  tokenizer: BersaTokenizer,
+  sequenceLength: number,
+  stride = sequenceLength,
+): Generator<BersaTrainingExample, void, undefined> {
+  if (!Number.isSafeInteger(sequenceLength) || sequenceLength <= 0
+    || !Number.isSafeInteger(stride) || stride <= 0) {
+    throw new Error("Dataset sequence length and stride must be positive integers.");
+  }
+  for (const record of records) {
+    const ids = tokenizer.encode(record.text, true);
+    for (let offset = 0; offset + sequenceLength < ids.length; offset += stride) {
+      yield {
+        recordId: record.id,
+        language: record.language,
+        dossierId: record.dossierId ?? "general",
+        inputTokenIds: ids.slice(offset, offset + sequenceLength),
+        targetTokenIds: ids.slice(offset + 1, offset + sequenceLength + 1),
+      };
+    }
+  }
+}
+
 function createExamples(
   records: readonly PreparedCorpusRecord[],
   tokenizer: BersaTokenizer,
   sequenceLength: number,
   stride: number,
 ): BersaTrainingExample[] {
-  const examples: BersaTrainingExample[] = [];
-  for (const record of records) {
-    const ids = tokenizer.encode(record.text, true);
-    for (let offset = 0; offset + sequenceLength < ids.length; offset += stride) {
-      const inputTokenIds = ids.slice(offset, offset + sequenceLength);
-      const targetTokenIds = ids.slice(offset + 1, offset + sequenceLength + 1);
-      examples.push({
-        recordId: record.id,
-        language: record.language,
-        dossierId: record.dossierId ?? "general",
-        inputTokenIds,
-        targetTokenIds,
-      });
-    }
-  }
-  return examples;
+  return [...streamBersaDatasetExamples(records, tokenizer, sequenceLength, stride)];
 }
 
 export function buildBersaDataset(
@@ -64,18 +78,20 @@ export function buildBersaDataset(
     throw new Error("At least one authorized training-split record is required to train the tokenizer.");
   }
   const tokenizer = trainBersaTokenizer(trainingRecords.map((record) => record.text), vocabularySize);
+  const validationRecords = records.filter((record) => record.split === "validation");
+  const testRecords = records.filter((record) => record.split === "test");
   const splits: Record<CorpusSplit, BersaDatasetSplit> = {
     train: {
       examples: createExamples(trainingRecords, tokenizer, sequenceLength, stride),
       recordCount: trainingRecords.length,
     },
     validation: {
-      examples: createExamples(records.filter((record) => record.split === "validation"), tokenizer, sequenceLength, stride),
-      recordCount: records.filter((record) => record.split === "validation").length,
+      examples: createExamples(validationRecords, tokenizer, sequenceLength, stride),
+      recordCount: validationRecords.length,
     },
     test: {
-      examples: createExamples(records.filter((record) => record.split === "test"), tokenizer, sequenceLength, stride),
-      recordCount: records.filter((record) => record.split === "test").length,
+      examples: createExamples(testRecords, tokenizer, sequenceLength, stride),
+      recordCount: testRecords.length,
     },
   };
   return { tokenizer, sequenceLength, splits };
