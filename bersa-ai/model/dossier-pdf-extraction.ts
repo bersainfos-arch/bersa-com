@@ -19,6 +19,7 @@ export interface BersaPdfPage {
 export interface BersaPdfDocument {
   readonly numPages: number;
   getPage(pageNumber: number): Promise<BersaPdfPage>;
+  getMetadata?(): Promise<{ readonly info?: Readonly<Record<string, unknown>> }>;
   destroy?(): Promise<void> | void;
 }
 
@@ -82,6 +83,10 @@ async function defaultPdfParser(): Promise<BersaPdfParser> {
             cleanup: () => page.cleanup(),
           };
         },
+        getMetadata: async () => {
+          const metadata = await document.getMetadata();
+          return { info: metadata.info as unknown as Readonly<Record<string, unknown>> };
+        },
         destroy: () => document.destroy(),
       };
     },
@@ -117,7 +122,9 @@ export async function extractBersaPdfText(
   const parser = options.parser ?? await defaultPdfParser();
   let document: BersaPdfDocument | undefined;
   const chunks: string[] = [];
-  let characters = 0;
+  let title: string | undefined;
+  let authors: string[] = [];
+  let publicationDate: string | undefined;
   const warnings: string[] = [];
   try {
     document = await parser.load(input, { maximumPages });
@@ -125,6 +132,12 @@ export async function extractBersaPdfText(
       || document.numPages > maximumPages) {
       throw new Error("PDF page count is invalid or exceeds the BERSA limit.");
     }
+    const metadata = await document.getMetadata?.();
+    const info = metadata?.info ?? {};
+    title = typeof info.Title === "string" && info.Title.trim() ? info.Title.trim().slice(0, 500) : undefined;
+    authors = typeof info.Author === "string" && info.Author.trim()
+      ? [info.Author.trim().slice(0, 300)] : [];
+    publicationDate = typeof info.CreationDate === "string" ? info.CreationDate.slice(0, 100) : undefined;
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
       const page = await document.getPage(pageNumber);
       try {
@@ -155,7 +168,6 @@ export async function extractBersaPdfText(
       }
     }
   } catch (error) {
-    if (document) await document.destroy?.();
     return result("", "unsupported", [
       error instanceof Error ? error.message : "Échec de lecture du PDF.",
       "Aucun texte partiel n'a été conservé après une erreur de lecture.",
@@ -171,5 +183,7 @@ export async function extractBersaPdfText(
       "Texte PDF insuffisant : le document peut être numérisé et nécessiter un OCR séparé.",
     ]);
   }
-  return result(text, "extracted", warnings);
+  const extracted = result(text, "extracted", warnings);
+  return { ...extracted, ...(title ? { title } : {}), authors,
+    ...(publicationDate ? { publicationDate } : {}) };
 }
