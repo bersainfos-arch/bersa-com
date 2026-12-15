@@ -8,6 +8,7 @@ import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
+import { appendContinuationText } from "../../bersa-ai/src/continuation";
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
@@ -46,16 +47,6 @@ const suggestions = [
 
 
 
-
-function appendContinuationText(existing: string, continuation: string): string {
-  if (!continuation) return existing;
-  const maxOverlap = Math.min(existing.length, continuation.length, 1200);
-  for (let size = maxOverlap; size > 0; size -= 1) {
-    if (existing.slice(-size) === continuation.slice(0, size)) return existing + continuation.slice(size);
-  }
-  if (!existing) return continuation;
-  return existing + (/[\\s]$/.test(existing) || /^[\\s]/.test(continuation) ? "" : "\\n") + continuation;
-}
 
 function cleanAssistantText(value: string): string {
   return value
