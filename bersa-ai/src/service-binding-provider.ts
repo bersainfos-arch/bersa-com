@@ -148,7 +148,7 @@ export function createBersaServiceBindingProvider(
       const upstream = await call("/internal/bersa-ai/chat", {
         method: "POST",
         body,
-        signal: request.signal,
+        ...(request.signal ? { signal: request.signal } : {}),
         headers: { accept: "text/event-stream" },
       });
       const response = upstream.response;
