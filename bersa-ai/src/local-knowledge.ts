@@ -104,7 +104,7 @@ export async function saveResearchSources(owner: string, sources: readonly Store
     if (!url || !source.title.trim() || !source.excerpt.trim()) continue;
     const normalized: StoredWebSource = {
       title: source.title.trim().slice(0, 300), url: source.url,
-      excerpt: source.excerpt.trim().slice(0, 3000), provider: source.provider.slice(0, 80),
+      excerpt: source.excerpt.trim().slice(0, 3000), provider: source.provider,
       ...(source.publishedAt ? { publishedAt: source.publishedAt.slice(0, 80) } : {}),
       ...(source.updatedAt ? { updatedAt: source.updatedAt.slice(0, 80) } : {}),
     };
