@@ -24,6 +24,7 @@ import { trainBersaSequenceStep } from "./train-step";
 import {
   evaluateBersaExamples,
   evaluateBersaExamplesByGroup,
+  selectBalancedBersaExamples,
   type BersaEpochMetrics,
 } from "./trainer";
 import {
@@ -48,20 +49,6 @@ export interface BersaBatchTrainingResult {
   readonly optimizerState: AdamWState;
   readonly batchesCompleted: number;
   readonly nextBatch: number;
-}
-
-function orderedBatch(
-  examples: readonly BersaTrainingExample[],
-  seed: number,
-): BersaTrainingExample[] {
-  const copy = [...examples];
-  let state = (seed + batchNumber) >>> 0 || 1;
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    const j = state % (i + 1);
-    [copy[i], copy[j]] = [copy[j]!, copy[i]!];
-  }
-  return copy;
 }
 
 /**
@@ -107,7 +94,7 @@ export async function runBersaTrainingBatches(
   const optimizerConfig = options.optimizerConfig ?? BERSA_ADAMW_DEFAULTS;
 
   for (let batchIndex = initialCompletedBatch; batchIndex < totalBatches; batchIndex += 1) {
-    const ordered = orderedBatch(trainingExamples, seed);
+    const ordered = selectBalancedBersaExamples(trainingExamples, trainingExamples.length, seed);
     const batch = ordered.slice(batchIndex * batchSize, (batchIndex + 1) * batchSize);
     let weightedLoss = 0;
     let tokenCount = 0;
