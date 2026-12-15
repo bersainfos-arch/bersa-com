@@ -73,6 +73,6 @@ describe("BERSA stored corpus record stream", () => {
       for await (const _record of streamBersaStoredCorpusRecords({
         store, storage, auditBeforeEachPass: false,
       })) { /* consume */ }
-    }).rejects.toThrow("batch key outside");
+    }).rejects.toThrow("Invalid BERSA corpus batch metadata");
   });
 });
