@@ -26,7 +26,11 @@ const priorExample: BersaTrainingExample = {
   recordId: "prior-001", language: "fr", dossierId: "law",
   inputTokenIds: [0, 1], targetTokenIds: [1, 2],
 };
-const validationExample: BersaTrainingExample = {\n  recordId: "validation-001", language: "ln", dossierId: "education",\n  inputTokenIds: [0, 2], targetTokenIds: [2, 3],\n};\nconst newExample: BersaTrainingExample = {
+const validationExample: BersaTrainingExample = {
+  recordId: "validation-001", language: "ln", dossierId: "education",
+  inputTokenIds: [0, 2], targetTokenIds: [2, 3],
+};
+const newExample: BersaTrainingExample = {
   recordId: "new-001", language: "ln", dossierId: "education",
   inputTokenIds: [1, 2], targetTokenIds: [2, 3],
 };
