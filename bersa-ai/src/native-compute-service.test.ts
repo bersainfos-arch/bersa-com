@@ -1,0 +1,59 @@
+import { describe, expect, it, vi } from "vitest";
+import { BERSA_110M_CONFIG } from "../model/architecture";
+import type { BersaArtifactStore } from "../model/artifact-store";
+import { createBersaNativeComputeService } from "./native-compute-service";
+
+function createOptions() {
+  const store: BersaArtifactStore = {
+    get: vi.fn(async () => null),
+    put: vi.fn(async () => {}),
+  };
+  return {
+    store,
+    model: {
+      modelName: BERSA_110M_CONFIG.name,
+      config: BERSA_110M_CONFIG,
+      availableMemoryBytes: 2 * 1024 * 1024 * 1024,
+      artifacts: {
+        maximumArtifactBytes: 512 * 1024 * 1024,
+        maximumTensorArtifactBytes: 256 * 1024 * 1024,
+        maximumFloat32WeightBytes: 512 * 1024 * 1024,
+      },
+      runtime: {
+        maximumWeightBytes: 512 * 1024 * 1024,
+        maximumNewTokens: 512,
+      },
+    },
+  };
+}
+
+describe("storage-neutral BERSA native compute service", () => {
+  it("requires an explicit positive host memory budget", () => {
+    const options = createOptions();
+    expect(() => createBersaNativeComputeService({
+      ...options,
+      model: { ...options.model, availableMemoryBytes: 0 },
+    })).toThrow("A measured compute-host memory budget is required");
+  });
+
+  it("constructs lazily without reading model artifacts", () => {
+    const options = createOptions();
+    const service = createBersaNativeComputeService(options);
+    expect(service.manager.status().state).toBe("unloaded");
+    expect(options.store.get).not.toHaveBeenCalled();
+    expect(typeof service.fetch).toBe("function");
+  });
+
+  it("refuses readiness when no validated active BERSA artifact exists", async () => {
+    const options = createOptions();
+    const service = createBersaNativeComputeService(options);
+    const response = await service.fetch(new Request(
+      "https://compute.internal/internal/bersa-ai/health",
+      { headers: { "x-bersa-internal-protocol": "1" } },
+    ));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({ ready: false, model: "" });
+    expect(options.store.get).toHaveBeenCalled();
+    expect(service.manager.status().state).toBe("unavailable");
+  });
+});
