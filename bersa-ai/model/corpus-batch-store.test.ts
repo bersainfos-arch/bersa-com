@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { appendBersaPreparedCorpusBatch, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
+import type { BersaArtifactStore } from "./artifact-store";
+import type { PreparedCorpusRecord } from "../src/corpus-preparation";
+
+class MemoryStore implements BersaArtifactStore {
+  readonly values = new Map<string, Uint8Array>();
+  async get(key: string) { return this.values.get(key)?.slice() ?? null; }
+  async put(key: string, value: Uint8Array) { this.values.set(key, value.slice()); }
+}
+
+const record: PreparedCorpusRecord = {
+  id: "record-1",
+  title: "Source scientifique",
+  text: "Un contenu scientifique suffisamment long, vérifié et autorisé pour constituer une donnée du corpus BERSA.",
+  language: "fr",
+  authorization: "cc-by",
+  sourceUrl: "https://example.org/source",
+  attribution: "Auteur identifié — CC BY",
+  dossierId: "science",
+  contentFingerprint: "a1b2c3d4",
+  split: "train",
+  characterCount: 105,
+};
+
+describe("BERSA durable corpus batch store", () => {
+  it("persists the payload before publishing a consistent manifest", async () => {
+    const store = new MemoryStore();
+    const manifest = await appendBersaPreparedCorpusBatch(store, { prefix: "corpus", corpusId: "run-001" }, {
+      dossierId: "science",
+      batchNumber: 1,
+      firstLine: 1,
+      lastLine: 1,
+      records: [record],
+      rejectedCount: 2,
+    });
+
+    expect(manifest.acceptedRecords).toBe(1);
+    expect(manifest.rejectedRecords).toBe(2);
+    const restored = await readBersaPreparedCorpusBatch(store, manifest.batches[0]!.contentKey);
+    expect(restored[0]?.contentFingerprint).toBe(record.contentFingerprint);
+    expect((await readBersaCorpusStoreManifest(store, { prefix: "corpus", corpusId: "run-001" }))?.batches).toHaveLength(1);
+  });
+
+  it("refuses a duplicate batch instead of overwriting stored training data", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "run-001" };
+    const input = { dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1, records: [record], rejectedCount: 0 };
+    await appendBersaPreparedCorpusBatch(store, options, input);
+    await expect(appendBersaPreparedCorpusBatch(store, options, input)).rejects.toThrow("already exists");
+  });
+
+  it("rejects records from a different dossier", async () => {
+    const store = new MemoryStore();
+    await expect(appendBersaPreparedCorpusBatch(store, { prefix: "corpus", corpusId: "run-001" }, {
+      dossierId: "education",
+      batchNumber: 1,
+      firstLine: 1,
+      lastLine: 1,
+      records: [record],
+      rejectedCount: 0,
+    })).rejects.toThrow("another dossier");
+  });
+
+  it("rejects unsafe corpus identifiers", async () => {
+    const store = new MemoryStore();
+    await expect(readBersaCorpusStoreManifest(store, { prefix: "../outside", corpusId: "run-001" }))
+      .rejects.toThrow("Invalid BERSA corpus storage identifier");
+  });
+});
