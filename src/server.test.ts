@@ -162,6 +162,7 @@ describe("BERSA AI Worker binding", () => {
   });
 
   it("does not use a Cloudflare AI binding for image generation", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "verified-user" })));
     const run = vi.fn();
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/image", {
