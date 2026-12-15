@@ -29,7 +29,7 @@ import {
   type BersaStreamingTrainingResult,
 } from "./streaming-durable-training";
 
-export interface BersaStoredCorpusTrainingOptions
+export interface BersaStoredCorpusStreamTrainingOptions
   extends Omit<BersaStreamingTrainingOptions, "store" | "checkpointPrefix"> {
   readonly store: BersaArtifactStore;
   readonly checkpointPrefix: string;
