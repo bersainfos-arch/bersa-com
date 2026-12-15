@@ -59,3 +59,36 @@ jobs:
           }
           console.log("OK : Worker en ligne et binding Workers AI disponible.");
           NODE
+
+      - name: Vérifier les routes de conversation et de recherche sans consommer de génération
+        env:
+          BASE_URL: https://bersa.comai.workers.dev
+        run: |
+          set -euo pipefail
+
+          chat_status="$(curl --silent --show-error --location \
+            --connect-timeout 10 --max-time 20 \
+            --output /tmp/bersa-chat-smoke.json --write-out "%{http_code}" \
+            -H "content-type: application/json" \
+            -X POST "$BASE_URL/api/bersa-ai/chat" \
+            --data '{"messages":[]}')"
+          if [ "$chat_status" != "400" ]; then
+            cat /tmp/bersa-chat-smoke.json
+            echo "::error::La route de conversation n'a pas répondu comme prévu (HTTP $chat_status)."
+            exit 1
+          fi
+          node -e 'const x=require("/tmp/bersa-chat-smoke.json"); if(!x.error || !x.error.includes("entre 1 et 12")) process.exit(1);'
+
+          research_status="$(curl --silent --show-error --location \
+            --connect-timeout 10 --max-time 20 \
+            --output /tmp/bersa-research-smoke.json --write-out "%{http_code}" \
+            -H "content-type: application/json" \
+            -X POST "$BASE_URL/api/bersa-ai/research" \
+            --data '{"query":"x"}')"
+          if [ "$research_status" != "400" ]; then
+            cat /tmp/bersa-research-smoke.json
+            echo "::error::La route de recherche n'a pas répondu comme prévu (HTTP $research_status)."
+            exit 1
+          fi
+          node -e 'const x=require("/tmp/bersa-research-smoke.json"); if(!x.error || !x.error.includes("trois caractères")) process.exit(1);'
+          echo "OK : routes chat et recherche accessibles; aucun appel de génération ni recherche externe exécuté."
