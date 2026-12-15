@@ -304,8 +304,9 @@ describe("BERSA AI Worker binding", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/event-stream");
     await expect(response.text()).resolves.toContain("Réponse privée BERSA");
-    expect(fetchMock).toHaveBeenCalledOnce();
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/auth/v1/user");
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(url).toBe("https://inference.bersa.internal/v1/chat/completions");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer private-test-token");
     const forwarded = JSON.parse(String(init.body)) as { messages: Array<{ role: string; content: string }> };
