@@ -12,9 +12,16 @@ function parseStreamLine(line: string): string | undefined {
   if (!data || data === "[DONE]") return undefined;
   try {
     const event = JSON.parse(data) as {
-      choices?: Array<{ delta?: { content?: string } }>;
+      choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
     };
-    const chunk = event.choices?.[0]?.delta?.content;
+    const choice = event.choices?.[0];
+    if (choice?.finish_reason === "length") {
+      throw new BersaAIError(
+        "La génération a atteint sa limite de sortie. La section doit être poursuivie avant validation.",
+        502,
+      );
+    }
+    const chunk = choice?.delta?.content;
     return typeof chunk === "string" && chunk ? chunk : undefined;
   } catch {
     return undefined;
