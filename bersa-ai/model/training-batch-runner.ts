@@ -41,6 +41,8 @@ export interface BersaBatchTrainingOptions {
   readonly optimizerConfig?: AdamWConfig;
   readonly startingBatch?: number;
   readonly statusAfterRun?: "paused" | "completed";
+  /** Called only after the batch checkpoint has been durably saved. */
+  readonly onBatchSaved?: (progress: { batch: number; totalBatches: number; metrics: BersaEpochMetrics; manifest: BersaTrainingSessionManifest }) => void;
 }
 
 export interface BersaBatchTrainingResult {
@@ -91,10 +93,12 @@ export async function runBersaTrainingBatches(
   let manifest: BersaTrainingSessionManifest | null = null;
   let completed = initialCompletedBatch;
   const seed = options.shuffleSeed ?? 1;
+  // Build the deterministic balanced order once, not once per batch.
+  // This avoids repeatedly shuffling and allocating the complete training set.
+  const ordered = selectBalancedBersaExamples(trainingExamples, trainingExamples.length, seed);
   const optimizerConfig = options.optimizerConfig ?? BERSA_ADAMW_DEFAULTS;
 
   for (let batchIndex = initialCompletedBatch; batchIndex < totalBatches; batchIndex += 1) {
-    const ordered = selectBalancedBersaExamples(trainingExamples, trainingExamples.length, seed);
     const batch = ordered.slice(batchIndex * batchSize, (batchIndex + 1) * batchSize);
     let weightedLoss = 0;
     let tokenCount = 0;
@@ -105,6 +109,9 @@ export async function runBersaTrainingBatches(
       );
       weightedLoss += step.loss * step.tokenCount;
       tokenCount += step.tokenCount;
+    }
+    if (tokenCount === 0 || !Number.isFinite(weightedLoss)) {
+      throw new Error("BERSA batch produced no valid training tokens or a non-finite loss.");
     }
     const validation = evaluateBersaExamples(validationExamples, config, weights);
     const metrics: BersaEpochMetrics = {
@@ -129,6 +136,7 @@ export async function runBersaTrainingBatches(
       dossierMetrics: evaluateBersaExamplesByGroup(validationExamples, "dossier", config, weights),
     });
     completed = batchIndex + 1;
+    options.onBatchSaved?.({ batch: completed, totalBatches, metrics, manifest });
   }
 
   if (!manifest) {
