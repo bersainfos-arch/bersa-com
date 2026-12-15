@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import {
+  loadBersaQuantizedArtifacts,
+  readBersaArtifactManifest,
+  writeBersaQuantizedArtifacts,
+  type BersaArtifactStore,
+} from "./artifact-store";
+import type { BersaCheckpointTensor } from "./checkpoint";
+
+class MemoryArtifactStore implements BersaArtifactStore {
+  readonly values = new Map<string, Uint8Array>();
+
+  async get(key: string): Promise<Uint8Array | null> {
+    const value = this.values.get(key);
+    return value ? new Uint8Array(value) : null;
+  }
+
+  async put(key: string, value: Uint8Array): Promise<void> {
+    this.values.set(key, new Uint8Array(value));
+  }
+}
+
+const tensors: BersaCheckpointTensor[] = [
+  { name: "embedding", shape: [4, 4], values: new Float32Array([
+    -1, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1,
+    0.1, 0.2, 0.3, 0.4, -0.1, -0.2, -0.3, -0.4,
+  ]) },
+  { name: "norm", shape: [4], values: new Float32Array([1, 1, 1, 1]) },
+];
+
+describe("BERSA progressive artifact storage", () => {
+  it("writes the manifest last and reloads quantized tensors progressively", async () => {
+    const store = new MemoryArtifactStore();
+    const manifest = await writeBersaQuantizedArtifacts(store, tensors, {
+      prefix: "models/bersa-lm/test-v1",
+      modelName: "BERSA-LM-test",
+      shardBytes: 1024,
+    });
+    expect(manifest.totalParameterCount).toBe(20);
+    expect(store.values.has("models/bersa-lm/test-v1/manifest.json")).toBe(true);
+
+    const restored: Float32Array[] = [];
+    for await (const tensor of loadBersaQuantizedArtifacts(store, {
+      prefix: "models/bersa-lm/test-v1",
+      maximumTotalBytes: 1024,
+      maximumTensorBytes: 1024,
+    })) restored.push(tensor.values);
+
+    expect(restored).toHaveLength(2);
+    for (let i = 0; i < tensors.length; i += 1) {
+      const original = tensors[i]!.values;
+      for (let j = 0; j < original.length; j += 1) {
+        expect(Math.abs(restored[i]![j]! - original[j]!)).toBeLessThanOrEqual(0.01);
+      }
+    }
+  });
+
+  it("rejects corrupted shards", async () => {
+    const store = new MemoryArtifactStore();
+    await writeBersaQuantizedArtifacts(store, tensors, {
+      prefix: "models/corrupt",
+      modelName: "BERSA-test",
+      shardBytes: 1024,
+    });
+    const shardKey = [...store.values.keys()].find((key) => key.endsWith(".i8"))!;
+    store.values.set(shardKey, new Uint8Array([1, 2, 3]));
+    const iterator = loadBersaQuantizedArtifacts(store, { prefix: "models/corrupt" });
+    await expect(iterator.next()).rejects.toThrow("corrupted");
+  });
+
+  it("checks memory limits before loading tensor payloads", async () => {
+    const store = new MemoryArtifactStore();
+    await writeBersaQuantizedArtifacts(store, tensors, {
+      prefix: "models/limited",
+      modelName: "BERSA-test",
+    });
+    await expect(readBersaArtifactManifest(store, "models/limited")).resolves.toMatchObject({
+      modelName: "BERSA-test",
+    });
+    const iterator = loadBersaQuantizedArtifacts(store, {
+      prefix: "models/limited",
+      maximumTotalBytes: 4,
+    });
+    await expect(iterator.next()).rejects.toThrow("total loading limit");
+  });
+
+  it("rejects malformed artifact prefixes", async () => {
+    const store = new MemoryArtifactStore();
+    await expect(readBersaArtifactManifest(store, "../unsafe")).rejects.toThrow("prefix");
+  });
+});
