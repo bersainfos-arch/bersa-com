@@ -174,7 +174,7 @@ export function buildBersaUnifiedContext(input: {
   const memoryResults = searchBersaLongTermMemory(
     input.longTermMemory ?? null,
     input.query,
-    { limit: 20, now: options.now },
+    { limit: 20, ...(options.now ? { now: options.now } : {}) },
   );
   const rankedMemory = [...memoryResults].sort((a, b) =>
     scoreBersaMemoryEntry(b.entry, input.query, options.now) -
@@ -186,8 +186,8 @@ export function buildBersaUnifiedContext(input: {
     ? buildBersaKnowledgeContext(input.knowledgeIndex, input.query, {
       maximumConcepts: 10,
       maximumCharacters: Math.min(knowledgeCharacters, 20_000),
-      language: options.language,
-      dossierId: options.dossierId,
+      ...(options.language ? { language: options.language } : {}),
+      ...(options.dossierId ? { dossierId: options.dossierId } : {}),
     }).contextText
     : "";
 
