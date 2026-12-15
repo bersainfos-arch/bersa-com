@@ -199,7 +199,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
 }
 
 
-type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google News"; publishedAt?: string; updatedAt?: string };
+type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google" | "Google News"; publishedAt?: string; updatedAt?: string };
 
 function decodeSearchHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'")
@@ -255,6 +255,42 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
   }
   return results;
 }
+/**
+ * Recherche Web Google en complément des moteurs et flux RSS.
+ * Google peut limiter les requêtes automatisées ; les autres moteurs restent en parallèle.
+ */
+async function searchGoogleWeb(query: string): Promise<WebSearchItem[]> {
+  const url = "https://www.google.com/search?gbv=1&num=5&q=" + encodeURIComponent(query);
+  const response = await fetch(url, {
+    headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36", accept: "text/html" },
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) throw new Error("Google Search HTTP " + response.status);
+  const html = await readTextWithLimit(response, 512_000);
+  const results: WebSearchItem[] = [];
+  for (const match of html.matchAll(/<a\s+[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    const href = match[1] ?? "";
+    const body = match[2] ?? "";
+    const title = body.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1];
+    if (!title) continue;
+    let target = href;
+    try {
+      const parsed = new URL(href, "https://www.google.com");
+      if (parsed.hostname === "www.google.com" || parsed.hostname === "google.com") {
+        target = parsed.searchParams.get("q") || parsed.searchParams.get("url") || "";
+      }
+    } catch { continue; }
+    if (!/^https?:\/\//i.test(target)) continue;
+    let host = "";
+    try { host = new URL(target).hostname.toLowerCase(); } catch { continue; }
+    if (host === "google.com" || host.endsWith(".google.com") || host === "webcache.googleusercontent.com") continue;
+    const excerpt = body.match(/class="(?:VwiC3b|yXK7lf|IsZvec)[^"]*"[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "";
+    results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(excerpt).slice(0, 900), provider: "Google" });
+    if (results.length >= 5) break;
+  }
+  return results;
+}
+
 /**
  * Google News RSS fournit une recherche d'actualité sans clé API.
  * Ce flux complète les moteurs Web généraux ; il ne remplace pas l'index Google Search.
@@ -385,7 +421,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   if (query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
   const researchQueries = buildResearchQueries(query);
   // Recherches Web générales en parallèle, complétées par Google News pour les informations évolutives.
-  const settled = await Promise.allSettled([...researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]), searchGoogleNews(query)]);
+  const settled = await Promise.allSettled([...researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]), searchGoogleWeb(query), searchGoogleNews(query)]);
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = rankResearchSources(results, query, 12);
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
