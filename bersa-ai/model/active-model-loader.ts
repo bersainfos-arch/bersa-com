@@ -7,6 +7,7 @@ import { countBersaParameters, type BersaModelConfig } from "./architecture";
 import type { BersaArtifactStore } from "./artifact-store";
 import { computeBersaSha256, readBersaArtifactManifest } from "./artifact-store";
 import { decodeBersaTokenizer } from "./tokenizer-checkpoint";
+import { verifyBersaModelBundleSignature } from "./bundle-signature";
 import { getActiveBersaModelVersion } from "./model-version-registry";
 import {
   loadBersaRuntimeFromArtifacts,
@@ -19,6 +20,8 @@ export interface BersaActiveRuntimeLoadOptions {
   readonly modelName: string;
   readonly config: BersaModelConfig;
   readonly maximumTokenizerBytes?: number;
+  /** Public key pinned by trusted BERSA deployment configuration, never read from R2. */
+  readonly releasePublicKey: JsonWebKey;
   /** Explicit measured host budget; required before loading any model weights. */
   readonly availableMemoryBytes: number;
   readonly runtimeReserveBytes?: number;
@@ -145,6 +148,8 @@ export async function loadActiveBersaModel(
     throw new Error("Stored BERSA artifact model name does not match the active model.");
   }
   validateManifestArchitecture(manifest, options.config);
+
+  await verifyBersaModelBundleSignature(store, version.artifactPrefix, options.releasePublicKey);
 
   const integrityBytes = await store.get(`${version.artifactPrefix}/bundle-integrity.json`);
   if (!integrityBytes) throw new Error("Active BERSA bundle is missing its integrity record.");
