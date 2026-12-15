@@ -4,7 +4,7 @@
  * are encoded with that frozen tokenizer.
  */
 import type { PreparedCorpusRecord, CorpusSplit } from "../src/corpus-preparation";
-import { trainBersaTokenizer, type BersaTokenizer } from "./tokenizer";
+import { trainBersaTokenizerFromSource, type BersaTokenizer } from "./tokenizer";
 
 export interface BersaTrainingExample {
   readonly recordId: string;
@@ -77,7 +77,7 @@ export function buildBersaDataset(
   if (trainingRecords.length === 0) {
     throw new Error("At least one authorized training-split record is required to train the tokenizer.");
   }
-  const tokenizer = trainBersaTokenizer(trainingRecords.map((record) => record.text), vocabularySize);
+  const tokenizer = trainBersaTokenizerFromSource(\n    function* () { for (const record of trainingRecords) yield record.text; },\n    vocabularySize,\n  );
   const validationRecords = records.filter((record) => record.split === "validation");
   const testRecords = records.filter((record) => record.split === "test");
   const splits: Record<CorpusSplit, BersaDatasetSplit> = {
