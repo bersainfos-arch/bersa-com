@@ -33,6 +33,11 @@
 - Aucun bucket R2 de production, manifeste de modèle actif et liaison privée opérationnelle n'a été confirmé.
 - Les tests présents dans le dépôt ne sont pas réputés réussis tant qu'ils n'ont pas été exécutés.
 
+## Avancement réel au 15 décembre 2026
+
+- **Phase 0 — audit statique : terminée.** Rapport : `bersa-ai/audits/PHASE_00_CHAT_API_AUDIT.md` (commit `34b87fee780f6eb3796b2eb07d2dccfc51df4a01`). Le trajet interface → API → fournisseur → SSE est identifié. L'authentification du Chat, l'exécution des tests et le raccordement du moteur restent des travaux distincts.
+- **Phase 1 — fiabilisation du Chat : non commencée / prochaine étape.** Priorités : authentification cohérente client-serveur, tests de contrat et de streaming, gestion des annulations et erreurs.
+
 ## Programme et estimations
 
 Les durées sont des estimations de travail, non des dates garanties. Elles supposent un développeur disponible, des accès fonctionnels et une validation rapide. Les phases de constitution du corpus et d'entraînement dépendent fortement des ressources et des droits.
