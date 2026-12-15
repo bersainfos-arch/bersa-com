@@ -34,7 +34,7 @@ const localMemory = (id: string, updatedAt: number, content = "local") => ({
 
 const remoteMemory = (id: string, updatedAt: string, content = "cloud") => ({
   id, user_id: "user-1", title: id, content, deleted_at: null,
-  created_at: new Date(Date.parse(updatedAt) - 100).toISOString(),
+  created_at: Number.isFinite(Date.parse(updatedAt)) ? new Date(Date.parse(updatedAt) - 100).toISOString() : "2026-12-01T00:00:00.000Z",
   updated_at: updatedAt,
 });
 
