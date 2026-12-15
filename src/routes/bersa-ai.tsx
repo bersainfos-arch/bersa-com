@@ -85,6 +85,7 @@ function BersaAIPage() {
   const chatSyncInFlightRef = useRef(false);
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
+  const [editingMessageId, setEditingMessageId] = useState("");
   const [busy, setBusy] = useState(false);
   const [engineReady, setEngineReady] = useState(false);
   const [selectedModel, setSelectedModel] = useState<LocalBersaModelId>(() => {
@@ -281,12 +282,20 @@ function BersaAIPage() {
     try { recognition.start(); setVoiceListening(true); } catch { setVoiceListening(false); }
   }
 
+  function editUserMessage(message: ChatMessage) {
+    if (busy || !activeChat || message.role !== "user") return;
+    setEditingMessageId(message.id);
+    setInput(message.content);
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }
+
   function startNewChat() {
     if (busy) return;
     const chat = newChat();
     setChats((previous) => [chat, ...previous]);
     setActiveId(chat.id);
     setInput("");
+    setEditingMessageId("");
     setSidebarOpen(false);
   }
 
@@ -346,7 +355,10 @@ function BersaAIPage() {
     const chatId = activeChat.id;
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: text };
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "" };
-    const history = [...(historyOverride ?? activeChat.messages), userMessage];
+    const editingIndex = editingMessageId ? activeChat.messages.findIndex((message) => message.id === editingMessageId && message.role === "user") : -1;
+    const baseHistory = historyOverride ?? (editingIndex >= 0 ? activeChat.messages.slice(0, editingIndex) : activeChat.messages);
+    const history = [...baseHistory, userMessage];
+    setEditingMessageId("");
     updateMessages(chatId, [...history, assistantMessage]);
     setInput("");
     setBusy(true);
@@ -703,6 +715,13 @@ function BersaAIPage() {
                     <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full rounded-2xl border bg-card px-3 py-3 shadow-sm sm:px-4 sm:py-4"}`}>
                         <div className="max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domains: Record<string, string> = { Wikimedia: "wikipedia.org", Crossref: "crossref.org", "Google News": "news.google.com", OpenAlex: "openalex.org", "Open Library": "openlibrary.org", "Europe PMC": "europepmc.org", arXiv: "arxiv.org", GDELT: "gdeltproject.org", "OpenAlex Publishers": "openalex.org", "OpenAlex Sources": "openalex.org", "Crossref Members": "crossref.org", DuckDuckGo: "duckduckgo.com", Bing: "bing.com", Google: "google.com" }; const domain = domains[provider] ?? "wikipedia.org"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
+                        {message.role === "user" && (
+                          <div className="mt-2 flex justify-end">
+                            <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:text-foreground" onClick={() => editUserMessage(message)} disabled={busy} aria-label="Modifier votre demande" title="Modifier votre demande">
+                              <PencilLine className="size-3.5" /><span>Modifier</span>
+                            </Button>
+                          </div>
+                        )}
                         {message.imageUrl && <div className="mt-3 max-w-full overflow-hidden rounded-xl border bg-muted/20"><img src={message.imageUrl} alt={message.content || "Visuel créé par BERSA AI"} className="h-auto max-h-[70vh] w-full object-contain" loading="lazy" /><a href={message.imageUrl} download="bersa-visuel.jpg" className="block px-3 py-2 text-center text-xs font-medium text-primary">Enregistrer le visuel</a></div>}
                         {message.role === "assistant" && message.content && (
                           <div className="mt-4 grid w-full min-w-0 grid-cols-3 gap-1.5 border-t pt-3 sm:gap-2">
@@ -732,6 +751,7 @@ function BersaAIPage() {
           <div className="sticky bottom-0 z-20 shrink-0 border-t bg-background/95 px-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:px-6 sm:pb-3 sm:pt-3">
             <div className="mx-auto max-w-3xl">
               <div className="rounded-2xl border bg-card px-2 pt-2 shadow-sm focus-within:border-primary/50">
+                {editingMessageId && <div className="flex items-center justify-between gap-2 px-2 pb-2 text-xs text-muted-foreground"><span>Modification de votre demande</span><button type="button" className="font-semibold hover:text-foreground" onClick={() => { setEditingMessageId(""); setInput(""); }}>Annuler</button></div>}
                 {composerNotice && <div className="flex items-start justify-between gap-2 px-2 pb-2 text-[11px] text-muted-foreground"><span className="min-w-0 break-words">{composerNotice}</span><button type="button" className="shrink-0 font-semibold" onClick={() => setComposerNotice("")} aria-label="Fermer le message">×</button></div>}
                 <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); imageMode ? void generateImage() : void sendMessage(); } }} placeholder={imageMode ? (imageKind === "icon" ? "Décrivez l’icône à créer…" : "Décrivez l’image à créer…") : "Posez votre question…"} disabled={busy} rows={2} className="max-h-40 min-h-[64px] min-w-0 resize-y border-0 bg-transparent text-sm shadow-none [overflow-wrap:anywhere] focus-visible:ring-0" />
                 <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.docx,.txt,.md,.csv,.json,.xml,.html,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.tiff" onChange={(event) => { const file = event.target.files?.[0]; if (file) void handleDocumentImport(file); event.currentTarget.value = ""; }} />
