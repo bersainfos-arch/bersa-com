@@ -34,7 +34,7 @@ jobs:
       - name: Tests du cœur conversationnel BERSA
         run: bun run test:bersa-core
 
-      - name: Tests du modèle et de l'entraînement BERSA
+      - name: Tests des modèles, de l'entraînement et de BERSA Image
         run: bun run test:bersa-model
 
       - name: Build de production
