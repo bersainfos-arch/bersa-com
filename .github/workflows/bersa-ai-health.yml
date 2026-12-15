@@ -121,10 +121,10 @@ jobs:
           node --input-type=module - "$response_file" <<'NODE'
           import { readFileSync } from "node:fs";
           const body = readFileSync(process.argv[2], "utf8");
-          const events = body.split(/\\r?\\n\\r?\\n/);
+          const events = body.split(/\r?\n\r?\n/);
           let answer = "";
           for (const event of events) {
-            for (const line of event.split(/\\r?\\n/)) {
+            for (const line of event.split(/\r?\n/)) {
               if (!line.startsWith("data:")) continue;
               const data = line.slice(5).trim();
               if (!data || data === "[DONE]") continue;
