@@ -145,7 +145,7 @@ describe("BERSA AI Worker binding", () => {
     const serviceFetch = vi.fn(async (request: Request) => {
       expect(new URL(request.url).pathname).toBe("/internal/bersa-ai/health");
       expect(request.headers.get("x-bersa-internal-protocol")).toBe("1");
-      return Response.json({ ready: true, model: "BERSA-LM-110M" });
+      return Response.json({ ready: true, model: "BERSA-LM-110M", versionId: "version-110m-001" });
     });
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/health"),
