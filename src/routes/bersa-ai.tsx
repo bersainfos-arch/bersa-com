@@ -32,6 +32,8 @@ export const Route = createFileRoute("/bersa-ai")({
 });
 
 import { loadChatHistory, saveChatHistory, type Chat, type ChatMessage } from "../../bersa-ai/src/chat-history";
+import { synchronizeChatHistory } from "../../bersa-ai/src/chat-history-sync";
+import { BersaChatSyncError } from "../../bersa-ai/src/chat-cloud-sync";
  
 const suggestions = [
   { label: "Expliquer un sujet", icon: Lightbulb, prompt: "Explique-moi clairement le sujet suivant, avec des exemples :" },
@@ -78,6 +80,9 @@ function BersaAIPage() {
   const storageKey = `bersa-ai-chats-${user?.id ?? "guest"}`;
   const [chats, setChats] = useState<Chat[]>([]);
   const [loadedKey, setLoadedKey] = useState("");
+  const [chatSyncBusy, setChatSyncBusy] = useState(false);
+  const [chatSyncMessage, setChatSyncMessage] = useState("");
+  const chatSyncInFlightRef = useRef(false);
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -206,6 +211,46 @@ function BersaAIPage() {
       showResponseStartRef.current = false;
     }
   }, [activeChat?.messages, busy]);
+
+  async function handleChatHistorySync() {
+    if (!user?.id || loadedKey !== storageKey || chatSyncInFlightRef.current || busy) return;
+    chatSyncInFlightRef.current = true;
+    setChatSyncBusy(true);
+    setChatSyncMessage("");
+    const snapshot = chats.map((chat) => ({ ...chat, messages: chat.messages.map((message) => ({ ...message })) }));
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (sessionError || !accessToken || sessionData.session?.user?.id !== user.id) {
+        throw new BersaChatSyncError("Reconnectez-vous au compte actif avant de synchroniser.", 401);
+      }
+      const result = await synchronizeChatHistory(snapshot, accessToken);
+      const { data: latestSession } = await supabase.auth.getSession();
+      if (latestSession.session?.user?.id !== user.id) {
+        throw new BersaChatSyncError("Le compte a changé pendant la synchronisation. Votre historique local est conservé.", 401);
+      }
+      setChats((current) => {
+        const merged = new Map(result.chats.map((chat) => [chat.id, chat]));
+        for (const currentChat of current) {
+          const syncedSnapshot = snapshot.find((chat) => chat.id === currentChat.id);
+          if (!syncedSnapshot || currentChat.updatedAt > syncedSnapshot.updatedAt) {
+            merged.set(currentChat.id, currentChat);
+          }
+        }
+        return [...merged.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 30);
+      });
+      setChatSyncMessage(
+        result.conflicts.length
+          ? `Synchronisation partielle : ${result.uploaded} envoyée(s), ${result.downloaded} récupérée(s), ${result.conflicts.length} conflit(s). Les copies locales sont conservées.`
+          : `Synchronisation terminée : ${result.uploaded} envoyée(s), ${result.downloaded} récupérée(s).`,
+      );
+    } catch (error) {
+      setChatSyncMessage(error instanceof Error ? error.message : "Synchronisation indisponible. Votre historique local est conservé.");
+    } finally {
+      chatSyncInFlightRef.current = false;
+      setChatSyncBusy(false);
+    }
+  }
 
   function updateMessages(chatId: string, messages: ChatMessage[]) {
     setChats((previous) => previous.map((chat) => chat.id === chatId
@@ -534,6 +579,11 @@ function BersaAIPage() {
         <aside className={`${sidebarOpen ? "translate-x-0" : "-translate-x-full"} fixed bottom-0 left-0 top-12 z-40 flex w-[min(18rem,85vw)] flex-col border-r bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-transform md:static md:z-auto md:w-64 md:translate-x-0 `}>
           <Button onClick={startNewChat} className="w-full justify-start gap-2 rounded-xl"><Plus className="size-4" /> Nouvelle conversation</Button>
           <p className="mb-2 mt-6 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Conversations récentes</p>
+          <Button variant="outline" className="mt-2 w-full justify-start gap-2" onClick={() => void handleChatHistorySync()} disabled={!user?.id || loadedKey !== storageKey || chatSyncBusy || busy}>
+            <RefreshCw className={`size-4 ${chatSyncBusy ? "animate-spin" : ""}`} />
+            {chatSyncBusy ? "Synchronisation…" : "Synchroniser l'historique"}
+          </Button>
+          {chatSyncMessage && <p role="status" className="mt-2 break-words px-2 text-xs text-muted-foreground">{chatSyncMessage}</p>}
           <ScrollArea className="min-h-0 flex-1 overscroll-contain">
             <div className="space-y-1 pr-2">
               {chats.slice().sort((a, b) => b.updatedAt - a.updatedAt).map((chat) => (
