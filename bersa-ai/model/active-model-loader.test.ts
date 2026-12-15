@@ -231,5 +231,46 @@ describe("active BERSA model loader", () => {
     })).rejects.toThrow("invalid language coverage");
   });
 
+  it("rejects a tokenizer changed after the active version was registered", async () => {
+    const store = new MemoryStore();
+    const prefix = "models/test-tokenizer-tamper";
+    const initialized = initializeBersaModelWeights(config, { seed: 45 });
+    const weights = decodeBersaModelCheckpoint(
+      encodeDifferentiableBersaModelCheckpoint(config, initialized.weights), config,
+    );
+    await writeBersaQuantizedArtifacts(store, getBersaModelCheckpointTensors(weights), {
+      prefix, modelName: config.name, shardBytes: 1024,
+    });
+    await writeBersaTokenizerArtifact(store, prefix, tokenizer);
+    await registerBersaModelVersion(store, {
+      versionId: "test-tokenizer-tamper",
+      modelName: config.name,
+      artifactPrefix: prefix,
+      artifactManifestKey: prefix + "/manifest.json",
+    });
+    await validateBersaModelVersion(store, "test-tokenizer-tamper", {
+      passed: true,
+      evaluatedAt: new Date().toISOString(),
+      validationExamples: 12,
+      validationLoss: 1.2,
+      validationPerplexity: Math.exp(1.2),
+      languageCoverage: ["fr"],
+      dossierCoverage: ["general"],
+    });
+    await promoteBersaModelVersion(store, "test-tokenizer-tamper");
+    await store.put(prefix + "/tokenizer.json", new TextEncoder().encode('{"formatVersion":1,"tokens":["<pad>","<unk>","<bos>","<eos>","b"],"merges":[]}'));
+    await expect(loadActiveBersaModel(store, {
+      modelName: config.name,
+      config,
+      availableMemoryBytes: 128 * 1024 * 1024,
+      artifacts: {
+        maximumArtifactBytes: 1_000_000,
+        maximumTensorArtifactBytes: 1_000_000,
+        maximumFloat32WeightBytes: 1_000_000,
+      },
+      runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
+    })).rejects.toThrow("tokenizer fingerprint does not match");
+  });
+
 });
 
