@@ -42,6 +42,20 @@ describe("BERSA Supabase artifact store", () => {
     expect([...(await store.get("models/v1/manifest.json"))!]).toEqual([1]);
   });
 
+  it("allows overwriting only explicitly marked model registry control records", async () => {
+    const bucket = makeBucket();
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    const key = "model-versions/test-version/version.json";
+    await store.put(key, new Uint8Array([1]), { "bersa-mutable": "true" });
+    await store.put(key, new Uint8Array([2]), { "bersa-mutable": "true" });
+    expect(bucket.upload).toHaveBeenLastCalledWith(key, expect.any(Blob), {
+      contentType: "application/octet-stream", upsert: true,
+    });
+    await expect(store.put("models/v1/weights.i8", new Uint8Array([3]), {
+      "bersa-mutable": "true",
+    })).rejects.toThrow("Only BERSA model registry control records");
+  });
+
   it("returns null for a missing object and propagates other storage errors", async () => {
     const bucket = makeBucket();
     const store = createBersaSupabaseArtifactStore({ bucket });
