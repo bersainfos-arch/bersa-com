@@ -187,3 +187,20 @@ Le test dédié à l'inscription et à l'intégrité d'activation a également �
 - build de production : encore en cours lors de la rédaction de cet addendum.
 
 L'étape ne sera déclarée entièrement validée qu'après la fin réussie du build et des étapes restantes du workflow. Aucun déploiement applicatif n'a été demandé.
+
+
+### Addendum 10 — vérification cryptographique des fragments de tenseurs
+
+Une dernière lacune du cycle d'activation a été corrigée : l'inscription et la promotion vérifiaient le manifeste et le tokenizer, mais pouvaient encore accepter un manifeste valide qui pointait vers un fragment INT8 absent ou modifié. Le chargeur aurait alors échoué seulement au moment du chargement réel.
+
+Ajout de `verifyBersaArtifactShards` :
+- parcourt les fragments déclarés sans assembler les tenseurs et sans allouer les matrices Float32 ;
+- vérifie leur présence, leur longueur, leur checksum et leur SHA-256 ;
+- vérifie que les clés restent sous le préfixe du modèle ;
+- est appelé à l'inscription de la version candidate et avant promotion/rollback.
+
+Les tests couvrent un fragment manquant avant inscription et un fragment modifié après inscription. Le fixture de test utilise maintenant un fragment réellement stocké avec son checksum et son SHA-256 calculés.
+
+Commits : `2f45b6b81497b7bb7f0c8ef969e4d33babf08952`, `54dac384f3808657f4f5e6514922582e1a896b64`, `d639eac243a800b73ed083299f841c702dde555c`.
+
+**Validation :** CI réussie sur le commit `20e4c72e4bc063318952eb3e2a20712db0cee114` (run `49607970884`), avant cet addendum. La nouvelle vérification des fragments et ses tests attendent leur propre CI ; ne pas encore déclarer cette dernière extension validée.
