@@ -1,5 +1,5 @@
 /** Search-query planning and source ranking shared by BERSA AI research routes. */
-export type ResearchProvider = "DuckDuckGo" | "Bing";
+export type ResearchProvider = "DuckDuckGo" | "Bing" | "Google News";
 export interface RankedResearchSource {
   title: string;
   url: string;
