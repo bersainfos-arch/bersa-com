@@ -62,7 +62,13 @@ function validateGroupTotals(
   groups: readonly BersaGroupedEvaluation[],
   overall: BersaEvaluation,
   label: string,
+  requiredGroups: readonly string[],
 ): void {
+  // Missing required groups are reported as a failed promotion decision below.
+  // When every required group is present, the grouped totals must reconcile
+  // exactly with the held-out overall evaluation.
+  const available = new Set(groups.map((group) => group.groupId));
+  if (requiredGroups.some((id) => !available.has(id))) return;
   const examples = groups.reduce((sum, metric) => sum + metric.examplesEvaluated, 0);
   const tokens = groups.reduce((sum, metric) => sum + metric.tokenCount, 0);
   if (examples !== overall.examplesEvaluated || tokens !== overall.tokenCount) {
@@ -100,8 +106,8 @@ export function assessBersaModelQuality(input: {
     throw new Error("Overall validation metrics are invalid.");
   }
 
-  validateGroupTotals(languageMetrics, overall, "Language");
-  validateGroupTotals(dossierMetrics, overall, "Dossier");
+  validateGroupTotals(languageMetrics, overall, "Language", policy.requiredLanguages);
+  validateGroupTotals(dossierMetrics, overall, "Dossier", policy.requiredDossiers);
 
   const failures: string[] = [];
   if (overall.examplesEvaluated < policy.minimumValidationExamples) {
