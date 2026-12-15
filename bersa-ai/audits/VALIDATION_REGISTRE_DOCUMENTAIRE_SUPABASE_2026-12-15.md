@@ -69,3 +69,21 @@ La variable attendue est `BERSA_AI_STORAGE_BUCKET`. Elle doit désigner un compa
 - Un seul écrivain à la fois par dossier reste requis tant que le registre JSON n'a pas de transaction/CAS. Pour un fonctionnement multi-instance, la table PostgreSQL transactionnelle existante reste la cible à privilégier après validation de sa migration et de ses politiques.
 
 Les workflows CI des derniers commits doivent être vérifiés séparément avant de déclarer cette extension validée.
+
+## Registre PostgreSQL transactionnel des sources — ajout en cours de validation
+
+Une deuxième voie de registre, plus adaptée à la synchronisation multi-instance, a été ajoutée au dépôt :
+
+- `drizzle/migrations/0022_bersa_ai_transactional_source_registry.sql` crée une table dédiée aux métadonnées bibliographiques, avec clé primaire par dossier/identifiant et unicité dossier/URL canonique.
+- La migration impose dix dossiers autorisés, URL HTTP(S), taille des champs, états de revue contrôlés et `training_eligible = false`.
+- Les RPC `bersa_sync_source_candidates` et `bersa_list_source_candidates` constituent l'interface transactionnelle. Elles sont réservées à `service_role`; les accès directs à la table sont révoqués et RLS est activé.
+- `postgres-source-candidate-registry.ts` calcule les identifiants SHA-256, normalise les URL, valide les candidats avant appel RPC et refuse toute réponse qui annoncerait une éligibilité à l'entraînement.
+- `postgres-source-candidate-registry.server.ts` utilise le client administratif exclusivement côté serveur.
+- `sync-dossier-sources-postgres.server.ts` orchestre explicitement la découverte des dossiers en séquence et la persistance PostgreSQL. Il ne s'agit ni d'une route publique ni d'une tâche automatique.
+- Les tests `postgres-source-candidate-registry.test.ts` couvrent normalisation, déduplication locale, refus de données non vérifiées, erreurs RPC, lecture et garde-fous.
+
+### Limite opérationnelle
+
+La migration 0022 est enregistrée dans le journal Drizzle mais **n'a pas été appliquée** au projet Supabase. Tant qu'elle ne l'est pas, le nouvel adaptateur échouera volontairement avec l'erreur PostgreSQL correspondante. Aucune découverte n'a été lancée et aucune donnée n'a été écrite.
+
+Ce registre PostgreSQL est destiné à remplacer le JSON Storage comme source d'autorité pour les candidats. Le stockage Supabase dédié reste réservé aux artefacts binaires et aux futurs checkpoints, pas à l'état transactionnel du registre.
