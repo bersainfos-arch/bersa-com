@@ -45,6 +45,46 @@ describe("BERSA cloud chat adapter", () => {
     });
   });
 
+  it("follows every cloud page and collects revisions for older conversations", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(Response.json({
+        items: [{
+          id: "chat-new",
+          title: "Récent",
+          revision: 2,
+          updatedAt: "2026-12-15T12:00:00.000Z",
+          payload: { updatedAt: 1_797_340_000_000, messages: [] },
+        }],
+        nextCursor: { updatedAt: "2026-12-15T12:00:00.000Z", id: "chat-new" },
+      }))
+      .mockResolvedValueOnce(Response.json({
+        items: [{
+          id: "chat-old",
+          title: "Ancien",
+          revision: 7,
+          updatedAt: "2026-12-14T12:00:00.000Z",
+          payload: { updatedAt: 1_797_250_000_000, messages: [] },
+        }],
+        nextCursor: null,
+      }));
+    const result = await listCloudChats("token", fetcher);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const secondUrl = String(fetcher.mock.calls[1]?.[0]);
+    expect(secondUrl).toContain("cursor=");
+    expect(result.chats.map((item) => item.id)).toEqual(["chat-new", "chat-old"]);
+    expect(result.revisions).toEqual({ "chat-new": 2, "chat-old": 7 });
+    expect(result.nextCursor).toBeNull();
+  });
+
+  it("rejects a repeated pagination cursor instead of silently returning partial history", async () => {
+    const repeated = { updatedAt: "2026-12-15T12:00:00.000Z", id: "chat-1" };
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(Response.json({ items: [], nextCursor: repeated }))
+      .mockResolvedValueOnce(Response.json({ items: [], nextCursor: repeated }));
+    await expect(listCloudChats("token", fetcher)).rejects.toMatchObject({ status: 502 });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it("sends the expected revision when updating", async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json({ conversation: { revision: 2 } }));
     await updateCloudChat(chat, 1, "token", fetcher);
