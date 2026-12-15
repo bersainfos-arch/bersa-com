@@ -116,6 +116,37 @@ describe("BERSA stored corpus admission", () => {
     expect(report.passed).toBe(false);
     expect(report.failures.some((failure) => failure.includes("Texte corrompu"))).toBe(true);
   });
+  it("blocks persisted records from the same canonical source split across datasets", async () => {
+    const values = new Map<string, Uint8Array>();
+    const store: BersaArtifactStore = {
+      get: async (key) => values.get(key)?.slice() ?? null,
+      put: async (key, value) => { values.set(key, value.slice()); },
+    };
+    const storage = { prefix: "corpus", corpusId: "source-split-leak" };
+    const dossier = BERSA_TRAINING_DOSSIERS[0]!;
+    const inputs = [
+      { ...record("same-source-a", dossier.id), sourceUrl: "https://example.org/paper?utm_source=first" },
+      { ...record("same-source-b", dossier.id), sourceUrl: "https://EXAMPLE.org/paper/?utm_source=second",
+        text: "Un second contenu de recherche distinct, suffisamment long pour le corpus documentaire BERSA." },
+    ];
+    const prepared = prepareTrainingCorpus(inputs).records.map((item) => ({ ...item, dossierId: dossier.id }));
+    expect(prepared).toHaveLength(2);
+    expect(prepared[0]!.split).toBe(prepared[1]!.split);
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 2,
+      records: prepared, rejectedCount: 0,
+    });
+    const key = "corpus/source-split-leak/batches/general/00000001.json";
+    const saved = JSON.parse(new TextDecoder().decode(values.get(key)!));
+    saved[1].split = saved[0].split === "train" ? "test" : "train";
+    values.set(key, new TextEncoder().encode(JSON.stringify(saved)));
+    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+      minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0,
+    });
+    expect(report.passed).toBe(false);
+    expect(report.failures.some((failure) => failure.includes("Fuite entre partitions"))).toBe(true);
+  });
   it("blocks when a dossier is below threshold", async () => {
     const store = memoryStore();
     const storage = { prefix: "corpus", corpusId: "incomplete-test" };
