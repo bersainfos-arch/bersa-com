@@ -85,6 +85,23 @@ describe("BERSA cloud chat adapter", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it("returns deleted conversation IDs without restoring their payloads", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({
+      items: [{
+        id: "deleted-chat",
+        title: "Deleted",
+        revision: 1,
+        updatedAt: "2026-12-15T12:00:00.000Z",
+        deletedAt: "2026-12-15T12:00:00.000Z",
+        payload: { updatedAt: 1_797_340_000_000, messages: [] },
+      }],
+      nextCursor: null,
+    }));
+    const result = await listCloudChats("token", fetcher);
+    expect(result.chats).toEqual([]);
+    expect(result.deletedIds).toEqual(["deleted-chat"]);
+  });
+
   it("sends the expected revision when updating", async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json({ conversation: { revision: 2 } }));
     await updateCloudChat(chat, 1, "token", fetcher);
