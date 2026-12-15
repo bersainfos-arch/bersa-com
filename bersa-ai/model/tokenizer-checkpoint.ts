@@ -112,8 +112,8 @@ export async function writeBersaTokenizerArtifact(
   prefixValue: string,
   tokenizer: BersaTokenizer,
 ): Promise<string> {
-  const prefix = prefixValue.replace(/^\\/+|\\/+$/g, "");
-  if (!prefix || prefix.includes("..") || prefix.includes("\\\\")) {
+  const prefix = prefixValue.replace(/^\/+|\/+$/g, "");
+  if (!prefix || prefix.includes("..") || prefix.includes("\\")) {
     throw new Error("Invalid BERSA tokenizer artifact prefix.");
   }
   const bytes = encodeBersaTokenizer(tokenizer);
