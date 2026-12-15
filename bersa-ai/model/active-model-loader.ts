@@ -5,7 +5,7 @@
  */
 import { countBersaParameters, type BersaModelConfig } from "./architecture";
 import type { BersaArtifactStore } from "./artifact-store";
-import { readBersaArtifactManifest } from "./artifact-store";
+import { computeBersaSha256, readBersaArtifactManifest } from "./artifact-store";
 import { decodeBersaTokenizer } from "./tokenizer-checkpoint";
 import { getActiveBersaModelVersion } from "./model-version-registry";
 import {
@@ -138,10 +138,35 @@ export async function loadActiveBersaModel(
   }
 
   const manifest = await readBersaArtifactManifest(store, version.artifactPrefix);
-  if (manifest.version !== 2) {\n    throw new Error("Active BERSA model artifacts must use SHA-256 protected manifest version 2.");\n  }\n  if (manifest.modelName !== options.modelName) {
+  if (manifest.version !== 2) {
+    throw new Error("Active BERSA model artifacts must use SHA-256 protected manifest version 2.");
+  }
+  if (manifest.modelName !== options.modelName) {
     throw new Error("Stored BERSA artifact model name does not match the active model.");
   }
   validateManifestArchitecture(manifest, options.config);
+
+  const integrityBytes = await store.get(`${version.artifactPrefix}/bundle-integrity.json`);
+  if (!integrityBytes) throw new Error("Active BERSA bundle is missing its integrity record.");
+  let integrity: {
+    format?: unknown; version?: unknown; modelName?: unknown;
+    manifestSha256?: unknown; tokenizerSha256?: unknown;
+  };
+  try {
+    integrity = JSON.parse(new TextDecoder().decode(integrityBytes)) as typeof integrity;
+  } catch {
+    throw new Error("Active BERSA bundle integrity record is not valid JSON.");
+  }
+  if (integrity.format !== "BERSA-BUNDLE-INTEGRITY" || integrity.version !== 1
+    || integrity.modelName !== options.modelName
+    || typeof integrity.manifestSha256 !== "string" || !/^[a-f0-9]{64}$/.test(integrity.manifestSha256)
+    || typeof integrity.tokenizerSha256 !== "string" || !/^[a-f0-9]{64}$/.test(integrity.tokenizerSha256)) {
+    throw new Error("Active BERSA bundle integrity record is invalid.");
+  }
+  const manifestBytes = await store.get(version.artifactManifestKey);
+  if (!manifestBytes || await computeBersaSha256(manifestBytes) !== integrity.manifestSha256) {
+    throw new Error("Active BERSA model manifest SHA-256 verification failed.");
+  }
 
   const maximumTokenizerBytes = options.maximumTokenizerBytes ?? 16 * 1024 * 1024;
   if (!Number.isSafeInteger(maximumTokenizerBytes) || maximumTokenizerBytes <= 0) {
@@ -151,6 +176,9 @@ export async function loadActiveBersaModel(
   if (!tokenizerBytes) throw new Error("The active BERSA version is missing its tokenizer artifact.");
   if (tokenizerBytes.byteLength > maximumTokenizerBytes) {
     throw new Error("BERSA tokenizer artifact exceeds the configured loading limit.");
+  }
+  if (await computeBersaSha256(tokenizerBytes) !== integrity.tokenizerSha256) {
+    throw new Error("Active BERSA tokenizer SHA-256 verification failed.");
   }
   const tokenizer = decodeBersaTokenizer(tokenizerBytes);
   const estimate = estimateBersaModelLoadMemory(options.config, {
