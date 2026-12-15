@@ -2,7 +2,7 @@
  * BERSA native decoder-only language model forward pass.
  * Loads weights supplied by BERSA checkpoints; it does not fetch model services.
  */
-import type { BersaModelConfig } from "./architecture";
+import { validateBersaModelConfig, type BersaModelConfig } from "./architecture";
 import { layerNorm, matrix, type Matrix } from "./tensor";
 import {
   createBersaLayerKVCache,
@@ -163,7 +163,7 @@ export interface BersaModelKVCache {
 }
 
 export function createBersaModelKVCache(config: BersaModelConfig): BersaModelKVCache {
-  validateModelWeightsShapeConfig(config);
+  validateBersaModelConfig(config);
   return {
     layers: Array.from(
       { length: config.layerCount },
@@ -173,14 +173,6 @@ export function createBersaModelKVCache(config: BersaModelConfig): BersaModelKVC
     hiddenSize: config.hiddenSize,
     length: 0,
   };
-}
-
-function validateModelWeightsShapeConfig(config: BersaModelConfig): void {
-  if (!Number.isSafeInteger(config.layerCount) || config.layerCount <= 0
-    || !Number.isSafeInteger(config.hiddenSize) || config.hiddenSize <= 0
-    || !Number.isSafeInteger(config.maximumSequenceLength) || config.maximumSequenceLength <= 0) {
-    throw new Error("Model cache configuration dimensions must be positive safe integers.");
-  }
 }
 
 /** Process exactly one new token, reusing the per-layer K/V projections. */
@@ -201,8 +193,20 @@ export function bersaStep(
   }
   if (cache.layers.length !== config.layerCount
     || cache.hiddenSize !== config.hiddenSize
-    || cache.maximumSequenceLength !== config.maximumSequenceLength) {
+    || cache.maximumSequenceLength !== config.maximumSequenceLength
+    || !Number.isSafeInteger(cache.length)
+    || cache.length < 0
+    || cache.length >= cache.maximumSequenceLength) {
     throw new Error("KV cache does not match model configuration.");
+  }
+  for (const layerCache of cache.layers) {
+    if (layerCache.length !== cache.length
+      || layerCache.hiddenSize !== config.hiddenSize
+      || layerCache.maximumSequenceLength !== config.maximumSequenceLength
+      || layerCache.keys.length !== config.maximumSequenceLength * config.hiddenSize
+      || layerCache.values.length !== config.maximumSequenceLength * config.hiddenSize) {
+      throw new Error("KV cache layers are inconsistent or corrupted.");
+    }
   }
 
   let hidden = matrix(1, config.hiddenSize);
