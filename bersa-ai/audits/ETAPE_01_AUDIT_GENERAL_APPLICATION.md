@@ -221,3 +221,37 @@ Aucun test n'a été lancé depuis cette session d'accès au dépôt. Les script
 L'étape 1 est terminée pour son périmètre d'audit statique et de cartographie. Les points qui nécessitent un appareil ou un environnement de build sont transférés comme critères d'acceptation explicites dans les étapes de réalisation et de recette ; ils ne sont pas faussement déclarés réussis.
 
 La prochaine étape de construction devra commencer par la correction de l'architecture de stockage/chargement : concevoir un chargeur d'artefacts GitHub en lecture seule, compatible avec le découpage en shards, puis une initialisation du runtime BERSA-LM dans le navigateur. Cette étape devra préserver les contrats d'interface et les tests existants jusqu'à leur remplacement validé.
+
+
+## 13. Étape 2 — premier raccordement GitHub → runtime navigateur (15 décembre 2026)
+
+### 13.1 Code ajouté
+
+- `bersa-ai/src/browser-bersa-engine.ts` : fabrique navigateur paresseuse, qui n'effectue aucune requête avant `load()`. Elle construit le lecteur GitHub public, configure les limites de chargement, exige un budget mémoire explicite et charge uniquement la version BERSA-LM active et validée au moyen du chargeur de versions existant.
+- `bersa-ai/src/browser-bersa-engine.test.ts` : tests de garde pour l'initialisation hors navigateur, le budget mémoire, les limites incohérentes, l'absence de téléchargement avant activation et l'absence de version active.
+- `bersa-ai/src/provider.ts` : export du nouveau point d'entrée navigateur.
+- `bersa-ai/src/native-provider.ts` : l'adaptateur R2 est maintenant importé dynamiquement uniquement lors de l'appel explicite du chemin R2 ; le chemin navigateur ne charge plus ce module R2 par import d'exécution statique.
+
+### 13.2 Contrôles statiques effectués
+
+Les fichiers ajoutés et modifiés ont été relus depuis la branche. Le nouveau chargeur utilise le contrat de stockage GitHub en lecture seule et conserve les contrôles du chargeur existant : pointeur actif, validation du modèle, empreinte SHA-256 du manifeste et du tokenizer, structure des tenseurs, intégrité des fragments et pré-vérification mémoire. Le moteur refuse de démarrer si aucun pointeur de modèle actif n'existe.
+
+La recherche du dépôt n'a trouvé aucun artefact publié correspondant à un pointeur `BERSA-ACTIVE-MODEL`, à un registre `BERSA-MODEL-VERSION` ou à un manifeste réel `BERSA-INT8-ARTIFACT`. Les seuls résultats sont les définitions de code et leurs tests. Il n'existe donc pas encore de modèle BERSA-LM entraîné, validé et chargeable depuis cette branche.
+
+### 13.3 Limites non résolues — ne pas déclarer l'étape 2 terminée
+
+- Le point d'entrée navigateur est créé mais n'est pas encore raccordé au chat utilisateur ; le chat principal demeure sur son transport hébergé tant que le modèle n'est pas disponible.
+- Le runtime actuel (`model/generation.ts` et `model/model.ts`) effectue le calcul par le moteur JavaScript/CPU. Aucun backend d'inférence WebGPU BERSA-LM n'a été trouvé dans le parcours inspecté. La faisabilité et les performances sur téléphones Android doivent être mesurées avant de promettre une génération utilisable.
+- Le budget mémoire passé au chargeur est explicitement fourni par l'appelant ; le navigateur ne donne pas ici une mesure fiable de mémoire libre. Il ne faut pas présenter ce budget comme une mesure physique de RAM disponible.
+- Les tests ajoutés n'ont pas été exécutés dans cette session. Aucun résultat de Vitest, TypeScript, ESLint ou build n'est revendiqué.
+
+### 13.4 Critères restant pour clôturer l'étape 2
+
+1. Définir et tester un format de publication des shards sur GitHub, sans fichier individuel dépassant les limites du lecteur et de GitHub.
+2. Générer réellement un checkpoint BERSA-LM, son tokenizer et ses empreintes depuis un entraînement effectif.
+3. Publier le registre de version candidate, produire une évaluation indépendante, puis activer une version seulement si les critères de validation sont remplis.
+4. Mesurer l'inférence sur Android et ordinateur ; optimiser ou développer un backend WebGPU si les performances CPU ne conviennent pas.
+5. Raccorder le chat à ce fournisseur uniquement après chargement et génération de bout en bout réussis.
+6. Exécuter `bun run test:bersa-core`, `bun run test:bersa-model`, `bun run typecheck`, `bun run lint` et `bun run build` dans un environnement du dépôt.
+
+**État exact :** premier incrément de code de l'étape 2 ajouté ; étape 2 toujours en cours. Aucun modèle entraîné ni chat BERSA-LM opérationnel n'est annoncé.
