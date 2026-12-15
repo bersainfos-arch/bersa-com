@@ -150,3 +150,12 @@ La V1 ne sera déclarée terminée que lorsque les conditions suivantes sont tou
 - CI du commit `1e415506af9ddeba85bb0abda332e98a86202627`, run `49609896888` : toutes les étapes réussies, y compris build de production et contrôles finaux du workflow.
 
 **Précision :** cette validation porte sur le code, les tests et le build. Elle ne prouve pas qu'un bucket R2, un hôte de calcul privé ou un modèle entraîné sont déjà disponibles en production.
+
+**Étape 3 — contrat du moteur natif : TERMINÉE au niveau du code et de la CI.**
+- Endpoint de santé fail-closed avec HTTP 503 si le moteur ou l'identité de version n'est pas valide.
+- Validation stricte des types MIME et des payloads JSON.
+- Limite de requête portée à 256 000 octets, avec plafond de génération cohérent avec le fournisseur privé.
+- Tests de contexte long, de paramètres de génération, de démarrage et d'indisponibilité.
+- CI complète réussie sur le commit `978b556ea22cc9a4f69cd660690d128d7c0bb73a`, run `49610921805`.
+
+**Étape 4 — hôte privé de calcul : BLOQUÉE PAR UNE RESSOURCE EXTERNE.** Le dépôt contient le service natif et les adaptateurs de stockage, mais aucun hôte BERSA, système d'exploitation, capacité RAM mesurée ni réseau privé confirmé. Aucun nom de service, adresse, bucket ou secret ne sera inventé.
