@@ -154,9 +154,16 @@ export async function registerBersaModelVersion(
     const parent = await readVersion(store, parentVersionId);
     if (parent.modelName !== input.modelName) throw new Error("Parent version belongs to a different model.");
   }
+  const manifestBytes = await store.get(input.artifactManifestKey);
+  if (!manifestBytes) throw new Error("The referenced BERSA model artifact manifest does not exist.");
+  const manifestDigestInput = new Uint8Array(manifestBytes.byteLength);
+  manifestDigestInput.set(manifestBytes);
+  const artifactManifestSha256 = Array.from(new Uint8Array(
+    await crypto.subtle.digest("SHA-256", manifestDigestInput.buffer),
+  )).map((byte) => byte.toString(16).padStart(2, "0")).join("");
   const tokenizerBytes = await store.get(input.artifactPrefix.replace(/\/+$/g, "") + "/tokenizer.json");
   const tokenizerSha256 = tokenizerBytes
-    ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", tokenizerBytes)))
+    ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", (() => { const copy = new Uint8Array(tokenizerBytes.byteLength); copy.set(tokenizerBytes); return copy.buffer; })())))
       .map((byte) => byte.toString(16).padStart(2, "0")).join("")
     : undefined;
   const record: BersaModelVersionRecord = {
