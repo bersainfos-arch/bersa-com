@@ -93,6 +93,12 @@ export function trainBersaTokenizerFromSource(
   for (const text of readTexts()) {
     if (typeof text !== "string") throw new Error("Tokenizer source must yield text strings.");
     hasText ||= text.length > 0;
+    const framedText = String(text.length) + ':' + text + '\\u0000';
+    for (let index = 0; index < framedText.length; index += 1) {
+      const code = framedText.charCodeAt(index);
+      hashA = Math.imul(hashA ^ code, 0x01000193) >>> 0;
+      hashB = Math.imul(hashB ^ (code + index), 0x85ebca6b) >>> 0;
+    }
     for (const segment of splitSegments(text)) {
       for (const symbol of Array.from(segment)) baseSymbols.add(symbol);
     }
@@ -171,6 +177,17 @@ export function trainBersaTokenizer(
  * pass and retains only base symbols, the vocabulary and bounded pair counts.
  * Validation/test splits must never be yielded by readTrainingTexts().
  */
+export interface BersaTokenizerTrainingCheckpoint {
+  readonly formatVersion: 1;
+  readonly corpusFingerprint: string;
+  readonly vocabularyLimit: number;
+  readonly merges: readonly BersaBpeMerge[];
+}
+export interface BersaTokenizerCheckpointAdapter {
+  load(): Promise<BersaTokenizerTrainingCheckpoint | null>;
+  save(checkpoint: BersaTokenizerTrainingCheckpoint): Promise<void>;
+}
+
 export interface BersaAsyncTokenizerOptions {
   readonly vocabularyLimit?: number;
   readonly maximumPairCandidates?: number;
@@ -189,6 +206,7 @@ export async function trainBersaTokenizerFromAsyncSource(
   vocabularyLimit = 32_000,
   maximumPairCandidates = 250_000,
   maximumUniqueSegments = 500_000,
+  checkpoint?: BersaTokenizerCheckpointAdapter,
 ): Promise<BersaTokenizer> {
   if (!Number.isSafeInteger(vocabularyLimit)
     || vocabularyLimit < BERSA_SPECIAL_TOKENS.length + 1
@@ -203,6 +221,8 @@ export async function trainBersaTokenizerFromAsyncSource(
   const segmentFrequencies = new Map<string, number>();
   const baseSymbols = new Set<string>();
   let hasText = false;
+  let hashA = 0x811c9dc5;
+  let hashB = 0x9e3779b9;
   for await (const text of readTrainingTexts()) {
     if (typeof text !== "string") throw new Error("Tokenizer source must yield text strings.");
     hasText ||= text.length > 0;
@@ -229,7 +249,24 @@ export async function trainBersaTokenizerFromAsyncSource(
 
   const tokens = [...BERSA_SPECIAL_TOKENS, ...Array.from(baseSymbols).sort()];
   const tokenSet = new Set(tokens);
+  const corpusFingerprint = hashA.toString(16).padStart(8, '0') + hashB.toString(16).padStart(8, '0');
+  const saved = await checkpoint?.load();
+  if (saved && (saved.formatVersion !== 1 || saved.corpusFingerprint !== corpusFingerprint
+    || saved.vocabularyLimit !== vocabularyLimit || !Array.isArray(saved.merges))) {
+    throw new Error('Tokenizer checkpoint does not match the current approved training corpus.');
+  }
   const merges: BersaBpeMerge[] = [];
+  for (const merge of saved?.merges ?? []) {
+    if (!merge || typeof merge.left !== 'string' || typeof merge.right !== 'string'
+      || merge.result !== merge.left + merge.right || !tokenSet.has(merge.left)
+      || !tokenSet.has(merge.right) || tokenSet.has(merge.result)) {
+      throw new Error('Tokenizer checkpoint contains an invalid BPE merge.');
+    }
+    merges.push({ left: merge.left, right: merge.right, result: merge.result });
+    tokens.push(merge.result);
+    tokenSet.add(merge.result);
+  }
+  if (tokens.length > vocabularyLimit) throw new Error('Tokenizer checkpoint exceeds the vocabulary limit.');
   while (tokens.length < vocabularyLimit) {
     const counts = new Map<string, { left: string; right: string; count: number }>();
     for (const [segment, frequency] of segmentFrequencies) {
@@ -263,7 +300,11 @@ export async function trainBersaTokenizerFromAsyncSource(
     merges.push({ left: best.left, right: best.right, result });
     tokens.push(result);
     tokenSet.add(result);
+    if (checkpoint && merges.length % 25 === 0) {
+      await checkpoint.save({ formatVersion: 1, corpusFingerprint, vocabularyLimit, merges: [...merges] });
+    }
   }
+  await checkpoint?.save({ formatVersion: 1, corpusFingerprint, vocabularyLimit, merges: [...merges] });
   let unusedIndex = 0;
   while (tokens.length < vocabularyLimit) {
     const unusedToken = `<unused_${unusedIndex}>`;
