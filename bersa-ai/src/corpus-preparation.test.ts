@@ -58,8 +58,10 @@ describe("BERSA corpus preparation", () => {
 
   it("rejects missing, mismatched, or future-dated rights reviews", () => {
     const valid = base().rightsReview!;
+    const missingReview = base({ id: "missing-review" });
+    delete missingReview.rightsReview;
     const report = prepareTrainingCorpus([
-      base({ id: "missing-review", rightsReview: undefined }),
+      missingReview,
       base({ id: "mismatched-review", rightsReview: { ...valid, authorization: "cc0" } }),
       base({ id: "future-review", rightsReview: { ...valid, reviewedAt: "2999-01-01T00:00:00.000Z" } }),
       base({ id: "invalid-evidence", rightsReview: { ...valid, evidenceUrl: "javascript:alert(1)" } }),
