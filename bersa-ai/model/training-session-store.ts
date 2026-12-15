@@ -15,6 +15,8 @@ export interface BersaTrainingSessionManifest {
   readonly status: "running" | "paused" | "completed" | "failed";
   readonly revision: number;
   readonly completedEpoch: number;
+  /** Completed batch cursor within the current epoch. */
+  readonly completedBatch?: number;
   readonly optimizerStep: number;
   readonly checkpointKey: string;
   readonly checkpointBytes: number;
@@ -37,6 +39,7 @@ export interface BersaTrainingSessionSave {
   readonly updatedAt?: string;
   /** Stable identity of the exact training examples and model configuration. */
   readonly corpusFingerprint?: string;
+  readonly completedBatch?: number;
 }
 
 export interface BersaTrainingSessionLoad {
@@ -75,6 +78,8 @@ function parseManifest(bytes: Uint8Array): BersaTrainingSessionManifest {
     || !Number.isSafeInteger(manifest.revision) || manifest.revision < 1
     || !Number.isSafeInteger(manifest.completedEpoch) || manifest.completedEpoch < 0
     || !Number.isSafeInteger(manifest.optimizerStep) || manifest.optimizerStep < 0
+    || (manifest.completedBatch !== undefined
+      && (!Number.isSafeInteger(manifest.completedBatch) || manifest.completedBatch < 0))
     || typeof manifest.checkpointKey !== "string"
     || !Number.isSafeInteger(manifest.checkpointBytes) || manifest.checkpointBytes <= 0
     || !Number.isSafeInteger(manifest.checkpointChecksum)
@@ -121,6 +126,7 @@ export async function saveBersaTrainingSession(
     status: input.status ?? "paused",
     revision,
     completedEpoch: input.metrics.epoch,
+    completedBatch: input.completedBatch ?? previous?.completedBatch ?? 0,
     optimizerStep: input.metrics.optimizerStep,
     checkpointKey,
     checkpointBytes: checkpoint.length,
