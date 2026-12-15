@@ -24,7 +24,7 @@ export function buildSectionContinuityMemory(
     const headings = part.content.split(/\n/)
       .map(line => line.trim().replace(/^#{1,6}\s*/, ''))
       .filter(line => line.length >= 5 && line.length <= 140 && (
-        /^(?:[IVXLCDM]+|\d+(?:\.\d+)*)[.)\\-:]\s+/.test(line)
+        /^(?:[IVXLCDM]+|\d+(?:\.\d+)*)(?:[.)]|-|:)\s+/.test(line)
         || /^(?:section|sous-section|paragraphe)\b/i.test(line)
       ))
       .slice(0, 4);
