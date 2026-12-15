@@ -168,7 +168,7 @@ export async function decodeBersaCheckpointChunks(
   const iterator = Symbol.asyncIterator in Object(source)
     ? (source as AsyncIterable<Uint8Array>)[Symbol.asyncIterator]()
     : (async function* () { yield* source as Iterable<Uint8Array>; })()[Symbol.asyncIterator]();
-  let current = new Uint8Array(0);
+  let current: Uint8Array<ArrayBufferLike> = new Uint8Array(0);
   let cursor = 0;
   let hash = 0x811c9dc5;
   const readInto = async (target: Uint8Array, includeHash: boolean): Promise<void> => {
