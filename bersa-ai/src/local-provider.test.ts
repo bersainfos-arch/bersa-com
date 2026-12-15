@@ -14,6 +14,53 @@ describe("BERSA private inference provider", () => {
     })).toThrow("BERSA AI server URL must use HTTP or HTTPS.");
   });
 
+  it("requires HTTPS for remote inference servers", () => {
+    expect(() => createLocalBersaProvider({
+      baseUrl: "http://inference.example.com",
+      model: "bersa-core",
+    })).toThrow("Remote BERSA AI server URLs must use HTTPS.");
+  });
+
+  it("allows HTTP only for loopback development servers", () => {
+    expect(() => createLocalBersaProvider({
+      baseUrl: "http://127.0.0.1:8000",
+      model: "bersa-core",
+    })).not.toThrow();
+  });
+
+  it("reports ready only when the configured model is actually served", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      data: [{ id: "bersa-core" }],
+    }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+      internalToken: "private-test-token",
+    });
+
+    await expect(provider.health()).resolves.toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://inference.bersa.internal/v1/models",
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.objectContaining({ Authorization: "Bearer private-test-token" }),
+      }),
+    );
+  });
+
+  it("does not report ready when the configured model is missing", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      data: [{ id: "another-model" }],
+    }), { status: 200, headers: { "content-type": "application/json" } })));
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+    });
+
+    await expect(provider.health()).resolves.toBe(false);
+  });
+
   it("sends generation requests to the configured private model", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       choices: [{ message: { content: "Réponse du modèle privé BERSA." } }],
