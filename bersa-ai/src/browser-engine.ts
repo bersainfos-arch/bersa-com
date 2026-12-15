@@ -61,6 +61,7 @@ export function shouldResearchBersaMessage(value: string): boolean {
 export interface HostedBersaGenerationOptions {
   maxTokens?: number;
   temperature?: number;
+  research?: boolean;
 }
 
 export async function* streamHostedBersaResponse(
@@ -73,7 +74,7 @@ export async function* streamHostedBersaResponse(
   let lastError: unknown;
   const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
   let researchContext = "";
-  if (latestUserMessage && shouldResearchBersaMessage(latestUserMessage.content) && !signal?.aborted) {
+  if (options.research !== false && latestUserMessage && shouldResearchBersaMessage(latestUserMessage.content) && !signal?.aborted) {
     try {
       const research = await searchPublicWeb(latestUserMessage.content, signal);
       researchContext = research.context.slice(0, 10_000);
