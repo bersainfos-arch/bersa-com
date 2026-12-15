@@ -87,3 +87,21 @@ describe("BERSA asynchronous streaming BPE tokenizer", () => {
     )).rejects.toThrow("pair statistics exceeded");
   });
 });
+
+  it("compresses repeated segments without changing deterministic BPE merges", async () => {
+    const corpus = ["science science science", "savoir science", "science et savoir"];
+    const compressed = await trainBersaTokenizerFromAsyncSource(async function* () {
+      for (const text of corpus) yield text;
+    }, 96, 250_000, 100);
+    const expected = trainBersaTokenizer(corpus, 96);
+    expect(compressed.tokens).toEqual(expected.tokens);
+    expect(compressed.merges).toEqual(expected.merges);
+    expect(compressed.encode("science et savoir")).toEqual(expected.encode("science et savoir"));
+  });
+
+  it("fails closed when the unique-segment memory ceiling is reached", async () => {
+    await expect(trainBersaTokenizerFromAsyncSource(async function* () {
+      yield "alpha beta gamma";
+    }, 64, 250_000, 1)).rejects.toThrow("unique-segment statistics exceeded");
+  });
+});
