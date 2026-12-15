@@ -269,16 +269,16 @@ async function searchGoogleNews(query: string): Promise<WebSearchItem[]> {
   if (!response.ok) throw new Error("Google News HTTP " + response.status);
   const xml = await readTextWithLimit(response, 512_000);
   const results: WebSearchItem[] = [];
-  for (const match of xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)) {
+  for (const match of xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)) {
     const item = match[1] ?? "";
-    const titleMatch = item.match(/<title><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/title>|<title>([\\s\\S]*?)<\\/title>/i);
-    const link = item.match(/<link>([\\s\\S]*?)<\\/link>/i)?.[1];
-    const descriptionMatch = item.match(/<description><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/description>|<description>([\\s\\S]*?)<\\/description>/i);
-    const pubDate = item.match(/<pubDate>([\\s\\S]*?)<\\/pubDate>/i)?.[1];
+    const titleMatch = item.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>|<title>([\s\S]*?)<\/title>/i);
+    const link = item.match(/<link>([\s\S]*?)<\/link>/i)?.[1];
+    const descriptionMatch = item.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>|<description>([\s\S]*?)<\/description>/i);
+    const pubDate = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1];
     const timestamp = pubDate ? Date.parse(decodeSearchHtml(pubDate)) : NaN;
     const cleanUrl = decodeSearchHtml(link ?? "");
     const title = titleMatch ? decodeSearchHtml(titleMatch[1] ?? titleMatch[2] ?? "") : "";
-    if (!title || !cleanUrl || !/^https?:\\/\\//i.test(cleanUrl)) continue;
+    if (!title || !cleanUrl || !/^https?:\/\//i.test(cleanUrl)) continue;
     results.push({
       title, url: cleanUrl,
       excerpt: decodeSearchHtml(descriptionMatch?.[1] ?? descriptionMatch?.[2] ?? "").slice(0, 900),
