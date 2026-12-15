@@ -32,16 +32,19 @@ export async function syncUserMemories(userId: string): Promise<number> {
   if (!userId.trim() || userId === "guest") return 0;
 
   const client = supabase as any;
-  const { data, error } = await client
-    .from("user_ai_memories")
-    .select("id,user_id,title,content,created_at,updated_at")
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false })
-    .limit(200);
-
-  if (error) throw new Error("La synchronisation de la mémoire n'est pas encore disponible. Vos souvenirs locaux sont conservés.");
-
-  const remoteRows = (Array.isArray(data) ? data : []) as CloudMemoryRow[];
+  const remoteRows: CloudMemoryRow[] = [];
+  for (let offset = 0; ; offset += 200) {
+    const { data, error } = await client
+      .from("user_ai_memories")
+      .select("id,user_id,title,content,created_at,updated_at")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .range(offset, offset + 199);
+    if (error) throw new Error("La synchronisation de la mémoire n'est pas encore disponible. Vos souvenirs locaux sont conservés.");
+    const page = (Array.isArray(data) ? data : []) as CloudMemoryRow[];
+    remoteRows.push(...page);
+    if (page.length < 200) break;
+  }
   const localItems = (await listKnowledge(userId)).filter((item) => item.kind === "memory");
   const localById = new Map(localItems.map((item) => [item.id, item]));
   const remoteById = new Map(remoteRows.map((row) => [row.id, row]));
