@@ -382,3 +382,28 @@ Correction appliquée : le calcul de chaque exemple est maintenant placé dans u
 **État de l'intégration du chat :** le serveur principal `src/server.ts` ne charge pas encore automatiquement `createBersaBrowserEngine` ni le fournisseur natif. Le point d'entrée navigateur existe, mais il est distinct du chemin serveur actuel. Le serveur renvoie encore HTTP 503 si ni `BERSA_AI_BASE_URL`/`BERSA_AI_MODEL` ni le binding `BERSA_NATIVE_COMPUTE` ne sont configurés. Ne pas brancher le moteur 110M sur le chat avant qu'un artefact réel, entraîné et validé soit disponible et qu'un environnement d'exécution compatible soit choisi : le simple fait de créer des poids aléatoires ne constitue pas un modèle conversationnel.
 
 **Validation non exécutée :** le clone de la branche est possible, mais l'environnement distant disponible n'a ni Bun ni npm ; les tests et le build ne peuvent pas être lancés dans cet environnement. Aucun déploiement n'a été effectué.
+
+### Phase 9 — audit du raccordement réel au Chat (15 décembre 2026)
+
+**Résultat : audit terminé ; bascule du Chat bloquée par l'absence d'un modèle BERSA-LM actif.**
+
+Vérifications effectuées sur la branche `icon-512.png` :
+
+- `src/routes/bersa-ai.tsx` utilise encore `streamHostedBersaResponse` pour le parcours de conversation principal.
+- `bersa-ai/src/browser-engine.ts` contient encore le prototype WebLLM/Qwen et l'adaptateur HTTP vers `/api/bersa-ai/chat`. Ce prototype n'est pas BERSA-LM et ne doit pas être activé comme modèle final.
+- `bersa-ai/src/native-provider.ts` adapte correctement un runtime BERSA déjà chargé au contrat de fournisseur, avec génération et streaming natifs.
+- `bersa-ai/src/browser-bersa-engine.ts` sait charger paresseusement une version active validée depuis les artefacts publics GitHub, sans jeton GitHub ni API d'inférence externe. Il exige cependant un budget mémoire explicite et des artefacts réels.
+- L'arbre Git de la branche ne contient aucun fichier sous `bersa-ai/model/manifests/`, `bersa-ai/model/weights/` ou `bersa-ai/model/checkpoints/`. Aucun manifeste actif, poids entraînés ou tokenizer final n'est donc disponible à charger.
+- La route Worker `/api/bersa-ai/chat` ne peut pas exécuter directement le moteur navigateur : elle attend un service binding privé ou un endpoint privé configuré. Ne pas relier un moteur navigateur à cette route serveur.
+
+**Décision de sécurité et de qualité :** aucune bascule artificielle n'a été faite. Il serait incorrect de faire croire que le Chat utilise BERSA-LM alors qu'aucun poids entraîné n'existe. Il serait également incorrect de remplacer le moteur par Qwen, Gemini, Workers AI ou un autre modèle tiers, contrairement à l'objectif d'autonomie retenu.
+
+**Critères obligatoires avant le raccordement final :**
+1. Produire un tokenizer final et un jeu d'artefacts issus d'un entraînement BERSA réel.
+2. Publier un manifeste actif validé et les fragments de poids correspondants dans le stockage retenu.
+3. Définir un budget mémoire mesuré et compatible avec l'appareil cible ; ne pas déduire une mémoire libre fictive de `navigator.deviceMemory`.
+4. Ajouter un test d'intégration qui charge cette version et vérifie une réponse générée par les poids réels.
+5. Seulement ensuite, relier le fournisseur natif au parcours Chat existant et conserver un état explicite « modèle indisponible » tant que le chargement échoue.
+
+**Limites de vérification :** audit statique GitHub uniquement. Les tests, le typage et le build n'ont pas été exécutés dans cet environnement ; aucun déploiement n'a été lancé.
+
