@@ -81,7 +81,7 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
     return [
       "DOCUMENT " + (index + 1),
       "Titre : " + source.title.slice(0, 220),
-      "Origine de découverte : " + source.provider,
+      "Origine de découverte : " + source.provider,\n      "Date de publication : " + (source.publishedAt || "non communiquée"),\n      "Date de dernière mise à jour : " + (source.updatedAt || "non communiquée"),
       "Domaine : " + domain,
       "Adresse de référence (ne pas reproduire dans la réponse) : " + source.url,
       "Contenu disponible : " + source.excerpt.slice(0, 2400),
@@ -99,7 +99,7 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
     "Ne présente pas un résultat de moteur, un résumé encyclopédique ou une notice bibliographique comme une preuve primaire.",
     "Ne déduis pas qu'une source confirme une affirmation si l'extrait fourni ne la soutient pas explicitement.",
     "Pour les affirmations importantes, recherche une corroboration indépendante. Si les sources se contredisent, expose précisément la divergence et n'invente pas de résolution.",
-    "Distingue les faits établis par les éléments disponibles, les interprétations et les hypothèses. Signale les informations récentes ou les dates qui ne sont pas confirmées.",
+    "Distingue les faits établis par les éléments disponibles, les interprétations et les hypothèses. Pour les sujets évolutifs, privilégie les publications récentes après contrôle de leur date, sans écarter une source primaire plus ancienne qui demeure juridiquement ou scientifiquement déterminante. Ne confonds jamais date de découverte, date de publication et date de mise à jour.",
     "N'invente jamais auteur, titre, date, numéro de décision, article de loi, page, DOI, statistique ou citation.",
     "Dans la réponse destinée à l'utilisateur, cite naturellement le nom de l'institution ou le titre identifiable de la source lorsque c'est pertinent. N'affiche ni URL, ni numéro entre crochets, ni marqueur technique. Si l'identité ou le contenu d'une source est insuffisant, dis que la vérification reste nécessaire.",
   ].join("\n");
