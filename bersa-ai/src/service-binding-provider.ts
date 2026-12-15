@@ -100,7 +100,8 @@ async function* readSseText(response: Response): AsyncGenerator<string, void, un
       if (chunk) yield chunk;
     }
   } finally {
-    reader.releaseLock();
+    try { await reader.cancel(); } catch { /* Le flux peut déjà être fermé ou annulé. */ }
+    try { reader.releaseLock(); } catch { /* Verrou déjà libéré. */ }
   }
 }
 
