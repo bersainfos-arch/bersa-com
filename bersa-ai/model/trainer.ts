@@ -242,7 +242,7 @@ export function trainBersaModel(
       const languageMetrics = evaluateBersaExamplesByGroup(validationExamples, "language", config, weights);
       const dossierMetrics = evaluateBersaExamplesByGroup(validationExamples, "dossier", config, weights);
       const checkpointBytes = encodeBersaTrainingCheckpoint(
-        config, weights, optimizerState, options.optimizerConfig,
+        config, weights, optimizerState, options.optimizerConfig, undefined, metrics.epoch,
       );
       options.onEpochEnd({ metrics, languageMetrics, dossierMetrics, checkpointBytes });
     }
