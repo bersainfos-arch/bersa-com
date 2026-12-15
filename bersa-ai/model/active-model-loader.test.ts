@@ -45,7 +45,7 @@ const releaseKeysPromise = globalThis.crypto.subtle.generateKey(
   ["sign", "verify"],
 ) as Promise<CryptoKeyPair>;
 
-async function trustedReleasePublicKey(): Promise<JsonWebKey> {
+async function trustedReleasePublicKey(): Promise<import("./bundle-signature").BersaReleaseTrustPolicy> {
   return {
     keys: { "bersa-release-test-2026": await globalThis.crypto.subtle.exportKey("jwk", (await releaseKeysPromise).publicKey) },
     acceptedKeyIds: ["bersa-release-test-2026"],
@@ -109,7 +109,7 @@ describe("active BERSA model loader", () => {
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
       config,
-      releasePublicKey: await trustedReleasePublicKey(),
+      releaseTrustPolicy: await trustedReleasePublicKey(),
       availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
@@ -127,7 +127,7 @@ describe("active BERSA model loader", () => {
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
       config,
-      releasePublicKey: await trustedReleasePublicKey(),
+      releaseTrustPolicy: await trustedReleasePublicKey(),
       availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
@@ -166,7 +166,7 @@ describe("active BERSA model loader", () => {
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
       config,
-      releasePublicKey: await trustedReleasePublicKey(),
+      releaseTrustPolicy: await trustedReleasePublicKey(),
       availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
@@ -239,7 +239,7 @@ describe("active BERSA model loader", () => {
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
       config,
-      releasePublicKey: await trustedReleasePublicKey(),
+      releaseTrustPolicy: await trustedReleasePublicKey(),
       availableMemoryBytes: 128 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 1_000_000,
