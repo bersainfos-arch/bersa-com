@@ -199,7 +199,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
 }
 
 
-type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" };
+type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing"; publishedAt?: string; updatedAt?: string };
 
 function decodeSearchHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'")
@@ -227,7 +227,7 @@ async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
       if (redirected) target = decodeURIComponent(redirected);
     } catch { continue; }
     if (!/^https?:\/\//i.test(target)) continue;
-    results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(snippet).slice(0, 650), provider: "DuckDuckGo" });
+    results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(snippet).slice(0, 650), provider: "DuckDuckGo", ...(Number.isFinite(parsedDate) ? { publishedAt: new Date(parsedDate).toISOString() } : {}) });
     if (results.length >= 5) break;
   }
   return results;
@@ -246,7 +246,7 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
     const description = item.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>|<description>([\s\S]*?)<\/description>/i);
     const cleanUrl = decodeSearchHtml(link ?? "");
     if (!title || !cleanUrl || !/^https?:\/\//i.test(cleanUrl)) continue;
-    results.push({ title: decodeSearchHtml(title[1] ?? title[2] ?? ""), url: cleanUrl, excerpt: decodeSearchHtml(description?.[1] ?? description?.[2] ?? "").slice(0, 650), provider: "Bing" });
+    results.push({ title: decodeSearchHtml(title[1] ?? title[2] ?? ""), url: cleanUrl, excerpt: decodeSearchHtml(description?.[1] ?? description?.[2] ?? "").slice(0, 650), provider: "Bing", ...(Number.isFinite(publishedTimestamp) ? { publishedAt: new Date(publishedTimestamp).toISOString() } : {}) });
     if (results.length >= 5) break;
   }
   return results;
@@ -312,7 +312,7 @@ async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
       .replace(/<[^>]*>/g, " ");
     const excerpt = decodeSearchHtml(main).slice(0, 2400);
     if (excerpt.length < 120) return source;
-    return { ...source, title: title ? decodeSearchHtml(title).slice(0, 180) : source.title, excerpt };
+    return { ...source, title: title ? decodeSearchHtml(title).slice(0, 180) : source.title, excerpt, ...(publishedAt ? { publishedAt } : {}), ...(updatedAt ? { updatedAt } : {}) };
   } catch {
     return source;
   }
@@ -345,7 +345,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(7)], query, 12);
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
-    headers: { "cache-control": "public, max-age=120", "x-content-type-options": "nosniff" },
+    headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
   });
 }
 
