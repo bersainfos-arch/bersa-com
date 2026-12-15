@@ -18,7 +18,7 @@ import { loadLocalBersaEngine, streamHostedBersaResponse, checkLocalEngineCapabi
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Trash2,
   MessageSquare, Sparkles, PanelLeft, Lightbulb,
-  BookOpen, Languages, Code2, FileText, PencilLine, Library, Search, Wrench, Menu, Paperclip, Mic
+  BookOpen, Languages, Code2, FileText, PencilLine, Library, Search, Wrench, Menu, Paperclip, Mic, ImagePlus, Shapes
 } from "lucide-react";
 
 export const Route = createFileRoute("/bersa-ai")({
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/bersa-ai")({
   component: BersaAIPage,
 });
 
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; researching?: boolean; researchProviders?: string[] };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; researching?: boolean; researchProviders?: string[]; imageUrl?: string };
 type Chat = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
  
 const suggestions = [
@@ -66,6 +66,8 @@ function BersaAIPage() {
   const { user } = useAuth();
   const [writingMode, setWritingMode] = useState(false);
   const [researchEnabled, setResearchEnabled] = useState(true);
+  const [imageMode, setImageMode] = useState(false);
+  const [imageKind, setImageKind] = useState<"illustration" | "icon">("illustration");
   const knowledgeOwner = user?.id ?? "guest";
   const [knowledgeItems, setKnowledgeItems] = useState<KnowledgeItem[]>([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -128,7 +130,13 @@ function BersaAIPage() {
   }, [storageKey]);
 
   useEffect(() => {
-    if (loadedKey === storageKey && chats.length) localStorage.setItem(storageKey, JSON.stringify(chats.slice(0, 30)));
+    if (loadedKey === storageKey && chats.length) {
+      const persistentChats = chats.slice(0, 30).map((chat) => ({
+        ...chat,
+        messages: chat.messages.map(({ imageUrl: _imageUrl, ...message }) => message),
+      }));
+      localStorage.setItem(storageKey, JSON.stringify(persistentChats));
+    }
   }, [chats, loadedKey, storageKey]);
   useEffect(() => {
     let active = true;
@@ -247,6 +255,48 @@ function BersaAIPage() {
     setActiveId(chat.id);
     setInput("");
     setSidebarOpen(false);
+  }
+
+  async function generateImage(value = input) {
+    const prompt = value.trim();
+    if (!prompt || busy || !activeChat) return;
+    const chatId = activeChat.id;
+    const userMessage: ChatMessage = { id: makeId(), role: "user", content: (imageKind === "icon" ? "Créer une icône : " : "Créer une image : ") + prompt };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "Création du visuel en cours…" };
+    updateMessages(chatId, [...activeChat.messages, userMessage, assistantMessage]);
+    setInput("");
+    setBusy(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    try {
+      const response = await fetch("/api/bersa-ai/image", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ prompt, kind: imageKind }),
+        signal: controller.signal,
+      });
+      const payload = await response.json() as { dataURI?: string; error?: string };
+      if (!response.ok || typeof payload.dataURI !== "string" || !payload.dataURI.startsWith("data:image/")) {
+        throw new Error(payload.error || "La création du visuel a échoué.");
+      }
+      setChats((previous) => previous.map((chat) => chat.id === chatId
+        ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id
+            ? { ...message, content: "Voici le visuel créé à partir de votre description.", imageUrl: payload.dataURI }
+            : message), updatedAt: Date.now() }
+        : chat));
+      showResponseStartRef.current = true;
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        const message = error instanceof Error ? error.message : "La création du visuel est momentanément indisponible.";
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((item) => item.id === assistantMessage.id ? { ...item, content: message } : item) }
+          : chat));
+      }
+    } finally {
+      setBusy(false);
+      abortRef.current = null;
+      textareaRef.current?.focus();
+    }
   }
 
   async function sendMessage(value = input, historyOverride?: ChatMessage[]) {
@@ -550,6 +600,7 @@ function BersaAIPage() {
                     <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full"}`}>
                         <div className="max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domains: Record<string, string> = { Wikimedia: "wikipedia.org", Crossref: "crossref.org", "Google News": "news.google.com", OpenAlex: "openalex.org", "Open Library": "openlibrary.org", "Europe PMC": "europepmc.org", arXiv: "arxiv.org", GDELT: "gdeltproject.org", "OpenAlex Publishers": "openalex.org", "OpenAlex Sources": "openalex.org", "Crossref Members": "crossref.org", DuckDuckGo: "duckduckgo.com", Bing: "bing.com", Google: "google.com" }; const domain = domains[provider] ?? "wikipedia.org"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
+                        {message.imageUrl && <div className="mt-3 max-w-full overflow-hidden rounded-xl border bg-muted/20"><img src={message.imageUrl} alt={message.content || "Visuel créé par BERSA AI"} className="h-auto max-h-[70vh] w-full object-contain" loading="lazy" /><a href={message.imageUrl} download="bersa-visuel.jpg" className="block px-3 py-2 text-center text-xs font-medium text-primary">Enregistrer le visuel</a></div>}
                         {message.role === "assistant" && message.content && (
                           <div className="mt-2 flex flex-wrap items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                             <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={() => void copyMessage(message)}>{copiedId === message.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{copiedId === message.id ? "Copié" : "Copier"}</Button>
@@ -569,15 +620,16 @@ function BersaAIPage() {
             <div className="mx-auto max-w-3xl">
               <div className="rounded-2xl border bg-card px-2 pt-2 shadow-sm focus-within:border-primary/50">
                 {composerNotice && <div className="flex items-start justify-between gap-2 px-2 pb-2 text-[11px] text-muted-foreground"><span className="min-w-0 break-words">{composerNotice}</span><button type="button" className="shrink-0 font-semibold" onClick={() => setComposerNotice("")} aria-label="Fermer le message">×</button></div>}
-                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Posez votre question…" disabled={busy} rows={2} className="max-h-40 min-h-[64px] min-w-0 resize-y border-0 bg-transparent text-sm shadow-none [overflow-wrap:anywhere] focus-visible:ring-0" />
+                <Textarea ref={textareaRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); imageMode ? void generateImage() : void sendMessage(); } }} placeholder={imageMode ? (imageKind === "icon" ? "Décrivez l’icône à créer…" : "Décrivez l’image à créer…") : "Posez votre question…"} disabled={busy} rows={2} className="max-h-40 min-h-[64px] min-w-0 resize-y border-0 bg-transparent text-sm shadow-none [overflow-wrap:anywhere] focus-visible:ring-0" />
                 <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.docx,.txt,.md,.csv,.json,.xml,.html,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,.tiff" onChange={(event) => { const file = event.target.files?.[0]; if (file) void handleDocumentImport(file); event.currentTarget.value = ""; }} />
                 <div className="flex items-center justify-between gap-2 border-t px-1 py-1.5">
                   <div className="flex min-w-0 items-center gap-1">
                     <Button type="button" size="icon" variant="ghost" className="size-10 rounded-full" onClick={() => fileInputRef.current?.click()} disabled={busy || libraryBusy} aria-label="Joindre un fichier"><Paperclip className="size-5" /></Button>
-                    <Button type="button" size="icon" variant={voiceListening ? "secondary" : "ghost"} className="size-10 rounded-full" onClick={startVoiceInput} disabled={busy} aria-label={voiceListening ? "Arrêter le microphone" : "Parler au microphone"}><Mic className={`size-5 ${voiceListening ? "text-red-600" : ""}`} /></Button>
-
+                    <Button type="button" size="icon" variant={voiceListening ? "secondary" : "ghost"} className="size-10 rounded-full" onClick={startVoiceInput} disabled={busy} aria-label={voiceListening ? "Arrêter le microphone" : "Parler au microphone"}><Mic className="size-5" /></Button>
+                    <Button type="button" size="icon" variant={imageMode ? "secondary" : "ghost"} className="size-10 rounded-full" onClick={() => { setImageMode((active) => !active); setImageKind("illustration"); }} disabled={busy} aria-label={imageMode ? "Revenir à la conversation" : "Créer une image"} title="Créer une image"><ImagePlus className="size-5" /></Button>
+                    {imageMode && <Button type="button" size="sm" variant="ghost" className="h-9 px-2 text-xs" onClick={() => setImageKind((kind) => kind === "icon" ? "illustration" : "icon")} disabled={busy} aria-label="Changer le type de visuel"><Shapes className="mr-1 size-4" />{imageKind === "icon" ? "Icône" : "Image"}</Button>}
                   </div>
-                  {busy ? <Button size="icon" variant="destructive" className="size-10 rounded-full" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-10 rounded-full bg-[#102c68] hover:bg-[#173b82]" onClick={() => void sendMessage()} disabled={!input.trim()} aria-label="Envoyer le message"><Send className="size-4" /></Button>}
+                  {busy ? <Button size="icon" variant="destructive" className="size-10 rounded-full" onClick={stopGeneration} aria-label="Arrêter la génération"><Square className="size-4 fill-current" /></Button> : <Button size="icon" className="size-10 rounded-full bg-[#102c68] hover:bg-[#173b82]" onClick={() => imageMode ? void generateImage() : void sendMessage()} disabled={!input.trim()} aria-label={imageMode ? "Créer le visuel" : "Envoyer le message"}>{imageMode ? <ImagePlus className="size-4" /> : <Send className="size-4" />}</Button>}
                 </div>
               </div>
               <p className="mt-2 text-center text-[10px] text-muted-foreground">BERSA AI peut faire des erreurs. Vérifiez les informations importantes.</p>
