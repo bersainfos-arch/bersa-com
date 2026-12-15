@@ -287,7 +287,7 @@ export async function* streamHostedBersaResponse(
       try {
         parsed = JSON.parse(data) as typeof parsed;
       } catch {
-        continue; // Ignore SSE comments and keepalive events.
+        throw new Error("Le flux du moteur BERSA contient un événement invalide.");
       }
       if (typeof parsed.error === "string" && parsed.error) throw new Error(parsed.error);
       const chunk = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? parsed.response;
@@ -326,6 +326,9 @@ export async function* streamHostedBersaResponse(
     }
     throw error;
   } finally {
-    try { reader.releaseLock(); } catch { /* Already released before a retry. */ }
+    // Libérer le flux côté serveur dès qu'une génération est annulée ou échoue.
+    // cancel() est sans effet dommageable lorsque le flux est déjà terminé.
+    try { await reader.cancel(); } catch { /* Le flux peut être déjà fermé ou libéré pour reprise. */ }
+    try { reader.releaseLock(); } catch { /* Déjà libéré avant une reprise. */ }
   }
 }
