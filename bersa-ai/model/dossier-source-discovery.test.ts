@@ -1,0 +1,51 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { discoverAllBersaDossierSources, discoverBersaDossierSources, BERSA_DOSSIER_SEARCH_PROFILES } from "./dossier-source-discovery";
+
+vi.mock("../src/public-web-research", () => ({
+  searchPublicWeb: vi.fn(async (query: string) => ({
+    sources: [{
+      title: "Étude scientifique " + query,
+      url: "https://example.org/document?utm_source=test#section",
+      excerpt: "Notice bibliographique, contenu intégral non consulté.",
+      provider: "OpenAlex",
+    }, {
+      title: "URL non sécurisée",
+      url: "javascript:alert(1)",
+      excerpt: "Doit être écartée.",
+      provider: "OpenAlex",
+    }],
+    warnings: [],
+  })),
+}));
+afterEach(() => vi.clearAllMocks());
+
+describe("BERSA dossier source discovery", () => {
+  it("defines a search profile for each of the ten configured dossiers", () => {
+    expect(BERSA_DOSSIER_SEARCH_PROFILES).toHaveLength(10);
+    expect(BERSA_DOSSIER_SEARCH_PROFILES.every((profile) => profile.queries.length > 0)).toBe(true);
+  });
+
+  it("returns candidates without asserting rights or training eligibility", async () => {
+    const result = await discoverBersaDossierSources("science");
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0]).toMatchObject({
+      dossierId: "science",
+      discoveryStatus: "candidate_only",
+      rightsStatus: "not_assessed",
+      fullTextStatus: "not_retrieved",
+      trainingEligible: false,
+      url: "https://example.org/document?utm_source=test",
+    });
+  });
+
+  it("rejects unknown dossiers and invalid candidate limits", async () => {
+    await expect(discoverBersaDossierSources("unknown")).rejects.toThrow("Unknown BERSA");
+    await expect(discoverBersaDossierSources("science", { maximumCandidates: 101 })).rejects.toThrow("maximumCandidates");
+  });
+
+  it("discovers sources dossier by dossier with bounded concurrency", async () => {
+    const results = await discoverAllBersaDossierSources({ maximumCandidatesPerDossier: 2 });
+    expect(results).toHaveLength(10);
+    expect(results.every((result) => result.candidates.every((candidate) => candidate.trainingEligible === false))).toBe(true);
+  });
+});
