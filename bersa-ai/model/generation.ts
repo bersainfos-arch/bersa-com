@@ -1,0 +1,105 @@
+/**
+ * Autoregressive BERSA token generation.
+ * Uses only the supplied BERSA weights and native forward pass.
+ */
+import type { BersaModelConfig } from "./architecture";
+import type { BersaModelWeights } from "./model";
+import { bersaForward } from "./model";
+
+export interface BersaGenerationOptions {
+  readonly maxNewTokens: number;
+  /** Zero selects greedy decoding; positive values enable temperature sampling. */
+  readonly temperature?: number;
+  readonly topK?: number;
+  readonly eosTokenId?: number;
+  readonly seed?: number;
+}
+
+export interface BersaGenerationResult {
+  readonly promptTokenIds: readonly number[];
+  readonly generatedTokenIds: readonly number[];
+  readonly allTokenIds: readonly number[];
+  readonly stopReason: "eos" | "length";
+}
+
+function randomGenerator(seed: number): () => number {
+  let state = seed >>> 0 || 1;
+  return () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 4_294_967_296;
+  };
+}
+
+function sampleToken(
+  logits: Float32Array,
+  temperature: number,
+  topK: number,
+  random: () => number,
+): number {
+  const candidates = Array.from({ length: logits.length }, (_, tokenId) => tokenId)
+    .sort((left, right) => {
+      const difference = logits[right]! - logits[left]!;
+      return difference === 0 ? left - right : difference;
+    })
+    .slice(0, topK);
+  if (temperature === 0) return candidates[0]!;
+
+  const maximum = logits[candidates[0]!]! / temperature;
+  const weights = candidates.map((tokenId) => Math.exp(logits[tokenId]! / temperature - maximum));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let draw = random() * total;
+  for (let index = 0; index < candidates.length; index += 1) {
+    draw -= weights[index]!;
+    if (draw <= 0) return candidates[index]!;
+  }
+  return candidates[candidates.length - 1]!;
+}
+
+export function generateBersaTokens(
+  promptTokenIds: readonly number[],
+  config: BersaModelConfig,
+  weights: BersaModelWeights,
+  options: BersaGenerationOptions,
+): BersaGenerationResult {
+  if (promptTokenIds.length === 0) throw new Error("Generation requires at least one prompt token.");
+  if (!Number.isSafeInteger(options.maxNewTokens) || options.maxNewTokens <= 0) {
+    throw new Error("Maximum generated token count must be a positive integer.");
+  }
+  const temperature = options.temperature ?? 0;
+  const topK = options.topK ?? config.vocabularySize;
+  const eosTokenId = options.eosTokenId ?? 3;
+  const seed = options.seed ?? 1;
+  if (!Number.isFinite(temperature) || temperature < 0) {
+    throw new Error("Generation temperature must be finite and non-negative.");
+  }
+  if (!Number.isSafeInteger(topK) || topK <= 0 || topK > config.vocabularySize) {
+    throw new Error("Top-k must be a positive integer no larger than the vocabulary.");
+  }
+  if (!Number.isSafeInteger(eosTokenId) || eosTokenId < 0 || eosTokenId >= config.vocabularySize) {
+    throw new Error("EOS token ID is outside the model vocabulary.");
+  }
+  if (!Number.isSafeInteger(seed)) throw new Error("Generation seed must be a safe integer.");
+
+  const random = randomGenerator(seed);
+  const generatedTokenIds: number[] = [];
+  const allTokenIds = [...promptTokenIds];
+  let stopReason: BersaGenerationResult["stopReason"] = "length";
+
+  for (let step = 0; step < options.maxNewTokens; step += 1) {
+    const context = allTokenIds.slice(-config.maximumSequenceLength);
+    const result = bersaForward(context, config, weights);
+    const lastOffset = (result.logits.rows - 1) * config.vocabularySize;
+    const lastLogits = result.logits.data.slice(lastOffset, lastOffset + config.vocabularySize);
+    const nextToken = sampleToken(lastLogits, temperature, topK, random);
+    generatedTokenIds.push(nextToken);
+    allTokenIds.push(nextToken);
+    if (nextToken === eosTokenId) {
+      stopReason = "eos";
+      break;
+    }
+  }
+
+  return { promptTokenIds: [...promptTokenIds], generatedTokenIds, allTokenIds, stopReason };
+}
