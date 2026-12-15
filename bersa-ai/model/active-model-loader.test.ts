@@ -3,7 +3,7 @@ import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
 import { decodeBersaModelCheckpoint, encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
 import { getBersaModelCheckpointTensors } from "./model-checkpoint";
-import { writeBersaQuantizedArtifacts, type BersaArtifactStore } from "./artifact-store";
+import { computeBersaSha256, writeBersaQuantizedArtifacts, type BersaArtifactStore } from "./artifact-store";
 import { writeBersaTokenizerArtifact } from "./tokenizer-checkpoint";
 import { registerBersaModelVersion, validateBersaModelVersion, promoteBersaModelVersion } from "./model-version-registry";
 import { loadActiveBersaModel } from "./active-model-loader";
@@ -79,6 +79,22 @@ describe("active BERSA model loader", () => {
     expect(loaded.versionId).toBe("test-version-1");
     expect(loaded.tokenizer.tokens).toEqual(tokenizer.tokens);
     expect(loaded.runtime.status().loaded).toBe(true);
+
+    const tokenizerBytes = await store.get(`${prefix}/tokenizer.json`);
+    if (!tokenizerBytes) throw new Error("Test tokenizer missing.");
+    tokenizerBytes[0] = tokenizerBytes[0]! ^ 0x01;
+    await store.put(`${prefix}/tokenizer.json`, tokenizerBytes);
+    await expect(loadActiveBersaModel(store, {
+      modelName: config.name,
+      config,
+      availableMemoryBytes: 128 * 1024 * 1024,
+      artifacts: {
+        maximumArtifactBytes: 1_000_000,
+        maximumTensorArtifactBytes: 1_000_000,
+        maximumFloat32WeightBytes: 1_000_000,
+      },
+      runtime: { maximumWeightBytes: 1_000_000, maximumNewTokens: 4 },
+    })).rejects.toThrow("tokenizer SHA-256 verification failed");
   });
 
   it("refuses to load when the active version has no tokenizer artifact", async () => {
@@ -169,7 +185,13 @@ describe("active BERSA model loader", () => {
     const manifest = JSON.parse(new TextDecoder().decode(manifestBytes));
     const embeddings = manifest.tensors.find((tensor: { name: string }) => tensor.name === "token_embeddings");
     embeddings.shape = [1, 20];
-    await store.put(`${prefix}/manifest.json`, new TextEncoder().encode(JSON.stringify(manifest)));
+    const changedManifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
+    await store.put(`${prefix}/manifest.json`, changedManifestBytes);
+    const integrityBytes = await store.get(`${prefix}/bundle-integrity.json`);
+    if (!integrityBytes) throw new Error("Test bundle integrity record missing.");
+    const integrity = JSON.parse(new TextDecoder().decode(integrityBytes));
+    integrity.manifestSha256 = await computeBersaSha256(changedManifestBytes);
+    await store.put(`${prefix}/bundle-integrity.json`, new TextEncoder().encode(JSON.stringify(integrity)));
 
     await expect(loadActiveBersaModel(store, {
       modelName: config.name,
