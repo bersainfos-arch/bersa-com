@@ -12,6 +12,7 @@ function options(availableMemoryBytes?: number) {
     model: {
       modelName: BERSA_110M_CONFIG.name,
       config: BERSA_110M_CONFIG,
+      releasePublicKey: { kty: "EC", crv: "P-256", x: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", y: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
       ...(availableMemoryBytes !== undefined ? { availableMemoryBytes } : {}),
       artifacts: {
         maximumArtifactBytes: 512 * 1024 * 1024,
