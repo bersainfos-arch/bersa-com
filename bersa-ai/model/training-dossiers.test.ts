@@ -35,6 +35,13 @@ describe("BERSA multi-dossier training registry", () => {
       .toThrow("Unknown BERSA training dossier");
   });
 
+  it("rejects duplicate record IDs across dossier folders", () => {
+    expect(() => validateBersaDossierInputs({
+      science: [record],
+      education: [record],
+    })).toThrow("globally unique");
+  });
+
   it("rejects an empty multi-dossier submission", () => {
     expect(() => validateBersaDossierInputs({})).toThrow("At least one dossier");
   });
