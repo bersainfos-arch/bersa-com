@@ -126,6 +126,28 @@ describe("BERSA durable tokenizer resume", () => {
     expect(resumed.merges).toEqual(first.merges);
   });
 
+
+  it("reuses durable segment statistics without rereading the corpus", async () => {
+    const corpus = ["science science science", "savoir science", "science et savoir"];
+    const fingerprint = "0123456789abcdef";
+    let saved: BersaTokenizerTrainingCheckpoint | null = null;
+    let statistics: Array<{ segment: string; frequency: number }> | null = null;
+    const adapter: BersaTokenizerCheckpointAdapter = {
+      async load() { return saved; },
+      async save(checkpoint) { saved = checkpoint; },
+      async loadStatistics(value) { return value === fingerprint ? statistics : null; },
+      async saveStatistics(value, entries) { if (value === fingerprint) statistics = [...entries]; },
+    };
+    const original = await trainBersaTokenizerFromAsyncSource(async function* () {
+      for (const text of corpus) yield text;
+    }, 96, 250_000, 100, adapter, fingerprint);
+    expect(statistics).not.toBeNull();
+    const resumed = await trainBersaTokenizerFromAsyncSource(async function* () {
+      throw new Error("The corpus should not be reread when statistics are cached.");
+    }, 96, 250_000, 100, adapter, fingerprint);
+    expect(resumed.tokens).toEqual(original.tokens);
+    expect(resumed.merges).toEqual(original.merges);
+  });
   it("rejects a saved tokenizer checkpoint for a different corpus", async () => {
     let saved: BersaTokenizerTrainingCheckpoint | null = null;
     const adapter: BersaTokenizerCheckpointAdapter = {
