@@ -1,188 +1,51 @@
 /**
- * BERSA AI — on-device inference adapter.
- * Loads WebLLM only in the browser. No server route, API key, Gemini or Groq.
+ * BERSA AI — transport de conversation.
+ *
+ * L'inférence sur téléphone et les modèles tiers WebLLM/Qwen sont désactivés.
+ * Le chat utilise uniquement le transport serveur BERSA existant ; celui-ci
+ * reste fail-closed tant qu'un véritable moteur BERSA autorisé n'est pas relié.
  */
 export type LocalEngineProgress = {
   progress: number;
   text: string;
 };
 
-type ChatChunk = { choices?: Array<{ delta?: { content?: string } }> };
-type LocalChatEngine = {
-  chat: {
-    completions: {
-      create(options: {
-        messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
-        temperature: number;
-        max_tokens: number;
-        stream: true;
-      }): Promise<AsyncIterable<ChatChunk>>;
-    };
-  };
-};
-type WebLLMModule = {
-  CreateMLCEngine(
-    modelId: string,
-    options?: { initProgressCallback?: (report: { progress?: number; text?: string }) => void },
-  ): Promise<LocalChatEngine>;
-};
-
+// Exports conservés pour compatibilité avec l'interface historique.
+// Ils ne désignent plus de modèle téléchargeable ni de moteur local actif.
 export const LOCAL_BERSA_MODELS = [
   {
-    id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
-    label: "Léger — 0,5 milliard de paramètres",
-    estimatedMemory: "mémoire estimée : 945 Mo",
-    description: "À privilégier sur les téléphones modestes ; réponses plus simples.",
-  },
-  {
-    id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
-    label: "Équilibré — 1,5 milliard de paramètres",
-    estimatedMemory: "mémoire estimée : 1,6 Go",
-    description: "Meilleur compromis qualité/capacité, demande davantage de mémoire.",
+    id: "BERSA-LM-NON-DISPONIBLE",
+    label: "Inférence locale désactivée",
+    estimatedMemory: "Aucun téléchargement",
+    description: "BERSA ne télécharge aucun modèle tiers sur cet appareil.",
   },
 ] as const;
 
 export type LocalBersaModelId = (typeof LOCAL_BERSA_MODELS)[number]["id"];
-export const DEFAULT_LOCAL_BERSA_MODEL: LocalBersaModelId = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
-const MODULE_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
-let enginePromise: Promise<LocalChatEngine> | null = null;
-let loadedModelId: LocalBersaModelId | null = null;
+export const DEFAULT_LOCAL_BERSA_MODEL: LocalBersaModelId = "BERSA-LM-NON-DISPONIBLE";
+export const LOCAL_BERSA_MODEL = LOCAL_BERSA_MODELS[0];
 
-export function checkLocalEngineCapability(): { supported: boolean; reason?: string } {
-  if (typeof window === "undefined" || typeof navigator === "undefined") {
-    return { supported: false, reason: "Ouvrez BERSA AI dans un navigateur." };
-  }
-  if (!window.isSecureContext) {
-    return { supported: false, reason: "Une connexion HTTPS sécurisée est nécessaire." };
-  }
-  if (!("gpu" in navigator)) {
-    return { supported: false, reason: "Ce navigateur ne prend pas en charge WebGPU. Essayez une version récente de Chrome ou Edge." };
-  }
-  return { supported: true };
+const LOCAL_INFERENCE_DISABLED =
+  "L'inférence locale sur téléphone est désactivée. Aucun modèle tiers ne sera téléchargé ; le chat attend le moteur BERSA autorisé.";
+
+export function checkLocalEngineCapability(): { supported: false; reason: string } {
+  return { supported: false, reason: LOCAL_INFERENCE_DISABLED };
 }
 
 export async function loadLocalBersaEngine(
-  onProgress: (progress: LocalEngineProgress) => void,
-  modelId: LocalBersaModelId = DEFAULT_LOCAL_BERSA_MODEL,
+  _onProgress: (progress: LocalEngineProgress) => void,
+  _modelId: LocalBersaModelId = DEFAULT_LOCAL_BERSA_MODEL,
 ): Promise<void> {
-  const capability = checkLocalEngineCapability();
-  if (!capability.supported) throw new Error(capability.reason);
-  if (enginePromise) {
-    if (loadedModelId !== modelId) throw new Error("Un autre modèle est déjà chargé. Rechargez la page pour changer de modèle.");
-    return enginePromise.then(() => undefined);
-  }
-
-  enginePromise = (async () => {
-    onProgress({ progress: 0, text: "Vérification de l'adaptateur graphique…" });
-    const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu;
-    if (!gpu) throw new Error("WebGPU est absent de ce navigateur. Utilisez Chrome récent compatible WebGPU.");
-    type GPUPreflightAdapter = {
-      requestDevice?: () => Promise<{ destroy?: () => void; lost?: Promise<{ message?: string; reason?: string }> }>;
-      features?: Set<string>;
-      limits?: { maxBufferSize?: number; maxStorageBufferBindingSize?: number };
-    };
-    let adapter: GPUPreflightAdapter | null;
-    try {
-      adapter = await gpu.requestAdapter() as GPUPreflightAdapter | null;
-    } catch (error) {
-      throw new Error("Le navigateur n'a pas pu initialiser WebGPU : " + describeEngineError(error));
-    }
-    if (!adapter) throw new Error("Aucun adaptateur graphique WebGPU n'est disponible. Vérifiez les paramètres graphiques du navigateur ou essayez un appareil compatible.");
-    if (typeof adapter.requestDevice !== "function") {
-      throw new Error("Un adaptateur graphique a été détecté, mais il ne permet pas de créer un périphérique WebGPU. Mettez le navigateur à jour ou essayez un appareil compatible.");
-    }
-
-    // Vérifie réellement que le navigateur peut créer un périphérique GPU
-    // avant de télécharger plusieurs centaines de mégaoctets de modèle.
-    let probeDevice: { destroy?: () => void; lost?: Promise<{ message?: string; reason?: string }> } | undefined;
-    try {
-      probeDevice = await adapter.requestDevice();
-      if (!probeDevice) throw new Error("Le navigateur a retourné un périphérique WebGPU vide.");
-    } catch (error) {
-      throw new Error("WebGPU est présent, mais l'initialisation du périphérique graphique a échoué : " + describeEngineError(error));
-    } finally {
-      probeDevice?.destroy?.();
-    }
-
-    onProgress({ progress: 1, text: "Périphérique graphique vérifié. Chargement du moteur WebLLM…" });
-    let webllm: WebLLMModule;
-    try {
-      // A pinned ESM CDN build avoids coupling the main app bundle to WebLLM.
-      webllm = await import(/* @vite-ignore */ MODULE_URL) as WebLLMModule;
-    } catch (error) {
-      throw new Error("Impossible de télécharger le moteur WebLLM. Vérifiez la connexion Internet, puis rechargez la page. Détail : " + describeEngineError(error));
-    }
-    if (typeof webllm.CreateMLCEngine !== "function") {
-      throw new Error("Le module WebLLM chargé ne fournit pas CreateMLCEngine. Rechargez la page et réessayez.");
-    }
-
-    loadedModelId = modelId;
-    try {
-      return await webllm.CreateMLCEngine(modelId, {
-        initProgressCallback: (report) => onProgress({
-          progress: Math.max(0, Math.min(100, Math.round((report.progress ?? 0) * 100))),
-          text: report.text || "Téléchargement et chargement du modèle…",
-        }),
-      });
-    } catch (error) {
-      throw new Error("WebLLM n'a pas pu initialiser le modèle " + modelId + " : " + describeEngineError(error));
-    }
-  })();
-
-  try {
-    await enginePromise;
-  } catch (error) {
-    enginePromise = null;
-    loadedModelId = null;
-    throw error;
-  }
-}
-
-function describeEngineError(error: unknown): string {
-  if (error instanceof Error) {
-    const cause = (error as Error & { cause?: unknown }).cause;
-    const causeText = cause instanceof Error ? cause.message : typeof cause === "string" ? cause : "";
-    return [error.message, causeText].filter(Boolean).join(" — ").slice(0, 700);
-  }
-  return (typeof error === "string" ? error : "Erreur technique non détaillée.").slice(0, 700);
+  throw new Error(LOCAL_INFERENCE_DISABLED);
 }
 
 export async function* streamLocalBersaResponse(
-  messages: Array<{ role: "user" | "assistant"; content: string }>,
-  signal?: AbortSignal,
-  streamRetry = 0,
+  _messages: Array<{ role: "user" | "assistant"; content: string }>,
+  _signal?: AbortSignal,
+  _streamRetry = 0,
 ): AsyncGenerator<string, void, unknown> {
-  if (!enginePromise) throw new Error("Chargez d'abord le moteur autonome BERSA AI.");
-  if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
-  const engine = await enginePromise;
-  const history = messages.slice(-12);
-  const stream = await engine.chat.completions.create({
-    messages: [
-      {
-        role: "system",
-        content: [
-          "Tu es BERSA AI, un assistant généraliste francophone, rigoureux, pédagogique et utile.",
-          "Réponds dans la langue de l'utilisateur. Traite les demandes de culture générale, études, droit, sciences, rédaction, analyse, traduction et programmation selon tes connaissances.",
-          "Pour les sujets sensibles ou importants, expose les limites et recommande de vérifier les informations. N'invente jamais de références, citations, décisions, statistiques ou liens.",
-          "Pour les travaux académiques, structure les réponses, développe les raisonnements et distingue les faits établis des hypothèses.",
-          "Tu fonctionnes localement sur l'appareil. N'affirme pas avoir effectué une recherche Internet ou consulté une source si ce n'est pas le cas.",
-        ].join("\n"),
-      },
-      ...history,
-    ],
-    temperature: 0.5,
-    max_tokens: 2048,
-    stream: true,
-  });
-  for await (const chunk of stream) {
-    if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
-    const text = chunk.choices?.[0]?.delta?.content;
-    if (typeof text === "string" && text) yield text;
-  }
+  throw new Error(LOCAL_INFERENCE_DISABLED);
 }
-
-export const LOCAL_BERSA_MODEL = LOCAL_BERSA_MODELS.find((model) => model.id === DEFAULT_LOCAL_BERSA_MODEL)!;
-
 
 export interface HostedBersaGenerationOptions {
   maxTokens?: number;
