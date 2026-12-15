@@ -99,6 +99,8 @@ function BersaAIPage() {
   const [copiedId, setCopiedId] = useState("");
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const responseStartRef = useRef<HTMLElement>(null);
+  const showResponseStartRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const activeChat = chats.find((chat) => chat.id === activeId);
 
@@ -165,7 +167,14 @@ function BersaAIPage() {
   async function handleKnowledgeDelete(id: string) { await deleteKnowledge(knowledgeOwner, id); await refreshKnowledge(); }
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (busy) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      return;
+    }
+    if (showResponseStartRef.current) {
+      responseStartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      showResponseStartRef.current = false;
+    }
   }, [activeChat?.messages, busy]);
 
   function updateMessages(chatId: string, messages: ChatMessage[]) {
@@ -222,6 +231,7 @@ function BersaAIPage() {
     try {
       const calculation = calculateExplicitRequest(text);
       if (calculation !== null) {
+        showResponseStartRef.current = true;
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: calculation } : message), updatedAt: Date.now() }
           : chat));
@@ -269,6 +279,7 @@ function BersaAIPage() {
           : chat));
       }
       if (!answer.trim()) throw new Error("Aucune réponse n'a été générée. Réessayez.");
+      showResponseStartRef.current = true;
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         setComposerNotice("Je n’ai pas pu préparer la réponse. Veuillez réessayer.");
@@ -417,13 +428,6 @@ function BersaAIPage() {
             onSave={() => void handleMemorySave()} onImport={(file) => void handleDocumentImport(file)}
             onDelete={(id) => void handleKnowledgeDelete(id)} onClose={() => setLibraryOpen(false)}
           />}
-          {!engineReady && activeChat && activeChat.messages.length > 0 && <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/30 px-3 py-2">
-            <label htmlFor="bersa-local-model-existing" className="text-[11px] font-medium">Modèle local :</label>
-            <select id="bersa-local-model-existing" value={selectedModel} disabled={engineLoading} onChange={(event) => { const value = event.target.value as LocalBersaModelId; setSelectedModel(value); localStorage.setItem("bersa-ai-local-model", value); }} className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs">
-              {LOCAL_BERSA_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label} · {model.estimatedMemory}</option>)}
-            </select>
-            <span className="text-[10px] text-muted-foreground">{engineLoading ? engineStatus : "Sélectionnez puis activez le moteur."}</span>
-          </div>}
           <ScrollArea className="min-h-0 flex-1">
             <div className="mx-auto w-full min-w-0 max-w-3xl px-3 py-4 sm:px-6 sm:py-6">
               {!activeChat?.messages.length ? (
@@ -453,7 +457,7 @@ function BersaAIPage() {
               ) : (
                 <div className="space-y-8">
                   {activeChat.messages.map((message, index) => (
-                    <article key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+                    <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`min-w-0 max-w-full ${message.role === "user" ? "max-w-[92%] rounded-2xl bg-muted px-4 py-3 sm:max-w-[85%]" : "w-full"}`}>
                         <div className="max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-7 text-foreground">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex items-center gap-2 text-muted-foreground"><span className="size-2 animate-pulse rounded-full bg-primary" /> Réflexion en cours…</span> : "")}</div>
                         {message.role === "assistant" && message.content && (
