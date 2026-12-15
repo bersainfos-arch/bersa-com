@@ -154,3 +154,18 @@ Correction appliquée :
 Commits de correction : `a758bb8f74cbc6f8e05f2b2821f272cd0f95ff16`, `f67f73288148d9f4fa734ed19ef1d3f9e26e9af5`, `e713a40930ba229e4c79f6241a9be9e4cf8cac7e`, `0aa18dc4c94955f6c0c0140b9bb42181730e68fa`, `3ab2e943ceb06b1b4ae456968e0cacb6e66a0eba`, avec test dédié dans `af2b4996d1cb39685a1404007ba859590d5fe093`.
 
 **État de validation :** le premier passage CI sur le commit de test `af2b4996d1cb39685a1404007ba859590d5fe093` a échoué à TypeScript à cause d'une ancienne référence de type à `readBersaArtifactManifest` après le renommage du décodeur. Cette référence a été corrigée dans `f5ef56b6fa1f4b277909980dff4aa340a8195869`. Au moment de cette mise à jour, aucun résultat CI n'est encore disponible pour ce commit correctif : la suite complète et le build restent à confirmer. Aucun déploiement n'a été lancé.
+
+
+### Addendum 8 — inscription et activation d'une version complète et intègre
+
+La revue du registre des versions a révélé un écart : les empreintes du manifeste et du tokenizer étaient facultatives dans le type et l'inscription pouvait accepter un manifeste sans tokenizer, alors que le chargeur actif exigeait les deux empreintes. L'inscription pouvait donc créer une version candidate vouée à échouer au chargement. En outre, la promotion vérifiait seulement l'existence du manifeste, pas la conservation de ses octets ni celle du tokenizer après inscription.
+
+Corrections apportées :
+- les empreintes SHA-256 du manifeste et du tokenizer sont maintenant obligatoires dans les enregistrements de version ;
+- l'inscription refuse un manifeste invalide, un nom de modèle différent, une clé de manifeste étrangère au préfixe ou un tokenizer absent/vide ;
+- la promotion et le rollback recalculent les empreintes du manifeste et du tokenizer et refusent toute modification postérieure à l'inscription ;
+- les tests du registre utilisent maintenant des fixtures de manifeste v2 structurellement valides et couvrent les artefacts incomplets, les références incohérentes et les altérations après inscription.
+
+Commits : `8a56f82c1251eee875fa8713fd1a00a1351e1df1`, `18253b914af6c0f9b52f4b1e614c51072fad6c0e`, `35e91479f1239b44d7802dcbb2ff63cd598ee7b4`, `153b3a9a2359afc71b43415bf53d7d068e25bade`, `2b08d72bc1e49f63a1f4c7261e02fcc056046840`, `64ee0ef254135afdc240e62f23f58e22da2c9148`.
+
+**Validation :** la CI du commit `f5ef56b6fa1f4b277909980dff4aa340a8195869` a réussi, mais aucune exécution CI n'est encore rapportée pour cette nouvelle série de changements du registre. Ne pas considérer l'étape comme validée avant le passage TypeScript, tests, tests conversationnels, tests BERSA-LM et build.
