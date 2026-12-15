@@ -214,7 +214,7 @@ export function parseDuckDuckGoResults(html: string): WebSearchItem[] {
   const blocks = html.split(/class=["'][^"']*\bresult\b[^"']*["']/i).slice(1);
   for (const block of blocks) {
     const anchor = block.match(/<a\b([^>]*\bclass=["'][^"']*\bresult__a\b[^"']*["'][^>]*)>([\s\S]*?)<\/a>/i);
-    const href = anchor?.[1].match(/\bhref=["']([^"']+)["']/i)?.[1];
+    const href = anchor?.[1]?.match(/\bhref=["']([^"']+)["']/i)?.[1];
     const title = anchor?.[2];
     const snippet = block.match(/class=["'][^"']*\bresult__snippet\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1] ?? "";
     const dateText = block.match(/class=["'][^"']*\bresult__timestamp\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1];
