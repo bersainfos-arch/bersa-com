@@ -155,6 +155,99 @@ export function importBersaDossierJsonl(
   return { dossierId, records, issues, linesRead };
 }
 
+
+export interface BersaJsonlStreamBatch {
+  readonly dossierId: string;
+  readonly records: readonly CorpusInputRecord[];
+  readonly issues: readonly BersaJsonlImportIssue[];
+  readonly firstLine: number;
+  readonly lastLine: number;
+  readonly linesRead: number;
+}
+
+export interface BersaJsonlStreamOptions extends BersaJsonlImportOptions {
+  readonly batchSize?: number;
+}
+
+/**
+ * Incrementally imports an async stream of individual JSONL lines.
+ * The caller owns the line reader (file, object storage, or network stream);
+ * this function retains at most one output batch plus the compact ID index.
+ */
+export async function* importBersaDossierJsonlLines(
+  dossierId: string,
+  lines: AsyncIterable<string>,
+  options: BersaJsonlStreamOptions = {},
+): AsyncGenerator<BersaJsonlStreamBatch, void, void> {
+  if (!BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === dossierId)) {
+    throw new Error(`Unknown BERSA training dossier: ${dossierId}`);
+  }
+  const batchSize = options.batchSize ?? 500;
+  const maxRecords = options.maxRecords ?? 100_000;
+  const maxLineCharacters = options.maxLineCharacters ?? 250_000;
+  const maxIdCharacters = options.maxIdCharacters ?? 200;
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 10_000
+    || !Number.isSafeInteger(maxRecords) || maxRecords < 1
+    || !Number.isSafeInteger(maxLineCharacters) || maxLineCharacters < 1
+    || !Number.isSafeInteger(maxIdCharacters) || maxIdCharacters < 1 || maxIdCharacters > 1_000) {
+    throw new Error("Invalid BERSA JSONL streaming limits.");
+  }
+
+  const seenIds = new Set<string>();
+  let records: CorpusInputRecord[] = [];
+  let issues: BersaJsonlImportIssue[] = [];
+  let firstLine = 0;
+  let lastLine = 0;
+  let linesRead = 0;
+  let batchLines = 0;
+  let lineNumber = 0;
+
+  for await (const rawLine of lines) {
+    lineNumber += 1;
+    if (!rawLine.trim()) continue;
+    linesRead += 1;
+    if (linesRead > maxRecords) {
+      issues.push({ line: lineNumber, reason: `Limite de ${maxRecords} enregistrements dépassée.` });
+      lastLine = lineNumber;
+      batchLines += 1;
+      break;
+    }
+    if (firstLine === 0) firstLine = lineNumber;
+    lastLine = lineNumber;
+    batchLines += 1;
+
+    if (rawLine.length > maxLineCharacters) {
+      issues.push({ line: lineNumber, reason: `Ligne trop longue (maximum ${maxLineCharacters} caractères).` });
+    } else {
+      const parsed = importBersaDossierJsonl(dossierId, rawLine, {
+        ...options, maxRecords: 1, batchSize: undefined,
+      });
+      const record = parsed.records[0];
+      if (record && seenIds.has(record.id)) {
+        issues.push({ line: lineNumber, reason: "Identifiant dupliqué dans ce dossier.", recordId: record.id });
+      } else {
+        if (record) {
+          seenIds.add(record.id);
+          records.push(record);
+        }
+        issues.push(...parsed.issues.map((issue) => ({ ...issue, line: lineNumber })));
+      }
+    }
+
+    if (records.length >= batchSize || batchLines >= batchSize) {
+      yield { dossierId, records, issues, firstLine, lastLine, linesRead: batchLines };
+      records = [];
+      issues = [];
+      firstLine = 0;
+      batchLines = 0;
+    }
+  }
+
+  if (batchLines > 0 || records.length > 0 || issues.length > 0) {
+    yield { dossierId, records, issues, firstLine, lastLine, linesRead: batchLines };
+  }
+}
+
 /** Import several folder payloads while enforcing globally unique record IDs. */
 export function importBersaDossierJsonlBatch(
   sources: Readonly<Record<string, string>>,
