@@ -6,6 +6,7 @@ import { initializeBersaModelWeights } from "./initialize";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import {
   evaluateBersaAsyncExamplesByGroup,
+  evaluateBersaAsyncExamplesWithGroups,
   resumeBersaStreamingTrainingFromLatestCheckpoint,
   trainBersaModelFromAsyncStreams,
 } from "./streaming-durable-training";
@@ -34,10 +35,14 @@ describe("BERSA streaming durable trainer", () => {
       { recordId: "b", language: "ln", dossierId: "education", inputTokenIds: [1, 3], targetTokenIds: [3, 2] },
     ];
     const source = async function* () { for (const item of examples) yield item; };
+    const grouped = await evaluateBersaAsyncExamplesWithGroups(source(), config, initialized.weights);
     const languages = await evaluateBersaAsyncExamplesByGroup(source, "language", config, initialized.weights);
     const dossiers = await evaluateBersaAsyncExamplesByGroup(source, "dossier", config, initialized.weights);
     expect(languages.map((item) => item.groupId)).toEqual(["fr", "ln"]);
     expect(dossiers.map((item) => item.groupId)).toEqual(["education", "general"]);
+    expect(grouped.byLanguage).toEqual(languages);
+    expect(grouped.byDossier).toEqual(dossiers);
+    expect(grouped.overall.examples).toBe(2);
     expect(languages.reduce((sum, item) => sum + item.examplesEvaluated, 0)).toBe(2);
     expect(dossiers.reduce((sum, item) => sum + item.tokenCount, 0)).toBe(4);
   });
