@@ -1,0 +1,47 @@
+name: BERSA — Découverte bibliographique (métadonnées seulement)
+
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: "Sujet de recherche bibliographique (3 à 200 caractères)"
+        required: true
+        type: string
+        default: "open education"
+      rows:
+        description: "Nombre maximal de notices (1 à 50)"
+        required: true
+        type: number
+        default: 20
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+
+      - name: Découvrir des notices Crossref sans télécharger les textes
+        env:
+          BERSA_CROSSREF_QUERY: ${{ inputs.query }}
+          BERSA_CROSSREF_ROWS: ${{ inputs.rows }}
+          BERSA_CROSSREF_OUTPUT: bersa-ai/corpus/discovered-crossref.jsonl
+        run: bun run bersa:corpus:discover-crossref
+
+      - name: Publier le registre de candidats pour revue humaine
+        uses: actions/upload-artifact@v4
+        with:
+          name: bersa-crossref-rights-pending
+          path: bersa-ai/corpus/discovered-crossref.jsonl
+          if-no-files-found: error
+          retention-days: 14
