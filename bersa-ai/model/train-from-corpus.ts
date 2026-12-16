@@ -9,6 +9,7 @@ import {
 } from "../src/corpus-preparation";
 import type { BersaModelConfig } from "./architecture";
 import { buildBersaDataset, type BersaDatasetBundle } from "./dataset";
+import { assertBersaGeneratedExampleCoverage } from "./training-example-coverage";
 import {
   initializeBersaModelWeights,
   type BersaInitializationOptions,
@@ -54,6 +55,9 @@ export function trainBersaFromAuthorizedCorpus(
   if (dataset.splits.train.examples.length === 0) {
     throw new Error("The authorized training split did not produce any next-token examples.");
   }
+  assertBersaGeneratedExampleCoverage([
+    dataset.splits.train.examples, dataset.splits.validation.examples, dataset.splits.test.examples,
+  ]);
 
   const initializationOptions: BersaInitializationOptions = {
     ...(options.initializationSeed !== undefined ? { seed: options.initializationSeed } : {}),
