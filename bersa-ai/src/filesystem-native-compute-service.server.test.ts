@@ -8,7 +8,6 @@ function options(rootDirectory: string) {
     model: {
       modelName: BERSA_110M_CONFIG.name,
       config: BERSA_110M_CONFIG,
-      availableMemoryBytes: 2 * 1024 * 1024 * 1024,
       artifacts: {
         maximumArtifactBytes: 512 * 1024 * 1024,
         maximumTensorArtifactBytes: 256 * 1024 * 1024,
