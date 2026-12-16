@@ -7,6 +7,14 @@
 import { BERSA_110M_CONFIG } from "../model/architecture";
 import { createBersaLMPrivateHostService } from "../src/bersa-lm-private-host.server";
 
+declare const Bun: {
+  serve(options: {
+    hostname: string;
+    port: number;
+    fetch: (request: Request) => Response | Promise<Response>;
+  }): { port: number };
+};
+
 function readPort(): number {
   const raw = process.env["BERSA_NATIVE_COMPUTE_PORT"]?.trim() || "8788";
   const port = Number(raw);
