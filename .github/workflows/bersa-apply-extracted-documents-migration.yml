@@ -1,0 +1,35 @@
+name: BERSA — Appliquer la migration du registre des documents extraits
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_migration:
+        description: "Confirmer l’application ciblée de la migration 0024 sur Supabase"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bersa-supabase-schema-migrations
+  cancel-in-progress: false
+
+jobs:
+  apply-extracted-documents-migration:
+    if: inputs.apply_migration == true
+    environment: bersa-training
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+      - name: Appliquer uniquement la migration 0024 et vérifier le schéma
+        env:
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+        run: bun run bersa-ai/scripts/apply-extracted-documents-migration.ts
