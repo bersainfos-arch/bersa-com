@@ -187,12 +187,10 @@ describe("BERSA stored corpus admission", () => {
     saved[0].text += String.fromCharCode(0xfffd);
     saved[0].characterCount += 1;
     values.set(key, new TextEncoder().encode(JSON.stringify(saved)));
-    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+    await expect(assessBersaStoredCorpusAdmission(store, storage, {
       minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
       minimumValidationRecords: 0, minimumTestRecords: 0,
-    });
-    expect(report.passed).toBe(false);
-    expect(report.failures.some((failure) => failure.includes("Texte corrompu"))).toBe(true);
+    })).rejects.toThrow("altered, corrupted or inconsistent source text");
   });
   it("blocks persisted records from the same canonical source split across datasets", async () => {
     const values = new Map<string, Uint8Array>();
