@@ -19,7 +19,7 @@ import {
 } from "./stored-corpus-training";
 
 function getBersaPrivateFilesystemStore() {
-  const rootDirectory = process.env.BERSA_MODEL_ARTIFACTS_DIR;
+  const rootDirectory = process.env["BERSA_MODEL_ARTIFACTS_DIR"];
   if (!rootDirectory?.trim()) {
     throw new Error("BERSA_MODEL_ARTIFACTS_DIR must point to BERSA-owned private persistent storage.");
   }
