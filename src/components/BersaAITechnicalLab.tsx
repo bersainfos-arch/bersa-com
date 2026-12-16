@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 import { checkLocalEngineCapability, streamLocalBersaResponse } from "../../bersa-ai/src/browser-engine";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { deleteKnowledge, listKnowledge, rankKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
@@ -21,6 +22,75 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [researchQuery, setResearchQuery] = useState("intelligence artificielle et éducation");
   const [modelPrompt, setModelPrompt] = useState("Réponds simplement : quel est le rôle d'un moteur informatique ?");
   const [modelAnswer, setModelAnswer] = useState("");
+  const [corpusOperator, setCorpusOperator] = useState<"checking" | "allowed" | "denied" | "unavailable">("checking");
+  const [corpusFile, setCorpusFile] = useState<File | null>(null);
+  const [corpusDossier, setCorpusDossier] = useState("general");
+  const [corpusId, setCorpusId] = useState("bersa-general-20261216");
+  const [corpusBusy, setCorpusBusy] = useState(false);
+  const [corpusMessage, setCorpusMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (error || !token) {
+          if (active) setCorpusOperator("denied");
+          return;
+        }
+        const response = await fetch("/api/bersa-corpus-import", {
+          method: "GET",
+          headers: { authorization: "Bearer " + token },
+          cache: "no-store",
+        });
+        if (active) setCorpusOperator(response.ok ? "allowed" : response.status === 403 || response.status === 401 ? "denied" : "unavailable");
+      } catch {
+        if (active) setCorpusOperator("unavailable");
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  async function importReviewedCorpus() {
+    if (!corpusFile || !corpusId.trim() || corpusBusy) return;
+    if (corpusFile.size > 5 * 1024 * 1024) {
+      setCorpusMessage("Fichier trop volumineux : maximum 5 Mio.");
+      return;
+    }
+    setCorpusBusy(true);
+    setCorpusMessage("Vérification des droits et import vers Supabase…");
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const jsonl = await corpusFile.text();
+      if (jsonl.length > 4_500_000) throw new Error("Le fichier dépasse la limite de 4,5 millions de caractères.");
+      const response = await fetch("/api/bersa-corpus-import", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + token,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ dossierId: corpusDossier, corpusId: corpusId.trim(), jsonl }),
+      });
+      const result = await response.json() as {
+        error?: string; newlyAcceptedRecords?: number; newlyRejectedRecords?: number;
+        totalAcceptedRecords?: number; trainingStarted?: boolean;
+      };
+      if (!response.ok) throw new Error(result.error || "Import refusé par le serveur.");
+      setCorpusMessage(
+        "Import terminé : " + (result.newlyAcceptedRecords ?? 0) + " document(s) accepté(s), " +
+        (result.newlyRejectedRecords ?? 0) + " rejeté(s). Total accepté : " +
+        (result.totalAcceptedRecords ?? 0) + ". Entraînement non démarré."
+      );
+      setCorpusFile(null);
+    } catch (error) {
+      setCorpusMessage(error instanceof Error ? error.message : "Import impossible.");
+    } finally {
+      setCorpusBusy(false);
+    }
+  }
 
   function update(result: TestResult) {
     setResults((previous) => [result, ...previous.filter((item) => item.id !== result.id)]);
@@ -139,6 +209,31 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     <section className="shrink-0 border-b bg-muted/20 p-3">
       <div className="mx-auto max-w-3xl space-y-3">
         <div className="flex items-center gap-2"><Wrench className="size-4 text-primary" /><div><h2 className="text-sm font-semibold">Laboratoire de tests techniques</h2><p className="text-[11px] text-muted-foreground">Tests indépendants de l'atelier de rédaction. Aucun document n'est rédigé ni modifié.</p></div></div>
+        {corpusOperator === "allowed" && (
+          <div className="space-y-2 rounded-lg border bg-background p-3">
+            <div>
+              <p className="text-xs font-semibold">Importer un corpus scientifique vers Supabase</p>
+              <p className="text-[11px] text-muted-foreground">Réservé aux opérateurs autorisés. Format JSONL, maximum 5 Mio. Chaque source est revérifiée selon son statut de droits ; l’import ne lance aucun entraînement.</p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="space-y-1 text-xs">Dossier
+                <select value={corpusDossier} onChange={(event) => setCorpusDossier(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2">
+                  <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
+                </select>
+              </label>
+              <label className="space-y-1 text-xs">Identifiant du corpus
+                <input value={corpusId} onChange={(event) => setCorpusId(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2" maxLength={80} />
+              </label>
+            </div>
+            <input type="file" accept=".jsonl,application/x-ndjson,application/json" onChange={(event) => setCorpusFile(event.target.files?.[0] ?? null)} className="block w-full text-xs" />
+            <Button size="sm" onClick={() => void importReviewedCorpus()} disabled={!corpusFile || corpusBusy || !corpusId.trim()}>
+              {corpusBusy ? "Import en cours…" : "Importer dans Supabase"}
+            </Button>
+            {corpusMessage && <p className="text-xs text-muted-foreground" role="status">{corpusMessage}</p>}
+          </div>
+        )}
+        {corpusOperator === "checking" && <p className="text-[11px] text-muted-foreground">Vérification de l’accès opérateur au corpus…</p>}
+        {corpusOperator === "unavailable" && <p className="text-[11px] text-muted-foreground">Vérification du service d’import indisponible. Les fonctions de BERSA restent accessibles.</p>}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => void runDeviceTests()} disabled={running}><Activity className="mr-1 size-4" />{running ? "Vérification…" : "Tester l'appareil et le stockage"}</Button>
           {!engineReady && <Button size="sm" variant="outline" onClick={onActivateEngine}><Play className="mr-1 size-4" />Activer le moteur local</Button>}
