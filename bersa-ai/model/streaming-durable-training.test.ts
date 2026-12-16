@@ -70,6 +70,7 @@ describe("BERSA streaming durable trainer", () => {
       normalization: "layernorm", positionEncoding: "learned", parameterDtype: "float32",
     };
     const initialized = initializeBersaModelWeights(config, { seed: 21, maxEstimatedTrainingBytes: 1_000_000 });
+    const initialEmbeddingValues = initialized.weights.tokenEmbeddings.value.data.slice();
     const trainExamples: BersaTrainingExample[] = [
       { recordId: "train-fr", language: "fr", dossierId: "general", inputTokenIds: [1, 2], targetTokenIds: [2, 3] },
       { recordId: "train-ln", language: "ln", dossierId: "education", inputTokenIds: [1, 3], targetTokenIds: [3, 2] },
@@ -88,6 +89,7 @@ describe("BERSA streaming durable trainer", () => {
       },
     );
     expect(result.weights).toBe(initialized.weights);
+    expect(Array.from(result.weights.tokenEmbeddings.value.data)).not.toEqual(Array.from(initialEmbeddingValues));
     expect(result.history[0]?.validationByLanguage?.map((item) => item.groupId)).toEqual(["fr", "ln"]);
     expect(result.history[0]?.validationByDossier?.map((item) => item.groupId)).toEqual(["education", "general"]);
     const journalBytes = await store.get("training/grouped-journal/latest.json");
