@@ -25,6 +25,7 @@ import { trainBersaModelFromAsyncStreams, resumeBersaStreamingTrainingFromLatest
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
 import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
+import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
 
 export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
   /** Current trusted PostgreSQL rights-ledger lookup; required for training. */
@@ -150,6 +151,8 @@ export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCo
   };
   readonly initializationSeed?: number;
   readonly maxEstimatedTrainingBytes?: number;
+  /** Conservative upper bound checked against the actual serialized tokenizer before weights are allocated. */
+  readonly maximumTokenizerArtifactBytes?: number;
 }
 
 export interface BersaStreamingStoredCorpusTrainingResult extends BersaStreamingTrainingResult {
@@ -157,6 +160,7 @@ export interface BersaStreamingStoredCorpusTrainingResult extends BersaStreaming
   readonly testEvaluation: Awaited<ReturnType<typeof evaluateBersaAsyncExamples>>;
   readonly corpusFingerprint: string;
   readonly tokenizerVocabularySize: number;
+  readonly tokenizerArtifactBytes: Uint8Array;
   readonly parameterCount: number;
   readonly estimatedTrainingBytes: number;
 }
@@ -187,6 +191,16 @@ export async function trainBersaStreamingFromStoredCorpus(
   const dataset = await prepareBersaStoredCorpusDataset(
     options.store, options.storage, datasetOptions,
   );
+  const tokenizerArtifactBytes = encodeBersaTokenizer(dataset.tokenizer);
+  if (options.maximumTokenizerArtifactBytes !== undefined) {
+    if (!Number.isSafeInteger(options.maximumTokenizerArtifactBytes)
+      || options.maximumTokenizerArtifactBytes <= 0) {
+      throw new Error("BERSA maximum tokenizer artifact size must be a positive safe integer.");
+    }
+    if (tokenizerArtifactBytes.byteLength > options.maximumTokenizerArtifactBytes) {
+      throw new Error("BERSA training blocked: the trained tokenizer exceeds the preflight artifact-size bound.");
+    }
+  }
   const initialized = initializeBersaModelWeights(options.config, {
     ...(options.initializationSeed !== undefined ? { seed: options.initializationSeed } : {}),
     ...(options.maxEstimatedTrainingBytes !== undefined
@@ -220,6 +234,7 @@ export async function trainBersaStreamingFromStoredCorpus(
     testEvaluation,
     corpusFingerprint: dataset.manifestFingerprint,
     tokenizerVocabularySize: dataset.tokenizer.tokens.length,
+    tokenizerArtifactBytes,
     parameterCount: initialized.parameterCount,
     estimatedTrainingBytes: initialized.estimatedTrainingBytes,
   };
