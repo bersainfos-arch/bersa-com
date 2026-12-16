@@ -1,110 +1,17 @@
-/**
- * Server-only writer for Crossref metadata into the Supabase source registry.
- * Candidate rows remain quarantined: trainingEligible is always false.
- */
+/** Server-only Supabase composition for Crossref metadata discovery. */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  syncBersaCrossrefCandidatesToSupabase,
+  type BersaSourceCandidateSyncReport,
+} from "./source-candidate-registry-sync";
 import type { BersaDiscoveredSource } from "../scripts/crossref-metadata-discovery";
-
-export interface BersaSourceCandidateSyncClient {
-  rpc(
-    name: string,
-    args: Readonly<Record<string, unknown>>,
-  ): Promise<{ readonly data: unknown; readonly error: { readonly message: string } | null }>;
-}
-
-export interface BersaSourceCandidateSyncReport {
-  readonly dossierId: string;
-  readonly processed: number;
-  readonly total: number;
-  readonly trainingEligible: false;
-}
-
-function canonicalUrl(raw: string): string {
-  const url = new URL(raw);
-  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
-    throw new Error("BERSA source candidate URL must be a public HTTP(S) URL.");
-  }
-  url.hash = "";
-  for (const key of [...url.searchParams.keys()]) {
-    if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) url.searchParams.delete(key);
-  }
-  url.hostname = url.hostname.toLowerCase();
-  if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
-  url.searchParams.sort();
-  return url.toString();
-}
-
-async function stableCandidateId(dossierId: string, url: string): Promise<string> {
-  const bytes = new TextEncoder().encode(dossierId + "\n" + url);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-export async function syncBersaCrossrefCandidatesToSupabase(
-  client: BersaSourceCandidateSyncClient,
-  dossierId: string,
-  candidates: readonly BersaDiscoveredSource[],
-  now: () => Date = () => new Date(),
-): Promise<BersaSourceCandidateSyncReport> {
-  const allowed = new Set([
-    "general", "education", "science", "mathematics", "law-governance",
-    "history-culture", "technology", "economy-development", "health", "environment",
-  ]);
-  if (!allowed.has(dossierId)) throw new Error("Unknown BERSA source dossier.");
-  if (candidates.length > 1000) throw new Error("A BERSA metadata sync batch cannot exceed 1000 candidates.");
-  const discoveredAt = now().toISOString();
-  const payload = [];
-  for (const candidate of candidates) {
-    if (candidate.dossierId !== dossierId || candidate.provider !== "Crossref"
-      || candidate.discoveryStatus !== "candidate_only"
-      || candidate.rightsStatus !== "not_assessed"
-      || candidate.fullTextStatus !== "not_retrieved"
-      || candidate.trainingEligible !== false) {
-      throw new Error("Only unassessed Crossref metadata candidates may enter the Supabase registry.");
-    }
-    const url = canonicalUrl(candidate.url);
-    payload.push({
-      dossierId,
-      candidateId: await stableCandidateId(dossierId, url),
-      canonicalUrl: url,
-      title: candidate.title.slice(0, 300),
-      provider: "Crossref",
-      excerpt: candidate.excerpt.slice(0, 2000),
-      publishedAt: candidate.publishedAt ?? null,
-      firstDiscoveredAt: discoveredAt,
-      lastDiscoveredAt: discoveredAt,
-      trainingEligible: false,
-      discoveryStatus: "candidate_only",
-    });
-  }
-  const { data, error } = await client.rpc("bersa_sync_source_candidates", {
-    p_dossier_id: dossierId,
-    p_candidates: payload,
-    p_maximum: 250000,
-  });
-  if (error) throw new Error("BERSA Supabase metadata registry sync failed: " + error.message);
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error("BERSA Supabase metadata registry returned an invalid report.");
-  }
-  const report = data as Record<string, unknown>;
-  if (report["dossierId"] !== dossierId || report["processed"] !== payload.length
-    || !Number.isSafeInteger(report["total"]) || report["trainingEligible"] !== false) {
-    throw new Error("BERSA Supabase metadata registry report failed integrity checks.");
-  }
-  return {
-    dossierId,
-    processed: payload.length,
-    total: report["total"] as number,
-    trainingEligible: false,
-  };
-}
 
 export function syncBersaCrossrefCandidatesWithServer(
   dossierId: string,
   candidates: readonly BersaDiscoveredSource[],
 ): Promise<BersaSourceCandidateSyncReport> {
   return syncBersaCrossrefCandidatesToSupabase(
-    supabaseAdmin as unknown as BersaSourceCandidateSyncClient,
+    supabaseAdmin as never,
     dossierId,
     candidates,
   );

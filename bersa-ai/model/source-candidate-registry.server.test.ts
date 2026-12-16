@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { syncBersaCrossrefCandidatesToSupabase, type BersaSourceCandidateSyncClient } from "./source-candidate-registry.server";
+import { syncBersaCrossrefCandidatesToSupabase, type BersaSourceCandidateSyncClient } from "./source-candidate-registry-sync";
 import type { BersaDiscoveredSource } from "../scripts/crossref-metadata-discovery";
 
 const candidate: BersaDiscoveredSource = {
