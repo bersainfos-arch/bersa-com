@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createBersaNativeComputeHandler } from "./native-compute-handler";
+import { createLocalBersaProvider } from "./local-provider";
 import type { BersaNativeEngineManager } from "./native-engine-manager";
 import type { BersaProvider } from "./types";
 
@@ -38,6 +39,31 @@ function request(path: string, method = "GET", body?: unknown): Request {
 }
 
 describe("private BERSA native compute handler", () => {
+  it("connects the existing remote HTTP provider to the authenticated native BERSA gateway", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+      internalToken: "private-test-token",
+      modelId: "BERSA-LM",
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      return handler(new Request(String(input), init));
+    });
+    const provider = createLocalBersaProvider({
+      baseUrl: "https://compute.internal",
+      model: "BERSA-LM",
+      internalToken: "private-test-token",
+    });
+
+    await expect(provider.health()).resolves.toBe(true);
+    const chunks: string[] = [];
+    for await (const chunk of provider.stream({
+      messages: [{ role: "user", content: "Bonjour BERSA" }],
+      maxTokens: 32,
+    })) chunks.push(chunk);
+    expect(chunks.join("")).toBe("Réponse BERSA");
+  });
+
   it("rejects requests without the private protocol marker", async () => {
     const handler = createBersaNativeComputeHandler({
       manager: makeManager(makeProvider()),
