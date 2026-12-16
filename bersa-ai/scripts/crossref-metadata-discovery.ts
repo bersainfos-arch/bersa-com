@@ -7,6 +7,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { BersaSourceCandidate } from "../model/dossier-source-discovery";
 
 export interface CrossrefWork {
   DOI?: string;
@@ -22,6 +23,12 @@ export interface CrossrefWork {
 
 export interface BersaDiscoveredSource {
   schemaVersion: 1;
+  dossierId: string;
+  url: string;
+  excerpt: string;
+  discoveryStatus: "candidate_only";
+  rightsStatus: "not_assessed";
+  fullTextStatus: "not_retrieved";
   provider: "Crossref";
   providerRecordId: string;
   doi: string;
@@ -65,7 +72,7 @@ function publicationDate(work: CrossrefWork): string | null {
     .join("-");
 }
 
-export function mapCrossrefWork(work: CrossrefWork, discoveredAt: string): BersaDiscoveredSource | null {
+export function mapCrossrefWork(work: CrossrefWork, discoveredAt: string, dossierId: string): BersaDiscoveredSource | null {
   const doi = work.DOI?.trim().toLowerCase();
   const title = work.title?.find((item) => typeof item === "string" && item.trim())?.trim();
   if (!doi || !/^(10\.\d{4,9})\/[\S]+$/.test(doi) || !title) return null;
@@ -84,7 +91,7 @@ export function mapCrossrefWork(work: CrossrefWork, discoveredAt: string): Bersa
     authors,
     publisher: work.publisher?.trim() || null,
     publicationDate: publicationDate(work),
-    landingPageUrl: safeHttpsUrl(work.URL),
+    landingPageUrl,
     language: work.language?.trim().toLowerCase() || null,
     licenseHints,
     rightsStatus: "rights_pending",
@@ -101,7 +108,7 @@ export async function discoverCrossrefMetadata(options: {
   fetchImpl?: typeof fetch;
   now?: () => Date;
 }): Promise<BersaDiscoveredSource[]> {
-  const query = options.query.trim();
+  const query = options.query.trim();\n  const dossierIds = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);\n  if (!dossierIds.has(options.dossierId)) throw new Error("Dossier BERSA inconnu.");
   if (query.length < 3 || query.length > 200) throw new Error("La requête Crossref doit contenir entre 3 et 200 caractères.");
   const rows = options.rows ?? 20;
   if (!Number.isInteger(rows) || rows < 1 || rows > 50) throw new Error("Le nombre de notices doit être compris entre 1 et 50.");
@@ -122,7 +129,7 @@ export async function discoverCrossrefMetadata(options: {
   const discoveredAt = (options.now?.() ?? new Date()).toISOString();
   const unique = new Map<string, BersaDiscoveredSource>();
   for (const item of items) {
-    const candidate = mapCrossrefWork(item, discoveredAt);
+    const candidate = mapCrossrefWork(item, discoveredAt, options.dossierId);
     if (candidate && !unique.has(candidate.doi)) unique.set(candidate.doi, candidate);
   }
   return [...unique.values()];
@@ -130,7 +137,7 @@ export async function discoverCrossrefMetadata(options: {
 
 async function main(): Promise<void> {
   const query = process.env["BERSA_CROSSREF_QUERY"] ?? "";
-  const rowsRaw = Number(process.env["BERSA_CROSSREF_ROWS"] ?? "20");
+  const rowsRaw = Number(process.env["BERSA_CROSSREF_ROWS"] ?? "20");\n  const dossierId = process.env["BERSA_CROSSREF_DOSSIER"] ?? "science";
   const outputPath = resolve(process.env["BERSA_CROSSREF_OUTPUT"] ?? "bersa-ai/corpus/discovered-crossref.jsonl");
   const candidates = await discoverCrossrefMetadata({
     query,
