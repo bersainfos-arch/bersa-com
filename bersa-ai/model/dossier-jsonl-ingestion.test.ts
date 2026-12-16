@@ -131,4 +131,43 @@ describe("BERSA JSONL durable ingestion", () => {
     expect(report.manifest.acceptedRecords).toBe(0);
     expect(report.manifest.rejectedRecords).toBe(1);
   });
+
+  it("resumes an identical final batch without double-counting accepted or rejected records", async () => {
+    const store = new MemoryStore();
+    const storage = { prefix: "corpus", corpusId: "ingestion-resume-identical" };
+    const input = source([
+      await document("resume-one", "cc-by", "https://example.org/resume-one"),
+      await document("resume-unknown", "unknown", "https://example.org/resume-unknown"),
+    ]);
+    const first = await ingestBersaDossierJsonlToStore("science", input, {
+      store, storage, recordsPerBatch: 10, rightsEvidenceProvider,
+    });
+    const replay = await ingestBersaDossierJsonlToStore("science", source([
+      await document("resume-one", "cc-by", "https://example.org/resume-one"),
+      await document("resume-unknown", "unknown", "https://example.org/resume-unknown"),
+    ]), {
+      store, storage, recordsPerBatch: 10, rightsEvidenceProvider,
+    });
+
+    expect(first.manifest.acceptedRecords).toBe(1);
+    expect(first.manifest.rejectedRecords).toBe(1);
+    expect(replay.manifest).toEqual(first.manifest);
+    expect(replay.newlyAcceptedRecords).toBe(0);
+    expect(replay.newlyRejectedRecords).toBe(0);
+    expect(replay.manifest.acceptedRecords).toBe(1);
+    expect(replay.manifest.rejectedRecords).toBe(1);
+  });
+
+  it("refuses to resume a final batch when replayed source content differs", async () => {
+    const store = new MemoryStore();
+    const storage = { prefix: "corpus", corpusId: "ingestion-resume-changed" };
+    await ingestBersaDossierJsonlToStore("science", source([
+      await document("resume-original", "cc-by", "https://example.org/resume-original"),
+    ]), { store, storage, recordsPerBatch: 10, rightsEvidenceProvider });
+
+    await expect(ingestBersaDossierJsonlToStore("science", source([
+      await document("resume-modified", "cc-by", "https://example.org/resume-modified"),
+    ]), { store, storage, recordsPerBatch: 10, rightsEvidenceProvider }))
+      .rejects.toThrow("already exists with different content");
+  });
 });
