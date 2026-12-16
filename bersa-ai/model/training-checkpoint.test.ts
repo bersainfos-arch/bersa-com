@@ -167,7 +167,7 @@ describe("BERSA resumable training checkpoint", () => {
     const firstMoment = checkpoint.tensors.find((tensor) => tensor.name.startsWith("optimizer.first."))!;
     const corrupted = { ...checkpoint, tensors: [...checkpoint.tensors, firstMoment] };
     expect(() => decodeBersaTrainingCheckpoint(encodeBersaCheckpoint(corrupted), config))
-      .toThrow("Duplicate optimizer moment tensor");
+      .toThrow("Tensor names must be non-empty and unique");
   });
 
 });
