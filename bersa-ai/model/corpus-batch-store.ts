@@ -311,6 +311,7 @@ export async function appendBersaPreparedCorpusBatch(
   await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(next)), {
     "content-type": "application/json",
     "bersa-format": "corpus-manifest-v1",
+    "bersa-mutable": "true",
   });
   return next;
 }
