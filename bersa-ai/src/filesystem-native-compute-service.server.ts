@@ -5,6 +5,7 @@
  * No Cloudflare binding or third-party inference provider is used.
  */
 import { createBersaFilesystemArtifactStore } from "../model/filesystem-artifact-store.server";
+import { measureBersaNodeAvailableMemoryBytes } from "./node-memory-budget.server";
 import type { BersaNativeComputeServiceOptions, BersaNativeComputeService } from "./native-compute-service";
 import { createBersaNativeComputeService } from "./native-compute-service";
 
@@ -16,7 +17,12 @@ export interface BersaFilesystemNativeComputeServiceOptions
 export function createBersaFilesystemNativeComputeService(
   options: BersaFilesystemNativeComputeServiceOptions,
 ): BersaNativeComputeService {
-  const store = createBersaFilesystemArtifactStore({ rootDirectory: options.rootDirectory });
-  const { rootDirectory: _rootDirectory, ...serviceOptions } = options;
-  return createBersaNativeComputeService({ ...serviceOptions, store });
+  const { rootDirectory, ...serviceOptions } = options;
+  const store = createBersaFilesystemArtifactStore({ rootDirectory });
+  return createBersaNativeComputeService({
+    ...serviceOptions,
+    store,
+    measureAvailableMemoryBytes: serviceOptions.measureAvailableMemoryBytes
+      ?? measureBersaNodeAvailableMemoryBytes,
+  });
 }
