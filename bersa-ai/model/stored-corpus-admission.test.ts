@@ -213,7 +213,7 @@ describe("BERSA stored corpus admission", () => {
     await expect(assessBersaStoredCorpusAdmission(store, storage, {
       minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
       minimumValidationRecords: 0, minimumTestRecords: 0,
-    })).rejects.toThrow("altered, corrupted or inconsistent source text");
+    })).rejects.toThrow("payload SHA-256 does not match its published manifest");
   });
   it("blocks persisted records from the same canonical source split across datasets", async () => {
     const values = new Map<string, Uint8Array>();
@@ -238,7 +238,14 @@ describe("BERSA stored corpus admission", () => {
     const key = "corpus/source-split-leak/batches/general/00000001.json";
     const saved = JSON.parse(new TextDecoder().decode(values.get(key)!));
     saved[1].split = saved[0].split === "train" ? "test" : "train";
-    values.set(key, new TextEncoder().encode(JSON.stringify(saved)));
+    const payload = new TextEncoder().encode(JSON.stringify(saved));
+    values.set(key, payload);
+    const manifestKey = "corpus/source-split-leak/manifest.json";
+    const manifest = JSON.parse(new TextDecoder().decode(values.get(manifestKey)!));
+    const digest = await crypto.subtle.digest("SHA-256", payload);
+    manifest.batches[0].payloadSha256 = Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    values.set(manifestKey, new TextEncoder().encode(JSON.stringify(manifest)));
     const report = await assessBersaStoredCorpusAdmission(store, storage, {
       minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
       minimumValidationRecords: 0, minimumTestRecords: 0,
