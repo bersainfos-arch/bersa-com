@@ -181,3 +181,17 @@ Aucune commande locale ni installation sur le téléphone n'est nécessaire pour
 ### Ce que le succès du pilote prouvera — et ne prouvera pas
 
 Le pilote prouvera que le pipeline peut lire un corpus approuvé, entraîner un petit candidat sur le runner temporaire et sauvegarder les résultats dans Supabase. Il ne prouvera pas que BERSA-LM est déjà un modèle généraliste, qu'il rivalise avec les grands modèles, qu'il possède une connaissance complète du droit congolais ou qu'il peut être entraîné à grande échelle sans GPU. Pour cela, il faudra augmenter fortement le corpus, établir des évaluations indépendantes et disposer d'une capacité de calcul adaptée.
+
+### Valeurs prudentes du premier lancement MICRO
+
+Le formulaire GitHub propose les valeurs initiales suivantes, qui sont aussi les plafonds du pilote :
+
+- **Époques :** 1 par défaut, maximum 3.
+- **Exemples d'entraînement par époque :** 128 par défaut, maximum 512.
+- **Tokenizer :** 8 Mio par défaut, maximum 16 Mio.
+- **Durée du job :** 60 minutes au maximum.
+- **Profil :** `BERSA-MICRO`, sans activation automatique.
+
+Garder les valeurs par défaut au premier essai. Le pilote doit d'abord mesurer le temps réel, la mémoire utilisée, la stabilité des checkpoints et les métriques sur validation/test. Ne pas augmenter les plafonds pour tenter de compenser un corpus trop petit.
+
+Attention à la séparation des données : les documents provenant de la même URL canonique sont affectés à la même partition afin d'éviter une fuite entre entraînement, validation et test. Le précontrôle exige au moins un exemple dans chacune des trois partitions au total. Il est donc possible qu'un corpus contenant seulement un document par dossier soit refusé si la répartition déterministe ne remplit pas les trois partitions. Ajouter des documents issus de sources distinctes et autorisées, puis relancer le contrôle ; ne jamais déplacer manuellement un document entre partitions pour forcer le succès.
