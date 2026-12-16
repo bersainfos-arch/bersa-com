@@ -20,7 +20,7 @@ Le bucket est sélectionné par `BERSA_AI_STORAGE_BUCKET`. Le serveur utilise `S
 ## 2. Sources et autorisation
 
 1. Le workflow `.github/workflows/bersa-corpus-discovery.yml` interroge Crossref pour des métadonnées seulement et les enregistre directement dans le registre PostgreSQL Supabase via `bersa_sync_source_candidates`. Il ne publie plus de fichier JSONL dans les artefacts GitHub. Les notices restent des candidates en attente.
-2. Un humain examine chaque texte intégral et la licence applicable : reproduction, extraction, adaptation, entraînement, attribution, usage commercial et juridiction.
+2. Depuis le Laboratoire technique BERSA, l’opérateur ouvre « Examen humain des droits des sources », charge les notices du dossier et examine chaque texte intégral ainsi que la preuve de licence ou d’autorisation : reproduction, extraction, adaptation, entraînement, attribution, usage commercial et juridiction. La route protégée `GET/POST /api/bersa-corpus-review` lit les notices et inscrit les décisions dans le registre ; le serveur utilise l’UUID de la session comme identifiant du réviseur. Une approbation exige une preuve documentée et la confirmation des usages commerciaux et dérivés. Ne jamais approuver sur la seule base d’un indice de licence Crossref.
 3. Les candidats et les décisions sont enregistrés dans le registre Supabase. Les migrations `0021_bersa_ai_transactional_model_registry.sql`, `0022_bersa_ai_transactional_source_registry.sql` et `0023_bersa_ai_source_rights_review_ledger.sql` doivent être vérifiées dans le projet Supabase réel, dans cet ordre. La présence des fichiers SQL dans GitHub ne prouve pas leur application.
 4. Un fichier JSONL ne s'autorise jamais lui-même. Seules les sources avec preuve actuelle et décision humaine approuvée sont préparées pour l'entraînement. Les droits sont revérifiés avant les époques et avant le test tenu à l'écart.
 5. Les conversations privées, mémoires, fichiers personnels et travaux d'utilisateurs sont exclus sans consentement explicite et preuve conservée.
@@ -39,7 +39,7 @@ Contrôler le rapport d'import : nombres acceptés, rejetés, doublons, lots et 
 
 ### Import depuis le téléphone (route protégée)
 
-Les routes `GET` et `POST /api/bersa-corpus-import` permettent à un opérateur explicitement autorisé de vérifier son accès puis d'envoyer un lot JSONL depuis l'interface du téléphone. `GET` vérifie la session Supabase et la présence de l'UUID dans la liste des opérateurs ; `POST` effectue l'import. Elles :
+Les routes `GET` et `POST /api/bersa-corpus-review` permettent à un opérateur autorisé de consulter les candidats et d’enregistrer une décision humaine ; les routes `GET` et `POST /api/bersa-corpus-import` permettent ensuite de vérifier son accès et d’envoyer un lot JSONL depuis l’interface du téléphone. `GET` vérifie la session Supabase et la présence de l'UUID dans la liste des opérateurs ; `POST` effectue l'import. Elles :
 
 - vérifie le jeton de session Supabase auprès de Supabase Auth ;
 - n'autorise que les identifiants listés dans `BERSA_TRAINING_OPERATOR_USER_IDS` (UUID utilisateurs séparés par des virgules) ;
