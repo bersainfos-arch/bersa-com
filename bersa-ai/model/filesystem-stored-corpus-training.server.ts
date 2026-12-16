@@ -160,6 +160,9 @@ export async function trainAndRegisterBersaCandidateOnMeasuredPrivateHost(
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(candidate.versionId)) {
     throw new Error("BERSA candidate version ID must contain 3 to 80 safe characters.");
   }
+  // Verify that the configured artifact volume already exists before the
+  // filesystem store is allowed to create or touch anything.
+  await measureBersaPrivateHostCapacity({ requiredDiskBytes: options.requiredDiskBytes });
   const store = getBersaFilesystemStore();
   if (await store.get(`model-versions/${candidate.versionId}/version.json`)) {
     throw new Error("BERSA candidate version ID already exists; use a new immutable version ID.");
