@@ -59,7 +59,7 @@ describe("BERSA progressive artifact storage", () => {
   it("resumes an interrupted immutable upload without replacing matching shards", async () => {
     class InterruptOnceStore extends MemoryArtifactStore {
       interrupted = false;
-      async put(key: string, value: Uint8Array): Promise<void> {
+      override async put(key: string, value: Uint8Array): Promise<void> {
         if (key.includes("/norm/") && !this.interrupted) {
           this.interrupted = true;
           throw new Error("simulated network interruption");
