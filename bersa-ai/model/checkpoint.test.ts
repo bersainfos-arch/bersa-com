@@ -82,6 +82,32 @@ describe("BERSA checkpoint codec", () => {
     await expect(decodeBersaCheckpointChunks(truncated())).rejects.toThrow("truncated");
   });
 
+  it("rejects unexpected bytes after the async checkpoint checksum", async () => {
+    const encoded = encodeBersaCheckpoint(sample);
+    const withTrailingData = new Uint8Array(encoded.length + 1);
+    withTrailingData.set(encoded);
+    withTrailingData[withTrailingData.length - 1] = 0x7f;
+    async function* chunks() {
+      for (let offset = 0; offset < withTrailingData.length; offset += 5) {
+        yield withTrailingData.subarray(offset, Math.min(offset + 5, withTrailingData.length));
+      }
+    }
+    await expect(decodeBersaCheckpointChunks(chunks())).rejects.toThrow("unexpected trailing data");
+  });
+
+  it("accepts fragmented streams containing empty transport chunks", async () => {
+    const encoded = encodeBersaCheckpoint(sample);
+    async function* chunks() {
+      for (let offset = 0; offset < encoded.length; offset += 11) {
+        yield encoded.subarray(offset, Math.min(offset + 11, encoded.length));
+        yield new Uint8Array(0);
+      }
+    }
+    const decoded = await decodeBersaCheckpointChunks(chunks());
+    expect(decoded.modelName).toBe(sample.modelName);
+    expect(Array.from(decoded.tensors[0]!.values)).toEqual([1, 2, 3, 4]);
+  });
+
   it("rejects a corrupted async checkpoint stream checksum", async () => {
     const encoded = encodeBersaCheckpoint(sample);
     encoded[encoded.length - 5] = (encoded[encoded.length - 5] ?? 0) ^ 0x01;
