@@ -87,6 +87,7 @@ describe("BERSA streaming durable trainer", () => {
         epochs: 1, maximumTrainingExamplesPerEpoch: 2, shuffleSeed: 4,
       },
     );
+    expect(result.weights).toBe(initialized.weights);
     expect(result.history[0]?.validationByLanguage?.map((item) => item.groupId)).toEqual(["fr", "ln"]);
     expect(result.history[0]?.validationByDossier?.map((item) => item.groupId)).toEqual(["education", "general"]);
     const journalBytes = await store.get("training/grouped-journal/latest.json");
