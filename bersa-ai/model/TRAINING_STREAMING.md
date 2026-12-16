@@ -33,11 +33,11 @@ sources réitérables plutôt que des tableaux contenant tout le corpus.
   d'entraînement depuis le corpus persistant ; une autorisation révoquée bloque
   les époques suivantes. La révision initiale des droits reste obligatoire.
 - Chaque lot JSONL publié porte une empreinte SHA-256 des octets exacts. Les
-  lecteurs de production vérifient cette empreinte avant de parser le lot ; un
-  lot historique sans empreinte reste lisible pour diagnostic mais ne peut pas
-  être admis à l'entraînement tant que son manifeste n'a pas été mis à niveau.
-  Une mise à niveau ne se fait qu'après comparaison octet par octet avec le lot
-  déjà publié.
+  lecteurs de production vérifient cette empreinte avant de parser le lot. Un
+  lot historique sans empreinte reste lisible pour diagnostic, mais ne peut pas
+  être admis à l'entraînement. Le code refuse de lui attribuer rétroactivement
+  une empreinte non attestée : il faut reconstituer une nouvelle génération à
+  partir des sources examinées et des preuves de droits vérifiables.
 - Le lot courant est conservé en mémoire. Les métriques globales, par langue
   et par dossier de validation sont agrégées en un seul parcours, sans conserver
   les exemples ni les activations entre deux évaluations.
