@@ -12,7 +12,7 @@ describe("BERSA engine lifecycle", () => {
     expect(lifecycle.status()).toEqual({ state: "ready", versionId: "v1", lastError: null });
   });
 
-  it("marks startup unavailable after failure and permits retry", async () => {
+  it("refuses shutdown during startup without cancelling the shared load", async () => {\n    const lifecycle = new BersaEngineLifecycle<{ versionId: string }>();\n    let finish!: (value: { versionId: string }) => void;\n    const pending = lifecycle.load(() => new Promise((resolve) => { finish = resolve; }));\n    await expect(lifecycle.unload(() => undefined)).rejects.toThrow("startup is in progress");\n    expect(lifecycle.status().state).toBe("loading");\n    finish({ versionId: "v-started" });\n    await expect(pending).resolves.toMatchObject({ versionId: "v-started" });\n    expect(lifecycle.status()).toEqual({ state: "ready", versionId: "v-started", lastError: null });\n  });\n\n  it("rejects an empty loader result and permits a clean retry", async () => {\n    const lifecycle = new BersaEngineLifecycle<object>();\n    await expect(lifecycle.load(async () => null as unknown as object)).rejects.toThrow("returned no engine");\n    expect(lifecycle.status().state).toBe("unavailable");\n    await expect(lifecycle.load(async () => ({}))).resolves.toEqual({});\n    expect(lifecycle.status().state).toBe("ready");\n  });\n\n  it("marks startup unavailable after failure and permits retry", async () => {
     const lifecycle = new BersaEngineLifecycle<string>();
     await expect(lifecycle.load(async () => { throw new Error("artifact missing"); })).rejects.toThrow("artifact missing");
     expect(lifecycle.status().state).toBe("unavailable");
