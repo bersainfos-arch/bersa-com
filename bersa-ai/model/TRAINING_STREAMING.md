@@ -32,8 +32,9 @@ sources réitérables plutôt que des tableaux contenant tout le corpus.
 - Le registre des droits est revérifié avant chaque époque dans le parcours
   d'entraînement depuis le corpus persistant ; une autorisation révoquée bloque
   les époques suivantes. La révision initiale des droits reste obligatoire.
-- Le lot courant est conservé en mémoire. Les métriques de validation sont
-  calculées par parcours successifs de la source de validation.
+- Le lot courant est conservé en mémoire. Les métriques globales, par langue
+  et par dossier de validation sont agrégées en un seul parcours, sans conserver
+  les exemples ni les activations entre deux évaluations.
 
 ## Exemple d'intégration
 
