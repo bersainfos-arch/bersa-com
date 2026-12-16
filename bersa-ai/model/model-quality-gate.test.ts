@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessBersaModelQuality, type BersaModelQualityPolicy } from "./model-quality-gate";
+import { assessBersaModelQuality, assessBersaStreamingEpochQuality, type BersaModelQualityPolicy } from "./model-quality-gate";
 import type { BersaEvaluation, BersaGroupedEvaluation } from "./trainer";
 
 const policy: BersaModelQualityPolicy = {
@@ -99,6 +99,36 @@ describe("BERSA model quality gate", () => {
       overall, languageMetrics: languages, dossierMetrics: dossiers,
       policy: { ...policy, requiredLanguages: ["fr", "fr"] },
     })).toThrow("duplicate required languages");
+  });
+
+  it("applies the promotion gate directly to durable streaming epoch metrics", () => {
+    const epoch = {
+      epoch: 3, trainingLoss: 1.1, validationLoss: 1.5,
+      validationPerplexity: Math.exp(1.5), examplesTrained: 64, optimizerStep: 64,
+      validationByLanguage: [
+        { groupId: "fr", loss: 1.35, perplexity: 3.8, examplesEvaluated: 20, tokenCount: 200 },
+        { groupId: "ln", loss: 1.8, perplexity: 6.1, examplesEvaluated: 10, tokenCount: 100 },
+      ],
+      validationByDossier: [
+        { groupId: "education", loss: 1.4, perplexity: 4.1, examplesEvaluated: 18, tokenCount: 180 },
+        { groupId: "law-governance", loss: 1.65, perplexity: 5.5, examplesEvaluated: 12, tokenCount: 120 },
+      ],
+    };
+    const result = assessBersaStreamingEpochQuality(epoch, policy, "2026-12-16T06:00:00.000Z");
+    expect(result.passed).toBe(true);
+    expect(result.report.validationExamples).toBe(30);
+    expect(result.report.validationLoss).toBeCloseTo(1.5, 10);
+  });
+
+  it("refuses streaming promotion metrics whose overall loss disagrees with subgroup totals", () => {
+    const epoch = {
+      epoch: 1, trainingLoss: 1, validationLoss: 1.9,
+      validationPerplexity: Math.exp(1.9), examplesTrained: 10, optimizerStep: 10,
+      validationByLanguage: languages,
+      validationByDossier: dossiers,
+    };
+    expect(() => assessBersaStreamingEpochQuality(epoch, policy))
+      .toThrow("overall validation loss does not match");
   });
 
   it("rejects invalid policy thresholds", () => {
