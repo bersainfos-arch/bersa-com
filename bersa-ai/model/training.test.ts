@@ -88,8 +88,34 @@ describe("BERSA native training primitives", () => {
     expect(state.firstMoments.size).toBe(0);
   });
 
+  it("rejects a partially populated AdamW state without changing weights", () => {
+    const values = new Float32Array([1]);
+    const state = createAdamWState();
+    state.step = 1;
+    state.firstMoments.set("weights", new Float32Array([0]));
+    expect(() => adamWStep([{
+      name: "weights", values, gradients: new Float32Array([1]),
+    }], state)).toThrow("both moments for every parameter");
+    expect(values[0]).toBe(1);
+    expect(state.step).toBe(1);
+  });
+
+  it("rejects optimizer moments belonging to an unknown parameter", () => {
+    const values = new Float32Array([1]);
+    const state = createAdamWState();
+    state.firstMoments.set("other", new Float32Array([0]));
+    state.secondMoments.set("other", new Float32Array([0]));
+    expect(() => adamWStep([{
+      name: "weights", values, gradients: new Float32Array([1]),
+    }], state)).toThrow("Fresh AdamW state");
+    expect(values[0]).toBe(1);
+    expect(state.step).toBe(0);
+  });
+
   it("rejects corrupted optimizer moments", () => {
     const state = createAdamWState();
+    state.step = 1;
+    state.secondMoments.set("weights", new Float32Array([0]));
     state.firstMoments.set("weights", new Float32Array([Number.NaN]));
     expect(() => adamWStep([{
       name: "weights", values: new Float32Array([1]), gradients: new Float32Array([1]),
