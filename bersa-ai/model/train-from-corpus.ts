@@ -65,15 +65,15 @@ export function trainBersaFromAuthorizedCorpus(
     }
     const counts: Record<string, number> = Object.fromEntries(dossierIds.map((id) => [id, 0]));
     let total = 0;
-    for (const split of [dataset.splits.train, dataset.splits.validation, dataset.splits.test]) {
-      for (const example of split.examples) {
+    // The coverage threshold applies only to examples used for gradient updates.
+    // Validation and test are held out and must never satisfy the training quota.
+    for (const example of dataset.splits.train.examples) {
         const dossierId = example.dossierId ?? "general";
         if (!Object.prototype.hasOwnProperty.call(counts, dossierId)) {
           throw new Error(`BERSA training blocked: generated example has unknown dossier ${dossierId}.`);
         }
-        counts[dossierId] = (counts[dossierId] ?? 0) + 1;
-        total += 1;
-      }
+      counts[dossierId] = (counts[dossierId] ?? 0) + 1;
+      total += 1;
     }
     const required = minimum * dossierIds.length;
     const shortages = dossierIds.filter((id) => (counts[id] ?? 0) < minimum)
