@@ -37,6 +37,36 @@ Le point d'entrée serveur existant est `ingestBersaDossierJsonlToDedicatedStore
 
 Contrôler le rapport d'import : nombres acceptés, rejetés, doublons, lots et empreintes. Le nombre de lignes lues n'est pas le nombre de textes admis.
 
+### Import depuis le téléphone (route protégée)
+
+La route `POST /api/bersa-corpus-import` permet à un opérateur explicitement autorisé d'envoyer un lot JSONL depuis l'interface ou le navigateur du téléphone. Elle :
+
+- vérifie le jeton de session Supabase auprès de Supabase Auth ;
+- n'autorise que les identifiants listés dans `BERSA_TRAINING_OPERATOR_USER_IDS` (UUID utilisateurs séparés par des virgules) ;
+- limite chaque requête à 5 Mio, 1 000 lignes non vides et 4,5 millions de caractères JSONL ;
+- accepte uniquement les dix dossiers connus et un identifiant de corpus sûr ;
+- relit les décisions de droits humaines dans PostgreSQL pour chaque source avant d'enregistrer les textes dans le bucket privé ;
+- limite l'opérateur à trois imports par minute dans une instance Worker ;
+- ne démarre jamais l'entraînement.
+
+Configurer `BERSA_TRAINING_OPERATOR_USER_IDS` comme variable serveur Cloudflare (UUID des comptes opérateurs, pas des noms ni adresses e-mail). Ne jamais exposer cette variable ou la clé service-role dans le navigateur. Les documents rejetés ne sont pas admis au corpus ; vérifier le rapport avant de lancer un entraînement. Les imports doivent être découpés en lots compatibles avec la limite de taille, en réutilisant le même `corpusId` uniquement pour reprendre exactement le même fichier/lot final.
+
+Exemple de requête depuis un client authentifié (le jeton est celui de la session Supabase de l'opérateur) :
+
+```http
+POST /api/bersa-corpus-import
+Authorization: Bearer <access_token_supabase>
+Content-Type: application/json
+
+{
+  "dossierId": "science",
+  "corpusId": "bersa-science-pilot-001",
+  "jsonl": "{\\\"id\\\":...}\\n"
+}
+```
+
+Le corps JSON doit être encodé normalement par le client ; l'exemple abrégé ci-dessus illustre seulement les champs attendus.
+
 ## 4. Premier entraînement et sauvegarde complète dans Supabase
 
 Le point d'entrée serveur ajouté est `trainAndRegisterBersaCandidateOnDedicatedStore(options)`, dans `bersa-ai/model/stored-corpus-training.server.ts`.
@@ -71,7 +101,7 @@ Un runner CPU ne devient pas un GPU. La mesure mémoire ne prouve ni le débit d
 Variables serveur attendues :
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY` — secret serveur uniquement
-- `BERSA_AI_STORAGE_BUCKET` — nom du bucket privé dédié
+- `BERSA_AI_STORAGE_BUCKET` — nom du bucket privé dédié\n- `BERSA_TRAINING_OPERATOR_USER_IDS` — UUID Supabase des opérateurs autorisés à importer (Cloudflare uniquement)
 
 Ne jamais mettre la clé service-role dans `VITE_*`, dans un commit, un artefact téléchargeable ou les logs. Ne pas lancer le workflow d'entraînement depuis une contribution externe non fiable. Ne pas appliquer de migration ni modifier les politiques de stockage sans autorisation explicite.
 
