@@ -103,6 +103,26 @@ describe("BERSA progressive artifact storage", () => {
     expect(store.values.has("models/read-after-write-failure/manifest.json")).toBe(false);
   });
 
+  it("refuses a different model payload at an already published version prefix", async () => {
+    const store = new MemoryArtifactStore();
+    const options = {
+      prefix: "models/immutable-version",
+      modelName: "BERSA-test",
+      createdAt: "2026-12-16T00:00:00.000Z",
+      shardBytes: 1024,
+    };
+    await writeBersaQuantizedArtifacts(store, tensors, options);
+    const manifestKey = "models/immutable-version/manifest.json";
+    const originalManifest = new Uint8Array(store.values.get(manifestKey)!);
+    const changedTensors = tensors.map((tensor, index) => index === 0
+      ? { ...tensor, values: new Float32Array(tensor.values.map((value) => value + 0.125)) }
+      : tensor);
+
+    await expect(writeBersaQuantizedArtifacts(store, changedTensors, options))
+      .rejects.toThrow("Object already exists");
+    expect(store.values.get(manifestKey)).toEqual(originalManifest);
+  });
+
   it("verifies every published shard without loading tensor values", async () => {
     const store = new MemoryArtifactStore();
     const manifest = await writeBersaQuantizedArtifacts(store, tensors, {
