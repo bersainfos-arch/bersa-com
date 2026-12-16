@@ -240,6 +240,27 @@ describe("BERSA durable corpus batch store", () => {
       .rejects.toThrow("malformed rights-review evidence");
   });
 
+  it("publishes a SHA-256 payload fingerprint and rejects post-publication batch replacement", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "payload-sha256" };
+    const manifest = await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    });
+    const batch = manifest.batches[0]!;
+    expect(batch.payloadSha256).toMatch(/^[a-f0-9]{64}$/);
+    await expect(readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256))
+      .resolves.toHaveLength(1);
+
+    const changedText = record.text + " Ajout non autorisé.";
+    store.values.set(batch.contentKey, new TextEncoder().encode(JSON.stringify([{
+      ...record, text: changedText, characterCount: changedText.length,
+      contentFingerprint: corpusFingerprint(changedText),
+    }])));
+    await expect(readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256))
+      .rejects.toThrow("payload SHA-256 does not match");
+  });
+
   it("rechecks persisted text fingerprint and character count on every batch read", async () => {
     const store = new MemoryStore();
     const key = "corpus/tampered-text/batches/science/00000001.json";
