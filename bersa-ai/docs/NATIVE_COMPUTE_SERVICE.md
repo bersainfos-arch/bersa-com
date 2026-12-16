@@ -94,24 +94,26 @@ Aucun hôte de calcul distant BERSA n'est actuellement confirmé comme disponibl
 - gestionnaire de cycle de vie et streaming SSE ;
 - annulation du flux propagée au runtime ;
 - protection HTTPS et jeton privé pour les endpoints HTTP distants ;
-- précontrôle mémoire du chargement et de l'inférence.
+- précontrôle mémoire du chargement et de l'inférence ;
+- stockage privé sur disque avec écritures immuables/atomiques et contrôle des liens symboliques ;
+- composition Node/Bun du service natif et mesure de RAM libre/cgroup v1/v2 juste avant le chargement.
 
 **Absent ou non démontré :**
 - hôte de calcul distant contrôlé par BERSA et mesures réelles ;
-- stockage privé d'artefacts configuré sur cet hôte ;
+- répertoire privé d'artefacts effectivement configuré sur un hôte BERSA ;
 - corpus de production admis et autorisé ;
 - tokenizer final appris sur ce corpus ;
 - poids issus d'un entraînement réel et rapport d'évaluation ;
 - version active de production chargée dans le runtime ;
 - génération de bout en bout par les poids BERSA-LM réels.
 
-Le CI valide le code et les tests synthétiques. Il ne constitue ni un entraînement, ni une preuve de disponibilité matérielle, ni une démonstration d'inférence réelle.
+Le commit `a05f99e5b53102d6f96da4707dca9a9c1022f479` a passé le CI complet (run `49743457657`) : TypeScript, tests automatisés, tests conversationnels, tests des modèles et de l'entraînement, build et contrôle d'indépendance. Le CI valide le code et les tests synthétiques. Il ne constitue ni un entraînement, ni une preuve de disponibilité matérielle, ni une démonstration d'inférence réelle.
 
 ## 7. Étapes restantes obligatoires
 
 1. Vérifier les migrations et le stockage dédié des artefacts sans modifier les données de production.
 2. Obtenir un hôte distant contrôlé par BERSA et mesurer ses ressources réelles.
-3. Finaliser un magasin d'artefacts privé adapté à cet hôte, avec confinement des chemins, écritures atomiques, permissions et tests de reprise.
+3. Configurer le répertoire privé sur le disque de cet hôte, transférer les artefacts d'une version réelle et vérifier les permissions, empreintes, capacité et sauvegardes.
 4. Réaliser un pilote d'entraînement avec des données réellement autorisées ; mesurer débit, mémoire et qualité.
 5. Entraîner et évaluer BERSA-LM, puis publier un manifeste et une version active vérifiés.
 6. Déployer le handler sur un hôte BERSA réel, derrière HTTPS et un réseau privé/tunnel, avec un jeton interne fort.
