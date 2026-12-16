@@ -119,6 +119,9 @@ export async function resumeBersaTrainingSession(
     restored.weights,
     {
       ...options,
+      // Preserve the exact optimizer hyperparameters saved with the checkpoint
+      // unless the caller explicitly requests a new configuration.
+      optimizerConfig: options.optimizerConfig ?? restored.optimizerConfig,
       sessionId,
       modelName: saved.manifest.modelName,
     },
