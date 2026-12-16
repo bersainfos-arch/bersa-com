@@ -241,7 +241,7 @@ describe("BERSA persistent training sessions", () => {
       sessionId: "session-durable-003", modelName: "BERSA-LM-110M",
       checkpointChunks: [new Uint8Array([1, 2, 3])],
       metrics, languageMetrics: [], dossierMetrics: [], corpusFingerprint: "1234abcd",
-    })).rejects.toThrow("read-after-write verification");
+    })).rejects.toThrow("immutable write verification failed");
     expect(store.values.has("training-sessions/session-durable-003/session.json")).toBe(false);
   });
   it("never overwrites an immutable checkpoint revision after a lost manifest", async () => {
