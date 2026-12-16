@@ -41,6 +41,10 @@ export interface BersaComputeHostPreflight {
   readonly storageFits: boolean;
   readonly canTrain: boolean;
   readonly canLoadModel: boolean;
+  /** True until a measured throughput benchmark exists for this exact host/runtime. */
+  readonly trainingPerformanceVerified: false;
+  readonly inferencePerformanceVerified: false;
+  readonly warnings: readonly string[];
   readonly blockers: readonly string[];
 }
 
@@ -67,7 +71,8 @@ export function assessBersaComputeHost(
     }
   }
   if (measurements.availableMemoryBytes === 0 || measurements.logicalCpuCores === 0
-    || measurements.requiredDiskBytes === 0 || options.maximumTensorArtifactBytes === 0) {
+    || measurements.requiredDiskBytes === 0 || options.maximumTensorArtifactBytes === 0
+    || options.tokenizerBytes === 0) {
     throw new Error("Available memory, CPU cores, required disk and tensor artifact limit must be positive.");
   }
 
@@ -82,6 +87,10 @@ export function assessBersaComputeHost(
   const inferenceMemoryFits = inferenceMemoryRequiredBytes <= measurements.availableMemoryBytes;
   const storageFits = measurements.freeDiskBytes >= measurements.requiredDiskBytes;
   const blockers: string[] = [];
+  const warnings: string[] = [
+    "CPU/GPU throughput has not been benchmarked on this host; memory and disk fit do not establish practical training duration.",
+    "Inference latency and sustained-load capacity have not been benchmarked on this host.",
+  ];
   if (!trainingMemoryFits) blockers.push("Insufficient measured memory for the configured training workload.");
   if (!inferenceMemoryFits) blockers.push("Insufficient measured memory to load the candidate model for inference.");
   if (!storageFits) blockers.push("Insufficient measured disk space for corpus, checkpoints, artifacts and reserve.");
@@ -98,6 +107,9 @@ export function assessBersaComputeHost(
     storageFits,
     canTrain: trainingMemoryFits && storageFits,
     canLoadModel: inferenceMemoryFits && storageFits,
+    trainingPerformanceVerified: false,
+    inferencePerformanceVerified: false,
+    warnings,
     blockers,
   };
 }
