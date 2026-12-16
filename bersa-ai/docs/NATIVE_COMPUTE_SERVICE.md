@@ -162,3 +162,22 @@ Le nouveau point d'entrée `createBersaLMPrivateHostService` utilise `getServerB
 La migration `drizzle/migrations/0021_bersa_ai_transactional_model_registry.sql` doit être appliquée et vérifiée sur la base cible avant l'enregistrement/activation. Elle n'a pas été appliquée par les modifications de code présentées ici. Le contrôle CI de migration des mémoires reste indépendant et a été ignoré.
 
 Sur la passerelle de l'application BERSA, la configuration existante de `src/server.ts` attend `BERSA_AI_BASE_URL`, `BERSA_AI_MODEL` et `BERSA_AI_INTERNAL_TOKEN`. Le secret doit être identique à `BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN` sur l'hôte privé. L'URL distante doit être HTTPS et accessible par un réseau/tunnel privé ; le handler du moteur ne doit pas être publié directement.
+
+## 8. Lanceur exécutable du service privé
+
+Un point d'entrée Bun est maintenant fourni dans `bersa-ai/scripts/start-private-host.ts` et exposé par :
+
+```bash
+bun run bersa:host:start
+```
+
+Le lanceur :
+- valide la configuration privée existante (`BERSA_MODEL_ARTIFACTS_DIR`, URL Supabase HTTPS, clé service-role et jeton interne) ;
+- utilise explicitement l'architecture `BERSA-LM-110M` ;
+- écoute uniquement sur `127.0.0.1`, jamais directement sur une interface publique ;
+- exige un reverse proxy ou tunnel privé pour fournir HTTPS et l'accès distant ;
+- laisse le chargeur refuser l'inférence si aucune version validée n'est active.
+
+Variables attendues sur l'hôte : `BERSA_MODEL_ARTIFACTS_DIR`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN` (au moins 32 caractères), et facultativement `BERSA_AI_MODEL` (doit être `BERSA-LM-110M`) et `BERSA_NATIVE_COMPUTE_PORT` (8788 par défaut).
+
+Avant le démarrage, exécuter `bun run bersa:host:preflight` sur le même hôte. Le lanceur n'entraîne pas, ne promeut pas et n'active pas un candidat ; il sert uniquement une version déjà activée et validée. Ne pas renseigner les secrets dans le dépôt Git ou dans des variables navigateur.
