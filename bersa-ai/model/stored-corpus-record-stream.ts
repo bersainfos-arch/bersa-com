@@ -58,7 +58,8 @@ export async function* streamBersaStoredCorpusRecords(
     if (batch.contentKey !== expectedKey) {
       throw new Error("BERSA corpus manifest contains a batch key outside its expected dossier path.");
     }
-    const records = await readBersaPreparedCorpusBatch(options.store, batch.contentKey);
+    if (!batch.payloadSha256) throw new Error("BERSA corpus batch has no published SHA-256 integrity fingerprint.");
+    const records = await readBersaPreparedCorpusBatch(options.store, batch.contentKey, batch.payloadSha256);
     if (records.length !== batch.recordCount) {
       throw new Error("BERSA corpus batch count changed after admission.");
     }
