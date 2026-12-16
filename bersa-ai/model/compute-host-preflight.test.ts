@@ -71,6 +71,39 @@ describe("BERSA measured compute-host preflight", () => {
     })).toThrow("availableMemoryBytes");
   });
 
+  it("keeps throughput unverified even when resource estimates fit", () => {
+    const result = assessBersaComputeHost({
+      config: tinyConfig,
+      measurements: {
+        availableMemoryBytes: 128 * 1024 * 1024,
+        freeDiskBytes: 20 * 1024 * 1024 * 1024,
+        requiredDiskBytes: 10 * 1024 * 1024 * 1024,
+        logicalCpuCores: 8,
+      },
+      maximumTensorArtifactBytes: 1024 * 1024,
+      tokenizerBytes: 1024 * 1024,
+    });
+    expect(result.canTrain).toBe(true);
+    expect(result.canLoadModel).toBe(true);
+    expect(result.trainingPerformanceVerified).toBe(false);
+    expect(result.inferencePerformanceVerified).toBe(false);
+    expect(result.warnings).toHaveLength(2);
+  });
+
+  it("rejects a missing tokenizer artifact size", () => {
+    expect(() => assessBersaComputeHost({
+      config: tinyConfig,
+      measurements: {
+        availableMemoryBytes: 128 * 1024 * 1024,
+        freeDiskBytes: 20 * 1024 * 1024 * 1024,
+        requiredDiskBytes: 10 * 1024 * 1024 * 1024,
+        logicalCpuCores: 4,
+      },
+      maximumTensorArtifactBytes: 1024 * 1024,
+      tokenizerBytes: 0,
+    })).toThrow("positive");
+  });
+
   it("does not infer performance from CPU core count", () => {
     const result = assessBersaComputeHost({
       config: tinyConfig,
