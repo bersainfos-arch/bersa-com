@@ -240,6 +240,36 @@ describe("BERSA durable corpus batch store", () => {
       .rejects.toThrow("malformed rights-review evidence");
   });
 
+  it("rechecks persisted text fingerprint and character count on every batch read", async () => {
+    const store = new MemoryStore();
+    const key = "corpus/tampered-text/batches/science/00000001.json";
+    store.values.set(key, new TextEncoder().encode(JSON.stringify([{
+      ...record, contentFingerprint: "0000000000000000",
+    }])));
+    await expect(readBersaPreparedCorpusBatch(store, key))
+      .rejects.toThrow("altered, corrupted or inconsistent source text");
+    store.values.set(key, new TextEncoder().encode(JSON.stringify([{
+      ...record, characterCount: record.characterCount + 1,
+    }])));
+    await expect(readBersaPreparedCorpusBatch(store, key))
+      .rejects.toThrow("altered, corrupted or inconsistent source text");
+  });
+
+  it("rejects persisted source URLs and rights evidence that are not safe public references", async () => {
+    const store = new MemoryStore();
+    const key = "corpus/tampered-rights/batches/science/00000001.json";
+    store.values.set(key, new TextEncoder().encode(JSON.stringify([{
+      ...record, sourceUrl: "javascript:alert(1)",
+    }])));
+    await expect(readBersaPreparedCorpusBatch(store, key))
+      .rejects.toThrow("invalid source URL");
+    store.values.set(key, new TextEncoder().encode(JSON.stringify([{
+      ...record, rightsReview: { ...record.rightsReview, authorization: "public-domain" },
+    }])));
+    await expect(readBersaPreparedCorpusBatch(store, key))
+      .rejects.toThrow("malformed rights-review evidence");
+  });
+
   it("rejects persisted records with invalid content fingerprints", async () => {
     const store = new MemoryStore();
     const key = "corpus/run-malformed/batches/science/00000001.json";
