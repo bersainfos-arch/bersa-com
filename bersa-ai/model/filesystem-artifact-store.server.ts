@@ -69,7 +69,10 @@ async function ensureSafeParent(
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       if (!create) return null;
-      await mkdir(current, { mode: 0o700 });
+      await mkdir(current, { mode: 0o700 }).catch((createError) => {
+        // Concurrent shard writers may create the same parent directory.
+        if ((createError as NodeJS.ErrnoException).code !== "EEXIST") throw createError;
+      });
       const info = await lstat(current);
       if (info.isSymbolicLink() || !info.isDirectory()) {
         throw new Error("BERSA artifact directory could not be safely created.");
