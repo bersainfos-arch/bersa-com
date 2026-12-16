@@ -6,7 +6,7 @@
  */
 import { constants } from "node:fs";
 import { chmod, link, lstat, mkdir, open, realpath, rename, unlink } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { BersaArtifactStore } from "./artifact-store";
 
