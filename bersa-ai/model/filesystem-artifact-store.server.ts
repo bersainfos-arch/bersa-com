@@ -19,7 +19,7 @@ const MUTABLE_REGISTRY_KEYS = [
   /^model-versions\/[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}\/version\.json$/,
   /^model-versions\/active\/[a-zA-Z0-9._%-]+\.json$/,
   /^corpus\/candidate-registry\/(general|education|science|mathematics|law-governance|history-culture|technology|economy-development|health|environment)\.json$/,
-  /^corpus\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\/manifest\.json$/ ,
+  /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\/manifest\.json$/,
 ];
 
 function validateKey(key: string): string[] {
