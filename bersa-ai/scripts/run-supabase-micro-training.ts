@@ -4,6 +4,7 @@
  * This script never activates the resulting candidate.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
+import { parseBersaMicroPilotConfig } from "../model/micro-pilot-config";
 import { BERSA_TRAINING_DOSSIERS } from "../model/training-dossiers";
 import { trainAndRegisterBersaCandidateOnDedicatedStore } from "../model/stored-corpus-training.server";
 import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
@@ -11,15 +12,6 @@ import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.
 function required(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) throw new Error(`Missing required BERSA pilot setting: ${name}.`);
-  return value;
-}
-
-function positiveInteger(name: string): number {
-  const raw = required(name);
-  const value = Number(raw);
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new Error(`${name} must be a positive safe integer.`);
-  }
   return value;
 }
 
@@ -33,16 +25,18 @@ async function main(): Promise<void> {
   required("SUPABASE_SERVICE_ROLE_KEY");
   required("BERSA_AI_STORAGE_BUCKET");
 
-  const corpusId = required("BERSA_TRAINING_CORPUS_ID");
-  const versionId = required("BERSA_TRAINING_VERSION_ID");
-  const epochs = positiveInteger("BERSA_TRAINING_EPOCHS");
-  const maximumTrainingExamplesPerEpoch = positiveInteger("BERSA_TRAINING_MAX_EXAMPLES");
-  const maximumTokenizerArtifactBytes = positiveInteger("BERSA_TRAINING_MAX_TOKENIZER_BYTES");
+  const pilot = parseBersaMicroPilotConfig({
+    corpusId: required("BERSA_TRAINING_CORPUS_ID"),
+    versionId: required("BERSA_TRAINING_VERSION_ID"),
+    epochs: Number(required("BERSA_TRAINING_EPOCHS")),
+    maximumTrainingExamplesPerEpoch: Number(required("BERSA_TRAINING_MAX_EXAMPLES")),
+    maximumTokenizerArtifactBytes: Number(required("BERSA_TRAINING_MAX_TOKENIZER_BYTES")),
+  });
   const micro = BERSA_CAPACITY_CANDIDATES.find((candidate) => candidate.config.name === "BERSA-MICRO");
   if (!micro) throw new Error("BERSA-MICRO capacity profile is not registered.");
 
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
-    storage: { prefix: "corpora", corpusId },
+    storage: { prefix: "corpora", corpusId: pilot.corpusId },
     config: micro.config,
     // Pilot threshold only: one reviewed French record in each of the ten
     // dossier groups. Full production admission keeps the default 10,001.
@@ -53,16 +47,16 @@ async function main(): Promise<void> {
     requiredLanguagesByDossier: Object.fromEntries(
       BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, ["fr"]]),
     ),
-    maximumTokenizerArtifactBytes,
+    maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
-      checkpointPrefix: `training/checkpoints/${corpusId}/${versionId}`,
-      epochs,
-      maximumTrainingExamplesPerEpoch,
+      checkpointPrefix: `training/checkpoints/${pilot.corpusId}/${pilot.versionId}`,
+      epochs: pilot.epochs,
+      maximumTrainingExamplesPerEpoch: pilot.maximumTrainingExamplesPerEpoch,
     },
     candidate: {
-      versionId,
-      artifactPrefix: `model/artifacts/BERSA-MICRO/${versionId}`,
+      versionId: pilot.versionId,
+      artifactPrefix: `model/artifacts/BERSA-MICRO/${pilot.versionId}`,
       shardBytes: 4 * 1024 * 1024,
     },
   });
@@ -74,7 +68,7 @@ async function main(): Promise<void> {
     candidateStatus: result.version.status,
     completedEpochs: result.training.history.length,
     corpusFingerprint: result.training.corpusFingerprint,
-    trainingExamplesPerEpochCap: maximumTrainingExamplesPerEpoch,
+    trainingExamplesPerEpochCap: pilot.maximumTrainingExamplesPerEpoch,
     heldOutTest: result.trainingReport.heldOutTest,
     activationRequired: result.activationRequired,
     persistentStore: "Supabase Storage",
