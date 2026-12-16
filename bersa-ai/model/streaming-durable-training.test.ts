@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
+import type { BersaTrainingExample } from "./dataset";
 import { initializeBersaModelWeights } from "./initialize";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import {
@@ -32,6 +33,38 @@ describe("BERSA streaming durable trainer", () => {
         maximumTrainingExamplesPerEpoch: 8,
       },
     )).rejects.toThrow("Streaming BERSA training source yielded no examples");
+  });
+
+  it("runs the authorization recheck before opening each training epoch", async () => {
+    const config: BersaModelConfig = {
+      name: "before-epoch-test", architecture: "decoder-only-transformer",
+      vocabularySize: 8, hiddenSize: 4, layerCount: 1, attentionHeadCount: 2,
+      feedForwardSize: 8, maximumSequenceLength: 4, tiedTokenEmbeddings: true,
+      normalization: "layernorm", positionEncoding: "learned", parameterDtype: "float32",
+    };
+    const initialized = initializeBersaModelWeights(config, { seed: 7, maxEstimatedTrainingBytes: 1_000_000 });
+    const example: BersaTrainingExample = {
+      recordId: "approved-doc", language: "fr", dossierId: "general",
+      inputTokenIds: [1, 2], targetTokenIds: [2, 3],
+    };
+    let opened = 0;
+    const source = async function* () {
+      opened += 1;
+      yield example;
+    };
+    let checkedEpoch = 0;
+    await expect(trainBersaModelFromAsyncStreams(
+      source, source, config, initialized.weights, {
+        store: new MemoryStore(), checkpointPrefix: "training/rights-recheck",
+        epochs: 1, maximumTrainingExamplesPerEpoch: 1,
+        beforeEpoch: async (epoch) => {
+          checkedEpoch = epoch;
+          throw new Error("approval revoked");
+        },
+      },
+    )).rejects.toThrow("approval revoked");
+    expect(checkedEpoch).toBe(1);
+    expect(opened).toBe(0);
   });
 
   it("rejects unsafe checkpoint prefixes", async () => {
