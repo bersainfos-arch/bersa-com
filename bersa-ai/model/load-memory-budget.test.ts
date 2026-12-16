@@ -6,7 +6,15 @@ describe("BERSA model load memory preflight", () => {
   it("accounts for weights, tensor buffers, tokenizer and reserve", () => {
     const estimate = estimateBersaModelLoadMemory(BERSA_110M_CONFIG, { maximumTensorArtifactBytes: 32 * 1024 * 1024, tokenizerBytes: 2 * 1024 * 1024, runtimeReserveBytes: 64 * 1024 * 1024 });
     expect(estimate.float32WeightsBytes).toBeGreaterThan(400 * 1024 * 1024);
-    expect(estimate.estimatedPeakBytes).toBe(estimate.float32WeightsBytes + 64 * 1024 * 1024 + 2 * 1024 * 1024 + 64 * 1024 * 1024);
+    expect(estimate.estimatedLoadPeakBytes).toBe(
+      estimate.float32WeightsBytes + 64 * 1024 * 1024 + 2 * 1024 * 1024 + 64 * 1024 * 1024,
+    );
+    expect(estimate.inferenceWorkspaceBytes).toBeGreaterThan(64 * 1024 * 1024);
+    expect(estimate.estimatedInferencePeakBytes).toBe(
+      estimate.float32WeightsBytes + 2 * 1024 * 1024
+        + estimate.inferenceWorkspaceBytes + 64 * 1024 * 1024,
+    );
+    expect(estimate.estimatedPeakBytes).toBe(estimate.estimatedInferencePeakBytes);
   });
   it("rejects a host budget below the conservative estimate", () => {
     const estimate = estimateBersaModelLoadMemory(BERSA_110M_CONFIG, { maximumTensorArtifactBytes: 32 * 1024 * 1024, tokenizerBytes: 2 * 1024 * 1024 });
