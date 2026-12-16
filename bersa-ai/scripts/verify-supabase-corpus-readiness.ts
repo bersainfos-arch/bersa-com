@@ -4,7 +4,8 @@
  * rights ledger without creating a tokenizer, allocating model weights or
  * writing checkpoints/artifacts.
  */
-import { assertStoredCorpusRightsCurrent, assertBersaStoredCorpusAdmitted } from "../model/stored-corpus-training";
+import { assertBersaStoredCorpusAdmitted } from "../model/stored-corpus-admission";
+import { assertStoredCorpusRightsCurrent } from "../model/stored-corpus-training";
 import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../model/source-rights-review-registry.server";
 
@@ -33,7 +34,7 @@ async function main(): Promise<void> {
     requiredLanguagesByDossier: {
       general: ["fr"], education: ["fr"], science: ["fr"], mathematics: ["fr"],
       "law-governance": ["fr"], "history-culture": ["fr"], technology: ["fr"],
-      economy-development: ["fr"], health: ["fr"], environment: ["fr"],
+      "economy-development": ["fr"], health: ["fr"], environment: ["fr"],
     },
   });
   await assertStoredCorpusRightsCurrent(
