@@ -88,6 +88,17 @@ async function putImmutableBytes(
   value: Uint8Array,
   metadata: Readonly<Record<string, string>>,
 ): Promise<Uint8Array> {
+  // Check immutable objects before writing: stores whose put() overwrites by
+  // default must never replace a shard or manifest already published here.
+  const existingBeforeWrite = await store.get(key);
+  if (existingBeforeWrite) {
+    if (existingBeforeWrite.byteLength !== value.byteLength
+      || checksum(existingBeforeWrite) !== checksum(value)
+      || await sha256(existingBeforeWrite) !== await sha256(value)) {
+      throw new Error(`Object already exists with different BERSA artifact bytes: ${key}.`);
+    }
+    return existingBeforeWrite;
+  }
   try {
     await store.put(key, value, metadata);
   } catch (writeError) {
