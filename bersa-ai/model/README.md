@@ -38,6 +38,7 @@ Import native model primitives through `bersa-ai/model/index.ts`. This entry poi
 - Bounded two-pass stratified epoch sampling by dossier and language, with explicit failure when the configured cap cannot represent every observed group.
 - Current rights-ledger revalidation before each epoch in the server-exposed persisted-corpus training and resume paths.
 - Single-pass overall, per-language and per-dossier held-out validation metrics persisted in the epoch journal and directly consumable by the promotion quality gate.
+- SHA-256 checksums over exact persisted corpus-batch bytes, verified by admission and every training-stream read; legacy batches without checksums are blocked from training until safely upgraded.
 - Greedy and temperature/top-k autoregressive token generation with KV caching.
 - INT8 quantization, artifact validation/loading, bounded inference runtime and storage adapters.
 - Source discovery, metadata inspection, document extraction, human-rights review, approved-record admission and corpus streaming components. These components do not themselves prove that any external source grants training rights.
