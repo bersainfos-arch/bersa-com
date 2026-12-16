@@ -12,6 +12,7 @@ import {
 } from "./stored-corpus-training";
 import { planBersaModelCapacity } from "./capacity-planner";
 import type { BersaComputeHostMeasurements } from "./compute-host-preflight";
+import { measureBersaPrivateHostCapacity } from "./private-host-capacity-measurement.server";
 
 function getBersaFilesystemStore() {
   const rootDirectory = process.env["BERSA_MODEL_ARTIFACTS_DIR"]?.trim();
@@ -92,6 +93,32 @@ export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
     rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
   });
   return { ...result, capacityPlan };
+}
+
+/**
+ * Measures the configured private host immediately before selecting a profile
+ * and starting the audited training pipeline. No caller-supplied RAM/disk
+ * figures are trusted by this entry point.
+ */
+export async function trainBersaAdaptivelyOnMeasuredPrivateHost(
+  options: Omit<BersaAdaptiveFilesystemTrainingOptions, "capacity"> & {
+    readonly requiredDiskBytes: number;
+    readonly tokenizerBytes: number;
+    readonly runtimeReserveBytes?: number;
+  },
+) {
+  const { requiredDiskBytes, tokenizerBytes, runtimeReserveBytes, ...trainingOptions } = options;
+  const host = await measureBersaPrivateHostCapacity({ requiredDiskBytes });
+  const result = await trainBersaAdaptivelyFromPrivateFilesystemCorpus({
+    ...trainingOptions,
+    capacity: {
+      measurements: host.measurements,
+      requiredDiskBytes,
+      tokenizerBytes,
+      ...(runtimeReserveBytes !== undefined ? { runtimeReserveBytes } : {}),
+    },
+  });
+  return { ...result, hostMeasurement: host };
 }
 
 /** Revalidates rights and corpus admission before restoring a private checkpoint. */
