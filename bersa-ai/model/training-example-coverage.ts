@@ -1,0 +1,64 @@
+/**
+ * Counts generated next-token examples, not source documents or metadata rows.
+ * The streaming counter retains only ten dossier counters in memory.
+ */
+import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
+import type { BersaTrainingExample } from "./dataset";
+
+export const BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER = 1_000;
+export const BERSA_MIN_TOTAL_TRAINING_EXAMPLES =
+  BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER * BERSA_TRAINING_DOSSIERS.length;
+
+export interface BersaTrainingExampleCoverage {
+  readonly total: number;
+  readonly byDossier: Readonly<Record<string, number>>;
+}
+
+function assertCoverage(coverage: BersaTrainingExampleCoverage, minimumPerDossier: number): BersaTrainingExampleCoverage {
+  if (!Number.isSafeInteger(minimumPerDossier) || minimumPerDossier < 1) throw new Error("Minimum generated examples per dossier must be a positive safe integer.");
+  const requiredTotal = minimumPerDossier * BERSA_TRAINING_DOSSIERS.length;
+  const shortages = BERSA_TRAINING_DOSSIERS
+    .map((dossier) => ({ id: dossier.id, count: coverage.byDossier[dossier.id] ?? 0 }))
+    .filter((item) => item.count < minimumPerDossier)
+    .map((item) => `${item.id}: ${minimumPerDossier - item.count} exemple(s) manquant(s)`);
+  if (coverage.total < requiredTotal || shortages.length) {
+    throw new Error(`BERSA training blocked: ${coverage.total}/${requiredTotal} generated next-token examples; ${shortages.join("; ")}`);
+  }
+  return coverage;
+}
+
+export function assertBersaGeneratedExampleCoverage(
+  splits: readonly (readonly BersaTrainingExample[])[],
+  minimumPerDossier = BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+): BersaTrainingExampleCoverage {
+  const byDossier: Record<string, number> = Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, 0]));
+  let total = 0;
+  for (const split of splits) for (const example of split) {
+    const dossierId = example.dossierId ?? "general";
+    if (!Object.prototype.hasOwnProperty.call(byDossier, dossierId)) {
+      throw new Error(`BERSA training blocked: generated example has unknown dossier ${dossierId}.`);
+    }
+    byDossier[dossierId] = (byDossier[dossierId] ?? 0) + 1;
+    total += 1;
+  }
+  return assertCoverage({ total, byDossier }, minimumPerDossier);
+}
+
+export async function assertBersaGeneratedAsyncExampleCoverage(
+  streams: readonly (() => AsyncIterable<BersaTrainingExample>)[],
+  minimumPerDossier = BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+): Promise<BersaTrainingExampleCoverage> {
+  const byDossier: Record<string, number> = Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, 0]));
+  let total = 0;
+  for (const createStream of streams) {
+    for await (const example of createStream()) {
+      const dossierId = example.dossierId ?? "general";
+      if (!Object.prototype.hasOwnProperty.call(byDossier, dossierId)) {
+        throw new Error(`BERSA training blocked: generated example has unknown dossier ${dossierId}.`);
+      }
+      byDossier[dossierId] = (byDossier[dossierId] ?? 0) + 1;
+      total += 1;
+    }
+  }
+  return assertCoverage({ total, byDossier }, minimumPerDossier);
+}
