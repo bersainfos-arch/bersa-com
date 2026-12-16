@@ -177,7 +177,19 @@ export async function writeBersaQuantizedArtifacts(
       const part = bytes.slice(offset, Math.min(offset + shardBytes, bytes.length));
       const key = `${prefix}/tensors/${encodeURIComponent(source.name)}/${shardIndex.toString().padStart(6, "0")}.i8`;
       await store.put(key, part, { "content-type": "application/octet-stream", "bersa-format": "int8" });
-      shards.push({ key, offset, byteLength: part.length, checksum: checksum(part), sha256: await sha256(part) });
+      // Verify the persisted bytes before they can be referenced by a manifest.
+      // A manifest is the publication marker; never publish it for a partial or
+      // silently corrupted upload.
+      const expectedChecksum = checksum(part);
+      const expectedSha256 = await sha256(part);
+      const persisted = await store.get(key);
+      if (!persisted || persisted.byteLength !== part.byteLength
+        || checksum(persisted) !== expectedChecksum
+        || await sha256(persisted) !== expectedSha256) {
+        throw new Error(`BERSA artifact shard failed read-after-write verification: ${key}.`);
+      }
+      shards.push({ key, offset, byteLength: part.length,
+        checksum: expectedChecksum, sha256: expectedSha256 });
     }
     descriptors.push({
       name: quantized.name,
