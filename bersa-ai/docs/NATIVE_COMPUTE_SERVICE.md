@@ -150,3 +150,17 @@ Le point d'entrée serveur `bersa-ai/src/bersa-lm-private-host.server.ts` ajoute
 La fonction `createBersaLMPrivateHostService` construit le handler et ne démarre **pas** de serveur HTTP, n'ouvre aucun port et ne déploie rien. L'exploitant doit le monter sur un listener privé/loopback, configurer le reverse proxy privé et protéger les variables secrètes. Ne jamais exposer directement ce handler sur Internet.
 
 Cette composition n'utilise ni Cloudflare Workers AI, ni API d'inférence externe. Elle ne rend pas le modèle disponible tant qu'une version BERSA réelle n'a pas été entraînée, évaluée, enregistrée et explicitement activée.
+
+
+### Variables et prérequis PostgreSQL pour la composition privée
+
+Le nouveau point d'entrée `createBersaLMPrivateHostService` utilise `getServerBersaModelRegistry()`, lequel dépend de `src/integrations/supabase/client.server.ts`. L'hôte privé doit donc recevoir, dans son environnement serveur uniquement :
+
+- `SUPABASE_URL` ;
+- `SUPABASE_SERVICE_ROLE_KEY` (clé privilégiée, jamais dans le navigateur, jamais dans les variables publiques `VITE_*`) ;
+- `BERSA_MODEL_ARTIFACTS_DIR` ;
+- `BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN` (au moins 32 caractères).
+
+La migration `drizzle/migrations/0021_bersa_ai_transactional_model_registry.sql` doit être appliquée et vérifiée sur la base cible avant l'enregistrement/activation. Elle n'a pas été appliquée par les modifications de code présentées ici. Le contrôle CI de migration des mémoires reste indépendant et a été ignoré.
+
+Sur la passerelle de l'application BERSA, la configuration existante de `src/server.ts` attend `BERSA_AI_BASE_URL`, `BERSA_AI_MODEL` et `BERSA_AI_INTERNAL_TOKEN`. Le secret doit être identique à `BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN` sur l'hôte privé. L'URL distante doit être HTTPS et accessible par un réseau/tunnel privé ; le handler du moteur ne doit pas être publié directement.
