@@ -36,8 +36,8 @@ export interface BersaAdaptiveTrainingCapacity {
   readonly measurements: BersaComputeHostMeasurements;
   /** Free disk reserve required for corpus, checkpoints and model artifacts. */
   readonly requiredDiskBytes: number;
-  /** Exact tokenizer artifact size for the candidate vocabulary. */
-  readonly tokenizerBytes: number;
+  /** Conservative upper bound for the tokenizer artifact; it must not be an optimistic guess. */
+  readonly maximumTokenizerBytes: number;
   readonly runtimeReserveBytes?: number;
 }
 
@@ -73,7 +73,7 @@ export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
   const capacityPlan = planBersaModelCapacity({
     measurements: capacity.measurements,
     requiredDiskBytes: capacity.requiredDiskBytes,
-    tokenizerBytes: capacity.tokenizerBytes,
+    maximumTokenizerBytes: capacity.maximumTokenizerBytes,
     ...(capacity.runtimeReserveBytes !== undefined
       ? { runtimeReserveBytes: capacity.runtimeReserveBytes } : {}),
   });
@@ -103,18 +103,18 @@ export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
 export async function trainBersaAdaptivelyOnMeasuredPrivateHost(
   options: Omit<BersaAdaptiveFilesystemTrainingOptions, "capacity"> & {
     readonly requiredDiskBytes: number;
-    readonly tokenizerBytes: number;
+    readonly maximumTokenizerBytes: number;
     readonly runtimeReserveBytes?: number;
   },
 ) {
-  const { requiredDiskBytes, tokenizerBytes, runtimeReserveBytes, ...trainingOptions } = options;
+  const { requiredDiskBytes, maximumTokenizerBytes, runtimeReserveBytes, ...trainingOptions } = options;
   const host = await measureBersaPrivateHostCapacity({ requiredDiskBytes });
   const result = await trainBersaAdaptivelyFromPrivateFilesystemCorpus({
     ...trainingOptions,
     capacity: {
       measurements: host.measurements,
       requiredDiskBytes,
-      tokenizerBytes,
+      maximumTokenizerBytes,
       ...(runtimeReserveBytes !== undefined ? { runtimeReserveBytes } : {}),
     },
   });
