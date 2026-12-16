@@ -56,6 +56,8 @@ export async function syncBersaDossierSourcesToPostgres(
   const results: BersaPostgresDossierSyncResult[] = [];
   for (const dossierId of dossierIds) {
     if (options.signal?.aborted) throw new DOMException("Synchronisation annulée.", "AbortError");
+    let discovered = 0;
+    let warnings: readonly string[] = [];
     try {
       const batch = await discover(dossierId, {
         ...(options.signal ? { signal: options.signal } : {}),
@@ -64,6 +66,8 @@ export async function syncBersaDossierSourcesToPostgres(
       if (batch.dossierId !== dossierId) {
         throw new Error("Discovery returned a mismatched BERSA dossier.");
       }
+      discovered = batch.candidates.length;
+      warnings = batch.warnings;
       if (options.signal?.aborted) throw new DOMException("Synchronisation annulée.", "AbortError");
       const result = await registry.sync(dossierId, batch.candidates);
       if (result.dossierId !== dossierId || result.trainingEligible !== false
@@ -82,9 +86,9 @@ export async function syncBersaDossierSourcesToPostgres(
       }
       results.push({
         dossierId,
-        discovered: 0,
+        discovered,
         registry: null,
-        warnings: [],
+        warnings,
         error: error instanceof Error ? error.message : "Échec de synchronisation du dossier.",
       });
     }
