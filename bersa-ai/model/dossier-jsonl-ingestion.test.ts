@@ -80,4 +80,55 @@ describe("BERSA JSONL durable ingestion", () => {
       await document("two", "cc-by", "https://example.org/two"),
     ]), { store, storage, recordsPerBatch: 1, rightsEvidenceProvider })).rejects.toThrow("already exists");
   });
+
+  it("rejects a tampered source identity before consulting the rights ledger", async () => {
+    const store = new MemoryStore();
+    const tampered = JSON.parse(await document(
+      "tampered", "cc-by", "https://example.org/real-source",
+    )) as Record<string, unknown>;
+    tampered["sourceUrl"] = "https://example.org/another-source";
+
+    const report = await ingestBersaDossierJsonlToStore(
+      "science",
+      source([JSON.stringify(tampered)]),
+      {
+        store,
+        storage: { prefix: "corpus", corpusId: "ingestion-tampered-source" },
+        recordsPerBatch: 10,
+        rightsEvidenceProvider: {
+          getApprovedCorpusEvidence: async () => {
+            throw new Error("The rights ledger must not be queried for a mismatched source identity.");
+          },
+        },
+      },
+    );
+
+    expect(report.newlyAcceptedRecords).toBe(0);
+    expect(report.newlyRejectedRecords).toBe(1);
+    expect(report.manifest.acceptedRecords).toBe(0);
+    expect(report.manifest.rejectedRecords).toBe(1);
+  });
+
+  it("persists no record when the authoritative rights ledger is unavailable", async () => {
+    const store = new MemoryStore();
+    const report = await ingestBersaDossierJsonlToStore(
+      "science",
+      source([await document("ledger-unavailable", "cc-by", "https://example.org/ledger")]),
+      {
+        store,
+        storage: { prefix: "corpus", corpusId: "ingestion-ledger-unavailable" },
+        recordsPerBatch: 10,
+        rightsEvidenceProvider: {
+          getApprovedCorpusEvidence: async () => {
+            throw new Error("Rights ledger unavailable.");
+          },
+        },
+      },
+    );
+
+    expect(report.newlyAcceptedRecords).toBe(0);
+    expect(report.newlyRejectedRecords).toBe(1);
+    expect(report.manifest.acceptedRecords).toBe(0);
+    expect(report.manifest.rejectedRecords).toBe(1);
+  });
 });
