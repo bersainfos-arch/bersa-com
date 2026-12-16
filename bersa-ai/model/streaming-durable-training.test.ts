@@ -62,6 +62,39 @@ describe("BERSA streaming durable trainer", () => {
     )).rejects.toThrow("Streaming BERSA training source yielded no examples");
   });
 
+  it("stores grouped held-out validation metrics in the durable epoch journal", async () => {
+    const config: BersaModelConfig = {
+      name: "grouped-journal-test", architecture: "decoder-only-transformer",
+      vocabularySize: 8, hiddenSize: 4, layerCount: 1, attentionHeadCount: 2,
+      feedForwardSize: 8, maximumSequenceLength: 4, tiedTokenEmbeddings: true,
+      normalization: "layernorm", positionEncoding: "learned", parameterDtype: "float32",
+    };
+    const initialized = initializeBersaModelWeights(config, { seed: 21, maxEstimatedTrainingBytes: 1_000_000 });
+    const trainExamples: BersaTrainingExample[] = [
+      { recordId: "train-fr", language: "fr", dossierId: "general", inputTokenIds: [1, 2], targetTokenIds: [2, 3] },
+      { recordId: "train-ln", language: "ln", dossierId: "education", inputTokenIds: [1, 3], targetTokenIds: [3, 2] },
+    ];
+    const validationExamples: BersaTrainingExample[] = [
+      { recordId: "valid-fr", language: "fr", dossierId: "general", inputTokenIds: [1, 2], targetTokenIds: [2, 3] },
+      { recordId: "valid-ln", language: "ln", dossierId: "education", inputTokenIds: [1, 3], targetTokenIds: [3, 2] },
+    ];
+    const trainingSource = async function* () { for (const item of trainExamples) yield item; };
+    const validationSource = async function* () { for (const item of validationExamples) yield item; };
+    const store = new MemoryStore();
+    const result = await trainBersaModelFromAsyncStreams(
+      trainingSource, validationSource, config, initialized.weights, {
+        store, checkpointPrefix: "training/grouped-journal",
+        epochs: 1, maximumTrainingExamplesPerEpoch: 2, shuffleSeed: 4,
+      },
+    );
+    expect(result.history[0]?.validationByLanguage?.map((item) => item.groupId)).toEqual(["fr", "ln"]);
+    expect(result.history[0]?.validationByDossier?.map((item) => item.groupId)).toEqual(["education", "general"]);
+    const journalBytes = await store.get("training/grouped-journal/latest.json");
+    const journal = JSON.parse(new TextDecoder().decode(journalBytes!));
+    expect(journal.metrics.validationByLanguage).toHaveLength(2);
+    expect(journal.metrics.validationByDossier).toHaveLength(2);
+  });
+
   it("runs the authorization recheck before opening each training epoch", async () => {
     const config: BersaModelConfig = {
       name: "before-epoch-test", architecture: "decoder-only-transformer",
