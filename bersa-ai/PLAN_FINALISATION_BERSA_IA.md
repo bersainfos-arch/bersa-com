@@ -654,3 +654,14 @@ Aucune source n'a été déclarée juridiquement autorisée ; aucun corpus, toke
 - CI et surveillance réussies sur le commit de raccordement `525b2fd46c7b8af269a5ba7c2b991f9ab7051a2d` (workflow CI `49763626321`, surveillance `49763626565`). Un contrôle supplémentaire impose aussi la capacité de chargement/inférence avant sélection.
 - **Portée réelle :** ces profils sont des architectures candidates initialisées de zéro, pas des modèles préentraînés. La taille en paramètres ne garantit pas une qualité conversationnelle ; les performances CPU/GPU restent à mesurer.
 - **Toujours bloqué pour l'entraînement réel :** aucune machine privée mesurée, aucun tokenizer final et aucun corpus de production approuvé ne sont disponibles dans le dépôt. Aucun poids n'a été entraîné. Les nombres de ressources fournis par un appelant doivent provenir du prévol réel de l'hôte, jamais d'une valeur fictive.
+
+
+## Mise à jour — 16 décembre 2026, prévol privé mesuré et sortie tokenizer
+
+- Ajout de `private-host-capacity-measurement.server.ts` : lecture en lecture seule de la mémoire libre de l'hôte, des limites/consommations cgroup v1/v2, de l'espace disque réel du volume d'artefacts et du parallélisme CPU disponible. Le contrôle refuse un chemin d'artefacts absent, symbolique, non répertoire ou non accessible en lecture/écriture ; il ne crée pas de dossier.
+- Ajout de `trainBersaAdaptivelyOnMeasuredPrivateHost` : mesure du serveur immédiatement avant la sélection du profil et le lancement du pipeline. Les mesures ne viennent plus du navigateur ni de chiffres libres saisis par un utilisateur.
+- Le prévol mémoire inclut maintenant le modèle, la borne maximale du tokenizer et la réserve d'exécution. Le pipeline vérifie la taille réelle du tokenizer sérialisé avant d'allouer les poids, puis renvoie ses octets exacts pour permettre l'export ultérieur du candidat.
+- La borne tokenizer est explicitement une **borne supérieure conservatrice**, pas une taille prétendument connue avant construction. Si le tokenizer réel dépasse cette borne, l'entraînement est bloqué avant l'initialisation des poids.
+- Tests ajoutés pour le calcul mémoire cgroup, le rejet de mesures invalides, le dépassement de capacité et l'inclusion du tokenizer/réserve dans le budget.
+- CI complète précédemment réussie sur le commit `80708880d8f6bb50405ee4f4d1b65fa282cdccee`. Les modifications ultérieures de sortie tokenizer et de mesure mémoire sont en cours de validation séparée ; ne pas les présenter comme déjà validées tant que leur CI propre n'a pas terminé.
+- **Aucun serveur privé n'est connecté à ce dépôt et aucun entraînement réel n'a été lancé.** Le code sait maintenant mesurer un hôte lorsqu'il existera, mais il ne crée pas de capacité de calcul. Il reste à fournir l'hôte BERSA, le stockage et le registre PostgreSQL, un corpus dont les droits sont approuvés, puis à exécuter un pilote et à mesurer le débit/qualité avant activation.
