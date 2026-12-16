@@ -5,7 +5,7 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { DifferentiableTransformerBlockWeights } from "./autograd-transformer-block";
 import { matrix } from "./tensor";
 import { createAdamWState } from "./training";
-import { trainBersaSequenceStep } from "./train-step";
+import { getBersaTrainableParameters, trainBersaSequenceStep } from "./train-step";
 
 const config: BersaModelConfig = {
   name: "tiny-train-test", architecture: "decoder-only-transformer",
@@ -56,6 +56,26 @@ describe("BERSA sequence training step", () => {
     // Training gradients are consumed by the optimizer and cleared with the graph.
     expect(weights.tokenEmbeddings.grad).toBeNull();
     expect(weights.blocks[0]!.queryWeights.grad).toBeNull();
+  });
+
+  it("registers every trainable tensor exactly once for optimizer updates", () => {
+    const tape = new GradientTape();
+    const weights = makeWeights(tape);
+    const parameters = getBersaTrainableParameters(weights);
+    const names = parameters.map((parameter) => parameter.name);
+    expect(names).toHaveLength(20);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toEqual(expect.arrayContaining([
+      "token_embeddings", "position_embeddings", "final_norm_scale", "final_norm_bias",
+      "blocks.0.attention_norm_scale", "blocks.0.attention_norm_bias",
+      "blocks.0.query_weights", "blocks.0.query_bias",
+      "blocks.0.key_weights", "blocks.0.key_bias",
+      "blocks.0.value_weights", "blocks.0.value_bias",
+      "blocks.0.attention_output_weights", "blocks.0.attention_output_bias",
+      "blocks.0.feed_forward_norm_scale", "blocks.0.feed_forward_norm_bias",
+      "blocks.0.feed_forward_up_weights", "blocks.0.feed_forward_up_bias",
+      "blocks.0.feed_forward_down_weights", "blocks.0.feed_forward_down_bias",
+    ]));
   });
 
   it("rejects misaligned input and target sequences", () => {
