@@ -29,6 +29,14 @@ describe("BERSA checkpoint codec", () => {
     expect(() => decodeBersaCheckpoint(encoded)).toThrow("checksum mismatch");
   });
 
+  it("rejects invalid checkpoint timestamps and metadata before serialization", () => {
+    expect(() => encodeBersaCheckpoint({ ...sample, createdAt: "not-a-date" }))
+      .toThrow("incomplete BERSA checkpoint metadata");
+    expect(() => encodeBersaCheckpoint({
+      ...sample, metadata: { invalid: Number.NaN },
+    })).toThrow("incomplete BERSA checkpoint metadata");
+  });
+
   it("rejects invalid tensor dimensions", () => {
     const invalid = {
       ...sample,
