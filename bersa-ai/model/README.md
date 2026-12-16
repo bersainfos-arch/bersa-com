@@ -40,7 +40,7 @@ Import native model primitives through `bersa-ai/model/index.ts`. This entry poi
 - Single-pass overall, per-language and per-dossier held-out validation metrics persisted in the epoch journal and directly consumable by the promotion quality gate.
 - SHA-256 checksums over exact persisted corpus-batch bytes, verified by admission and every training-stream read; legacy batches without trusted checksums are blocked and must be re-ingested from reviewed sources rather than retroactively blessed.
 - Greedy and temperature/top-k autoregressive token generation with KV caching.
-- INT8 quantization, artifact validation/loading, bounded inference runtime and storage adapters.
+- INT8 quantization, artifact validation/loading, bounded inference runtime and storage adapters, including private filesystem storage for a BERSA-controlled Node/Bun host.
 - Source discovery, metadata inspection, document extraction, human-rights review, approved-record admission and corpus streaming components. These components do not themselves prove that any external source grants training rights.
 - Test-only end-to-end smoke coverage now exercises synthetic fixture preparation, training, held-out evaluation, durable checkpoint restoration, optimizer-state continuation and native token generation.
 
@@ -61,13 +61,13 @@ The existing BERSA application remains the Cloudflare-hosted application. Cloudf
 
 Do not load or train BERSA-LM-110M inside the production Worker. Do not replace or interrupt the current BERSA chat path with untrained weights. A future BERSA-controlled runtime must be benchmarked independently and connected through a versioned private interface. It must not silently introduce Gemini, ChatGPT, Claude, Workers AI or another hosted AI provider as the model itself.
 
-The artifact module exposes a provider-neutral get/put storage contract and an R2 adapter. No production bucket binding, live artifact endpoint or production runtime route is configured by this model-core work. Publish immutable model versions only after all artifacts and manifests have been verified.
+The artifact module exposes a provider-neutral get/put storage contract, a private filesystem adapter for a BERSA-owned host, a Supabase Storage adapter and an optional R2 adapter. The filesystem adapter enforces restrictive permissions, immutable artifact writes, atomic registry updates and path/symlink checks. No production filesystem root, storage bucket, live artifact endpoint or production runtime route is configured by this model-core work. Publish immutable model versions only after all artifacts and manifests have been verified.
 
 ## What remains before a real BERSA-LM release
 
 - A reviewed, rights-cleared, deduplicated, traceable multilingual scientific corpus.
 - A finalized tokenizer vocabulary trained only on admitted training data.
-- A real compute host with verified RAM, CPU/GPU, disk, runtime duration and cost/availability.
+- A real compute host with verified RAM, CPU/GPU, disk, runtime duration and cost/availability. The code now measures host free RAM and remaining cgroup v1/v2 memory immediately before model loading, but no host has yet been provisioned or benchmarked.
 - A measured training benchmark and resource plan for the target architecture.
 - Actual training runs on approved data, with held-out evaluation and durable recovery.
 - Conversation-level prompt format, safety behavior, quality evaluation and regression benchmarks.
