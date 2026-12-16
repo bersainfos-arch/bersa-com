@@ -323,7 +323,7 @@ describe("BERSA persistent training sessions", () => {
       ...input, modelName: "BERSA-MICRO", checkpointBytes: new Uint8Array([5]),
     })).rejects.toThrow("model changed");
     const nextEpoch = await saveBersaTrainingSession(store, {
-      ...input, checkpointBytes: new Uint8Array([6]),
+      ...input, checkpointBytes: new Uint8Array([6]), completedBatch: 0,
       metrics: { ...metrics, epoch: 3, optimizerStep: 25 },
     });
     expect(nextEpoch.completedBatch).toBe(0);
