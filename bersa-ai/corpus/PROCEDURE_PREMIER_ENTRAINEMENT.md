@@ -49,7 +49,7 @@ Les routes `GET` et `POST /api/bersa-corpus-import` permettent à un opérateur 
 - limite l'opérateur à trois imports par minute dans une instance Worker (limite locale à l'instance, pas un quota global distribué) ;
 - ne démarre jamais l'entraînement.
 
-Configurer `BERSA_TRAINING_OPERATOR_USER_IDS` comme variable serveur Cloudflare (UUID des comptes opérateurs, pas des noms ni adresses e-mail). Ne jamais exposer cette variable ou la clé service-role dans le navigateur. Les documents rejetés ne sont pas admis au corpus ; vérifier le rapport avant de lancer un entraînement. Les imports doivent être découpés en lots compatibles avec la limite de taille, en réutilisant le même `corpusId` uniquement pour reprendre exactement le même fichier/lot final.
+Configurer `BERSA_TRAINING_OPERATOR_USER_IDS` comme variable serveur Cloudflare (UUID des comptes opérateurs, pas des noms ni adresses e-mail). Ne jamais exposer cette variable ou la clé service-role dans le navigateur. Les documents rejetés ne sont pas admis au corpus ; vérifier le rapport avant de lancer un entraînement. Pour construire le corpus pilote BERSA-MICRO, importez séparément les fichiers JSONL des dix dossiers en conservant exactement le même `corpusId` : le manifeste regroupe les lots par dossier sous cette génération de corpus. Un nouvel identifiant doit être créé pour une nouvelle génération complète du corpus. En cas d’interruption, réutilisez le même `corpusId` et le même contenu pour reprendre le dernier lot du dossier concerné ; ne remplacez jamais un lot déjà validé par un contenu différent. Chaque fichier reste soumis à la limite de 5 Mio par import.
 
 Exemple de requête depuis un client authentifié (le jeton est celui de la session Supabase de l'opérateur) :
 
