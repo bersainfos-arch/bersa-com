@@ -60,6 +60,33 @@ describe("storage-neutral BERSA native compute service", () => {
     expect(typeof service.fetch).toBe("function");
   });
 
+  it("re-measures host memory immediately before attempting to load the active model", async () => {
+    const options = createOptions();
+    const measureAvailableMemoryBytes = vi.fn(async () => 900 * 1024 * 1024);
+    const service = createBersaNativeComputeService({ ...options, measureAvailableMemoryBytes });
+    const response = await service.fetch(new Request(
+      "https://compute.internal/internal/bersa-ai/health",
+      { headers: { "x-bersa-internal-protocol": "1" } },
+    ));
+    expect(response.status).toBe(503);
+    expect(measureAvailableMemoryBytes).toHaveBeenCalledOnce();
+    expect(options.model.registryControlPlane.getActive).toHaveBeenCalledWith(BERSA_110M_CONFIG.name);
+  });
+
+  it("refuses to query the model registry when the live memory measurement is invalid", async () => {
+    const options = createOptions();
+    const service = createBersaNativeComputeService({
+      ...options,
+      measureAvailableMemoryBytes: async () => 0,
+    });
+    const response = await service.fetch(new Request(
+      "https://compute.internal/internal/bersa-ai/health",
+      { headers: { "x-bersa-internal-protocol": "1" } },
+    ));
+    expect(response.status).toBe(503);
+    expect(options.model.registryControlPlane.getActive).not.toHaveBeenCalled();
+  });
+
   it("refuses readiness when no validated active BERSA artifact exists", async () => {
     const options = createOptions();
     const service = createBersaNativeComputeService(options);
