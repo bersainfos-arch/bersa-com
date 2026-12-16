@@ -51,9 +51,15 @@ function safeHttpsUrl(value: string | undefined): string | null {
 
 function publicationDate(work: CrossrefWork): string | null {
   const parts = work.published?.["date-parts"]?.[0];
-  if (!parts?.length || !parts.every(Number.isInteger)) return null;
+  if (!parts?.length || parts.length > 3 || !parts.every(Number.isInteger)) return null;
   const [year, month, day] = parts;
   if (!year || year < 1000 || year > 3000) return null;
+  if (month !== undefined && (month < 1 || month > 12)) return null;
+  if (day !== undefined && (day < 1 || day > 31)) return null;
+  if (month !== undefined && day !== undefined) {
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  }
   return [year, month, day].filter((part) => part !== undefined)
     .map((part, index) => index === 0 ? String(part) : String(part).padStart(2, "0"))
     .join("-");
