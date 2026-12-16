@@ -324,26 +324,53 @@ export async function readBersaPreparedCorpusBatch(
     const record = value as Record<string, unknown>;
     if (typeof record["id"] !== "string" || !record["id"].trim()
       || typeof record["title"] !== "string" || typeof record["text"] !== "string"
-      || typeof record["language"] !== "string" || typeof record["dossierId"] !== "string"
+      || typeof record["language"] !== "string" || !/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(record["language"])
+      || typeof record["dossierId"] !== "string" || !BERSA_DOSSIER_IDS.has(record["dossierId"])
       || typeof record["contentFingerprint"] !== "string" || !/^[a-f0-9]{16}$/i.test(record["contentFingerprint"])
       || typeof record["attribution"] !== "string" || !record["attribution"].trim()
       || typeof record["authorization"] !== "string" || !allowedAuthorizations.has(record["authorization"])
       || !Number.isSafeInteger(record["characterCount"]) || (record["characterCount"] as number) < 0
-      || (record["sourceUrl"] !== undefined && typeof record["sourceUrl"] !== "string")
+      || typeof record["sourceUrl"] !== "string" || !record["sourceUrl"].trim()
+      || !record["rightsReview"]
       || (record["split"] !== "train" && record["split"] !== "validation" && record["split"] !== "test")) {
       throw new Error("BERSA corpus batch contains an invalid prepared record.");
+    }
+    if (record["characterCount"] !== (record["text"] as string).length
+      || !(record["text"] as string).trim()
+      || record["contentFingerprint"] !== corpusFingerprint(record["text"] as string)
+      || hasObviousTextCorruption(record["text"] as string)) {
+      throw new Error("BERSA corpus batch contains altered, corrupted or inconsistent source text.");
+    }
+    try {
+      const source = new URL(record["sourceUrl"] as string);
+      if (!["http:", "https:"].includes(source.protocol) || source.username || source.password) {
+        throw new Error("invalid");
+      }
+    } catch {
+      throw new Error("BERSA corpus batch contains an invalid source URL.");
     }
     if (record["rightsReview"] !== undefined) {
       if (!record["rightsReview"] || typeof record["rightsReview"] !== "object" || Array.isArray(record["rightsReview"])) {
         throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
       }
       const review = record["rightsReview"] as Record<string, unknown>;
-      if (typeof review["reviewId"] !== "string" || typeof review["reviewerId"] !== "string"
-        || typeof review["reviewedAt"] !== "string" || typeof review["authorization"] !== "string"
+      if (typeof review["reviewId"] !== "string" || !review["reviewId"].trim()
+        || typeof review["reviewerId"] !== "string" || !review["reviewerId"].trim()
+        || typeof review["reviewedAt"] !== "string" || !Number.isFinite(Date.parse(review["reviewedAt"]))
+        || review["authorization"] !== record["authorization"]
         || typeof review["evidenceUrl"] !== "string" || typeof review["evidenceDescription"] !== "string"
-        || typeof review["commercialUseConfirmed"] !== "boolean"
-        || typeof review["derivativeUseConfirmed"] !== "boolean"
+        || !review["evidenceDescription"].trim()
+        || review["commercialUseConfirmed"] !== true
+        || review["derivativeUseConfirmed"] !== true
         || (review["jurisdiction"] !== undefined && typeof review["jurisdiction"] !== "string")) {
+        throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
+      }
+      try {
+        const evidence = new URL(review["evidenceUrl"] as string);
+        if (!["http:", "https:"].includes(evidence.protocol) || evidence.username || evidence.password) {
+          throw new Error("invalid");
+        }
+      } catch {
         throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
       }
     }
