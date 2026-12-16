@@ -162,3 +162,24 @@ Exemple de structure indicative (valeurs fictives, non admissibles à l'entraîn
 
 Ne pas copier cet exemple comme corpus : `example.org` et l'empreinte fictive ne constituent pas une approbation. Avant de préparer le JSONL, la source doit être enregistrée et approuvée dans le registre de droits. Les catégories `unknown`, `restricted` et `user-authorized` ne permettent pas de contourner cette vérification ; le pipeline actuel refuse notamment les consentements utilisateur dont la preuve n'est pas conservée et vérifiable dans le registre.
 
+## 12. Préparation Supabase : ordre des migrations et sécurité
+
+Le code du premier entraînement dépend de plusieurs objets PostgreSQL distincts. Avant de déclarer le registre opérationnel, vérifier dans l'historique Supabase que les migrations suivantes ont été appliquées avec succès, dans l'ordre :
+
+1. `0021_bersa_ai_transactional_model_registry.sql` : registre des versions candidates, validation et pointeur du modèle actif ;
+2. `0022_bersa_ai_transactional_source_registry.sql` : registre des candidats sources (métadonnées de provenance, pas le texte intégral) ;
+3. `0023_bersa_ai_source_rights_review_ledger.sql` : journal append-only des décisions humaines de droits.
+
+La migration 0023 référence la table créée par 0022. Ne pas appliquer uniquement 0023. Ne pas supposer que ces migrations sont déjà installées : leur état doit être contrôlé dans Supabase. **Aucune migration n'est appliquée par cette procédure.**
+
+Après application autorisée et vérifiée, contrôler que :
+- les tables ont RLS activé et n'accordent aucun accès direct à `anon` ou `authenticated` ;
+- les fonctions RPC sont exécutables uniquement par `service_role` ;
+- la clé `SUPABASE_SERVICE_ROLE_KEY` reste exclusivement côté serveur ;
+- les fonctions de revue enregistrent une nouvelle décision au lieu de modifier l'historique ; une décision de révocation ou de rejet doit remplacer l'approbation comme dernière décision applicable ;
+- un candidat source doit exister dans `bersa_ai_source_candidates` avant qu'une revue de droits puisse être enregistrée.
+
+Le registre de droits ne stocke pas le contenu intégral du corpus. Il conserve les références, les preuves et les décisions nécessaires à l'admission. Les textes approuvés sont ensuite traités par le pipeline privé et son stockage d'artefacts.
+
+**Contrôle bloquant actuel :** tant que l'application des migrations 0021–0023 et la présence des RPC ne sont pas confirmées dans le projet Supabase réel, l'importation réelle doit rester arrêtée. La présence des fichiers SQL dans GitHub ne prouve pas leur exécution sur la base.
+
