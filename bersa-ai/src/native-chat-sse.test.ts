@@ -63,6 +63,28 @@ describe("native BERSA chat SSE adapter", () => {
     await expect(response.text()).resolves.toBe("");
   });
 
+  it("stops the provider generator when the client cancels the SSE response", async () => {
+    let started = false;
+    let finalized = false;
+    const provider = providerFrom(async function* () {
+      started = true;
+      try {
+        yield "premier fragment";
+        await new Promise<void>(() => {});
+      } finally {
+        finalized = true;
+      }
+    });
+    const response = createBersaNativeSseResponse(provider, {
+      messages: [{ role: "user", content: "Annuler côté client" }],
+    });
+    const reader = response.body!.getReader();
+    await vi.waitFor(() => expect(started).toBe(true));
+    await reader.read();
+    await reader.cancel();
+    await vi.waitFor(() => expect(finalized).toBe(true));
+  });
+
   it("forwards the request abort signal to the provider", async () => {
     const controller = new AbortController();
     let receivedSignal: AbortSignal | undefined;
