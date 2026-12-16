@@ -135,3 +135,18 @@ Les modules suivants complètent le chemin d'entraînement privé :
 La CI complète du commit `ab304afa53ca1c8012dba766413d1c3a58322a37` est réussie (run `49765092098`) : TypeScript, tests automatisés, tests conversationnels, tests modèle/entraînement, build et contrôle d'indépendance. La surveillance associée est réussie (run `49765092269`).
 
 Cette réussite valide les changements de code et les tests, pas une machine de calcul, un corpus réel, des poids entraînés ou une disponibilité de production. Les étapes externes de la section 7 restent indispensables.
+
+
+## 9. Composition du service d'inférence sur hôte privé BERSA
+
+Le point d'entrée serveur `bersa-ai/src/bersa-lm-private-host.server.ts` ajoute la composition dédiée à un hôte Node/Bun contrôlé par BERSA :
+
+- stockage local via `BERSA_MODEL_ARTIFACTS_DIR` ;
+- registre PostgreSQL autoritaire fourni par `getServerBersaModelRegistry()` ;
+- lecture dynamique de la mémoire disponible sur l'hôte/cgroup avant chargement du modèle ;
+- authentification du service par `BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN` (au moins 32 caractères) ;
+- chargement exclusivement d'une version active, validée, avec manifeste, fragments et tokenizer intègres.
+
+La fonction `createBersaLMPrivateHostService` construit le handler et ne démarre **pas** de serveur HTTP, n'ouvre aucun port et ne déploie rien. L'exploitant doit le monter sur un listener privé/loopback, configurer le reverse proxy privé et protéger les variables secrètes. Ne jamais exposer directement ce handler sur Internet.
+
+Cette composition n'utilise ni Cloudflare Workers AI, ni API d'inférence externe. Elle ne rend pas le modèle disponible tant qu'une version BERSA réelle n'a pas été entraînée, évaluée, enregistrée et explicitement activée.
