@@ -29,6 +29,9 @@ export interface BersaModelVersionRecord {
   readonly artifactManifestSha256: string;
   /** SHA-256 of the exact tokenizer.json bytes published with this version. */
   readonly tokenizerSha256: string;
+  /** Optional SHA-256-pinned aggregate training/evaluation report. */
+  readonly trainingReportKey?: string;
+  readonly trainingReportSha256?: string;
   readonly createdAt: string;
   readonly status: BersaModelVersionStatus;
   readonly parentVersionId: string | null;
@@ -91,7 +94,11 @@ async function readVersion(store: BersaArtifactStore, versionId: string): Promis
     || typeof record.artifactManifestSha256 !== "string"
     || !/^[a-f0-9]{64}$/.test(record.artifactManifestSha256)
     || typeof record.tokenizerSha256 !== "string"
-    || !/^[a-f0-9]{64}$/.test(record.tokenizerSha256)) {
+    || !/^[a-f0-9]{64}$/.test(record.tokenizerSha256)
+    || ((record.trainingReportKey === undefined) !== (record.trainingReportSha256 === undefined))
+    || (record.trainingReportKey !== undefined && (typeof record.trainingReportKey !== "string"
+      || !record.trainingReportKey.startsWith(record.artifactPrefix.replace(/\\/+$/g, "") + "/")
+      || !/^[a-f0-9]{64}$/.test(record.trainingReportSha256 ?? "")))) {
     throw new Error("BERSA model version record is invalid.");
   }
   return record;
@@ -152,6 +159,12 @@ async function assertArtifactManifestExists(store: BersaArtifactStore, record: B
   if (!tokenizerBytes || await sha256Hex(tokenizerBytes) !== record.tokenizerSha256) {
     throw new Error("The BERSA tokenizer artifact is missing or changed after registration; activation was refused.");
   }
+  if (record.trainingReportKey) {
+    const reportBytes = await store.get(record.trainingReportKey);
+    if (!reportBytes || await sha256Hex(reportBytes) !== record.trainingReportSha256) {
+      throw new Error("The BERSA candidate training report is missing or changed after registration; activation was refused.");
+    }
+  }
 }
 
 async function readActive(store: BersaArtifactStore, modelName: string): Promise<BersaActiveModelPointer | null> {
@@ -177,6 +190,7 @@ export async function registerBersaModelVersion(
     artifactPrefix: string;
     artifactManifestKey: string;
     parentVersionId?: string | null;
+    trainingReportKey?: string;
     createdAt?: string;
   },
   controlPlane?: BersaModelRegistryControlPlane,
@@ -213,6 +227,18 @@ export async function registerBersaModelVersion(
   }
   const tokenizerSha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", (() => { const copy = new Uint8Array(tokenizerBytes.byteLength); copy.set(tokenizerBytes); return copy.buffer; })())))
     .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  let trainingReportSha256: string | undefined;
+  if (input.trainingReportKey !== undefined) {
+    const expectedReportKey = input.artifactPrefix.replace(/\\/+$/g, "") + "/training-report.json";
+    if (input.trainingReportKey !== expectedReportKey) {
+      throw new Error("The BERSA training report key must match the candidate artifact prefix.");
+    }
+    const reportBytes = await store.get(input.trainingReportKey);
+    if (!reportBytes || reportBytes.byteLength === 0) {
+      throw new Error("The BERSA candidate training report must exist before version registration.");
+    }
+    trainingReportSha256 = await sha256Hex(reportBytes);
+  }
   const record: BersaModelVersionRecord = {
     format: "BERSA-MODEL-VERSION",
     schemaVersion: 1,
@@ -222,6 +248,8 @@ export async function registerBersaModelVersion(
     artifactManifestKey: input.artifactManifestKey,
     artifactManifestSha256,
     tokenizerSha256,
+    ...(input.trainingReportKey !== undefined && trainingReportSha256 !== undefined
+      ? { trainingReportKey: input.trainingReportKey, trainingReportSha256 } : {}),
     createdAt: input.createdAt ?? new Date().toISOString(),
     status: "candidate",
     parentVersionId,
