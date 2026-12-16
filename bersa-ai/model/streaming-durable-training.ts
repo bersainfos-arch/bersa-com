@@ -38,6 +38,8 @@ export interface BersaStreamingTrainingOptions {
 }
 
 export interface BersaStreamingTrainingResult {
+  /** Final in-memory weights after the last completed epoch. */
+  readonly weights: DifferentiableBersaModelWeights;
   readonly history: readonly BersaEpochMetrics[];
   readonly optimizerState: AdamWState;
   readonly latestCheckpointKey: string;
@@ -392,7 +394,7 @@ export async function trainBersaModelFromAsyncStreams(
     latestCheckpointKey = checkpointKey;
     await options.onEpochSaved?.(metrics, checkpointKey);
   }
-  return { history, optimizerState, latestCheckpointKey };
+  return { weights, history, optimizerState, latestCheckpointKey };
 }
 
 
