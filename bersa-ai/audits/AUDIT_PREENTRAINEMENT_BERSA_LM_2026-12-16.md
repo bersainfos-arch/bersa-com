@@ -63,6 +63,12 @@ Les fonctions bas niveau et l'ancien parcours qui matérialise tout le corpus re
 - Les lots persistés portent une empreinte SHA-256 exacte, vérifiée à chaque lecture de production. Les tests couvrent le remplacement des lots, les empreintes manquantes, la mise à niveau sans modification du contenu et les tentatives de falsification.
 - Ces changements sont couverts par des tests de reprise, de déduplication inter-dossiers, d'intégrité SHA-256, de sécurité de l'espace de stockage, de couverture linguistique et de qualité des sous-groupes.
 
+### Contrôle supplémentaire du parcours d'évaluation finale
+
+- Les deux points d'entrée serveur d'entraînement depuis un corpus persistant transmettent maintenant les poids réellement mis à jour par les époques à l'évaluation du jeu de test. Le résultat de l'entraînement expose explicitement ces poids ; le test automatisé vérifie que les tenseurs ont changé par rapport à l'initialisation.
+- Les droits du corpus sont revalidés après la dernière époque et avant l'ouverture du jeu de test, afin qu'une révocation survenue en fin d'entraînement bloque encore l'évaluation.
+- Ce correctif ne signifie pas qu'un entraînement réel a été exécuté : il corrige le parcours logiciel et ses tests sur données synthétiques.
+
 ## Ordre de finalisation obligatoire
 
 1. **Verrouiller les admissions** : faire échouer toute voie de production qui ne peut pas revalider le candidat, son URL canonique, son dossier, la décision courante et les droits d'usage ; couvrir approbation, rejet, révocation, remplacement, doublons et tentative de falsification par des tests.
