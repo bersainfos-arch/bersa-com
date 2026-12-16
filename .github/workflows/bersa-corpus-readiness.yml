@@ -1,0 +1,46 @@
+name: BERSA — Vérifier le corpus réel (sans entraînement)
+
+on:
+  workflow_dispatch:
+    inputs:
+      corpus_id:
+        description: "Identifiant exact du corpus déjà importé dans Supabase"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  readiness:
+    environment: bersa-training
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+
+      - name: Vérifier le bucket privé et les migrations Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+        run: bun run bersa:supabase:preflight
+
+      - name: Auditer le corpus et les droits courants (lecture seule)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+          BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
+        run: bun run bersa:supabase:corpus-preflight
+
+      - name: Résultat
+        if: success()
+        run: echo "Corpus admis pour le pilote technique. Aucun entraînement n'a été lancé et aucun modèle n'a été modifié."
