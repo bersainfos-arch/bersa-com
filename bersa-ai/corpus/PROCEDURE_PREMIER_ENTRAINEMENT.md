@@ -39,14 +39,14 @@ Contrôler le rapport d'import : nombres acceptés, rejetés, doublons, lots et 
 
 ### Import depuis le téléphone (route protégée)
 
-La route `POST /api/bersa-corpus-import` permet à un opérateur explicitement autorisé d'envoyer un lot JSONL depuis l'interface ou le navigateur du téléphone. Elle :
+Les routes `GET` et `POST /api/bersa-corpus-import` permettent à un opérateur explicitement autorisé de vérifier son accès puis d'envoyer un lot JSONL depuis l'interface du téléphone. `GET` vérifie la session Supabase et la présence de l'UUID dans la liste des opérateurs ; `POST` effectue l'import. Elles :
 
 - vérifie le jeton de session Supabase auprès de Supabase Auth ;
 - n'autorise que les identifiants listés dans `BERSA_TRAINING_OPERATOR_USER_IDS` (UUID utilisateurs séparés par des virgules) ;
 - limite chaque requête à 5 Mio, 1 000 lignes non vides et 4,5 millions de caractères JSONL ;
 - accepte uniquement les dix dossiers connus et un identifiant de corpus sûr ;
 - relit les décisions de droits humaines dans PostgreSQL pour chaque source avant d'enregistrer les textes dans le bucket privé ;
-- limite l'opérateur à trois imports par minute dans une instance Worker ;
+- limite l'opérateur à trois imports par minute dans une instance Worker (limite locale à l'instance, pas un quota global distribué) ;
 - ne démarre jamais l'entraînement.
 
 Configurer `BERSA_TRAINING_OPERATOR_USER_IDS` comme variable serveur Cloudflare (UUID des comptes opérateurs, pas des noms ni adresses e-mail). Ne jamais exposer cette variable ou la clé service-role dans le navigateur. Les documents rejetés ne sont pas admis au corpus ; vérifier le rapport avant de lancer un entraînement. Les imports doivent être découpés en lots compatibles avec la limite de taille, en réutilisant le même `corpusId` uniquement pour reprendre exactement le même fichier/lot final.
