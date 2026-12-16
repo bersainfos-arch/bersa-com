@@ -28,7 +28,12 @@ function canonicalUrl(raw: string): string {
     if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) url.searchParams.delete(key);
   }
   url.hostname = url.hostname.toLowerCase();
-  if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
+  if (url.hostname === "doi.org" || url.hostname === "dx.doi.org") {
+    // DOI identifiers are case-insensitive; keep the canonical resolver path stable.
+    url.pathname = url.pathname.toLowerCase();
+  } else if (url.pathname.length > 1) {
+    url.pathname = url.pathname.replace(/\/+$/, "");
+  }
   url.searchParams.sort();
   return url.toString();
 }
