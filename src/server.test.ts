@@ -322,6 +322,56 @@ describe("BERSA AI Worker binding", () => {
     expect(serviceFetch).not.toHaveBeenCalled();
   });
 
+  it("rejects an expired user token before invoking native BERSA compute", async () => {
+    const serviceFetch = vi.fn();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://bersa.test",
+          authorization: "Bearer expired-user-token",
+          "cf-connecting-ip": "192.0.2.127",
+        },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+      }),
+      {
+        BERSA_NATIVE_COMPUTE: { fetch: serviceFetch },
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
+      {},
+    );
+    expect(response.status).toBe(401);
+    expect(serviceFetch).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when Supabase Auth is unavailable before native inference", async () => {
+    const serviceFetch = vi.fn();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("unavailable", { status: 503 })));
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://bersa.test",
+          authorization: "Bearer user-token",
+          "cf-connecting-ip": "192.0.2.128",
+        },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+      }),
+      {
+        BERSA_NATIVE_COMPUTE: { fetch: serviceFetch },
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
+      {},
+    );
+    expect(response.status).toBe(503);
+    expect(serviceFetch).not.toHaveBeenCalled();
+  });
+
   it("routes chat exclusively to the private BERSA server when configured", async () => {
     const privateStream = new ReadableStream<Uint8Array>({
       start(controller) {
