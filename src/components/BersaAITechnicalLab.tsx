@@ -213,7 +213,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <div className="space-y-2 rounded-lg border bg-background p-3">
             <div>
               <p className="text-xs font-semibold">Importer un corpus scientifique vers Supabase</p>
-              <p className="text-[11px] text-muted-foreground">Réservé aux opérateurs autorisés. Format JSONL, maximum 5 Mio. Chaque source est revérifiée selon son statut de droits ; l’import ne lance aucun entraînement.</p>
+              <p className="text-[11px] text-muted-foreground">Réservé aux opérateurs autorisés. Format JSONL, maximum 5 Mio. Utilisez le même identifiant pour réunir les dix dossiers d’un même corpus ; créez un nouvel identifiant pour une nouvelle version du corpus. Chaque source est revérifiée selon son statut de droits ; l’import ne lance aucun entraînement.</p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="space-y-1 text-xs">Dossier
@@ -221,7 +221,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
                 </select>
               </label>
-              <label className="space-y-1 text-xs">Identifiant du corpus
+              <label className="space-y-1 text-xs">Identifiant commun du corpus
                 <input value={corpusId} onChange={(event) => setCorpusId(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2" maxLength={80} />
               </label>
             </div>
