@@ -158,13 +158,17 @@ export async function trainBersaFromStoredCorpusStreams(
   let testExamples = 0;
   for await (const example of createExamples(readTestRecords)()) {
     const tape = new GradientTape();
-    const logits = differentiableBersaForward(tape, example.inputTokenIds, config, initialized.weights);
-    const result = tokenCrossEntropy(
-      logits.value.data, logits.value.rows, logits.value.columns, example.targetTokenIds,
-    );
-    testLoss += result.loss * example.targetTokenIds.length;
-    testTokens += example.targetTokenIds.length;
-    testExamples += 1;
+    try {
+      const logits = differentiableBersaForward(tape, example.inputTokenIds, config, initialized.weights);
+      const result = tokenCrossEntropy(
+        logits.value.data, logits.value.rows, logits.value.columns, example.targetTokenIds,
+      );
+      testLoss += result.loss * example.targetTokenIds.length;
+      testTokens += example.targetTokenIds.length;
+      testExamples += 1;
+    } finally {
+      tape.release();
+    }
   }
   if (!testTokens) throw new Error("BERSA test partition produced no evaluation sequences.");
   const testEvaluation = {
