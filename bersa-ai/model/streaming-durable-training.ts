@@ -8,7 +8,7 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { BersaTrainingExample } from "./dataset";
 import { GradientTape } from "./autograd";
 import { differentiableBersaForward } from "./autograd-model";
-import { selectBalancedBersaExamples, type BersaEpochMetrics } from "./trainer";
+import type { BersaEpochMetrics } from "./trainer";
 import { trainBersaSequenceStep } from "./train-step";
 import {
   BERSA_ADAMW_DEFAULTS,
@@ -59,29 +59,110 @@ function validateExample(example: BersaTrainingExample, config: BersaModelConfig
 }
 
 /** Deterministic reservoir sampling: memory never exceeds the requested cap. */
-async function reservoirSample(
-  source: AsyncIterable<BersaTrainingExample>,
-  limit: number,
-  seed: number,
-  config: BersaModelConfig,
-): Promise<{ examples: BersaTrainingExample[]; seen: number }> {
-  let state = seed >>> 0 || 1;
-  const random = () => {
+function exampleGroupKey(example: BersaTrainingExample): string {
+  return `${example.dossierId ?? "general"}\\u0000${example.language}`;
+}
+
+function createGroupRandom(seed: number, groupId: string): () => number {
+  let state = (seed ^ groupId.length) >>> 0 || 1;
+  for (let index = 0; index < groupId.length; index += 1) {
+    state = Math.imul(state ^ groupId.charCodeAt(index), 0x45d9f3b) >>> 0;
+  }
+  return () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 0x1_0000_0000;
   };
-  const reservoir: BersaTrainingExample[] = [];
+}
+
+/**
+ * Two-pass stratified reservoir. It counts the exact dossier/language groups,
+ * allocates a bounded quota to each, then samples each group independently.
+ * A group is never silently starved: if the requested cap is smaller than the
+ * number of observed groups, training stops with an explicit error.
+ */
+export async function sampleBalancedBersaExamplesFromAsyncStream(
+  source: () => AsyncIterable<BersaTrainingExample>,
+  limit: number,
+  seed: number,
+  config: BersaModelConfig,
+): Promise<{ examples: BersaTrainingExample[]; seen: number; groupCounts: Readonly<Record<string, number>> }> {
+  if (!Number.isSafeInteger(limit) || limit <= 0) {
+    throw new Error("Balanced streaming example cap must be a positive integer.");
+  }
+  const counts = new Map<string, number>();
   let seen = 0;
-  for await (const example of source) {
+  for await (const example of source()) {
     validateExample(example, config);
+    const key = exampleGroupKey(example);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
     seen += 1;
-    if (reservoir.length < limit) reservoir.push(example);
+  }
+  if (seen === 0) return { examples: [], seen: 0, groupCounts: {} };
+  const groupIds = [...counts.keys()].sort();
+  if (groupIds.length > limit) {
+    throw new Error("BERSA training example cap is smaller than the number of dossier/language groups.");
+  }
+
+  const quotas = new Map<string, number>(groupIds.map((id) => [id, 0]));
+  let remaining = Math.min(limit, seen);
+  let active = groupIds.filter((id) => (counts.get(id) ?? 0) > 0);
+  while (remaining > 0 && active.length > 0) {
+    const base = Math.max(1, Math.floor(remaining / active.length));
+    let allocated = 0;
+    for (const id of active) {
+      const room = (counts.get(id) ?? 0) - quotas.get(id)!;
+      const amount = Math.min(room, base, remaining - allocated);
+      if (amount > 0) {
+        quotas.set(id, quotas.get(id)! + amount);
+        allocated += amount;
+      }
+      if (allocated === remaining) break;
+    }
+    if (allocated === 0) break;
+    remaining -= allocated;
+    active = active.filter((id) => quotas.get(id)! < (counts.get(id) ?? 0));
+  }
+
+  const reservoirs = new Map<string, BersaTrainingExample[]>(
+    groupIds.map((id) => [id, []]),
+  );
+  const observed = new Map<string, number>();
+  const randomByGroup = new Map(groupIds.map((id) => [id, createGroupRandom(seed, id)]));
+  for await (const example of source()) {
+    validateExample(example, config);
+    const key = exampleGroupKey(example);
+    const quota = quotas.get(key);
+    if (quota === undefined || quota === 0) continue;
+    const count = (observed.get(key) ?? 0) + 1;
+    observed.set(key, count);
+    const reservoir = reservoirs.get(key)!;
+    if (reservoir.length < quota) reservoir.push(example);
     else {
-      const index = Math.floor(random() * seen);
-      if (index < limit) reservoir[index] = example;
+      const index = Math.floor(randomByGroup.get(key)!() * count);
+      if (index < quota) reservoir[index] = example;
     }
   }
-  return { examples: reservoir, seen };
+
+  const result: BersaTrainingExample[] = [];
+  const selectedGroups = groupIds.filter((id) => (reservoirs.get(id)?.length ?? 0) > 0);
+  let cursor = 0;
+  while (true) {
+    let added = false;
+    for (const id of selectedGroups) {
+      const group = reservoirs.get(id)!;
+      if (cursor < group.length) {
+        result.push(group[cursor]!);
+        added = true;
+      }
+    }
+    if (!added) break;
+    cursor += 1;
+  }
+  return {
+    examples: result,
+    seen,
+    groupCounts: Object.fromEntries(counts),
+  };
 }
 
 export async function evaluateBersaAsyncExamples(
@@ -142,16 +223,14 @@ export async function trainBersaModelFromAsyncStreams(
 
   for (let epochIndex = 0; epochIndex < options.epochs; epochIndex += 1) {
     const epoch = start + epochIndex;
-    const sampled = await reservoirSample(
-      createTrainingStream(),
+    const sampled = await sampleBalancedBersaExamplesFromAsyncStream(
+      createTrainingStream,
       options.maximumTrainingExamplesPerEpoch,
       (options.shuffleSeed ?? 1) + epoch,
       config,
     );
     if (!sampled.seen) throw new Error("Streaming BERSA training source yielded no examples.");
-    const selected = selectBalancedBersaExamples(
-      sampled.examples, sampled.examples.length, (options.shuffleSeed ?? 1) + epoch,
-    );
+    const selected = sampled.examples;
     let weightedLoss = 0;
     let tokenCount = 0;
     for (const example of selected) {
