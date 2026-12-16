@@ -94,3 +94,4 @@ Commit `6f0f78244d7d105d47dbd6c7980f473587d950bd` :
 - Migration privée des mémoires : ignorée, sans autorisation.
 
 Les commits suivants `4ccd8a7`, `150d996` et `06475df` mettent à jour la documentation uniquement. Le contrôle de surveillance ne lance pas de génération réelle ; ce test reste non exécuté. Aucun déploiement, aucune migration, aucune collecte, aucun entraînement et aucune écriture de production n'ont été déclenchés.
+- Le parcours de reprise revalide également les décisions de droits après la dernière époque reprise et immédiatement avant l'ouverture du jeu de test. Une révocation pendant la reprise bloque ainsi l'évaluation finale ; ce contrôle ne déclenche aucune opération sur les données de production.
