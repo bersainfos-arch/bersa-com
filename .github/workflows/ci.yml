@@ -25,6 +25,16 @@ jobs:
       - name: Installer les dépendances
         run: bun install --frozen-lockfile
 
+      - name: Mesurer les ressources du runner temporaire pour BERSA-LM
+        env:
+          BERSA_MODEL_ARTIFACTS_DIR: ${{ runner.temp }}/bersa-artifacts
+          BERSA_PREFLIGHT_REQUIRED_DISK_BYTES: "67108864"
+          BERSA_PREFLIGHT_MAX_TOKENIZER_BYTES: "8388608"
+        run: |
+          set -euo pipefail
+          mkdir -p "$BERSA_MODEL_ARTIFACTS_DIR"
+          bun run bersa:host:preflight
+
       - name: Vérification TypeScript
         run: bun run typecheck
 
