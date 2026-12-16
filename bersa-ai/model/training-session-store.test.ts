@@ -298,4 +298,34 @@ describe("BERSA persistent training sessions", () => {
       .toEqual(new Uint8Array([4, 5, 6]));
     expect(objects.has("training-sessions/session-supabase-001/revisions/checkpoint-00000001.bin")).toBe(true);
   });
+
+  it("rejects model changes and backwards epoch, optimizer, or batch progress", async () => {
+    const store = new MemoryStore();
+    const input = {
+      sessionId: "session-progress-001", modelName: "BERSA-LM-110M",
+      metrics, languageMetrics: [], dossierMetrics: [], completedBatch: 8,
+    };
+    await saveBersaTrainingSession(store, {
+      ...input, checkpointBytes: new Uint8Array([1]),
+    });
+    await expect(saveBersaTrainingSession(store, {
+      ...input, checkpointBytes: new Uint8Array([2]),
+      metrics: { ...metrics, epoch: 1 },
+    })).rejects.toThrow("progress cannot move backwards");
+    await expect(saveBersaTrainingSession(store, {
+      ...input, checkpointBytes: new Uint8Array([3]),
+      metrics: { ...metrics, optimizerStep: 23 },
+    })).rejects.toThrow("progress cannot move backwards");
+    await expect(saveBersaTrainingSession(store, {
+      ...input, checkpointBytes: new Uint8Array([4]), completedBatch: 7,
+    })).rejects.toThrow("batch progress cannot move backwards");
+    await expect(saveBersaTrainingSession(store, {
+      ...input, modelName: "BERSA-MICRO", checkpointBytes: new Uint8Array([5]),
+    })).rejects.toThrow("model changed");
+    const nextEpoch = await saveBersaTrainingSession(store, {
+      ...input, checkpointBytes: new Uint8Array([6]),
+      metrics: { ...metrics, epoch: 3, optimizerStep: 25 },
+    });
+    expect(nextEpoch.completedBatch).toBe(0);
+  });
 });
