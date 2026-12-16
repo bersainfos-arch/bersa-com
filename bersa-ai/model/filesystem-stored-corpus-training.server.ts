@@ -13,6 +13,7 @@ import {
 import { planBersaModelCapacity } from "./capacity-planner";
 import type { BersaComputeHostMeasurements } from "./compute-host-preflight";
 import { measureBersaPrivateHostCapacity } from "./private-host-capacity-measurement.server";
+import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
 
 function getBersaFilesystemStore() {
   const rootDirectory = process.env["BERSA_MODEL_ARTIFACTS_DIR"]?.trim();
@@ -43,7 +44,7 @@ export interface BersaAdaptiveTrainingCapacity {
 
 export type BersaAdaptiveFilesystemTrainingOptions = Omit<
   BersaFilesystemStreamingTrainingOptions,
-  "config" | "maxEstimatedTrainingBytes" | "maximumTokenizerArtifactBytes"
+  "config" | "maxEstimatedTrainingBytes" | "maximumTokenizerArtifactBytes" | "measureAvailableMemoryBytes" | "runtimeMemoryReserveBytes"
 > & {
   readonly capacity: BersaAdaptiveTrainingCapacity;
   /** Optional stricter ceiling; it can never exceed measured available memory. */
@@ -96,6 +97,8 @@ export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
     config: capacityPlan.selected.config,
     maxEstimatedTrainingBytes: memoryCeiling,
     maximumTokenizerArtifactBytes: capacity.maximumTokenizerBytes,
+    measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
+    runtimeMemoryReserveBytes: capacity.runtimeReserveBytes ?? 64 * 1024 * 1024,
     store: getBersaFilesystemStore(),
     rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
   });
@@ -108,7 +111,7 @@ export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
  * figures are trusted by this entry point.
  */
 export async function trainBersaAdaptivelyOnMeasuredPrivateHost(
-  options: Omit<BersaAdaptiveFilesystemTrainingOptions, "capacity"> & {
+  options: Omit<BersaAdaptiveFilesystemTrainingOptions, "capacity" | "runtimeMemoryReserveBytes" | "measureAvailableMemoryBytes"> & {
     readonly requiredDiskBytes: number;
     readonly maximumTokenizerBytes: number;
     readonly runtimeReserveBytes?: number;
