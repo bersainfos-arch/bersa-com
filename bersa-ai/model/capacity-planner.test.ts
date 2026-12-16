@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { BERSA_CAPACITY_CANDIDATES, planBersaModelCapacity } from "./capacity-planner";
+
+describe("BERSA adaptive model capacity planner", () => {
+  it("selects the largest candidate that fits measured memory and disk", () => {
+    const plan = planBersaModelCapacity({
+      measurements: {
+        availableMemoryBytes: 128 * 1024 * 1024,
+        freeDiskBytes: 20 * 1024 * 1024 * 1024,
+        requiredDiskBytes: 1024 * 1024 * 1024,
+        logicalCpuCores: 4,
+      },
+      requiredDiskBytes: 1024 * 1024 * 1024,
+      tokenizerBytes: 2 * 1024 * 1024,
+    });
+
+    expect(plan.selected).not.toBeNull();
+    expect(plan.assessment?.canTrain).toBe(true);
+    expect(plan.selectedParameterCount).toBeGreaterThan(0);
+    expect(plan.selected?.config.name).not.toBe("BERSA-110M");
+    expect(plan.rejected.some((candidate) => candidate.name === "BERSA-110M")).toBe(true);
+    expect(plan.reason).toContain("performances");
+  });
+
+  it("refuses to select any model when measured resources cannot fit the smallest profile", () => {
+    const plan = planBersaModelCapacity({
+      measurements: {
+        availableMemoryBytes: 1024,
+        freeDiskBytes: 1024,
+        requiredDiskBytes: 1024 * 1024,
+        logicalCpuCores: 1,
+      },
+      requiredDiskBytes: 1024 * 1024,
+      tokenizerBytes: 1024,
+    });
+
+    expect(plan.selected).toBeNull();
+    expect(plan.selectedParameterCount).toBeNull();
+    expect(plan.assessment).toBeNull();
+    expect(plan.reason).toContain("Aucun profil");
+    expect(plan.rejected).toHaveLength(BERSA_CAPACITY_CANDIDATES.length);
+  });
+
+  it("never treats the candidate list as proof of training or model quality", () => {
+    const plan = planBersaModelCapacity({
+      measurements: {
+        availableMemoryBytes: 128 * 1024 * 1024,
+        freeDiskBytes: 20 * 1024 * 1024 * 1024,
+        requiredDiskBytes: 1024 * 1024 * 1024,
+        logicalCpuCores: 2,
+      },
+      requiredDiskBytes: 1024 * 1024 * 1024,
+      tokenizerBytes: 2 * 1024 * 1024,
+    });
+
+    expect(plan.assessment?.trainingPerformanceVerified).toBe(false);
+    expect(plan.assessment?.inferencePerformanceVerified).toBe(false);
+    expect(plan.reason).toContain("qualité");
+  });
+});
