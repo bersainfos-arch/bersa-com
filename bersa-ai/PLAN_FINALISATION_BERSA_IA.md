@@ -1,7 +1,10 @@
+> **DÉCISION ARCHITECTURALE EN VIGUEUR — 16 décembre 2026 : calcul distant indépendant contrôlé par BERSA.**
+> Le téléphone reste une interface ; aucun poids du modèle n'est téléchargé ou exécuté sur le téléphone. Cloudflare peut héberger l'application BERSA existante, mais pas l'inférence. Aucun fournisseur IA tiers n'est autorisé pour la génération finale. Les anciennes sections de ce plan qui prescrivent GitHub + navigateur/WebGPU, une inférence dans le Worker serverless ou l'absence d'hôte physique sont des archives historiques et sont remplacées par [ARCHITECTURE_BERSA_LM_CALCUL_DISTANT.md](./docs/ARCHITECTURE_BERSA_LM_CALCUL_DISTANT.md). Ne pas suivre ces anciennes instructions.
+
 # Programme de finalisation de BERSA IA
 
 **Branche de travail :** `icon-512.png`  
-**Objectif prioritaire :** obtenir un Chat BERSA qui répond de manière vérifiable, puis activer BERSA-LM natif après entraînement et validation.  
+**Objectif prioritaire :** rendre opérationnel le moteur indépendant BERSA-LM sur un hôte de calcul distant contrôlé par BERSA, puis raccorder le chat existant sans supprimer ses fonctionnalités.  
 **Principe :** conserver l'application existante, ne pas remplacer l'architecture générale, ne pas activer un modèle non entraîné et ne pas utiliser Gemini, Supabase AI, Workers AI, OpenAI, Qwen ou un autre modèle tiers comme moteur final du Chat.
 
 ## Règles de pilotage
