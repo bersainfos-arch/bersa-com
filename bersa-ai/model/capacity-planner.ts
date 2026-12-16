@@ -131,7 +131,7 @@ export const BERSA_CAPACITY_CANDIDATES: readonly BersaCapacityCandidate[] = Obje
 export function planBersaModelCapacity(options: {
   readonly measurements: BersaComputeHostMeasurements;
   readonly requiredDiskBytes: number;
-  readonly tokenizerBytes: number;
+  readonly maximumTokenizerBytes: number;
   readonly runtimeReserveBytes?: number;
 }): BersaCapacityPlan {
   const rejected: Array<{ name: string; parameterCount: number; blockers: readonly string[] }> = [];
@@ -146,7 +146,7 @@ export function planBersaModelCapacity(options: {
         requiredDiskBytes: options.requiredDiskBytes,
       },
       maximumTensorArtifactBytes: candidate.maximumTensorArtifactBytes,
-      tokenizerBytes: options.tokenizerBytes,
+      tokenizerBytes: options.maximumTokenizerBytes,
       ...(options.runtimeReserveBytes !== undefined
         ? { runtimeReserveBytes: options.runtimeReserveBytes } : {}),
     });
