@@ -1,0 +1,155 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
+import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
+
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
+const MAX_JSONL_CHARACTERS = 4_500_000;
+const DOSSIERS = new Set([
+  "general", "education", "science", "mathematics", "law-governance",
+  "history-culture", "technology", "economy-development", "health", "environment",
+]);
+const requests = new Map<string, { count: number; resetAt: number }>();
+
+type ImportPayload = { dossierId?: unknown; corpusId?: unknown; jsonl?: unknown };
+
+function operatorIds(environment: Record<string, unknown>): Set<string> {
+  const raw = environment["BERSA_TRAINING_OPERATOR_USER_IDS"];
+  if (typeof raw !== "string") return new Set();
+  return new Set(raw.split(",").map((value) => value.trim()).filter(Boolean));
+}
+
+function allowImport(userId: string): boolean {
+  const now = Date.now();
+  const current = requests.get(userId);
+  if (!current || current.resetAt <= now) {
+    if (requests.size > 2_000) {
+      for (const [key, value] of requests) if (value.resetAt <= now) requests.delete(key);
+    }
+    requests.set(userId, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (current.count >= 3) return false;
+  current.count += 1;
+  return true;
+}
+
+async function readBoundedBody(request: Request): Promise<string> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > MAX_BODY_BYTES) throw new Error("BODY_TOO_LARGE");
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let output = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new Error("BODY_TOO_LARGE");
+      }
+      output += decoder.decode(value, { stream: true });
+    }
+    return output + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function* jsonlChunks(value: string): AsyncGenerator<string> {
+  const chunkSize = 64 * 1024;
+  for (let offset = 0; offset < value.length; offset += chunkSize) {
+    yield value.slice(offset, offset + chunkSize);
+  }
+}
+
+async function handleImport(request: Request): Promise<Response> {
+  if (request.method !== "POST") {
+    return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
+  }
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) {
+    return Response.json({ error: "Origine de requête non autorisée." }, { status: 403 });
+  }
+  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+    return Response.json({ error: "Le format attendu est application/json." }, { status: 415 });
+  }
+
+  const environment = await readRuntimeEnvironment();
+  const authentication = await authenticateBersaWorkerRequest(request, environment);
+  if (!authentication.authenticated) {
+    const status = authentication.reason === "unavailable" ? 503 : 401;
+    return Response.json(
+      { error: status === 401 ? "Connectez-vous pour importer un corpus." : "La vérification de session est indisponible." },
+      { status, headers: { "cache-control": "no-store" } },
+    );
+  }
+  if (!operatorIds(environment).has(authentication.identity.userId)) {
+    return Response.json({ error: "Compte non autorisé à administrer le corpus BERSA." }, { status: 403 });
+  }
+  if (!allowImport(authentication.identity.userId)) {
+    return Response.json({ error: "Limite d'import atteinte. Réessayez dans une minute." }, { status: 429 });
+  }
+
+  let payload: ImportPayload;
+  try {
+    payload = JSON.parse(await readBoundedBody(request)) as ImportPayload;
+  } catch (error) {
+    if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
+      return Response.json({ error: "Fichier trop volumineux : maximum 5 Mio par import." }, { status: 413 });
+    }
+    return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
+  }
+
+  const dossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
+  const corpusId = typeof payload.corpusId === "string" ? payload.corpusId.trim() : "";
+  const jsonl = typeof payload.jsonl === "string" ? payload.jsonl : "";
+  if (!DOSSIERS.has(dossierId)) {
+    return Response.json({ error: "Dossier BERSA inconnu." }, { status: 400 });
+  }
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(corpusId)) {
+    return Response.json({ error: "Identifiant de corpus invalide (3 à 80 caractères sûrs)." }, { status: 400 });
+  }
+  if (!jsonl.trim() || jsonl.length > MAX_JSONL_CHARACTERS) {
+    return Response.json({ error: "Le fichier JSONL est vide ou dépasse la limite de 4,5 millions de caractères." }, { status: 413 });
+  }
+
+  try {
+    const { ingestBersaDossierJsonlToDedicatedStore } = await import("@/bersa-ai/model/dossier-jsonl-ingestion.server");
+    const report = await ingestBersaDossierJsonlToDedicatedStore(
+      dossierId,
+      jsonlChunks(jsonl),
+      {
+        storage: { prefix: "corpora", corpusId },
+        recordsPerBatch: 25,
+        maxLineCharacters: 100_000,
+        maxTotalRecords: 1_000,
+        maximumCharactersPerRecord: 100_000,
+        requireSourceUrl: true,
+      },
+    );
+    return Response.json({
+      status: "import-reviewed-records",
+      corpusId,
+      dossierId,
+      importedBatches: report.importedBatches,
+      newlyAcceptedRecords: report.newlyAcceptedRecords,
+      newlyRejectedRecords: report.newlyRejectedRecords,
+      preparationDuplicates: report.preparationDuplicates,
+      totalAcceptedRecords: report.manifest.acceptedRecords,
+      totalRejectedRecords: report.manifest.rejectedRecords,
+      persistentStore: "Supabase private Storage",
+      rightsWereRechecked: true,
+      trainingStarted: false,
+    }, { headers: { "cache-control": "no-store" } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Erreur d'import BERSA.";
+    return Response.json({ error: message.slice(0, 500) }, { status: 422, headers: { "cache-control": "no-store" } });
+  }
+}
+
+export const Route = createFileRoute("/api/bersa-corpus-import")({
+  server: { handlers: { POST: async ({ request }) => handleImport(request) } },
+});
