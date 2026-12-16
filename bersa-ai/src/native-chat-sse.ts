@@ -66,6 +66,8 @@ export function createBersaNativeSseResponse(
     },
     async cancel() {
       cancelled = true;
+      generationAbort.abort(new DOMException("Client cancelled the BERSA stream.", "AbortError"));
+      options.signal?.removeEventListener("abort", abortFromRequest);
       await iterator.return?.();
     },
   });
