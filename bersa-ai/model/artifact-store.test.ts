@@ -99,7 +99,7 @@ describe("BERSA progressive artifact storage", () => {
       prefix: "models/read-after-write-failure",
       modelName: "BERSA-test",
       shardBytes: 1024,
-    })).rejects.toThrow("read-after-write verification");
+    })).rejects.toThrow("immutable write verification failed");
     expect(store.values.has("models/read-after-write-failure/manifest.json")).toBe(false);
   });
 
