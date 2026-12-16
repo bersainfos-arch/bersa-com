@@ -50,6 +50,21 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 
 
+function isLocalBersaInferenceUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:")
+      && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+      && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function hasAuthenticatedBersaInferenceConfig(baseUrl: string, model: string, token: string): boolean {
+  return Boolean(baseUrl && model && (token.trim() || isLocalBersaInferenceUrl(baseUrl)));
+}
+
 const bersaRequestWindows = new Map<string, { count: number; resetAt: number }>();
 
 function allowBersaRequest(request: Request): boolean {
@@ -211,7 +226,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   const selfHostedToken = typeof env["BERSA_AI_INTERNAL_TOKEN"] === "string" ? String(env["BERSA_AI_INTERNAL_TOKEN"]) : "";
   const hasPrivateBaseUrl = Boolean(selfHostedBaseUrl);
   const hasPrivateModel = Boolean(selfHostedModel);
-  const selfHostedConfigured = hasPrivateBaseUrl && hasPrivateModel;
+  const selfHostedConfigured = hasAuthenticatedBersaInferenceConfig(selfHostedBaseUrl, selfHostedModel, selfHostedToken);
   const nativeCompute = env["BERSA_NATIVE_COMPUTE"] as BersaServiceBinding | undefined;
   const nativeComputeConfigured = Boolean(nativeCompute && typeof nativeCompute.fetch === "function");
 
@@ -270,7 +285,9 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     return Response.json({
       error: hasPrivateBaseUrl !== hasPrivateModel
         ? "La configuration du moteur privé BERSA est incomplète."
-        : "Le moteur privé BERSA n'est pas encore raccordé.",
+        : hasPrivateBaseUrl && hasPrivateModel && !selfHostedToken.trim() && !isLocalBersaInferenceUrl(selfHostedBaseUrl)
+          ? "Le serveur distant BERSA doit disposer d’un jeton interne privé."
+          : "Le moteur privé BERSA n'est pas encore raccordé.",
     }, { status: 503, headers: { "cache-control": "no-store" } });
   }
   try {
@@ -669,7 +686,7 @@ export default {
       const token = typeof bindings["BERSA_AI_INTERNAL_TOKEN"] === "string" ? String(bindings["BERSA_AI_INTERNAL_TOKEN"]) : "";
       const nativeCompute = bindings["BERSA_NATIVE_COMPUTE"] as BersaServiceBinding | undefined;
       const nativeComputeConfigured = Boolean(nativeCompute && typeof nativeCompute.fetch === "function");
-      const privateHttpConfigured = Boolean(baseUrl && model);
+      const privateHttpConfigured = hasAuthenticatedBersaInferenceConfig(baseUrl, model, token);
       const configured = nativeComputeConfigured || privateHttpConfigured;
       let available = false;
       if (configured) {
