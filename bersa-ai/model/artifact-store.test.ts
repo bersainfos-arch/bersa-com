@@ -60,7 +60,7 @@ describe("BERSA progressive artifact storage", () => {
     class InterruptOnceStore extends MemoryArtifactStore {
       interrupted = false;
       async put(key: string, value: Uint8Array): Promise<void> {
-        if (key.endsWith("000000.i8") && !this.interrupted) {
+        if (key.includes("/norm/") && !this.interrupted) {
           this.interrupted = true;
           throw new Error("simulated network interruption");
         }
