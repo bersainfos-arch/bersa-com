@@ -36,6 +36,38 @@ describe("BERSA resumable training checkpoint", () => {
       .toEqual(Array.from(initialized.weights.tokenEmbeddings.value.data));
   });
 
+  it("resumes with an identical next AdamW update after serialization", () => {
+    const original = initializeBersaModelWeights(config, { seed: 17 });
+    const optimizerConfig = {
+      learningRate: 0.0005, beta1: 0.9, beta2: 0.999, epsilon: 1e-8,
+      weightDecay: 0.01, maxGradientNorm: 1,
+    };
+    const uninterruptedState = createAdamWState();
+    trainBersaSequenceStep([0, 1, 2], [1, 2, 3], config, original.weights,
+      uninterruptedState, optimizerConfig);
+
+    const bytes = encodeBersaTrainingCheckpoint(
+      config, original.weights, uninterruptedState, optimizerConfig, undefined, 2,
+    );
+    const restored = decodeBersaTrainingCheckpoint(bytes, config, new GradientTape());
+    trainBersaSequenceStep([2, 3, 4], [3, 4, 5], config, original.weights,
+      uninterruptedState, optimizerConfig);
+    trainBersaSequenceStep([2, 3, 4], [3, 4, 5], config, restored.weights,
+      restored.optimizerState, restored.optimizerConfig);
+
+    const expected = getBersaTrainableParameters(original.weights);
+    const actual = getBersaTrainableParameters(restored.weights);
+    expect(actual.map((parameter) => parameter.name)).toEqual(expected.map((parameter) => parameter.name));
+    for (let index = 0; index < expected.length; index += 1) {
+      expect(Array.from(actual[index]!.values)).toEqual(Array.from(expected[index]!.values));
+      expect(Array.from(restored.optimizerState.firstMoments.get(expected[index]!.name) ?? []))
+        .toEqual(Array.from(uninterruptedState.firstMoments.get(expected[index]!.name) ?? []));
+      expect(Array.from(restored.optimizerState.secondMoments.get(expected[index]!.name) ?? []))
+        .toEqual(Array.from(uninterruptedState.secondMoments.get(expected[index]!.name) ?? []));
+    }
+    expect(restored.optimizerState.step).toBe(uninterruptedState.step);
+  });
+
   it("rejects invalid optimizer settings before checkpoint serialization", () => {
     const initialized = initializeBersaModelWeights(config, { seed: 3 });
     expect(() => encodeBersaTrainingCheckpoint(
