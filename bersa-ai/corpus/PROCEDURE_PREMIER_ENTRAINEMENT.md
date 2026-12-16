@@ -101,3 +101,43 @@ Au moment de la rédaction :
 - pas de version BERSA-LM réelle active.
 
 **Le premier entraînement réel ne peut commencer qu'après réception d'un corpus autorisé et disponibilité d'un hôte dont les ressources ont été mesurées.**
+
+## 10. Contrat d'exécution vérifié dans le code
+
+Cette section fixe les paramètres réellement attendus par les fonctions serveur ; elle évite de lancer un entraînement avec un exemple incomplet.
+
+### Import JSONL
+
+Le point d'entrée est `ingestBersaDossierJsonlToPrivateFilesystem(dossierId, chunks, options)`, dans `model/filesystem-dossier-jsonl-ingestion.server.ts`. `chunks` doit être un `AsyncIterable<string>` (fragments UTF-8 décodés progressivement), et `options` doit notamment fournir :
+
+- `storage: { prefix, corpusId }` : espace de stockage neuf et stable pour cette importation ;
+- `recordsPerBatch` : taille bornée des lots ;
+- `maxTotalRecords` et `maxLineCharacters` : limites de lecture ;
+- `requireSourceUrl: true` : conserver l'exigence de provenance ;
+- `maximumCharactersPerRecord` : limite de taille des textes.
+
+Le parseur accepte aussi des options de format JSONL définies dans `dossier-jsonl.ts`. Chaque ligne non vide doit être un enregistrement valide. L'import renvoie un manifeste, le nombre de lots, les enregistrements acceptés/rejetés et les doublons. **Ne pas considérer le nombre de lignes lues comme le nombre de textes admis** : contrôler le rapport et le manifeste.
+
+### Entraînement et publication du candidat
+
+Le point d'entrée complet est `trainAndRegisterBersaCandidateOnMeasuredPrivateHost(options)`, dans `model/filesystem-stored-corpus-training.server.ts`. Il attend notamment :
+
+- `storage: { prefix, corpusId }` identique à celui de l'import ;
+- les seuils d'admission du corpus (minimums entraînement/validation/test, et langues/dossiers exigés) ;
+- `training: { epochs, maximumTrainingExamplesPerEpoch, checkpointPrefix }`, avec un préfixe de checkpoint neuf ;
+- `requiredDiskBytes` et `maximumTokenizerBytes`, bornes positives et prudentes ;
+- `candidate: { versionId, artifactPrefix }`, identifiants sûrs et jamais utilisés auparavant.
+
+Le profil du modèle n'est pas fourni par l'appelant : le système mesure la RAM libre, le disque et les ressources du processus sur l'hôte, puis choisit le plus grand profil qui satisfait les contrôles. Si aucun profil ne passe, l'opération s'arrête avant l'initialisation des poids. Le corpus doit réussir l'admission et la revalidation des droits avant les époques ; les checkpoints sont persistés, puis le rapport et les artefacts du candidat sont enregistrés. La fonction renvoie `activationRequired: true` : **elle n'active jamais le modèle**.
+
+### Contrôles avant toute exécution
+
+1. Confirmer que l'importation concerne un corpus dédié, approuvé et non déjà utilisé ; ne jamais réutiliser le même `corpusId` pour une nouvelle importation.
+2. Comparer les totaux acceptés/rejetés avec les sources et examiner chaque rejet.
+3. Vérifier que les partitions train, validation et test contiennent chacune des exemples suffisants et non dupliqués ; le code refuse les fuites entre partitions.
+4. Vérifier la mesure réelle de l'hôte, le volume persistant et les réserves disque/mémoire.
+5. Utiliser un `versionId`, un `artifactPrefix` et un `checkpointPrefix` neufs.
+6. Après entraînement, examiner le rapport et les métriques par langue/dossier, puis faire une revue indépendante. L'enregistrement d'un candidat n'est pas une activation.
+
+Les wrappers sont serveur uniquement. Ils dépendent du registre de droits PostgreSQL, du répertoire privé `BERSA_MODEL_ARTIFACTS_DIR` et des secrets du processus Node/Bun. Ils ne sont pas appelables depuis le navigateur, GitHub Pages, ni directement depuis le téléphone sans hôte compatible. Une CI GitHub ne doit pas être utilisée comme hôte persistant de production.
+
