@@ -68,10 +68,10 @@ export function trainBersaFromAuthorizedCorpus(
     // The coverage threshold applies only to examples used for gradient updates.
     // Validation and test are held out and must never satisfy the training quota.
     for (const example of dataset.splits.train.examples) {
-        const dossierId = example.dossierId ?? "general";
-        if (!Object.prototype.hasOwnProperty.call(counts, dossierId)) {
-          throw new Error(`BERSA training blocked: generated example has unknown dossier ${dossierId}.`);
-        }
+      const dossierId = example.dossierId ?? "general";
+      if (!Object.prototype.hasOwnProperty.call(counts, dossierId)) {
+        throw new Error(`BERSA training blocked: generated example has unknown dossier ${dossierId}.`);
+      }
       counts[dossierId] = (counts[dossierId] ?? 0) + 1;
       total += 1;
     }
