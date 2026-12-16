@@ -14,6 +14,27 @@ describe("BERSA private inference provider", () => {
     })).toThrow("BERSA AI server URL must use HTTP or HTTPS.");
   });
 
+  it("rejects credentials embedded in an inference server URL", () => {
+    expect(() => createLocalBersaProvider({
+      baseUrl: "https://user:password@inference.example.com",
+      model: "bersa-core",
+      internalToken: "private-test-token",
+    })).toThrow("BERSA AI server URL must not contain credentials, query parameters, or fragments.");
+  });
+
+  it("rejects query parameters and fragments in an inference server URL", () => {
+    for (const baseUrl of [
+      "https://inference.example.com?token=secret",
+      "https://inference.example.com#private",
+    ]) {
+      expect(() => createLocalBersaProvider({
+        baseUrl,
+        model: "bersa-core",
+        internalToken: "private-test-token",
+      })).toThrow("BERSA AI server URL must not contain credentials, query parameters, or fragments.");
+    }
+  });
+
   it("requires HTTPS for remote inference servers", () => {
     expect(() => createLocalBersaProvider({
       baseUrl: "http://inference.example.com",
