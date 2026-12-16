@@ -290,7 +290,7 @@ export async function saveBersaTrainingSessionChunks(
     format: "BERSA-TRAINING-SESSION", version: 2, sessionId,
     modelName: input.modelName, status: input.status ?? "paused", revision,
     completedEpoch: input.metrics.epoch,
-    completedBatch: input.completedBatch ?? previous?.completedBatch ?? 0,
+    completedBatch: input.completedBatch ?? (previous?.completedEpoch === input.metrics.epoch ? previous.completedBatch ?? 0 : 0),
     optimizerStep: input.metrics.optimizerStep,
     checkpointKey: keys[0]!, checkpointChunkKeys: keys,
     checkpointBytes: totalBytes, checkpointChecksum: hash >>> 0,
