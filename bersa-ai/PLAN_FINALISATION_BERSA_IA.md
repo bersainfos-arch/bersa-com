@@ -665,3 +665,13 @@ Aucune source n'a été déclarée juridiquement autorisée ; aucun corpus, toke
 - Tests ajoutés pour le calcul mémoire cgroup, le rejet de mesures invalides, le dépassement de capacité et l'inclusion du tokenizer/réserve dans le budget.
 - CI complète précédemment réussie sur le commit `80708880d8f6bb50405ee4f4d1b65fa282cdccee`. Les modifications ultérieures de sortie tokenizer et de mesure mémoire sont en cours de validation séparée ; ne pas les présenter comme déjà validées tant que leur CI propre n'a pas terminé.
 - **Aucun serveur privé n'est connecté à ce dépôt et aucun entraînement réel n'a été lancé.** Le code sait maintenant mesurer un hôte lorsqu'il existera, mais il ne crée pas de capacité de calcul. Il reste à fournir l'hôte BERSA, le stockage et le registre PostgreSQL, un corpus dont les droits sont approuvés, puis à exécuter un pilote et à mesurer le débit/qualité avant activation.
+
+
+## Mise à jour — 16 décembre 2026, entraînement vers candidat immuable
+
+- Le prévol privé est maintenant exécuté avant toute lecture/écriture du stockage candidat ; le répertoire `BERSA_MODEL_ARTIFACTS_DIR` doit déjà exister et être accessible. Les identifiants, préfixes, versions parentes et tailles de fragments sont validés avant de consommer du calcul.
+- Après l'apprentissage du tokenizer et avant l'allocation des poids, le processus re-mesure la mémoire hôte/cgroup. Le budget restant pour le modèle est diminué de la réserve d'exécution ; si le budget est insuffisant, l'initialisation est refusée.
+- Ajout de `trainAndRegisterBersaCandidateOnMeasuredPrivateHost` : prévol, sélection adaptative, entraînement streaming avec contrôles de droits, sérialisation du checkpoint et du tokenizer, publication des fragments/manifestes immuables, puis enregistrement PostgreSQL d'une version **candidate**.
+- La fonction ne valide ni ne promeut la version. L'activation reste impossible sans rapport de validation indépendant avec métriques de validation, couverture des langues et dossiers. Elle est serveur uniquement et ne doit pas être exposée comme route publique.
+- CI complète et surveillance réussies sur le commit `0a20772d98540b6e8cdaf710045466ce928fdd4b` (CI run `49766049584`, surveillance run `49766049637`). Les tests et le build réussissent ; la migration privée des mémoires a été ignorée.
+- **Limite d'exploitation persistante :** aucun hôte privé, aucun stockage de production configuré, aucun corpus réel approuvé et aucun poids issus d'un entraînement réel ne sont fournis par ces commits. Le chemin candidat est implémenté, mais il n'a pas été exécuté contre la base PostgreSQL ni sur des données réelles. Ne pas activer un modèle de test ou une version non évaluée.
