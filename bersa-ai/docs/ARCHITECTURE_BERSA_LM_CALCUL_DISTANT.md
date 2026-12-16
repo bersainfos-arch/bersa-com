@@ -118,4 +118,6 @@ Le handler natif expose maintenant `GET /v1/models` et `POST /v1/chat/completion
 
 Le marqueur `x-bersa-internal-protocol` reste un marqueur de version, pas une authentification. Les anciennes routes `/internal/bersa-ai/*` qui reposent uniquement sur ce marqueur doivent rester derrière une frontière réseau privée. Pour l'accès distant, utiliser les routes `/v1/*` avec HTTPS et un jeton interne privé.
 
-Le code du raccordement est désormais présent ; son déploiement sur un hôte réel, la configuration des secrets, le chargement de poids entraînés et le test de bout en bout restent à réaliser. Aucune connexion de production n'est déclarée.
+Le test d'intégration fournisseur HTTP → handler natif a passé le CI complet sur le commit `f76318cb770ce26bc1700ba054be30ccc1656829` (run `49741758679`) : TypeScript, tests automatisés, tests conversationnels, tests modèles/entraînement, build et contrôle d'indépendance réussis.
+
+Le code du raccordement est donc validé par tests automatisés ; son déploiement sur un hôte réel, la configuration des secrets, le chargement de poids entraînés et le test de bout en bout sur infrastructure réelle restent à réaliser. Aucune connexion de production n'est déclarée.
