@@ -146,7 +146,7 @@ function parseManifest(bytes: Uint8Array): BersaTrainingSessionManifest {
   return manifest;
 }
 
-/** Save immutable checkpoint bytes first, then atomically advance the manifest pointer. */
+/** Save immutable checkpoint bytes first, then publish the new manifest pointer. */
 export async function saveBersaTrainingSession(
   store: BersaArtifactStore,
   input: BersaTrainingSessionSave,
@@ -277,6 +277,8 @@ export async function saveBersaTrainingSessionChunks(
     "bersa-mutable": "true",
   });
   // Read back the pointer to ensure the intended immutable revision is published.
+  // The storage interface has no compare-and-swap primitive; this is not a
+  // cross-writer atomic transaction.
   const publishedBytes = await store.get(manifestKey);
   if (!publishedBytes) throw new Error("Training session manifest could not be read after publication.");
   const published = parseManifest(publishedBytes);
