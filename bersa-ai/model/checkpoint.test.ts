@@ -44,6 +44,22 @@ describe("BERSA checkpoint codec", () => {
     };
     expect(() => encodeBersaCheckpoint(invalid)).toThrow("unique");
   });
+
+  it("rejects non-finite tensor values before standard checkpoint serialization", () => {
+    const invalid: BersaCheckpoint = {
+      ...sample,
+      tensors: [{ name: "invalid", shape: [1], values: new Float32Array([Number.NaN]) }],
+    };
+    expect(() => encodeBersaCheckpoint(invalid)).toThrow("non-finite value");
+  });
+
+  it("rejects non-finite tensor values before chunked checkpoint serialization", () => {
+    const invalid: BersaCheckpoint = {
+      ...sample,
+      tensors: [{ name: "invalid", shape: [1], values: new Float32Array([Number.POSITIVE_INFINITY]) }],
+    };
+    expect(() => Array.from(encodeBersaCheckpointChunks(invalid))).toThrow("non-finite value");
+  });
   it("emits bounded chunks byte-for-byte compatible with the v1 encoder", () => {
     const chunks = Array.from(encodeBersaCheckpointChunks(sample, 8));
     const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
