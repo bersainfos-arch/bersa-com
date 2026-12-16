@@ -3,6 +3,7 @@ import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
 import type { BersaTrainingExample } from "./dataset";
 import { initializeBersaModelWeights } from "./initialize";
+import { BERSA_CAPACITY_CANDIDATES } from "./capacity-planner";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import {
   evaluateBersaAsyncExamplesByGroup,
@@ -156,6 +157,48 @@ describe("BERSA streaming durable trainer", () => {
         maximumTrainingExamplesPerEpoch: 8,
       },
     )).rejects.toThrow("BERSA streaming training journal was not found");
+  });
+
+  it("performs a complete one-epoch BERSA-MICRO training smoke run on synthetic fixtures", async () => {
+    const config = BERSA_CAPACITY_CANDIDATES[0]!.config;
+    const initialized = initializeBersaModelWeights(config, {
+      seed: 2026,
+      maxEstimatedTrainingBytes: 64 * 1024 * 1024,
+    });
+    const examples: BersaTrainingExample[] = [
+      {
+        recordId: "synthetic-fr-1", language: "fr", dossierId: "general",
+        inputTokenIds: [1, 2, 3], targetTokenIds: [2, 3, 4],
+      },
+      {
+        recordId: "synthetic-ln-1", language: "ln", dossierId: "education",
+        inputTokenIds: [1, 3, 2], targetTokenIds: [3, 2, 5],
+      },
+    ];
+    const source = async function* () {
+      for (const example of examples) yield example;
+    };
+    const initialEmbedding = initialized.weights.tokenEmbeddings.value.data.slice();
+    const store = new MemoryStore();
+
+    const result = await trainBersaModelFromAsyncStreams(
+      source, source, config, initialized.weights, {
+        store,
+        checkpointPrefix: "training/bersa-micro-smoke",
+        epochs: 1,
+        maximumTrainingExamplesPerEpoch: 2,
+        shuffleSeed: 2026,
+      },
+    );
+
+    expect(result.history).toHaveLength(1);
+    expect(result.history[0]?.examplesTrained).toBe(2);
+    expect(result.history[0]?.validationByLanguage?.map((item) => item.groupId)).toEqual(["fr", "ln"]);
+    expect(result.history[0]?.validationByDossier?.map((item) => item.groupId)).toEqual(["education", "general"]);
+    expect(result.optimizerState.step).toBe(2);
+    expect(Array.from(result.weights.tokenEmbeddings.value.data)).not.toEqual(Array.from(initialEmbedding));
+    expect(result.latestCheckpointKey).toBe("training/bersa-micro-smoke/epoch-00000001.bersackp");
+    expect(await store.get("training/bersa-micro-smoke/latest.json")).not.toBeNull();
   });
 
 });
