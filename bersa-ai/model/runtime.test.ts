@@ -128,6 +128,44 @@ describe("BERSA bounded inference runtime", () => {
     });
   });
 
+  it("releases the runtime lock when the consumer closes a token stream early", async () => {
+    const runtime = createRuntime();
+    const iterator = runtime.stream([1, 4], {
+      maxNewTokens: 4,
+      temperature: 0,
+      yieldControl: async () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+    });
+
+    await iterator.next();
+    expect(runtime.status().activeRequests).toBe(1);
+    await iterator.return(undefined as never);
+    expect(runtime.status().activeRequests).toBe(0);
+    expect(runtime.generate([1, 4], { maxNewTokens: 1, temperature: 0 }).generatedTokenIds).toHaveLength(1);
+  });
+
+  it("releases the runtime lock when cancellation arrives between generated tokens", async () => {
+    const runtime = createRuntime();
+    const controller = new AbortController();
+    let releaseYield: (() => void) | undefined;
+    const iterator = runtime.stream([1, 4], {
+      maxNewTokens: 4,
+      signal: controller.signal,
+      yieldControl: async () => new Promise<void>((resolve) => { releaseYield = resolve; }),
+    });
+
+    await iterator.next();
+    const nextToken = iterator.next();
+    expect(releaseYield).toBeTypeOf("function");
+    controller.abort();
+    releaseYield?.();
+    await expect(nextToken).rejects.toThrow("cancelled");
+    expect(runtime.status()).toMatchObject({
+      activeRequests: 0,
+      completedRequests: 0,
+      rejectedRequests: 1,
+    });
+  });
+
   it("records host memory snapshots at load, generation boundaries and token checkpoints", async () => {
     let rss = 100;
     const phases: string[] = [];
