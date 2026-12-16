@@ -17,8 +17,8 @@ describe("BERSA adaptive model capacity planner", () => {
     expect(plan.selected).not.toBeNull();
     expect(plan.assessment?.canTrain).toBe(true);
     expect(plan.selectedParameterCount).toBeGreaterThan(0);
-    expect(plan.selected?.config.name).not.toBe("BERSA-110M");
-    expect(plan.rejected.some((candidate) => candidate.name === "BERSA-110M")).toBe(true);
+    expect(plan.selected?.config.name).not.toBe("BERSA-LM-110M");
+    expect(plan.rejected.some((candidate) => candidate.name === "BERSA-LM-110M")).toBe(true);
     expect(plan.reason).toContain("performances");
   });
 
