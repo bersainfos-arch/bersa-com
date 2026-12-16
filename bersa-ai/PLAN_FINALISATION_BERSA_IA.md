@@ -643,3 +643,14 @@ Aucune source n'a été déclarée juridiquement autorisée ; aucun corpus, toke
 - **Prérequis de lancement toujours absents :** chemin de stockage configuré sur un hôte privé BERSA, paramètres de stockage du corpus, registre PostgreSQL opérationnel sur cet hôte, corpus réellement autorisé et approuvé, tokenizer final compatible, configuration d'entraînement mesurée et ressources de calcul suffisantes.
 - **Décision :** ne pas lancer d'entraînement de production tant que ces prérequis ne sont pas vérifiés. La prochaine validation technique doit être un prévol reproductible sur hôte, puis un entraînement pilote sur corpus approuvé ; pas une nouvelle couche d'architecture.
 
+
+
+## Mise à jour — 16 décembre 2026, sélection adaptative de capacité
+
+- Ajout de profils candidats BERSA-MICRO, BERSA-NANO, BERSA-SMALL, BERSA-BASE, BERSA-PLUS et BERSA-LM-110M dans `model/capacity-planner.ts`.
+- Le sélecteur compare les besoins estimés de chaque profil aux mesures réelles de mémoire et de disque. Il ne retient désormais un profil que si les contrôles d'entraînement **et** de chargement/inférence passent ; sinon, il bloque.
+- Raccordement dans `filesystem-stored-corpus-training.server.ts` via `trainBersaAdaptivelyFromPrivateFilesystemCorpus`. La configuration retenue est utilisée par le pipeline streaming existant, avec admission du corpus et revalidation des droits conservées.
+- Tests dédiés couvrent la sélection d'un profil, le refus si aucune capacité ne convient et l'absence de fausse déclaration de performance.
+- CI et surveillance réussies sur le commit de raccordement `525b2fd46c7b8af269a5ba7c2b991f9ab7051a2d` (workflow CI `49763626321`, surveillance `49763626565`). Un contrôle supplémentaire impose aussi la capacité de chargement/inférence avant sélection.
+- **Portée réelle :** ces profils sont des architectures candidates initialisées de zéro, pas des modèles préentraînés. La taille en paramètres ne garantit pas une qualité conversationnelle ; les performances CPU/GPU restent à mesurer.
+- **Toujours bloqué pour l'entraînement réel :** aucune machine privée mesurée, aucun tokenizer final et aucun corpus de production approuvé ne sont disponibles dans le dépôt. Aucun poids n'a été entraîné. Les nombres de ressources fournis par un appelant doivent provenir du prévol réel de l'hôte, jamais d'une valeur fictive.
