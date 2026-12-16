@@ -12,7 +12,7 @@ import {
 } from "./stored-corpus-training";
 
 function getBersaFilesystemStore() {
-  const rootDirectory = process.env.BERSA_MODEL_ARTIFACTS_DIR?.trim();
+  const rootDirectory = process.env["BERSA_MODEL_ARTIFACTS_DIR"]?.trim();
   if (!rootDirectory) {
     throw new Error("BERSA_MODEL_ARTIFACTS_DIR is required on the private BERSA host.");
   }
