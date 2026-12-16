@@ -141,6 +141,52 @@ describe("BERSA AI Worker binding", () => {
     );
   });
 
+  it("does not report a remote inference endpoint ready without its private token", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/health"),
+      {
+        BERSA_AI_BASE_URL: "https://inference.bersa.example",
+        BERSA_AI_MODEL: "bersa-core",
+      },
+      {},
+    );
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      status: "unavailable",
+      inference: "self-hosted",
+      privateServerConfigured: false,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses remote chat inference when its private server token is missing", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://bersa.test",
+          "cf-connecting-ip": "192.0.2.129",
+        },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+      }),
+      {
+        BERSA_AI_BASE_URL: "https://inference.bersa.example",
+        BERSA_AI_MODEL: "bersa-core",
+      },
+      {},
+    );
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Le serveur distant BERSA doit disposer d’un jeton interne privé.",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("checks readiness through the private native compute service binding", async () => {
     const serviceFetch = vi.fn(async (request: Request) => {
       expect(new URL(request.url).pathname).toBe("/internal/bersa-ai/health");
