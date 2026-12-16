@@ -47,6 +47,9 @@ export function createBersaNativeComputeService(
   }
   const manager = new BersaNativeEngineManager();
   const ensureReady = async (): Promise<void> => {
+    // Once the validated model is resident, do not let later host-memory
+    // fluctuations make an already loaded runtime appear unavailable.
+    if (manager.status().state === "ready") return;
     const availableMemoryBytes = options.measureAvailableMemoryBytes
       ? await options.measureAvailableMemoryBytes()
       : options.model.availableMemoryBytes;
