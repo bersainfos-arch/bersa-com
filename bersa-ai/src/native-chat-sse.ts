@@ -62,6 +62,8 @@ export function createBersaNativeSseResponse(
         controller.enqueue(encodeEvent(encoder, { error: message }));
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
+      } finally {
+        options.signal?.removeEventListener("abort", abortFromRequest);
       }
     },
     async cancel() {
