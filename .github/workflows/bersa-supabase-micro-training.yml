@@ -51,6 +51,13 @@ jobs:
       - name: Installer les dépendances
         run: bun install --frozen-lockfile
 
+      - name: Vérifier le bucket privé et les migrations Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+        run: bun run bersa:supabase:preflight
+
       - name: Exécuter le pilote BERSA-MICRO avec stockage Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
