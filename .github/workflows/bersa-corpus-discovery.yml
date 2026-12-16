@@ -34,7 +34,7 @@ jobs:
       - name: Découvrir des notices Crossref sans télécharger les textes
         env:
           BERSA_CROSSREF_QUERY: ${{ inputs.query }}
-          BERSA_CROSSREF_ROWS: ${{ inputs.rows }}
+          BERSA_CROSSREF_ROWS: ${{ inputs.rows }}\n          BERSA_CROSSREF_DOSSIER: ${{ inputs.dossier }}
           BERSA_CROSSREF_OUTPUT: bersa-ai/corpus/discovered-crossref.jsonl
         run: bun run bersa:corpus:discover-crossref
 
