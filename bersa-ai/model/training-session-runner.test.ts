@@ -61,4 +61,27 @@ describe("BERSA persistent training session runner", () => {
       store, "runner-fr-02", examples, examples, config, { epochs: 1 },
     )).rejects.toThrow("progress do not match");
   });
+  it("reuses saved optimizer settings when resuming without an override", async () => {
+    const store = new MemoryStore();
+    const initialized = initializeBersaModelWeights(config, { seed: 41 });
+    const savedOptimizerConfig = {
+      learningRate: 0.0007, beta1: 0.85, beta2: 0.995, epsilon: 1e-7,
+      weightDecay: 0.02, maxGradientNorm: 0.75,
+    };
+    await runBersaTrainingSession(
+      store, examples, examples, config, initialized.weights,
+      { sessionId: "runner-fr-settings", modelName: config.name, epochs: 1,
+        optimizerConfig: savedOptimizerConfig },
+    );
+    await resumeBersaTrainingSession(
+      store, "runner-fr-settings", examples, examples, config, { epochs: 1 },
+    );
+    const saved = await import("./training-session-store").then(({ loadBersaTrainingSession }) =>
+      loadBersaTrainingSession(store, "runner-fr-settings"));
+    const { decodeBersaTrainingCheckpoint } = await import("./training-checkpoint");
+    const { GradientTape } = await import("./autograd");
+    const restored = decodeBersaTrainingCheckpoint(saved.checkpointBytes, config, new GradientTape());
+    expect(restored.optimizerConfig).toEqual(savedOptimizerConfig);
+  });
+
 });
