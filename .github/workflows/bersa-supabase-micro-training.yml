@@ -1,0 +1,70 @@
+name: BERSA — Entraînement pilote MICRO (Supabase)
+
+on:
+  workflow_dispatch:
+    inputs:
+      corpus_id:
+        description: "Identifiant du corpus déjà importé et admis dans Supabase"
+        required: true
+        type: string
+      version_id:
+        description: "Identifiant neuf et immuable de la version candidate"
+        required: true
+        type: string
+      confirm_rights_reviewed:
+        description: "Confirmer que chaque source a une décision humaine actuelle autorisant l'entraînement"
+        required: true
+        type: boolean
+        default: false
+      epochs:
+        description: "Nombre d'époques du pilote"
+        required: true
+        type: number
+        default: 1
+      maximum_training_examples_per_epoch:
+        description: "Plafond d'exemples d'entraînement par époque"
+        required: true
+        type: number
+        default: 128
+      maximum_tokenizer_bytes:
+        description: "Taille maximale autorisée du tokenizer en octets"
+        required: true
+        type: number
+        default: 8388608
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    # Configure this protected GitHub Environment and its three secrets first.
+    environment: bersa-training
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+
+      - name: Exécuter le pilote BERSA-MICRO avec stockage Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+          BERSA_CONFIRM_RIGHTS_REVIEWED: ${{ inputs.confirm_rights_reviewed }}
+          BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
+          BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id }}
+          BERSA_TRAINING_EPOCHS: ${{ inputs.epochs }}
+          BERSA_TRAINING_MAX_EXAMPLES: ${{ inputs.maximum_training_examples_per_epoch }}
+          BERSA_TRAINING_MAX_TOKENIZER_BYTES: ${{ inputs.maximum_tokenizer_bytes }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          test -n "$BERSA_AI_STORAGE_BUCKET"
+          bun run bersa:train:supabase-micro
