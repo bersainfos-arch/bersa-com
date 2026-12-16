@@ -62,7 +62,7 @@ La fonction renvoie `activationRequired: true`. Elle **n'active jamais automatiq
 
 GitHub Actions peut lire les scripts et paramètres versionnés, exécuter le code, puis envoyer les résultats directement dans Supabase Storage. Le runner est temporaire : son disque local disparaît après le job. C'est pourquoi le corpus et chaque checkpoint doivent être écrits dans Supabase au fil du traitement, pas à la fin seulement.
 
-Le workflow Crossref actuel est un workflow de découverte de métadonnées ; il n'est pas encore un workflow de lancement d'entraînement réel. Avant d'en créer un, il faut le protéger par un environnement GitHub avec approbation, secrets non exposés aux forks, durée/ressources plafonnées et déclenchement manuel explicite.
+Le workflow de découverte Crossref reste limité aux métadonnées. Un workflow distinct de lancement manuel existe maintenant : `.github/workflows/bersa-supabase-micro-training.yml`. Il utilise le profil BERSA-MICRO, un délai maximal de 60 minutes, un environnement GitHub `bersa-training` et les secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `BERSA_AI_STORAGE_BUCKET`. Il n'est jamais lancé automatiquement par un push. Il exige un identifiant de corpus déjà importé dans Supabase, un identifiant de version neuf et une confirmation humaine des droits. Le script `bersa-ai/scripts/run-supabase-micro-training.ts` impose le stockage Supabase pour le corpus et les sorties.
 
 Un runner CPU ne devient pas un GPU. La mesure mémoire ne prouve ni le débit d'entraînement, ni la qualité du modèle, ni la faisabilité d'un grand profil. Le premier pilote doit commencer par BERSA-MICRO sur un corpus réel approuvé et un benchmark de durée.
 
@@ -79,7 +79,7 @@ Ne jamais mettre la clé service-role dans `VITE_*`, dans un commit, un artefact
 
 - Entraînement synthétique BERSA-MICRO : réussi sur deux exemples artificiels ; ce n'est pas un entraînement scientifique réel.
 - Adaptateurs Supabase Storage, import JSONL et entraînement streaming : présents dans le dépôt.
-- Le nouveau chemin candidat Supabase enregistre checkpoints, tokenizer, shards, manifeste, rapport et version candidate dans le stockage dédié.
+- Le nouveau chemin candidat Supabase enregistre checkpoints, tokenizer, shards, manifeste, rapport et version candidate dans le stockage dédié. Le pilote MICRO fixe temporairement le seuil à un document français approuvé par dossier (dix dossiers), uniquement pour vérifier le premier cycle technique ; le seuil de la préparation complète reste de 10 001 documents par dossier.
 - Le correctif Crossref et le nouveau chemin Supabase sont soumis à la CI ; ne pas les déclarer validés avant la fin du workflow.
 - Aucun corpus scientifique réel n'est confirmé comme approuvé et admis.
 - Aucune exécution réelle du premier entraînement n'est confirmée.
