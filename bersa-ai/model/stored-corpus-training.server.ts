@@ -83,6 +83,14 @@ export async function trainAndRegisterBersaCandidateOnDedicatedStore(
     throw new Error("BERSA candidate shard size must be a positive safe integer.");
   }
 
+  if (typeof trainingOptions.measureAvailableMemoryBytes !== "function") {
+    throw new Error("BERSA training requires a live host-memory sampler before weight allocation.");
+  }
+  if (!Number.isSafeInteger(trainingOptions.maximumTokenizerArtifactBytes)
+    || (trainingOptions.maximumTokenizerArtifactBytes ?? 0) <= 0) {
+    throw new Error("BERSA training requires a positive tokenizer artifact-size bound.");
+  }
+
   const store = getBersaServerSupabaseArtifactStore();
   if (await store.get(`model-versions/${candidate.versionId}/version.json`)
     || await store.get(`${candidate.artifactPrefix}/manifest.json`)

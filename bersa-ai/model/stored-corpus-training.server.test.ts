@@ -70,4 +70,15 @@ describe("Supabase-backed BERSA candidate training entrypoint", () => {
     expect(getStore).not.toHaveBeenCalled();
     expect(train).not.toHaveBeenCalled();
   });
+  
+  it("requires measured memory and a tokenizer bound before touching Supabase", async () => {
+    await expect(trainAndRegisterBersaCandidateOnDedicatedStore({
+      storage: { prefix: "corpus", corpusId: "pilot" },
+      config: { name: "BERSA-MICRO" } as never,
+      training: { checkpointPrefix: "training/checkpoints" } as never,
+      candidate: { versionId: "candidate-001", artifactPrefix: "models/pilot" },
+    })).rejects.toThrow("live host-memory sampler");
+    expect(getStore).not.toHaveBeenCalled();
+    expect(train).not.toHaveBeenCalled();
+  });
 });
