@@ -168,6 +168,29 @@ describe("BERSA stored corpus admission", () => {
     })).rejects.toThrow("fully rights-reviewed");
   });
 
+  it("blocks legacy persisted batches until a SHA-256 payload fingerprint is published", async () => {
+    const values = new Map<string, Uint8Array>();
+    const store: BersaArtifactStore = {
+      get: async (key) => values.get(key)?.slice() ?? null,
+      put: async (key, value) => { values.set(key, value.slice()); },
+    };
+    const storage = { prefix: "corpus", corpusId: "legacy-without-sha" };
+    const dossier = BERSA_TRAINING_DOSSIERS[0]!;
+    const prepared = prepareTrainingCorpus([record("legacy-sha-doc", dossier.id)]).records
+      .map((item) => ({ ...item, dossierId: dossier.id }));
+    const manifest = await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: prepared, rejectedCount: 0,
+    });
+    const legacy = JSON.parse(JSON.stringify(manifest));
+    delete legacy.batches[0].payloadSha256;
+    values.set("corpus/legacy-without-sha/manifest.json", new TextEncoder().encode(JSON.stringify(legacy)));
+    await expect(assessBersaStoredCorpusAdmission(store, storage, {
+      minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0,
+    })).rejects.toThrow("no SHA-256 integrity fingerprint");
+  });
+
   it("blocks corrupted text introduced after corpus preparation", async () => {
     const values = new Map<string, Uint8Array>();
     const store: BersaArtifactStore = {
