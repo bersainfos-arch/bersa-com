@@ -3,6 +3,7 @@
  * Candidate rows remain quarantined: trainingEligible is always false.
  */
 import type { BersaDiscoveredSource } from "../scripts/crossref-metadata-discovery";
+import { auditBersaSourceCandidates, type BersaSourceQualityReport } from "./source-candidate-quality";
 
 export interface BersaSourceCandidateSyncClient {
   rpc(
@@ -16,6 +17,7 @@ export interface BersaSourceCandidateSyncReport {
   readonly processed: number;
   readonly total: number;
   readonly trainingEligible: false;
+  readonly quality: BersaSourceQualityReport;
 }
 
 function canonicalUrl(raw: string): string {
@@ -81,6 +83,10 @@ export async function syncBersaCrossrefCandidatesToSupabase(
       discoveryStatus: "candidate_only",
     });
   }
+  const quality = auditBersaSourceCandidates(payload.map((item) => ({
+    dossierId: item.dossierId, candidateId: item.candidateId, canonicalUrl: item.canonicalUrl,
+    title: item.title, provider: item.provider, excerpt: item.excerpt,
+  })));
   const { data, error } = await client.rpc("bersa_sync_source_candidates", {
     p_dossier_id: dossierId,
     p_candidates: payload,
@@ -100,6 +106,7 @@ export async function syncBersaCrossrefCandidatesToSupabase(
     processed: payload.length,
     total: report["total"] as number,
     trainingEligible: false,
+    quality,
   };
 }
 
