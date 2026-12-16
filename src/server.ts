@@ -158,6 +158,13 @@ async function handleBersaAIImage(request: Request, env: Record<string, unknown>
     );
   }
 
+  if (imageBaseUrl && imageModel && !imageToken.trim() && !isLocalBersaInferenceUrl(imageBaseUrl)) {
+    return Response.json(
+      { error: "Le serveur distant BERSA Image doit disposer d’un jeton interne privé." },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
+  }
+
   let endpoint: URL;
   try {
     endpoint = new URL("/v1/images/generations", imageBaseUrl);
