@@ -18,6 +18,7 @@ import { encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
 import { exportBersaCandidateArtifacts } from "./candidate-export";
 import { registerBersaModelVersion } from "./model-version-registry";
 import { getServerBersaModelRegistry } from "./supabase-model-registry.server";
+import { createBersaCandidateTrainingReport } from "./candidate-training-report";
 
 function getBersaFilesystemStore() {
   const rootDirectory = process.env["BERSA_MODEL_ARTIFACTS_DIR"]?.trim();
@@ -180,7 +181,8 @@ export async function trainAndRegisterBersaCandidateOnMeasuredPrivateHost(
   const store = getBersaFilesystemStore();
   if (await store.get(`model-versions/${candidate.versionId}/version.json`)
     || await store.get(`${candidate.artifactPrefix}/manifest.json`)
-    || await store.get(`${candidate.artifactPrefix}/tokenizer.json`)) {
+    || await store.get(`${candidate.artifactPrefix}/tokenizer.json`)
+    || await store.get(`${candidate.artifactPrefix}/training-report.json`)) {
     throw new Error("BERSA candidate version or artifact prefix already exists; use a new immutable version and prefix.");
   }
 
@@ -188,6 +190,12 @@ export async function trainAndRegisterBersaCandidateOnMeasuredPrivateHost(
   const config = trained.capacityPlan.selected?.config;
   if (!config) throw new Error("BERSA candidate export blocked: adaptive training did not select a model profile.");
   const checkpointBytes = encodeDifferentiableBersaModelCheckpoint(config, trained.weights);
+  const trainingReport = createBersaCandidateTrainingReport(trained, config.name);
+  const trainingReportKey = `${candidate.artifactPrefix}/training-report.json`;
+  await store.put(trainingReportKey, new TextEncoder().encode(JSON.stringify(trainingReport)), {
+    "content-type": "application/json",
+    "bersa-format": "candidate-training-report-v1",
+  });
   const exported = await exportBersaCandidateArtifacts({
     store,
     config,
@@ -201,10 +209,11 @@ export async function trainAndRegisterBersaCandidateOnMeasuredPrivateHost(
     modelName: config.name,
     artifactPrefix: candidate.artifactPrefix,
     artifactManifestKey: exported.manifestKey,
+    trainingReportKey,
     ...(candidate.parentVersionId !== undefined ? { parentVersionId: candidate.parentVersionId } : {}),
   }, getServerBersaModelRegistry());
 
-  return { training: trained, exported, version, activationRequired: true as const };
+  return { training: trained, exported, trainingReport, version, activationRequired: true as const };
 }
 
 /** Revalidates rights and corpus admission before restoring a private checkpoint. */
