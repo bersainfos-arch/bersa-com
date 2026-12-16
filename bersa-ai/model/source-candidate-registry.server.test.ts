@@ -37,6 +37,11 @@ describe("Supabase source candidate metadata sync", () => {
       () => new Date("2026-12-16T00:00:00.000Z"));
     expect(report).toEqual({
       dossierId: "science", processed: 1, total: 1, trainingEligible: false,
+      quality: {
+        totalCandidates: 1, uniqueUrls: 1, duplicateGroups: [],
+        emptyExcerptCandidateIds: [], missingMetadataCandidateIds: [],
+        crossDossierDuplicateCount: 0, trainingEligibleCount: 0,
+      },
     });
     const args = vi.mocked(api.rpc).mock.calls[0]?.[1] as Record<string, unknown>;
     const records = args["p_candidates"] as Array<Record<string, unknown>>;
