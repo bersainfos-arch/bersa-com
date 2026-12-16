@@ -161,7 +161,7 @@ BEGIN
   END IF;
 
   RETURN coalesce((
-    SELECT jsonb_agg(to_jsonb(candidate) ORDER BY candidate.last_discovered_at DESC, candidate.candidate_id)
+    SELECT jsonb_agg(to_jsonb(candidate) ORDER BY candidate."lastDiscoveredAt" DESC, candidate."candidateId")
     FROM (
       SELECT dossier_id AS "dossierId", candidate_id AS "candidateId",
         canonical_url AS "canonicalUrl", title, provider, excerpt,
