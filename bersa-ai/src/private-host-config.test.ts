@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { readBersaPrivateHostEnvironment } from "./private-host-config";
+
+describe("BERSA private-host environment", () => {
+  it("accepts an absolute artifact directory and a sufficiently strong internal token", () => {
+    expect(readBersaPrivateHostEnvironment({
+      BERSA_MODEL_ARTIFACTS_DIR: "/srv/bersa/model-artifacts",
+      BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN: "a".repeat(48),
+    })).toEqual({
+      artifactsDirectory: "/srv/bersa/model-artifacts",
+      internalToken: "a".repeat(48),
+    });
+  });
+
+  it("rejects relative or missing artifact directories", () => {
+    expect(() => readBersaPrivateHostEnvironment({
+      BERSA_MODEL_ARTIFACTS_DIR: "model-artifacts",
+      BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN: "a".repeat(48),
+    })).toThrow("absolute private-host path");
+    expect(() => readBersaPrivateHostEnvironment({
+      BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN: "a".repeat(48),
+    })).toThrow("absolute private-host path");
+  });
+
+  it("rejects weak internal tokens", () => {
+    expect(() => readBersaPrivateHostEnvironment({
+      BERSA_MODEL_ARTIFACTS_DIR: "/srv/bersa/model-artifacts",
+      BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN: "short",
+    })).toThrow("at least 32 characters");
+  });
+});
