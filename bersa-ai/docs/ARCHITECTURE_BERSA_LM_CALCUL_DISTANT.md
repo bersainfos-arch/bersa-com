@@ -97,3 +97,23 @@ BERSA-LM ne sera déclaré opérationnel que si les éléments suivants sont tou
 - tests automatisés et build de production réussis.
 
 **Règle de vérité :** un commit, un test unitaire, un build ou un endpoint de santé ne suffit pas à prouver une génération réelle. Chaque statut doit distinguer code présent, test réussi, ressource disponible et fonctionnement de bout en bout.
+
+
+## 7. Avancement logiciel vérifié — 16 décembre 2026
+
+Les travaux suivants ont été ajoutés sur la branche de référence :
+
+- Le fournisseur HTTP distant refuse les URL distantes non HTTPS et exige un jeton privé ; les URL contenant des identifiants, paramètres ou fragments sont refusées.
+- Le futur endpoint BERSA Image applique aussi HTTPS aux hôtes distants et refuse un serveur HTTP public, même si un jeton est fourni.
+- L'annulation du flux SSE déclenche maintenant un signal d'annulation transmis au fournisseur natif ; les écouteurs sont libérés à la fin du flux.
+- Le runtime ferme son générateur interne lorsqu'un consommateur interrompt le flux et libère le verrou de génération.
+- Le précontrôle mémoire compare désormais le pic de chargement au pic d'inférence, avec le cache KV, la mémoire d'attention, les logits, le tokenizer et la réserve d'exécution.
+- CI complète réussie sur le commit logiciel `902a9cb948ecb20211ffb4cef1fd7e075206a3ca` : TypeScript, tests automatisés, tests du cœur conversationnel, tests des modèles/entraînement/BER​SA Image, build et contrôle d'indépendance.
+
+Ces résultats valident les changements logiciels. Ils ne confirment toujours ni hôte disponible, ni corpus de production, ni poids entraînés, ni inférence réelle.
+
+## 8. Lacune de raccordement à traiter
+
+Le fournisseur HTTP distant actuel attend le protocole `/v1/models` et `/v1/chat/completions`, tandis que le handler natif BERSA expose `/internal/bersa-ai/health` et `/internal/bersa-ai/chat`. Un adaptateur serveur-à-serveur sécurisé entre ces deux contrats reste à implémenter et à tester. Le marqueur `x-bersa-internal-protocol` du handler natif est un marqueur de version, pas une authentification ; ce handler doit rester derrière une frontière privée jusqu'à l'ajout d'une authentification dédiée si un accès réseau distant direct est retenu.
+
+Aucune connexion de production ne doit être déclarée avant que cet adaptateur, l'hôte, le stockage privé et les poids validés soient disponibles et testés de bout en bout.
