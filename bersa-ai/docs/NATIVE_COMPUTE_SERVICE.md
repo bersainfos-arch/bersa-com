@@ -121,3 +121,17 @@ Le commit `a05f99e5b53102d6f96da4707dca9a9c1022f479` a passé le CI complet (run
 8. Développer BERSA Image séparément, après validation du moteur textuel.
 
 Aucun hôte, bucket, secret, modèle, corpus ou déploiement fictif ne doit être ajouté pour faire passer un contrôle au vert.
+
+
+## 8. Prévol d'entraînement adaptatif — mise à jour du 16 décembre 2026
+
+Les modules suivants complètent le chemin d'entraînement privé :
+
+- `model/private-host-capacity-measurement.server.ts` lit la mémoire libre de l'hôte, la limite restante cgroup lorsqu'elle existe, l'espace libre du volume `BERSA_MODEL_ARTIFACTS_DIR` et le nombre de processeurs disponibles. Il vérifie que le volume existe et qu'il est accessible, sans créer de dossier ni modifier son contenu.
+- `trainBersaAdaptivelyOnMeasuredPrivateHost` mesure les ressources juste avant le prévol, sélectionne le plus grand profil candidat qui passe les contrôles mémoire/stockage, puis utilise le pipeline de corpus déjà protégé par l'admission et la revalidation des droits.
+- Le budget mémoire d'entraînement comprend désormais l'estimation du modèle, la borne du tokenizer et la réserve d'exécution. La taille réelle du tokenizer sérialisé est vérifiée avant l'initialisation des poids ; les octets exacts du tokenizer sont renvoyés avec le résultat d'entraînement/reprise pour l'export du candidat.
+- Les profils MICRO/NANO/SMALL/BASE/PLUS sont des architectures créées de zéro, non des modèles préentraînés. Le choix adaptatif ne prouve ni la qualité conversationnelle ni un débit utilisable. Les benchmarks réels restent obligatoires.
+
+La CI complète du commit `ab304afa53ca1c8012dba766413d1c3a58322a37` est réussie (run `49765092098`) : TypeScript, tests automatisés, tests conversationnels, tests modèle/entraînement, build et contrôle d'indépendance. La surveillance associée est réussie (run `49765092269`).
+
+Cette réussite valide les changements de code et les tests, pas une machine de calcul, un corpus réel, des poids entraînés ou une disponibilité de production. Les étapes externes de la section 7 restent indispensables.
