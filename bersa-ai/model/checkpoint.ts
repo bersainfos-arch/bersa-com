@@ -253,7 +253,11 @@ export async function decodeBersaCheckpointChunks(
     throw new Error("BERSA checkpoint checksum mismatch.");
   }
   if (cursor < current.length) throw new Error("Checkpoint contains unexpected trailing data.");
-  const extra = await iterator.next();
+  // Empty chunks are valid transport fragments, including after the checksum.
+  let extra = await iterator.next();
+  while (!extra.done && extra.value instanceof Uint8Array && extra.value.length === 0) {
+    extra = await iterator.next();
+  }
   if (!extra.done) throw new Error("Checkpoint contains unexpected trailing data.");
   return { formatVersion: VERSION, modelName: parsed.modelName, createdAt: parsed.createdAt,
     metadata: parsed.metadata, tensors };
