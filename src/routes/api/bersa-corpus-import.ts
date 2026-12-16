@@ -170,5 +170,8 @@ async function handleImport(request: Request): Promise<Response> {
 }
 
 export const Route = createFileRoute("/api/bersa-corpus-import")({
-  server: { handlers: { POST: async ({ request }) => handleImport(request) } },
+  server: { handlers: {
+    GET: async ({ request }) => handleOperatorCheck(request),
+    POST: async ({ request }) => handleImport(request),
+  } },
 });
