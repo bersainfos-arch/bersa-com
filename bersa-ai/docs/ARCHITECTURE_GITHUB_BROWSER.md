@@ -1,3 +1,7 @@
+> **AVIS IMPORTANT — ARCHITECTURE REMPLACÉE (16 décembre 2026).** Ce document décrit une ancienne cible GitHub + navigateur, désormais abandonnée. La décision confirmée est un **calcul distant indépendant contrôlé par BERSA** : le téléphone reste une interface et ne télécharge/exécute pas le modèle ; Cloudflare Workers AI et les fournisseurs IA tiers ne sont pas le moteur. Ne pas suivre les anciennes étapes WebGPU/WASM comme architecture de production. La référence actuelle est [ARCHITECTURE_BERSA_LM_CALCUL_DISTANT.md](./ARCHITECTURE_BERSA_LM_CALCUL_DISTANT.md). Le contenu ci-dessous est conservé uniquement comme historique et inventaire des composants. Aucune infrastructure, aucun entraînement ni aucun déploiement n'est déclaré disponible.
+
+---
+
 # Architecture cible — BERSA IA autonome, GitHub et navigateur
 
 **Branche de travail :** `icon-512.png`  
