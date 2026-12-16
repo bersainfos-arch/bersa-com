@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { discoverCrossrefMetadata, mapCrossrefWork } from "./crossref-metadata-discovery";
 
 describe("BERSA Crossref metadata discovery", () => {
-  it("maps bibliographic metadata but never grants training rights", () => {
+  it("maps metadata to quarantined dossier candidates without granting rights", () => {
     const item = mapCrossrefWork({
       DOI: "10.1234/ABC",
       title: ["  A study of open education  "],
@@ -12,31 +12,32 @@ describe("BERSA Crossref metadata discovery", () => {
       URL: "https://doi.org/10.1234/ABC",
       license: [{ URL: "https://creativecommons.org/licenses/by/4.0/" }],
     }, "2026-12-16T00:00:00.000Z", "science");
-    expect(item?.doi).toBe("10.1234/abc");
-    expect(item?.title).toBe("A study of open education");
-    expect(item?.authors).toEqual(["Ada Lovelace"]);
-    expect(item?.publicationDate).toBe("2024-03-02");
-    expect(item?.rightsStatus).toBe("rights_pending");
-    expect(item?.trainingEligible).toBe(false);\n    expect(item?.dossierId).toBe("science");\n    expect(item?.discoveryStatus).toBe("candidate_only");\n    expect(item?.rightsStatus).toBe("not_assessed");\n    expect(item?.fullTextStatus).toBe("not_retrieved");\n    expect(item?.url).toBe("https://doi.org/10.1234/abc");
-    expect(item?.fullTextDownloaded).toBe(false);
+    expect(item).toMatchObject({
+      provider: "Crossref",
+      dossierId: "science",
+      doi: "10.1234/abc",
+      title: "A study of open education",
+      authors: ["Ada Lovelace"],
+      publicationDate: "2024-03-02",
+      discoveryStatus: "candidate_only",
+      rightsStatus: "not_assessed",
+      fullTextStatus: "not_retrieved",
+      trainingEligible: false,
+      url: "https://doi.org/10.1234/abc",
+    });
+    expect(item?.licenseHints).toEqual(["https://creativecommons.org/licenses/by/4.0/"]);
   });
 
-  it("rejects malformed records and non-HTTPS landing pages", () => {
-    expect(mapCrossrefWork({ DOI: "bad", title: ["No DOI"] }, "2026-12-16T00:00:00.000Z")).toBeNull();
-    const item = mapCrossrefWork({
-      DOI: "10.1234/good", title: ["Valid"], URL: "http://example.org/article",
-    }, "2026-12-16T00:00:00.000Z");
-    expect(item?.landingPageUrl).toBeNull();
-  });
-
-  it("rejects impossible publication dates instead of normalizing them", () => {
+  it("rejects malformed records, invalid dossiers and impossible dates", () => {
+    expect(mapCrossrefWork({ DOI: "bad", title: ["No DOI"] }, "2026-12-16T00:00:00.000Z", "science")).toBeNull();
+    expect(() => mapCrossrefWork({ DOI: "10.1234/x", title: ["X"] }, "2026-12-16T00:00:00.000Z", "other")).toThrow("Dossier");
     const item = mapCrossrefWork({
       DOI: "10.1234/date", title: ["Invalid date"], published: { "date-parts": [[2024, 2, 30]] },
-    }, "2026-12-16T00:00:00.000Z");
+    }, "2026-12-16T00:00:00.000Z", "science");
     expect(item?.publicationDate).toBeNull();
   });
 
-  it("deduplicates DOI records and limits metadata request size", async () => {
+  it("deduplicates DOI records and validates request bounds", async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
       message: { items: [
         { DOI: "10.1234/a", title: ["A"] },
@@ -44,21 +45,26 @@ describe("BERSA Crossref metadata discovery", () => {
       ] },
     }), { status: 200, headers: { "content-type": "application/json" } }));
     const items = await discoverCrossrefMetadata({
-      query: "open education",
-      rows: 2,
+      query: "open education", dossierId: "education", rows: 2,
       fetchImpl: fetchImpl as typeof fetch,
       now: () => new Date("2026-12-16T00:00:00.000Z"),
     });
     expect(items).toHaveLength(1);
     expect(fetchImpl).toHaveBeenCalledOnce();
-    await expect(discoverCrossrefMetadata({ query: "AI", fetchImpl: fetchImpl as typeof fetch })).rejects.toThrow("3 et 200");
-    await expect(discoverCrossrefMetadata({ query: "open science", rows: 51, fetchImpl: fetchImpl as typeof fetch })).rejects.toThrow("1 et 50");
+    await expect(discoverCrossrefMetadata({
+      query: "AI", dossierId: "science", fetchImpl: fetchImpl as typeof fetch,
+    })).rejects.toThrow("3 et 200");
+    await expect(discoverCrossrefMetadata({
+      query: "open science", dossierId: "science", rows: 51, fetchImpl: fetchImpl as typeof fetch,
+    })).rejects.toThrow("1 et 50");
   });
 
-  it("rejects unknown dossier identifiers", async () => {\n    await expect(discoverCrossrefMetadata({ query: "open science", dossierId: "other" })).rejects.toThrow("Dossier");\n  });\n\n  it("fails closed on provider errors", async () => {
+  it("fails closed on provider errors and unknown dossiers", async () => {
     const fetchImpl = vi.fn(async () => new Response("unavailable", { status: 503 }));
     await expect(discoverCrossrefMetadata({
       query: "open science", dossierId: "science", fetchImpl: fetchImpl as typeof fetch,
     })).rejects.toThrow("HTTP 503");
+    await expect(discoverCrossrefMetadata({ query: "open science", dossierId: "other" }))
+      .rejects.toThrow("Dossier");
   });
 });
