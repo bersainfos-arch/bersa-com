@@ -19,6 +19,8 @@ export interface BersaNativeComputeServiceOptions {
   /** Required by remote deployments that expose the HTTPS OpenAI-compatible routes. */
   readonly internalToken?: string;
   readonly modelId?: string;
+  /** Re-measured immediately before lazy model loading on a real compute host. */
+  readonly measureAvailableMemoryBytes?: () => Promise<number>;
 }
 
 export interface BersaNativeComputeService {
@@ -42,7 +44,13 @@ export function createBersaNativeComputeService(
   }
   const manager = new BersaNativeEngineManager();
   const ensureReady = async (): Promise<void> => {
-    await manager.loadFromStore(options.store, options.model);
+    const availableMemoryBytes = options.measureAvailableMemoryBytes
+      ? await options.measureAvailableMemoryBytes()
+      : options.model.availableMemoryBytes;
+    await manager.loadFromStore(options.store, {
+      ...options.model,
+      availableMemoryBytes,
+    });
   };
   const fetch = createBersaNativeComputeHandler({
     manager,
