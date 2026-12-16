@@ -329,6 +329,23 @@ describe("BERSA persistent training sessions", () => {
     expect(nextEpoch.completedBatch).toBe(0);
   });
 
+  it("resets the streamed batch cursor when a new epoch begins", async () => {
+    const store = new MemoryStore();
+    await saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-progress-stream-001", modelName: "BERSA-LM-110M",
+      checkpointChunks: [new Uint8Array([1])], metrics,
+      languageMetrics: [], dossierMetrics: [], completedBatch: 8,
+      corpusFingerprint: "1234abcd",
+    });
+    const nextEpoch = await saveBersaTrainingSessionChunks(store, {
+      sessionId: "session-progress-stream-001", modelName: "BERSA-LM-110M",
+      checkpointChunks: [new Uint8Array([2])],
+      metrics: { ...metrics, epoch: 3, optimizerStep: 25 },
+      languageMetrics: [], dossierMetrics: [], corpusFingerprint: "1234abcd",
+    });
+    expect(nextEpoch.completedBatch).toBe(0);
+  });
+
   it("rejects an invalid batch cursor even on the first saved revision", async () => {
     const store = new MemoryStore();
     await expect(saveBersaTrainingSession(store, {
