@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:bersa-model": "vitest run --config vitest.bersa-model.config.ts",
-    "test:bersa-core": "vitest run --config vitest.bersa-core.config.ts"
+    "test:bersa-core": "vitest run --config vitest.bersa-core.config.ts",\n    "bersa:host:preflight": "bun run bersa-ai/scripts/private-host-preflight.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",
