@@ -117,3 +117,19 @@ Ne jamais mettre la clé service-role dans `VITE_*`, dans un commit, un artefact
 - La configuration effective du bucket, l'application des migrations et les secrets du projet Supabase ne sont pas vérifiés depuis GitHub.
 
 **Conclusion :** la destination durable des données et des résultats est Supabase ; GitHub conserve les instructions, les paramètres non secrets et le code d'exécution. Le lancement réel reste bloqué tant que bucket, migrations, corpus approuvé et capacité du runner ne sont pas vérifiés.
+
+### Précontrôle du corpus réel avant le pilote
+
+Le workflow d'entraînement exécute maintenant `bersa:supabase:corpus-preflight` après le contrôle du bucket et des migrations, avant toute allocation de tokenizer ou de poids. Ce contrôle en lecture seule :
+- ouvre le manifeste du `corpusId` fourni ;
+- relit les lots et contrôle les empreintes, les dix dossiers, le français, les partitions train/validation/test, l'attribution et les URL ;
+- vérifie à nouveau chaque décision de droits contre le registre PostgreSQL courant ;
+- arrête le workflow à la première anomalie, sans écrire de checkpoint, modèle ou autre artefact.
+
+Commande manuelle équivalente, avec les secrets serveur et `BERSA_TRAINING_CORPUS_ID` définis :
+
+```sh
+bun run bersa:supabase:corpus-preflight
+```
+
+Le rapport ne contient que des compteurs et des états agrégés. Un succès signifie que le corpus satisfait les seuils techniques du pilote MICRO ; il ne constitue pas une validation scientifique de la qualité ou de la représentativité du corpus.
