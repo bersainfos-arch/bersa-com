@@ -17,6 +17,10 @@ export interface BersaSupabaseNativeComputeServiceOptions {
   readonly maximumMessages?: number;
   readonly maximumMessageCharacters?: number;
   readonly maximumTokens?: number;
+  /** Private Bearer secret required when the host exposes remote HTTPS routes. */
+  readonly internalToken?: string;
+  /** Stable model alias expected by the existing BERSA HTTP provider. */
+  readonly modelId?: string;
 }
 
 export function createBersaSupabaseNativeComputeService(
@@ -38,5 +42,7 @@ export function createBersaSupabaseNativeComputeService(
     ...(options.maximumMessages !== undefined ? { maximumMessages: options.maximumMessages } : {}),
     ...(options.maximumMessageCharacters !== undefined ? { maximumMessageCharacters: options.maximumMessageCharacters } : {}),
     ...(options.maximumTokens !== undefined ? { maximumTokens: options.maximumTokens } : {}),
+    ...(options.internalToken !== undefined ? { internalToken: options.internalToken } : {}),
+    ...(options.modelId !== undefined ? { modelId: options.modelId } : {}),
   });
 }
