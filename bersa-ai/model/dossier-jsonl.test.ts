@@ -31,6 +31,14 @@ describe("BERSA dossier JSONL importer", () => {
     expect(result.issues).toHaveLength(2);
   });
 
+  it("accepts explicit permission as a reviewable authorization value", () => {
+    const result = importBersaDossierJsonl("science", JSON.stringify({
+      ...valid, authorization: "explicit-permission", id: "permission-001",
+    }));
+    expect(result.records[0]?.authorization).toBe("explicit-permission");
+    expect(result.issues).toHaveLength(0);
+  });
+
   it("keeps rights decisions for the downstream corpus gate", () => {
     const result = importBersaDossierJsonl("science", JSON.stringify({
       ...valid, authorization: "unknown", id: "unknown-rights",
