@@ -148,6 +148,11 @@ export async function trainBersaFromStoredCorpusStreams(
     },
   );
 
+  // Rights may be revoked immediately after the final epoch; revalidate before opening the held-out test partition.
+  await assertStoredCorpusRightsCurrent(
+    options.store, options.corpus.storage, options.rightsEvidenceProvider,
+  );
+
   let trainingRecords = 0;
   for await (const _record of readTrainingRecords()) trainingRecords += 1;
   let validationRecords = 0;
