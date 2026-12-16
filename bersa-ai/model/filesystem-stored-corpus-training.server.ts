@@ -160,12 +160,28 @@ export async function trainAndRegisterBersaCandidateOnMeasuredPrivateHost(
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(candidate.versionId)) {
     throw new Error("BERSA candidate version ID must contain 3 to 80 safe characters.");
   }
+  if (!candidate.artifactPrefix || candidate.artifactPrefix.startsWith("/")
+    || candidate.artifactPrefix.endsWith("/") || candidate.artifactPrefix.includes("..")
+    || candidate.artifactPrefix.includes("\\")
+    || candidate.artifactPrefix.split("/").some((part) => !/^[A-Za-z0-9._-]+$/.test(part))) {
+    throw new Error("BERSA candidate artifact prefix is invalid.");
+  }
+  if (candidate.parentVersionId != null
+    && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(candidate.parentVersionId)) {
+    throw new Error("BERSA parent version ID must contain 3 to 80 safe characters.");
+  }
+  if (candidate.shardBytes !== undefined
+    && (!Number.isSafeInteger(candidate.shardBytes) || candidate.shardBytes <= 0)) {
+    throw new Error("BERSA candidate shard size must be a positive safe integer.");
+  }
   // Verify that the configured artifact volume already exists before the
   // filesystem store is allowed to create or touch anything.
   await measureBersaPrivateHostCapacity({ requiredDiskBytes: options.requiredDiskBytes });
   const store = getBersaFilesystemStore();
-  if (await store.get(`model-versions/${candidate.versionId}/version.json`)) {
-    throw new Error("BERSA candidate version ID already exists; use a new immutable version ID.");
+  if (await store.get(`model-versions/${candidate.versionId}/version.json`)
+    || await store.get(`${candidate.artifactPrefix}/manifest.json`)
+    || await store.get(`${candidate.artifactPrefix}/tokenizer.json`)) {
+    throw new Error("BERSA candidate version or artifact prefix already exists; use a new immutable version and prefix.");
   }
 
   const trained = await trainBersaAdaptivelyOnMeasuredPrivateHost(trainingOptions);
