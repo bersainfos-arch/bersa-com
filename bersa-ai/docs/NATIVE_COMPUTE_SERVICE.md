@@ -47,6 +47,10 @@ Deux nouveaux modules permettent de préparer un hôte Node/Bun contrôlé par B
 Exemple de composition côté processus privé BERSA :
 
 ```ts
+import { BERSA_110M_CONFIG } from "./model/architecture";
+import { createBersaFilesystemNativeComputeService } from "./src/filesystem-native-compute-service.server";
+
+// The registry client is a trusted BERSA-controlled PostgreSQL implementation.
 const service = createBersaFilesystemNativeComputeService({
   rootDirectory: process.env.BERSA_MODEL_ARTIFACTS_DIR!,
   internalToken: process.env.BERSA_AI_INTERNAL_TOKEN!,
