@@ -301,6 +301,7 @@ export async function resumeBersaStreamingFromStoredCorpus(
     testEvaluation,
     corpusFingerprint: dataset.manifestFingerprint,
     tokenizerVocabularySize: dataset.tokenizer.tokens.length,
+    tokenizerArtifactBytes: encodeBersaTokenizer(dataset.tokenizer),
     parameterCount: countBersaParameters(options.config).total,
     estimatedTrainingBytes: estimateBersaTrainingMemory(options.config).totalBytes,
   };
