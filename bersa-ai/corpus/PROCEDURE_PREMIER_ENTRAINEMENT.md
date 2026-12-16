@@ -1,52 +1,88 @@
-# BERSA-LM — procédure opératoire du premier entraînement réel
+# BERSA-LM — procédure du premier entraînement réel
 
-Branche : `icon-512.png`.
+Branche de travail : `icon-512.png`  
+Architecture cible : **GitHub = code et pilotage ; Supabase = données et résultats persistants.**
 
-## Principe
+## 1. Répartition définitive
 
-GitHub héberge les scripts et les instructions. GitHub Actions peut exécuter les tâches sur un runner temporaire. Les poids, checkpoints, manifestes et rapports doivent être écrits dans un stockage privé durable avant la fin du job : le disque du runner hébergé est éphémère.
+| Élément | Emplacement |
+|---|---|
+| Code, scripts, tests, workflows, paramètres versionnés et procédures | GitHub |
+| Candidats de sources, décisions de droits, registre des versions et pointeur actif | Supabase PostgreSQL |
+| Textes approuvés, lots JSONL, manifestes, empreintes, checkpoints par époque, tokenizer, shards de poids et rapports | Supabase Storage, bucket privé dédié |
+| Calcul pendant une tâche | Runner GitHub Actions temporaire ou hôte de calcul réellement disponible |
+| Secrets de connexion | Secrets d'environnement GitHub ou secrets du serveur, jamais dans le code |
 
-Un préflight n'est pas un entraînement. Une estimation de mémoire ne prouve ni le débit pratique ni la qualité du modèle.
+Le bucket est sélectionné par `BERSA_AI_STORAGE_BUCKET`. Le serveur utilise `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` exclusivement côté serveur. Le bucket doit être privé, dédié à BERSA AI et distinct des buckets applicatifs `books` et `community`. Le chemin logique BERSA est préfixé par `bersa-ai/`.
 
-## Ordre obligatoire
+**Aucune donnée de corpus, aucun poids, checkpoint ou rapport d'entraînement ne doit être committé dans GitHub.** Les artefacts GitHub Actions ne sont que des sorties temporaires de diagnostic/découverte, jamais le stockage canonique du modèle.
 
-1. Lancer `.github/workflows/bersa-corpus-discovery.yml`. Ce workflow ne collecte que des métadonnées Crossref. L'artefact `bersa-crossref-rights-pending` est une liste de candidats, jamais un corpus.
-2. Pour chaque publication, un réviseur humain vérifie le texte intégral, la licence applicable, les droits de reproduction, d'adaptation, d'extraction et d'entraînement, les usages commerciaux éventuels et la juridiction. Une URL de licence dans Crossref n'est qu'un indice.
-3. Inscrire chaque décision dans le registre privé PostgreSQL/Supabase des droits BERSA : preuve consultable, réviseur, date, dossier, autorisation et confirmations requises. Aucune approbation automatique par métadonnées.
-4. Préparer uniquement les textes approuvés. Conserver URL source canonique, attribution, langue, dossier et référence de décision. Calculer les empreintes SHA-256 et créer le manifeste persistant.
-5. Exécuter l'audit d'admission. Chaque lot doit être intègre et ses preuves doivent correspondre au registre actuel, sans révocation.
-6. Mesurer mémoire, CPU, disque et tokenizer sur la machine qui exécutera effectivement l'entraînement.
-7. Appeler exclusivement le chemin serveur contrôlé `trainAndRegisterBersaCandidateOnMeasuredPrivateHost`. Il refait les contrôles de droits, entraîne sur train, contrôle validation/test, exporte les checkpoints et enregistre un candidat immuable inactif.
-8. Soumettre le rapport à une évaluation indépendante. Promotion et activation restent des décisions distinctes.
+## 2. Sources et autorisation
 
-## Configuration de l'hôte privé
+1. Le workflow `.github/workflows/bersa-corpus-discovery.yml` interroge Crossref pour des métadonnées seulement. Les notices restent des candidates en attente.
+2. Un humain examine chaque texte intégral et la licence applicable : reproduction, extraction, adaptation, entraînement, attribution, usage commercial et juridiction.
+3. Les candidats et les décisions sont enregistrés dans le registre Supabase. Les migrations `0021_bersa_ai_transactional_model_registry.sql`, `0022_bersa_ai_transactional_source_registry.sql` et `0023_bersa_ai_source_rights_review_ledger.sql` doivent être vérifiées dans le projet Supabase réel, dans cet ordre. La présence des fichiers SQL dans GitHub ne prouve pas leur application.
+4. Un fichier JSONL ne s'autorise jamais lui-même. Seules les sources avec preuve actuelle et décision humaine approuvée sont préparées pour l'entraînement. Les droits sont revérifiés avant les époques et avant le test tenu à l'écart.
+5. Les conversations privées, mémoires, fichiers personnels et travaux d'utilisateurs sont exclus sans consentement explicite et preuve conservée.
 
-Le service existant attend notamment :
+## 3. Import persistant du corpus dans Supabase
 
+Le point d'entrée serveur existant est `ingestBersaDossierJsonlToDedicatedStore(dossierId, chunks, options)`, dans `bersa-ai/model/dossier-jsonl-ingestion.server.ts`.
+
+- `chunks` est un `AsyncIterable<string>` de fragments JSONL UTF-8.
+- `options.storage` contient un `prefix` et un `corpusId` neuf et stable.
+- Les options fixent les tailles de lots, les limites de lignes/records et l'exigence de provenance.
+- Le stockage et le registre des droits sont imposés côté serveur : le caller ne peut pas injecter un stockage ni une preuve de droits.
+- Les lots, manifestes et empreintes sont écrits dans le bucket Supabase dédié.
+
+Contrôler le rapport d'import : nombres acceptés, rejetés, doublons, lots et empreintes. Le nombre de lignes lues n'est pas le nombre de textes admis.
+
+## 4. Premier entraînement et sauvegarde complète dans Supabase
+
+Le point d'entrée serveur ajouté est `trainAndRegisterBersaCandidateOnDedicatedStore(options)`, dans `bersa-ai/model/stored-corpus-training.server.ts`.
+
+Il enchaîne :
+1. admission complète du corpus stocké et revalidation des droits actuels ;
+2. préparation du tokenizer et des partitions train/validation/test ;
+3. mesure mémoire réelle après tokenizer, avant allocation des poids ;
+4. entraînement et checkpoints d'époque dans Supabase Storage ;
+5. évaluation validation puis test tenu à l'écart ;
+6. sérialisation du checkpoint final et export du tokenizer et des shards de poids ;
+7. écriture du rapport agrégé et enregistrement du candidat dans le registre Supabase.
+
+Paramètres obligatoires supplémentaires du chemin candidat :
+- `maximumTokenizerArtifactBytes` : borne positive prudente ;
+- `measureAvailableMemoryBytes` : fonction serveur qui mesure réellement la mémoire disponible du processus avant allocation des poids ;
+- `training.checkpointPrefix` : préfixe neuf ;
+- `candidate.versionId` et `candidate.artifactPrefix` : identifiants neufs et immuables.
+
+La fonction renvoie `activationRequired: true`. Elle **n'active jamais automatiquement** le candidat. Une évaluation indépendante et une décision de promotion restent nécessaires.
+
+## 5. Rôle de GitHub Actions et limites matérielles
+
+GitHub Actions peut lire les scripts et paramètres versionnés, exécuter le code, puis envoyer les résultats directement dans Supabase Storage. Le runner est temporaire : son disque local disparaît après le job. C'est pourquoi le corpus et chaque checkpoint doivent être écrits dans Supabase au fil du traitement, pas à la fin seulement.
+
+Le workflow Crossref actuel est un workflow de découverte de métadonnées ; il n'est pas encore un workflow de lancement d'entraînement réel. Avant d'en créer un, il faut le protéger par un environnement GitHub avec approbation, secrets non exposés aux forks, durée/ressources plafonnées et déclenchement manuel explicite.
+
+Un runner CPU ne devient pas un GPU. La mesure mémoire ne prouve ni le débit d'entraînement, ni la qualité du modèle, ni la faisabilité d'un grand profil. Le premier pilote doit commencer par BERSA-MICRO sur un corpus réel approuvé et un benchmark de durée.
+
+## 6. Secrets et sécurité
+
+Variables serveur attendues :
 - `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY` (serveur uniquement)
-- `BERSA_MODEL_ARTIFACTS_DIR` (volume privé persistant)
-- `BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN` (secret aléatoire d'au moins 32 caractères)
-- `BERSA_AI_BASE_URL` et `BERSA_AI_INTERNAL_TOKEN` si le raccordement applicatif est activé.
+- `SUPABASE_SERVICE_ROLE_KEY` — secret serveur uniquement
+- `BERSA_AI_STORAGE_BUCKET` — nom du bucket privé dédié
 
-Ne jamais committer ces secrets, les placer dans `VITE_*`, les écrire dans les logs ou les publier dans les artefacts. Ne pas donner une clé service-role à un runner public ou non maîtrisé.
+Ne jamais mettre la clé service-role dans `VITE_*`, dans un commit, un artefact téléchargeable ou les logs. Ne pas lancer le workflow d'entraînement depuis une contribution externe non fiable. Ne pas appliquer de migration ni modifier les politiques de stockage sans autorisation explicite.
 
-## Limites du runner GitHub hébergé
+## 7. État vérifié au 16 décembre 2026
 
-Le préflight CI précédent a mesuré un runner temporaire avec 4 cœurs et environ 15,6 Go de mémoire libre à cet instant. Il a estimé que le profil 110M passait les contrôles mémoire/disque, mais le débit CPU/GPU n'était pas mesuré. Le dossier `runner.temp` disparaît à la fin du job : ce n'est pas un serveur permanent ni un stockage de modèles.
+- Entraînement synthétique BERSA-MICRO : réussi sur deux exemples artificiels ; ce n'est pas un entraînement scientifique réel.
+- Adaptateurs Supabase Storage, import JSONL et entraînement streaming : présents dans le dépôt.
+- Le nouveau chemin candidat Supabase enregistre checkpoints, tokenizer, shards, manifeste, rapport et version candidate dans le stockage dédié.
+- Le correctif Crossref et le nouveau chemin Supabase sont soumis à la CI ; ne pas les déclarer validés avant la fin du workflow.
+- Aucun corpus scientifique réel n'est confirmé comme approuvé et admis.
+- Aucune exécution réelle du premier entraînement n'est confirmée.
+- La configuration effective du bucket, l'application des migrations et les secrets du projet Supabase ne sont pas vérifiés depuis GitHub.
 
-Pour un entraînement réel, utiliser un hôte privé contrôlé avec volume persistant et réseau privé vers Supabase. Un runner temporaire ne peut être envisagé qu'avec accès de courte durée, export sécurisé des artefacts vers le stockage privé et validation préalable des limites de durée, mémoire et coût.
-
-## Conditions d'arrêt
-
-Échouer sans initialiser les poids si le corpus n'est pas admis, si une preuve manque ou a changé, si un droit est révoqué, si l'empreinte ne correspond pas, si les ressources sont insuffisantes ou si le stockage persistant manque.
-
-Aucun document personnel, chat privé ou mémoire utilisateur n'est utilisé sans consentement explicite et preuve conservée.
-
-## État au 16 décembre 2026
-
-- Le test BERSA-MICRO synthétique a démontré le chemin d'entraînement sur deux exemples artificiels.
-- Crossref ne fournit ici que des métadonnées et des candidats en attente de validation.
-- Aucun corpus scientifique réel n'est confirmé comme admis.
-- Aucun entraînement sur corpus scientifique réel n'est confirmé comme exécuté.
-- La CI du commit courant doit être verte avant de considérer les changements validés.
+**Conclusion :** la destination durable des données et des résultats est Supabase ; GitHub conserve les instructions, les paramètres non secrets et le code d'exécution. Le lancement réel reste bloqué tant que bucket, migrations, corpus approuvé et capacité du runner ne sont pas vérifiés.
