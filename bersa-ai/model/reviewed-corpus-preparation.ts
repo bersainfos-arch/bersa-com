@@ -39,46 +39,61 @@ async function expectedCandidateId(dossierId: string, canonicalUrl: string): Pro
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+const RIGHTS_REVIEW_CONCURRENCY = 8;
+
 export async function prepareBersaReviewedCorpus(
   inputs: readonly BersaReviewedCorpusInput[],
   evidenceProvider: BersaApprovedRightsEvidenceProvider,
   maximumCharactersPerRecord = 100_000,
 ): Promise<CorpusPreparationReport> {
+  if (!Number.isSafeInteger(maximumCharactersPerRecord) || maximumCharactersPerRecord < 40) {
+    throw new Error("BERSA reviewed corpus maximum record length must be at least 40 characters.");
+  }
+
+  // Rights-ledger reads are independent. Process a small bounded window in
+  // parallel (not an unbounded Promise.all) while preserving input order.
   const verified: CorpusInputRecord[] = [];
   const rejectedBeforePreparation: Array<{ id: string; reason: string }> = [];
-  for (const input of inputs) {
-    const id = input.id.trim();
-    if (!input.dossierId || !DOSSIERS.has(input.dossierId) || !/^[a-f0-9]{64}$/.test(input.candidateId)) {
-      rejectedBeforePreparation.push({ id, reason: "Dossier ou identifiant de source BERSA invalide." });
-      continue;
-    }
-    let canonicalUrl: string;
-    try {
-      canonicalUrl = canonicalSourceUrl(input.sourceUrl ?? "");
-    } catch {
-      rejectedBeforePreparation.push({ id, reason: "URL source absente ou invalide." });
-      continue;
-    }
-    if (await expectedCandidateId(input.dossierId, canonicalUrl) !== input.candidateId) {
-      rejectedBeforePreparation.push({ id, reason: "La source ne correspond pas à l'identifiant du candidat enregistré." });
-      continue;
-    }
-    try {
-      const rightsReview = await evidenceProvider.getApprovedCorpusEvidence(
-        input.dossierId, input.candidateId,
-      );
-      if (rightsReview.authorization !== input.authorization) {
-        rejectedBeforePreparation.push({ id, reason: "L'autorisation du document ne correspond pas à la décision humaine enregistrée." });
-        continue;
+  for (let offset = 0; offset < inputs.length; offset += RIGHTS_REVIEW_CONCURRENCY) {
+    const window = inputs.slice(offset, offset + RIGHTS_REVIEW_CONCURRENCY);
+    const results = await Promise.all(window.map(async (input) => {
+      const id = typeof input.id === "string" ? input.id.trim() : "";
+      if (!input.dossierId || !DOSSIERS.has(input.dossierId)
+        || typeof input.candidateId !== "string" || !/^[a-f0-9]{64}$/.test(input.candidateId)) {
+        return { id, reason: "Dossier ou identifiant de source BERSA invalide." } as const;
       }
-      verified.push({ ...input, sourceUrl: canonicalUrl, rightsReview });
-    } catch (error) {
-      rejectedBeforePreparation.push({
-        id,
-        reason: error instanceof Error ? error.message : "Aucune validation humaine vérifiable.",
-      });
+
+      let canonicalUrl: string;
+      try {
+        canonicalUrl = canonicalSourceUrl(input.sourceUrl ?? "");
+      } catch {
+        return { id, reason: "URL source absente ou invalide." } as const;
+      }
+      if (await expectedCandidateId(input.dossierId, canonicalUrl) !== input.candidateId) {
+        return { id, reason: "La source ne correspond pas à l'identifiant du candidat enregistré." } as const;
+      }
+      try {
+        const rightsReview = await evidenceProvider.getApprovedCorpusEvidence(
+          input.dossierId, input.candidateId,
+        );
+        if (rightsReview.authorization !== input.authorization) {
+          return { id, reason: "L'autorisation du document ne correspond pas à la décision humaine enregistrée." } as const;
+        }
+        return { record: { ...input, sourceUrl: canonicalUrl, rightsReview } as CorpusInputRecord } as const;
+      } catch (error) {
+        return {
+          id,
+          reason: error instanceof Error ? error.message : "Aucune validation humaine vérifiable.",
+        } as const;
+      }
+    }));
+
+    for (const result of results) {
+      if ("record" in result) verified.push(result.record);
+      else rejectedBeforePreparation.push({ id: result.id, reason: result.reason });
     }
   }
+
   const prepared = prepareTrainingCorpus(verified, maximumCharactersPerRecord);
   return {
     ...prepared,
