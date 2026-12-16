@@ -21,6 +21,7 @@
     "bersa:corpus:discover-crossref-supabase": "bun run bersa-ai/scripts/discover-crossref-to-supabase.ts",
     "bersa:train:supabase-micro": "bun run bersa-ai/scripts/run-supabase-micro-training.ts",
     "bersa:supabase:preflight": "bun run bersa-ai/scripts/verify-supabase-readiness.ts",
+    "bersa:supabase:corpus-preflight": "bun run bersa-ai/scripts/verify-supabase-corpus-readiness.ts",
     "bersa:corpus:discover-all-supabase": "bun run bersa-ai/scripts/discover-all-dossiers-to-supabase.ts"
   },
   "overrides": {
