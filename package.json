@@ -16,7 +16,8 @@
     "test:bersa-model": "vitest run --config vitest.bersa-model.config.ts",
     "test:bersa-core": "vitest run --config vitest.bersa-core.config.ts",
     "bersa:host:preflight": "bun run bersa-ai/scripts/private-host-preflight.ts",
-    "bersa:host:start": "bun run bersa-ai/scripts/start-private-host.ts"
+    "bersa:host:start": "bun run bersa-ai/scripts/start-private-host.ts",
+    "bersa:corpus:discover-crossref": "bun run bersa-ai/scripts/crossref-metadata-discovery.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",
