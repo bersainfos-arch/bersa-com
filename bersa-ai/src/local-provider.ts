@@ -41,6 +41,9 @@ function normalizeBaseUrl(value: string): string {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new BersaAIError("BERSA AI server URL must use HTTP or HTTPS.", 500);
   }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new BersaAIError("BERSA AI server URL must not contain credentials, query parameters, or fragments.", 500);
+  }
   const isLoopback = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]";
   if (parsed.protocol === "http:" && !isLoopback) {
     throw new BersaAIError("Remote BERSA AI server URLs must use HTTPS.", 500);
