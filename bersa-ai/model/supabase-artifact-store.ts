@@ -69,7 +69,8 @@ export function createBersaSupabaseArtifactStore(
       const mutableRegistryRecord = metadata["bersa-mutable"] === "true"
         && (/^model-versions\/[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}\/version\.json$/.test(key)
           || /^model-versions\/active\/[a-zA-Z0-9._%-]+\.json$/.test(key)
-          || /^corpus\/candidate-registry\/(general|education|science|mathematics|law-governance|history-culture|technology|economy-development|health|environment)\.json$/.test(key));
+          || /^corpus\/candidate-registry\/(general|education|science|mathematics|law-governance|history-culture|technology|economy-development|health|environment)\.json$/.test(key)
+          || /^training-sessions\/[a-zA-Z0-9][a-zA-Z0-9_-]{2,79}\/session\.json$/.test(key));
       if (metadata["bersa-mutable"] === "true" && !mutableRegistryRecord) {
         throw new Error("Only explicitly allowlisted BERSA model or corpus registry control records may be updated.");
       }
