@@ -15,6 +15,8 @@ export interface BersaCorpusStoredBatch {
   readonly firstLine: number;
   readonly lastLine: number;
   readonly contentKey: string;
+  /** SHA-256 of the exact serialized batch bytes. */
+  readonly payloadSha256?: string;
 }
 
 export interface BersaCorpusStoreManifest {
@@ -44,6 +46,13 @@ export function fingerprintBersaCorpusManifest(manifest: BersaCorpusStoreManifes
     second = Math.imul(second ^ (code + index), 0x85ebca6b) >>> 0;
   }
   return first.toString(16).padStart(8, "0") + second.toString(16).padStart(8, "0");
+}
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", copy.buffer)))
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function safePart(value: string): string {
@@ -91,6 +100,7 @@ function parseManifest(bytes: Uint8Array, corpusId: string, prefix: string): Ber
       || !Number.isSafeInteger(batch.firstLine) || batch.firstLine < 1
       || !Number.isSafeInteger(batch.lastLine) || batch.lastLine < batch.firstLine
       || typeof batch.contentKey !== "string" || keys.has(batch.contentKey)
+      || (batch.payloadSha256 !== undefined && (typeof batch.payloadSha256 !== "string" || !/^[a-f0-9]{64}$/.test(batch.payloadSha256)))
       || batch.contentKey !== `${safePart(prefix)}/${safePart(corpusId)}/batches/${batch.dossierId}/${String(batch.batchNumber).padStart(8, "0")}.json`
       || batchIds.has(`${batch.dossierId}:${batch.batchNumber}`)) {
       throw new Error("Invalid BERSA corpus batch metadata.");
@@ -234,6 +244,7 @@ export async function appendBersaPreparedCorpusBatch(
     batch.dossierId === dossierId && batch.batchNumber === input.batchNumber);
   const contentKey = `${prefix}/${corpusId}/batches/${dossierId}/${String(input.batchNumber).padStart(8, "0")}.json`;
   const encoded = new TextEncoder().encode(JSON.stringify(input.records));
+  const payloadSha256 = await sha256Hex(encoded);
   const existingPayload = await store.get(contentKey);
   if (existingBatch) {
     const identical = existingBatch.contentKey === contentKey
@@ -241,6 +252,7 @@ export async function appendBersaPreparedCorpusBatch(
       && existingBatch.rejectedCount === input.rejectedCount
       && existingBatch.firstLine === input.firstLine
       && existingBatch.lastLine === input.lastLine
+      && existingBatch.payloadSha256 === payloadSha256
       && existingPayload !== null
       && existingPayload.length === encoded.length
       && existingPayload.every((byte, index) => byte === encoded[index]);
@@ -279,6 +291,7 @@ export async function appendBersaPreparedCorpusBatch(
     firstLine: input.firstLine,
     lastLine: input.lastLine,
     contentKey,
+    payloadSha256,
   };
   const next: BersaCorpusStoreManifest = {
     format: "BERSA-CORPUS-BATCHES",
@@ -301,12 +314,19 @@ export async function appendBersaPreparedCorpusBatch(
 export async function readBersaPreparedCorpusBatch(
   store: BersaArtifactStore,
   contentKey: string,
+  expectedPayloadSha256?: string,
 ): Promise<readonly PreparedCorpusRecord[]> {
   if (!contentKey || contentKey.startsWith("/") || contentKey.includes("..") || contentKey.includes("\\\\")) {
     throw new Error("Invalid BERSA corpus batch key.");
   }
   const bytes = await store.get(contentKey);
   if (!bytes) throw new Error("BERSA corpus batch payload is missing.");
+  if (expectedPayloadSha256 !== undefined) {
+    if (!/^[a-f0-9]{64}$/.test(expectedPayloadSha256)
+      || await sha256Hex(bytes) !== expectedPayloadSha256) {
+      throw new Error("BERSA corpus batch payload SHA-256 does not match its published manifest.");
+    }
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder().decode(bytes));
