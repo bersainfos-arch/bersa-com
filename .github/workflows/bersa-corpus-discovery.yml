@@ -1,4 +1,4 @@
-name: BERSA — Découverte bibliographique (métadonnées seulement)
+name: BERSA — Découverte bibliographique vers Supabase (métadonnées seulement)
 
 on:
   workflow_dispatch:
@@ -34,8 +34,9 @@ permissions:
 
 jobs:
   discover:
+    environment: bersa-training
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -46,18 +47,18 @@ jobs:
       - name: Installer les dépendances
         run: bun install --frozen-lockfile
 
-      - name: Découvrir des notices Crossref sans télécharger les textes
+      - name: Vérifier le bucket privé et les migrations Supabase
         env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+        run: bun run bersa:supabase:preflight
+
+      - name: Découvrir des notices Crossref et enregistrer les métadonnées dans Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BERSA_CROSSREF_QUERY: ${{ inputs.query }}
           BERSA_CROSSREF_ROWS: ${{ inputs.rows }}
           BERSA_CROSSREF_DOSSIER: ${{ inputs.dossier }}
-          BERSA_CROSSREF_OUTPUT: bersa-ai/corpus/discovered-crossref.jsonl
-        run: bun run bersa:corpus:discover-crossref
-
-      - name: Publier les candidats en attente de validation
-        uses: actions/upload-artifact@v4
-        with:
-          name: bersa-crossref-rights-pending
-          path: bersa-ai/corpus/discovered-crossref.jsonl
-          if-no-files-found: error
-          retention-days: 14
+        run: bun run bersa:corpus:discover-crossref-supabase
