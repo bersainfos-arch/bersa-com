@@ -20,11 +20,15 @@ export function createBersaNativeSseResponse(
   provider: BersaProvider,
   options: BersaNativeSseOptions,
 ): Response {
+  const generationAbort = new AbortController();
+  const abortFromRequest = () => generationAbort.abort(options.signal?.reason);
+  if (options.signal?.aborted) generationAbort.abort(options.signal.reason);
+  else options.signal?.addEventListener("abort", abortFromRequest, { once: true });
   const iterator = provider.stream({
     messages: options.messages,
     ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
     ...(options.maxTokens !== undefined ? { maxTokens: options.maxTokens } : {}),
-    ...(options.signal ? { signal: options.signal } : {}),
+    signal: generationAbort.signal,
   });
   const encoder = new TextEncoder();
   let cancelled = false;
@@ -32,7 +36,7 @@ export function createBersaNativeSseResponse(
     async start(controller) {
       try {
         for await (const chunk of iterator) {
-          if (cancelled || options.signal?.aborted) break;
+          if (cancelled || generationAbort.signal.aborted) break;
           if (chunk) {
             controller.enqueue(encodeEvent(encoder, {
               choices: [{ delta: { content: chunk } }],
@@ -40,7 +44,7 @@ export function createBersaNativeSseResponse(
           }
         }
         if (cancelled) return;
-        if (options.signal?.aborted) {
+        if (generationAbort.signal.aborted) {
           controller.close();
           return;
         }
