@@ -26,7 +26,10 @@ describe("BERSA resumable training checkpoint", () => {
     const restored = decodeBersaTrainingCheckpoint(bytes, config, new GradientTape());
     expect(restored.optimizerState.step).toBe(1);
     expect(restored.completedEpoch).toBe(4);
-    expect(restored.optimizerState.firstMoments.size).toBeGreaterThan(0);
+    const trainableParameters = getBersaTrainableParameters(initialized.weights);
+    const expectedParameterNames = trainableParameters.map((parameter) => parameter.name).sort();
+    expect([...restored.optimizerState.firstMoments.keys()].sort()).toEqual(expectedParameterNames);
+    expect([...restored.optimizerState.secondMoments.keys()].sort()).toEqual(expectedParameterNames);
     expect(restored.optimizerState.secondMoments.size).toBe(restored.optimizerState.firstMoments.size);
     expect(restored.optimizerConfig.learningRate).toBe(0.001);
     expect(Array.from(restored.weights.tokenEmbeddings.value.data))
