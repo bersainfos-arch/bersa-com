@@ -44,7 +44,7 @@ En l'absence d'un hôte BERSA, le modèle ne peut pas effectuer d'inférence dis
 
 ## Contrôles récents
 
-Les tests du runtime, de l'annulation du streaming, de la validation des endpoints et du précontrôle mémoire sont ajoutés. Le CI complet du commit `902a9cb948ecb20211ffb4cef1fd7e075206a3ca` a réussi : TypeScript, tests automatisés, tests conversationnels, tests des modèles et de l'entraînement, build de production et contrôle d'indépendance.
+Les tests du runtime, de l'annulation du streaming, de la validation des endpoints, du précontrôle mémoire et du transport HTTP natif sont ajoutés. Le commit `f76318cb770ce26bc1700ba054be30ccc1656829` a passé le CI complet (run `49741758679`) : TypeScript, tests automatisés, tests conversationnels, tests des modèles et de l'entraînement, build de production et contrôle d'indépendance.
 
 Ce succès valide le code et les tests uniquement. Il ne confirme ni l'existence d'un serveur, ni l'entraînement, ni la disponibilité de poids réels.
 
