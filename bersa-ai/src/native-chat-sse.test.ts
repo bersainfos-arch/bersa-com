@@ -66,11 +66,13 @@ describe("native BERSA chat SSE adapter", () => {
   it("stops the provider generator when the client cancels the SSE response", async () => {
     let started = false;
     let finalized = false;
-    const provider = providerFrom(async function* () {
+    const provider = providerFrom(async function* (request: BersaGenerationRequest) {
       started = true;
       try {
         yield "premier fragment";
-        await new Promise<void>(() => {});
+        await new Promise<void>((resolve) => {
+          request.signal?.addEventListener("abort", () => resolve(), { once: true });
+        });
       } finally {
         finalized = true;
       }
