@@ -95,7 +95,8 @@ export async function assertStoredCorpusRightsCurrent(
   const manifest = await readBersaCorpusStoreManifest(store, storage);
   if (!manifest) throw new Error("BERSA training blocked: persisted corpus manifest is missing.");
   for (const batch of manifest.batches) {
-    const records = await readBersaPreparedCorpusBatch(store, batch.contentKey);
+    if (!batch.payloadSha256) throw new Error("BERSA training blocked: a persisted batch has no SHA-256 integrity fingerprint.");
+    const records = await readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256);
     for (const record of records) {
       if (!record.sourceUrl || !record.dossierId || !record.rightsReview) {
         throw new Error(`BERSA training blocked: missing rights provenance for ${record.id}.`);
