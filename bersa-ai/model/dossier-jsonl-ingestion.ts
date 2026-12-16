@@ -66,13 +66,6 @@ export async function ingestBersaDossierJsonlToStore(
   let latest = await readBersaCorpusStoreManifest(options.store, options.storage);
 
   for await (const batch of streamBersaDossierJsonlChunks(dossierId, chunks, options)) {
-    // A resumed import must never silently skip or overwrite a previously
-    // persisted batch. The caller starts a fresh corpusId for a new source run.
-    if (latest?.batches.some((item) =>
-      item.dossierId === dossierId && item.batchNumber === batch.batchNumber)) {
-      throw new Error(`BERSA batch ${batch.batchNumber} already exists in this corpus run; use a new corpusId.`);
-    }
-
     const eligible: BersaReviewedCorpusInput[] = [];
     let sourceUrlRejected = 0;
     for (const record of batch.records as readonly BersaJsonlCorpusInput[]) {
@@ -90,11 +83,29 @@ export async function ingestBersaDossierJsonlToStore(
       ...record,
       dossierId,
     }));
+    const existingBatchIndex = latest?.batches.findIndex((item) =>
+      item.dossierId === dossierId && item.batchNumber === batch.batchNumber) ?? -1;
+    let duplicateBaseline = latest;
+    if (existingBatchIndex >= 0) {
+      // Resume is deliberately limited to the last committed batch: replaying
+      // the source from its beginning lets us verify its exact bytes and
+      // counters without treating its own deduplication markers as prior data.
+      if (existingBatchIndex !== latest!.batches.length - 1) {
+        throw new Error("A committed non-final BERSA batch cannot be replayed; start a new corpus generation.");
+      }
+      const previousBatches = latest!.batches.slice(0, existingBatchIndex);
+      duplicateBaseline = {
+        ...latest!,
+        batches: previousBatches,
+        acceptedRecords: previousBatches.reduce((total, item) => total + item.recordCount, 0),
+        rejectedRecords: previousBatches.reduce((total, item) => total + item.rejectedCount, 0),
+      };
+    }
     const duplicateCheck = await filterBersaCorpusDuplicates(
       options.store,
       options.storage,
       preparedForDossier,
-      latest,
+      duplicateBaseline,
     );
     const accepted = duplicateCheck.records;
     const persistentDuplicates = duplicateCheck.duplicates.length;
@@ -110,9 +121,11 @@ export async function ingestBersaDossierJsonlToStore(
       rejectedCount,
     });
     importedBatches += 1;
-    newlyAcceptedRecords += accepted.length;
-    newlyRejectedRecords += rejectedCount;
-    preparationDuplicates += prepared.duplicatesRemoved + persistentDuplicates;
+    if (existingBatchIndex < 0) {
+      newlyAcceptedRecords += accepted.length;
+      newlyRejectedRecords += rejectedCount;
+      preparationDuplicates += prepared.duplicatesRemoved + persistentDuplicates;
+    }
   }
 
   // A source with no non-empty lines creates no batch. Return the existing
