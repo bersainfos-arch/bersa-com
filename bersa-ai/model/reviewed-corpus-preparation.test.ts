@@ -64,6 +64,35 @@ describe("BERSA reviewed corpus preparation", () => {
     expect(report.rejected[0]?.reason).toContain("no current approved");
   });
 
+  it("checks rights in bounded parallel windows while preserving source order", async () => {
+    const sources = await Promise.all(Array.from({ length: 17 }, async (_, index) => {
+      const url = `https://example.org/paper-${index}`;
+      return input({
+        id: `doc-${index}`,
+        sourceUrl: url,
+        candidateId: await candidateId("science", url),
+        text: `Contenu scientifique numéro ${index}, suffisamment long pour être accepté dans le corpus documentaire de BERSA.`,
+      });
+    }));
+    let active = 0;
+    let maximumActive = 0;
+    const provider: BersaApprovedRightsEvidenceProvider = {
+      getApprovedCorpusEvidence: async () => {
+        active += 1;
+        maximumActive = Math.max(maximumActive, active);
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        active -= 1;
+        return evidence;
+      },
+    };
+
+    const report = await prepareBersaReviewedCorpus(sources, provider);
+    expect(maximumActive).toBeGreaterThan(1);
+    expect(maximumActive).toBeLessThanOrEqual(8);
+    expect(report.records.map((item) => item.id)).toEqual(sources.map((item) => item.id));
+    expect(report.rejected).toHaveLength(0);
+  });
+
   it("still requires explicit training inclusion after legal approval", async () => {
     const source = await input({ includeInTraining: false });
     const report = await prepareBersaReviewedCorpus([source], {
