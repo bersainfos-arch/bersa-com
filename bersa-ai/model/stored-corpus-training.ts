@@ -153,6 +153,9 @@ export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCo
   readonly maxEstimatedTrainingBytes?: number;
   /** Conservative upper bound checked against the actual serialized tokenizer before weights are allocated. */
   readonly maximumTokenizerArtifactBytes?: number;
+  /** Optional live host sampler, called after tokenizer construction and before weight allocation. */
+  readonly measureAvailableMemoryBytes?: () => Promise<number>;
+  readonly runtimeMemoryReserveBytes?: number;
 }
 
 export interface BersaStreamingStoredCorpusTrainingResult extends BersaStreamingTrainingResult {
@@ -201,10 +204,27 @@ export async function trainBersaStreamingFromStoredCorpus(
       throw new Error("BERSA training blocked: the trained tokenizer exceeds the preflight artifact-size bound.");
     }
   }
+  let maxEstimatedTrainingBytes = options.maxEstimatedTrainingBytes;
+  if (options.measureAvailableMemoryBytes) {
+    const availableAfterTokenizer = await options.measureAvailableMemoryBytes();
+    const runtimeMemoryReserveBytes = options.runtimeMemoryReserveBytes ?? 64 * 1024 * 1024;
+    if (!Number.isSafeInteger(availableAfterTokenizer) || availableAfterTokenizer <= 0
+      || !Number.isSafeInteger(runtimeMemoryReserveBytes) || runtimeMemoryReserveBytes <= 0) {
+      throw new Error("BERSA training blocked: post-tokenizer host memory measurement or runtime reserve is invalid.");
+    }
+    const remainingForWeights = availableAfterTokenizer - runtimeMemoryReserveBytes;
+    if (remainingForWeights <= 0) {
+      throw new Error("BERSA training blocked: tokenizer construction left no safe memory budget for model weights.");
+    }
+    maxEstimatedTrainingBytes = Math.min(
+      maxEstimatedTrainingBytes ?? remainingForWeights,
+      remainingForWeights,
+    );
+  }
   const initialized = initializeBersaModelWeights(options.config, {
     ...(options.initializationSeed !== undefined ? { seed: options.initializationSeed } : {}),
-    ...(options.maxEstimatedTrainingBytes !== undefined
-      ? { maxEstimatedTrainingBytes: options.maxEstimatedTrainingBytes } : {}),
+    ...(maxEstimatedTrainingBytes !== undefined
+      ? { maxEstimatedTrainingBytes } : {}),
   });
   const basePrefix = options.training.checkpointPrefix.replace(/^\/+|\/+$/g, "");
   if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\")) {
