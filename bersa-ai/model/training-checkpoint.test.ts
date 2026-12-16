@@ -137,4 +137,37 @@ describe("BERSA resumable training checkpoint", () => {
     expect(() => encodeBersaTrainingCheckpoint(config, initialized.weights, state))
       .toThrow("non-finite value");
   });
+
+  it("rejects optimizer moments for parameter names absent from the model", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 31 });
+    const state = createAdamWState();
+    trainBersaSequenceStep([0, 1], [1, 2], config, initialized.weights, state);
+    const checkpoint = decodeBersaCheckpoint(
+      encodeBersaTrainingCheckpoint(config, initialized.weights, state),
+    );
+    const corrupted = {
+      ...checkpoint,
+      tensors: [...checkpoint.tensors, {
+        name: "optimizer.first.unknown_parameter",
+        shape: [1],
+        values: new Float32Array([0]),
+      }],
+    };
+    expect(() => decodeBersaTrainingCheckpoint(encodeBersaCheckpoint(corrupted), config))
+      .toThrow("optimizer tensor shape mismatch: unknown_parameter");
+  });
+
+  it("rejects duplicate optimizer moment tensors during restoration", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 37 });
+    const state = createAdamWState();
+    trainBersaSequenceStep([0, 1], [1, 2], config, initialized.weights, state);
+    const checkpoint = decodeBersaCheckpoint(
+      encodeBersaTrainingCheckpoint(config, initialized.weights, state),
+    );
+    const firstMoment = checkpoint.tensors.find((tensor) => tensor.name.startsWith("optimizer.first."))!;
+    const corrupted = { ...checkpoint, tensors: [...checkpoint.tensors, firstMoment] };
+    expect(() => decodeBersaTrainingCheckpoint(encodeBersaCheckpoint(corrupted), config))
+      .toThrow("Duplicate optimizer moment tensor");
+  });
+
 });
