@@ -58,7 +58,7 @@ Les limites d'importation peuvent être ajustées via `maxLineCharacters` et `ma
 
 La cible demandée pour la première couverture complète est de **10 000 exemples générés de prédiction du prochain token au total**, répartis entre les dix dossiers, soit **au moins 1 000 exemples par dossier**. Il s'agit du nombre d'exemples d'entraînement générés à partir des textes, et non du nombre de documents, de sources candidates ou de lignes de métadonnées.
 
-Le contrôle correspondant est `assertBersaGeneratedExampleCoverage` dans `bersa-ai/model/training-example-coverage.ts`. Il compte les exemples générés et bloque la préparation si le total ou le minimum d'un dossier n'est pas atteint. Les exemples doivent être comptés sur les partitions train, validation et test conformément au contrôle de couverture ; ces partitions doivent rester distinctes et sans fuite de documents.
+Le contrôle correspondant est `assertBersaGeneratedAsyncExampleCoverage` dans `bersa-ai/model/training-example-coverage.ts`, appelé par le parcours d'entraînement Supabase avant l'allocation des poids. Il compte exclusivement les exemples de la partition **train** et bloque la préparation si le total ou le minimum d'un dossier n'est pas atteint. Les partitions validation et test restent strictement réservées à l'évaluation et ne peuvent pas compenser un manque d'exemples d'entraînement.
 
 Les documents sources nécessaires pour produire ces exemples sont un volume distinct : ils doivent être collectés, dédupliqués, validés et autorisés individuellement. Il n'existe donc aucune exigence de 10 001 documents par dossier ni de 100 010 documents au total.
 
