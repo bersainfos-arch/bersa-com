@@ -19,7 +19,7 @@ Le bucket est sélectionné par `BERSA_AI_STORAGE_BUCKET`. Le serveur utilise `S
 
 ## 2. Sources et autorisation
 
-1. Le workflow `.github/workflows/bersa-corpus-discovery.yml` interroge Crossref pour des métadonnées seulement. Les notices restent des candidates en attente.
+1. Le workflow `.github/workflows/bersa-corpus-discovery.yml` interroge Crossref pour des métadonnées seulement et les enregistre directement dans le registre PostgreSQL Supabase via `bersa_sync_source_candidates`. Il ne publie plus de fichier JSONL dans les artefacts GitHub. Les notices restent des candidates en attente.
 2. Un humain examine chaque texte intégral et la licence applicable : reproduction, extraction, adaptation, entraînement, attribution, usage commercial et juridiction.
 3. Les candidats et les décisions sont enregistrés dans le registre Supabase. Les migrations `0021_bersa_ai_transactional_model_registry.sql`, `0022_bersa_ai_transactional_source_registry.sql` et `0023_bersa_ai_source_rights_review_ledger.sql` doivent être vérifiées dans le projet Supabase réel, dans cet ordre. La présence des fichiers SQL dans GitHub ne prouve pas leur application.
 4. Un fichier JSONL ne s'autorise jamais lui-même. Seules les sources avec preuve actuelle et décision humaine approuvée sont préparées pour l'entraînement. Les droits sont revérifiés avant les époques et avant le test tenu à l'écart.
@@ -62,7 +62,7 @@ La fonction renvoie `activationRequired: true`. Elle **n'active jamais automatiq
 
 GitHub Actions peut lire les scripts et paramètres versionnés, exécuter le code, puis envoyer les résultats directement dans Supabase Storage. Le runner est temporaire : son disque local disparaît après le job. C'est pourquoi le corpus et chaque checkpoint doivent être écrits dans Supabase au fil du traitement, pas à la fin seulement.
 
-Le workflow de découverte Crossref reste limité aux métadonnées. Un workflow distinct de lancement manuel existe maintenant : `.github/workflows/bersa-supabase-micro-training.yml`. Il utilise le profil BERSA-MICRO, un délai maximal de 60 minutes, un environnement GitHub `bersa-training` et les secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `BERSA_AI_STORAGE_BUCKET`. Il n'est jamais lancé automatiquement par un push. Il exige un identifiant de corpus déjà importé dans Supabase, un identifiant de version neuf et une confirmation humaine des droits. Le script `bersa-ai/scripts/run-supabase-micro-training.ts` impose le stockage Supabase pour le corpus et les sorties.
+Le workflow de découverte Crossref reste limité aux métadonnées et utilise `.github/workflows/bersa-corpus-discovery.yml` avec `bersa:corpus:discover-crossref-supabase`. Le contrôle `bersa:supabase:preflight` vérifie en lecture seule le bucket privé et les RPC correspondant aux migrations 0021, 0022 et 0023 avant toute découverte ou tout entraînement. Un workflow distinct de lancement manuel existe maintenant : `.github/workflows/bersa-supabase-micro-training.yml`. Il utilise le profil BERSA-MICRO, un délai maximal de 60 minutes, un environnement GitHub `bersa-training` et les secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `BERSA_AI_STORAGE_BUCKET`. Il n'est jamais lancé automatiquement par un push. Il exige un identifiant de corpus déjà importé dans Supabase, un identifiant de version neuf et une confirmation humaine des droits. Le script `bersa-ai/scripts/run-supabase-micro-training.ts` impose le stockage Supabase pour le corpus et les sorties.
 
 Un runner CPU ne devient pas un GPU. La mesure mémoire ne prouve ni le débit d'entraînement, ni la qualité du modèle, ni la faisabilité d'un grand profil. Le premier pilote doit commencer par BERSA-MICRO sur un corpus réel approuvé et un benchmark de durée.
 
@@ -80,7 +80,7 @@ Ne jamais mettre la clé service-role dans `VITE_*`, dans un commit, un artefact
 - Entraînement synthétique BERSA-MICRO : réussi sur deux exemples artificiels ; ce n'est pas un entraînement scientifique réel.
 - Adaptateurs Supabase Storage, import JSONL et entraînement streaming : présents dans le dépôt.
 - Le nouveau chemin candidat Supabase enregistre checkpoints, tokenizer, shards, manifeste, rapport et version candidate dans le stockage dédié. Le pilote MICRO fixe temporairement le seuil à un document français approuvé par dossier (dix dossiers), uniquement pour vérifier le premier cycle technique ; le seuil de la préparation complète reste de 10 001 documents par dossier.
-- Le correctif Crossref et le nouveau chemin Supabase sont soumis à la CI ; ne pas les déclarer validés avant la fin du workflow.
+- La découverte Crossref vers Supabase, le contrôle préalable du bucket et des RPC, et le chemin candidat Supabase sont ajoutés au code. La CI du commit `9a0f2f0` est en cours de vérification ; ne pas déclarer ces derniers ajouts validés avant son succès.
 - Aucun corpus scientifique réel n'est confirmé comme approuvé et admis.
 - Aucune exécution réelle du premier entraînement n'est confirmée.
 - La configuration effective du bucket, l'application des migrations et les secrets du projet Supabase ne sont pas vérifiés depuis GitHub.
