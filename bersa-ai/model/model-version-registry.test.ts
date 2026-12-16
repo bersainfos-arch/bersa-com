@@ -290,6 +290,28 @@ describe("BERSA model version registry", () => {
       .rejects.toThrow("tokenizer artifact is missing or changed");
   });
 
+  it("pins the candidate training report and refuses promotion after it changes", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "report-pinned");
+    const reportKey = `${artifacts.prefix}/training-report.json`;
+    await store.put(reportKey, new TextEncoder().encode(JSON.stringify({
+      format: "BERSA-CANDIDATE-TRAINING-REPORT",
+      evaluationStatus: "requires-independent-review",
+      heldOutTest: { examples: 12, tokens: 100, loss: 1.2, perplexity: 3.3 },
+    })));
+    await registerBersaModelVersion(store, {
+      versionId: "report-pinned",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
+      trainingReportKey: reportKey,
+    });
+    await validateBersaModelVersion(store, "report-pinned", report);
+    await store.put(reportKey, new TextEncoder().encode("{\"tampered\":true}"));
+    await expect(promoteBersaModelVersion(store, "report-pinned"))
+      .rejects.toThrow("candidate training report is missing or changed");
+  });
+
   it("refuses registration when the tokenizer artifact is missing", async () => {
     const store = new MemoryStore();
     const artifacts = await publishTestArtifacts(store, "missing-tokenizer");
