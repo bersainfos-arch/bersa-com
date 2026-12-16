@@ -328,4 +328,14 @@ describe("BERSA persistent training sessions", () => {
     });
     expect(nextEpoch.completedBatch).toBe(0);
   });
+
+  it("rejects an invalid batch cursor even on the first saved revision", async () => {
+    const store = new MemoryStore();
+    await expect(saveBersaTrainingSession(store, {
+      sessionId: "session-progress-002", modelName: "BERSA-LM-110M",
+      checkpointBytes: new Uint8Array([1]), metrics,
+      languageMetrics: [], dossierMetrics: [], completedBatch: -1,
+    })).rejects.toThrow("progress counters must be non-negative safe integers");
+    expect(store.values.has("training-sessions/session-progress-002/session.json")).toBe(false);
+  });
 });
