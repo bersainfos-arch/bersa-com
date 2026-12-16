@@ -112,7 +112,7 @@ describe("BERSA native training primitives", () => {
     expect(state.step).toBe(0);
   });
 
-  it("rejects corrupted optimizer moments", () => {
+  it("rejects corrupted optimizer moments without changing the existing step", () => {
     const state = createAdamWState();
     state.step = 1;
     state.secondMoments.set("weights", new Float32Array([0]));
@@ -120,6 +120,6 @@ describe("BERSA native training primitives", () => {
     expect(() => adamWStep([{
       name: "weights", values: new Float32Array([1]), gradients: new Float32Array([1]),
     }], state)).toThrow("first moments must be finite");
-    expect(state.step).toBe(0);
+    expect(state.step).toBe(1);
   });
 });
