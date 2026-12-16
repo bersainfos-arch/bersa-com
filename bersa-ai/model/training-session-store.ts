@@ -94,6 +94,33 @@ async function putImmutableSessionBytes(
   return persisted;
 }
 
+function assertSessionProgress(
+  previous: BersaTrainingSessionManifest | null,
+  modelName: string,
+  metrics: BersaEpochMetrics,
+  completedBatch?: number,
+): void {
+  if (!Number.isSafeInteger(metrics.epoch) || metrics.epoch < 0
+    || !Number.isSafeInteger(metrics.optimizerStep) || metrics.optimizerStep < 0) {
+    throw new Error("Training session progress counters must be non-negative safe integers.");
+  }
+  if (!previous) return;
+  if (previous.modelName !== modelName) {
+    throw new Error("Training session model changed; create a new session instead.");
+  }
+  if (metrics.epoch < previous.completedEpoch || metrics.optimizerStep < previous.optimizerStep) {
+    throw new Error("Training session progress cannot move backwards.");
+  }
+  const previousBatch = previous.completedBatch ?? 0;
+  if (metrics.epoch === previous.completedEpoch && completedBatch !== undefined
+    && (!Number.isSafeInteger(completedBatch) || completedBatch < previousBatch)) {
+    throw new Error("Training session batch progress cannot move backwards within an epoch.");
+  }
+  if (completedBatch !== undefined && (!Number.isSafeInteger(completedBatch) || completedBatch < 0)) {
+    throw new Error("Training session batch progress must be a non-negative safe integer.");
+  }
+}
+
 function checksum(bytes: Uint8Array): number {
   let hash = 0x811c9dc5;
   for (const byte of bytes) {
@@ -162,6 +189,7 @@ export async function saveBersaTrainingSession(
   if (previous && previous.corpusFingerprint !== input.corpusFingerprint) {
     throw new Error("Training session corpus fingerprint changed; create a new session instead of mixing datasets.");
   }
+  assertSessionProgress(previous, input.modelName, input.metrics, input.completedBatch);
   const revision = (previous?.revision ?? 0) + 1;
   const checkpointKey = `training-sessions/${sessionId}/revisions/checkpoint-${revision.toString().padStart(8, "0")}.bin`;
   // The caller already owns a fresh immutable checkpoint buffer. Pass it
@@ -179,7 +207,7 @@ export async function saveBersaTrainingSession(
     status: input.status ?? "paused",
     revision,
     completedEpoch: input.metrics.epoch,
-    completedBatch: input.completedBatch ?? previous?.completedBatch ?? 0,
+    completedBatch: input.completedBatch ?? (previous?.completedEpoch === input.metrics.epoch ? previous.completedBatch ?? 0 : 0),
     optimizerStep: input.metrics.optimizerStep,
     checkpointKey,
     checkpointBytes: checkpoint.length,
@@ -226,6 +254,7 @@ export async function saveBersaTrainingSessionChunks(
   if (previous && previous.corpusFingerprint !== input.corpusFingerprint) {
     throw new Error("Training session corpus fingerprint changed; create a new session instead of mixing datasets.");
   }
+  assertSessionProgress(previous, input.modelName, input.metrics, input.completedBatch);
   const revision = (previous?.revision ?? 0) + 1;
   const base = `training-sessions/${sessionId}/revisions/checkpoint-${revision.toString().padStart(8, "0")}`;
   const keys: string[] = [];
