@@ -32,6 +32,11 @@ on:
         type: number
         default: 8388608
 
+# Avoid concurrent writes to the same durable registry or checkpoint namespace.
+concurrency:
+  group: bersa-micro-training
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
