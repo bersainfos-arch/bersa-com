@@ -151,7 +151,7 @@ export function planBersaModelCapacity(options: {
         ? { runtimeReserveBytes: options.runtimeReserveBytes } : {}),
     });
     const parameterCount = countBersaParameters(candidate.config).total;
-    if (result.canTrain) {
+    if (result.canTrain && result.canLoadModel) {
       selected = candidate;
       assessment = result;
     } else {
