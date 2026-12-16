@@ -66,6 +66,24 @@ async function* jsonlChunks(value: string): AsyncGenerator<string> {
   }
 }
 
+async function handleOperatorCheck(request: Request): Promise<Response> {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) {
+    return Response.json({ authorized: false }, { status: 403, headers: { "cache-control": "no-store" } });
+  }
+  const environment = await readRuntimeEnvironment();
+  const authentication = await authenticateBersaWorkerRequest(request, environment);
+  if (!authentication.authenticated) {
+    const status = authentication.reason === "unavailable" ? 503 : 401;
+    return Response.json({ authorized: false }, { status, headers: { "cache-control": "no-store" } });
+  }
+  const authorized = operatorIds(environment).has(authentication.identity.userId);
+  return Response.json({ authorized }, {
+    status: authorized ? 200 : 403,
+    headers: { "cache-control": "no-store" },
+  });
+}
+
 async function handleImport(request: Request): Promise<Response> {
   if (request.method !== "POST") {
     return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
