@@ -240,9 +240,9 @@ describe("BERSA durable corpus batch store", () => {
       .rejects.toThrow("malformed rights-review evidence");
   });
 
-  it("upgrades a legacy manifest checksum only after verifying identical stored bytes", async () => {
+  it("refuses to bless a legacy batch without a trusted original SHA-256", async () => {
     const store = new MemoryStore();
-    const options = { prefix: "corpus", corpusId: "legacy-checksum-upgrade" };
+    const options = { prefix: "corpus", corpusId: "legacy-checksum-refusal" };
     const input = {
       dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
       records: [record], rejectedCount: 0,
@@ -250,10 +250,11 @@ describe("BERSA durable corpus batch store", () => {
     const first = await appendBersaPreparedCorpusBatch(store, options, input);
     const legacy = JSON.parse(JSON.stringify(first)) as typeof first;
     delete (legacy.batches[0] as unknown as Record<string, unknown>)["payloadSha256"];
-    store.values.set("corpus/legacy-checksum-upgrade/manifest.json",
-      new TextEncoder().encode(JSON.stringify(legacy)));
-    const upgraded = await appendBersaPreparedCorpusBatch(store, options, input);
-    expect(upgraded.batches[0]?.payloadSha256).toMatch(/^[a-f0-9]{64}$/);
+    const legacyBytes = new TextEncoder().encode(JSON.stringify(legacy));
+    store.values.set("corpus/legacy-checksum-refusal/manifest.json", legacyBytes);
+    await expect(appendBersaPreparedCorpusBatch(store, options, input))
+      .rejects.toThrow("no trusted SHA-256");
+    expect(store.values.get("corpus/legacy-checksum-refusal/manifest.json")).toEqual(legacyBytes);
   });
 
   it("publishes a SHA-256 payload fingerprint and rejects post-publication batch replacement", async () => {
