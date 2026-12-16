@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createBersaFilesystemArtifactStore } from "./filesystem-artifact-store.server";
 import { appendBersaPreparedCorpusBatch, filterBersaCorpusDuplicates, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
 import type { BersaArtifactStore } from "./artifact-store";
 import { corpusFingerprint, type PreparedCorpusRecord } from "../src/corpus-preparation";
@@ -47,6 +51,40 @@ describe("BERSA durable corpus batch store", () => {
     const restored = await readBersaPreparedCorpusBatch(store, manifest.batches[0]!.contentKey);
     expect(restored[0]?.contentFingerprint).toBe(record.contentFingerprint);
     expect((await readBersaCorpusStoreManifest(store, { prefix: "corpus", corpusId: "run-001" }))?.batches).toHaveLength(1);
+  });
+
+  it("appends successive batches through the private filesystem artifact store", async () => {
+    const root = await mkdtemp(join(tmpdir(), "bersa-corpus-filesystem-"));
+    try {
+      const store = createBersaFilesystemArtifactStore({ rootDirectory: root });
+      const options = { prefix: "corpus", corpusId: "filesystem-run-001" };
+      const first = await appendBersaPreparedCorpusBatch(store, options, {
+        dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+        records: [record], rejectedCount: 0,
+      });
+      const secondText = "Un second contenu scientifique autorisé et distinct, destiné à vérifier la publication atomique du manifeste.";
+      const secondRecord: PreparedCorpusRecord = {
+        ...record,
+        id: "record-2",
+        title: "Deuxième source scientifique",
+        text: secondText,
+        sourceUrl: "https://example.org/source-2",
+        contentFingerprint: corpusFingerprint(secondText),
+        characterCount: secondText.length,
+      };
+      const second = await appendBersaPreparedCorpusBatch(store, options, {
+        dossierId: "science", batchNumber: 2, firstLine: 2, lastLine: 2,
+        records: [secondRecord], rejectedCount: 0,
+      });
+      expect(first.acceptedRecords).toBe(1);
+      expect(second.acceptedRecords).toBe(2);
+      expect(second.batches).toHaveLength(2);
+      const persisted = await readBersaCorpusStoreManifest(store, options);
+      expect(persisted?.acceptedRecords).toBe(2);
+      expect(persisted?.batches.map((batch) => batch.batchNumber)).toEqual([1, 2]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   it("returns the same manifest for an identical retry and refuses changed content", async () => {
