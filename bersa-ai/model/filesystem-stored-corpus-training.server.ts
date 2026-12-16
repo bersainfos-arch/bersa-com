@@ -43,7 +43,7 @@ export interface BersaAdaptiveTrainingCapacity {
 
 export type BersaAdaptiveFilesystemTrainingOptions = Omit<
   BersaFilesystemStreamingTrainingOptions,
-  "config" | "maxEstimatedTrainingBytes"
+  "config" | "maxEstimatedTrainingBytes" | "maximumTokenizerArtifactBytes"
 > & {
   readonly capacity: BersaAdaptiveTrainingCapacity;
   /** Optional stricter ceiling; it can never exceed measured available memory. */
@@ -89,6 +89,7 @@ export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
     ...trainingOptions,
     config: capacityPlan.selected.config,
     maxEstimatedTrainingBytes: memoryCeiling,
+    maximumTokenizerArtifactBytes: capacity.maximumTokenizerBytes,
     store: getBersaFilesystemStore(),
     rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
   });
