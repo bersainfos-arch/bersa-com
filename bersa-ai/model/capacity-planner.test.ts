@@ -11,7 +11,7 @@ describe("BERSA adaptive model capacity planner", () => {
         logicalCpuCores: 4,
       },
       requiredDiskBytes: 1024 * 1024 * 1024,
-      tokenizerBytes: 2 * 1024 * 1024,
+      maximumTokenizerBytes: 2 * 1024 * 1024,
     });
 
     expect(plan.selected).not.toBeNull();
@@ -31,7 +31,7 @@ describe("BERSA adaptive model capacity planner", () => {
         logicalCpuCores: 1,
       },
       requiredDiskBytes: 1024 * 1024,
-      tokenizerBytes: 1024,
+      maximumTokenizerBytes: 1024,
     });
 
     expect(plan.selected).toBeNull();
@@ -50,7 +50,7 @@ describe("BERSA adaptive model capacity planner", () => {
         logicalCpuCores: 2,
       },
       requiredDiskBytes: 1024 * 1024 * 1024,
-      tokenizerBytes: 2 * 1024 * 1024,
+      maximumTokenizerBytes: 2 * 1024 * 1024,
     });
 
     expect(plan.assessment?.trainingPerformanceVerified).toBe(false);
