@@ -33,6 +33,19 @@ function elementCount(shape: readonly number[]): number {
   return count;
 }
 
+function isValidMetadata(value: unknown): value is Record<string, string | number | boolean> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  return Object.entries(value).every(([key, entry]) =>
+    key.length > 0 && (typeof entry === "string"
+      || typeof entry === "boolean"
+      || (typeof entry === "number" && Number.isFinite(entry))),
+  );
+}
+
+function isValidTimestamp(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && Number.isFinite(Date.parse(value));
+}
+
 function checksum(bytes: Uint8Array): number {
   let hash = 0x811c9dc5;
   for (const byte of bytes) {
@@ -43,7 +56,9 @@ function checksum(bytes: Uint8Array): number {
 }
 
 export function encodeBersaCheckpoint(checkpoint: BersaCheckpoint): Uint8Array {
-  if (checkpoint.formatVersion !== VERSION || !checkpoint.modelName.trim()) {
+  if (checkpoint.formatVersion !== VERSION || typeof checkpoint.modelName !== "string"
+    || !checkpoint.modelName.trim() || !isValidTimestamp(checkpoint.createdAt)
+    || !isValidMetadata(checkpoint.metadata) || !Array.isArray(checkpoint.tensors)) {
     throw new Error("Unsupported or incomplete BERSA checkpoint metadata.");
   }
   const names = new Set<string>();
@@ -222,7 +237,8 @@ export async function decodeBersaCheckpointChunks(
   try { parsed = JSON.parse(new TextDecoder().decode(metadata)); }
   catch { throw new Error("BERSA checkpoint metadata is invalid."); }
   if (parsed.formatVersion !== VERSION || typeof parsed.modelName !== "string"
-    || !parsed.modelName.trim() || !Array.isArray(parsed.tensors)) {
+    || !parsed.modelName.trim() || !isValidTimestamp(parsed.createdAt)
+    || !isValidMetadata(parsed.metadata) || !Array.isArray(parsed.tensors)) {
     throw new Error("BERSA checkpoint metadata has an unsupported structure.");
   }
   const names = new Set<string>();
@@ -295,7 +311,9 @@ export function decodeBersaCheckpoint(bytes: Uint8Array): BersaCheckpoint {
   } catch {
     throw new Error("BERSA checkpoint metadata is invalid.");
   }
-  if (parsed.formatVersion !== VERSION || !Array.isArray(parsed.tensors)) {
+  if (parsed.formatVersion !== VERSION || typeof parsed.modelName !== "string"
+    || !parsed.modelName.trim() || !isValidTimestamp(parsed.createdAt)
+    || !isValidMetadata(parsed.metadata) || !Array.isArray(parsed.tensors)) {
     throw new Error("BERSA checkpoint metadata has an unsupported structure.");
   }
 
