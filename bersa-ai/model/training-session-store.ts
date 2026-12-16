@@ -55,6 +55,45 @@ function validateSessionId(value: string): string {
   return value;
 }
 
+function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return false;
+  }
+  return true;
+}
+
+/**
+ * Session revision payloads are immutable. A retry may reuse an identical
+ * object after an ambiguous network failure, but must never overwrite it.
+ */
+async function putImmutableSessionBytes(
+  store: BersaArtifactStore,
+  key: string,
+  value: Uint8Array,
+  metadata: Readonly<Record<string, string>>,
+): Promise<Uint8Array> {
+  const existing = await store.get(key);
+  if (existing) {
+    if (!equalBytes(existing, value)) {
+      throw new Error(`Training session revision already exists with different bytes: ${key}.`);
+    }
+    return existing;
+  }
+  try {
+    await store.put(key, value, metadata);
+  } catch (writeError) {
+    const afterError = await store.get(key);
+    if (!afterError || !equalBytes(afterError, value)) throw writeError;
+    return afterError;
+  }
+  const persisted = await store.get(key);
+  if (!persisted || !equalBytes(persisted, value)) {
+    throw new Error(`Training session immutable write verification failed: ${key}.`);
+  }
+  return persisted;
+}
+
 function checksum(bytes: Uint8Array): number {
   let hash = 0x811c9dc5;
   for (const byte of bytes) {
@@ -128,15 +167,10 @@ export async function saveBersaTrainingSession(
   // The caller already owns a fresh immutable checkpoint buffer. Pass it
   // directly to the artifact store to avoid a second full-size heap copy.
   const checkpoint = input.checkpointBytes;
-  await store.put(checkpointKey, checkpoint, {
+  const persistedCheckpoint = await putImmutableSessionBytes(store, checkpointKey, checkpoint, {
     "content-type": "application/octet-stream",
     "bersa-format": "training-checkpoint",
   });
-  const persistedCheckpoint = await store.get(checkpointKey);
-  if (!persistedCheckpoint || persistedCheckpoint.length !== checkpoint.length
-    || checksum(persistedCheckpoint) !== checksum(checkpoint)) {
-    throw new Error("Training checkpoint failed read-after-write verification.");
-  }
   const manifest: BersaTrainingSessionManifest = {
     format: "BERSA-TRAINING-SESSION",
     version: 1,
@@ -202,15 +236,11 @@ export async function saveBersaTrainingSessionChunks(
       throw new Error("Checkpoint stream contains an empty or invalid chunk.");
     }
     const key = `${base}/chunk-${index.toString().padStart(6, "0")}.bin`;
-    await store.put(key, chunk, {
+    // Reuse only an identical immutable chunk after an interrupted attempt.
+    const persisted = await putImmutableSessionBytes(store, key, chunk, {
       "content-type": "application/octet-stream",
       "bersa-format": "training-checkpoint-chunk",
     });
-    // Verify the immutable chunk before publishing a manifest that references it.
-    const persisted = await store.get(key);
-    if (!persisted || persisted.length !== chunk.length || checksum(persisted) !== checksum(chunk)) {
-      throw new Error("Training checkpoint chunk failed read-after-write verification.");
-    }
     keys.push(key);
     totalBytes += persisted.length;
     if (!Number.isSafeInteger(totalBytes)) throw new Error("Checkpoint stream is too large.");
