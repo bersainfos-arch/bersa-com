@@ -210,12 +210,13 @@ export async function trainBersaStreamingFromStoredCorpus(
       ),
     },
   );
+  // Revalidate current permissions after the last epoch and before reading held-out test data.
+  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
   const testEvaluation = await evaluateBersaAsyncExamples(
-    dataset.createTestExamples(), options.config, initialized.weights,
+    dataset.createTestExamples(), options.config, training.weights,
   );
   return {
     ...training,
-    weights: initialized.weights,
     testEvaluation,
     corpusFingerprint: dataset.manifestFingerprint,
     tokenizerVocabularySize: dataset.tokenizer.tokens.length,
