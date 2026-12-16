@@ -32,7 +32,7 @@ import {
 } from "./streaming-durable-training";
 
 export interface BersaStoredCorpusStreamTrainingOptions
-  extends Omit<BersaStreamingTrainingOptions, "store" | "checkpointPrefix"> {
+  extends Omit<BersaStreamingTrainingOptions, "store" | "checkpointPrefix" | "beforeEpoch"> {
   readonly store: BersaArtifactStore;
   /** Trusted current PostgreSQL rights-ledger lookup; mandatory for this path. */
   readonly rightsEvidenceProvider: BersaApprovedRightsEvidenceProvider;
@@ -142,6 +142,9 @@ export async function trainBersaFromStoredCorpusStreams(
       ...(options.shuffleSeed !== undefined ? { shuffleSeed: options.shuffleSeed } : {}),
       ...(options.optimizerConfig ? { optimizerConfig: options.optimizerConfig } : {}),
       ...(options.onEpochSaved ? { onEpochSaved: options.onEpochSaved } : {}),
+      beforeEpoch: async () => assertStoredCorpusRightsCurrent(
+        options.store, options.corpus.storage, options.rightsEvidenceProvider,
+      ),
     },
   );
 
