@@ -3,6 +3,8 @@
  * runtime. The caller injects the real generation operation and monotonic clock.
  * This module stores no prompts, generated text, credentials or host identifiers.
  */
+import type { BersaModelRuntime, BersaRuntimeGenerationOptions } from "./runtime";
+
 export interface BersaBenchmarkRun {
   /** Number of tokens actually emitted by the runtime. */
   readonly generatedTokens: number;
@@ -93,4 +95,38 @@ export async function benchmarkBersaRuntime(
     p95MillisecondsPerRun: percentile(sortedDurations, 0.95),
     runs,
   };
+}
+
+
+/**
+ * Benchmarks the actual loaded BERSA native runtime. The caller supplies token
+ * IDs (not raw conversation text); only generated-token counts and timings
+ * leave this adapter. The runtime must already be loaded and remains owned by
+ * its lifecycle manager.
+ */
+export async function benchmarkLoadedBersaRuntime(options: {
+  readonly runtime: BersaModelRuntime;
+  readonly promptTokenIds: readonly number[];
+  readonly generation: BersaRuntimeGenerationOptions;
+  readonly warmupRuns?: number;
+  readonly measuredRuns?: number;
+  readonly now?: () => number;
+}): Promise<BersaRuntimeBenchmarkResult> {
+  if (!options.runtime.status().loaded) {
+    throw new Error("Cannot benchmark an unloaded BERSA runtime.");
+  }
+  if (options.promptTokenIds.length === 0) {
+    throw new Error("Benchmark prompt token IDs must not be empty.");
+  }
+  return benchmarkBersaRuntime({
+    ...(options.warmupRuns !== undefined ? { warmupRuns: options.warmupRuns } : {}),
+    ...(options.measuredRuns !== undefined ? { measuredRuns: options.measuredRuns } : {}),
+    ...(options.now ? { now: options.now } : {}),
+    runOnce: async () => ({
+      generatedTokens: options.runtime.generate(
+        options.promptTokenIds,
+        options.generation,
+      ).generatedTokenIds.length,
+    }),
+  });
 }
