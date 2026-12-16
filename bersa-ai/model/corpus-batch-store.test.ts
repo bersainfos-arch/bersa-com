@@ -255,6 +255,18 @@ describe("BERSA durable corpus batch store", () => {
       .rejects.toThrow("altered, corrupted or inconsistent source text");
   });
 
+  it("rejects persisted replacement-character corruption even with a matching fingerprint", async () => {
+    const store = new MemoryStore();
+    const corrupted = record.text + " \uFFFD";
+    const key = "corpus/corrupted-persisted-text/batches/science/00000001.json";
+    store.values.set(key, new TextEncoder().encode(JSON.stringify([{
+      ...record, text: corrupted, characterCount: corrupted.length,
+      contentFingerprint: corpusFingerprint(corrupted),
+    }])));
+    await expect(readBersaPreparedCorpusBatch(store, key))
+      .rejects.toThrow("altered, corrupted or inconsistent source text");
+  });
+
   it("rejects persisted source URLs and rights evidence that are not safe public references", async () => {
     const store = new MemoryStore();
     const key = "corpus/tampered-rights/batches/science/00000001.json";
