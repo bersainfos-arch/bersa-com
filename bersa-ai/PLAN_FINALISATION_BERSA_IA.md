@@ -17,6 +17,15 @@
 - Le plafond mémoire de 1 Gio est une contrainte de conception à mesurer, pas une garantie que le modèle 110M peut y être entraîné.
 - Ne jamais présenter l'architecture, des poids initialisés aléatoirement ou un test fictif comme un modèle entraîné.
 
+## Mise à jour vérifiée — 16 décembre 2026
+
+- **Passerelle native distante : code intégré et CI réussie.** Le handler BERSA natif expose les routes HTTP authentifiées attendues par le fournisseur distant, en SSE et JSON. Le jeton privé est exigé pour les routes distantes ; le transport distant doit être HTTPS.
+- **Stockage privé local : code intégré et CI réussie.** Un adaptateur disque pour hôte Node/Bun contrôle les chemins, refuse les liens symboliques, applique les permissions restrictives, publie les fichiers immuables sans écrasement et met à jour atomiquement les seuls enregistrements de registre autorisés.
+- **Hôte de calcul : composition prête côté code.** Le service natif peut être lancé sur un hôte BERSA avec stockage local, handler HTTP privé et registre PostgreSQL.
+- **Mesure mémoire : code intégré et CI réussie.** La mémoire libre de l'hôte et la limite restante cgroup v1/v2 sont mesurées juste avant le chargement. La valeur la plus prudente est utilisée ; ce contrôle n'est pas une réservation de RAM.
+- **CI complet réussi** sur le commit `a05f99e5b53102d6f96da4707dca9a9c1022f479`, workflow `49743457657` : TypeScript, tests automatisés, tests conversationnels, tests du modèle et de l'entraînement, build et contrôle d'indépendance.
+- **Aucune infrastructure réelle n'a été créée ni déployée.** Aucun hôte, corpus autorisé de production, tokenizer final, poids entraînés ou modèle actif n'est encore confirmé. Les tests restent des validations logicielles.
+
 ## État constaté dans le dépôt
 
 ### Déjà présents
