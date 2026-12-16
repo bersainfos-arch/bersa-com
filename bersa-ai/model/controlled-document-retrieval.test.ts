@@ -54,6 +54,17 @@ describe("BERSA controlled document retrieval", () => {
       })).rejects.toThrow("PDF signature");
   });
 
+  it("normalizes a trailing DNS dot in both the requested host and allowlist", async () => {
+    const request = vi.fn(transport("Texte scientifique").request);
+    await expect(retrieveBersaDocument("https://papers.example.org./article", { request }, {
+      allowedHosts: ["papers.example.org"],
+    })).resolves.toMatchObject({ trainingEligible: false });
+    await expect(retrieveBersaDocument("https://papers.example.org/article", { request }, {
+      allowedHosts: ["papers.example.org."],
+    })).resolves.toMatchObject({ trainingEligible: false });
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it("requires HTTPS", async () => {
     await expect(retrieveBersaDocument("http://papers.example.org/a", transport("body"), {
       allowedHosts: ["papers.example.org"],
