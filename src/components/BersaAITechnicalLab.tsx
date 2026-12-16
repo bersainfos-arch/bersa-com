@@ -9,6 +9,8 @@ import { Activity, CheckCircle2, CircleAlert, LoaderCircle, Play, Wrench } from 
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
+type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string } };
+
 interface Props {
   owner: string;
   items: KnowledgeItem[];
@@ -28,6 +30,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusId, setCorpusId] = useState("bersa-general-20261216");
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [corpusMessage, setCorpusMessage] = useState("");
+  const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
+  const [rightsSelectedId, setRightsSelectedId] = useState("");
+  const [rightsEvidenceUrl, setRightsEvidenceUrl] = useState("");
+  const [rightsEvidenceDescription, setRightsEvidenceDescription] = useState("");
+  const [rightsAuthorization, setRightsAuthorization] = useState("cc-by");
+  const [rightsDecision, setRightsDecision] = useState<"approved" | "rejected" | "revoked">("approved");
+  const [rightsCommercial, setRightsCommercial] = useState(false);
+  const [rightsDerivative, setRightsDerivative] = useState(false);
+  const [rightsLoading, setRightsLoading] = useState(false);
+  const [rightsBusy, setRightsBusy] = useState(false);
+  const [rightsMessage, setRightsMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -90,6 +103,65 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } finally {
       setCorpusBusy(false);
     }
+  }
+
+
+  async function loadRightsCandidates() {
+    setRightsLoading(true);
+    setRightsMessage("Lecture des sources et des dernières décisions…");
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=100", {
+        headers: { authorization: "Bearer " + token }, cache: "no-store",
+      });
+      const result = await response.json() as { error?: string; candidates?: RightsCandidate[] };
+      if (!response.ok) throw new Error(result.error || "Lecture du registre impossible.");
+      const candidates = result.candidates ?? [];
+      setRightsCandidates(candidates);
+      setRightsSelectedId((current) => candidates.some((item) => item.candidateId === current) ? current : candidates[0]?.candidateId ?? "");
+      setRightsMessage(candidates.length + " source(s) chargée(s). Une décision humaine est requise pour chaque source.");
+    } catch (error) {
+      setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
+    } finally { setRightsLoading(false); }
+  }
+
+  async function submitRightsReview() {
+    const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+    if (!selected || rightsBusy) return;
+    if (!rightsEvidenceUrl.trim() || rightsEvidenceDescription.trim().length < 10) {
+      setRightsMessage("Ajoutez l’URL de preuve et une description précise d’au moins 10 caractères.");
+      return;
+    }
+    if (rightsDecision === "approved" && (!rightsCommercial || !rightsDerivative)) {
+      setRightsMessage("Pour approuver, confirmez explicitement les droits d’usage commercial et d’adaptation.");
+      return;
+    }
+    setRightsBusy(true);
+    setRightsMessage("Enregistrement de la décision humaine…");
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-review", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({
+          dossierId: corpusDossier, candidateId: selected.candidateId,
+          decision: rightsDecision, authorization: rightsAuthorization,
+          evidenceUrl: rightsEvidenceUrl.trim(), evidenceDescription: rightsEvidenceDescription.trim(),
+          commercialUseConfirmed: rightsCommercial, derivativeUseConfirmed: rightsDerivative,
+          ...(selected.latestReview?.reviewId ? { supersedesReviewId: selected.latestReview.reviewId } : {}),
+        }),
+      });
+      const result = await response.json() as { error?: string; review?: { decision: string } };
+      if (!response.ok) throw new Error(result.error || "Décision non enregistrée.");
+      setRightsMessage("Décision « " + (result.review?.decision ?? rightsDecision) + " » enregistrée. L’admission au corpus reste distincte.");
+      await loadRightsCandidates();
+    } catch (error) {
+      setRightsMessage(error instanceof Error ? error.message : "Décision non enregistrée.");
+    } finally { setRightsBusy(false); }
   }
 
   function update(result: TestResult) {
@@ -209,6 +281,58 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     <section className="shrink-0 border-b bg-muted/20 p-3">
       <div className="mx-auto max-w-3xl space-y-3">
         <div className="flex items-center gap-2"><Wrench className="size-4 text-primary" /><div><h2 className="text-sm font-semibold">Laboratoire de tests techniques</h2><p className="text-[11px] text-muted-foreground">Tests indépendants de l'atelier de rédaction. Aucun document n'est rédigé ni modifié.</p></div></div>
+        {corpusOperator === "allowed" && (
+          <div className="space-y-2 rounded-lg border bg-background p-3">
+            <div>
+              <p className="text-xs font-semibold">Examen humain des droits des sources</p>
+              <p className="text-[11px] text-muted-foreground">Chargez les notices du dossier, vérifiez la preuve de licence ou d’autorisation, puis enregistrez une décision. Une URL ou une mention de licence seule ne vaut pas approbation. L’approbation exige de confirmer les droits d’usage commercial et d’adaptation.</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => void loadRightsCandidates()} disabled={rightsLoading}>
+              {rightsLoading ? "Chargement…" : "Charger les sources du dossier"}
+            </Button>
+            {rightsCandidates.length > 0 && (
+              <>
+                <label className="block space-y-1 text-xs">Source à examiner
+                  <select value={rightsSelectedId} onChange={(event) => setRightsSelectedId(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2">
+                    {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} — {candidate.latestReview?.decision ?? "sans décision"}</option>)}
+                  </select>
+                </label>
+                {rightsCandidates.find((item) => item.candidateId === rightsSelectedId) && (
+                  <div className="rounded-md bg-muted/40 p-2 text-[11px]">
+                    <p className="font-medium">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.provider}</p>
+                    <p className="break-all">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl}</p>
+                    <p>{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.excerpt}</p>
+                    <p className="mt-1 break-all">Candidate ID : {rightsSelectedId}</p>
+                  </div>
+                )}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className="space-y-1 text-xs">Décision
+                    <select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="h-9 w-full rounded-md border bg-background px-2">
+                      <option value="approved">Approuver pour admission</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1 text-xs">Fondement juridique
+                    <select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2">
+                      <option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="block space-y-1 text-xs">URL de la preuve juridique
+                  <input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="h-9 w-full rounded-md border bg-background px-2" maxLength={2048} />
+                </label>
+                <label className="block space-y-1 text-xs">Description de la preuve et des conditions vérifiées
+                  <textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="Licence, titulaire, portée et conditions vérifiées…" className="min-h-20 w-full rounded-md border bg-background p-2" maxLength={2000} />
+                </label>
+                <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
+                <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} /><span>J’ai vérifié que les adaptations et transformations nécessaires sont autorisées.</span></label>
+                <Button size="sm" onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId}>
+                  {rightsBusy ? "Enregistrement…" : "Enregistrer la décision humaine"}
+                </Button>
+              </>
+            )}
+            {rightsMessage && <p className="text-xs text-muted-foreground" role="status">{rightsMessage}</p>}
+          </div>
+        )}
         {corpusOperator === "allowed" && (
           <div className="space-y-2 rounded-lg border bg-background p-3">
             <div>
