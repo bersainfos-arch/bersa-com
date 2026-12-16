@@ -167,8 +167,14 @@ async function handleBersaAIImage(request: Request, env: Record<string, unknown>
 
   let endpoint: URL;
   try {
-    endpoint = new URL("/v1/images/generations", imageBaseUrl);
-    if (!["https:", "http:"].includes(endpoint.protocol) || endpoint.username || endpoint.password) throw new Error("Invalid image endpoint");
+    const configuredBase = new URL(imageBaseUrl);
+    const localImageServer = isLocalBersaInferenceUrl(imageBaseUrl);
+    if (configuredBase.username || configuredBase.password || configuredBase.search || configuredBase.hash
+      || (configuredBase.protocol !== "https:" && !localImageServer)) {
+      throw new Error("Remote BERSA Image servers must use HTTPS and clean URLs.");
+    }
+    endpoint = new URL("/v1/images/generations", configuredBase);
+    if (endpoint.protocol !== "https:" && !localImageServer) throw new Error("Insecure image endpoint");
   } catch {
     return Response.json({ error: "La configuration du moteur BERSA Image est invalide." }, { status: 503 });
   }
