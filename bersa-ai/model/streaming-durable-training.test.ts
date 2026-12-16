@@ -5,6 +5,7 @@ import type { BersaTrainingExample } from "./dataset";
 import { initializeBersaModelWeights } from "./initialize";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import {
+  evaluateBersaAsyncExamplesByGroup,
   resumeBersaStreamingTrainingFromLatestCheckpoint,
   trainBersaModelFromAsyncStreams,
 } from "./streaming-durable-training";
@@ -20,6 +21,27 @@ async function* emptyExamples() {
 }
 
 describe("BERSA streaming durable trainer", () => {
+  it("evaluates held-out validation independently by language and dossier", async () => {
+    const config: BersaModelConfig = {
+      name: "grouped-validation-test", architecture: "decoder-only-transformer",
+      vocabularySize: 8, hiddenSize: 4, layerCount: 1, attentionHeadCount: 2,
+      feedForwardSize: 8, maximumSequenceLength: 4, tiedTokenEmbeddings: true,
+      normalization: "layernorm", positionEncoding: "learned", parameterDtype: "float32",
+    };
+    const initialized = initializeBersaModelWeights(config, { seed: 12, maxEstimatedTrainingBytes: 1_000_000 });
+    const examples: BersaTrainingExample[] = [
+      { recordId: "a", language: "fr", dossierId: "general", inputTokenIds: [1, 2], targetTokenIds: [2, 3] },
+      { recordId: "b", language: "ln", dossierId: "education", inputTokenIds: [1, 3], targetTokenIds: [3, 2] },
+    ];
+    const source = async function* () { for (const item of examples) yield item; };
+    const languages = await evaluateBersaAsyncExamplesByGroup(source, "language", config, initialized.weights);
+    const dossiers = await evaluateBersaAsyncExamplesByGroup(source, "dossier", config, initialized.weights);
+    expect(languages.map((item) => item.groupId)).toEqual(["fr", "ln"]);
+    expect(dossiers.map((item) => item.groupId)).toEqual(["education", "general"]);
+    expect(languages.reduce((sum, item) => sum + item.examplesEvaluated, 0)).toBe(2);
+    expect(dossiers.reduce((sum, item) => sum + item.tokenCount, 0)).toBe(4);
+  });
+
   it("rejects an empty streamed training split before model execution", async () => {
     await expect(trainBersaModelFromAsyncStreams(
       emptyExamples,
