@@ -54,7 +54,8 @@ const service = createBersaFilesystemNativeComputeService({
   model: {
     modelName: BERSA_110M_CONFIG.name,
     config: BERSA_110M_CONFIG,
-    availableMemoryBytes: measuredAvailableBytes,
+    // The filesystem host composition measures host/cgroup free RAM immediately
+    // before loading; no guessed memory value is supplied here.
     artifacts: {
       maximumArtifactBytes: 512 * 1024 * 1024,
       maximumTensorArtifactBytes: 256 * 1024 * 1024,
@@ -70,7 +71,7 @@ Bun.serve({ hostname: "127.0.0.1", port: 8788, fetch: service.fetch });
 
 Cet exemple est un contrat d'intégration, pas une configuration déployée. Le processus doit être lancé derrière un reverse proxy HTTPS privé ou un tunnel sécurisé, ne doit pas écouter publiquement sans authentification réseau, et doit charger ses secrets depuis l'environnement protégé. `measuredAvailableBytes` doit provenir d'une mesure réelle du processus/conteneur, pas d'une valeur arbitraire.
 
-Le service de calcul distant n'est pas le Worker Cloudflare. Le stockage local doit résider sur un disque privé contrôlé par BERSA et être sauvegardé séparément. Le code ne crée ni serveur, ni capacité matérielle, ni base PostgreSQL.
+Le service de calcul distant n'est pas le Worker Cloudflare. La composition disque mesure la mémoire libre de l'hôte et, si disponible, la limite restante du conteneur cgroup v1/v2 juste avant le chargement ; elle retient la valeur la plus basse. Cette mesure ponctuelle n'est pas une réservation et peut changer sous charge. Le stockage local doit résider sur un disque privé contrôlé par BERSA et être sauvegardé séparément. Le code ne crée ni serveur, ni capacité matérielle, ni base PostgreSQL.
 
 ## 5. Préconditions matérielles et mémoire
 
