@@ -141,3 +141,24 @@ Le profil du modèle n'est pas fourni par l'appelant : le système mesure la RAM
 
 Les wrappers sont serveur uniquement. Ils dépendent du registre de droits PostgreSQL, du répertoire privé `BERSA_MODEL_ARTIFACTS_DIR` et des secrets du processus Node/Bun. Ils ne sont pas appelables depuis le navigateur, GitHub Pages, ni directement depuis le téléphone sans hôte compatible. Une CI GitHub ne doit pas être utilisée comme hôte persistant de production.
 
+## 11. Précision indispensable : validation préalable de chaque source
+
+L'inspection du parseur et du registre de droits confirme un prérequis supplémentaire : **un fichier JSONL ne peut pas s'autoriser lui-même à entrer dans le corpus**.
+
+Chaque ligne doit être un objet JSON comportant au minimum :
+
+- `id`, `title`, `text`, `language` ;
+- `authorization` et `includeInTraining: true` ;
+- `sourceUrl`, qui doit être une URL HTTP(S) traçable ;
+- `candidateId`, soit une empreinte SHA-256 de la chaîne `dossierId + "\n" + URL canonique`.
+
+La source correspondante doit déjà avoir fait l'objet d'une décision humaine dans le registre PostgreSQL BERSA. Cette décision doit confirmer l'autorisation de reproduction pour l'entraînement, l'usage commercial et les œuvres dérivées. Le pipeline récupère lui-même cette décision depuis le registre serveur ; le JSONL ne peut pas fournir ou remplacer la preuve. Une URL publique, une licence supposée ou la simple mention `public-domain` dans le fichier ne suffisent pas.
+
+Exemple de structure indicative (valeurs fictives, non admissibles à l'entraînement) :
+
+```json
+{"id":"exemple-001","title":"Titre de démonstration","text":"Texte de démonstration suffisamment long pour illustrer le format, sans constituer une source réelle.","language":"fr","authorization":"cc-by","includeInTraining":true,"sourceUrl":"https://example.org/document","candidateId":"<64 caractères hexadécimaux SHA-256 calculés par le pipeline>","attribution":"Attribution exacte exigée par la licence"}
+```
+
+Ne pas copier cet exemple comme corpus : `example.org` et l'empreinte fictive ne constituent pas une approbation. Avant de préparer le JSONL, la source doit être enregistrée et approuvée dans le registre de droits. Les catégories `unknown`, `restricted` et `user-authorized` ne permettent pas de contourner cette vérification ; le pipeline actuel refuse notamment les consentements utilisateur dont la preuve n'est pas conservée et vérifiable dans le registre.
+
