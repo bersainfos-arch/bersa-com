@@ -252,11 +252,27 @@ export async function appendBersaPreparedCorpusBatch(
       && existingBatch.rejectedCount === input.rejectedCount
       && existingBatch.firstLine === input.firstLine
       && existingBatch.lastLine === input.lastLine
-      && existingBatch.payloadSha256 === payloadSha256
       && existingPayload !== null
       && existingPayload.length === encoded.length
       && existingPayload.every((byte, index) => byte === encoded[index]);
-    if (identical) return current!;
+    if (identical) {
+      if (existingBatch.payloadSha256 === payloadSha256) return current!;
+      if (existingBatch.payloadSha256 !== undefined) {
+        throw new Error("BERSA corpus batch manifest SHA-256 does not match its stored payload.");
+      }
+      // Upgrade a legacy manifest in place only after byte-for-byte verification
+      // of the already-published payload. No corpus content is overwritten.
+      const upgraded: BersaCorpusStoreManifest = {
+        ...current!,
+        updatedAt: new Date().toISOString(),
+        batches: previous.map((batch) => batch === existingBatch
+          ? { ...batch, payloadSha256 } : batch),
+      };
+      await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(upgraded)), {
+        "content-type": "application/json", "bersa-format": "corpus-manifest-v1",
+      });
+      return upgraded;
+    }
     throw new Error("BERSA corpus batch already exists with different content; overwrite refused.");
   }
   if (existingPayload) {
