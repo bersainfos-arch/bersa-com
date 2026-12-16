@@ -11,7 +11,9 @@ import { createBersaNativeComputeHandler } from "./native-compute-handler";
 
 export interface BersaNativeComputeServiceOptions {
   readonly store: BersaArtifactStore;
-  readonly model: BersaActiveRuntimeLoadOptions;
+  readonly model: Omit<BersaActiveRuntimeLoadOptions, "availableMemoryBytes"> & {
+    readonly availableMemoryBytes?: number;
+  };
   readonly maximumRequestBytes?: number;
   readonly maximumMessages?: number;
   readonly maximumMessageCharacters?: number;
@@ -38,15 +40,19 @@ export function createBersaNativeComputeService(
   if (!options.model.registryControlPlane) {
     throw new Error("A PostgreSQL BERSA model registry control plane is required for native inference.");
   }
-  if (!Number.isSafeInteger(options.model.availableMemoryBytes)
-    || options.model.availableMemoryBytes <= 0) {
-    throw new Error("An explicit compute-host memory budget is required for native BERSA model loading.");
+  if (!options.measureAvailableMemoryBytes
+    && (!Number.isSafeInteger(options.model.availableMemoryBytes)
+      || options.model.availableMemoryBytes! <= 0)) {
+    throw new Error("An explicit compute-host memory budget or live memory sampler is required for native BERSA model loading.");
   }
   const manager = new BersaNativeEngineManager();
   const ensureReady = async (): Promise<void> => {
     const availableMemoryBytes = options.measureAvailableMemoryBytes
       ? await options.measureAvailableMemoryBytes()
       : options.model.availableMemoryBytes;
+    if (!Number.isSafeInteger(availableMemoryBytes) || availableMemoryBytes! <= 0) {
+      throw new Error("A positive compute-host memory measurement is required before BERSA model loading.");
+    }
     await manager.loadFromStore(options.store, {
       ...options.model,
       availableMemoryBytes,
