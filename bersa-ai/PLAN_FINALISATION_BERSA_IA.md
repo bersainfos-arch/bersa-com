@@ -633,3 +633,13 @@ L'audit du code de découverte, vérification des droits, extraction, revue huma
 - Vérifier individuellement les droits couvrant le texte complet, les figures, les annexes, les conditions de l'éditeur et les usages prévus.
 
 Aucune source n'a été déclarée juridiquement autorisée ; aucun corpus, tokenizer final ou poids réels n'a été créé. L'étape de génération demeure bloquée par l'absence d'un calcul conforme aux exigences initiales.
+
+## Mise à jour vérifiée — 16 décembre 2026, raccordement du pipeline privé
+
+- **Ingestion JSONL vers stockage privé : raccordement serveur ajouté** dans `filesystem-dossier-jsonl-ingestion.server.ts`. Le stockage est résolu depuis `BERSA_MODEL_ARTIFACTS_DIR` et les preuves de droits proviennent du registre serveur PostgreSQL ; le navigateur ne peut pas fournir son propre fournisseur de droits.
+- **Entraînement continu depuis le même stockage : raccordement serveur ajouté** dans `filesystem-stored-corpus-training.server.ts`. Les fonctions exposées côté serveur couvrent l'entraînement et la reprise sur checkpoint ; elles réutilisent l'admission du corpus, la revalidation des droits, les partitions train/validation/test et les contrôles d'intégrité existants.
+- **Validation CI réussie** sur le commit `57b9dd1b4d63d7e38b898999feaeefb73ab83e78`, workflow CI `49751779753` et surveillance `49751779716`. Une première erreur TypeScript sur l'accès strict à une variable d'environnement a été corrigée avant ce commit validé.
+- **Limite importante :** la CI démontre que le code compile et que la suite automatisée passe ; elle ne prouve ni qu'un corpus de production existe, ni qu'un entraînement réel a été exécuté.
+- **Prérequis de lancement toujours absents :** chemin de stockage configuré sur un hôte privé BERSA, paramètres de stockage du corpus, registre PostgreSQL opérationnel sur cet hôte, corpus réellement autorisé et approuvé, tokenizer final compatible, configuration d'entraînement mesurée et ressources de calcul suffisantes.
+- **Décision :** ne pas lancer d'entraînement de production tant que ces prérequis ne sont pas vérifiés. La prochaine validation technique doit être un prévol reproductible sur hôte, puis un entraînement pilote sur corpus approuvé ; pas une nouvelle couche d'architecture.
+
