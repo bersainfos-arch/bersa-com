@@ -152,8 +152,10 @@ async function main(): Promise<void> {
   const dossierId = process.env["BERSA_CROSSREF_DOSSIER"] ?? "science";
   const rows = Number(process.env["BERSA_CROSSREF_ROWS"] ?? "20");
   const outputPath = resolve(process.env["BERSA_CROSSREF_OUTPUT"] ?? "bersa-ai/corpus/discovered-crossref.jsonl");
+  const mailto = process.env["BERSA_CROSSREF_MAILTO"]?.trim();
   const candidates = await discoverCrossrefMetadata({
-    query, dossierId, rows, mailto: process.env["BERSA_CROSSREF_MAILTO"],
+    query, dossierId, rows,
+    ...(mailto ? { mailto } : {}),
   });
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, candidates.map((item) => JSON.stringify(item)).join("\n") + (candidates.length ? "\n" : ""), "utf8");
