@@ -200,8 +200,10 @@ export async function trainBersaStreamingFromStoredCorpus(
   const dataset = await prepareBersaStoredCorpusDataset(
     options.store, options.storage, datasetOptions,
   );
+  // The 10,000-example target applies to actual training examples only.
+  // Validation and test examples remain held out and cannot satisfy this gate.
   await assertBersaGeneratedAsyncExampleCoverage([
-    dataset.createTrainingExamples, dataset.createValidationExamples, dataset.createTestExamples,
+    dataset.createTrainingExamples,
   ]);
   const tokenizerArtifactBytes = encodeBersaTokenizer(dataset.tokenizer);
   if (options.maximumTokenizerArtifactBytes !== undefined) {
@@ -300,8 +302,10 @@ export async function resumeBersaStreamingFromStoredCorpus(
   await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
   await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
   const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
+  // The 10,000-example target applies to actual training examples only.
+  // Validation and test examples remain held out and cannot satisfy this gate.
   await assertBersaGeneratedAsyncExampleCoverage([
-    dataset.createTrainingExamples, dataset.createValidationExamples, dataset.createTestExamples,
+    dataset.createTrainingExamples,
   ]);
   const basePrefix = options.training.checkpointPrefix.replace(/^\/+|\/+$/g, "");
   if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\")) {
