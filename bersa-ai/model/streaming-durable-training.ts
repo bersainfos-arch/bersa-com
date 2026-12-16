@@ -33,6 +33,8 @@ export interface BersaStreamingTrainingOptions {
   readonly optimizerState?: AdamWState;
   readonly startingEpoch?: number;
   readonly onEpochSaved?: (metrics: BersaEpochMetrics, checkpointKey: string) => void | Promise<void>;
+  /** Revalidate external authorization immediately before each epoch starts. */
+  readonly beforeEpoch?: (epoch: number) => void | Promise<void>;
 }
 
 export interface BersaStreamingTrainingResult {
@@ -229,6 +231,7 @@ export async function trainBersaModelFromAsyncStreams(
 
   for (let epochIndex = 0; epochIndex < options.epochs; epochIndex += 1) {
     const epoch = start + epochIndex;
+    await options.beforeEpoch?.(epoch + 1);
     const sampled = await sampleBalancedBersaExamplesFromAsyncStream(
       createTrainingStream,
       options.maximumTrainingExamplesPerEpoch,
