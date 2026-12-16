@@ -111,7 +111,7 @@ Ne jamais mettre la clé service-role dans `VITE_*`, dans un commit, un artefact
 - Entraînement synthétique BERSA-MICRO : réussi sur deux exemples artificiels ; ce n'est pas un entraînement scientifique réel.
 - Adaptateurs Supabase Storage, import JSONL et entraînement streaming : présents dans le dépôt.
 - Le nouveau chemin candidat Supabase enregistre checkpoints, tokenizer, shards, manifeste, rapport et version candidate dans le stockage dédié. Le pilote MICRO fixe temporairement le seuil à un document français approuvé par dossier (dix dossiers), uniquement pour vérifier le premier cycle technique ; le seuil de la préparation complète reste de 10 001 documents par dossier.
-- La découverte Crossref vers Supabase, le contrôle préalable du bucket et des RPC, et le chemin candidat Supabase sont ajoutés au code. La CI du commit `9a0f2f0` est en cours de vérification ; ne pas déclarer ces derniers ajouts validés avant son succès.
+- Le contrôle de corpus séparé, le workflow de vérification en lecture seule, le guide JSONL et le chemin candidat Supabase sont présents sur la branche `icon-512.png`. Le commit `af711e7be0a2e72f9ae769cb6f81409647572668` a passé TypeScript, les tests automatisés, les tests conversationnels, les tests des modèles, le build de production et le contrôle d'indépendance des moteurs BERSA dans GitHub Actions.
 - Aucun corpus scientifique réel n'est confirmé comme approuvé et admis.
 - Aucune exécution réelle du premier entraînement n'est confirmée.
 - La configuration effective du bucket, l'application des migrations et les secrets du projet Supabase ne sont pas vérifiés depuis GitHub.
@@ -164,3 +164,20 @@ Règles impératives :
 - Ne pas ajouter de conversations privées, de données personnelles sensibles, de documents confidentiels ou de textes sans autorisation.
 
 L'interface d'import actuelle accepte un fichier JSONL d'au plus 5 Mio par envoi. Importer séparément les dix dossiers, en réutilisant le même `corpusId` pour constituer une génération de corpus complète. Après chaque import, contrôler les nombres acceptés/rejetés ; puis lancer le workflow de vérification en lecture seule. L'import n'entraîne jamais le modèle.
+
+## 8. Exécution depuis GitHub sur téléphone — ordre exact
+
+Aucune commande locale ni installation sur le téléphone n'est nécessaire pour piloter les workflows. Le téléphone sert à préparer et importer les fichiers JSONL ; GitHub Actions fournit le calcul temporaire.
+
+1. Dans le dépôt GitHub, ouvrir **Settings → Environments** et vérifier l'environnement `bersa-training`. Ajouter les trois secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `BERSA_AI_STORAGE_BUCKET`. Le nom du bucket doit correspondre à un bucket Supabase déjà créé, privé et dédié. Ne jamais coller ces valeurs dans une issue, un commit ou un chat.
+2. Dans Supabase, vérifier que les migrations 0021, 0022 et 0023 sont réellement appliquées et que le bucket privé existe. La CI GitHub ne peut pas les appliquer à ta place.
+3. Dans Cloudflare, configurer côté serveur `BERSA_TRAINING_OPERATOR_USER_IDS` avec l'UUID du compte Supabase autorisé à importer. Seul cet opérateur peut accéder au panneau d'import.
+4. Dans l'application BERSA, ouvrir le Laboratoire technique, faire examiner les candidats et enregistrer les décisions humaines avec les preuves requises. Une liste de résultats web ne constitue pas une autorisation.
+5. Préparer puis importer les dix fichiers JSONL sous un même `corpusId`. Conserver les rapports d'import et corriger les rejets.
+6. Dans GitHub → **Actions**, sélectionner **BERSA — Vérifier le corpus réel (sans entraînement)**, choisir **Run workflow**, saisir le `corpus_id` exact et lancer. Lire le résumé du job. En cas d'échec, ne pas lancer le pilote.
+7. Seulement après réussite du précontrôle, sélectionner **BERSA — Entraînement pilote MICRO (Supabase)**. Fournir un `version_id` inédit, confirmer les droits après examen effectif, garder les valeurs de pilote prudentes et lancer manuellement.
+8. Examiner le rapport, le test tenu à l'écart, les journaux et les artefacts persistés dans Supabase. Le statut candidat n'est pas un statut actif ; aucune activation automatique n'est prévue.
+
+### Ce que le succès du pilote prouvera — et ne prouvera pas
+
+Le pilote prouvera que le pipeline peut lire un corpus approuvé, entraîner un petit candidat sur le runner temporaire et sauvegarder les résultats dans Supabase. Il ne prouvera pas que BERSA-LM est déjà un modèle généraliste, qu'il rivalise avec les grands modèles, qu'il possède une connaissance complète du droit congolais ou qu'il peut être entraîné à grande échelle sans GPU. Pour cela, il faudra augmenter fortement le corpus, établir des évaluations indépendantes et disposer d'une capacité de calcul adaptée.
