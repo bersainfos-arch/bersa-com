@@ -21,14 +21,19 @@ Le service doit rester inaccessible au public sans authentification. Le transpor
 
 Ces composants sont du code et des contrats testés. Ils ne prouvent pas qu'un hôte, un stockage configuré ou un modèle entraîné existe.
 
-## 3. Limites des transports actuels
+## 3. Transport distant et authentification
 
-Deux voies techniques existent dans le dépôt, mais aucune n'est confirmée opérationnelle en production :
+Le raccordement logiciel entre le fournisseur HTTP existant et le runtime natif est maintenant implémenté :
 
-1. **Adaptateur HTTP privé** : il attend un serveur distant compatible avec `/v1/models` et `/v1/chat/completions`, sur HTTPS avec jeton Bearer. Le handler natif BERSA actuel expose plutôt `/internal/bersa-ai/health` et `/internal/bersa-ai/chat`. Un adaptateur sécurisé entre ces deux contrats reste à finaliser avant de pouvoir les raccorder directement.
-2. **Service Binding Cloudflare** : un prototype de transport privé Worker-vers-Worker est présent. Il n'est ni une obligation de l'architecture retenue, ni une capacité de calcul. Il ne doit pas être confondu avec Workers AI. Il ne sera utilisé que si la topologie réelle retenue par BERSA le justifie.
+- Le handler natif expose `GET /v1/models` et `POST /v1/chat/completions` lorsqu'un `internalToken` est configuré.
+- Ces routes exigent `Authorization: Bearer <jeton privé>` et refusent un jeton incorrect avant de charger le modèle.
+- Le contrat prend en charge le streaming SSE et les réponses JSON non-streaming attendues par `createLocalBersaProvider`.
+- Les factories `createBersaNativeComputeService` et `createBersaR2NativeComputeService` transmettent le jeton et l'identifiant de modèle au handler.
+- Un test d'intégration relie le fournisseur HTTP existant au handler natif et vérifie la santé ainsi que le texte reçu.
 
-Le marqueur `x-bersa-internal-protocol` est un marqueur de version, pas un secret d'authentification. Le handler natif qui s'appuie sur ce marqueur doit rester derrière une frontière réseau privée ; il ne doit pas être exposé directement sur Internet.
+Le marqueur `x-bersa-internal-protocol` reste un marqueur de version, pas un secret. Les routes historiques `/internal/bersa-ai/*` qui reposent sur ce marqueur seul doivent rester derrière une frontière réseau privée. Pour un accès distant HTTPS, utiliser les routes `/v1/*` avec le jeton interne privé.
+
+Le Service Binding Cloudflare demeure un transport optionnel Worker-vers-Worker ; il n'est ni une obligation de l'architecture retenue, ni une capacité de calcul, et ne doit pas être confondu avec Workers AI.
 
 ## 4. Préconditions matérielles et mémoire
 
@@ -56,7 +61,6 @@ Aucun hôte de calcul distant BERSA n'est actuellement confirmé comme disponibl
 - tokenizer final appris sur ce corpus ;
 - poids issus d'un entraînement réel et rapport d'évaluation ;
 - version active de production chargée dans le runtime ;
-- adaptateur sécurisé entre le handler natif et la passerelle du chat ;
 - génération de bout en bout par les poids BERSA-LM réels.
 
 Le CI valide le code et les tests synthétiques. Il ne constitue ni un entraînement, ni une preuve de disponibilité matérielle, ni une démonstration d'inférence réelle.
@@ -68,8 +72,8 @@ Le CI valide le code et les tests synthétiques. Il ne constitue ni un entraîne
 3. Finaliser un magasin d'artefacts privé adapté à cet hôte, avec confinement des chemins, écritures atomiques, permissions et tests de reprise.
 4. Réaliser un pilote d'entraînement avec des données réellement autorisées ; mesurer débit, mémoire et qualité.
 5. Entraîner et évaluer BERSA-LM, puis publier un manifeste et une version active vérifiés.
-6. Finaliser l'adaptateur de transport sécurisé entre l'application et le handler natif.
-7. Effectuer les tests de bout en bout : authentification, séparation des comptes, streaming, annulation, redémarrage, charge et absence d'appels IA tiers.
+6. Déployer le handler sur un hôte BERSA réel, derrière HTTPS et un réseau privé/tunnel, avec un jeton interne fort.
+7. Raccorder la passerelle du chat avec les paramètres serveur privés et effectuer les tests de bout en bout : authentification utilisateur, séparation des comptes, streaming, annulation, redémarrage, charge et absence d'appels IA tiers.
 8. Développer BERSA Image séparément, après validation du moteur textuel.
 
 Aucun hôte, bucket, secret, modèle, corpus ou déploiement fictif ne doit être ajouté pour faire passer un contrôle au vert.
