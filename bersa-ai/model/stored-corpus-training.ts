@@ -26,6 +26,7 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
 import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
 import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
+import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
 import { assertBersaGeneratedAsyncExampleCoverage } from "./training-example-coverage";
 
 export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
@@ -80,7 +81,11 @@ export async function trainBersaFromStoredCorpus(
   if (inputs.length !== manifest.acceptedRecords) {
     throw new Error("BERSA training blocked: persisted record count changed after admission audit.");
   }
-  return trainBersaFromAuthorizedCorpus(inputs, options.config, options.training);
+  return trainBersaFromAuthorizedCorpus(inputs, options.config, {
+    ...options.training,
+    minimumGeneratedExamplesPerDossier: 1_000,
+    requiredDossierIds: BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id),
+  });
 }
 
 
