@@ -62,8 +62,8 @@ describe("BERSA corpus volume readiness", () => {
     characterCount: 70,
   }) satisfies PreparedCorpusRecord;
 
-  it("sets a target of ten thousand accepted training lines across all dossiers", () => {
-    expect(BERSA_MIN_RECORDS_PER_DOSSIER).toBe(1_000);
+  it("requires dossier representation without confusing documents with generated training examples", () => {
+    expect(BERSA_MIN_RECORDS_PER_DOSSIER).toBe(1);
   });
 
   it("reports exact per-dossier shortages without inventing corpus records", () => {
@@ -71,11 +71,11 @@ describe("BERSA corpus volume readiness", () => {
       prepared("g-1", "general"),
       prepared("g-2", "general", "ln"),
     ]);
-    expect(report.requiredTotal).toBe(10_000);
+    expect(report.requiredTotal).toBe(10);
     expect(report.acceptedTotal).toBe(2);
     expect(report.dossiers).toHaveLength(10);
     expect(report.dossiers.find((item) => item.dossierId === "general")?.missingRecords)
-      .toBe(998);
+      .toBe(0);
     expect(report.ready).toBe(false);
   });
 
