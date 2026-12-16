@@ -78,7 +78,7 @@ Les fonctions bas niveau et l'ancien parcours qui matérialise tout le corpus re
 
 ## Contrôles CI du dernier changement de code vérifié
 
-Commit `2563168e300209528f247579c7c7512e71326ea1` :
+Commit `6f0f78244d7d105d47dbd6c7980f473587d950bd` :
 - Vérification TypeScript : réussie.
 - Tests automatisés : réussis.
 - Tests du cœur conversationnel BERSA : réussis.
@@ -87,4 +87,4 @@ Commit `2563168e300209528f247579c7c7512e71326ea1` :
 - Vérification d'indépendance des moteurs : réussie.
 - Migration privée des mémoires : ignorée, sans autorisation.
 
-Les commits suivants `59cb11e` et `e557318` mettent à jour la documentation uniquement. Le contrôle de surveillance ne lance pas de génération réelle ; ce test reste non exécuté. Aucun déploiement, aucune migration, aucune collecte, aucun entraînement et aucune écriture de production n'ont été déclenchés.
+Les commits suivants `4ccd8a7`, `150d996` et `06475df` mettent à jour la documentation uniquement. Le contrôle de surveillance ne lance pas de génération réelle ; ce test reste non exécuté. Aucun déploiement, aucune migration, aucune collecte, aucun entraînement et aucune écriture de production n'ont été déclenchés.
