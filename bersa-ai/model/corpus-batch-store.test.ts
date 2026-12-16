@@ -240,6 +240,24 @@ describe("BERSA durable corpus batch store", () => {
       .rejects.toThrow("malformed rights-review evidence");
   });
 
+  it("upgrades a legacy manifest checksum only after verifying identical stored bytes", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "legacy-checksum-upgrade" };
+    const input = {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    };
+    const first = await appendBersaPreparedCorpusBatch(store, options, input);
+    const legacy = {
+      ...first,
+      batches: first.batches.map(({ payloadSha256: _hash, ...batch }) => batch),
+    };
+    store.values.set("corpus/legacy-checksum-upgrade/manifest.json",
+      new TextEncoder().encode(JSON.stringify(legacy)));
+    const upgraded = await appendBersaPreparedCorpusBatch(store, options, input);
+    expect(upgraded.batches[0]?.payloadSha256).toMatch(/^[a-f0-9]{64}$/);
+  });
+
   it("publishes a SHA-256 payload fingerprint and rejects post-publication batch replacement", async () => {
     const store = new MemoryStore();
     const options = { prefix: "corpus", corpusId: "payload-sha256" };
