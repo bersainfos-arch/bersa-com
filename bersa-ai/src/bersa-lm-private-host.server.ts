@@ -9,6 +9,7 @@
 import type { BersaActiveRuntimeLoadOptions } from "../model/active-model-loader";
 import { getServerBersaModelRegistry } from "../model/supabase-model-registry.server";
 import { measureBersaNodeAvailableMemoryBytes } from "./node-memory-budget.server";
+import { readBersaPrivateHostEnvironment } from "./private-host-config";
 import {
   createBersaFilesystemNativeComputeService,
   type BersaFilesystemNativeComputeServiceOptions,
@@ -30,14 +31,8 @@ export type BersaLMPrivateHostOptions = Omit<
 export function createBersaLMPrivateHostService(
   options: BersaLMPrivateHostOptions,
 ): BersaNativeComputeService {
-  const rootDirectory = process.env["BERSA_MODEL_ARTIFACTS_DIR"]?.trim();
-  if (!rootDirectory || !rootDirectory.startsWith("/")) {
-    throw new Error("BERSA_MODEL_ARTIFACTS_DIR must be an absolute private-host path.");
-  }
-  const internalToken = process.env["BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN"]?.trim();
-  if (!internalToken || internalToken.length < 32) {
-    throw new Error("BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN must contain at least 32 characters.");
-  }
+  const { artifactsDirectory: rootDirectory, internalToken } =
+    readBersaPrivateHostEnvironment(process.env);
   if (options.model.modelName !== options.model.config.name) {
     throw new Error("BERSA private host model name must match its architecture configuration.");
   }
