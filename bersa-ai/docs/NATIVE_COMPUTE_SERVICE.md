@@ -42,7 +42,7 @@ Le Service Binding Cloudflare demeure un transport optionnel Worker-vers-Worker 
 Deux nouveaux modules permettent de préparer un hôte Node/Bun contrôlé par BERSA sans utiliser un binding Cloudflare :
 
 - `model/filesystem-artifact-store.server.ts` : stockage privé sur disque, racine absolue, permissions de répertoire `0700` et de fichiers `0600`, refus des chemins relatifs/traversées/liens symboliques, publication atomique, refus d'écrasement des artefacts immuables et mises à jour limitées aux enregistrements de registre explicitement autorisés.
-- `src/filesystem-native-compute-service.server.ts` : compose ce stockage avec le runtime natif et le handler HTTP privé existants. Le registre de versions PostgreSQL doit être fourni explicitement dans `model.registryControlPlane`, et le budget mémoire doit être renseigné.
+- `src/filesystem-native-compute-service.server.ts` : compose ce stockage avec le runtime natif et le handler HTTP privé existants. Le registre de versions PostgreSQL doit être fourni explicitement dans `model.registryControlPlane`. La mémoire libre est mesurée automatiquement au moment du chargement.
 
 Exemple de composition côté processus privé BERSA :
 
@@ -73,7 +73,7 @@ const service = createBersaFilesystemNativeComputeService({
 Bun.serve({ hostname: "127.0.0.1", port: 8788, fetch: service.fetch });
 ```
 
-Cet exemple est un contrat d'intégration, pas une configuration déployée. Le processus doit être lancé derrière un reverse proxy HTTPS privé ou un tunnel sécurisé, ne doit pas écouter publiquement sans authentification réseau, et doit charger ses secrets depuis l'environnement protégé. `measuredAvailableBytes` doit provenir d'une mesure réelle du processus/conteneur, pas d'une valeur arbitraire.
+Cet exemple est un contrat d'intégration, pas une configuration déployée. Sur l'hôte de calcul, `BERSA_MODEL_ARTIFACTS_DIR` désigne le répertoire privé sur disque, `BERSA_AI_INTERNAL_TOKEN` le secret partagé avec la passerelle, et `BERSA_AI_MODEL` l'alias exact du modèle. Côté serveur de l'application BERSA, `BERSA_AI_BASE_URL` doit désigner l'URL HTTPS de l'hôte, et `BERSA_AI_INTERNAL_TOKEN` doit contenir le même secret. Aucun de ces secrets ne doit être exposé au navigateur. Le processus de calcul doit être lancé derrière un reverse proxy HTTPS privé ou un tunnel sécurisé et ne doit pas écouter publiquement sans authentification réseau.
 
 Le service de calcul distant n'est pas le Worker Cloudflare. La composition disque mesure la mémoire libre de l'hôte et, si disponible, la limite restante du conteneur cgroup v1/v2 juste avant le chargement ; elle retient la valeur la plus basse. Cette mesure ponctuelle n'est pas une réservation et peut changer sous charge. Le stockage local doit résider sur un disque privé contrôlé par BERSA et être sauvegardé séparément. Le code ne crée ni serveur, ni capacité matérielle, ni base PostgreSQL.
 
