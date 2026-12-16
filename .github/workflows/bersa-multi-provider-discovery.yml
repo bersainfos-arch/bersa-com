@@ -1,0 +1,38 @@
+name: BERSA — Découverte web des dix dossiers (métadonnées seulement)
+
+on:
+  workflow_dispatch:
+    inputs:
+      maximum_per_dossier:
+        description: "Nombre maximal de notices web par dossier (1 à 100)"
+        required: true
+        type: number
+        default: 20
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    environment: bersa-training
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+      - name: Vérifier le bucket privé et les migrations Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+        run: bun run bersa:supabase:preflight
+      - name: Découvrir des sources web dans les dix dossiers et enregistrer les métadonnées
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_WEB_DISCOVERY_MAX_PER_DOSSIER: ${{ inputs.maximum_per_dossier }}
+        run: bun run bersa:corpus:discover-all-supabase
