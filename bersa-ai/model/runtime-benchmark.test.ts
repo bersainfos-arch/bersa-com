@@ -60,7 +60,28 @@ describe("BERSA runtime benchmark", () => {
     })).rejects.toThrow("strictly increasing");
   });
 
-  it("benchmarks the actual loaded native runtime and counts generated tokens", async () => {\n    const runtime = createLoadedRuntime();\n    let clock = 0;\n    const result = await benchmarkLoadedBersaRuntime({\n      runtime, promptTokenIds: [2, 4, 5],\n      generation: { maxNewTokens: 2, temperature: 0 },\n      warmupRuns: 1, measuredRuns: 2, now: () => { clock += 25; return clock; },\n    });\n    expect(result.totalGeneratedTokens).toBe(4);\n    expect(result.tokensPerSecond).toBe(80);\n    expect(runtime.status().completedRequests).toBe(3);\n  });\n\n  it("refuses to benchmark an unloaded native runtime", async () => {\n    const runtime = createLoadedRuntime();\n    runtime.unload();\n    await expect(benchmarkLoadedBersaRuntime({\n      runtime, promptTokenIds: [2, 4], generation: { maxNewTokens: 1 },\n    })).rejects.toThrow("unloaded BERSA runtime");\n  });\n\n  it("rejects zero measured runs", async () => {
+  it("benchmarks the actual loaded native runtime and counts generated tokens", async () => {
+    const runtime = createLoadedRuntime();
+    let clock = 0;
+    const result = await benchmarkLoadedBersaRuntime({
+      runtime, promptTokenIds: [2, 4, 5],
+      generation: { maxNewTokens: 2, temperature: 0 },
+      warmupRuns: 1, measuredRuns: 2, now: () => { clock += 25; return clock; },
+    });
+    expect(result.totalGeneratedTokens).toBe(4);
+    expect(result.tokensPerSecond).toBe(80);
+    expect(runtime.status().completedRequests).toBe(3);
+  });
+
+  it("refuses to benchmark an unloaded native runtime", async () => {
+    const runtime = createLoadedRuntime();
+    runtime.unload();
+    await expect(benchmarkLoadedBersaRuntime({
+      runtime, promptTokenIds: [2, 4], generation: { maxNewTokens: 1 },
+    })).rejects.toThrow("unloaded BERSA runtime");
+  });
+
+  it("rejects zero measured runs", async () => {
     await expect(benchmarkBersaRuntime({
       measuredRuns: 0,
       runOnce: async () => ({ generatedTokens: 1 }),
