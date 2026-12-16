@@ -38,8 +38,9 @@ async function main(): Promise<void> {
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage: { prefix: "corpora", corpusId: pilot.corpusId },
     config: micro.config,
-    // Pilot threshold only: one reviewed French record in each of the ten
-    // dossier groups. Full production admission keeps the default 10,001.
+    // Source-record admission: at least one reviewed French record per dossier.
+    // The separate generated-example gate still requires 1,000 TRAIN examples
+    // per dossier before any model weights are allocated.
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 1,
