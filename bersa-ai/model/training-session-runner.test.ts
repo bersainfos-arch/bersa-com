@@ -3,6 +3,7 @@ import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
 import type { BersaTrainingExample } from "./dataset";
 import { initializeBersaModelWeights } from "./initialize";
+import { createBersaSupabaseArtifactStore } from "./supabase-artifact-store";
 import { resumeBersaTrainingSession, runBersaTrainingSession } from "./training-session-runner";
 
 class MemoryStore implements BersaArtifactStore {
@@ -64,6 +65,48 @@ describe("BERSA persistent training session runner", () => {
       { epochs: 1, shuffleSeed: 101 },
     );
 
+    expect(resumed.weights).toEqual(uninterrupted.weights);
+    expect(resumed.optimizerState.step).toBe(uninterrupted.optimizerState.step);
+    expect(resumed.optimizerState.firstMoments).toEqual(uninterrupted.optimizerState.firstMoments);
+    expect(resumed.optimizerState.secondMoments).toEqual(uninterrupted.optimizerState.secondMoments);
+    expect(resumed.manifest.completedEpoch).toBe(uninterrupted.manifest.completedEpoch);
+  });
+
+
+  it("restores an interrupted training run through the Supabase storage adapter", async () => {
+    const objects = new Map<string, Blob>();
+    const bucket = {
+      async download(key: string) {
+        const data = objects.get(key) ?? null;
+        return { data, error: data ? null : { message: "Object not found" } };
+      },
+      async upload(key: string, body: Blob, options?: { upsert?: boolean }) {
+        if (objects.has(key) && !options?.upsert) {
+          return { data: null, error: { message: "Object already exists" } };
+        }
+        objects.set(key, body);
+        return { data: { path: key }, error: null };
+      },
+    };
+    const durableStore = createBersaSupabaseArtifactStore({ bucket, prefix: "bersa-test" });
+    const uninterruptedStore = new MemoryStore();
+    const uninterruptedWeights = initializeBersaModelWeights(config, { seed: 97 });
+    const interruptedWeights = initializeBersaModelWeights(config, { seed: 97 });
+    const uninterrupted = await runBersaTrainingSession(
+      uninterruptedStore, examples, examples, config, uninterruptedWeights.weights,
+      { sessionId: "supabase-full-run", modelName: config.name, epochs: 2, shuffleSeed: 211 },
+    );
+    const firstPart = await runBersaTrainingSession(
+      durableStore, examples, examples, config, interruptedWeights.weights,
+      { sessionId: "supabase-resume-run", modelName: config.name, epochs: 1, shuffleSeed: 211 },
+    );
+    expect(firstPart.manifest.revision).toBe(1);
+
+    const resumed = await resumeBersaTrainingSession(
+      durableStore, "supabase-resume-run", examples, examples, config,
+      { epochs: 1, shuffleSeed: 211 },
+    );
+    expect(resumed.manifest.revision).toBe(2);
     expect(resumed.weights).toEqual(uninterrupted.weights);
     expect(resumed.optimizerState.step).toBe(uninterrupted.optimizerState.step);
     expect(resumed.optimizerState.firstMoments).toEqual(uninterrupted.optimizerState.firstMoments);
