@@ -28,8 +28,9 @@ export interface BersaDossierCorpusPreparation {
 
 /**
  * Converts folder JSONL payloads into a rights-screened, deduplicated corpus.
- * A dossier is not counted toward the 10,001-record target until preparation
- * accepts the record. Any malformed line keeps the import gate closed.
+ * A dossier source record is counted only after preparation accepts it.
+ * Generated next-token example coverage is enforced separately by the
+ * training-example-coverage gate; source-record counts are not example counts.
  */
 export function prepareBersaDossierCorpusJsonl(
   sources: Readonly<Record<string, string>>,
