@@ -3,7 +3,7 @@
  * Thresholds are supplied by the research team; this module invents no
  * universal quality score and never treats missing groups as passing.
  */
-import type { BersaEvaluation, BersaGroupedEvaluation } from "./trainer";
+import type { BersaEpochMetrics, BersaEvaluation, BersaGroupedEvaluation } from "./trainer";
 import type { BersaModelValidationReport } from "./model-version-registry";
 
 export interface BersaModelQualityPolicy {
@@ -165,4 +165,54 @@ export function assessBersaModelQuality(input: {
       notes: passed ? "All configured BERSA quality gates passed." : failures.join(" "),
     },
   };
+}
+
+
+/**
+ * Apply the same promotion policy directly to a completed durable streaming
+ * epoch. The epoch must carry both language and dossier held-out metrics from
+ * the same validation pass; absent or inconsistent coverage cannot pass.
+ */
+export function assessBersaStreamingEpochQuality(
+  metrics: BersaEpochMetrics,
+  policy: BersaModelQualityPolicy,
+  evaluatedAt?: string,
+): BersaModelQualityAssessment {
+  const languageMetrics = metrics.validationByLanguage;
+  const dossierMetrics = metrics.validationByDossier;
+  if (!languageMetrics || !dossierMetrics) {
+    throw new Error("Streaming epoch is missing grouped held-out validation metrics.");
+  }
+  const examples = languageMetrics.reduce((sum, group) => sum + group.examplesEvaluated, 0);
+  const tokens = languageMetrics.reduce((sum, group) => sum + group.tokenCount, 0);
+  const dossierExamples = dossierMetrics.reduce((sum, group) => sum + group.examplesEvaluated, 0);
+  const dossierTokens = dossierMetrics.reduce((sum, group) => sum + group.tokenCount, 0);
+  if (examples !== dossierExamples || tokens !== dossierTokens) {
+    throw new Error("Streaming epoch language and dossier validation totals do not match.");
+  }
+  const loss = tokens
+    ? languageMetrics.reduce((sum, group) => sum + group.loss * group.tokenCount, 0) / tokens
+    : 0;
+  const perplexity = tokens ? Math.exp(Math.min(loss, 80)) : 1;
+  if (metrics.validationLoss !== null
+    && Math.abs(metrics.validationLoss - loss) > Math.max(1e-9, Math.abs(loss) * 1e-8)) {
+    throw new Error("Streaming epoch overall validation loss does not match its grouped metrics.");
+  }
+  if (metrics.validationPerplexity !== null
+    && Math.abs(metrics.validationPerplexity - perplexity) > Math.max(1e-9, Math.abs(perplexity) * 1e-8)) {
+    throw new Error("Streaming epoch overall validation perplexity does not match its grouped metrics.");
+  }
+  const overall: BersaEvaluation = {
+    loss,
+    perplexity,
+    examplesEvaluated: examples,
+    tokenCount: tokens,
+  };
+  return assessBersaModelQuality({
+    overall,
+    languageMetrics,
+    dossierMetrics,
+    policy,
+    ...(evaluatedAt ? { evaluatedAt } : {}),
+  });
 }
