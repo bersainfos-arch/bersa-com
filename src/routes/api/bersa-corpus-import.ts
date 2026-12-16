@@ -117,7 +117,7 @@ async function handleImport(request: Request): Promise<Response> {
   }
 
   try {
-    const { ingestBersaDossierJsonlToDedicatedStore } = await import("@/bersa-ai/model/dossier-jsonl-ingestion.server");
+    const { ingestBersaDossierJsonlToDedicatedStore } = await import("../../../bersa-ai/model/dossier-jsonl-ingestion.server");
     const report = await ingestBersaDossierJsonlToDedicatedStore(
       dossierId,
       jsonlChunks(jsonl),
