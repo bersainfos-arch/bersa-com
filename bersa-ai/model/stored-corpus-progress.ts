@@ -71,7 +71,9 @@ export async function getBersaStoredCorpusProgress(
       target,
       remaining,
       completionPercent: Math.min(100, Math.round((accepted / target) * 10000) / 100),
-      ready: remaining === 0,
+      // A dossier is complete only when both its record quota and every
+      // explicitly configured language quota are satisfied.
+      ready: remaining === 0 && Object.values(languageShortages).every((shortage) => shortage === 0),
       languages,
       languageTargets,
       languageShortages,
