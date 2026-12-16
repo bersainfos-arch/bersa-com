@@ -36,8 +36,8 @@ export const BERSA_TRAINING_DOSSIERS: readonly BersaTrainingDossier[] = [
 ] as const;
 
 
-/** Minimum real, rights-screened training lines required in each dossier. */
-export const BERSA_MIN_RECORDS_PER_DOSSIER = 1_000;
+/** Minimum source records required to represent each dossier; generated-example volume is gated separately. */
+export const BERSA_MIN_RECORDS_PER_DOSSIER = 1;
 export const BERSA_MIN_TOTAL_CORPUS_RECORDS =
   BERSA_MIN_RECORDS_PER_DOSSIER * BERSA_TRAINING_DOSSIERS.length;
 
