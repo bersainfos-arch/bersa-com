@@ -169,6 +169,13 @@
       "when": 1797364800002,
       "tag": "0023_bersa_ai_source_rights_review_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797446807000,
+      "tag": "0024_bersa_ai_extracted_document_quarantine",
+      "breakpoints": true
     }
   ]
 }
