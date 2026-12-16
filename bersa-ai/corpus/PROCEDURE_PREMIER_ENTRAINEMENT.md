@@ -144,3 +144,23 @@ Ordre recommandé :
 3. Examiner les métriques de validation et de test du candidat ; son activation reste une décision distincte et n'est jamais automatique.
 
 Ce contrôle technique ne remplace ni l'expertise scientifique, ni une revue juridique des licences, ni l'évaluation indépendante du modèle.
+
+### Format exact du fichier JSONL à importer depuis le téléphone
+
+Préparer un fichier UTF-8 avec l'extension `.jsonl`. **Une ligne = un document JSON**, sans tableau englobant. Le dossier est choisi dans l'interface d'import ; ne pas le déduire du texte ni le fournir comme autorité dans le fichier.
+
+Exemple de structure (valeurs fictives de démonstration, à remplacer par les métadonnées réelles d'une source déjà examinée) :
+
+```json
+{"id":"science-doc-0001","title":"Titre réel du document","text":"Texte intégral dont l'utilisation pour l'entraînement a été vérifiée et autorisée.","language":"fr","authorization":"cc-by","includeInTraining":true,"sourceUrl":"https://example.org/document","candidateId":"REMPLACER_PAR_LES_64_CARACTERES_SHA256_DU_CANDIDAT","attribution":"Auteur, titre, éditeur, année et référence de licence"}
+```
+
+Règles impératives :
+- Remplacer toutes les valeurs de démonstration ; ne jamais importer `example.org` ou un faux identifiant candidat.
+- `candidateId` doit être l'identifiant SHA-256 de la source candidate enregistrée dans Supabase pour le dossier choisi. Le serveur consulte lui-même le registre PostgreSQL : le JSONL ne peut pas accorder de droits.
+- `authorization` doit correspondre exactement à la décision actuelle du registre. Une licence annoncée par une page web ou une URL seule ne suffit pas.
+- `includeInTraining` doit être `true` pour un document proposé à l'entraînement ; l'approbation reste soumise à la décision actuelle du registre.
+- Le texte doit être complet, correctement attribué, non corrompu et dans la limite configurée. Respecter les conditions de redistribution et d'usage commercial et dérivé.
+- Ne pas ajouter de conversations privées, de données personnelles sensibles, de documents confidentiels ou de textes sans autorisation.
+
+L'interface d'import actuelle accepte un fichier JSONL d'au plus 5 Mio par envoi. Importer séparément les dix dossiers, en réutilisant le même `corpusId` pour constituer une génération de corpus complète. Après chaque import, contrôler les nombres acceptés/rejetés ; puis lancer le workflow de vérification en lecture seule. L'import n'entraîne jamais le modèle.
