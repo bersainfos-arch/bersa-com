@@ -72,7 +72,15 @@ export function mapCrossrefWork(
   const doi = work.DOI?.trim().toLowerCase();
   const title = work.title?.find((item) => typeof item === "string" && item.trim())?.trim();
   if (!doi || !/^(10\.\d{4,9})\/[\S]+$/.test(doi) || !title) return null;
-  const landingPageUrl = safeHttpsUrl(work.URL) ?? `https://doi.org/${doi}`;
+  const suppliedLandingPage = safeHttpsUrl(work.URL);
+  const suppliedUrl = suppliedLandingPage ? new URL(suppliedLandingPage) : null;
+  // DOI identifiers are case-insensitive; emit one stable lowercase resolver URL
+  // when Crossref itself supplies a DOI resolver link.
+  const landingPageUrl = suppliedUrl
+    && (suppliedUrl.hostname.toLowerCase() === "doi.org"
+      || suppliedUrl.hostname.toLowerCase() === "dx.doi.org")
+    ? `https://doi.org/${doi}`
+    : suppliedLandingPage ?? `https://doi.org/${doi}`;
   const authors = (work.author ?? [])
     .map((author) => [author.given, author.family].filter(Boolean).join(" ").trim())
     .filter(Boolean);
