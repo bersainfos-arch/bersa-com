@@ -17,14 +17,14 @@ Le parcours cible est : interface BERSA → passerelle authentifiée → service
 - Pipeline d'entraînement, checkpoints, reprise, évaluation et export de candidats.
 - Manifeste de tenseurs, empreintes SHA-256, registre de versions et chargement contrôlé.
 - Runtime natif borné, contrôle de mémoire, génération token par token, streaming SSE et annulation.
-- Adaptateurs et contrats de transport privé ; protection des endpoints distants par jeton interne et HTTPS.
+- Adaptateurs et contrats de transport privé ; protection des endpoints distants par jeton interne et HTTPS.\n- Stockage privé des artefacts sur disque pour un hôte BERSA Node/Bun, avec permissions restrictives, écriture atomique et refus des liens symboliques.\n- Composition du service natif avec le stockage local et mesure dynamique de la RAM libre de l'hôte et du quota cgroup v1/v2 avant le chargement.
 - Recherche documentaire publique multi-sources et interface de chat existante.
 
 Ces éléments valident une base logicielle. Ils ne constituent pas un modèle entraîné ni un service opérationnel.
 
 ## Ce qui n'est pas encore disponible
 
-- Aucun hôte de calcul distant BERSA n'est actuellement confirmé comme disponible et mesuré.
+- Aucun hôte de calcul distant BERSA n'est actuellement confirmé comme disponible et mesuré. Le code de stockage local et de mesure RAM est prêt à être installé sur un tel hôte, mais il n'en crée pas un.
 - Aucun corpus de production suffisant et intégralement autorisé n'est confirmé.
 - Aucun poids BERSA-LM issus d'un entraînement réel et évalué n'est confirmé.
 - Aucun tokenizer final appris sur le corpus réel ni version active de production n'est confirmé.
@@ -44,7 +44,7 @@ En l'absence d'un hôte BERSA, le modèle ne peut pas effectuer d'inférence dis
 
 ## Contrôles récents
 
-Les tests du runtime, de l'annulation du streaming, de la validation des endpoints, du précontrôle mémoire et du transport HTTP natif sont ajoutés. Le commit `f76318cb770ce26bc1700ba054be30ccc1656829` a passé le CI complet (run `49741758679`) : TypeScript, tests automatisés, tests conversationnels, tests des modèles et de l'entraînement, build de production et contrôle d'indépendance.
+Les tests du runtime, de l'annulation du streaming, de la validation des endpoints, du précontrôle mémoire et du transport HTTP natif sont ajoutés. Le commit `a05f99e5b53102d6f96da4707dca9a9c1022f479` a passé le CI complet (run `49743457657`) : TypeScript, tests automatisés, tests conversationnels, tests des modèles et de l'entraînement, build de production et contrôle d'indépendance. Le run a aussi confirmé que la migration de mémoire privée n'a pas été appliquée.
 
 Ce succès valide le code et les tests uniquement. Il ne confirme ni l'existence d'un serveur, ni l'entraînement, ni la disponibilité de poids réels.
 
