@@ -159,7 +159,7 @@ export async function trainBersaFromStoredCorpusStreams(
   for await (const example of createExamples(readTestRecords)()) {
     const tape = new GradientTape();
     try {
-      const logits = differentiableBersaForward(tape, example.inputTokenIds, config, initialized.weights);
+      const logits = differentiableBersaForward(tape, example.inputTokenIds, config, training.weights);
       const result = tokenCrossEntropy(
         logits.value.data, logits.value.rows, logits.value.columns, example.targetTokenIds,
       );
