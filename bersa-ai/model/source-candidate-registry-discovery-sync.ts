@@ -32,6 +32,11 @@ function canonicalUrl(raw: string): string {
   url.searchParams.sort();
   return url.toString();
 }
+function normalizePublishedAt(value: string | undefined): string | null {
+  if (!value) return null;
+  const milliseconds = Date.parse(value);
+  return Number.isFinite(milliseconds) ? new Date(milliseconds).toISOString() : null;
+}
 async function candidateId(dossierId: string, url: string): Promise<string> {
   const bytes = new TextEncoder().encode(dossierId + "\n" + url);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -57,7 +62,7 @@ export async function syncBersaDiscoveredSourcesToSupabase(
     payload.push({
       dossierId, candidateId: await candidateId(dossierId, url), canonicalUrl: url,
       title: source.title.slice(0, 300), provider: source.provider.slice(0, 120),
-      excerpt: source.excerpt.slice(0, 2000), publishedAt: source.publishedAt ?? null,
+      excerpt: source.excerpt.slice(0, 2000), publishedAt: normalizePublishedAt(source.publishedAt),
       firstDiscoveredAt: timestamp, lastDiscoveredAt: timestamp,
       trainingEligible: false, discoveryStatus: "candidate_only",
     });
