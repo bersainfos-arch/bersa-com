@@ -52,11 +52,20 @@ function validatePrefix(value: string): string {
 }
 
 function validateExample(example: BersaTrainingExample, config: BersaModelConfig): void {
-  if (!example || !Array.isArray(example.inputTokenIds) || !Array.isArray(example.targetTokenIds)
+  if (!example || typeof example.recordId !== "string" || !example.recordId.trim()
+    || typeof example.language !== "string" || !/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(example.language)
+    || (example.dossierId !== undefined
+      && (typeof example.dossierId !== "string" || !example.dossierId.trim()))
+    || !Array.isArray(example.inputTokenIds) || !Array.isArray(example.targetTokenIds)
     || example.inputTokenIds.length === 0
     || example.inputTokenIds.length !== example.targetTokenIds.length
     || example.inputTokenIds.length > config.maximumSequenceLength) {
-    throw new Error("Streaming dataset example is incompatible with the BERSA model context.");
+    throw new Error("Streaming dataset example is incompatible with the BERSA model context or metadata.");
+  }
+  for (const tokenId of [...example.inputTokenIds, ...example.targetTokenIds]) {
+    if (!Number.isSafeInteger(tokenId) || tokenId < 0 || tokenId >= config.vocabularySize) {
+      throw new Error("Streaming dataset example contains a token outside the BERSA vocabulary.");
+    }
   }
 }
 
