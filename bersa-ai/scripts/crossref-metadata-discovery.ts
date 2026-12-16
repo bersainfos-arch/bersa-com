@@ -6,6 +6,7 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export interface CrossrefWork {
   DOI?: string;
@@ -142,7 +143,7 @@ async function main(): Promise<void> {
   }) + "\n");
 }
 
-if (import.meta.main) {
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   main().catch((error: unknown) => {
     process.stderr.write(`BERSA metadata discovery failed: ${error instanceof Error ? error.message : "unknown error"}\n`);
     process.exitCode = 1;
