@@ -14,8 +14,17 @@ const record = {
 };
 
 describe("BERSA multi-dossier training registry", () => {
-  it("defines several independent corpus folders", () => {
-    expect(BERSA_TRAINING_DOSSIERS.length).toBeGreaterThanOrEqual(8);
+  it("defines the ten stable scientific dossier IDs and unique folder names", () => {
+    expect(BERSA_TRAINING_DOSSIERS).toHaveLength(10);
+    expect(BERSA_TRAINING_DOSSIERS.map((item) => item.id)).toEqual([
+      "general", "education", "science", "mathematics", "law-governance",
+      "history-culture", "technology", "economy-development", "health", "environment",
+    ]);
+    expect(BERSA_TRAINING_DOSSIERS.map((item) => item.folder)).toEqual([
+      "01-general", "02-education", "03-sciences", "04-mathematiques",
+      "05-droit-gouvernance", "06-histoire-cultures", "07-technologies-numerique",
+      "08-economie-developpement", "09-sante", "10-environnement",
+    ]);
     expect(new Set(BERSA_TRAINING_DOSSIERS.map((item) => item.id)).size)
       .toBe(BERSA_TRAINING_DOSSIERS.length);
     expect(new Set(BERSA_TRAINING_DOSSIERS.map((item) => item.folder)).size)
