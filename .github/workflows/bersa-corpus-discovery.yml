@@ -8,6 +8,21 @@ on:
         required: true
         type: string
         default: "open education"
+      dossier:
+        description: "Dossier scientifique BERSA à alimenter"
+        required: true
+        type: choice
+        options:
+          - science
+          - education
+          - general
+          - mathematics
+          - law-governance
+          - history-culture
+          - technology
+          - economy-development
+          - health
+          - environment
       rows:
         description: "Nombre maximal de notices (1 à 50)"
         required: true
@@ -34,11 +49,12 @@ jobs:
       - name: Découvrir des notices Crossref sans télécharger les textes
         env:
           BERSA_CROSSREF_QUERY: ${{ inputs.query }}
-          BERSA_CROSSREF_ROWS: ${{ inputs.rows }}\n          BERSA_CROSSREF_DOSSIER: ${{ inputs.dossier }}
+          BERSA_CROSSREF_ROWS: ${{ inputs.rows }}
+          BERSA_CROSSREF_DOSSIER: ${{ inputs.dossier }}
           BERSA_CROSSREF_OUTPUT: bersa-ai/corpus/discovered-crossref.jsonl
         run: bun run bersa:corpus:discover-crossref
 
-      - name: Publier le registre de candidats pour revue humaine
+      - name: Publier les candidats en attente de validation
         uses: actions/upload-artifact@v4
         with:
           name: bersa-crossref-rights-pending
