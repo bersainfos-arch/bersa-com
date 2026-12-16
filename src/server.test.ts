@@ -296,6 +296,32 @@ describe("BERSA AI Worker binding", () => {
     expect(upstream).not.toHaveBeenCalled();
   });
 
+  it("rejects unauthenticated chat before calling the private native compute binding", async () => {
+    const serviceFetch = vi.fn();
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://bersa.test",
+          "cf-connecting-ip": "192.0.2.126",
+        },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+      }),
+      {
+        BERSA_NATIVE_COMPUTE: { fetch: serviceFetch },
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
+      {},
+    );
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Connectez-vous pour utiliser BERSA AI.",
+    });
+    expect(serviceFetch).not.toHaveBeenCalled();
+  });
+
   it("routes chat exclusively to the private BERSA server when configured", async () => {
     const privateStream = new ReadableStream<Uint8Array>({
       start(controller) {
