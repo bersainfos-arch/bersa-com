@@ -16,6 +16,9 @@ export interface BersaNativeComputeServiceOptions {
   readonly maximumMessages?: number;
   readonly maximumMessageCharacters?: number;
   readonly maximumTokens?: number;
+  /** Required by remote deployments that expose the HTTPS OpenAI-compatible routes. */
+  readonly internalToken?: string;
+  readonly modelId?: string;
 }
 
 export interface BersaNativeComputeService {
@@ -48,6 +51,8 @@ export function createBersaNativeComputeService(
     ...(options.maximumMessages !== undefined ? { maximumMessages: options.maximumMessages } : {}),
     ...(options.maximumMessageCharacters !== undefined ? { maximumMessageCharacters: options.maximumMessageCharacters } : {}),
     ...(options.maximumTokens !== undefined ? { maximumTokens: options.maximumTokens } : {}),
+    ...(options.internalToken !== undefined ? { internalToken: options.internalToken } : {}),
+    ...(options.modelId !== undefined ? { modelId: options.modelId } : {}),
   });
   return { fetch, manager };
 }
