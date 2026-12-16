@@ -28,6 +28,13 @@ describe("BERSA private inference provider", () => {
     })).not.toThrow();
   });
 
+  it("requires a private token before connecting to a remote inference server", () => {
+    expect(() => createLocalBersaProvider({
+      baseUrl: "https://inference.bersa.internal",
+      model: "bersa-core",
+    })).toThrow("A private internal token is required for remote BERSA AI servers.");
+  });
+
   it("reports ready only when the configured model is actually served", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       data: [{ id: "bersa-core" }],
@@ -56,6 +63,7 @@ describe("BERSA private inference provider", () => {
     const provider = createLocalBersaProvider({
       baseUrl: "https://inference.bersa.internal",
       model: "bersa-core",
+      internalToken: "private-test-token",
     });
 
     await expect(provider.health()).resolves.toBe(false);
@@ -104,6 +112,7 @@ describe("BERSA private inference provider", () => {
     const provider = createLocalBersaProvider({
       baseUrl: "https://inference.bersa.internal",
       model: "bersa-core",
+      internalToken: "private-test-token",
     });
     const chunks: string[] = [];
     for await (const chunk of provider.stream({
@@ -128,6 +137,7 @@ describe("BERSA private inference provider", () => {
     const provider = createLocalBersaProvider({
       baseUrl: "https://inference.bersa.internal",
       model: "bersa-core",
+      internalToken: "private-test-token",
     });
     const chunks: string[] = [];
     await expect(async () => {
@@ -149,6 +159,7 @@ describe("BERSA private inference provider", () => {
     const provider = createLocalBersaProvider({
       baseUrl: "https://inference.bersa.internal",
       model: "bersa-core",
+      internalToken: "private-test-token",
     });
     const chunks: string[] = [];
     for await (const chunk of provider.stream({
@@ -168,6 +179,7 @@ describe("BERSA private inference provider", () => {
     const provider = createLocalBersaProvider({
       baseUrl: "https://inference.bersa.internal",
       model: "bersa-core",
+      internalToken: "private-test-token",
     });
     const chunks: string[] = [];
     await expect(async () => {
@@ -189,6 +201,7 @@ describe("BERSA private inference provider", () => {
     const provider = createLocalBersaProvider({
       baseUrl: "https://inference.bersa.internal",
       model: "bersa-core",
+      internalToken: "private-test-token",
     });
     const chunks: string[] = [];
     for await (const chunk of provider.stream({
@@ -226,6 +239,7 @@ describe("BERSA private inference provider", () => {
     const provider = createLocalBersaProvider({
       baseUrl: "https://inference.bersa.internal",
       model: "bersa-core",
+      internalToken: "private-test-token",
     });
     const iterator = provider.stream({ messages: [{ role: "user", content: "Test annulation" }] });
     expect((await iterator.next()).value).toBe("Premier");
