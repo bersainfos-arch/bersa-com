@@ -58,15 +58,16 @@ async function readCgroupV1Memory(): Promise<{ limit: number; usage: number } | 
       readFile("/sys/fs/cgroup/memory/memory.limit_in_bytes", "utf8"),
       readFile("/sys/fs/cgroup/memory/memory.usage_in_bytes", "utf8"),
     ]);
-    const limit = Number(limitText.trim());
-    const usage = Number(usageText.trim());
+    const limitBig = BigInt(limitText.trim());
+    const usageBig = BigInt(usageText.trim());
     // cgroup v1 commonly represents "unlimited" with a very large sentinel.
-    if (!Number.isSafeInteger(limit) || !Number.isSafeInteger(usage) || usage < 0) {
+    if (limitBig >= 0x7ffffffffffff000n) return null;
+    if (limitBig <= 0n || usageBig < 0n
+      || limitBig > BigInt(Number.MAX_SAFE_INTEGER)
+      || usageBig > BigInt(Number.MAX_SAFE_INTEGER)) {
       throw new Error("Invalid cgroup v1 memory controller values.");
     }
-    if (limit >= 0x7ffffffffffff000) return null;
-    if (limit <= 0) throw new Error("Invalid cgroup v1 memory limit.");
-    return { limit, usage };
+    return { limit: Number(limitBig), usage: Number(usageBig) };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
