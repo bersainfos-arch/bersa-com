@@ -26,6 +26,7 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
 import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
 import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
+import { assertBersaGeneratedAsyncExampleCoverage } from "./training-example-coverage";
 
 export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
   /** Current trusted PostgreSQL rights-ledger lookup; required for training. */
@@ -194,6 +195,9 @@ export async function trainBersaStreamingFromStoredCorpus(
   const dataset = await prepareBersaStoredCorpusDataset(
     options.store, options.storage, datasetOptions,
   );
+  await assertBersaGeneratedAsyncExampleCoverage([
+    dataset.createTrainingExamples, dataset.createValidationExamples, dataset.createTestExamples,
+  ]);
   const tokenizerArtifactBytes = encodeBersaTokenizer(dataset.tokenizer);
   if (options.maximumTokenizerArtifactBytes !== undefined) {
     if (!Number.isSafeInteger(options.maximumTokenizerArtifactBytes)
@@ -291,6 +295,9 @@ export async function resumeBersaStreamingFromStoredCorpus(
   await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
   await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
   const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
+  await assertBersaGeneratedAsyncExampleCoverage([
+    dataset.createTrainingExamples, dataset.createValidationExamples, dataset.createTestExamples,
+  ]);
   const basePrefix = options.training.checkpointPrefix.replace(/^\/+|\/+$/g, "");
   if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\")) {
     throw new Error("Invalid BERSA stored-corpus checkpoint prefix.");
