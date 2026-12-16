@@ -248,10 +248,8 @@ describe("BERSA durable corpus batch store", () => {
       records: [record], rejectedCount: 0,
     };
     const first = await appendBersaPreparedCorpusBatch(store, options, input);
-    const legacy = {
-      ...first,
-      batches: first.batches.map(({ payloadSha256: _hash, ...batch }) => batch),
-    };
+    const legacy = JSON.parse(JSON.stringify(first)) as typeof first;
+    delete (legacy.batches[0] as unknown as Record<string, unknown>)["payloadSha256"];
     store.values.set("corpus/legacy-checksum-upgrade/manifest.json",
       new TextEncoder().encode(JSON.stringify(legacy)));
     const upgraded = await appendBersaPreparedCorpusBatch(store, options, input);
