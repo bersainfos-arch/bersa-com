@@ -51,6 +51,76 @@ describe("BERSA reverse-mode automatic differentiation", () => {
     expect(x.grad?.[0]).toBeCloseTo(0.5, 4);
   });
 
+  it("matches finite differences for causal-attention query, key and value gradients", () => {
+    const queryValues = new Float32Array([0.2, -0.4, 0.7, 0.1]);
+    const keyValues = new Float32Array([-0.3, 0.5, 0.6, -0.2]);
+    const valueValues = new Float32Array([0.8, -0.1, 0.3, 0.9]);
+    const seed = new Float32Array([0.4, -0.7, 0.2, 0.6]);
+    const evaluate = () => {
+      const tape = new GradientTape();
+      const q = tape.variable(matrix(2, 2, new Float32Array(queryValues)));
+      const k = tape.variable(matrix(2, 2, new Float32Array(keyValues)));
+      const v = tape.variable(matrix(2, 2, new Float32Array(valueValues)));
+      const output = adCausalAttention(tape, q, k, v, 1);
+      let objective = 0;
+      for (let i = 0; i < seed.length; i += 1) objective += output.value.data[i]! * seed[i]!;
+      tape.backward(output, seed);
+      const gradients = [q.grad![1]!, k.grad![0]!, v.grad![2]!];
+      tape.release();
+      return { objective, gradients };
+    };
+    const analytic = evaluate().gradients;
+    const arrays = [queryValues, keyValues, valueValues];
+    const indices = [1, 0, 2];
+    const epsilon = 1e-3;
+    for (let parameter = 0; parameter < arrays.length; parameter += 1) {
+      const values = arrays[parameter]!;
+      const index = indices[parameter]!;
+      const original = values[index]!;
+      values[index] = original + epsilon;
+      const upper = evaluate().objective;
+      values[index] = original - epsilon;
+      const lower = evaluate().objective;
+      values[index] = original;
+      const numerical = (upper - lower) / (2 * epsilon);
+      expect(Math.abs(analytic[parameter]! - numerical)).toBeLessThan(2e-3);
+    }
+  });
+
+  it("matches finite differences for LayerNorm input and scale gradients", () => {
+    const inputValues = new Float32Array([0.2, -0.5, 1.1]);
+    const scaleValues = new Float32Array([0.8, 1.2, -0.7]);
+    const biasValues = new Float32Array([0.1, -0.2, 0.3]);
+    const seed = new Float32Array([0.3, -0.6, 0.9]);
+    const evaluate = () => {
+      const tape = new GradientTape();
+      const input = tape.variable(matrix(1, 3, new Float32Array(inputValues)));
+      const scale = tape.variable(matrix(1, 3, new Float32Array(scaleValues)));
+      const bias = tape.variable(matrix(1, 3, new Float32Array(biasValues)));
+      const output = adLayerNorm(tape, input, scale, bias);
+      let objective = 0;
+      for (let i = 0; i < seed.length; i += 1) objective += output.value.data[i]! * seed[i]!;
+      tape.backward(output, seed);
+      const gradients = [input.grad![0]!, scale.grad![1]!];
+      tape.release();
+      return { objective, gradients };
+    };
+    const analytic = evaluate().gradients;
+    const cases = [{ values: inputValues, index: 0 }, { values: scaleValues, index: 1 }];
+    const epsilon = 1e-3;
+    for (let parameter = 0; parameter < cases.length; parameter += 1) {
+      const { values, index } = cases[parameter]!;
+      const original = values[index]!;
+      values[index] = original + epsilon;
+      const upper = evaluate().objective;
+      values[index] = original - epsilon;
+      const lower = evaluate().objective;
+      values[index] = original;
+      const numerical = (upper - lower) / (2 * epsilon);
+      expect(Math.abs(analytic[parameter]! - numerical)).toBeLessThan(2e-3);
+    }
+  });
+
   it("backpropagates through causal attention without future-token leakage", () => {
     const tape = new GradientTape();
     const q = tape.variable(matrix(2, 2, new Float32Array([1, 0, 1, 0])));
