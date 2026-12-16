@@ -273,6 +273,11 @@ export async function resumeBersaStreamingFromStoredCorpus(
       ),
     },
   );
+  // A rights decision may be revoked while a resumed run is completing.
+  // Revalidate again immediately before opening the held-out test partition.
+  await assertStoredCorpusRightsCurrent(
+    options.store, options.storage, options.rightsEvidenceProvider,
+  );
   const testEvaluation = await evaluateBersaAsyncExamples(
     dataset.createTestExamples(), options.config, resumed.weights,
   );
