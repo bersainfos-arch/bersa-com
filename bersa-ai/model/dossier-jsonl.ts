@@ -30,7 +30,7 @@ export interface BersaJsonlImportOptions {
 }
 
 const AUTHORIZATIONS = new Set<CorpusAuthorization>([
-  "public-domain", "cc0", "cc-by", "cc-by-sa",
+  "public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission",
   "user-authorized", "unknown", "restricted",
 ]);
 
