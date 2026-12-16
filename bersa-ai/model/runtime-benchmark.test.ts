@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { benchmarkBersaRuntime, benchmarkLoadedBersaRuntime } from "./runtime-benchmark";
 import { initializeBersaModelWeights } from "./initialize";
 import { BersaModelRuntime } from "./runtime";
+import type { BersaModelWeights } from "./model";
 import type { BersaModelConfig } from "./architecture";
 
 const tinyConfig: BersaModelConfig = {
@@ -13,7 +14,32 @@ const tinyConfig: BersaModelConfig = {
 
 function createLoadedRuntime() {
   const initialized = initializeBersaModelWeights(tinyConfig, { seed: 901 });
-  return new BersaModelRuntime(tinyConfig, initialized.weights, {
+  const trainable = initialized.weights;
+  const weights: BersaModelWeights = {
+    tokenEmbeddings: trainable.tokenEmbeddings.value,
+    positionEmbeddings: trainable.positionEmbeddings.value,
+    blocks: trainable.blocks.map((block) => ({
+      attentionNormScale: block.attentionNormScale.value.data,
+      attentionNormBias: block.attentionNormBias.value.data,
+      queryWeights: block.queryWeights.value,
+      queryBias: block.queryBias.value.data,
+      keyWeights: block.keyWeights.value,
+      keyBias: block.keyBias.value.data,
+      valueWeights: block.valueWeights.value,
+      valueBias: block.valueBias.value.data,
+      attentionOutputWeights: block.attentionOutputWeights.value,
+      attentionOutputBias: block.attentionOutputBias.value.data,
+      feedForwardNormScale: block.feedForwardNormScale.value.data,
+      feedForwardNormBias: block.feedForwardNormBias.value.data,
+      feedForwardUpWeights: block.feedForwardUpWeights.value,
+      feedForwardUpBias: block.feedForwardUpBias.value.data,
+      feedForwardDownWeights: block.feedForwardDownWeights.value,
+      feedForwardDownBias: block.feedForwardDownBias.value.data,
+    })),
+    finalNormScale: trainable.finalNormScale.value.data,
+    finalNormBias: trainable.finalNormBias.value.data,
+  };
+  return new BersaModelRuntime(tinyConfig, weights, {
     maximumWeightBytes: 1_000_000, maximumNewTokens: 2,
   });
 }
