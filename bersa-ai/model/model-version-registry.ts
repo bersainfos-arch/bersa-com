@@ -97,7 +97,7 @@ async function readVersion(store: BersaArtifactStore, versionId: string): Promis
     || !/^[a-f0-9]{64}$/.test(record.tokenizerSha256)
     || ((record.trainingReportKey === undefined) !== (record.trainingReportSha256 === undefined))
     || (record.trainingReportKey !== undefined && (typeof record.trainingReportKey !== "string"
-      || !record.trainingReportKey.startsWith(record.artifactPrefix.replace(/\\/+$/g, "") + "/")
+      || !record.trainingReportKey.startsWith(record.artifactPrefix.replace(/\/+$/g, "") + "/")
       || !/^[a-f0-9]{64}$/.test(record.trainingReportSha256 ?? "")))) {
     throw new Error("BERSA model version record is invalid.");
   }
@@ -229,7 +229,7 @@ export async function registerBersaModelVersion(
     .map((byte) => byte.toString(16).padStart(2, "0")).join("");
   let trainingReportSha256: string | undefined;
   if (input.trainingReportKey !== undefined) {
-    const expectedReportKey = input.artifactPrefix.replace(/\\/+$/g, "") + "/training-report.json";
+    const expectedReportKey = input.artifactPrefix.replace(/\/+$/g, "") + "/training-report.json";
     if (input.trainingReportKey !== expectedReportKey) {
       throw new Error("The BERSA training report key must match the candidate artifact prefix.");
     }
