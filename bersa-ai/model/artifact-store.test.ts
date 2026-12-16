@@ -56,6 +56,25 @@ describe("BERSA progressive artifact storage", () => {
     }
   });
 
+  it("does not publish a manifest when storage corrupts a shard during upload", async () => {
+    const store = new MemoryArtifactStore();
+    const originalGet = store.get.bind(store);
+    store.get = async (key: string) => {
+      const persisted = await originalGet(key);
+      if (!persisted || !key.endsWith(".i8")) return persisted;
+      const corrupted = new Uint8Array(persisted);
+      corrupted[0] = corrupted[0]! ^ 0x01;
+      return corrupted;
+    };
+
+    await expect(writeBersaQuantizedArtifacts(store, tensors, {
+      prefix: "models/read-after-write-failure",
+      modelName: "BERSA-test",
+      shardBytes: 1024,
+    })).rejects.toThrow("read-after-write verification");
+    expect(store.values.has("models/read-after-write-failure/manifest.json")).toBe(false);
+  });
+
   it("verifies every published shard without loading tensor values", async () => {
     const store = new MemoryArtifactStore();
     const manifest = await writeBersaQuantizedArtifacts(store, tensors, {
