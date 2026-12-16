@@ -36,6 +36,9 @@ export interface BersaEpochMetrics {
   readonly validationPerplexity: number | null;
   readonly examplesTrained: number;
   readonly optimizerStep: number;
+  /** Present on streaming runs that compute held-out subgroup diagnostics. */
+  readonly validationByLanguage?: readonly BersaGroupedEvaluation[];
+  readonly validationByDossier?: readonly BersaGroupedEvaluation[];
 }
 
 export interface BersaTrainingResult {
