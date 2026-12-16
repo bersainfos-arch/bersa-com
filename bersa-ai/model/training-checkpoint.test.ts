@@ -4,6 +4,7 @@ import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
 import { decodeBersaTrainingCheckpoint, encodeBersaTrainingCheckpoint } from "./training-checkpoint";
 import { createAdamWState } from "./training";
+import { decodeBersaCheckpoint, encodeBersaCheckpoint } from "./checkpoint";
 import { getBersaTrainableParameters, trainBersaSequenceStep } from "./train-step";
 
 const config: BersaModelConfig = {
@@ -90,6 +91,38 @@ describe("BERSA resumable training checkpoint", () => {
       new Float32Array(initialized.weights.tokenEmbeddings.value.data.length));
     expect(() => encodeBersaTrainingCheckpoint(config, initialized.weights, state))
       .toThrow("complete AdamW moments");
+  });
+
+  it("rejects a restored checkpoint with a missing second-moment tensor", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 23 });
+    const state = createAdamWState();
+    trainBersaSequenceStep([0, 1], [1, 2], config, initialized.weights, state);
+    const validBytes = encodeBersaTrainingCheckpoint(config, initialized.weights, state);
+    const checkpoint = decodeBersaCheckpoint(validBytes);
+    const incomplete = {
+      ...checkpoint,
+      tensors: checkpoint.tensors.filter((tensor) => !tensor.name.startsWith("optimizer.second.")),
+    };
+    const corruptedBytes = encodeBersaCheckpoint(incomplete);
+    expect(() => decodeBersaTrainingCheckpoint(corruptedBytes, config))
+      .toThrow("incomplete or unexpected AdamW moments");
+  });
+
+  it("rejects negative second moments when restoring a checkpoint", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 29 });
+    const state = createAdamWState();
+    trainBersaSequenceStep([0, 1], [1, 2], config, initialized.weights, state);
+    const validBytes = encodeBersaTrainingCheckpoint(config, initialized.weights, state);
+    const checkpoint = decodeBersaCheckpoint(validBytes);
+    const corrupted = {
+      ...checkpoint,
+      tensors: checkpoint.tensors.map((tensor) => tensor.name.startsWith("optimizer.second.")
+        ? { ...tensor, values: new Float32Array([-1, ...tensor.values.slice(1)]) }
+        : tensor),
+    };
+    const corruptedBytes = encodeBersaCheckpoint(corrupted);
+    expect(() => decodeBersaTrainingCheckpoint(corruptedBytes, config))
+      .toThrow("invalid optimizer moment");
   });
 
   it("refuses non-finite optimizer moments before saving", () => {
