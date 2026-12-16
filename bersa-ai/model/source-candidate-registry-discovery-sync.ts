@@ -3,6 +3,7 @@
  * This module never fetches full text or grants training rights.
  */
 import type { BersaSourceCandidate } from "./dossier-source-discovery";
+import { auditBersaSourceCandidates, type BersaSourceQualityReport } from "./source-candidate-quality";
 
 export interface BersaDiscoverySyncClient {
   rpc(name: string, args: Readonly<Record<string, unknown>>):
@@ -13,6 +14,7 @@ export interface BersaDiscoverySyncReport {
   readonly processed: number;
   readonly total: number;
   readonly trainingEligible: false;
+  readonly quality: BersaSourceQualityReport;
 }
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -67,6 +69,10 @@ export async function syncBersaDiscoveredSourcesToSupabase(
       trainingEligible: false, discoveryStatus: "candidate_only",
     });
   }
+  const quality = auditBersaSourceCandidates(payload.map((item) => ({
+    dossierId: item.dossierId, candidateId: item.candidateId, canonicalUrl: item.canonicalUrl,
+    title: item.title, provider: item.provider, excerpt: item.excerpt,
+  })));
   const { data, error } = await client.rpc("bersa_sync_source_candidates", {
     p_dossier_id: dossierId, p_candidates: payload, p_maximum: 250000,
   });
@@ -79,5 +85,5 @@ export async function syncBersaDiscoveredSourcesToSupabase(
     || !Number.isSafeInteger(report["total"]) || report["trainingEligible"] !== false) {
     throw new Error("BERSA discovery registry report failed integrity checks.");
   }
-  return { dossierId, processed: payload.length, total: report["total"] as number, trainingEligible: false };
+  return { dossierId, processed: payload.length, total: report["total"] as number, trainingEligible: false, quality };
 }
