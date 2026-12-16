@@ -37,7 +37,42 @@ Le marqueur `x-bersa-internal-protocol` reste un marqueur de version, pas un sec
 
 Le Service Binding Cloudflare demeure un transport optionnel Worker-vers-Worker ; il n'est ni une obligation de l'architecture retenue, ni une capacité de calcul, et ne doit pas être confondu avec Workers AI.
 
-## 4. Préconditions matérielles et mémoire
+## 4. Hôte BERSA contrôlé et stockage privé sur disque
+
+Deux nouveaux modules permettent de préparer un hôte Node/Bun contrôlé par BERSA sans utiliser un binding Cloudflare :
+
+- `model/filesystem-artifact-store.server.ts` : stockage privé sur disque, racine absolue, permissions de répertoire `0700` et de fichiers `0600`, refus des chemins relatifs/traversées/liens symboliques, publication atomique, refus d'écrasement des artefacts immuables et mises à jour limitées aux enregistrements de registre explicitement autorisés.
+- `src/filesystem-native-compute-service.server.ts` : compose ce stockage avec le runtime natif et le handler HTTP privé existants. Le registre de versions PostgreSQL doit être fourni explicitement dans `model.registryControlPlane`, et le budget mémoire doit être renseigné.
+
+Exemple de composition côté processus privé BERSA :
+
+```ts
+const service = createBersaFilesystemNativeComputeService({
+  rootDirectory: process.env.BERSA_MODEL_ARTIFACTS_DIR!,
+  internalToken: process.env.BERSA_AI_INTERNAL_TOKEN!,
+  modelId: process.env.BERSA_AI_MODEL!,
+  model: {
+    modelName: BERSA_110M_CONFIG.name,
+    config: BERSA_110M_CONFIG,
+    availableMemoryBytes: measuredAvailableBytes,
+    artifacts: {
+      maximumArtifactBytes: 512 * 1024 * 1024,
+      maximumTensorArtifactBytes: 256 * 1024 * 1024,
+      maximumFloat32WeightBytes: 512 * 1024 * 1024,
+    },
+    runtime: { maximumWeightBytes: 512 * 1024 * 1024, maximumNewTokens: 512 },
+    registryControlPlane: bersaPostgresModelRegistry,
+  },
+});
+
+Bun.serve({ hostname: "127.0.0.1", port: 8788, fetch: service.fetch });
+```
+
+Cet exemple est un contrat d'intégration, pas une configuration déployée. Le processus doit être lancé derrière un reverse proxy HTTPS privé ou un tunnel sécurisé, ne doit pas écouter publiquement sans authentification réseau, et doit charger ses secrets depuis l'environnement protégé. `measuredAvailableBytes` doit provenir d'une mesure réelle du processus/conteneur, pas d'une valeur arbitraire.
+
+Le service de calcul distant n'est pas le Worker Cloudflare. Le stockage local doit résider sur un disque privé contrôlé par BERSA et être sauvegardé séparément. Le code ne crée ni serveur, ni capacité matérielle, ni base PostgreSQL.
+
+## 5. Préconditions matérielles et mémoire
 
 L'architecture BERSA-LM-110M représente environ 424,2 Mio de poids Float32. Le précontrôle mémoire prend désormais en compte le pic du chargement et le pic de l'inférence, dont le cache KV, la mémoire d'attention, les logits, le tokenizer et une réserve d'exécution.
 
@@ -45,7 +80,7 @@ Le budget fourni au chargeur doit provenir de mesures réelles de mémoire dispo
 
 Aucun hôte de calcul distant BERSA n'est actuellement confirmé comme disponible. Aucun entraînement 110M ne doit être lancé avant le pilote matériel, le benchmark CPU/RAM/disque/réseau et la validation du corpus.
 
-## 5. État réel au 16 décembre 2026
+## 6. État réel au 16 décembre 2026
 
 **Présent et testé en CI :**
 - runtime natif et tokenizer BPE ;
@@ -67,7 +102,7 @@ Aucun hôte de calcul distant BERSA n'est actuellement confirmé comme disponibl
 
 Le CI valide le code et les tests synthétiques. Il ne constitue ni un entraînement, ni une preuve de disponibilité matérielle, ni une démonstration d'inférence réelle.
 
-## 6. Étapes restantes obligatoires
+## 7. Étapes restantes obligatoires
 
 1. Vérifier les migrations et le stockage dédié des artefacts sans modifier les données de production.
 2. Obtenir un hôte distant contrôlé par BERSA et mesurer ses ressources réelles.
