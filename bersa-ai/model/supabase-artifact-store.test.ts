@@ -106,4 +106,22 @@ describe("BERSA Supabase artifact store", () => {
     const bucket = makeBucket();
     const store = createBersaSupabaseArtifactStore({ bucket });
     await expect(store.get("models/\u0001/weights.i8")).rejects.toThrow("key");
-  });});
+  });
+
+  it("allows updates to session manifests but never to immutable checkpoint revisions", async () => {
+    const bucket = makeBucket();
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    const manifestKey = "training-sessions/session-001/session.json";
+    const mutable = { "content-type": "application/json", "bersa-mutable": "true" };
+    await store.put(manifestKey, new Uint8Array([1]), mutable);
+    await store.put(manifestKey, new Uint8Array([2]), mutable);
+    expect(bucket.upload).toHaveBeenLastCalledWith(manifestKey, expect.any(Blob), {
+      contentType: "application/json", upsert: true,
+    });
+    await expect(store.put(
+      "training-sessions/session-001/revisions/checkpoint-00000002.bin",
+      new Uint8Array([3]),
+      { "bersa-mutable": "true" },
+    )).rejects.toThrow("allowlisted");
+  });
+});
