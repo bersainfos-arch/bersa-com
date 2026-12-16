@@ -28,6 +28,9 @@ Le bucket est sélectionné par `BERSA_AI_STORAGE_BUCKET`. Le serveur utilise `S
 
 ## 3. Import persistant du corpus dans Supabase
 
+Consulter aussi le guide opérateur détaillé : [GUIDE_OPERATEUR_SOURCES_ET_IMPORT.md](./GUIDE_OPERATEUR_SOURCES_ET_IMPORT.md). Il précise le schéma JSONL exact, la vérification des sources, le calcul du candidat et les contrôles avant import.
+
+
 Le point d'entrée serveur existant est `ingestBersaDossierJsonlToDedicatedStore(dossierId, chunks, options)`, dans `bersa-ai/model/dossier-jsonl-ingestion.server.ts`.
 
 - `chunks` est un `AsyncIterable<string>` de fragments JSONL UTF-8.
