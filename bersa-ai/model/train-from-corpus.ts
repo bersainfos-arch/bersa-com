@@ -25,6 +25,8 @@ export interface BersaFromCorpusOptions extends BersaTrainingOptions {
   readonly initializationSeed?: number;
   readonly maxEstimatedTrainingBytes?: number;
   readonly sequenceStride?: number;
+  readonly minimumGeneratedExamplesPerDossier?: number;
+  readonly requiredDossierIds?: readonly string[];
 }
 
 export interface BersaFromCorpusResult {
@@ -53,6 +55,32 @@ export function trainBersaFromAuthorizedCorpus(
   );
   if (dataset.splits.train.examples.length === 0) {
     throw new Error("The authorized training split did not produce any next-token examples.");
+  }
+  if (options.minimumGeneratedExamplesPerDossier !== undefined) {
+    const minimum = options.minimumGeneratedExamplesPerDossier;
+    const dossierIds = options.requiredDossierIds ?? [];
+    if (!Number.isSafeInteger(minimum) || minimum < 1 || dossierIds.length === 0
+      || new Set(dossierIds).size !== dossierIds.length) {
+      throw new Error("Invalid BERSA generated-example coverage configuration.");
+    }
+    const counts: Record<string, number> = Object.fromEntries(dossierIds.map((id) => [id, 0]));
+    let total = 0;
+    for (const split of [dataset.splits.train, dataset.splits.validation, dataset.splits.test]) {
+      for (const example of split.examples) {
+        const dossierId = example.dossierId ?? "general";
+        if (!Object.prototype.hasOwnProperty.call(counts, dossierId)) {
+          throw new Error(`BERSA training blocked: generated example has unknown dossier ${dossierId}.`);
+        }
+        counts[dossierId] = (counts[dossierId] ?? 0) + 1;
+        total += 1;
+      }
+    }
+    const required = minimum * dossierIds.length;
+    const shortages = dossierIds.filter((id) => (counts[id] ?? 0) < minimum)
+      .map((id) => `${id}: ${minimum - (counts[id] ?? 0)} exemple(s) manquant(s)`);
+    if (total < required || shortages.length) {
+      throw new Error(`BERSA training blocked: ${total}/${required} generated next-token examples; ${shortages.join("; ")}`);
+    }
   }
 
   const initializationOptions: BersaInitializationOptions = {
