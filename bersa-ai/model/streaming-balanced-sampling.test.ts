@@ -56,6 +56,15 @@ describe("BERSA stratified streaming sampler", () => {
       .rejects.toThrow("smaller than the number of dossier/language groups");
   });
 
+  it("rejects invalid token IDs and malformed language metadata", async () => {
+    await expect(sampleBalancedBersaExamplesFromAsyncStream(source([
+      { ...example("bad-token", "general", "fr"), inputTokenIds: [1, 16] },
+    ]), 1, 1, config)).rejects.toThrow("outside the BERSA vocabulary");
+    await expect(sampleBalancedBersaExamplesFromAsyncStream(source([
+      { ...example("bad-language", "general", "French") },
+    ]), 1, 1, config)).rejects.toThrow("incompatible with the BERSA model context or metadata");
+  });
+
   it("is deterministic for the same stream and seed", async () => {
     const items = [
       ...Array.from({ length: 7 }, (_, index) => example("science-fr-" + index, "science", "fr")),
