@@ -1,13 +1,17 @@
 /**
  * Read-only, real-corpus gate for the BERSA-MICRO pilot.
  * Audits the persisted manifest, every record and the current PostgreSQL
- * rights ledger without creating a tokenizer, allocating model weights or
- * writing checkpoints/artifacts.
+ * rights ledger, then prepares the MICRO tokenizer and counts actual generated
+ * training examples. It never allocates model weights or writes artifacts.
  */
+import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
+import { assertBersaGeneratedAsyncExampleCoverage } from "../model/training-example-coverage";
+import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
 import { assertBersaStoredCorpusAdmitted } from "../model/stored-corpus-admission";
 import { assertStoredCorpusRightsCurrent } from "../model/stored-corpus-training";
 import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../model/source-rights-review-registry.server";
+import { BERSA_TRAINING_DOSSIERS } from "../model/training-dossiers";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -26,20 +30,35 @@ async function main(): Promise<void> {
 
   const store = getBersaServerSupabaseArtifactStore();
   const storage = { prefix: "corpora", corpusId };
-  const admission = await assertBersaStoredCorpusAdmitted(store, storage, {
+  const admissionOptions = {
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 1,
     minimumTestRecords: 1,
-    requiredLanguagesByDossier: {
-      general: ["fr"], education: ["fr"], science: ["fr"], mathematics: ["fr"],
-      "law-governance": ["fr"], "history-culture": ["fr"], technology: ["fr"],
-      "economy-development": ["fr"], health: ["fr"], environment: ["fr"],
-    },
-  });
+    requiredLanguagesByDossier: Object.fromEntries(
+      BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, ["fr"]]),
+    ),
+  } as const;
+  const admission = await assertBersaStoredCorpusAdmitted(store, storage, admissionOptions);
   await assertStoredCorpusRightsCurrent(
     store, storage, getServerBersaSourceRightsReviewRegistry(),
   );
+
+  const micro = BERSA_CAPACITY_CANDIDATES.find(
+    (candidate) => candidate.config.name === "BERSA-MICRO",
+  );
+  if (!micro) throw new Error("BERSA-MICRO capacity profile is not registered.");
+
+  // Mirror the MICRO runner's vocabulary and context so readiness cannot pass
+  // with a corpus that the actual training path will reject for low coverage.
+  const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
+    ...admissionOptions,
+    vocabularySize: micro.config.vocabularySize,
+    sequenceLength: micro.config.maximumSequenceLength,
+  });
+  const generatedExamples = await assertBersaGeneratedAsyncExampleCoverage([
+    dataset.createTrainingExamples,
+  ]);
 
   process.stdout.write(JSON.stringify({
     status: "corpus-ready-for-micro-pilot",
@@ -49,7 +68,12 @@ async function main(): Promise<void> {
     splitCounts: admission.splitCounts,
     dossierCounts: admission.dossierCounts,
     languageCountsByDossier: admission.languageCountsByDossier,
+    generatedTrainingExamples: generatedExamples.total,
+    generatedTrainingExamplesByDossier: generatedExamples.byDossier,
+    requiredTrainingExamplesTotal: 10_000,
+    minimumTrainingExamplesPerDossier: 1_000,
     currentRightsLedger: "verified-for-every-record",
+    tokenizerPrepared: true,
     modelWeightsAllocated: false,
     trainingStarted: false,
     durableStore: "Supabase Storage",
