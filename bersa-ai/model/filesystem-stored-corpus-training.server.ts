@@ -81,9 +81,15 @@ export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
     throw new Error(`BERSA adaptive training blocked: ${capacityPlan.reason}`);
   }
 
+  const nonModelMemoryReserve = capacity.maximumTokenizerBytes
+    + (capacity.runtimeReserveBytes ?? 64 * 1024 * 1024);
+  const modelTrainingMemoryCeiling = capacity.measurements.availableMemoryBytes - nonModelMemoryReserve;
+  if (!Number.isSafeInteger(modelTrainingMemoryCeiling) || modelTrainingMemoryCeiling <= 0) {
+    throw new Error("BERSA adaptive training blocked: tokenizer and runtime reserves consume the available memory budget.");
+  }
   const memoryCeiling = Math.min(
-    maxEstimatedTrainingBytes ?? capacity.measurements.availableMemoryBytes,
-    capacity.measurements.availableMemoryBytes,
+    maxEstimatedTrainingBytes ?? modelTrainingMemoryCeiling,
+    modelTrainingMemoryCeiling,
   );
   const result = await trainBersaStreamingFromStoredCorpus({
     ...trainingOptions,
