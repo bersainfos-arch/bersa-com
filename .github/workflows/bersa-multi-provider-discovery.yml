@@ -9,6 +9,11 @@ on:
         type: number
         default: 20
 
+# Avoid concurrent writes to the same durable registry or checkpoint namespace.
+concurrency:
+  group: bersa-corpus-registry-writes
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
