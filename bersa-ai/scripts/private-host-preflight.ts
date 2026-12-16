@@ -47,12 +47,12 @@ async function main(): Promise<void> {
     registryChanged: false,
     corpusRead: false,
   };
-  process.stdout.write(JSON.stringify(report, null, 2) + "\\n");
+  process.stdout.write(JSON.stringify(report, null, 2) + "\n");
   if (!plan.selected) process.exitCode = 2;
 }
 
 main().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : "Unknown BERSA host preflight failure.";
-  process.stderr.write(`BERSA private-host preflight blocked: ${message}\\n`);
+  process.stderr.write(`BERSA private-host preflight blocked: ${message}\n`);
   process.exitCode = 2;
 });
