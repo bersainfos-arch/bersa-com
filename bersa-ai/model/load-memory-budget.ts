@@ -5,12 +5,16 @@
  * fetched shard, tokenizer bytes and an explicit runtime-overhead reserve.
  */
 import { countBersaParameters, validateBersaModelConfig, type BersaModelConfig } from "./architecture";
+import { estimateBersaInferenceMemory } from "./inference-memory-budget";
 
 export interface BersaLoadMemoryEstimate {
   readonly float32WeightsBytes: number;
   readonly maximumTensorBytes: number;
   readonly tokenizerBytes: number;
   readonly runtimeReserveBytes: number;
+  readonly inferenceWorkspaceBytes: number;
+  readonly estimatedLoadPeakBytes: number;
+  readonly estimatedInferencePeakBytes: number;
   readonly estimatedPeakBytes: number;
 }
 
@@ -28,10 +32,32 @@ export function estimateBersaModelLoadMemory(
     throw new Error("Tensor loading limit and runtime reserve must be positive.");
   }
   const float32WeightsBytes = countBersaParameters(config).approximateFloat32WeightBytes;
-  // Fetched INT8 shard and the assembled quantized tensor can coexist during dequantization.
-  const estimatedPeakBytes = float32WeightsBytes + maximumTensorArtifactBytes * 2 + tokenizerBytes + runtimeReserveBytes;
-  if (!Number.isSafeInteger(estimatedPeakBytes)) throw new Error("Estimated BERSA model loading memory exceeds safe integer limits.");
-  return { float32WeightsBytes, maximumTensorBytes: maximumTensorArtifactBytes, tokenizerBytes, runtimeReserveBytes, estimatedPeakBytes };
+  // During loading, the fetched shard and assembled quantized tensor can coexist.
+  const estimatedLoadPeakBytes = float32WeightsBytes
+    + maximumTensorArtifactBytes * 2 + tokenizerBytes + runtimeReserveBytes;
+  // After loading, weights and tokenizer remain resident while the full-context
+  // KV cache, attention scratch and logits are allocated for inference.
+  const inferenceWorkspaceBytes = estimateBersaInferenceMemory(config, {
+    sequenceLength: config.maximumSequenceLength,
+    runtimeReserveBytes,
+  }).estimatedKnownBuffersBytes;
+  const estimatedInferencePeakBytes = float32WeightsBytes
+    + tokenizerBytes + inferenceWorkspaceBytes + runtimeReserveBytes;
+  const estimatedPeakBytes = Math.max(estimatedLoadPeakBytes, estimatedInferencePeakBytes);
+  if (![estimatedLoadPeakBytes, inferenceWorkspaceBytes, estimatedInferencePeakBytes, estimatedPeakBytes]
+    .every(Number.isSafeInteger)) {
+    throw new Error("Estimated BERSA load and inference memory exceeds safe integer limits.");
+  }
+  return {
+    float32WeightsBytes,
+    maximumTensorBytes: maximumTensorArtifactBytes,
+    tokenizerBytes,
+    runtimeReserveBytes,
+    inferenceWorkspaceBytes,
+    estimatedLoadPeakBytes,
+    estimatedInferencePeakBytes,
+    estimatedPeakBytes,
+  };
 }
 
 /** Fail closed unless an explicitly supplied host budget covers the estimate. */
