@@ -244,4 +244,24 @@ describe("BERSA persistent training sessions", () => {
     })).rejects.toThrow("read-after-write verification");
     expect(store.values.has("training-sessions/session-durable-003/session.json")).toBe(false);
   });
+  it("never overwrites an immutable checkpoint revision after a lost manifest", async () => {
+    const store = new MemoryStore();
+    const input = {
+      sessionId: "session-immutable-001", modelName: "BERSA-LM-110M",
+      metrics, languageMetrics: [], dossierMetrics: [],
+    };
+    const original = new Uint8Array([1, 2, 3]);
+    await saveBersaTrainingSession(store, { ...input, checkpointBytes: original });
+    store.values.delete("training-sessions/session-immutable-001/session.json");
+
+    await expect(saveBersaTrainingSession(store, {
+      ...input, checkpointBytes: new Uint8Array([9, 8, 7]),
+    })).rejects.toThrow("already exists with different bytes");
+
+    expect(store.values.get(
+      "training-sessions/session-immutable-001/revisions/checkpoint-00000001.bin",
+    )).toEqual(original);
+    expect(store.values.has("training-sessions/session-immutable-001/session.json")).toBe(false);
+  });
+
 });
