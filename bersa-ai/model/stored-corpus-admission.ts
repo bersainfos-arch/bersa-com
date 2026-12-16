@@ -118,7 +118,8 @@ export async function assessBersaStoredCorpusAdmission(
         failures.push(`Chemin de stockage incohérent pour le lot ${batchIdentity}.`);
         continue;
       }
-      const records = await readBersaPreparedCorpusBatch(store, batch.contentKey);
+      if (!batch.payloadSha256) throw new Error("BERSA training blocked: a persisted batch has no SHA-256 integrity fingerprint.");
+    const records = await readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256);
       if (records.length !== batch.recordCount) {
         failures.push(`Compteur incohérent dans le lot ${batch.contentKey}.`);
       }
