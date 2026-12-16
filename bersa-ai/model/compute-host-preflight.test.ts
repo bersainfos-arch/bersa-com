@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BERSA_110M_CONFIG, type BersaModelConfig } from "./architecture";
 import { assessBersaComputeHost } from "./compute-host-preflight";
+import { estimateBersaTrainingMemory } from "./initialize";
 
 const tinyConfig: BersaModelConfig = {
   name: "tiny-preflight",
@@ -33,6 +34,26 @@ describe("BERSA measured compute-host preflight", () => {
     expect(result.canTrain).toBe(true);
     expect(result.canLoadModel).toBe(true);
     expect(result.blockers).toEqual([]);
+  });
+
+  it("includes tokenizer bytes and runtime reserve in the training host budget", () => {
+    const tokenizerBytes = 1024 * 1024;
+    const runtimeReserveBytes = 16 * 1024 * 1024;
+    const result = assessBersaComputeHost({
+      config: tinyConfig,
+      measurements: {
+        availableMemoryBytes: 128 * 1024 * 1024,
+        freeDiskBytes: 20 * 1024 * 1024 * 1024,
+        requiredDiskBytes: 10 * 1024 * 1024 * 1024,
+        logicalCpuCores: 4,
+      },
+      maximumTensorArtifactBytes: 1024 * 1024,
+      tokenizerBytes,
+      runtimeReserveBytes,
+    });
+    expect(result.trainingMemoryRequiredBytes).toBe(
+      estimateBersaTrainingMemory(tinyConfig).totalBytes + tokenizerBytes + runtimeReserveBytes,
+    );
   });
 
   it("blocks the 110M training and inference workload on a small host", () => {
