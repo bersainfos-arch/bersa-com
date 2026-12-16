@@ -14,6 +14,10 @@ import { planBersaModelCapacity } from "./capacity-planner";
 import type { BersaComputeHostMeasurements } from "./compute-host-preflight";
 import { measureBersaPrivateHostCapacity } from "./private-host-capacity-measurement.server";
 import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
+import { encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
+import { exportBersaCandidateArtifacts } from "./candidate-export";
+import { registerBersaModelVersion } from "./model-version-registry";
+import { getServerBersaModelRegistry } from "./supabase-model-registry.server";
 
 function getBersaFilesystemStore() {
   const rootDirectory = process.env["BERSA_MODEL_ARTIFACTS_DIR"]?.trim();
@@ -129,6 +133,59 @@ export async function trainBersaAdaptivelyOnMeasuredPrivateHost(
     },
   });
   return { ...result, hostMeasurement: host };
+}
+
+export interface BersaAdaptiveCandidatePublication {
+  readonly versionId: string;
+  readonly artifactPrefix: string;
+  readonly parentVersionId?: string | null;
+  readonly shardBytes?: number;
+}
+
+/**
+ * Private-host pipeline: measure, train, serialize, export and register an
+ * immutable CANDIDATE. It never validates or activates a model version.
+ * Keep this function server-only; never expose it as a public route.
+ */
+export async function trainAndRegisterBersaCandidateOnMeasuredPrivateHost(
+  options: Omit<BersaAdaptiveFilesystemTrainingOptions,
+    "capacity" | "runtimeMemoryReserveBytes" | "measureAvailableMemoryBytes"> & {
+      readonly requiredDiskBytes: number;
+      readonly maximumTokenizerBytes: number;
+      readonly runtimeReserveBytes?: number;
+      readonly candidate: BersaAdaptiveCandidatePublication;
+    },
+) {
+  const { candidate, ...trainingOptions } = options;
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(candidate.versionId)) {
+    throw new Error("BERSA candidate version ID must contain 3 to 80 safe characters.");
+  }
+  const store = getBersaFilesystemStore();
+  if (await store.get(`model-versions/${candidate.versionId}/version.json`)) {
+    throw new Error("BERSA candidate version ID already exists; use a new immutable version ID.");
+  }
+
+  const trained = await trainBersaAdaptivelyOnMeasuredPrivateHost(trainingOptions);
+  const config = trained.capacityPlan.selected?.config;
+  if (!config) throw new Error("BERSA candidate export blocked: adaptive training did not select a model profile.");
+  const checkpointBytes = encodeDifferentiableBersaModelCheckpoint(config, trained.weights);
+  const exported = await exportBersaCandidateArtifacts({
+    store,
+    config,
+    checkpointBytes,
+    tokenizerBytes: trained.tokenizerArtifactBytes,
+    prefix: candidate.artifactPrefix,
+    ...(candidate.shardBytes !== undefined ? { shardBytes: candidate.shardBytes } : {}),
+  });
+  const version = await registerBersaModelVersion(store, {
+    versionId: candidate.versionId,
+    modelName: config.name,
+    artifactPrefix: candidate.artifactPrefix,
+    artifactManifestKey: exported.manifestKey,
+    ...(candidate.parentVersionId !== undefined ? { parentVersionId: candidate.parentVersionId } : {}),
+  }, getServerBersaModelRegistry());
+
+  return { training: trained, exported, version, activationRequired: true as const };
 }
 
 /** Revalidates rights and corpus admission before restoring a private checkpoint. */
