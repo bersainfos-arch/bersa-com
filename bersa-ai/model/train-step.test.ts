@@ -4,7 +4,9 @@ import type { BersaModelConfig } from "./architecture";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { DifferentiableTransformerBlockWeights } from "./autograd-transformer-block";
 import { matrix } from "./tensor";
-import { createAdamWState } from "./training";
+import { createAdamWState, tokenCrossEntropy } from "./training";
+import { initializeBersaModelWeights } from "./initialize";
+import { differentiableBersaForward } from "./autograd-model";
 import { getBersaTrainableParameters, trainBersaSequenceStep } from "./train-step";
 
 const config: BersaModelConfig = {
@@ -76,6 +78,38 @@ describe("BERSA sequence training step", () => {
       "blocks.0.feed_forward_up_weights", "blocks.0.feed_forward_up_bias",
       "blocks.0.feed_forward_down_weights", "blocks.0.feed_forward_down_bias",
     ]));
+  });
+
+  it("matches a central finite-difference check for tied token embeddings", () => {
+    const initialized = initializeBersaModelWeights(config, { seed: 73, maxEstimatedTrainingBytes: 1_000_000 });
+    const weights = initialized.weights;
+    const tokenIds = [0, 1];
+    const targets = [1, 2];
+    const parameterIndex = 2;
+    const evaluateLoss = () => {
+      const tape = new GradientTape();
+      const logits = differentiableBersaForward(tape, tokenIds, config, weights);
+      return tokenCrossEntropy(logits.value.data, logits.value.rows, logits.value.columns, targets).loss;
+    };
+
+    const tape = new GradientTape();
+    const logits = differentiableBersaForward(tape, tokenIds, config, weights);
+    const loss = tokenCrossEntropy(logits.value.data, logits.value.rows, logits.value.columns, targets);
+    tape.backward(logits, loss.gradient);
+    const analytic = weights.tokenEmbeddings.grad![parameterIndex]!;
+    tape.release();
+
+    const original = weights.tokenEmbeddings.value.data[parameterIndex]!;
+    const epsilon = 1e-3;
+    weights.tokenEmbeddings.value.data[parameterIndex] = original + epsilon;
+    const upper = evaluateLoss();
+    weights.tokenEmbeddings.value.data[parameterIndex] = original - epsilon;
+    const lower = evaluateLoss();
+    weights.tokenEmbeddings.value.data[parameterIndex] = original;
+    const numerical = (upper - lower) / (2 * epsilon);
+
+    expect(Number.isFinite(analytic)).toBe(true);
+    expect(Math.abs(analytic - numerical)).toBeLessThan(2e-3);
   });
 
   it("rejects misaligned input and target sequences", () => {
