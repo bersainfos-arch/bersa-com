@@ -183,3 +183,19 @@ Le registre de droits ne stocke pas le contenu intégral du corpus. Il conserve 
 
 **Contrôle bloquant actuel :** tant que l'application des migrations 0021–0023 et la présence des RPC ne sont pas confirmées dans le projet Supabase réel, l'importation réelle doit rester arrêtée. La présence des fichiers SQL dans GitHub ne prouve pas leur exécution sur la base.
 
+## 12. Diagnostic exécutable de l'hôte privé
+
+Le dépôt fournit maintenant un diagnostic en lecture seule :
+
+```bash
+export BERSA_MODEL_ARTIFACTS_DIR="/chemin/absolu/vers/le-volume-prive-bersa"
+export BERSA_PREFLIGHT_REQUIRED_DISK_BYTES="1073741824"
+export BERSA_PREFLIGHT_MAX_TOKENIZER_BYTES="67108864"
+bun run bersa:host:preflight
+```
+
+Les deux tailles ci-dessus sont des exemples de seuils de diagnostic, pas des mesures de l'appareil ni une autorisation de lancer l'entraînement. L'opérateur doit les ajuster à partir du corpus, des checkpoints, des artefacts et de la réserve réellement nécessaires. Le répertoire doit déjà exister, être un vrai répertoire (pas un lien symbolique), et être lisible/inscriptible par le processus.
+
+Le rapport mesure la mémoire disponible, la limite cgroup si présente, le disque libre et les cœurs CPU. Il indique le plus grand profil qui passe les contrôles mémoire/disque et rappelle que les performances ne sont pas benchmarkées. Le code de sortie vaut 2 si aucun profil ne passe. Cette commande ne lit pas le corpus, ne crée pas de fichiers, ne touche pas au registre, ne démarre pas l'entraînement et ne configure pas de serveur.
+
+**Résultat attendu avant tout entraînement :** exécuter cette commande sur le véritable hôte privé BERSA, conserver le rapport de capacité, puis réaliser un benchmark de débit et de stabilité sur le profil MICRO. Ne pas utiliser les valeurs d'exemple comme preuve de capacité.
