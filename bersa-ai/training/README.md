@@ -54,10 +54,12 @@ Valeurs possibles pour `authorization` : `public-domain`, `cc0`, `cc-by`, `cc-by
 
 Les limites d'importation peuvent être ajustées via `maxLineCharacters` et `maxRecords`. Le parseur ne lit aucun fichier local et ne déclenche aucun entraînement ; il prépare les données à transmettre au pipeline existant.
 
-## Objectif de volume par dossier
+## Objectif de volume d'entraînement
 
-La cible du corpus complet est fixée à **10 001 enregistrements acceptés au minimum dans chacun des dix dossiers**, soit **100 010 enregistrements** au total. Ce seuil porte sur les documents effectivement préparés après le contrôle des droits, la validation du texte et la déduplication — jamais sur le nombre de lignes brutes d'un fichier.
+La cible demandée pour la première couverture complète est de **10 000 exemples générés de prédiction du prochain token au total**, répartis entre les dix dossiers, soit **au moins 1 000 exemples par dossier**. Il s'agit du nombre d'exemples d'entraînement générés à partir des textes, et non du nombre de documents, de sources candidates ou de lignes de métadonnées.
 
-L'API `assessBersaCorpusCoverage` produit un état détaillé par dossier : volume accepté, manque restant et répartition par langue. `assertBersaCorpusReady` bloque explicitement la préparation de l'entraînement complet tant qu'un seul dossier reste sous le seuil. Les essais contrôlés peuvent utiliser un seuil inférieur explicite, mais cela ne valide pas le corpus complet.
+Le contrôle correspondant est `assertBersaGeneratedExampleCoverage` dans `bersa-ai/model/training-example-coverage.ts`. Il compte les exemples générés et bloque la préparation si le total ou le minimum d'un dossier n'est pas atteint. Les exemples doivent être comptés sur les partitions train, validation et test conformément au contrôle de couverture ; ces partitions doivent rester distinctes et sans fuite de documents.
 
-**Important :** le dépôt ne contient pas encore 100 010 documents réels. Aucun texte fictif, doublon, ligne vide ou fichier de remplissage n'est généré pour atteindre artificiellement l'objectif. Les documents doivent être collectés ou fournis avec leurs droits et attributions vérifiables.
+Les documents sources nécessaires pour produire ces exemples sont un volume distinct : ils doivent être collectés, dédupliqués, validés et autorisés individuellement. Il n'existe donc aucune exigence de 10 001 documents par dossier ni de 100 010 documents au total.
+
+**Important :** le dépôt ne contient pas encore les 10 000 exemples réels validés. Aucun texte fictif, doublon, ligne vide ou fichier de remplissage ne sera généré pour atteindre artificiellement l'objectif. Les documents sources doivent être collectés ou fournis avec leurs droits et attributions vérifiables.
