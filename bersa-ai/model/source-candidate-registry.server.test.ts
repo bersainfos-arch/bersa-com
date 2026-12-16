@@ -49,7 +49,7 @@ describe("Supabase source candidate metadata sync", () => {
   it("rejects unassessed-state changes before calling Supabase", async () => {
     const api = client({ data: null, error: null });
     await expect(syncBersaCrossrefCandidatesToSupabase(api, "science", [
-      { ...candidate, trainingEligible: true } as BersaDiscoveredSource,
+      { ...candidate, trainingEligible: true } as unknown as BersaDiscoveredSource,
     ])).rejects.toThrow("unassessed Crossref");
     expect(api.rpc).not.toHaveBeenCalled();
   });
