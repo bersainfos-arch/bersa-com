@@ -112,8 +112,10 @@ Les travaux suivants ont été ajoutés sur la branche de référence :
 
 Ces résultats valident les changements logiciels. Ils ne confirment toujours ni hôte disponible, ni corpus de production, ni poids entraînés, ni inférence réelle.
 
-## 8. Lacune de raccordement à traiter
+## 8. Raccordement HTTP natif — code ajouté, déploiement restant
 
-Le fournisseur HTTP distant actuel attend le protocole `/v1/models` et `/v1/chat/completions`, tandis que le handler natif BERSA expose `/internal/bersa-ai/health` et `/internal/bersa-ai/chat`. Un adaptateur serveur-à-serveur sécurisé entre ces deux contrats reste à implémenter et à tester. Le marqueur `x-bersa-internal-protocol` du handler natif est un marqueur de version, pas une authentification ; ce handler doit rester derrière une frontière privée jusqu'à l'ajout d'une authentification dédiée si un accès réseau distant direct est retenu.
+Le handler natif expose maintenant `GET /v1/models` et `POST /v1/chat/completions` lorsque son `internalToken` est configuré. Les routes vérifient le jeton Bearer, prennent en charge SSE et JSON non-streaming, et peuvent être appelées par le fournisseur HTTP distant déjà utilisé par la passerelle BERSA. Les factories de service transmettent le jeton et l'alias du modèle. Un test d'intégration vérifie le trajet fournisseur HTTP → handler natif → runtime simulé.
 
-Aucune connexion de production ne doit être déclarée avant que cet adaptateur, l'hôte, le stockage privé et les poids validés soient disponibles et testés de bout en bout.
+Le marqueur `x-bersa-internal-protocol` reste un marqueur de version, pas une authentification. Les anciennes routes `/internal/bersa-ai/*` qui reposent uniquement sur ce marqueur doivent rester derrière une frontière réseau privée. Pour l'accès distant, utiliser les routes `/v1/*` avec HTTPS et un jeton interne privé.
+
+Le code du raccordement est désormais présent ; son déploiement sur un hôte réel, la configuration des secrets, le chargement de poids entraînés et le test de bout en bout restent à réaliser. Aucune connexion de production n'est déclarée.
