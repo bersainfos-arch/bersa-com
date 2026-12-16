@@ -39,11 +39,13 @@ Branche : `icon-512.png`
 - Aucun modèle génératif d'image entraîné par BERSA, poids, service d'inférence autonome ou génération de production n'est confirmé.
 - La génération d'images indépendante demeure un chantier distinct, qui ne doit pas être présentée comme opérationnelle.
 
-## Blocage important à traiter avant entraînement
+## Contrôle critique : droits et intégrité pendant l'entraînement
 
-Le validateur du corpus persistant contrôle les métadonnées de droits enregistrées dans chaque lot. Toutefois, l'audit de ces métadonnées ne constitue pas à lui seul une relecture de la décision actuellement en vigueur dans le registre PostgreSQL. Avant d'autoriser le véritable entraînement, la voie serveur d'entraînement doit revalider chaque candidat contre le registre append-only (y compris les révocations et décisions remplacées), ou consommer un instantané signé et vérifiable produit par ce registre. Aucun point d'entrée d'entraînement ne doit se contenter d'un objet `rightsReview` fourni par un appelant.
+Le parcours serveur de formation depuis le corpus persistant vérifie maintenant les décisions de droits auprès du registre PostgreSQL de confiance avant la préparation du jeu de données, puis de nouveau avant chaque époque d'entraînement. Le parcours serveur de reprise effectue les mêmes contrôles avant de restaurer le checkpoint et avant chaque époque reprise. Les appelants ne peuvent pas injecter leur propre fournisseur de droits ni remplacer le stockage serveur.
 
-Les fonctions bas niveau d'entraînement restent utiles pour les tests synthétiques isolés. Elles ne doivent pas être exposées comme voie opérationnelle de collecte ou d'entraînement en production.
+Chaque lot de corpus nouvellement publié possède une empreinte SHA-256 calculée sur ses octets JSON exacts. L'admission et les lecteurs utilisés pour l'entraînement vérifient cette empreinte avant de parser les lots. Les lots historiques dépourvus de cette empreinte restent consultables pour diagnostic, mais sont refusés à l'entraînement jusqu'à une mise à niveau vérifiée. Une telle mise à niveau exige une comparaison octet par octet du contenu déjà stocké ; elle ne réécrit pas les documents.
+
+Les fonctions bas niveau et l'ancien parcours qui matérialise tout le corpus restent présents pour compatibilité et tests. Ils ne remplacent pas les points d'entrée serveur à flux, qui sont les seuls parcours à privilégier pour un entraînement réel. Les migrations du registre, le bucket dédié et le calcul privé doivent toutefois encore être configurés et autorisés avant toute opération réelle.
 
 ## Compléments de contrôle ajoutés après l'audit initial
 
@@ -54,9 +56,12 @@ Les fonctions bas niveau d'entraînement restent utiles pour les tests synthéti
 - L'audit du corpus persistant recalcule l'intégrité du texte, vérifie l'absence de fuite entre partitions pour une même URL source canonique et contrôle les doublons à travers les lots et les dossiers.
 - Les index de déduplication ne deviennent effectifs qu'après publication du manifeste. Un test simule l'interruption après écriture des marqueurs et vérifie que la reprise n'écarte pas à tort le lot orphelin.
 - Les seuils de couverture linguistique sont configurables par dossier ; le français est exigé par défaut dans chacun des dix dossiers, avec possibilité d'une dérogation explicite par dossier. Le rapport de progression expose les objectifs et les déficits de chaque langue.
-- Un ordonnanceur asynchrone entrelace de façon déterministe les flux dossier/langue, sans matérialiser tout le corpus, sans supprimer les documents des petits groupes et sans fabriquer de répétitions.
-- La porte de qualité du modèle impose désormais un minimum configurable d'exemples d'évaluation pour chaque langue et dossier exigé, en plus des seuils de perte et de perplexité.
-- Ces changements sont couverts par des tests de reprise, de déduplication inter-dossiers, de sécurité de l'espace de stockage, de couverture linguistique et de qualité des sous-groupes.
+- L'échantillonnage des époques est désormais stratifié en deux parcours bornés par couple dossier/langue. Le plafond mémoire reste explicite ; si le nombre de groupes dépasse ce plafond, l'entraînement échoue au lieu d'exclure silencieusement un groupe.
+- Les exemples tokenisés sont contrôlés avant entraînement : identifiant, langue, dossier, forme des séquences et bornes des identifiants de tokens doivent être valides.
+- Les métriques globales, par langue et par dossier de validation sont agrégées en un seul passage, rapprochées des totaux et sauvegardées dans le journal de chaque époque.
+- La porte de qualité peut maintenant évaluer directement les métriques d'une époque persistée ; elle vérifie que les totaux et la perte globale correspondent aux métriques des sous-groupes avant d'autoriser une promotion.
+- Les lots persistés portent une empreinte SHA-256 exacte, vérifiée à chaque lecture de production. Les tests couvrent le remplacement des lots, les empreintes manquantes, la mise à niveau sans modification du contenu et les tentatives de falsification.
+- Ces changements sont couverts par des tests de reprise, de déduplication inter-dossiers, d'intégrité SHA-256, de sécurité de l'espace de stockage, de couverture linguistique et de qualité des sous-groupes.
 
 ## Ordre de finalisation obligatoire
 
@@ -71,9 +76,9 @@ Les fonctions bas niveau d'entraînement restent utiles pour les tests synthéti
 9. **Brancher le chat** : connecter le moteur privé BERSA-LM après vérification de la génération réelle, du streaming, de l'isolation des utilisateurs, des limites de contexte et du comportement en cas de panne.
 10. **Traiter BERSA Image séparément** : définir corpus d'images, droits, architecture, ressources de calcul, entraînement et tests ; aucune dépendance à un générateur externe ne doit être masquée comme une capacité native.
 
-## Contrôles CI du dernier changement vérifié
+## Contrôles CI du dernier changement de code vérifié
 
-Commit `6bf9fed1e1946f98e0b7da46201068a7845b4935` :
+Commit `2563168e300209528f247579c7c7512e71326ea1` :
 - Vérification TypeScript : réussie.
 - Tests automatisés : réussis.
 - Tests du cœur conversationnel BERSA : réussis.
@@ -82,4 +87,4 @@ Commit `6bf9fed1e1946f98e0b7da46201068a7845b4935` :
 - Vérification d'indépendance des moteurs : réussie.
 - Migration privée des mémoires : ignorée, sans autorisation.
 
-La surveillance de production ne consomme pas de génération réelle ; le test de génération réelle reste non exécuté. Aucun déploiement, aucune migration, aucune collecte, aucun entraînement et aucune écriture de production n'ont été déclenchés par ces changements.
+Les commits suivants `59cb11e` et `e557318` mettent à jour la documentation uniquement. Le contrôle de surveillance ne lance pas de génération réelle ; ce test reste non exécuté. Aucun déploiement, aucune migration, aucune collecte, aucun entraînement et aucune écriture de production n'ont été déclenchés.
