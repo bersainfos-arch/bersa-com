@@ -144,7 +144,7 @@ export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCo
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
   readonly dataset?: BersaStoredDatasetOptions;
-  readonly training: Omit<BersaStreamingTrainingOptions, "store" | "checkpointPrefix"> & {
+  readonly training: Omit<BersaStreamingTrainingOptions, "store" | "checkpointPrefix" | "beforeEpoch"> & {
     readonly checkpointPrefix: string;
   };
   readonly initializationSeed?: number;
@@ -204,6 +204,9 @@ export async function trainBersaStreamingFromStoredCorpus(
       ...options.training,
       store: options.store,
       checkpointPrefix: `${basePrefix}/${dataset.manifestFingerprint}`,
+      beforeEpoch: async () => assertStoredCorpusRightsCurrent(
+        options.store, options.storage, options.rightsEvidenceProvider,
+      ),
     },
   );
   const testEvaluation = await evaluateBersaAsyncExamples(
@@ -229,7 +232,7 @@ export interface BersaStreamingStoredCorpusResumeOptions extends BersaStoredCorp
   readonly config: BersaModelConfig;
   readonly dataset?: BersaStoredDatasetOptions;
   readonly training: Omit<BersaStreamingTrainingOptions,
-    "store" | "checkpointPrefix" | "optimizerState" | "startingEpoch"> & {
+    "store" | "checkpointPrefix" | "optimizerState" | "startingEpoch" | "beforeEpoch"> & {
       readonly checkpointPrefix: string;
     };
 }
@@ -263,6 +266,9 @@ export async function resumeBersaStreamingFromStoredCorpus(
       ...options.training,
       store: options.store,
       checkpointPrefix: `${basePrefix}/${dataset.manifestFingerprint}`,
+      beforeEpoch: async () => assertStoredCorpusRightsCurrent(
+        options.store, options.storage, options.rightsEvidenceProvider,
+      ),
     },
   );
   const testEvaluation = await evaluateBersaAsyncExamples(
