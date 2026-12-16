@@ -40,17 +40,24 @@ describe("BERSA filesystem native compute host composition", () => {
     expect(service.manager.status().state).toBe("unavailable");
   });
 
-  it("requires the authoritative model registry and a positive host memory budget", () => {
+  it("requires the authoritative model registry and rejects an invalid live memory measurement", async () => {
     const config = options("/tmp/bersa-test-private-artifacts");
     const { registryControlPlane: _registry, ...modelWithoutRegistry } = config.model;
     expect(() => createBersaFilesystemNativeComputeService({
       ...config,
       model: modelWithoutRegistry as typeof config.model,
     })).toThrow("PostgreSQL BERSA model registry control plane is required");
-    expect(() => createBersaFilesystemNativeComputeService({
+
+    const service = createBersaFilesystemNativeComputeService({
       ...config,
-      model: { ...config.model, availableMemoryBytes: 0 },
-    })).toThrow("compute-host memory budget is required");
+      measureAvailableMemoryBytes: async () => 0,
+    });
+    const response = await service.fetch(new Request(
+      "https://compute.internal/internal/bersa-ai/health",
+      { headers: { "x-bersa-internal-protocol": "1" } },
+    ));
+    expect(response.status).toBe(503);
+    expect(config.model.registryControlPlane.getActive).not.toHaveBeenCalled();
   });
 
   it("passes the private remote gateway configuration into the native handler", async () => {
