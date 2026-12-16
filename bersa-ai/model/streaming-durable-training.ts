@@ -265,6 +265,18 @@ export async function evaluateBersaAsyncExamplesWithGroups(
     examplesEvaluated: value.examples,
     tokenCount: value.tokens,
   });
+  const languageTotals = [...languages.values()].reduce(
+    (totals, value) => ({ examples: totals.examples + value.examples, tokens: totals.tokens + value.tokens }),
+    { examples: 0, tokens: 0 },
+  );
+  const dossierTotals = [...dossiers.values()].reduce(
+    (totals, value) => ({ examples: totals.examples + value.examples, tokens: totals.tokens + value.tokens }),
+    { examples: 0, tokens: 0 },
+  );
+  if (languageTotals.examples !== overall.examples || languageTotals.tokens !== overall.tokens
+    || dossierTotals.examples !== overall.examples || dossierTotals.tokens !== overall.tokens) {
+    throw new Error("BERSA grouped validation metrics do not reconcile with the overall held-out set.");
+  }
   const loss = overall.tokens ? overall.loss / overall.tokens : 0;
   return {
     overall: {
