@@ -29,6 +29,13 @@ describe("BERSA Crossref metadata discovery", () => {
     expect(item?.landingPageUrl).toBeNull();
   });
 
+  it("rejects impossible publication dates instead of normalizing them", () => {
+    const item = mapCrossrefWork({
+      DOI: "10.1234/date", title: ["Invalid date"], published: { "date-parts": [[2024, 2, 30]] },
+    }, "2026-12-16T00:00:00.000Z");
+    expect(item?.publicationDate).toBeNull();
+  });
+
   it("deduplicates DOI records and limits metadata request size", async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
       message: { items: [
