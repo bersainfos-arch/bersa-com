@@ -101,7 +101,9 @@ function assertSessionProgress(
   completedBatch?: number,
 ): void {
   if (!Number.isSafeInteger(metrics.epoch) || metrics.epoch < 0
-    || !Number.isSafeInteger(metrics.optimizerStep) || metrics.optimizerStep < 0) {
+    || !Number.isSafeInteger(metrics.optimizerStep) || metrics.optimizerStep < 0
+    || (completedBatch !== undefined
+      && (!Number.isSafeInteger(completedBatch) || completedBatch < 0))) {
     throw new Error("Training session progress counters must be non-negative safe integers.");
   }
   if (!previous) return;
@@ -115,9 +117,6 @@ function assertSessionProgress(
   if (metrics.epoch === previous.completedEpoch && completedBatch !== undefined
     && (!Number.isSafeInteger(completedBatch) || completedBatch < previousBatch)) {
     throw new Error("Training session batch progress cannot move backwards within an epoch.");
-  }
-  if (completedBatch !== undefined && (!Number.isSafeInteger(completedBatch) || completedBatch < 0)) {
-    throw new Error("Training session batch progress must be a non-negative safe integer.");
   }
 }
 
