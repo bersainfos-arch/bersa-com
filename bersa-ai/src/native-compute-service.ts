@@ -43,7 +43,7 @@ export function createBersaNativeComputeService(
   if (!options.measureAvailableMemoryBytes
     && (!Number.isSafeInteger(options.model.availableMemoryBytes)
       || options.model.availableMemoryBytes! <= 0)) {
-    throw new Error("An explicit compute-host memory budget or live memory sampler is required for native BERSA model loading.");
+    throw new Error("An explicit compute-host memory budget is required for native BERSA model loading unless a live memory sampler is configured.");
   }
   const manager = new BersaNativeEngineManager();
   const ensureReady = async (): Promise<void> => {
