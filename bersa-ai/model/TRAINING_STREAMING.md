@@ -21,6 +21,17 @@ sources réitérables plutôt que des tableaux contenant tout le corpus.
   Chaque document est émis une seule fois : les petits groupes ne sont ni
   dupliqués ni artificiellement suréchantillonnés. Le producteur reste chargé
   de définir les groupes et de vérifier leur couverture réelle.
+- Le prélèvement de chaque époque est stratifié en deux parcours bornés par
+  couple dossier/langue : le premier compte les groupes, le second constitue
+  un réservoir indépendant pour chaque groupe. Le quota total reste limité à
+  `maximumTrainingExamplesPerEpoch`. Si ce plafond ne permet pas de réserver
+  au moins un exemple à chaque groupe observé, l'entraînement s'arrête au lieu
+  d'ignorer silencieusement une langue ou un dossier. Les groupes sont ensuite
+  entrelacés de façon déterministe. La source doit être réitérable et identique
+  entre les deux parcours.
+- Le registre des droits est revérifié avant chaque époque dans le parcours
+  d'entraînement depuis le corpus persistant ; une autorisation révoquée bloque
+  les époques suivantes. La révision initiale des droits reste obligatoire.
 - Le lot courant est conservé en mémoire. Les métriques de validation sont
   calculées par parcours successifs de la source de validation.
 
