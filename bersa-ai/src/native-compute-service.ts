@@ -50,7 +50,8 @@ export function createBersaNativeComputeService(
     const availableMemoryBytes = options.measureAvailableMemoryBytes
       ? await options.measureAvailableMemoryBytes()
       : options.model.availableMemoryBytes;
-    if (!Number.isSafeInteger(availableMemoryBytes) || availableMemoryBytes! <= 0) {
+    if (typeof availableMemoryBytes !== "number"
+      || !Number.isSafeInteger(availableMemoryBytes) || availableMemoryBytes <= 0) {
       throw new Error("A positive compute-host memory measurement is required before BERSA model loading.");
     }
     await manager.loadFromStore(options.store, {
