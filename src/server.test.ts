@@ -362,6 +362,7 @@ describe("BERSA AI Worker binding", () => {
       {
         BERSA_AI_BASE_URL: "https://inference.bersa.internal",
         BERSA_AI_MODEL: "bersa-core",
+        BERSA_AI_INTERNAL_TOKEN: "private-test-token",
         SUPABASE_URL: "https://project.supabase.co",
         SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
       },
@@ -527,6 +528,7 @@ describe("BERSA AI Worker binding", () => {
       {
         BERSA_AI_BASE_URL: "https://inference.bersa.internal",
         BERSA_AI_MODEL: "bersa-core",
+        BERSA_AI_INTERNAL_TOKEN: "private-test-token",
         SUPABASE_URL: "https://project.supabase.co",
         SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
       },
