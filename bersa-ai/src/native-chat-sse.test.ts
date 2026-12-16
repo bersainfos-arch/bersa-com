@@ -87,7 +87,7 @@ describe("native BERSA chat SSE adapter", () => {
     await vi.waitFor(() => expect(finalized).toBe(true));
   });
 
-  it("forwards the request abort signal to the provider", async () => {
+  it("provides an internal cancellable signal to the provider", async () => {
     const controller = new AbortController();
     let receivedSignal: AbortSignal | undefined;
     const stream = vi.fn(async function* (request: BersaGenerationRequest) {
@@ -99,6 +99,7 @@ describe("native BERSA chat SSE adapter", () => {
       signal: controller.signal,
     });
     await response.text();
-    expect(receivedSignal).toBe(controller.signal);
+    expect(receivedSignal).toBeInstanceOf(AbortSignal);
+    expect(receivedSignal).not.toBe(controller.signal);
   });
 });
