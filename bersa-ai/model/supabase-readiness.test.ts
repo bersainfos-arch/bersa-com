@@ -44,7 +44,7 @@ describe("BERSA Supabase readiness", () => {
   it("fails closed when a migration RPC is unavailable", async () => {
     const api = client({
       rpc: vi.fn(async (name: string) => ({
-        data: null,
+        data: name === "bersa_list_source_candidates" ? [] : null,
         error: name === "bersa_get_source_rights_review" ? { message: "function missing" } : null,
       })),
     });
