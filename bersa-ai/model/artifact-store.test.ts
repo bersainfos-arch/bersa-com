@@ -56,6 +56,34 @@ describe("BERSA progressive artifact storage", () => {
     }
   });
 
+  it("resumes an interrupted immutable upload without replacing matching shards", async () => {
+    class InterruptOnceStore extends MemoryArtifactStore {
+      interrupted = false;
+      async put(key: string, value: Uint8Array): Promise<void> {
+        if (key.endsWith("000000.i8") && !this.interrupted) {
+          this.interrupted = true;
+          throw new Error("simulated network interruption");
+        }
+        if (this.values.has(key)) throw new Error("Object already exists");
+        await super.put(key, value);
+      }
+    }
+    const store = new InterruptOnceStore();
+    const options = {
+      prefix: "models/resumable-upload",
+      modelName: "BERSA-test",
+      shardBytes: 1024,
+    };
+
+    await expect(writeBersaQuantizedArtifacts(store, tensors, options))
+      .rejects.toThrow("simulated network interruption");
+    expect(store.values.has("models/resumable-upload/manifest.json")).toBe(false);
+
+    await expect(writeBersaQuantizedArtifacts(store, tensors, options))
+      .resolves.toMatchObject({ modelName: "BERSA-test", totalParameterCount: 20 });
+    expect(store.values.has("models/resumable-upload/manifest.json")).toBe(true);
+  });
+
   it("does not publish a manifest when storage corrupts a shard during upload", async () => {
     const store = new MemoryArtifactStore();
     const originalGet = store.get.bind(store);
