@@ -1,7 +1,9 @@
 /**
- * BERSA native training primitives.
- * Includes stable token cross-entropy and AdamW parameter updates.
- * Full Transformer backpropagation and dataset batching are separate future stages.
+ * BERSA native optimization primitives.
+ * Provides stable next-token cross-entropy and AdamW parameter updates.
+ * The complete differentiable Transformer forward/backward step is implemented
+ * in autograd-model.ts and train-step.ts; corpus streaming and epoch orchestration
+ * are implemented by the dedicated streaming training modules.
  */
 
 export interface TrainableParameter {
