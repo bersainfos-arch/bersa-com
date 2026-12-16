@@ -49,8 +49,8 @@ function checkedUrl(raw: string, allowedHosts: readonly string[]): URL {
   if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443") {
     throw new Error("BERSA retrieval requires a public HTTPS URL on the standard port.");
   }
-  const host = url.hostname.toLowerCase().replace(/\\.$/, "");
-  if (!allowedHosts.some((entry) => entry.toLowerCase().replace(/\\.$/, "") === host)) {
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (!allowedHosts.some((entry) => entry.toLowerCase().replace(/\.$/, "") === host)) {
     throw new Error("Source host is not on the BERSA retrieval allowlist.");
   }
   return url;
