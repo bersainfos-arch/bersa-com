@@ -55,6 +55,11 @@ function normalizeBaseUrl(value: string): string {
  */
 export function createLocalBersaProvider(config: BersaProviderConfig): BersaProvider {
   const baseUrl = normalizeBaseUrl(config.baseUrl);
+  const parsedBaseUrl = new URL(baseUrl);
+  const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsedBaseUrl.hostname);
+  if (!isLoopback && !config.internalToken?.trim()) {
+    throw new BersaAIError("A private internal token is required for remote BERSA AI servers.", 503);
+  }
   if (!config.model.trim()) {
     throw new BersaAIError("BERSA_AI_MODEL is not configured.", 503);
   }
