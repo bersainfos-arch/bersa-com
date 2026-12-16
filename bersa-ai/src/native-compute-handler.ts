@@ -16,6 +16,10 @@ export interface BersaNativeComputeHandlerOptions {
   readonly maximumMessages?: number;
   readonly maximumMessageCharacters?: number;
   readonly maximumTokens?: number;
+  /** Enables the authenticated HTTPS OpenAI-compatible routes for a remote BERSA gateway. */
+  readonly internalToken?: string;
+  /** Stable model alias expected by the application-side HTTP provider. */
+  readonly modelId?: string;
 }
 
 const DEFAULT_MAX_REQUEST_BYTES = 256_000;
@@ -76,6 +80,10 @@ export function createBersaNativeComputeHandler(
   const maximumMessages = options.maximumMessages ?? 12;
   const maximumMessageCharacters = options.maximumMessageCharacters ?? 16_000;
   const maximumTokens = options.maximumTokens ?? 4096;
+  const modelId = options.modelId?.trim() || "BERSA-LM";
+  if (options.internalToken !== undefined && !options.internalToken.trim()) {
+    throw new Error("Native compute internal token must not be empty.");
+  }
   for (const [name, value] of Object.entries({
     maximumRequestBytes, maximumMessages, maximumMessageCharacters, maximumTokens,
   })) {
@@ -84,9 +92,41 @@ export function createBersaNativeComputeHandler(
 
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
-    if (request.headers.get("x-bersa-internal-protocol") !== "1") {
-      return jsonError("Accès interne BERSA uniquement.", 403);
+    const internalRoute = url.pathname.startsWith("/internal/bersa-ai/");
+    const remoteRoute = url.pathname === "/v1/models" || url.pathname === "/v1/chat/completions";
+    if (options.internalToken) {
+      if (request.headers.get("authorization") !== "Bearer " + options.internalToken) {
+        return jsonError("Authentification du moteur BERSA refusée.", 403);
+      }
+      if (internalRoute && request.headers.get("x-bersa-internal-protocol") !== "1") {
+        return jsonError("Version du protocole interne BERSA invalide.", 403);
+      }
+    } else if (internalRoute) {
+      if (request.headers.get("x-bersa-internal-protocol") !== "1") {
+        return jsonError("Accès interne BERSA uniquement.", 403);
+      }
+    } else if (remoteRoute) {
+      return jsonError("L'authentification distante du moteur BERSA n'est pas configurée.", 503);
     }
+
+    if (url.pathname === "/v1/models") {
+      if (request.method !== "GET") return jsonError("Méthode non autorisée.", 405);
+      try {
+        await options.ensureReady();
+        const loaded = options.manager.status();
+        const validVersionId = typeof loaded.versionId === "string"
+          && /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(loaded.versionId);
+        const healthy = loaded.state === "ready" && validVersionId
+          && await options.manager.provider().health();
+        return Response.json({ data: healthy ? [{ id: modelId, object: "model" }] : [] }, {
+          status: healthy ? 200 : 503,
+          headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
+        });
+      } catch {
+        return Response.json({ data: [] }, { status: 503, headers: { "cache-control": "no-store" } });
+      }
+    }
+
     if (url.pathname === "/internal/bersa-ai/health") {
       if (request.method !== "GET") return jsonError("Méthode non autorisée.", 405);
       try {
@@ -112,13 +152,15 @@ export function createBersaNativeComputeHandler(
       }
     }
 
-    if (url.pathname !== "/internal/bersa-ai/chat") return jsonError("Ressource interne introuvable.", 404);
-    if (request.method !== "POST") return jsonError("Méthode non autorisée.", 405,);
+    const nativeChatRoute = url.pathname === "/internal/bersa-ai/chat";
+    const remoteChatRoute = url.pathname === "/v1/chat/completions";
+    if (!nativeChatRoute && !remoteChatRoute) return jsonError("Ressource interne introuvable.", 404);
+    if (request.method !== "POST") return jsonError("Méthode non autorisée.", 405);
     if (!/^\s*application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") ?? "")) {
       return jsonError("Le format de la demande doit être JSON.", 415);
     }
 
-    let payload: { messages?: unknown; maxTokens?: unknown; temperature?: unknown };
+    let payload: { messages?: unknown; maxTokens?: unknown; temperature?: unknown; model?: unknown; stream?: unknown };
     try {
       const parsed: unknown = JSON.parse(await readBody(request, maximumRequestBytes));
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -133,6 +175,12 @@ export function createBersaNativeComputeHandler(
 
     const messages = validateMessages(payload.messages, maximumMessages, maximumMessageCharacters);
     if (!messages) return jsonError("Un message de la conversation est invalide.", 400);
+    if (remoteChatRoute && payload.model !== undefined && payload.model !== modelId) {
+      return jsonError("Le modèle demandé n'est pas disponible sur ce serveur BERSA.", 404);
+    }
+    if (remoteChatRoute && payload.stream !== undefined && typeof payload.stream !== "boolean") {
+      return jsonError("Le paramètre stream doit être booléen.", 400);
+    }
     const maxTokens = payload.maxTokens ?? 512;
     const temperature = payload.temperature ?? 0.4;
     if (!Number.isSafeInteger(maxTokens) || Number(maxTokens) < 1 || Number(maxTokens) > maximumTokens
@@ -143,6 +191,17 @@ export function createBersaNativeComputeHandler(
     try {
       await options.ensureReady();
       const provider = options.manager.provider();
+      if (remoteChatRoute && payload.stream === false) {
+        const content = await provider.generate({
+          messages,
+          maxTokens: Number(maxTokens),
+          temperature: Number(temperature),
+          signal: request.signal,
+        });
+        return Response.json({
+          choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }],
+        }, { headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+      }
       return createBersaNativeSseResponse(provider, {
         messages,
         maxTokens: Number(maxTokens),
