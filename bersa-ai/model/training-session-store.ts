@@ -194,6 +194,7 @@ export async function saveBersaTrainingSession(
   await store.put(manifestKey, manifestBytes, {
     "content-type": "application/json",
     "bersa-format": "training-session-v1",
+    "bersa-mutable": "true",
   });
   const publishedBytes = await store.get(manifestKey);
   if (!publishedBytes) throw new Error("Training session manifest could not be read after publication.");
@@ -273,6 +274,7 @@ export async function saveBersaTrainingSessionChunks(
   const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
   await store.put(manifestKey, manifestBytes, {
     "content-type": "application/json", "bersa-format": "training-session-v2",
+    "bersa-mutable": "true",
   });
   // Read back the pointer to ensure the intended immutable revision is published.
   const publishedBytes = await store.get(manifestKey);
