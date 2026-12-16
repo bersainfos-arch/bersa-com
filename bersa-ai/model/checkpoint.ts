@@ -117,7 +117,9 @@ export function* encodeBersaCheckpointChunks(
   if (!Number.isSafeInteger(chunkBytes) || chunkBytes < 4 || chunkBytes > 16 * 1024 * 1024) {
     throw new Error("Checkpoint chunk size must be between 4 bytes and 16 MiB.");
   }
-  if (checkpoint.formatVersion !== VERSION || !checkpoint.modelName.trim()) {
+  if (checkpoint.formatVersion !== VERSION || typeof checkpoint.modelName !== "string"
+    || !checkpoint.modelName.trim() || !isValidTimestamp(checkpoint.createdAt)
+    || !isValidMetadata(checkpoint.metadata) || !Array.isArray(checkpoint.tensors)) {
     throw new Error("Unsupported or incomplete BERSA checkpoint metadata.");
   }
   const names = new Set<string>();
@@ -126,6 +128,9 @@ export function* encodeBersaCheckpointChunks(
     if (!tensor.name.trim() || names.has(tensor.name)) throw new Error("Tensor names must be non-empty and unique.");
     names.add(tensor.name);
     if (elementCount(tensor.shape) !== tensor.values.length) throw new Error(`Tensor shape mismatch: ${tensor.name}.`);
+    for (const value of tensor.values) {
+      if (!Number.isFinite(value)) throw new Error(`Tensor contains a non-finite value: ${tensor.name}.`);
+    }
     floatCount += tensor.values.length;
     if (!Number.isSafeInteger(floatCount)) throw new Error("Checkpoint is too large.");
   }
