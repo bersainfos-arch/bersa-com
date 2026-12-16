@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BersaArtifactStore } from "./artifact-store";
+import { createBersaSupabaseArtifactStore } from "./supabase-artifact-store";
 import {
   loadBersaTrainingSession, openBersaTrainingSessionCheckpointStream,
   saveBersaTrainingSession, saveBersaTrainingSessionChunks,
@@ -264,4 +265,37 @@ describe("BERSA persistent training sessions", () => {
     expect(store.values.has("training-sessions/session-immutable-001/session.json")).toBe(false);
   });
 
+
+  it("saves successive revisions through Supabase without making checkpoint objects mutable", async () => {
+    const objects = new Map<string, Blob>();
+    const bucket = {
+      async download(key: string) {
+        const data = objects.get(key) ?? null;
+        return { data, error: data ? null : { message: "Object not found" } };
+      },
+      async upload(key: string, body: Blob, options?: { upsert?: boolean }) {
+        if (objects.has(key) && !options?.upsert) {
+          return { data: null, error: { message: "Object already exists" } };
+        }
+        objects.set(key, body);
+        return { data: { path: key }, error: null };
+      },
+    };
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    const input = {
+      sessionId: "session-supabase-001", modelName: "BERSA-LM-110M",
+      metrics, languageMetrics: [], dossierMetrics: [],
+    };
+    const first = await saveBersaTrainingSession(store, {
+      ...input, checkpointBytes: new Uint8Array([1, 2, 3]),
+    });
+    const second = await saveBersaTrainingSession(store, {
+      ...input, checkpointBytes: new Uint8Array([4, 5, 6]),
+    });
+    expect(first.revision).toBe(1);
+    expect(second.revision).toBe(2);
+    expect((await loadBersaTrainingSession(store, input.sessionId)).checkpointBytes)
+      .toEqual(new Uint8Array([4, 5, 6]));
+    expect(objects.has("training-sessions/session-supabase-001/revisions/checkpoint-00000001.bin")).toBe(true);
+  });
 });
