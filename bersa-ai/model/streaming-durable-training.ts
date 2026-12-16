@@ -8,7 +8,7 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { BersaTrainingExample } from "./dataset";
 import { GradientTape } from "./autograd";
 import { differentiableBersaForward } from "./autograd-model";
-import type { BersaEpochMetrics } from "./trainer";
+import type { BersaEpochMetrics, BersaGroupedEvaluation } from "./trainer";
 import { trainBersaSequenceStep } from "./train-step";
 import {
   BERSA_ADAMW_DEFAULTS,
@@ -215,6 +215,51 @@ export async function evaluateBersaAsyncExamples(
 }
 
 /**
+ * Evaluate each validation subgroup with repeatable passes and constant
+ * example memory. Only the small set of group IDs and one active evaluation
+ * are retained at a time.
+ */
+export async function evaluateBersaAsyncExamplesByGroup(
+  source: () => AsyncIterable<BersaTrainingExample>,
+  groupBy: "language" | "dossier",
+  config: BersaModelConfig,
+  weights: DifferentiableBersaModelWeights,
+): Promise<readonly BersaGroupedEvaluation[]> {
+  const counts = new Map<string, number>();
+  for await (const example of source()) {
+    validateExample(example, config);
+    const groupId = groupBy === "language"
+      ? example.language
+      : (example.dossierId ?? "general");
+    counts.set(groupId, (counts.get(groupId) ?? 0) + 1);
+  }
+
+  const results: BersaGroupedEvaluation[] = [];
+  for (const [groupId, expectedCount] of [...counts.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    const evaluation = await evaluateBersaAsyncExamples((async function* () {
+      for await (const example of source()) {
+        const currentGroup = groupBy === "language"
+          ? example.language
+          : (example.dossierId ?? "general");
+        if (currentGroup === groupId) yield example;
+      }
+    })(), config, weights);
+    if (evaluation.examples !== expectedCount || evaluation.tokens <= 0
+      || evaluation.perplexity === null) {
+      throw new Error("BERSA validation stream changed while subgroup metrics were being computed.");
+    }
+    results.push({
+      groupId,
+      loss: evaluation.loss,
+      perplexity: evaluation.perplexity,
+      examplesEvaluated: evaluation.examples,
+      tokenCount: evaluation.tokens,
+    });
+  }
+  return results;
+}
+
+/**
  * Each epoch reopens the corpus stream. The source callback must return the
  * same audited training split for every epoch; validation is streamed separately.
  */
@@ -262,6 +307,12 @@ export async function trainBersaModelFromAsyncStreams(
       throw new Error("Streaming BERSA epoch produced invalid loss or no target tokens.");
     }
     const validation = await evaluateBersaAsyncExamples(createValidationStream(), config, weights);
+    const validationByLanguage = await evaluateBersaAsyncExamplesByGroup(
+      createValidationStream, "language", config, weights,
+    );
+    const validationByDossier = await evaluateBersaAsyncExamplesByGroup(
+      createValidationStream, "dossier", config, weights,
+    );
     const metrics: BersaEpochMetrics = {
       epoch: epoch + 1,
       trainingLoss: weightedLoss / tokenCount,
@@ -269,6 +320,8 @@ export async function trainBersaModelFromAsyncStreams(
       validationPerplexity: validation.perplexity,
       examplesTrained: selected.length,
       optimizerStep: optimizerState.step,
+      validationByLanguage,
+      validationByDossier,
     };
     const checkpoint = encodeBersaTrainingCheckpoint(
       config, weights, optimizerState, optimizerConfig, new Date().toISOString(), metrics.epoch,
