@@ -133,3 +133,14 @@ bun run bersa:supabase:corpus-preflight
 ```
 
 Le rapport ne contient que des compteurs et des états agrégés. Un succès signifie que le corpus satisfait les seuils techniques du pilote MICRO ; il ne constitue pas une validation scientifique de la qualité ou de la représentativité du corpus.
+
+### Vérifier le corpus séparément, sans lancer l'entraînement
+
+Un workflow manuel indépendant est disponible dans GitHub Actions : **« BERSA — Vérifier le corpus réel (sans entraînement) »** (`.github/workflows/bersa-corpus-readiness.yml`). Il demande uniquement le `corpus_id`, vérifie le bucket et les migrations, puis audite le manifeste, les lots, les partitions, les langues et le registre des droits en lecture seule. Il ne crée ni poids, ni tokenizer, ni checkpoint et ne modifie aucune version du modèle.
+
+Ordre recommandé :
+1. Exécuter d'abord ce contrôle indépendant et corriger les anomalies du corpus.
+2. Ne lancer « BERSA — Entraînement pilote MICRO » qu'après un résultat réussi et une validation humaine des droits.
+3. Examiner les métriques de validation et de test du candidat ; son activation reste une décision distincte et n'est jamais automatique.
+
+Ce contrôle technique ne remplace ni l'expertise scientifique, ni une revue juridique des licences, ni l'évaluation indépendante du modèle.
