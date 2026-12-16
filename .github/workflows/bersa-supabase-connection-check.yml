@@ -1,0 +1,37 @@
+name: BERSA — Vérifier la connexion Supabase (sans corpus ni entraînement)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  connection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+
+      - name: Vérifier les secrets, le bucket privé et les migrations Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          test -n "$BERSA_AI_STORAGE_BUCKET"
+          bun run bersa:supabase:preflight
+
+      - name: Confirmation
+        if: success()
+        run: echo "Connexion Supabase, bucket privé et RPC de contrôle vérifiés. Aucun corpus ni modèle n'a été modifié."
