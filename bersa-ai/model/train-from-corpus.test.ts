@@ -72,6 +72,15 @@ describe("BERSA from-authorized-corpus pipeline", () => {
     expect(result.testEvaluation.examplesEvaluated).toBeGreaterThan(0);
   });
 
+  it("blocks strict corpus training when generated next-token examples are below target", () => {
+    expect(() => trainBersaFromAuthorizedCorpus([
+      inputRecord("train", findTextForSplit("train")),
+      inputRecord("validation", findTextForSplit("validation")),
+      inputRecord("test", findTextForSplit("test")),
+    ], config, { epochs: 1, minimumGeneratedExamplesPerDossier: 1_000, requiredDossierIds: ["general"] }))
+      .toThrow("generated next-token examples");
+  });
+
   it("rejects records without explicit training authorization", () => {
     const rejected = inputRecord("private", "Texte privé interdit sans consentement explicite.");
     rejected.authorization = "unknown";
