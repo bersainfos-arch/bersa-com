@@ -214,49 +214,81 @@ export async function evaluateBersaAsyncExamples(
   };
 }
 
-/**
- * Evaluate each validation subgroup with repeatable passes and constant
- * example memory. Only the small set of group IDs and one active evaluation
- * are retained at a time.
- */
+export interface BersaGroupedAsyncEvaluation {
+  readonly overall: { readonly loss: number; readonly perplexity: number | null; readonly examples: number; readonly tokens: number };
+  readonly byLanguage: readonly BersaGroupedEvaluation[];
+  readonly byDossier: readonly BersaGroupedEvaluation[];
+}
+
+/** One-pass held-out evaluation with simultaneous language and dossier metrics. */
+export async function evaluateBersaAsyncExamplesWithGroups(
+  source: AsyncIterable<BersaTrainingExample>,
+  config: BersaModelConfig,
+  weights: DifferentiableBersaModelWeights,
+): Promise<BersaGroupedAsyncEvaluation> {
+  type Accumulator = { loss: number; tokens: number; examples: number };
+  const languages = new Map<string, Accumulator>();
+  const dossiers = new Map<string, Accumulator>();
+  const overall: Accumulator = { loss: 0, tokens: 0, examples: 0 };
+  const add = (target: Accumulator, loss: number, tokens: number) => {
+    target.loss += loss * tokens;
+    target.tokens += tokens;
+    target.examples += 1;
+  };
+
+  for await (const example of source) {
+    validateExample(example, config);
+    const tape = new GradientTape();
+    try {
+      const logits = differentiableBersaForward(tape, example.inputTokenIds, config, weights);
+      const result = tokenCrossEntropy(
+        logits.value.data, logits.value.rows, logits.value.columns, example.targetTokenIds,
+      );
+      const tokenCount = example.targetTokenIds.length;
+      add(overall, result.loss, tokenCount);
+      const language = languages.get(example.language) ?? { loss: 0, tokens: 0, examples: 0 };
+      add(language, result.loss, tokenCount);
+      languages.set(example.language, language);
+      const dossierId = example.dossierId ?? "general";
+      const dossier = dossiers.get(dossierId) ?? { loss: 0, tokens: 0, examples: 0 };
+      add(dossier, result.loss, tokenCount);
+      dossiers.set(dossierId, dossier);
+    } finally {
+      tape.release();
+    }
+  }
+
+  const toMetrics = (groupId: string, value: Accumulator): BersaGroupedEvaluation => ({
+    groupId,
+    loss: value.tokens ? value.loss / value.tokens : 0,
+    perplexity: value.tokens ? Math.exp(Math.min(value.loss / value.tokens, 80)) : 1,
+    examplesEvaluated: value.examples,
+    tokenCount: value.tokens,
+  });
+  const loss = overall.tokens ? overall.loss / overall.tokens : 0;
+  return {
+    overall: {
+      loss,
+      perplexity: overall.tokens ? Math.exp(Math.min(loss, 80)) : null,
+      examples: overall.examples,
+      tokens: overall.tokens,
+    },
+    byLanguage: [...languages.entries()].sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, value]) => toMetrics(id, value)),
+    byDossier: [...dossiers.entries()].sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, value]) => toMetrics(id, value)),
+  };
+}
+
+/** Convenience projection for callers that need only one subgroup dimension. */
 export async function evaluateBersaAsyncExamplesByGroup(
   source: () => AsyncIterable<BersaTrainingExample>,
   groupBy: "language" | "dossier",
   config: BersaModelConfig,
   weights: DifferentiableBersaModelWeights,
 ): Promise<readonly BersaGroupedEvaluation[]> {
-  const counts = new Map<string, number>();
-  for await (const example of source()) {
-    validateExample(example, config);
-    const groupId = groupBy === "language"
-      ? example.language
-      : (example.dossierId ?? "general");
-    counts.set(groupId, (counts.get(groupId) ?? 0) + 1);
-  }
-
-  const results: BersaGroupedEvaluation[] = [];
-  for (const [groupId, expectedCount] of [...counts.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    const evaluation = await evaluateBersaAsyncExamples((async function* () {
-      for await (const example of source()) {
-        const currentGroup = groupBy === "language"
-          ? example.language
-          : (example.dossierId ?? "general");
-        if (currentGroup === groupId) yield example;
-      }
-    })(), config, weights);
-    if (evaluation.examples !== expectedCount || evaluation.tokens <= 0
-      || evaluation.perplexity === null) {
-      throw new Error("BERSA validation stream changed while subgroup metrics were being computed.");
-    }
-    results.push({
-      groupId,
-      loss: evaluation.loss,
-      perplexity: evaluation.perplexity,
-      examplesEvaluated: evaluation.examples,
-      tokenCount: evaluation.tokens,
-    });
-  }
-  return results;
+  const result = await evaluateBersaAsyncExamplesWithGroups(source(), config, weights);
+  return groupBy === "language" ? result.byLanguage : result.byDossier;
 }
 
 /**
@@ -306,13 +338,12 @@ export async function trainBersaModelFromAsyncStreams(
     if (tokenCount === 0 || !Number.isFinite(weightedLoss)) {
       throw new Error("Streaming BERSA epoch produced invalid loss or no target tokens.");
     }
-    const validation = await evaluateBersaAsyncExamples(createValidationStream(), config, weights);
-    const validationByLanguage = await evaluateBersaAsyncExamplesByGroup(
-      createValidationStream, "language", config, weights,
+    const groupedValidation = await evaluateBersaAsyncExamplesWithGroups(
+      createValidationStream(), config, weights,
     );
-    const validationByDossier = await evaluateBersaAsyncExamplesByGroup(
-      createValidationStream, "dossier", config, weights,
-    );
+    const validation = groupedValidation.overall;
+    const validationByLanguage = groupedValidation.byLanguage;
+    const validationByDossier = groupedValidation.byDossier;
     const metrics: BersaEpochMetrics = {
       epoch: epoch + 1,
       trainingLoss: weightedLoss / tokenCount,
