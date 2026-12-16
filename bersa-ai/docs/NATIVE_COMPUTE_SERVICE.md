@@ -31,6 +31,8 @@ Le raccordement logiciel entre le fournisseur HTTP existant et le runtime natif 
 - Les factories `createBersaNativeComputeService` et `createBersaR2NativeComputeService` transmettent le jeton et l'identifiant de modèle au handler.
 - Un test d'intégration relie le fournisseur HTTP existant au handler natif et vérifie la santé ainsi que le texte reçu.
 
+Pour le futur raccordement, `BERSA_AI_BASE_URL` devra désigner la base HTTPS de cet hôte, `BERSA_AI_MODEL` devra correspondre exactement à `modelId`, et `BERSA_AI_INTERNAL_TOKEN` devra contenir le même secret privé que `internalToken` côté hôte. Ces valeurs restent des secrets/configurations serveur ; elles ne doivent pas être ajoutées au code source ni au navigateur.
+
 Le marqueur `x-bersa-internal-protocol` reste un marqueur de version, pas un secret. Les routes historiques `/internal/bersa-ai/*` qui reposent sur ce marqueur seul doivent rester derrière une frontière réseau privée. Pour un accès distant HTTPS, utiliser les routes `/v1/*` avec le jeton interne privé.
 
 Le Service Binding Cloudflare demeure un transport optionnel Worker-vers-Worker ; il n'est ni une obligation de l'architecture retenue, ni une capacité de calcul, et ne doit pas être confondu avec Workers AI.
