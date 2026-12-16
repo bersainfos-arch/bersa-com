@@ -18,6 +18,7 @@ describe("syncBersaDiscoveredSourcesToSupabase", () => {
     const report = await syncBersaDiscoveredSourcesToSupabase({ rpc }, "science", [source],
       () => new Date("2026-12-16T10:00:00.000Z"));
     expect(report.trainingEligible).toBe(false);
+    expect(report.quality).toMatchObject({ totalCandidates: 1, uniqueUrls: 1, trainingEligibleCount: 0 });
     const payload = rpc.mock.calls[0]?.[1]["p_candidates"] as Array<Record<string, unknown>>;
     expect(payload[0]?.["canonicalUrl"]).toBe("https://example.org/paper");
     expect(payload[0]?.["provider"]).toBe("Wikimedia");
