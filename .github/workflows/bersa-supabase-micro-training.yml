@@ -58,6 +58,14 @@ jobs:
           BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
         run: bun run bersa:supabase:preflight
 
+      - name: Auditer le corpus réel et revérifier chaque droit sans entraîner
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+          BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
+        run: bun run bersa:supabase:corpus-preflight
+
       - name: Exécuter le pilote BERSA-MICRO avec stockage Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
