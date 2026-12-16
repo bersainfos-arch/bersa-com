@@ -47,30 +47,28 @@ Deux nouveaux modules permettent de préparer un hôte Node/Bun contrôlé par B
 Exemple de composition côté processus privé BERSA :
 
 ```ts
-import { BERSA_110M_CONFIG } from "./model/architecture";
-import { createBersaFilesystemNativeComputeService } from "./src/filesystem-native-compute-service.server";
+import { BERSA_110M_CONFIG } from "../model/architecture";
+import { createBersaLMPrivateHostService } from "./bersa-lm-private-host.server";
 
-// The registry client is a trusted BERSA-controlled PostgreSQL implementation.
-const service = createBersaFilesystemNativeComputeService({
-  rootDirectory: process.env.BERSA_MODEL_ARTIFACTS_DIR!,
-  internalToken: process.env.BERSA_AI_INTERNAL_TOKEN!,
-  modelId: process.env.BERSA_AI_MODEL!,
+const service = createBersaLMPrivateHostService({
+  modelId: process.env["BERSA_AI_MODEL"]?.trim() || BERSA_110M_CONFIG.name,
   model: {
     modelName: BERSA_110M_CONFIG.name,
     config: BERSA_110M_CONFIG,
-    // The filesystem host composition measures host/cgroup free RAM immediately
-    // before loading; no guessed memory value is supplied here.
     artifacts: {
       maximumArtifactBytes: 512 * 1024 * 1024,
       maximumTensorArtifactBytes: 256 * 1024 * 1024,
       maximumFloat32WeightBytes: 512 * 1024 * 1024,
     },
     runtime: { maximumWeightBytes: 512 * 1024 * 1024, maximumNewTokens: 512 },
-    registryControlPlane: bersaPostgresModelRegistry,
   },
 });
 
-Bun.serve({ hostname: "127.0.0.1", port: 8788, fetch: service.fetch });
+Bun.serve({
+  hostname: "127.0.0.1",
+  port: Number(process.env["BERSA_NATIVE_COMPUTE_PORT"] || 8788),
+  fetch: service.fetch,
+});
 ```
 
 Cet exemple est un contrat d'intégration, pas une configuration déployée. Sur l'hôte de calcul, `BERSA_MODEL_ARTIFACTS_DIR` désigne le répertoire privé sur disque, `BERSA_AI_INTERNAL_TOKEN` le secret partagé avec la passerelle, et `BERSA_AI_MODEL` l'alias exact du modèle. Côté serveur de l'application BERSA, `BERSA_AI_BASE_URL` doit désigner l'URL HTTPS de l'hôte, et `BERSA_AI_INTERNAL_TOKEN` doit contenir le même secret. Aucun de ces secrets ne doit être exposé au navigateur. Le processus de calcul doit être lancé derrière un reverse proxy HTTPS privé ou un tunnel sécurisé et ne doit pas écouter publiquement sans authentification réseau.
