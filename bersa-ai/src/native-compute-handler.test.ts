@@ -47,6 +47,97 @@ describe("private BERSA native compute handler", () => {
     expect(response.status).toBe(403);
   });
 
+  it("does not expose OpenAI-compatible routes without remote authentication", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+    });
+    const response = await handler(new Request("https://compute.internal/v1/models"));
+    expect(response.status).toBe(503);
+  });
+
+  it("authenticates the remote model-list endpoint and reports the active native model", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+      internalToken: "private-test-token",
+      modelId: "BERSA-LM-110M",
+    });
+    const response = await handler(new Request("https://compute.internal/v1/models", {
+      headers: { authorization: "Bearer private-test-token" },
+    }));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      data: [{ id: "BERSA-LM-110M", object: "model" }],
+    });
+  });
+
+  it("rejects an incorrect bearer token before loading the native model", async () => {
+    const ensureReady = vi.fn(async () => {});
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady,
+      internalToken: "private-test-token",
+    });
+    const response = await handler(new Request("https://compute.internal/v1/models", {
+      headers: { authorization: "Bearer wrong-token" },
+    }));
+    expect(response.status).toBe(403);
+    expect(ensureReady).not.toHaveBeenCalled();
+  });
+
+  it("serves authenticated OpenAI-compatible streaming chat from the native runtime", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+      internalToken: "private-test-token",
+      modelId: "BERSA-LM",
+    });
+    const response = await handler(new Request("https://compute.internal/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer private-test-token",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "BERSA-LM",
+        stream: true,
+        messages: [{ role: "user", content: "Bonjour BERSA" }],
+        maxTokens: 32,
+      }),
+    }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    const body = await response.text();
+    expect(body).toContain('"content":"Réponse "');
+    expect(body).toContain("data: [DONE]");
+  });
+
+  it("serves authenticated non-streaming chat for the remote HTTP provider", async () => {
+    const handler = createBersaNativeComputeHandler({
+      manager: makeManager(makeProvider()),
+      ensureReady: async () => {},
+      internalToken: "private-test-token",
+    });
+    const response = await handler(new Request("https://compute.internal/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer private-test-token",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "BERSA-LM",
+        stream: false,
+        messages: [{ role: "user", content: "Bonjour BERSA" }],
+        maxTokens: 32,
+      }),
+    }));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      choices: [{ message: { role: "assistant", content: "not used" }, finish_reason: "stop" }],
+    });
+  });
+
   it("reports readiness only after the active native provider is healthy", async () => {
     const ensureReady = vi.fn(async () => {});
     const handler = createBersaNativeComputeHandler({
