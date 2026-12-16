@@ -241,8 +241,8 @@ export class BersaModelRuntime {
 
     this.activeRequests = 1;
     this.sampleMemory("generation-start");
+    const iterator = streamBersaTokens(promptTokenIds, this.config, weights, requestOptions);
     try {
-      const iterator = streamBersaTokens(promptTokenIds, this.config, weights, requestOptions);
       while (true) {
         const item = await iterator.next();
         if (item.done) {
@@ -256,6 +256,7 @@ export class BersaModelRuntime {
       this.rejectedRequests += 1;
       throw error;
     } finally {
+      await iterator.return(undefined as never);
       this.sampleMemory("generation-end");
       this.activeRequests = 0;
     }
