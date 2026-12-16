@@ -46,6 +46,31 @@ describe("BERSA persistent training session runner", () => {
     expect(second.manifest.optimizerStep).toBe(2);
   });
 
+  it("produces the same weights and AdamW state after pause and resume as uninterrupted training", async () => {
+    const uninterruptedStore = new MemoryStore();
+    const resumedStore = new MemoryStore();
+    const uninterruptedWeights = initializeBersaModelWeights(config, { seed: 73 });
+    const splitWeights = initializeBersaModelWeights(config, { seed: 73 });
+    const uninterrupted = await runBersaTrainingSession(
+      uninterruptedStore, examples, examples, config, uninterruptedWeights.weights,
+      { sessionId: "runner-equivalence-full", modelName: config.name, epochs: 2, shuffleSeed: 101 },
+    );
+    await runBersaTrainingSession(
+      resumedStore, examples, examples, config, splitWeights.weights,
+      { sessionId: "runner-equivalence-split", modelName: config.name, epochs: 1, shuffleSeed: 101 },
+    );
+    const resumed = await resumeBersaTrainingSession(
+      resumedStore, "runner-equivalence-split", examples, examples, config,
+      { epochs: 1, shuffleSeed: 101 },
+    );
+
+    expect(resumed.weights).toEqual(uninterrupted.weights);
+    expect(resumed.optimizerState.step).toBe(uninterrupted.optimizerState.step);
+    expect(resumed.optimizerState.firstMoments).toEqual(uninterrupted.optimizerState.firstMoments);
+    expect(resumed.optimizerState.secondMoments).toEqual(uninterrupted.optimizerState.secondMoments);
+    expect(resumed.manifest.completedEpoch).toBe(uninterrupted.manifest.completedEpoch);
+  });
+
   it("refuses resume when manifest progress disagrees with its checkpoint", async () => {
     const store = new MemoryStore();
     const initialized = initializeBersaModelWeights(config, { seed: 23 });
