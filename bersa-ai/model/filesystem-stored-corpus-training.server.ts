@@ -10,6 +10,8 @@ import {
   type BersaStreamingStoredCorpusTrainingOptions,
   type BersaStreamingStoredCorpusResumeOptions,
 } from "./stored-corpus-training";
+import { planBersaModelCapacity } from "./capacity-planner";
+import type { BersaComputeHostMeasurements } from "./compute-host-preflight";
 
 function getBersaFilesystemStore() {
   const rootDirectory = process.env["BERSA_MODEL_ARTIFACTS_DIR"]?.trim();
@@ -28,6 +30,25 @@ export type BersaFilesystemStreamingResumeOptions = Omit<
   "store" | "rightsEvidenceProvider"
 >;
 
+export interface BersaAdaptiveTrainingCapacity {
+  /** Must be measured on the private host immediately before training. */
+  readonly measurements: BersaComputeHostMeasurements;
+  /** Free disk reserve required for corpus, checkpoints and model artifacts. */
+  readonly requiredDiskBytes: number;
+  /** Exact tokenizer artifact size for the candidate vocabulary. */
+  readonly tokenizerBytes: number;
+  readonly runtimeReserveBytes?: number;
+}
+
+export type BersaAdaptiveFilesystemTrainingOptions = Omit<
+  BersaFilesystemStreamingTrainingOptions,
+  "config" | "maxEstimatedTrainingBytes"
+> & {
+  readonly capacity: BersaAdaptiveTrainingCapacity;
+  /** Optional stricter ceiling; it can never exceed measured available memory. */
+  readonly maxEstimatedTrainingBytes?: number;
+};
+
 /** Runs the full admission, rights recheck, train/validation/test and checkpoint pipeline. */
 export function trainBersaFromPrivateFilesystemCorpus(
   options: BersaFilesystemStreamingTrainingOptions,
@@ -37,6 +58,40 @@ export function trainBersaFromPrivateFilesystemCorpus(
     store: getBersaFilesystemStore(),
     rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
   });
+}
+
+/**
+ * Chooses the largest profile fitting measured host resources, then starts
+ * the existing audited training pipeline with that exact config. No model
+ * weights are initialized if no profile passes the preflight.
+ */
+export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
+  options: BersaAdaptiveFilesystemTrainingOptions,
+) {
+  const { capacity, maxEstimatedTrainingBytes, ...trainingOptions } = options;
+  const capacityPlan = planBersaModelCapacity({
+    measurements: capacity.measurements,
+    requiredDiskBytes: capacity.requiredDiskBytes,
+    tokenizerBytes: capacity.tokenizerBytes,
+    ...(capacity.runtimeReserveBytes !== undefined
+      ? { runtimeReserveBytes: capacity.runtimeReserveBytes } : {}),
+  });
+  if (!capacityPlan.selected || !capacityPlan.assessment) {
+    throw new Error(`BERSA adaptive training blocked: ${capacityPlan.reason}`);
+  }
+
+  const memoryCeiling = Math.min(
+    maxEstimatedTrainingBytes ?? capacity.measurements.availableMemoryBytes,
+    capacity.measurements.availableMemoryBytes,
+  );
+  const result = await trainBersaStreamingFromStoredCorpus({
+    ...trainingOptions,
+    config: capacityPlan.selected.config,
+    maxEstimatedTrainingBytes: memoryCeiling,
+    store: getBersaFilesystemStore(),
+    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
+  });
+  return { ...result, capacityPlan };
 }
 
 /** Revalidates rights and corpus admission before restoring a private checkpoint. */
