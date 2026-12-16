@@ -49,6 +49,18 @@ describe("BERSA private filesystem artifact store", () => {
     })).rejects.toThrow("allowlisted");
   });
 
+  it("atomically advances only validated corpus generation manifests", async () => {
+    const root = await makeRoot();
+    const store = createBersaFilesystemArtifactStore({ rootDirectory: root });
+    const key = "corpus/science-v1/manifest.json";
+    await store.put(key, new Uint8Array([1]), { "bersa-mutable": "true" });
+    await store.put(key, new Uint8Array([2]), { "bersa-mutable": "true" });
+    expect([...(await store.get(key))!]).toEqual([2]);
+    await expect(store.put("corpus/science-v1/batches/0001.json", new Uint8Array([3]), {
+      "bersa-mutable": "true",
+    })).rejects.toThrow("allowlisted");
+  });
+
   it("rejects path traversal, absolute keys, backslashes and empty segments", async () => {
     const root = await makeRoot();
     const store = createBersaFilesystemArtifactStore({ rootDirectory: root });
