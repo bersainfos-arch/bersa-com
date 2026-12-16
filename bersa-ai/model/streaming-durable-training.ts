@@ -143,6 +143,12 @@ export async function sampleBalancedBersaExamplesFromAsyncStream(
     }
   }
 
+  for (const id of groupIds) {
+    if ((observed.get(id) ?? 0) !== counts.get(id)) {
+      throw new Error("BERSA training stream changed between balanced sampling passes.");
+    }
+  }
+
   const result: BersaTrainingExample[] = [];
   const selectedGroups = groupIds.filter((id) => (reservoirs.get(id)?.length ?? 0) > 0);
   let cursor = 0;
