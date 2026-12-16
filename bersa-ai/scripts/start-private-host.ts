@@ -42,12 +42,12 @@ async function main(): Promise<void> {
     fetch: service.fetch,
   });
   process.stdout.write(
-    `BERSA private inference listener ready on http://127.0.0.1:${server.port}; TLS/private access must be provided by a trusted reverse proxy.\\n`,
+    `BERSA private inference listener ready on http://127.0.0.1:${server.port}; TLS/private access must be provided by a trusted reverse proxy.\n`,
   );
 }
 
 main().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : "Unknown private-host startup failure.";
-  process.stderr.write(`BERSA private host not started: ${message}\\n`);
+  process.stderr.write(`BERSA private host not started: ${message}\n`);
   process.exitCode = 1;
 });
