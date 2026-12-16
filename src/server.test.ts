@@ -230,6 +230,35 @@ describe("BERSA AI Worker binding", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("refuses remote BERSA Image generation when its private token is missing", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: "verified-user" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/image", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://bersa.test",
+          authorization: "Bearer user-access-token",
+          "cf-connecting-ip": "192.0.2.130",
+        },
+        body: JSON.stringify({ prompt: "Une illustration scientifique", kind: "illustration" }),
+      }),
+      {
+        BERSA_IMAGE_BASE_URL: "https://image-engine.bersa.example",
+        BERSA_IMAGE_MODEL: "BERSA-IMAGE-DEV",
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
+      {},
+    );
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Le serveur distant BERSA Image doit disposer d’un jeton interne privé.",
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("generates images only through the private BERSA Image engine", async () => {
     vi.stubGlobal("fetch", vi.fn()
       .mockResolvedValueOnce(Response.json({ id: "verified-user" }))
