@@ -52,6 +52,9 @@ export function encodeBersaCheckpoint(checkpoint: BersaCheckpoint): Uint8Array {
     if (!tensor.name.trim() || names.has(tensor.name)) throw new Error("Tensor names must be non-empty and unique.");
     names.add(tensor.name);
     if (elementCount(tensor.shape) !== tensor.values.length) throw new Error(`Tensor shape mismatch: ${tensor.name}.`);
+    for (const value of tensor.values) {
+      if (!Number.isFinite(value)) throw new Error(`Tensor contains a non-finite value: ${tensor.name}.`);
+    }
     floatCount += tensor.values.length;
     if (!Number.isSafeInteger(floatCount)) throw new Error("Checkpoint is too large.");
   }
@@ -241,7 +244,9 @@ export async function decodeBersaCheckpointChunks(
       const byteCount = valueCount * Float32Array.BYTES_PER_ELEMENT;
       await readInto(scratch.subarray(0, byteCount), true);
       for (let index = 0; index < valueCount; index += 1) {
-        values[offset + index] = scratchView.getFloat32(index * 4, true);
+        const value = scratchView.getFloat32(index * 4, true);
+        if (!Number.isFinite(value)) throw new Error(`Checkpoint tensor contains a non-finite value: ${descriptor.name}.`);
+        values[offset + index] = value;
       }
       offset += valueCount;
     }
@@ -306,7 +311,9 @@ export function decodeBersaCheckpoint(bytes: Uint8Array): BersaCheckpoint {
     if (offset + byteLength > bytes.length - 4) throw new Error("Checkpoint tensor data is truncated.");
     const values = new Float32Array(expectedCount);
     for (let index = 0; index < expectedCount; index += 1) {
-      values[index] = view.getFloat32(offset, true);
+      const value = view.getFloat32(offset, true);
+      if (!Number.isFinite(value)) throw new Error(`Checkpoint tensor contains a non-finite value: ${descriptor.name}.`);
+      values[index] = value;
       offset += Float32Array.BYTES_PER_ELEMENT;
     }
     tensors.push({ name: descriptor.name, shape: descriptor.shape, values });
