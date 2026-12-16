@@ -1,8 +1,8 @@
 /**
- * Conservative preflight for loading native BERSA weights in constrained runtimes.
- * This is a planning guard, not a measurement of the host real free memory.
- * It accounts for resident Float32 weights, one quantized tensor plus its
- * fetched shard, tokenizer bytes and an explicit runtime-overhead reserve.
+ * Conservative preflight for loading and serving native BERSA weights.
+ * This is a planning guard, not a measurement of the host's real free memory.
+ * It compares the load peak with the inference peak, including resident
+ * Float32 weights, tokenizer, full-context KV cache and an explicit reserve.
  */
 import { countBersaParameters, validateBersaModelConfig, type BersaModelConfig } from "./architecture";
 import { estimateBersaInferenceMemory } from "./inference-memory-budget";
