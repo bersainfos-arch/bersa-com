@@ -25,16 +25,16 @@ export interface BersaSourceCandidate {
 }
 
 const PROFILES: Readonly<Record<string, readonly string[]>> = {
-  general: ["français langue corpus linguistique dialogue raisonnement", "Swahili Lingala Kikongo corpus linguistique ressources ouvertes"],
-  education: ["éducation pédagogie alphabétisation RDC Afrique étude", "didactique apprentissage sciences éducation open access"],
-  science: ["sciences fondamentales physique chimie biologie Afrique article open access", "biodiversité sciences de la terre Afrique recherche"],
-  mathematics: ["mathématiques statistiques enseignement Afrique recherche", "probabilités algèbre géométrie ressources éducatives ouvertes"],
-  "law-governance": ["droit congolais RDC textes officiels Journal officiel", "OHADA gouvernance administration publique Afrique recherche juridique"],
-  "history-culture": ["histoire Afrique centrale RDC patrimoine cultures", "langues cultures orales Afrique centrale recherche"],
-  technology: ["informatique intelligence artificielle ingénierie Afrique recherche", "programmation logiciels données science open access"],
-  "economy-development": ["économie développement RDC agriculture finances publiques recherche", "entrepreneuriat pauvreté développement Afrique données"],
-  health: ["santé publique RDC Afrique revue scientifique open access", "sciences biomédicales Afrique recherche Europe PMC"],
-  environment: ["environnement biodiversité climat bassin du Congo recherche", "agriculture durable ressources naturelles Afrique centrale"],
+  general: ["français langue corpus linguistique dialogue raisonnement", "Swahili Lingala Kikongo corpus linguistique ressources ouvertes", "French language African languages NLP corpus open research", "Lingala Swahili Kikongo grammar dictionaries language documentation open access"],
+  education: ["éducation pédagogie alphabétisation RDC Afrique étude", "didactique apprentissage sciences éducation open access", "education learning outcomes literacy Democratic Republic of Congo Africa research", "teacher training curriculum pedagogy open access systematic review"],
+  science: ["sciences fondamentales physique chimie biologie Afrique article open access", "biodiversité sciences de la terre Afrique recherche", "physics chemistry biology fundamental sciences open access research Africa", "Congo Basin biodiversity ecology geology scientific research"],
+  mathematics: ["mathématiques statistiques enseignement Afrique recherche", "probabilités algèbre géométrie ressources éducatives ouvertes", "mathematics statistics mathematics education Africa research open access", "probability algebra geometry calculus open educational resources"],
+  "law-governance": ["droit congolais RDC textes officiels Journal officiel", "OHADA gouvernance administration publique Afrique recherche juridique", "République démocratique du Congo constitution lois jurisprudence droit public", "OHADA uniform acts business law Africa governance legal research"],
+  "history-culture": ["histoire Afrique centrale RDC patrimoine cultures", "langues cultures orales Afrique centrale recherche", "Democratic Republic of Congo history archives colonial contemporary cultural heritage", "Central African oral traditions languages anthropology ethnography open access"],
+  technology: ["informatique intelligence artificielle ingénierie Afrique recherche", "programmation logiciels données science open access", "computer science artificial intelligence engineering Africa research publications", "software systems cybersecurity data science open access research"],
+  "economy-development": ["économie développement RDC agriculture finances publiques recherche", "entrepreneuriat pauvreté développement Afrique données", "Democratic Republic of Congo economic development public finance agriculture studies", "Africa poverty reduction entrepreneurship labor markets development economics research"],
+  health: ["santé publique RDC Afrique revue scientifique open access", "sciences biomédicales Afrique recherche Europe PMC", "Democratic Republic of Congo public health epidemiology health systems research", "Africa biomedical sciences infectious diseases systematic reviews open access"],
+  environment: ["environnement biodiversité climat bassin du Congo recherche", "agriculture durable ressources naturelles Afrique centrale", "Congo Basin climate change deforestation biodiversity conservation research", "Central Africa sustainable agriculture water resources environmental science"],
 };
 
 export const BERSA_DOSSIER_SEARCH_PROFILES: readonly BersaDossierSearchProfile[] =
