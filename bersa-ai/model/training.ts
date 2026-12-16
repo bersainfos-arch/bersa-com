@@ -139,6 +139,9 @@ export function adamWStep(
       squaredNorm += gradient * gradient;
     }
   }
+  if ([...state.firstMoments.keys(), ...state.secondMoments.keys()].some((name) => !names.has(name))) {
+    throw new Error("AdamW state contains moments for an unknown parameter.");
+  }
   if (state.step === 0 && (state.firstMoments.size > 0 || state.secondMoments.size > 0)) {
     throw new Error("Fresh AdamW state cannot contain optimizer moments.");
   }
@@ -148,9 +151,6 @@ export function adamWStep(
     || [...names].some((name) => !state.firstMoments.has(name) || !state.secondMoments.has(name))
   )) {
     throw new Error("AdamW state must contain both moments for every parameter after training starts.");
-  }
-  if ([...state.firstMoments.keys(), ...state.secondMoments.keys()].some((name) => !names.has(name))) {
-    throw new Error("AdamW state contains moments for an unknown parameter.");
   }
   if (!Number.isFinite(squaredNorm)) throw new Error("Gradient norm overflowed.");
   const gradientNorm = Math.sqrt(squaredNorm);
