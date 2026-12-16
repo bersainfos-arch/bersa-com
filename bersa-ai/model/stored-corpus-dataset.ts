@@ -41,7 +41,8 @@ export async function openBersaAdmittedCorpusSource(
       if (batch.contentKey !== expectedKey) {
         throw new Error("BERSA corpus batch escaped its admitted storage namespace.");
       }
-      const records = await readBersaPreparedCorpusBatch(store, batch.contentKey);
+      if (!batch.payloadSha256) throw new Error("BERSA corpus batch has no published SHA-256 integrity fingerprint.");
+      const records = await readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256);
       if (records.length !== batch.recordCount) {
         throw new Error("BERSA admitted batch count changed; dataset read refused.");
       }
