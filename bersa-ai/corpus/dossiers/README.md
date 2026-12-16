@@ -36,3 +36,7 @@ La création de cette arborescence ne signifie pas que 10 000 exemples existent 
 4. Extraire/préparer les textes approuvés et importer les lots JSONL sous un même identifiant de corpus.
 5. Exécuter le préflight qui compte réellement les exemples générés par dossier.
 6. Lancer seulement ensuite le pilote BERSA-MICRO, puis évaluer ses résultats.
+
+## Guide de constitution réelle du corpus
+
+Consulter [le guide opérateur des sources et de l'import JSONL](../GUIDE_OPERATEUR_SOURCES_ET_IMPORT.md) avant toute collecte, revue de droits ou import vers Supabase.
