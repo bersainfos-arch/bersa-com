@@ -76,13 +76,19 @@ export function assessBersaComputeHost(
     throw new Error("Available memory, CPU cores, required disk and tensor artifact limit must be positive.");
   }
 
-  const trainingMemoryRequiredBytes = estimateBersaTrainingMemory(options.config).totalBytes;
+  const runtimeReserveBytes = options.runtimeReserveBytes ?? 64 * 1024 * 1024;
+  // Tokenizer construction and runtime allocations coexist with the model
+  // trainer; include both in the host gate, not only in inference loading.
+  const trainingMemoryRequiredBytes = estimateBersaTrainingMemory(options.config).totalBytes
+    + options.tokenizerBytes + runtimeReserveBytes;
   const inferenceMemoryRequiredBytes = estimateBersaModelLoadMemory(options.config, {
     maximumTensorArtifactBytes: options.maximumTensorArtifactBytes,
     tokenizerBytes: options.tokenizerBytes,
-    ...(options.runtimeReserveBytes !== undefined
-      ? { runtimeReserveBytes: options.runtimeReserveBytes } : {}),
+    runtimeReserveBytes,
   }).estimatedPeakBytes;
+  if (!Number.isSafeInteger(trainingMemoryRequiredBytes)) {
+    throw new Error("Estimated BERSA training memory exceeds safe integer limits.");
+  }
   const trainingMemoryFits = trainingMemoryRequiredBytes <= measurements.availableMemoryBytes;
   const inferenceMemoryFits = inferenceMemoryRequiredBytes <= measurements.availableMemoryBytes;
   const storageFits = measurements.freeDiskBytes >= measurements.requiredDiskBytes;
