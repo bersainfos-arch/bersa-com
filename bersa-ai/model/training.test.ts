@@ -107,7 +107,7 @@ describe("BERSA native training primitives", () => {
     state.secondMoments.set("other", new Float32Array([0]));
     expect(() => adamWStep([{
       name: "weights", values, gradients: new Float32Array([1]),
-    }], state)).toThrow("Fresh AdamW state");
+    }], state)).toThrow("unknown parameter");
     expect(values[0]).toBe(1);
     expect(state.step).toBe(0);
   });
