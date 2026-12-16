@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS public.bersa_ai_source_rights_reviews (
   dossier_id text NOT NULL,
   candidate_id text NOT NULL,
   decision text NOT NULL CHECK (decision IN ('approved', 'rejected', 'revoked')),
-  authorization text NOT NULL CHECK (authorization IN (
+  "authorization" text NOT NULL CHECK ("authorization" IN (
     'public-domain', 'cc0', 'cc-by', 'cc-by-sa', 'explicit-permission'
   )),
   reviewer_id text NOT NULL CHECK (length(trim(reviewer_id)) BETWEEN 1 AND 120),
@@ -90,7 +90,7 @@ BEGIN
   END IF;
 
   INSERT INTO public.bersa_ai_source_rights_reviews (
-    dossier_id, candidate_id, decision, authorization, reviewer_id,
+    dossier_id, candidate_id, decision, "authorization", reviewer_id,
     evidence_url, evidence_description, commercial_use_confirmed,
     derivative_use_confirmed, supersedes_review_id
   ) VALUES (
@@ -109,7 +109,7 @@ BEGIN
     'dossierId', v_review.dossier_id,
     'candidateId', v_review.candidate_id,
     'decision', v_review.decision,
-    'authorization', v_review.authorization,
+    'authorization', v_review."authorization",
     'reviewerId', v_review.reviewer_id,
     'reviewedAt', v_review.reviewed_at,
     'evidenceUrl', v_review.evidence_url,
@@ -147,7 +147,7 @@ BEGIN
       'dossierId', dossier_id,
       'candidateId', candidate_id,
       'decision', decision,
-      'authorization', authorization,
+      'authorization', "authorization",
       'reviewerId', reviewer_id,
       'reviewedAt', reviewed_at,
       'evidenceUrl', evidence_url,
