@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { corpusFingerprint, type CorpusInputRecord } from "../src/corpus-preparation";
 import type { BersaModelConfig } from "./architecture";
 import { trainBersaFromAuthorizedCorpus } from "./train-from-corpus";
+import { prepareTrainingCorpus } from "../src/corpus-preparation";
+import { buildBersaDataset } from "./dataset";
 import { trainBersaModelWithDurableCheckpoints, resumeBersaModelTrainingFromLatestCheckpoint } from "./durable-training-runner";
 import type { BersaArtifactStore } from "./artifact-store";
 import { encodeDifferentiableBersaModelCheckpoint, decodeBersaModelCheckpoint } from "./model-checkpoint";
@@ -79,6 +81,32 @@ describe("BERSA from-authorized-corpus pipeline", () => {
       inputRecord("test", findTextForSplit("test")),
     ], config, { epochs: 1, minimumGeneratedExamplesPerDossier: 1_000, requiredDossierIds: ["general"] }))
       .toThrow("generated next-token examples");
+  });
+
+  it("does not let validation and test examples satisfy the training-example quota", () => {
+    const records = [
+      inputRecord("train", findTextForSplit("train")),
+      inputRecord("validation", findTextForSplit("validation")),
+      inputRecord("test", findTextForSplit("test")),
+    ];
+    const prepared = prepareTrainingCorpus(records);
+    const dataset = buildBersaDataset(
+      prepared.records,
+      config.vocabularySize,
+      config.maximumSequenceLength,
+      config.maximumSequenceLength,
+    );
+    const trainCount = dataset.splits.train.examples.length;
+    const allSplitCount = trainCount
+      + dataset.splits.validation.examples.length
+      + dataset.splits.test.examples.length;
+    expect(allSplitCount).toBeGreaterThan(trainCount);
+
+    expect(() => trainBersaFromAuthorizedCorpus(records, config, {
+      epochs: 1,
+      minimumGeneratedExamplesPerDossier: trainCount + 1,
+      requiredDossierIds: ["general"],
+    })).toThrow("generated next-token examples");
   });
 
   it("rejects records without explicit training authorization", () => {
