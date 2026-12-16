@@ -22,6 +22,16 @@ describe("BERSA private-host environment", () => {
     })).toThrow("absolute private-host path");
   });
 
+  it("trims deployment environment values before using them", () => {
+    expect(readBersaPrivateHostEnvironment({
+      BERSA_MODEL_ARTIFACTS_DIR: "  /srv/bersa/artifacts  ",
+      BERSA_NATIVE_COMPUTE_INTERNAL_TOKEN: `  ${"b".repeat(40)}  `,
+    })).toEqual({
+      artifactsDirectory: "/srv/bersa/artifacts",
+      internalToken: "b".repeat(40),
+    });
+  });
+
   it("rejects weak internal tokens", () => {
     expect(() => readBersaPrivateHostEnvironment({
       BERSA_MODEL_ARTIFACTS_DIR: "/srv/bersa/model-artifacts",
