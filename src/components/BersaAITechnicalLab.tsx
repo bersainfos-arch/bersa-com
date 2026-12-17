@@ -6,6 +6,7 @@ import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { deleteKnowledge, listKnowledge, rankKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { analyzeTabularDocument } from "../../bersa-ai/src/data-analysis";
 import { Activity, CheckCircle2, CircleAlert, Copy, Database, FileText, LoaderCircle, Play, Search, ShieldCheck, Wrench } from "lucide-react";
+import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
@@ -48,6 +49,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsBusy, setRightsBusy] = useState(false);
   const [rightsInspectBusy, setRightsInspectBusy] = useState(false);
   const [rightsInspectionMessage, setRightsInspectionMessage] = useState("");
+  const [rightsOcrFile, setRightsOcrFile] = useState<File | null>(null);
+  const [rightsOcrBusy, setRightsOcrBusy] = useState(false);
+  const [rightsOcrMessage, setRightsOcrMessage] = useState("");
   const [rightsDetectedEvidence, setRightsDetectedEvidence] = useState<DetectedRightsEvidence[]>([]);
   const [rightsDetectedRestriction, setRightsDetectedRestriction] = useState(false);
   const [rightsMessage, setRightsMessage] = useState("");
@@ -195,6 +199,44 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsEvidenceDescription("");
       setRightsInspectionMessage(error instanceof Error ? error.message : "Analyse de licence impossible.");
     } finally { setRightsInspectBusy(false); }
+  }
+
+  async function inspectSelectedDocumentOcr() {
+    if (!rightsOcrFile || rightsOcrBusy) return;
+    setRightsOcrBusy(true);
+    setRightsOcrMessage("OCR local en cours : aucune donnée du fichier n’est envoyée à un service externe…");
+    try {
+      const result = await runBersaDocumentOcr(rightsOcrFile, {
+        maximumBytes: 8 * 1024 * 1024,
+        maximumPdfPages: 8,
+        onProgress: (progress, status) => {
+          setRightsOcrMessage(status + " · " + Math.round(progress * 100) + " %");
+        },
+      });
+      setRightsDetectedEvidence((current) => [
+        ...current.filter((item) => item.scope !== "ocr"),
+        ...result.evidence.map((item) => ({
+          kind: item.kind, label: item.label, matchedText: item.matchedText,
+          scope: item.scope, source: item.source,
+        })),
+      ]);
+      if (result.evidence.length > 0) {
+        setRightsDetectedRestriction(true);
+        setRightsDecision("rejected");
+      }
+      const details = [
+        result.pagesScanned + " page(s)/image(s) analysée(s)",
+        result.evidence.length + " mention(s) de droits détectée(s)",
+        result.warnings.join(" "),
+      ].filter(Boolean).join(" · ");
+      setRightsOcrMessage(details + (result.evidence.length
+        ? " · Approbation bloquée : vérifiez la preuve et les droits du document exact."
+        : " · Aucune mention détectée ; cela ne constitue pas une preuve d’autorisation."));
+    } catch (error) {
+      setRightsOcrMessage(error instanceof Error ? error.message : "Échec de l’OCR du document.");
+    } finally {
+      setRightsOcrBusy(false);
+    }
   }
 
   async function submitRightsReview() {
@@ -618,7 +660,18 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                             ))}
                           </div>
                         )}
-                        <p className="text-[11px] leading-4 text-muted-foreground">Les crédits, attributs et légendes des images sont examinés. La lecture OCR du texte imprimé directement dans les pixels des images est une étape distincte et n’est pas encore exécutée.</p>
+                        <div className="space-y-2 rounded-md border bg-white p-3">
+                          <p className="text-xs font-semibold">OCR du document exact avant approbation</p>
+                          <label className="block text-xs text-muted-foreground">Sélectionner un PDF scanné ou une image (maximum 8 Mio)
+                            <input type="file" accept="application/pdf,.pdf,image/*" onChange={(event) => { setRightsOcrFile(event.target.files?.[0] ?? null); setRightsOcrMessage(""); }} className="mt-2 block w-full text-xs" />
+                          </label>
+                          {rightsOcrFile && <p className="break-all text-[10px] text-muted-foreground">{rightsOcrFile.name} · {(rightsOcrFile.size / 1024 / 1024).toFixed(2)} Mio</p>}
+                          <Button type="button" size="sm" variant="outline" onClick={() => void inspectSelectedDocumentOcr()} disabled={!rightsOcrFile || rightsOcrBusy}>
+                            {rightsOcrBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />OCR en cours…</> : "Lire les mentions imprimées (OCR)"}
+                          </Button>
+                          {rightsOcrMessage && <p role="status" className="rounded bg-muted/60 p-2 leading-5">{rightsOcrMessage}</p>}
+                          <p className="text-[10px] leading-4 text-muted-foreground">OCR exécuté dans ce navigateur, en français et anglais, sur les images ou les 8 premières pages PDF. Les mentions trouvées bloquent l’approbation automatique. L’absence de détection ne prouve jamais l’existence d’une licence.</p>
+                        </div>
                         <a className="font-medium underline underline-offset-2" href="https://creativecommons.org/licenses/" target="_blank" rel="noopener noreferrer">Consulter les licences Creative Commons ↗</a>
                       </div>
                       <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
