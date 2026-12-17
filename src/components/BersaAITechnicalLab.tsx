@@ -498,7 +498,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-200">BERSA · espace opérateur</p>
                 <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Laboratoire scientifique et technique</h2>
-                <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-200 sm:text-sm">Un espace centralisé pour contrôler les sources, vérifier les droits, conserver les documents intégraux et préparer un corpus scientifique fiable.</p>
+                
               </div>
             </div>
           </div>
@@ -510,11 +510,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </div>
         </header>
 
-        <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs leading-5 text-blue-950">
-          <p className="font-semibold">Parcours recommandé</p>
-          <p className="mt-1">1. Choisir un dossier et charger ses sources · 2. examiner individuellement les droits · 3. conserver le document intégral en quarantaine · 4. contrôler le document · 5. préparer l’import du corpus après validation.</p>
-          <p className="mt-1 font-medium">Une source repérée ou approuvée n’est pas automatiquement entraînée. Aucun entraînement ne démarre depuis cet espace.</p>
-        </div>
+        {corpusOperator === "allowed" && <div className="rounded-xl border bg-white p-3">
+          <p className="mb-2 text-xs font-semibold">Parcours du document</p>
+          <div className="grid grid-cols-5 gap-1 text-center text-[10px] font-medium">
+            {["Sources","Droits","Télécharger","Contrôle","Corpus"].map((label, index) => <div key={label} className="min-w-0"><div className={"mx-auto mb-1 flex size-7 items-center justify-center rounded-full " + (index === 0 && rightsCandidates.length === 0 ? "bg-primary text-primary-foreground" : index === 1 && rightsCandidates.length > 0 && rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" ? "bg-primary text-primary-foreground" : index === 2 && rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision === "approved" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{index + 1}</div><span>{label}</span></div>)}
+          </div>
+        </div>}
 
         {corpusOperator === "checking" && <div className="rounded-xl border bg-background p-4 text-xs text-muted-foreground"><LoaderCircle className="mr-2 inline size-4 animate-spin" />Vérification sécurisée de votre accès opérateur…</div>}
         {corpusOperator === "signed-out" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs"><p className="font-semibold text-amber-950">Connexion requise</p><p className="mt-1 text-amber-900">Connectez-vous à BERSA avec le compte autorisé à administrer le corpus, puis rouvrez cet espace.</p></div>}
@@ -537,28 +538,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <div className="flex items-start gap-3">
                   <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><ShieldCheck className="size-5" /></div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2"><h3 className="text-base font-bold">1. Sources et examen des droits</h3><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-800">Contrôle humain obligatoire</span></div>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Chargez les notices du dossier, ouvrez la source originale et vérifiez la licence ou l’autorisation applicable à ce document précis.</p>
+                    <h3 className="text-base font-bold">1. Choisir le dossier et charger les sources</h3>
+                    
                   </div>
                 </div>
               </div>
               <div className="space-y-4 p-4 sm:p-5">
                 {rightsCandidates.length === 0 && (
-                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 sm:p-4">
-                    <div className="flex items-start gap-2">
-                      <div className="rounded-lg bg-white p-2 text-blue-700"><Search className="size-4" /></div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-blue-950">Votre première action : charger les sources</p>
-                        <p className="mt-1 text-xs leading-5 text-blue-950">Choisissez un dossier ci-dessous, puis appuyez sur « Charger les sources ». BERSA affichera les publications repérées dans ce domaine. Cette action ne télécharge aucun document intégral et ne lance aucun entraînement.</p>
-                      </div>
-                    </div>
-                    <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                      <div className="rounded-lg bg-white/80 p-2.5"><p className="text-[11px] font-bold text-blue-950">1 · Repérer</p><p className="mt-1 text-[11px] leading-4 text-slate-600">Afficher les références et ouvrir leur site d’origine.</p></div>
-                      <div className="rounded-lg bg-white/80 p-2.5"><p className="text-[11px] font-bold text-blue-950">2 · Vérifier</p><p className="mt-1 text-[11px] leading-4 text-slate-600">Lire la licence du document exact et consigner la preuve.</p></div>
-                      <div className="rounded-lg bg-white/80 p-2.5"><p className="text-[11px] font-bold text-blue-950">3 · Préparer</p><p className="mt-1 text-[11px] leading-4 text-slate-600">Conserver le fichier autorisé, puis contrôler avant tout import.</p></div>
-                    </div>
-                    <p className="mt-3 text-[11px] leading-4 text-blue-900"><strong>But :</strong> constituer progressivement un corpus fiable pour BERSA-LM, sans utiliser de contenu dont les droits ne sont pas établis.</p>
-                  </div>
+                  
                 )}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div className="min-w-0 flex-1">
@@ -596,7 +583,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {rightsCandidates.length > 0 && (
                   <details className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
-                      <div><p className="text-sm font-semibold">2. Décision juridique humaine</p><p className="mt-0.5 text-[11px] text-muted-foreground">Enregistrer, refuser ou révoquer une autorisation</p></div>
+                      <div><p className="text-sm font-semibold">2. Décision juridique humaine</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
@@ -604,9 +591,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved" disabled={rightsDetectedRestriction}>Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
                         <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
                       </div>
-                      <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-950">
-                        <p className="font-semibold">Recherche automatique de la licence</p>
-                        <p>BERSA-LM examine la page publique, recherche une déclaration de licence et prépare la preuve. Les sites non pris en charge ou les licences ambiguës vous seront signalés ; aucune autorisation n’est cochée automatiquement.</p>
+                      <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-xs">
                         <Button type="button" size="sm" variant="outline" onClick={() => void inspectSelectedLicense()} disabled={!rightsSelectedId || rightsInspectBusy}>
                           {rightsInspectBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Analyse en cours…</> : <><ShieldCheck className="mr-2 size-4" />Analyser automatiquement la licence</>}
                         </Button>
@@ -616,7 +601,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
                       <label className="block text-xs font-semibold">Description de la preuve et des conditions vérifiées<textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="La preuve sera préparée après l’analyse automatique ; vérifiez le document, les auteurs et les exceptions avant d’enregistrer…" className="mt-1.5 min-h-32 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
                       <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
-                        <p className="font-semibold">Confirmation obligatoire pour une approbation</p>
+                        <p className="font-semibold">Confirmer les droits</p>
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que les adaptations et transformations nécessaires sont autorisées.</span></label>
                       </div>
@@ -628,11 +613,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {rightsCandidates.length > 0 && (
                   <details open className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
-                      <div><p className="text-sm font-semibold">3. Document intégral — quarantaine privée</p><p className="mt-0.5 text-[11px] text-muted-foreground">Conserver le fichier original sans l’admettre à l’entraînement</p></div>
+                      <div><p className="text-sm font-semibold">3. Document intégral — quarantaine privée</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
                     </summary>
                     <div className="space-y-3 border-t bg-slate-50/50 p-3 sm:p-4">
-                      <p className="text-xs leading-5 text-muted-foreground">Après approbation des droits, BERSA peut télécharger directement le fichier depuis le lien source (si le site autorise l’accès automatique et si le format est pris en charge). Le fichier est ensuite placé dans la quarantaine privée, jamais directement dans l’entraînement. Limite : 2 Mio.</p>
+                      
                       <Button type="button" variant="outline" onClick={() => void downloadSelectedSourceDocument()} disabled={sourceDownloadBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="w-full sm:w-auto">
                         {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Téléchargement…</> : <><FileText className="mr-2 size-4" />Télécharger directement depuis le lien source</>}
                       </Button>
@@ -657,7 +642,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {rightsCandidates.length > 0 && (
                   <details className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
-                      <div><p className="text-sm font-semibold">4. Registre de quarantaine et contrôle qualité</p><p className="mt-0.5 text-[11px] text-muted-foreground">Consulter les documents déjà conservés et leurs empreintes</p></div>
+                      <div><p className="text-sm font-semibold">4. Registre de quarantaine et contrôle qualité</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
@@ -679,7 +664,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <details className="group overflow-hidden rounded-2xl border bg-background shadow-sm">
               <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 [&::-webkit-details-marker]:hidden sm:px-5">
                 <div className="rounded-xl bg-indigo-50 p-2.5 text-indigo-700"><Database className="size-5" /></div>
-                <div className="min-w-0 flex-1"><h3 className="text-sm font-bold">5. Admission contrôlée du corpus dans Supabase</h3><p className="mt-1 text-xs text-muted-foreground">Importer un fichier JSONL uniquement après vérification et conservation des documents.</p></div>
+                <div className="min-w-0 flex-1"><h3 className="text-sm font-bold">5. Admission contrôlée du corpus dans Supabase</h3></div>
                 <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
               </summary>
               <div className="space-y-3 border-t bg-slate-50/50 p-4 sm:p-5">
