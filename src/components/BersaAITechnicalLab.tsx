@@ -709,9 +709,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
+      const disposition = response.headers.get("content-disposition") || "";
+      const originalName = disposition.match(/filename="([^"]+)"/i)?.[1] || "bersa-document-original";
       const link = document.createElement("a");
       link.href = url;
-      link.download = "bersa-document-original";
+      link.download = originalName;
       document.body.appendChild(link);
       link.click();
       link.remove();
