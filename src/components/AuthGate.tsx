@@ -262,18 +262,21 @@ function SignForm() {
   async function google() {
     if (busy) return;
     setBusy(true);
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin + "/",
-        
-      },
-    });
-    if (error || !data.url) {
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + "/",
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) throw error;
+      if (!data.url) throw new Error("Google n'a pas fourni de lien de connexion.");
+      window.location.assign(data.url);
+    } catch (error) {
       setBusy(false);
-      toast.error(error?.message || "Connexion Google indisponible. Vérifiez la configuration Google dans Supabase.");
+      toast.error(error instanceof Error ? error.message : "Connexion Google indisponible. Réessayez sans actualiser la page.");
     }
-    // Supabase redirige le navigateur vers Google; la session est restaurée au retour.
   }
 
   async function forgot() {
