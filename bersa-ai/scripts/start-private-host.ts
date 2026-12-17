@@ -15,6 +15,14 @@ declare const Bun: {
   }): { port: number };
 };
 
+function readHost(): "127.0.0.1" | "0.0.0.0" {
+  const host = process.env["BERSA_NATIVE_COMPUTE_HOST"]?.trim() || "127.0.0.1";
+  if (host !== "127.0.0.1" && host !== "0.0.0.0") {
+    throw new Error("BERSA_NATIVE_COMPUTE_HOST must be 127.0.0.1 or 0.0.0.0.");
+  }
+  return host;
+}
+
 function readPort(): number {
   const raw = process.env["BERSA_NATIVE_COMPUTE_PORT"]?.trim() || "8788";
   const port = Number(raw);
@@ -45,7 +53,7 @@ async function main(): Promise<void> {
   });
 
   const server = Bun.serve({
-    hostname: "127.0.0.1",
+    hostname: readHost(),
     port: readPort(),
     fetch: service.fetch,
   });
