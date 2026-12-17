@@ -9,8 +9,8 @@ import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { buildBersaResearchAnswer } from "../../bersa-ai/src/research-answer";
 import { cleanAssistantText, toPlainAssistantText } from "../../bersa-ai/src/assistant-text";
-import { shouldResearchBersaMessage, streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
-import { appendContinuationText, buildContinuationMessages } from "../../bersa-ai/src/continuation";
+import { shouldResearchBersaMessage } from "../../bersa-ai/src/browser-engine";
+
 import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis";
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
@@ -675,60 +675,6 @@ function BersaAIPage() {
     }
   }
 
-  async function continueInterruptedResponse(message: ChatMessage) {
-    if (busy || !activeChat || message.role !== "assistant" || !message.interrupted || !message.content.trim()) return;
-    const chatId = activeChat.id;
-    const messageIndex = activeChat.messages.findIndex((item) => item.id === message.id);
-    if (messageIndex < 0 || messageIndex !== activeChat.messages.length - 1) return;
-
-    const originalText = message.content;
-    const contextMessages = buildContinuationMessages(activeChat.messages.slice(0, messageIndex + 1));
-
-    setBusy(true);
-    const controller = new AbortController();
-    abortRef.current = controller;
-    let continuation = "";
-    setChats((previous) => previous.map((chat) => chat.id === chatId
-      ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, interrupted: true } : item), updatedAt: Date.now() }
-      : chat));
-
-    try {
-      for await (const chunk of streamHostedBersaResponse(
-        contextMessages,
-        controller.signal,
-        0,
-        { maxTokens: 2048, temperature: 0.35 },
-      )) {
-        continuation += chunk;
-        const combined = appendContinuationText(originalText, continuation);
-        setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, content: combined, interrupted: true } : item), updatedAt: Date.now() }
-          : chat));
-      }
-      if (!continuation.trim()) throw new Error("Le moteur BERSA n'a fourni aucun texte de continuation.");
-      setChats((previous) => previous.map((chat) => chat.id === chatId
-        ? { ...chat, messages: chat.messages.map((item) => item.id === message.id ? { ...item, interrupted: false } : item), updatedAt: Date.now() }
-        : chat));
-      showResponseStartRef.current = true;
-    } catch (error) {
-      const wasCancelled = error instanceof DOMException && error.name === "AbortError";
-      if (!wasCancelled) console.error("[BERSA AI] Échec de continuation de la réponse.", error);
-      const combined = appendContinuationText(originalText, continuation);
-      setChats((previous) => previous.map((chat) => chat.id === chatId
-        ? { ...chat, messages: chat.messages.map((item) => item.id === message.id
-            ? { ...item, content: combined, interrupted: true }
-            : item), updatedAt: Date.now() }
-        : chat));
-      setComposerNotice("Continuation interrompue. Le texte reçu est conservé ; vous pouvez reprendre.");
-      showResponseStartRef.current = true;
-    } finally {
-      setBusy(false);
-      abortRef.current = null;
-      textareaRef.current?.focus();
-    }
-  }
-
-
   function stopGeneration() {
     // Keep the composer locked until the aborted stream reaches finally.
     // Releasing busy here could allow overlapping requests and let an older
@@ -975,7 +921,7 @@ function BersaAIPage() {
                               {copiedId === message.id ? <Check className="size-[18px]" /> : <Copy className="size-[18px]" />}
                             </Button>
                             {index === activeChat.messages.length - 1 && message.interrupted && !busy && (
-                              <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 gap-1.5 rounded-full px-3 text-xs" onClick={() => void continueInterruptedResponse(message)} aria-label="Continuer la réponse interrompue" title="Continuer la réponse interrompue">
+                              <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 gap-1.5 rounded-full px-3 text-xs" onClick={regenerate} aria-label="Continuer la réponse interrompue" title="Continuer la réponse interrompue">
                                 <RefreshCw className="size-3.5" />
                                 Continuer
                               </Button>
