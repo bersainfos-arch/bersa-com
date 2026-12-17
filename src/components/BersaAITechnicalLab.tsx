@@ -347,7 +347,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="space-y-1 text-xs">Dossier
-                <select value={corpusDossier} onChange={(event) => setCorpusDossier(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2">
+                <select value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setRightsCandidates([]); setRightsSelectedId(""); setRightsMessage(""); }} className="h-9 w-full rounded-md border bg-background px-2">
                   <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
                 </select>
               </label>
