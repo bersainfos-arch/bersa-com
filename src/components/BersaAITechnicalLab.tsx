@@ -866,6 +866,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
   const hasQuarantinedWorkflowDocument = quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId && item.extracted_characters > 0);
+  const maxAccessibleWorkflowStep = hasQuarantinedWorkflowDocument ? 5 : (quarantineSaved || quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId)) ? 4 : hasHumanApprovedRights(selectedWorkflowCandidate) ? 3 : rightsCandidates.length > 0 && Boolean(rightsSelectedId) ? 2 : 1;
   const canAdvanceWorkflow = workflowStep === 1
     ? rightsCandidates.length > 0 && Boolean(rightsSelectedId)
     : workflowStep === 2
@@ -926,6 +927,38 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {firstCorpusDocumentAccepted && <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">Objectif atteint : un premier document a été accepté dans le corpus BERSA-LM. Aucun entraînement n’a été lancé automatiquement.</p>}
         </div>}
 
+        {corpusOperator === "allowed" && (
+          <nav aria-label="Étapes d’ajout d’un document" className="overflow-hidden rounded-2xl border border-indigo-100 bg-white p-3 shadow-sm sm:p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div><p className="text-sm font-bold text-slate-900">Parcours d’ajout d’un document</p><p className="mt-0.5 text-xs text-slate-500">Les cinq étapes restent visibles. Vous pouvez revenir aux étapes déjà accessibles.</p></div>
+              <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">Étape {workflowStep} sur 5</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {[
+                { number: 1, title: "Sources", detail: "Choisir le dossier" },
+                { number: 2, title: "Droits", detail: "Vérifier les licences" },
+                { number: 3, title: "Document", detail: "Télécharger / déposer" },
+                { number: 4, title: "Contrôle", detail: "Vérifier la quarantaine" },
+                { number: 5, title: "Admission", detail: "Préparer le corpus" },
+              ].map((step) => {
+                const accessible = step.number <= maxAccessibleWorkflowStep;
+                const active = workflowStep === step.number;
+                const complete = step.number < workflowStep;
+                return (
+                  <button key={step.number} type="button" disabled={!accessible} onClick={() => setWorkflowStep(step.number)} aria-current={active ? "step" : undefined}
+                    className={"min-h-[76px] rounded-xl border p-3 text-left transition " + (active ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100" : complete ? "border-emerald-200 bg-emerald-50/70" : accessible ? "border-slate-200 bg-white hover:border-indigo-300" : "cursor-not-allowed border-slate-100 bg-slate-50 opacity-60")}>
+                    <span className="flex items-center gap-2">
+                      <span className={"flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold " + (complete ? "bg-emerald-600 text-white" : active ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-600")}>{complete ? <CheckCircle2 className="size-4" /> : step.number}</span>
+                      <span className={"text-xs font-bold " + (active ? "text-indigo-900" : complete ? "text-emerald-900" : "text-slate-700")}>{step.title}</span>
+                    </span>
+                    <span className="mt-2 block text-[10px] leading-4 text-slate-500">{step.detail}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
+
         {corpusOperator === "checking" && <div className="rounded-xl border bg-background p-4 text-xs text-muted-foreground"><LoaderCircle className="mr-2 inline size-4 animate-spin" />Vérification sécurisée de votre accès opérateur…</div>}
         {corpusOperator === "signed-out" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs"><p className="font-semibold text-amber-950">Connexion requise</p><p className="mt-1 text-amber-900">Connectez-vous à BERSA avec le compte autorisé à administrer le corpus, puis rouvrez cet espace.</p></div>}
         {corpusOperator === "not-allowlisted" && (
@@ -948,7 +981,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><ShieldCheck className="size-5" /></div>
                   <div className="min-w-0 flex-1">
                     <h3 className="text-base font-bold">{workflowStep === 1 ? "1. Choisir le dossier et charger les sources" : workflowStep === 2 ? "2. Vérifier les droits et les preuves" : workflowStep === 3 ? "3. Télécharger et conserver le document" : workflowStep === 4 ? "4. Contrôler la quarantaine privée" : "5. Vérifier et admettre le corpus"}</h3>
-                    <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(3)} className="mt-2 min-h-10 w-full border-indigo-200 bg-indigo-50 text-indigo-800 sm:w-auto"><FileText className="mr-2 size-4" />Ajouter un document</Button>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Suivez les cinq étapes dans l’ordre pour ajouter un document, vérifier ses droits, le conserver et préparer son admission.</p>
                     
                   </div>
                 </div>
