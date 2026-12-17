@@ -228,10 +228,29 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             });
             const result = await response.json() as {
               status?: string; error?: string; message?: string;
+              licenseLabel?: string; licenseUrl?: string; sourceUrl?: string; detectedContentType?: string;
+              imageAnalysis?: { imageElementsFound?: number; embeddedMediaElementsFound?: number; pixelTextOcr?: string };
               rightsEvidence?: DetectedRightsEvidence[];
             };
             if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
             counts.checked += 1;
+            if (result.licenseLabel && evidence.length < 2000) {
+              evidence.push({
+                kind: "license",
+                label: result.licenseLabel,
+                matchedText: result.licenseUrl || result.message || "Licence détectée ; preuve à consulter.",
+                scope: "document",
+                source: selected.title + " · " + selected.canonicalUrl + " · " + (result.status || "analyse"),
+              });
+            } else if (result.status === "license-not-detected" || result.status === "rights-evidence-detected" || result.status === "manual-review-required") {
+              evidence.push({
+                kind: "analysis-status",
+                label: result.status === "license-not-detected" ? "Licence absente ou non détectée" : result.status === "rights-evidence-detected" ? "Mentions de droits à examiner" : "Vérification complémentaire requise",
+                matchedText: result.message || "La source n’est pas admissible à l’autorisation automatique.",
+                scope: "document",
+                source: selected.title + " · " + selected.canonicalUrl,
+              });
+            }
             if (result.status === "automatically-approved") counts.approved += 1;
             else if (result.status === "already-approved") counts.alreadyApproved += 1;
             else counts.manual += 1;
