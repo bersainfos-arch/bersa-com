@@ -10,6 +10,7 @@ import { Activity, CheckCircle2, CircleAlert, Copy, Database, FileText, LoaderCi
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
 type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string } };
+type DetectedRightsEvidence = { kind: string; label: string; matchedText: string; scope: string; source: string };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: false; retrieved_at: string; created_at: string };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: false }; content: string };
 
@@ -47,6 +48,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsBusy, setRightsBusy] = useState(false);
   const [rightsInspectBusy, setRightsInspectBusy] = useState(false);
   const [rightsInspectionMessage, setRightsInspectionMessage] = useState("");
+  const [rightsDetectedEvidence, setRightsDetectedEvidence] = useState<DetectedRightsEvidence[]>([]);
   const [rightsDetectedRestriction, setRightsDetectedRestriction] = useState(false);
   const [rightsMessage, setRightsMessage] = useState("");
   const [quarantineContent, setQuarantineContent] = useState("");
@@ -166,8 +168,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         status?: string; error?: string; message?: string; authorization?: string;
         licenseLabel?: string; licenseUrl?: string; sourceUrl?: string;
         evidenceDescription?: string; commercialUseSuggested?: boolean; derivativeUseSuggested?: boolean;
+        rightsEvidence?: DetectedRightsEvidence[]; imageAnalysis?: { imageElementsFound?: number; imageMetadataAndCaptionsScanned?: boolean; pixelTextOcr?: string };
       };
       if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
+      setRightsDetectedEvidence(result.rightsEvidence ?? []);
       if (result.status === "license-detected" && result.evidenceDescription) {
         const restricted = result.authorization === "unknown";
         setRightsDetectedRestriction(restricted);
@@ -569,7 +573,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
-                      <select value={rightsSelectedId} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedRestriction(false); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
+                      <select value={rightsSelectedId} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
                         {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.decision ?? "À examiner"}</option>)}
                       </select>
                     </label>
@@ -602,6 +606,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                           {rightsInspectBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Analyse en cours…</> : <><ShieldCheck className="mr-2 size-4" />Analyser automatiquement la licence</>}
                         </Button>
                         {rightsInspectionMessage && <p className="rounded-md bg-white/80 p-2 leading-5" role="status">{rightsInspectionMessage}</p>}
+                        {rightsDetectedEvidence.length > 0 && (
+                          <div className="space-y-2 rounded-md border bg-white p-2">
+                            <p className="font-semibold">Mentions de droits détectées ({rightsDetectedEvidence.length})</p>
+                            {rightsDetectedEvidence.map((item, index) => (
+                              <div key={item.kind + item.label + index} className="rounded border-l-2 border-amber-500 bg-amber-50/70 px-2 py-1.5">
+                                <p className="font-semibold">{item.label} · {item.scope === "image" ? "Image / légende" : item.scope === "metadata" ? "Métadonnées" : "Document"}</p>
+                                <p className="break-words leading-5">{item.matchedText}</p>
+                                <p className="break-all text-[10px] text-muted-foreground">{item.source}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <p className="text-[11px] leading-4 text-muted-foreground">Les crédits, attributs et légendes des images sont examinés. La lecture OCR du texte imprimé directement dans les pixels des images est une étape distincte et n’est pas encore exécutée.</p>
                         <a className="font-medium underline underline-offset-2" href="https://creativecommons.org/licenses/" target="_blank" rel="noopener noreferrer">Consulter les licences Creative Commons ↗</a>
                       </div>
                       <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
