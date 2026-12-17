@@ -1,4 +1,4 @@
-import type { Chat, ChatMessage } from "./chat-history";
+import type { Chat, ChatMessage, ChatResearchSource } from "./chat-history";
 
 type CloudConversation = {
   id: string;
@@ -28,6 +28,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function cleanResearchSources(value: unknown): ChatResearchSource[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is ChatResearchSource => {
+    if (!isRecord(item)
+      || typeof item["title"] !== "string"
+      || typeof item["url"] !== "string"
+      || typeof item["excerpt"] !== "string"
+      || typeof item["provider"] !== "string") return false;
+    try {
+      const url = new URL(item["url"]);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
+    } catch { return false; }
+    return (item["publishedAt"] === undefined || typeof item["publishedAt"] === "string")
+      && (item["updatedAt"] === undefined || typeof item["updatedAt"] === "string")
+      && (item["contentFetched"] === undefined || typeof item["contentFetched"] === "boolean");
+  }).slice(0, 12);
+}
+
 function cleanMessages(value: unknown): ChatMessage[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is ChatMessage =>
@@ -43,6 +61,9 @@ function cleanMessages(value: unknown): ChatMessage[] {
     ...(typeof message.interrupted === "boolean" ? { interrupted: message.interrupted } : {}),
     ...(Array.isArray(message.researchProviders)
       ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
+      : {}),
+    ...(Array.isArray(message.researchSources)
+      ? { researchSources: cleanResearchSources(message.researchSources) }
       : {}),
   }));
 }
@@ -95,6 +116,7 @@ function toPayload(chat: Chat) {
       ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
       ...(typeof message.interrupted === "boolean" ? { interrupted: message.interrupted } : {}),
       ...(message.researchProviders ? { researchProviders: message.researchProviders } : {}),
+      ...(message.researchSources ? { researchSources: cleanResearchSources(message.researchSources) } : {}),
     })),
   };
 }
