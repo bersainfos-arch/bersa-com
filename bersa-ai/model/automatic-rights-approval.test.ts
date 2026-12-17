@@ -5,6 +5,7 @@ const base = {
   status: "license-detected",
   authorization: "cc-by",
   licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+  licenseLinkDeclared: true,
   evidenceDescription: "Licence officielle détectée sur la page exacte.",
   detectedContentType: "text/html",
   isPdf: false,
@@ -28,7 +29,11 @@ describe("BERSA automatic rights approval", () => {
   it("blocks images, PDFs and third-party material", () => {
     expect(evaluateBersaAutomaticRightsApproval({ ...base, imageAnalysis: { imageElementsFound: 1 } }).approved).toBe(false);
     expect(evaluateBersaAutomaticRightsApproval({ ...base, isPdf: true }).approved).toBe(false);
+    expect(evaluateBersaAutomaticRightsApproval({ ...base, imageAnalysis: { imageElementsFound: 0, embeddedMediaElementsFound: 1 } }).approved).toBe(false);
     expect(evaluateBersaAutomaticRightsApproval({ ...base, rightsEvidence: [{ kind: "third-party-material" }] }).approved).toBe(false);
+  });
+  it("requires an explicit rel=license declaration", () => {
+    expect(evaluateBersaAutomaticRightsApproval({ ...base, licenseLinkDeclared: false }).approved).toBe(false);
   });
   it("blocks conflicting licences and unofficial proof URLs", () => {
     expect(evaluateBersaAutomaticRightsApproval({ ...base, rightsEvidence: [{ kind: "license", authorization: "cc-by-sa" }] }).approved).toBe(false);
