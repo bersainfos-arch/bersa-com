@@ -476,7 +476,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         throw new Error(failure.error || "Téléchargement direct impossible (HTTP " + response.status + ").");
       }
       const contentType = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
-      const supportedTypes = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "image/png", "image/jpeg"];
+      const supportedTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "image/png", "image/jpeg"];
       if (!supportedTypes.includes(contentType)) throw new Error("Format non pris en charge pour la quarantaine : " + (contentType || "inconnu") + ".");
       const blob = await response.blob();
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Document vide ou supérieur à 10 Mio.");
@@ -485,12 +485,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const disposition = response.headers.get("content-disposition") || "";
       const declaredName = disposition.match(/filename="([^"]+)"/i)?.[1];
       const extension = contentType === "application/pdf" ? ".pdf"
+        : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx"
         : contentType.includes("xml") ? ".xml" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".html";
       const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
       downloadedName = fileName;
-      if (contentType === "application/pdf") {
-        setQuarantineContentType("application/pdf");
-        setQuarantinePdfFile(new File([blob], fileName, { type: "application/pdf" }));
+      if (contentType === "application/pdf" || contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+        setQuarantineContentType(contentType);
+        setQuarantinePdfFile(new File([blob], fileName, { type: contentType }));
         setQuarantineContent("");
       } else if (contentType === "image/png" || contentType === "image/jpeg") {
         setQuarantineContentType(contentType);
@@ -585,7 +586,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
     const isPdf = quarantineContentType === "application/pdf";
     const isImage = quarantineContentType === "image/png" || quarantineContentType === "image/jpeg";
-    const isBinaryFile = isPdf || isImage;
+    const isDocx = quarantineContentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const isBinaryFile = isPdf || isImage || isDocx;
     if (isBinaryFile ? !quarantinePdfFile : !quarantineContent.trim()) {
       setQuarantineMessage(isBinaryFile ? "Sélectionnez le fichier original PDF ou image." : "Collez le texte intégral ou le contenu HTML/XML du document vérifié.");
       return;
@@ -625,7 +627,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       let result = await response.json() as {
         error?: string; characterCount?: number; document?: { sha256?: string }; ocrRequired?: boolean;
       };
-      if (!response.ok && result.ocrRequired && isBinaryFile && quarantinePdfFile) {
+      if (!response.ok && result.ocrRequired && (isPdf || isImage) && quarantinePdfFile) {
         setQuarantineMessage("OCR français/anglais en cours…");
         const ocr = await runBersaDocumentOcr(quarantinePdfFile, {
           maximumBytes: 8 * 1024 * 1024,
@@ -1124,16 +1126,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       </div>
                       <label className="block text-xs font-semibold">Format du document
                         <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal">
-                          <option value="application/pdf">Document PDF</option><option value="image/png">Image PNG</option><option value="image/jpeg">Image JPEG</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
+                          <option value="application/pdf">PDF avec texte sélectionnable (recommandé)</option><option value="application/vnd.openxmlformats-officedocument.wordprocessingml.document">Document Word (.docx)</option><option value="image/png">Image PNG (OCR de secours)</option><option value="image/jpeg">Image JPEG (OCR de secours)</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
                         </select>
                       </label>
-                      {["application/pdf", "image/png", "image/jpeg"].includes(quarantineContentType) ? (
-                        <label className="block rounded-lg border border-dashed bg-background p-4 text-xs font-medium">Choisir le fichier original
-                          <input type="file" accept={quarantineContentType === "application/pdf" ? "application/pdf,.pdf" : quarantineContentType === "image/png" ? "image/png,.png" : "image/jpeg,.jpg,.jpeg"} onChange={(event) => setQuarantinePdfFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-xs font-normal" />
+                      {["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/png", "image/jpeg"].includes(quarantineContentType) ? (
+                        <label className="block rounded-lg border border-dashed bg-background p-4 text-xs font-medium">Sélectionner le fichier numérique original
+                          <input type="file" accept={quarantineContentType === "application/pdf" ? "application/pdf,.pdf" : quarantineContentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" : quarantineContentType === "image/png" ? "image/png,.png" : "image/jpeg,.jpg,.jpeg"} onChange={(event) => setQuarantinePdfFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-xs font-normal" />
                           {quarantinePdfFile && <span className="mt-2 block break-all text-muted-foreground">{quarantinePdfFile.name} · {(quarantinePdfFile.size / 1024 / 1024).toFixed(2)} Mio</span>}
+                          <span className="mt-2 block text-[11px] leading-4 text-muted-foreground">Privilégiez un PDF dont le texte est sélectionnable ou un fichier Word DOCX. Les images et PDF scannés ne passent par OCR qu’en solution de secours.</span>
                         </label>
                       ) : <label className="block text-xs font-semibold">Contenu intégral du document<textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez le contenu intégral de la source autorisée…" className="mt-1.5 min-h-36 w-full rounded-lg border bg-background p-3 text-xs font-normal leading-5" maxLength={10 * 1024 * 1024} /></label>}
-                      <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || !hasHumanApprovedRights(rightsCandidates.find((item) => item.candidateId === rightsSelectedId)) || (["application/pdf", "image/png", "image/jpeg"].includes(quarantineContentType) ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
+                      <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || !hasHumanApprovedRights(rightsCandidates.find((item) => item.candidateId === rightsSelectedId)) || (["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/png", "image/jpeg"].includes(quarantineContentType) ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
                         {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Ajouter le document téléchargé à la quarantaine privée</>}
                       </Button>
                       {quarantineMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{quarantineMessage}</p>}
@@ -1236,7 +1239,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </article>
           </div>
           <div className="flex flex-col gap-2 border-t bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-5 text-slate-600"><strong>Formats actuellement pris en charge :</strong> PDF, HTML, XML, texte brut et images PNG/JPEG via OCR. L’OCR PDF porte sur les 8 premières pages (limite de 8 Mio) et signale les extractions partielles. DOCX, ODT, XLSX et PPTX ne sont pas encore certifiés pour l’admission complète.</p>
+            <p className="text-[11px] leading-5 text-slate-600"><strong>Formats actuellement pris en charge :</strong> PDF à texte natif, Word DOCX, HTML, XML, texte brut et images PNG/JPEG via OCR. L’OCR de secours porte sur les 8 premières pages PDF (limite de 8 Mio) et signale les extractions partielles. Les PDF à texte sélectionnable et les DOCX sont extraits sans OCR. DOCX, ODT, XLSX et PPTX ne sont pas encore certifiés pour l’admission complète.</p>
             <p className="shrink-0 text-[10px] font-semibold text-slate-500">Original conservé · droits vérifiés · entraînement séparé</p>
           </div>
         </section>
