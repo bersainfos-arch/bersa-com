@@ -486,56 +486,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 )}
 
                 {rightsCandidates.length > 0 && (
-                  <details open className="group overflow-hidden rounded-xl border">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
-                      <div><p className="text-sm font-semibold">2. Document intégral — quarantaine privée</p><p className="mt-0.5 text-[11px] text-muted-foreground">Conserver le fichier original sans l’admettre à l’entraînement</p></div>
-                      <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
-                    </summary>
-                    <div className="space-y-3 border-t bg-slate-50/50 p-3 sm:p-4">
-                      <p className="text-xs leading-5 text-muted-foreground">Après approbation humaine des droits, ajoutez le document obtenu depuis la source originale. Formats acceptés : PDF, HTML, XML scientifique (JATS/TEI) et texte brut. Taille maximale : 2 Mio.</p>
-                      <label className="block text-xs font-semibold">Format du document
-                        <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal">
-                          <option value="application/pdf">Document PDF</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
-                        </select>
-                      </label>
-                      {quarantineContentType === "application/pdf" ? (
-                        <label className="block rounded-lg border border-dashed bg-background p-4 text-xs font-medium">Choisir le fichier PDF original
-                          <input type="file" accept="application/pdf,.pdf" onChange={(event) => setQuarantinePdfFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-xs font-normal" />
-                          {quarantinePdfFile && <span className="mt-2 block break-all text-muted-foreground">{quarantinePdfFile.name} · {(quarantinePdfFile.size / 1024 / 1024).toFixed(2)} Mio</span>}
-                        </label>
-                      ) : <label className="block text-xs font-semibold">Contenu intégral du document<textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez le contenu intégral de la source autorisée…" className="mt-1.5 min-h-36 w-full rounded-lg border bg-background p-3 text-xs font-normal leading-5" maxLength={2 * 1024 * 1024} /></label>}
-                      <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || (quarantineContentType === "application/pdf" ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
-                        {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Extraire et conserver en quarantaine</>}
-                      </Button>
-                      {quarantineMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{quarantineMessage}</p>}
-                    </div>
-                  </details>
-                )}
-
-                {rightsCandidates.length > 0 && (
                   <details className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
-                      <div><p className="text-sm font-semibold">3. Registre de quarantaine et contrôle qualité</p><p className="mt-0.5 text-[11px] text-muted-foreground">Consulter les documents déjà conservés et leurs empreintes</p></div>
-                      <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
-                    </summary>
-                    <div className="space-y-3 border-t p-3 sm:p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Les documents conservés restent privés et exclus de l’entraînement.</p><Button size="sm" variant="outline" onClick={() => void loadQuarantinedDocuments()} disabled={quarantineListBusy}>{quarantineListBusy ? "Lecture…" : "Actualiser la liste"}</Button></div>
-                      {quarantineDocuments.map((document) => (
-                        <div key={document.document_id} className="space-y-1 rounded-lg border bg-slate-50 p-3 text-xs">
-                          <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{document.extracted_characters.toLocaleString()} caractères · {document.extraction_status}</span><Button size="sm" variant="outline" onClick={() => void openQuarantinedDocument(document.document_id)} disabled={quarantinePreviewBusy}>{quarantinePreviewBusy ? "Ouverture…" : "Consulter le texte"}</Button></div>
-                          <p className="break-all text-[10px] text-muted-foreground">SHA-256 : {document.sha256}</p><p className="break-all text-[10px] text-muted-foreground">ID de quarantaine : {document.document_id}</p><p className="text-[10px] text-muted-foreground">Enregistré : {new Date(document.created_at).toLocaleString()} · Entraînement : non autorisé à ce stade</p>
-                        </div>
-                      ))}
-                      {!quarantineDocuments.length && <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Aucun document affiché. Utilisez « Actualiser la liste » pour vérifier le dossier sélectionné.</p>}
-                      {quarantinePreview && <div className="space-y-2 rounded-lg border bg-background p-3"><p className="text-xs font-semibold">Aperçu du document privé</p><p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs leading-5">{quarantinePreview.content.slice(0, 20000)}</pre><p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères. Le document complet reste privé.</p></div>}
-                    </div>
-                  </details>
-                )}
-
-                {rightsCandidates.length > 0 && (
-                  <details className="group overflow-hidden rounded-xl border">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
-                      <div><p className="text-sm font-semibold">4. Décision juridique humaine</p><p className="mt-0.5 text-[11px] text-muted-foreground">Enregistrer, refuser ou révoquer une autorisation</p></div>
+                      <div><p className="text-sm font-semibold">2. Décision juridique humaine</p><p className="mt-0.5 text-[11px] text-muted-foreground">Enregistrer, refuser ou révoquer une autorisation</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
@@ -552,6 +505,51 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       </div>
                       <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : "Enregistrer la décision humaine"}</Button>
                       {rightsMessage && <p className="text-xs leading-5 text-muted-foreground" role="status">{rightsMessage}</p>}
+                    </div>
+                  </details>
+                )}
+                {rightsCandidates.length > 0 && (
+                  <details open className="group overflow-hidden rounded-xl border">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
+                      <div><p className="text-sm font-semibold">3. Document intégral — quarantaine privée</p><p className="mt-0.5 text-[11px] text-muted-foreground">Conserver le fichier original sans l’admettre à l’entraînement</p></div>
+                      <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
+                    </summary>
+                    <div className="space-y-3 border-t bg-slate-50/50 p-3 sm:p-4">
+                      <p className="text-xs leading-5 text-muted-foreground">Après approbation humaine des droits, ajoutez le document obtenu depuis la source originale. Formats acceptés : PDF, HTML, XML scientifique (JATS/TEI) et texte brut. Taille maximale : 2 Mio.</p>
+                      <label className="block text-xs font-semibold">Format du document
+                        <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal">
+                          <option value="application/pdf">Document PDF</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
+                        </select>
+                      </label>
+                      {quarantineContentType === "application/pdf" ? (
+                        <label className="block rounded-lg border border-dashed bg-background p-4 text-xs font-medium">Choisir le fichier PDF original
+                          <input type="file" accept="application/pdf,.pdf" onChange={(event) => setQuarantinePdfFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-xs font-normal" />
+                          {quarantinePdfFile && <span className="mt-2 block break-all text-muted-foreground">{quarantinePdfFile.name} · {(quarantinePdfFile.size / 1024 / 1024).toFixed(2)} Mio</span>}
+                        </label>
+                      ) : <label className="block text-xs font-semibold">Contenu intégral du document<textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez le contenu intégral de la source autorisée…" className="mt-1.5 min-h-36 w-full rounded-lg border bg-background p-3 text-xs font-normal leading-5" maxLength={2 * 1024 * 1024} /></label>}
+                      <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" || (quarantineContentType === "application/pdf" ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
+                        {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Extraire et conserver en quarantaine</>}
+                      </Button>
+                      {quarantineMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{quarantineMessage}</p>}
+                    </div>
+                  </details>
+                )}
+                {rightsCandidates.length > 0 && (
+                  <details className="group overflow-hidden rounded-xl border">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
+                      <div><p className="text-sm font-semibold">4. Registre de quarantaine et contrôle qualité</p><p className="mt-0.5 text-[11px] text-muted-foreground">Consulter les documents déjà conservés et leurs empreintes</p></div>
+                      <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
+                    </summary>
+                    <div className="space-y-3 border-t p-3 sm:p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Les documents conservés restent privés et exclus de l’entraînement.</p><Button size="sm" variant="outline" onClick={() => void loadQuarantinedDocuments()} disabled={quarantineListBusy}>{quarantineListBusy ? "Lecture…" : "Actualiser la liste"}</Button></div>
+                      {quarantineDocuments.map((document) => (
+                        <div key={document.document_id} className="space-y-1 rounded-lg border bg-slate-50 p-3 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{document.extracted_characters.toLocaleString()} caractères · {document.extraction_status}</span><Button size="sm" variant="outline" onClick={() => void openQuarantinedDocument(document.document_id)} disabled={quarantinePreviewBusy}>{quarantinePreviewBusy ? "Ouverture…" : "Consulter le texte"}</Button></div>
+                          <p className="break-all text-[10px] text-muted-foreground">SHA-256 : {document.sha256}</p><p className="break-all text-[10px] text-muted-foreground">ID de quarantaine : {document.document_id}</p><p className="text-[10px] text-muted-foreground">Enregistré : {new Date(document.created_at).toLocaleString()} · Entraînement : non autorisé à ce stade</p>
+                        </div>
+                      ))}
+                      {!quarantineDocuments.length && <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Aucun document affiché. Utilisez « Actualiser la liste » pour vérifier le dossier sélectionné.</p>}
+                      {quarantinePreview && <div className="space-y-2 rounded-lg border bg-background p-3"><p className="text-xs font-semibold">Aperçu du document privé</p><p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs leading-5">{quarantinePreview.content.slice(0, 20000)}</pre><p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères. Le document complet reste privé.</p></div>}
                     </div>
                   </details>
                 )}
