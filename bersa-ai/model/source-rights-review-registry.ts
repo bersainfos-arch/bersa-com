@@ -124,7 +124,7 @@ export function createBersaSourceRightsReviewRegistry(client: BersaRightsReviewR
     ): Promise<NonNullable<CorpusInputRecord["rightsReview"]>> {
       const review = await this.getLatest(dossierId, candidateId);
       if (!review || review.decision !== "approved") {
-        throw new Error("BERSA corpus admission blocked: no current approved human rights review.");
+        throw new Error("BERSA corpus admission blocked: no current approved rights review.");
       }
       return {
         reviewId: review.reviewId,
