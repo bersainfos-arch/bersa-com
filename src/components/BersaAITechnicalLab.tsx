@@ -47,6 +47,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsMessage, setRightsMessage] = useState("");
   const [quarantineContent, setQuarantineContent] = useState("");
   const [quarantineContentType, setQuarantineContentType] = useState("text/html");
+  const [quarantinePdfFile, setQuarantinePdfFile] = useState<File | null>(null);
   const [quarantineBusy, setQuarantineBusy] = useState(false);
   const [quarantineMessage, setQuarantineMessage] = useState("");
   const [quarantineDocuments, setQuarantineDocuments] = useState<QuarantineDocument[]>([]);
@@ -187,11 +188,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setQuarantineMessage("Une décision humaine approuvant les droits doit être enregistrée avant la conservation du document.");
       return;
     }
-    if (!quarantineContent.trim()) {
-      setQuarantineMessage("Collez le texte intégral ou le contenu HTML/XML du document vérifié.");
+    const isPdf = quarantineContentType === "application/pdf";
+    if (isPdf ? !quarantinePdfFile : !quarantineContent.trim()) {
+      setQuarantineMessage(isPdf ? "Sélectionnez le fichier PDF original." : "Collez le texte intégral ou le contenu HTML/XML du document vérifié.");
       return;
     }
-    if (new TextEncoder().encode(quarantineContent).byteLength > 2 * 1024 * 1024) {
+    if (isPdf ? (quarantinePdfFile?.size ?? 0) > 2 * 1024 * 1024 : new TextEncoder().encode(quarantineContent).byteLength > 2 * 1024 * 1024) {
       setQuarantineMessage("Document trop volumineux : maximum 2 Mio.");
       return;
     }
@@ -201,6 +203,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      let sourceContent = quarantineContent;
+      if (isPdf && quarantinePdfFile) {
+        const bytes = new Uint8Array(await quarantinePdfFile.arrayBuffer());
+        let binary = "";
+        const chunkSize = 0x8000;
+        for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+        }
+        sourceContent = btoa(binary);
+      }
       const response = await fetch("/api/bersa-corpus-document-quarantine", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
@@ -208,7 +220,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           dossierId: corpusDossier,
           candidateId: selected.candidateId,
           contentType: quarantineContentType,
-          sourceContent: quarantineContent,
+          sourceEncoding: isPdf ? "base64" : "text",
+          sourceContent,
         }),
       });
       const result = await response.json() as {
@@ -222,6 +235,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         " caractères). Il reste exclu de l’entraînement. Empreinte : " + (result.document?.sha256 ?? "indisponible")
       );
       setQuarantineContent("");
+      setQuarantinePdfFile(null);
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Mise en quarantaine impossible.");
     } finally {
@@ -423,14 +437,21 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 )}
                 <div className="space-y-2 rounded-md border p-3">
                   <p className="text-xs font-medium">Document intégral — quarantaine privée</p>
-                  <p className="text-[11px] text-muted-foreground">Après approbation humaine des droits, collez le contenu HTML/XML ou texte du document obtenu depuis la source originale. Aucun téléchargement externe automatique n’est effectué. Taille maximale : 2 Mio. Le document reste exclu de l’entraînement.</p>
+                  <p className="text-[11px] text-muted-foreground">Après approbation humaine des droits, ajoutez le document obtenu depuis la source originale. PDF, HTML, XML scientifique (JATS/TEI) et texte brut sont acceptés. Taille maximale : 2 Mio. Le document reste exclu de l’entraînement.</p>
                   <label className="block space-y-1 text-xs">Format du contenu
-                    <select value={quarantineContentType} onChange={(event) => setQuarantineContentType(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2">
-                      <option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
+                    <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="h-9 w-full rounded-md border bg-background px-2">
+                      <option value="application/pdf">Document PDF</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
                     </select>
                   </label>
-                  <textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez ici le contenu intégral de la source autorisée…" className="min-h-32 w-full rounded-md border bg-background p-2 text-xs" maxLength={2 * 1024 * 1024} />
-                  <Button size="sm" variant="outline" onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || !quarantineContent.trim()}>
+                  {quarantineContentType === "application/pdf" ? (
+                    <label className="block space-y-1 text-xs">Fichier PDF original
+                      <input type="file" accept="application/pdf,.pdf" onChange={(event) => setQuarantinePdfFile(event.target.files?.[0] ?? null)} className="block w-full text-xs" />
+                      {quarantinePdfFile && <span className="text-muted-foreground">{quarantinePdfFile.name} · {(quarantinePdfFile.size / 1024 / 1024).toFixed(2)} Mio</span>}
+                    </label>
+                  ) : (
+                    <textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez ici le contenu intégral de la source autorisée…" className="min-h-32 w-full rounded-md border bg-background p-2 text-xs" maxLength={2 * 1024 * 1024} />
+                  )}
+                  <Button size="sm" variant="outline" onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || (quarantineContentType === "application/pdf" ? !quarantinePdfFile : !quarantineContent.trim())}>
                     {quarantineBusy ? "Traitement…" : "Extraire et conserver en quarantaine"}
                   </Button>
                   {quarantineMessage && <p className="text-[11px] text-muted-foreground">{quarantineMessage}</p>}
