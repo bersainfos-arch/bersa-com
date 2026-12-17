@@ -67,10 +67,11 @@ export function HomeFeed() {
   const loadFeed = async () => {
     try {
       setLoadingPosts(true);
-      const [feedRes, likesRes, favoritesRes, coursesRes, booksRes] = await Promise.all([
-        user ? getCommunityFeed().catch(() => ({ posts: [], comments: [] })) : Promise.resolve({ posts: [], comments: [] }),
+      const [feedRes, likesRes, favoritesRes, resourceLikesRes, coursesRes, booksRes] = await Promise.all([
+        user ? getCommunityFeed().catch(() => ({ posts: [], comments: [], resourceComments: [], resourceLikeCounts: [] })) : Promise.resolve({ posts: [], comments: [], resourceComments: [], resourceLikeCounts: [] }),
         user ? (supabase.from("community_post_likes" as any) as any).select("post_id").eq("user_id", user.id) : Promise.resolve({ data: [] }),
         user ? (supabase.from("user_favorites" as any) as any).select("item_type,item_id").eq("user_id", user.id) : Promise.resolve({ data: [] }),
+        user ? (supabase.from("user_resource_likes" as any) as any).select("resource_type,resource_id").eq("user_id", user.id) : Promise.resolve({ data: [] }),
         supabase.from("courses").select("id, title, domain").eq("status", "published").limit(4),
         supabase.from("books").select("id, title, author, domain, cover_path, summary").eq("status", "approved").limit(4),
       ]);
@@ -79,7 +80,10 @@ export function HomeFeed() {
 
       const userLikesSet = new Set((likesRes?.data || []).map((l: any) => l.post_id));
       const userFavoritesSet = new Set((favoritesRes?.data || []).map((item: any) => `${item.item_type}:${item.item_id}`));
+      const userResourceLikesSet = new Set((resourceLikesRes?.data || []).map((item: any) => `${item.resource_type}:${item.resource_id}`));
+      const resourceLikeCounts = new Map<string, number>(((feedRes.resourceLikeCounts as any[]) || []).map((item: any) => [`${item.resource_type}:${item.resource_id}`, Number(item.likes_count)]));
       const commentsByPost: Record<string, Array<{ id: string; authorName: string; text: string; time: string }>> = {};
+      const resourceCommentsById: Record<string, Array<{ id: string; authorName: string; text: string; time: string }>> = {};
       
       ((feedRes.comments as any[]) || []).forEach((c: any) => {
         if (!commentsByPost[c.post_id]) commentsByPost[c.post_id] = [];
@@ -88,6 +92,17 @@ export function HomeFeed() {
           authorName: c.author_name || "Membre BERSA",
           text: c.comment_text,
           time: new Date(c.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }),
+        });
+      });
+
+      ((feedRes.resourceComments as any[]) || []).forEach((comment: any) => {
+        const key = `${comment.resource_type}-${comment.resource_id}`;
+        if (!resourceCommentsById[key]) resourceCommentsById[key] = [];
+        resourceCommentsById[key]?.push({
+          id: comment.id,
+          authorName: comment.author_name || "Membre BERSA",
+          text: comment.comment_text,
+          time: new Date(comment.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }),
         });
       });
 
@@ -124,9 +139,10 @@ export function HomeFeed() {
           isVerified: true,
           content: `${b.title}\n\n${b.summary || "Ouvrage disponible dans la Bibliothèque BERSA."}`,
           mediaUrl: b.cover_path || undefined,
-          likes: 5,
+          likes: resourceLikeCounts.get(`book:${b.id}`) ?? 0,
+          isLiked: userResourceLikesSet.has(`book:${b.id}`),
           isSaved: userFavoritesSet.has(`book:${b.id}`),
-          comments: [],
+          comments: resourceCommentsById[`book-${b.id}`] || [],
           category: "ressource",
           date: "Recommandé",
         });
@@ -230,16 +246,23 @@ export function HomeFeed() {
     const currentPost = posts.find((post) => post.id === postId);
     if (!currentPost) return;
     const nextLiked = !currentPost.isLiked;
-    if (!postId.startsWith("book-") && !postId.startsWith("course-")) {
-      try {
-        const result = nextLiked
+    try {
+      let result: any;
+      if (postId.startsWith("book-") || postId.startsWith("course-")) {
+        const resourceType = postId.startsWith("book-") ? "book" : "course";
+        const resourceId = postId.slice(resourceType === "book" ? 5 : 7);
+        result = nextLiked
+          ? await (supabase.from("user_resource_likes" as any) as any).insert({ user_id: user.id, resource_type: resourceType, resource_id: resourceId })
+          : await (supabase.from("user_resource_likes" as any) as any).delete().eq("user_id", user.id).eq("resource_type", resourceType).eq("resource_id", resourceId);
+      } else {
+        result = nextLiked
           ? await (supabase.from("community_post_likes" as any) as any).insert({ post_id: postId, user_id: user.id })
           : await (supabase.from("community_post_likes" as any) as any).delete().eq("post_id", postId).eq("user_id", user.id);
-        if (result.error) throw result.error;
-      } catch {
-        toast.error("Votre réaction n'a pas été enregistrée. Réessayez.");
-        return;
       }
+      if (result.error) throw result.error;
+    } catch {
+      toast.error("Votre réaction n'a pas été enregistrée. Réessayez.");
+      return;
     }
     setPosts((prev) => prev.map((post) => post.id === postId
       ? { ...post, isLiked: nextLiked, likes: nextLiked ? post.likes + 1 : Math.max(0, post.likes - 1) }
@@ -286,19 +309,30 @@ export function HomeFeed() {
       return;
     }
     const newComment = { id: `c-${Date.now()}`, authorName: userFullName, text, time: "À l'instant" };
-    if (!postId.startsWith("book-") && !postId.startsWith("course-")) {
-      try {
-        const { error } = await (supabase.from("community_post_comments" as any) as any).insert({
+    try {
+      let result: any;
+      if (postId.startsWith("book-") || postId.startsWith("course-")) {
+        const resourceType = postId.startsWith("book-") ? "book" : "course";
+        const resourceId = postId.slice(resourceType === "book" ? 5 : 7);
+        result = await (supabase.from("user_resource_comments" as any) as any).insert({
+          user_id: user.id,
+          resource_type: resourceType,
+          resource_id: resourceId,
+          author_name: userFullName,
+          comment_text: text,
+        });
+      } else {
+        result = await (supabase.from("community_post_comments" as any) as any).insert({
           post_id: postId,
           user_id: user.id,
           author_name: userFullName,
           comment_text: text,
         });
-        if (error) throw error;
-      } catch {
-        toast.error("Votre commentaire n'a pas été enregistré. Réessayez.");
-        return;
       }
+      if (result.error) throw result.error;
+    } catch {
+      toast.error("Votre commentaire n'a pas été enregistré. Réessayez.");
+      return;
     }
     setPosts((prev) => prev.map((post) => (post.id === postId ? { ...post, comments: [newComment, ...post.comments] } : post)));
     toast.success("Commentaire publié !");
