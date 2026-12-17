@@ -27,7 +27,7 @@ function allowedHost(hostname: string) {
 }
 function safeUrl(raw: string) {
   const url = new URL(raw);
-  if (url.protocol !== "https:" || url.username || url.password || !allowedHost(url.hostname)) {
+  if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443") || !allowedHost(url.hostname)) {
     throw new Error("Téléchargement refusé : domaine HTTPS non pris en charge.");
   }
   return url;
