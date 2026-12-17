@@ -99,11 +99,11 @@ function isAllowedLicenseUrl(url) {
 function detectLicense(html, sourceUrl) {
   const decoded = html
     .replace(/&amp;/gi, "&").replace(/&#x2F;/gi, "/").replace(/&#47;/g, "/")
-    .replace(/\\u002F/gi, "/");
-  const links = [...decoded.matchAll(/<(?:link|a)\\b[^>]*>/gi)].flatMap((match) => {
-    const rel = match[0].match(/\\brel=["']([^"']*)["']/i)?.[1] ?? "";
-    const href = match[0].match(/\\bhref=["']([^"']+)["']/i)?.[1];
-    if (!/\\blicense\\b/i.test(rel) || !href) return [];
+    .replace(/\u002F/gi, "/");
+  const links = [...decoded.matchAll(/<(?:link|a)\b[^>]*>/gi)].flatMap((match) => {
+    const rel = match[0].match(/\brel=["']([^"']*)["']/i)?.[1] ?? "";
+    const href = match[0].match(/\bhref=["']([^"']+)["']/i)?.[1];
+    if (!/\blicense\b/i.test(rel) || !href) return [];
     try {
       const resolved = new URL(href, sourceUrl);
       return isAllowedLicenseUrl(resolved) ? [resolved.toString()] : [];
