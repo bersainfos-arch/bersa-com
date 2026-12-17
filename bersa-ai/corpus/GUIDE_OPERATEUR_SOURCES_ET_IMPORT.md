@@ -33,7 +33,21 @@ Pour chaque candidat :
 
 Une décision approuvée exige une autorisation reconnue et les confirmations d'usage commercial et dérivé. Le réviseur est identifié par l'UUID de sa session : ne jamais renseigner un faux réviseur. Une licence qui autorise la lecture ou le téléchargement ne suffit pas à prouver tous les usages requis.
 
-## 3. Format JSONL exigé à l'import
+## 3. Extraction et quarantaine des documents intégraux
+
+Après l'examen humain et uniquement si la dernière décision est `approved`, le Laboratoire technique permet de conserver le contenu original vérifié dans la quarantaine privée BERSA.
+
+- Sélectionner le candidat exact et ouvrir son URL originale.
+- Vérifier que le document consulté correspond au candidat et à la preuve de droits enregistrée.
+- Copier le contenu HTML, XML scientifique (JATS/TEI) ou texte brut réellement obtenu depuis la source autorisée.
+- Dans le panneau « Document intégral — quarantaine privée », choisir le format, coller le contenu et lancer « Extraire et conserver en quarantaine ».
+- Limite actuelle : 2 Mio de contenu source par requête ; l'extraction texte est plafonnée à 500 000 caractères.
+- Le serveur revérifie la décision de droits, le candidat, l'URL HTTPS et l'accès opérateur ; il calcule une empreinte SHA-256 et écrit le texte dans le bucket privé `bersa-lm-storage`.
+- Le registre PostgreSQL conserve les métadonnées et le chemin de stockage. Le texte reste en quarantaine et `trainingEligible=false`.
+
+Cette fonction ne télécharge pas automatiquement les pages Web et ne traite pas encore les PDF binaires. Les PDF nécessitent un flux d'import binaire dédié. La quarantaine ne vaut pas admission au dataset et ne déclenche jamais l'entraînement. Si une décision est révoquée, le document doit être exclu de toute admission ultérieure.
+
+## 4. Format JSONL exigé à l'import
 
 Un fichier JSONL contient un objet JSON par ligne non vide. Champs attendus :
 
