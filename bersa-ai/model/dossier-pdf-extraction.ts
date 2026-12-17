@@ -104,7 +104,7 @@ export async function extractBersaPdfText(
   if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 1024 || maximumBytes > 50_000_000
     || !Number.isSafeInteger(maximumPages) || maximumPages < 1 || maximumPages > 2000
     || !Number.isSafeInteger(maximumOutput) || maximumOutput < 200 || maximumOutput > 1_000_000
-    || !Number.isSafeInteger(minimumText) || minimumText < 40 || minimumText > maximumOutput) {
+    || !Number.isSafeInteger(minimumText) || minimumText < 1 || minimumText > maximumOutput) {
     throw new Error("Invalid BERSA PDF extraction limits.");
   }
   if (!(input instanceof Uint8Array) || input.byteLength < 8) {
