@@ -152,6 +152,30 @@ jobs:
           }
           NODE
             echo "OK : /api/$route répond avec un contrôle d'accès, sans session."
+
+            if [ "$route" = "bersa-corpus-document-quarantine" ]; then
+              post_response="$(mktemp)"
+              post_status="$(curl --silent --show-error --location \\
+                --connect-timeout 10 --max-time 20 \\
+                --output "$post_response" --write-out "%{http_code}" \\
+                -H "content-type: application/json" \\
+                -X POST "$BASE_URL/api/$route" \\
+                --data '{}')"
+              if [ "$post_status" != "401" ] && [ "$post_status" != "503" ]; then
+                cat "$post_response"
+                echo "::error::La route de quarantaine accepte ou traite un POST sans session (HTTP $post_status)."
+                exit 1
+              fi
+              node --input-type=module - "$post_response" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const value = JSON.parse(readFileSync(process.argv[2], "utf8"));
+          if (typeof value.error !== "string" || !value.error.includes("Authentification requise")) {
+            console.error("::error::Le POST de quarantaine sans session n'a pas été refusé comme attendu.");
+            process.exit(1);
+          }
+          NODE
+              echo "OK : POST de quarantaine refusé sans session avant tout traitement."
+            fi
           done
 
       - name: Tester une génération réelle sur le moteur privé
