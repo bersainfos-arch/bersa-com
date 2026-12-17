@@ -237,9 +237,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         result.evidence.length + " mention(s) de droits détectée(s)",
         result.warnings.join(" "),
       ].filter(Boolean).join(" · ");
-      setRightsOcrMessage(details + (result.evidence.length
-        ? " · Approbation bloquée : vérifiez la preuve et les droits du document exact."
-        : " · Aucune mention détectée ; cela ne constitue pas une preuve d’autorisation."));
+      setRightsOcrMessage(details + (blockingEvidence
+        ? " · Restriction ou mention non permissive détectée : approbation conditionnée à une permission écrite explicite."
+        : result.evidence.length
+          ? " · Licence permissive détectée : vérifiez la preuve et les éléments tiers du document exact."
+          : " · Aucune mention détectée ; cela ne constitue pas une preuve d’autorisation."));
     } catch (error) {
       setRightsOcrMessage(error instanceof Error ? error.message : "Échec de l’OCR du document.");
     } finally {
