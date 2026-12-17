@@ -260,6 +260,11 @@ function SignForm() {
 
   // Connexion et création de compte Google directement par Supabase Auth.
   async function google() {
+    const canonicalOrigin = "https://bersa.comai.workers.dev";
+    if (window.location.origin !== canonicalOrigin) {
+      window.location.replace(`${canonicalOrigin}${window.location.pathname}${window.location.search}`);
+      return;
+    }
     if (busy) return;
     setBusy(true);
     try {
