@@ -4,10 +4,10 @@ export function isSameTrustedHttpsHostFamily(requestedRaw: string, finalRaw: str
     const requested = new URL(requestedRaw);
     const resolved = new URL(finalRaw);
     const validHost = (hostname: string) => {
-      const host = hostname.toLowerCase().replace(/\\.$/, "");
-      if (!host || host.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host)
+      const host = hostname.toLowerCase().replace(/\.$/, "");
+      if (!host || host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)
         || !host.includes(".") || host === "localhost"
-        || /\\.(?:localhost|local|internal|test|invalid|example|onion)$/.test(host)) return false;
+        || /\.(?:localhost|local|internal|test|invalid|example|onion)$/.test(host)) return false;
       return host.split(".").every((label) => label.length > 0 && label.length <= 63
         && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label));
     };
