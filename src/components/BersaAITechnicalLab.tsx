@@ -207,21 +207,21 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function inspectAllSourceLicenses() {
     if (rightsBatchBusy || rightsCandidates.length === 0) return;
     setRightsBatchBusy(true);
-    setRightsBatchMessage("Préparation de l’analyse de toutes les sources chargées…");
+    setRightsBatchMessage("Analyse des licences et autorisation des seules sources admissibles…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const targets = [...rightsCandidates];
       const evidence: DetectedRightsEvidence[] = [];
-      const counts = { checked: 0, licensed: 0, evidence: 0, manual: 0, failed: 0 };
+      const counts = { checked: 0, approved: 0, alreadyApproved: 0, manual: 0, failed: 0 };
       let cursor = 0;
       const worker = async () => {
         while (cursor < targets.length) {
           const selected = targets[cursor++];
           if (!selected) break;
           try {
-            const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&inspectCandidateId=" + encodeURIComponent(selected.candidateId), {
+            const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&autoApproveCandidateId=" + encodeURIComponent(selected.candidateId), {
               headers: { authorization: "Bearer " + token }, cache: "no-store",
             });
             const result = await response.json() as {
@@ -230,8 +230,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             };
             if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
             counts.checked += 1;
-            if (result.status === "license-detected") counts.licensed += 1;
-            else if (result.status === "rights-evidence-detected") counts.evidence += 1;
+            if (result.status === "automatically-approved") counts.approved += 1;
+            else if (result.status === "already-approved") counts.alreadyApproved += 1;
             else counts.manual += 1;
             for (const item of result.rightsEvidence ?? []) {
               if (evidence.length < 2000) evidence.push({ ...item, source: selected.title + " · " + selected.canonicalUrl + " · " + item.source });
@@ -239,7 +239,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           } catch {
             counts.failed += 1;
           }
-          setRightsBatchMessage("Analyse en cours : " + counts.checked + "/" + targets.length + " sources examinées · " + counts.failed + " échec(s).");
+          setRightsBatchMessage("Traitement : " + counts.checked + "/" + targets.length + " · " + counts.approved + " autorisation(s) automatique(s) · " + counts.manual + " examen(s) humain(s) · " + counts.failed + " échec(s).");
         }
       };
       await Promise.all(Array.from({ length: Math.min(3, targets.length) }, () => worker()));
@@ -247,12 +247,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         ...current.filter((item) => item.scope === "ocr"),
         ...evidence,
       ]);
+      await loadRightsCandidates();
       setRightsBatchMessage(
-        "Analyse terminée : " + counts.checked + "/" + targets.length + " sources examinées · " +
-        counts.licensed + " licence(s) repérée(s) · " + counts.evidence +
-        " source(s) avec mentions de droits · " + counts.manual +
-        " vérification(s) humaine(s) nécessaire(s) · " + counts.failed + " échec(s). " +
-        "Aucune source n’a été approuvée automatiquement."
+        "Terminé : " + counts.checked + "/" + targets.length + " sources traitées · " +
+        counts.approved + " autorisation(s) automatique(s) enregistrée(s) · " +
+        counts.alreadyApproved + " déjà approuvée(s) · " + counts.manual +
+        " source(s) bloquée(s) pour examen humain · " + counts.failed + " échec(s). " +
+        "Les documents restent soumis à la quarantaine, à l’extraction et à la vérification finale avant admission au corpus. Aucun entraînement n’a été lancé."
       );
     } catch (error) {
       setRightsBatchMessage(error instanceof Error ? error.message : "Analyse groupée impossible.");
@@ -718,7 +719,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         </Button>
                         {rightsInspectionMessage && <p className="rounded-md bg-white/80 p-2 leading-5" role="status">{rightsInspectionMessage}</p>}
                         <Button type="button" size="sm" variant="outline" onClick={() => void inspectAllSourceLicenses()} disabled={!rightsCandidates.length || rightsBatchBusy || rightsInspectBusy} className="w-full">
-                          {rightsBatchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Analyse groupée…</> : "Analyser automatiquement toutes les sources chargées (" + rightsCandidates.length + ")"}
+                          {rightsBatchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Analyse groupée…</> : "Analyser et autoriser automatiquement les sources admissibles (" + rightsCandidates.length + ")"}
                         </Button>
                         {rightsBatchMessage && <p className="rounded-md bg-white/80 p-2 leading-5" role="status">{rightsBatchMessage}</p>}
                         {rightsDetectedEvidence.length > 0 && (
