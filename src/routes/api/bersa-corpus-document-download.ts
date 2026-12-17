@@ -153,7 +153,7 @@ async function handleDownload(request: Request) {
         } catch { /* essayer le prochain lien direct autorisé */ }
       }
     }
-    const allowedType = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"];
+    const allowedType = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "application/octet-stream"];
     if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
