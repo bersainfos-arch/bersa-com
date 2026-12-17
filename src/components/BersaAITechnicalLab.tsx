@@ -153,7 +153,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const candidates = result.candidates ?? [];
       setRightsCandidates(candidates);
       setRightsSelectedId((current) => candidates.some((item) => item.candidateId === current) ? current : candidates[0]?.candidateId ?? "");
-      setRightsMessage(candidates.length + " source(s) chargée(s). Une décision humaine est requise pour chaque source.");
+      setRightsMessage(candidates.length + " source(s) chargée(s). Les licences explicitement compatibles sont autorisées automatiquement ; les cas ambigus restent soumis à examen humain.");
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
     } finally { setRightsLoading(false); }
@@ -356,7 +356,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || sourceDownloadBusy) return;
     if (selected.latestReview?.decision !== "approved") {
-      setQuarantineMessage("Enregistrez d’abord l’approbation humaine des droits du document exact.");
+      setQuarantineMessage("Obtenez d’abord une autorisation des droits valide pour le document exact.");
       return;
     }
     setSourceDownloadBusy(true);
@@ -396,7 +396,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || quarantineBusy) return;
     if (selected.latestReview?.decision !== "approved") {
-      setQuarantineMessage("Une décision humaine approuvant les droits doit être enregistrée avant la conservation du document.");
+      setQuarantineMessage("Une autorisation des droits doit être enregistrée avant la conservation du document.");
       return;
     }
     const isPdf = quarantineContentType === "application/pdf";
@@ -820,7 +820,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
               </summary>
               <div className="space-y-3 border-t bg-slate-50/50 p-4 sm:p-5">
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">L’import vérifie le texte intégral, l’URL, l’empreinte du fichier privé et la validation humaine actuelle. Il ne lance aucun entraînement. Ne renseignez « includeInTraining=true » que lorsque tous les contrôles requis sont réunis.</div>
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">L’import vérifie le texte intégral, l’URL, l’empreinte du fichier privé et une validation des droits actuelle et traçable. Il ne lance aucun entraînement. Ne renseignez « includeInTraining=true » que lorsque tous les contrôles requis sont réunis.</div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="text-xs font-semibold">Dossier<select value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setRightsCandidates([]); setRightsSelectedId(""); setRightsMessage(""); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option></select></label>
                   <label className="text-xs font-semibold">Identifiant commun du corpus<input value={corpusId} onChange={(event) => setCorpusId(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={80} /></label>
