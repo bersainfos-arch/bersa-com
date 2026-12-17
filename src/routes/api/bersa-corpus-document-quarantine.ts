@@ -176,10 +176,11 @@ async function handleQuarantine(request) {
     return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
   }
   const isPdf = contentType === "application/pdf";
+  const isImage = contentType === "image/png" || contentType === "image/jpeg";
   if (!["base64", "text"].includes(sourceEncoding)) {
     return Response.json({ error: "Encodage du fichier non pris en charge." }, { status: 415 });
   }
-  if (!isPdf && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
+  if (!isPdf && !isImage && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
     return Response.json({ error: "Formats acceptés : HTML, XML scientifique, texte brut et PDF." }, { status: 415 });
   }
   let sourceBytes: Uint8Array;
@@ -221,7 +222,9 @@ async function handleQuarantine(request) {
       return Response.json({ error: "L’URL finale ne correspond pas à un domaine HTTPS d’éditeur autorisé par BERSA." }, { status: 422 });
     }
 
-    const nativeExtraction = isPdf
+    const nativeExtraction = isImage
+      ? { text: "", characterCount: 0, paragraphCount: 0, extractionStatus: "no_text", warnings: ["Image rasterisée : extraction OCR obligatoire."] }
+      : isPdf
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 500,
@@ -234,13 +237,13 @@ async function handleQuarantine(request) {
           minimumTextCharacters: 1,
         });
     const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 500_000) : "";
-    const useOcr = nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 1;
-    if (useOcr && (!isPdf || suppliedOcrText.length < 20)) {
+    const useOcr = isImage || nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 1;
+    if (useOcr && ((!isPdf && !isImage) || suppliedOcrText.length < 20)) {
       return Response.json({
         error: "Aucun texte natif détecté. Pour ce PDF scanné, lancez l’OCR intégré avant l’admission.",
         extractionStatus: nativeExtraction.extractionStatus,
         warnings: nativeExtraction.warnings,
-        ocrRequired: isPdf,
+        ocrRequired: isPdf || isImage,
       }, { status: 422 });
     }
     const extracted = useOcr
