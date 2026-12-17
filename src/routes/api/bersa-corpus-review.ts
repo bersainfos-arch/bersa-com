@@ -39,6 +39,34 @@ async function authorize(request) {
   return { identity: authentication.identity };
 }
 
+async function readBoundedReviewBody(request) {
+  const maximumBytes = 16 * 1024;
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maximumBytes) {
+    throw new Error("BODY_TOO_LARGE");
+  }
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let totalBytes = 0;
+  let body = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maximumBytes) {
+        await reader.cancel();
+        throw new Error("BODY_TOO_LARGE");
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+    return body + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 function allowReview(userId) {
   const now = Date.now();
   const current = requests.get(userId);
@@ -98,12 +126,11 @@ async function handleReview(request) {
   }
   let payload;
   try {
-    const body = await request.text();
-    if (new TextEncoder().encode(body).byteLength > 16 * 1024) {
-      return Response.json({ error: "Demande trop volumineuse." }, { status: 413 });
+    payload = JSON.parse(await readBoundedReviewBody(request));
+  } catch (error) {
+    if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
+      return Response.json({ error: "Demande trop volumineuse : maximum 16 Kio." }, { status: 413 });
     }
-    payload = JSON.parse(body);
-  } catch {
     return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
   }
   try {
