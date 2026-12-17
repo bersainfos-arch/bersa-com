@@ -915,7 +915,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
 
 
-        {corpusOperator === "allowed" && <div className="rounded-xl border bg-white p-3">
+        <div className="rounded-xl border bg-white p-3">
           <p className="mb-2 text-xs font-semibold">Avancement du premier document</p>
           <div className="grid grid-cols-2 gap-2 text-center text-[10px] font-medium sm:grid-cols-5">
             {[
@@ -927,10 +927,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             ].map((step, index) => <div key={step.label} className="min-w-0"><div className={"mx-auto mb-1 flex size-7 items-center justify-center rounded-full " + (step.done ? "bg-emerald-600 text-white" : "bg-muted text-muted-foreground")}>{step.done ? <CheckCircle2 className="size-4" /> : index + 1}</div><span>{step.label}</span><p className={step.done ? "text-emerald-700" : "text-muted-foreground"}>{step.done ? "Validé" : "À faire"}</p></div>)}
           </div>
           {firstCorpusDocumentAccepted && <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">Objectif atteint : un premier document a été accepté dans le corpus BERSA-LM. Aucun entraînement n’a été lancé automatiquement.</p>}
-        </div>}
+        </div>
 
-        {corpusOperator === "allowed" && (
-          <nav aria-label="Étapes d’ajout d’un document" className="overflow-hidden rounded-2xl border border-indigo-100 bg-white p-3 shadow-sm sm:p-4">
+        <nav aria-label="Étapes d’ajout d’un document" className="overflow-hidden rounded-2xl border border-indigo-100 bg-white p-3 shadow-sm sm:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div><p className="text-sm font-bold text-slate-900">Parcours d’ajout d’un document</p><p className="mt-0.5 text-xs text-slate-500">Les cinq étapes restent visibles. Vous pouvez revenir aux étapes déjà accessibles.</p></div>
               <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">Étape {workflowStep} sur 5</span>
@@ -959,7 +958,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               })}
             </div>
           </nav>
-        )}
+
+        {corpusOperator !== "allowed" && corpusOperator !== "checking" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><p className="font-semibold">Recherche et dépôt prêts, accès opérateur verrouillé</p><p className="mt-1">Les cinq étapes et leur progression restent visibles. Les formulaires de recherche, d’ajout, de vérification et d’admission s’activent dès que le Worker confirme votre autorisation. Aucune opération ne sera exécutée sans cette autorisation.</p></div>}
 
         {corpusOperator === "checking" && <div className="rounded-xl border bg-background p-4 text-xs text-muted-foreground"><LoaderCircle className="mr-2 inline size-4 animate-spin" />Vérification sécurisée de votre accès opérateur…</div>}
         {corpusOperator === "signed-out" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs"><p className="font-semibold text-amber-950">Connexion requise</p><p className="mt-1 text-amber-900">Connectez-vous à BERSA avec le compte autorisé à administrer le corpus, puis rouvrez cet espace.</p></div>}
