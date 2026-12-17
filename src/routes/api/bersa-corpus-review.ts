@@ -94,24 +94,24 @@ function isAllowedLicenseHost(hostname) {
 function detectLicense(html) {
   const decoded = html
     .replace(/&amp;/gi, "&").replace(/&#x2F;/gi, "/").replace(/&#47;/g, "/")
-    .replace(/\\u002F/gi, "/");
-  const links = [...decoded.matchAll(/<link\\b[^>]*rel=["'][^"']*license[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/gi)]
+    .replace(/\u002F/gi, "/");
+  const links = [...decoded.matchAll(/<link\b[^>]*rel=["'][^"']*license[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/gi)]
     .map((match) => match[1]);
-  const hrefs = [...decoded.matchAll(/href=["'](https?:\\/\\/creativecommons\\.org\\/licenses\\/[^"'#?]+)["']/gi)]
+  const hrefs = [...decoded.matchAll(/href=["'](https?:\/\/creativecommons\.org\/licenses\/[^"'#?]+)["']/gi)]
     .map((match) => match[1]);
   const candidates = [...links, ...hrefs, decoded].join(" ");
-  const normalized = candidates.toLowerCase().replace(/\\s+/g, " ");
+  const normalized = candidates.toLowerCase().replace(/\s+/g, " ");
   const patterns = [
-    { regex: /by[-/]nc[-/]nd(?:\\/|[- ]?)4?\\.?0|cc by-nc-nd/i, code: "unknown", label: "CC BY-NC-ND (pas d’adaptation et pas d’usage commercial)", commercial: false, derivative: false },
-    { regex: /by[-/]nc[-/]sa(?:\\/|[- ]?)4?\\.?0|cc by-nc-sa/i, code: "unknown", label: "CC BY-NC-SA (usage commercial non autorisé)", commercial: false, derivative: true },
-    { regex: /by[-/]nc(?:\\/|[- ]?)4?\\.?0|cc by-nc/i, code: "unknown", label: "CC BY-NC (usage commercial non autorisé)", commercial: false, derivative: true },
-    { regex: /by[-/]nd(?:\\/|[- ]?)4?\\.?0|cc by-nd/i, code: "unknown", label: "CC BY-ND (adaptations non autorisées)", commercial: true, derivative: false },
-    { regex: /by[-/]sa(?:\\/|[- ]?)4?\\.?0|cc by-sa/i, code: "cc-by-sa", label: "Creative Commons Attribution – Partage dans les mêmes conditions (CC BY-SA)", commercial: true, derivative: true },
-    { regex: /by(?:\\/|[- ]?)4?\\.?0|cc by(?:\\s|$)/i, code: "cc-by", label: "Creative Commons Attribution (CC BY)", commercial: true, derivative: true },
-    { regex: /creativecommons\\.org\\/publicdomain\\/zero|cc0(?:\\s|[-/]?)1?\\.?0/i, code: "cc0", label: "Creative Commons CC0", commercial: true, derivative: true },
+    { regex: /by[-/]nc[-/]nd(?:\/|[- ]?)4?\.?0|cc by-nc-nd/i, code: "unknown", label: "CC BY-NC-ND (pas d’adaptation et pas d’usage commercial)", commercial: false, derivative: false },
+    { regex: /by[-/]nc[-/]sa(?:\/|[- ]?)4?\.?0|cc by-nc-sa/i, code: "unknown", label: "CC BY-NC-SA (usage commercial non autorisé)", commercial: false, derivative: true },
+    { regex: /by[-/]nc(?:\/|[- ]?)4?\.?0|cc by-nc/i, code: "unknown", label: "CC BY-NC (usage commercial non autorisé)", commercial: false, derivative: true },
+    { regex: /by[-/]nd(?:\/|[- ]?)4?\.?0|cc by-nd/i, code: "unknown", label: "CC BY-ND (adaptations non autorisées)", commercial: true, derivative: false },
+    { regex: /by[-/]sa(?:\/|[- ]?)4?\.?0|cc by-sa/i, code: "cc-by-sa", label: "Creative Commons Attribution – Partage dans les mêmes conditions (CC BY-SA)", commercial: true, derivative: true },
+    { regex: /by(?:\/|[- ]?)4?\.?0|cc by(?:\s|$)/i, code: "cc-by", label: "Creative Commons Attribution (CC BY)", commercial: true, derivative: true },
+    { regex: /creativecommons\.org\/publicdomain\/zero|cc0(?:\s|[-/]?)1?\.?0/i, code: "cc0", label: "Creative Commons CC0", commercial: true, derivative: true },
   ];
   const found = patterns.find((item) => item.regex.test(normalized));
-  const licenseUrl = links.concat(hrefs).find((value) => /creativecommons\\.org\\/(licenses|publicdomain)\\//i.test(value)) || "";
+  const licenseUrl = links.concat(hrefs).find((value) => /creativecommons\.org\/(licenses|publicdomain)\//i.test(value)) || "";
   return found ? { ...found, licenseUrl } : null;
 }
 async function inspectCandidateLicense(request, dossierId, candidateId) {
@@ -160,7 +160,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     }
     if (!response || !response.ok) throw new Error("La page source ne répond pas correctement (HTTP " + (response?.status ?? "inconnu") + ").");
     const contentType = response.headers.get("content-type") || "";
-    if (!/text\\/html|application\\/xhtml\\+xml/i.test(contentType)) {
+    if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
       return Response.json({
         status: "manual-review-required", message: "La source ne fournit pas une page HTML lisible par l’analyseur. Vérifiez la licence dans le document ou sur la page de l’éditeur.",
         sourceUrl: current.toString(), title: candidate.title,
