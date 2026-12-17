@@ -39,8 +39,23 @@ describe("BERSA dossier source discovery", () => {
       rightsStatus: "not_assessed",
       fullTextStatus: "not_retrieved",
       trainingEligible: false,
-      url: "https://example.org/document?utm_source=test",
+      url: "https://example.org/document",
     });
+  });
+
+  it("canonicalizes tracking parameters, fragments and query ordering", async () => {
+    const { searchPublicWeb } = await import("../src/public-web-research");
+    vi.mocked(searchPublicWeb).mockResolvedValueOnce({
+      sources: [{
+        title: "Étude scientifique",
+        url: "https://EXAMPLE.org/paper?z=2&utm_source=mail&a=1#section",
+        excerpt: "Recherche scientifique et résultats.",
+        provider: "OpenAlex",
+      }],
+      warnings: [],
+    });
+    const result = await discoverBersaDossierSources("science");
+    expect(result.candidates[0]?.url).toBe("https://example.org/paper?a=1&z=2");
   });
 
   it("filters notices without topical evidence and reports the count", async () => {
