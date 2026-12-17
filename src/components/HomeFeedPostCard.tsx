@@ -27,6 +27,7 @@ import { toast } from "sonner";
 export interface FeedPost {
   id: string;
   userId?: string;
+  isOwner?: boolean;
   authorName: string;
   authorSubtitle: string;
   authorAvatar?: string;
@@ -66,7 +67,7 @@ export function HomeFeedPostCard({
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
 
-  const isOwner = Boolean(currentUserId && post.userId && currentUserId === post.userId);
+  const isOwner = Boolean(post.isOwner || (currentUserId && post.userId && currentUserId === post.userId));
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(`${window.location.origin}/#post-${post.id}`);
