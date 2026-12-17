@@ -19,6 +19,14 @@ describe("BERSA resolved document source URL", () => {
     expect(isSameTrustedHttpsHostFamily("https://localhost/a", "https://localhost/paper.pdf")).toBe(false);
     expect(isSameTrustedHttpsHostFamily("https://127.0.0.1/a", "https://127.0.0.1/paper.pdf")).toBe(false);
   });
+  it("recognizes additional African and international academic repositories", () => {
+    expect(isTrustedBersaSourceUrl("https://hal.science/hal-00000000")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://www.ajol.info/index.php/journal/article/view/1")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://scielo.org/article/1")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://persee.fr/doc/example")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://untrusted-example.org/paper.pdf")).toBe(false);
+    expect(isTrustedBersaSourceUrl("http://hal.science/paper.pdf")).toBe(false);
+  });
   it("rejects malformed URLs", () => {
     expect(isSameTrustedHttpsHostFamily("not-a-url", "https://publisher.org/paper.pdf")).toBe(false);
   });
