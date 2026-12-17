@@ -62,6 +62,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsMessage, setRightsMessage] = useState("");
   const [quarantineContent, setQuarantineContent] = useState("");
   const [quarantineContentType, setQuarantineContentType] = useState("text/html");
+  const [quarantineSourceUrl, setQuarantineSourceUrl] = useState("");
   const [quarantinePdfFile, setQuarantinePdfFile] = useState<File | null>(null);
   const [quarantineBusy, setQuarantineBusy] = useState(false);
   const [sourceDownloadBusy, setSourceDownloadBusy] = useState(false);
@@ -463,6 +464,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (!supportedTypes.includes(contentType)) throw new Error("Format non pris en charge pour la quarantaine : " + (contentType || "inconnu") + ".");
       const blob = await response.blob();
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Document vide ou supérieur à 10 Mio.");
+      const resolvedSourceUrl = response.headers.get("x-bersa-source-url") || selected.canonicalUrl;
+      setQuarantineSourceUrl(resolvedSourceUrl);
       const disposition = response.headers.get("content-disposition") || "";
       const declaredName = disposition.match(/filename="([^"]+)"/i)?.[1];
       const extension = contentType === "application/pdf" ? ".pdf"
@@ -529,6 +532,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           candidateId: selected.candidateId,
           contentType: quarantineContentType,
           sourceEncoding: isPdf ? "base64" : "text",
+          sourceUrl: quarantineSourceUrl || selected.canonicalUrl,
           sourceContent,
         }),
       });
@@ -796,7 +800,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
-                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
+                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
                         {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.decision ?? "À examiner"}</option>)}
                       </select>
                     </label>
