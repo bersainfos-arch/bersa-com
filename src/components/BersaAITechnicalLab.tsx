@@ -256,7 +256,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       const contentType = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
       const blob = await response.blob();
-      if (!blob.size || blob.size > 2 * 1024 * 1024) throw new Error("Document vide ou supérieur à 2 Mio.");
+      if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Document vide ou supérieur à 10 Mio.");
       if (contentType === "application/pdf") {
         setQuarantineContentType("application/pdf");
         setQuarantinePdfFile(new File([blob], "document-bersa.pdf", { type: "application/pdf" }));
@@ -268,7 +268,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       } else {
         throw new Error("Format téléchargé non pris en charge pour la quarantaine.");
       }
-      setQuarantineMessage("Document téléchargé depuis la source (" + (blob.size / 1024).toFixed(0) + " Kio). Vérifiez qu’il s’agit bien du document intégral, puis conservez-le en quarantaine privée.");
+      setQuarantineMessage("Document téléchargé et ajouté automatiquement au champ « document à conserver » (" + (blob.size / 1024).toFixed(0) + " Kio). Vérifiez qu’il s’agit du document intégral, puis appuyez sur « Conserver le document en quarantaine privée ».");
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Téléchargement direct impossible.");
     } finally { setSourceDownloadBusy(false); }
@@ -637,9 +637,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                           <input type="file" accept="application/pdf,.pdf" onChange={(event) => setQuarantinePdfFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-xs font-normal" />
                           {quarantinePdfFile && <span className="mt-2 block break-all text-muted-foreground">{quarantinePdfFile.name} · {(quarantinePdfFile.size / 1024 / 1024).toFixed(2)} Mio</span>}
                         </label>
-                      ) : <label className="block text-xs font-semibold">Contenu intégral du document<textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez le contenu intégral de la source autorisée…" className="mt-1.5 min-h-36 w-full rounded-lg border bg-background p-3 text-xs font-normal leading-5" maxLength={2 * 1024 * 1024} /></label>}
+                      ) : <label className="block text-xs font-semibold">Contenu intégral du document<textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez le contenu intégral de la source autorisée…" className="mt-1.5 min-h-36 w-full rounded-lg border bg-background p-3 text-xs font-normal leading-5" maxLength={10 * 1024 * 1024} /></label>}
                       <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" || (quarantineContentType === "application/pdf" ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
-                        {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Conserver le document en quarantaine privée</>}
+                        {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Ajouter le document téléchargé à la quarantaine privée</>}
                       </Button>
                       {quarantineMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{quarantineMessage}</p>}
                     </div>
