@@ -19,7 +19,7 @@ async function main(): Promise<void> {
     provider: "BERSA public-web discovery",
     dossiers: reports,
     processed: reports.reduce((sum, report) => sum + report.processed, 0),
-    rightsPending: reports.reduce((sum, report) => sum + report.processed, 0),
+    rightsReview: "human-review-required; existing decisions are preserved",
     fullTextDownloaded: false,
     admittedToTraining: 0,
     durableStore: "Supabase PostgreSQL",
