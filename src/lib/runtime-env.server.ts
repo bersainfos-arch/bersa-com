@@ -18,8 +18,17 @@ export async function readRuntimeEnvironment(): Promise<RuntimeEnvironment> {
   // par des getters/proxys non énumérables.
   if (cloudflareEnv && typeof cloudflareEnv === "object") {
     Object.assign(values, cloudflareEnv);
-    const aiBinding = (cloudflareEnv as Record<string, unknown>)["AI"];
+    const bindings = cloudflareEnv as Record<string, unknown>;
+    const aiBinding = bindings["AI"];
     if (aiBinding) values["AI"] = aiBinding;
+
+    // Les variables texte Cloudflare doivent être lues explicitement :
+    // certains environnements Worker exposent les bindings via un proxy
+    // dont les propriétés ne sont pas toutes énumérables par Object.assign.
+    const operatorIds = bindings["BERSA_TRAINING_OPERATOR_USER_IDS"];
+    if (typeof operatorIds === "string") {
+      values["BERSA_TRAINING_OPERATOR_USER_IDS"] = operatorIds;
+    }
   }
 
   const supabaseUrl =
