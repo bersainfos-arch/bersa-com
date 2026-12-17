@@ -427,7 +427,8 @@ function BersaAIPage() {
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
-      if (sessionError || !accessToken) throw new Error("Connectez-vous pour créer un visuel.");
+      const userId = sessionData.session?.user?.id;
+      if (sessionError || !accessToken || !userId) throw new Error("Connectez-vous pour créer un visuel.");
       const response = await fetch("/api/bersa-ai/image", {
         method: "POST",
         headers: {
@@ -453,7 +454,7 @@ function BersaAIPage() {
         const bytes = new Uint8Array(binary.length);
         for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
         const extension = mimeType === "image/jpeg" ? "jpg" : mimeType === "image/webp" ? "webp" : "png";
-        const path = `${sessionData.session.user.id}/${chatId}/${assistantMessage.id}.${extension}`;
+        const path = `${userId}/${chatId}/${assistantMessage.id}.${extension}`;
         const { error: uploadError } = await supabase.storage.from("bersa-ai-attachments").upload(
           path,
           new Blob([bytes], { type: mimeType }),
