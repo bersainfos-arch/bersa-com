@@ -44,6 +44,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsDerivative, setRightsDerivative] = useState(false);
   const [rightsLoading, setRightsLoading] = useState(false);
   const [rightsBusy, setRightsBusy] = useState(false);
+  const [rightsInspectBusy, setRightsInspectBusy] = useState(false);
+  const [rightsInspectionMessage, setRightsInspectionMessage] = useState("");
   const [rightsMessage, setRightsMessage] = useState("");
   const [quarantineContent, setQuarantineContent] = useState("");
   const [quarantineContentType, setQuarantineContentType] = useState("text/html");
@@ -142,6 +144,40 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
     } finally { setRightsLoading(false); }
+  }
+
+  async function inspectSelectedLicense() {
+    const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+    if (!selected || rightsInspectBusy) return;
+    setRightsInspectBusy(true);
+    setRightsInspectionMessage("Analyse de la page source et recherche de sa licence…");
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&inspectCandidateId=" + encodeURIComponent(selected.candidateId), {
+        headers: { authorization: "Bearer " + token }, cache: "no-store",
+      });
+      const result = await response.json() as {
+        status?: string; error?: string; message?: string; authorization?: string;
+        licenseLabel?: string; licenseUrl?: string; sourceUrl?: string;
+        evidenceDescription?: string; commercialUseSuggested?: boolean; derivativeUseSuggested?: boolean;
+      };
+      if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
+      if (result.status === "license-detected" && result.evidenceDescription) {
+        if (["cc0", "cc-by", "cc-by-sa"].includes(result.authorization ?? "")) setRightsAuthorization(result.authorization!);
+        setRightsEvidenceUrl(result.sourceUrl || selected.canonicalUrl);
+        setRightsEvidenceDescription(result.evidenceDescription);
+        setRightsCommercial(false);
+        setRightsDerivative(false);
+        setRightsInspectionMessage((result.licenseLabel || "Licence détectée") + " · " + (result.message || "Vérification humaine requise.") + " " + (result.licenseUrl ? "Preuve : " + result.licenseUrl : ""));
+      } else {
+        setRightsEvidenceUrl(result.sourceUrl || selected.canonicalUrl);
+        setRightsInspectionMessage(result.message || "Aucune licence automatiquement vérifiable. Une recherche manuelle reste nécessaire.");
+      }
+    } catch (error) {
+      setRightsInspectionMessage(error instanceof Error ? error.message : "Analyse de licence impossible.");
+    } finally { setRightsInspectBusy(false); }
   }
 
   async function submitRightsReview() {
@@ -514,21 +550,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
                       </div>
                       <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-950">
-                        <p className="font-semibold">Remplissage assisté de la preuve</p>
-                        <p>Pour Wikipédia, ouvrez d’abord la page et vérifiez la mention de licence en bas de page. Le bouton ci-dessous prépare les champs à partir de l’URL de la source ; il ne valide pas les droits à votre place.</p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button type="button" size="sm" variant="outline" disabled={!rightsSelectedId || !/wikipedia\\.org$/i.test((rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl ?? ""))} onClick={() => {
-                            const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
-                            if (!selected) return;
-                            setRightsAuthorization("cc-by-sa");
-                            setRightsEvidenceUrl(selected.canonicalUrl);
-                            setRightsEvidenceDescription("Page Wikipédia : « " + selected.title + " ». La page indique dans son pied de page que le contenu est disponible sous licence Creative Commons Attribution – Partage dans les mêmes conditions 4.0 (CC BY-SA 4.0). Licence : https://creativecommons.org/licenses/by-sa/4.0/deed.fr. Vérifier la version exacte de la page, conserver l’attribution (titre, URL, auteurs/contributeurs et historique) et respecter le partage dans les mêmes conditions. Cette preuve ne couvre pas automatiquement les images, cartes, citations ou éléments signalés comme ayant une licence distincte.");
-                            setRightsCommercial(false);
-                            setRightsDerivative(false);
-                            setRightsMessage("Champs préremplis. Vérifiez la licence sur la page originale et ses éventuelles exceptions, puis confirmez vous-même les cases applicables.");
-                          }}>Préremplir la preuve Wikipédia</Button>
-                          <a className="font-medium underline underline-offset-2" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">Consulter la licence CC BY-SA 4.0 ↗</a>
-                        </div>
+                        <p className="font-semibold">Recherche automatique de la licence</p>
+                        <p>BERSA-LM examine la page publique, recherche une déclaration de licence et prépare la preuve. Les sites non pris en charge ou les licences ambiguës vous seront signalés ; aucune autorisation n’est cochée automatiquement.</p>
+                        <Button type="button" size="sm" variant="outline" onClick={() => void inspectSelectedLicense()} disabled={!rightsSelectedId || rightsInspectBusy}>
+                          {rightsInspectBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Analyse en cours…</> : <><ShieldCheck className="mr-2 size-4" />Analyser automatiquement la licence</>}
+                        </Button>
+                        {rightsInspectionMessage && <p className="rounded-md bg-white/80 p-2 leading-5" role="status">{rightsInspectionMessage}</p>}
+                        <a className="font-medium underline underline-offset-2" href="https://creativecommons.org/licenses/" target="_blank" rel="noopener noreferrer">Consulter les licences Creative Commons ↗</a>
                       </div>
                       <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
                       <label className="block text-xs font-semibold">Description de la preuve et des conditions vérifiées<textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="La preuve est préremplie pour Wikipédia ; vérifiez le texte, les auteurs, la version et les exceptions avant d’enregistrer…" className="mt-1.5 min-h-32 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
