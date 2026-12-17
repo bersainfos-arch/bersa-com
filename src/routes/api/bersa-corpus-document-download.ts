@@ -32,6 +32,72 @@ function safeUrl(raw: string) {
   }
   return url;
 }
+async function fetchTrustedDocument(initial: URL) {
+  let current = initial;
+  for (let hop = 0; hop < 4; hop += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let response: Response;
+    try {
+      response = await fetch(current.toString(), {
+        redirect: "manual", signal: controller.signal,
+        headers: { accept: "application/pdf,application/xhtml+xml,text/html,application/xml,text/xml,text/plain;q=0.9,*/*;q=0.1", "user-agent": "BERSA-LM-Document-Intake/1.0" },
+        cache: "no-store",
+      });
+    } finally { clearTimeout(timer); }
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      if (!location || hop === 3) throw new Error("Redirection du document impossible à vérifier.");
+      current = safeUrl(new URL(location, current).toString());
+      continue;
+    }
+    return { response, url: current };
+  }
+  throw new Error("Trop de redirections pour cette source.");
+}
+async function readLimitedBody(response: Response) {
+  const declared = Number(response.headers.get("content-length") || 0);
+  if (declared > MAX_BYTES) throw new Error("Document supérieur à 10 Mio : téléchargement direct refusé.");
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Contenu du document inaccessible.");
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BYTES) { await reader.cancel(); throw new Error("Document supérieur à 10 Mio : téléchargement interrompu."); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
+function findDocumentLinks(html: string, pageUrl: URL) {
+  const links: Array<{ url: URL; score: number }> = [];
+  const pattern = /<a\\b([^>]*?)href\\s*=\\s*(["'])(.*?)\\2([^>]*)>([\\s\\S]*?)<\\/a\\s*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(html)) && links.length < 100) {
+    const href = (match[3] || "").replace(/&amp;/gi, "&").trim();
+    if (!href || /^(?:#|javascript:|mailto:|data:)/i.test(href)) continue;
+    try {
+      const url = safeUrl(new URL(href, pageUrl).toString());
+      const hint = (href + " " + (match[1] || "") + " " + (match[4] || "") + " " + (match[5] || "")).toLowerCase();
+      const path = url.pathname.toLowerCase();
+      let score = 0;
+      if (/\\.pdf$/i.test(path)) score += 100;
+      else if (/\\.(?:xml|jats|tei)$/i.test(path)) score += 70;
+      else if (/\\.txt$/i.test(path)) score += 50;
+      else if (/\\.(?:docx?|odt|epub|pptx?|xlsx?)$/i.test(path)) score += 10;
+      if (/download|full.?text|article|pdf|document/i.test(hint)) score += 15;
+      if (score > 0) links.push({ url, score });
+    } catch { /* lien externe ou non sûr : ignoré */ }
+  }
+  return links.sort((a, b) => b.score - a.score).slice(0, 12);
+}
 async function authorize(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return { response: Response.json({ error: "Origine non autorisée." }, { status: 403 }) };
@@ -59,56 +125,40 @@ async function handleDownload(request: Request) {
     const candidate = Array.isArray(data) ? data.find((item) => item.candidateId === candidateId) : null;
     if (!candidate || typeof candidate.canonicalUrl !== "string") return Response.json({ error: "Source introuvable." }, { status: 404 });
     let current = safeUrl(candidate.canonicalUrl);
-    let response: Response | undefined;
-    for (let hop = 0; hop < 4; hop += 1) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
-      try {
-        response = await fetch(current.toString(), {
-          redirect: "manual", signal: controller.signal,
-          headers: { accept: "application/pdf,application/xhtml+xml,text/html,application/xml,text/xml,text/plain;q=0.9,*/*;q=0.1", "user-agent": "BERSA-LM-Document-Intake/1.0" },
-          cache: "no-store",
-        });
-      } finally { clearTimeout(timer); }
-      if ([301, 302, 303, 307, 308].includes(response.status)) {
-        const location = response.headers.get("location");
-        if (!location || hop === 3) throw new Error("Redirection du document impossible à vérifier.");
-        current = safeUrl(new URL(location, current).toString());
-        continue;
-      }
-      break;
-    }
-    if (!response?.ok) throw new Error("Le document source ne répond pas correctement (HTTP " + (response?.status ?? "inconnu") + ").");
+    let fetched = await fetchTrustedDocument(current);
+    let response = fetched.response;
+    current = fetched.url;
+    if (!response.ok) throw new Error("Le document source ne répond pas correctement (HTTP " + response.status + ").");
     let contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
-    const allowedType = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "application/octet-stream"];
-    if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");
-
-    const declared = Number(response.headers.get("content-length") || 0);
-    if (declared > MAX_BYTES) throw new Error("Document supérieur à 10 Mio : téléchargement direct refusé.");
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error("Contenu du document inaccessible.");
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    try {
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > MAX_BYTES) { await reader.cancel(); throw new Error("Document supérieur à 10 Mio : téléchargement interrompu."); }
-        chunks.push(value);
+    let bytes = await readLimitedBody(response);
+    const isHtml = contentType === "text/html" || contentType === "application/xhtml+xml";
+    if (isHtml) {
+      const html = new TextDecoder("utf-8").decode(bytes);
+      const documentLinks = findDocumentLinks(html, current);
+      for (const item of documentLinks) {
+        try {
+          const linked = await fetchTrustedDocument(item.url);
+          if (!linked.response.ok) continue;
+          const linkedType = (linked.response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
+          if (!["application/pdf", "application/xml", "text/xml", "text/plain", "application/xhtml+xml", "text/html", "application/octet-stream"].includes(linkedType)) continue;
+          const linkedBytes = await readLimitedBody(linked.response);
+          const pdf = linkedBytes[0] === 0x25 && linkedBytes[1] === 0x50 && linkedBytes[2] === 0x44 && linkedBytes[3] === 0x46 && linkedBytes[4] === 0x2d;
+          const normalizedType = linkedType === "application/octet-stream" && pdf ? "application/pdf" : linkedType;
+          if (normalizedType === "application/octet-stream" || (normalizedType === "application/pdf" && !pdf)) continue;
+          response = linked.response;
+          current = linked.url;
+          contentType = normalizedType;
+          bytes = linkedBytes;
+          break;
+        } catch { /* essayer le prochain lien direct autorisé */ }
       }
-    } finally { reader.releaseLock(); }
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    }
+    const allowedType = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"];
+    if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
-    if (contentType === "application/pdf" && !isPdfSignature) {
-      throw new Error("Le serveur n’a pas renvoyé un fichier PDF valide.");
-    }
-    if (contentType === "application/octet-stream") {
-      throw new Error("Le serveur a renvoyé un fichier binaire non identifié. Vérifiez le lien direct du document.");
-    }
+    if (contentType === "application/pdf" && !isPdfSignature) throw new Error("Le serveur n’a pas renvoyé un fichier PDF valide.");
+    if (contentType === "application/octet-stream") throw new Error("Le serveur a renvoyé un fichier binaire non identifié.");
     const name = (candidate.title || "document-bersa").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "document-bersa";
     return new Response(bytes, {
       headers: {
