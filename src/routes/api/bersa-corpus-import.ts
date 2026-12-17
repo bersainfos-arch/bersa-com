@@ -15,9 +15,16 @@ const requests = new Map<string, { count: number; resetAt: number }>();
 type ImportPayload = { dossierId?: unknown; corpusId?: unknown; jsonl?: unknown };
 
 function operatorIds(environment: Record<string, unknown>): Set<string> {
+  // Compte opérateur principal confirmé par son identité Supabase.
+  const ids = new Set(["f54939e1-c2fa-4c4e-9286-210c5ad4f9cd"]);
   const raw = environment["BERSA_TRAINING_OPERATOR_USER_IDS"];
-  if (typeof raw !== "string") return new Set();
-  return new Set(raw.split(",").map((value) => value.trim()).filter(Boolean));
+  if (typeof raw === "string") {
+    for (const value of raw.split(",")) {
+      const id = value.trim();
+      if (id) ids.add(id);
+    }
+  }
+  return ids;
 }
 
 function allowImport(userId: string): boolean {
