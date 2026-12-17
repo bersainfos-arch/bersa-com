@@ -7,6 +7,7 @@ import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/mode
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { scanBersaRightsEvidence, extractBersaImageRightsContext } from "../../../bersa-ai/model/document-rights-evidence";
+import { evaluateBersaAutomaticRightsApproval } from "../../../bersa-ai/model/automatic-rights-approval";
 
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -254,7 +255,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     const licenseUrl = detected.licenseUrl || current.toString();
     const evidenceDescription = "Analyse automatique de la page « " + candidate.title + " » (" + current.toString() + "). Licence détectée dans les métadonnées ou le contenu public : " + detected.label + ". Preuve de licence : " + licenseUrl + ". Résultat indicatif à contrôler sur la page et dans le document exact ; vérifier les exceptions, les auteurs, les éléments tiers, l’attribution et les obligations de partage. Cette détection ne constitue pas une décision juridique ni une admission au corpus.";
     return Response.json({
-      status: "license-detected", title: candidate.title, sourceUrl: current.toString(),
+      status: "license-detected", title: candidate.title, sourceUrl: current.toString(), detectedContentType: contentType, isPdf,
       licenseLabel: detected.label, licenseUrl, authorization: detected.code,
       commercialUseSuggested: detected.commercial, derivativeUseSuggested: detected.derivative,
       evidenceDescription,
@@ -268,13 +269,68 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
   }
 }
 
+
+async function automaticallyApproveCandidate(request, dossierId, candidateId) {
+  if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
+    return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
+  }
+  const registry = getServerBersaSourceRightsReviewRegistry();
+  const previous = await registry.getLatest(dossierId, candidateId);
+  if (previous) {
+    if (previous.decision === "approved") {
+      return Response.json({ status: "already-approved", review: previous }, { headers: { "cache-control": "no-store" } });
+    }
+    return Response.json({
+      status: "manual-review-required",
+      message: "Une décision humaine antérieure existe ; l’automatisation ne peut ni la remplacer ni la contourner.",
+    }, { headers: { "cache-control": "no-store" } });
+  }
+  const inspected = await inspectCandidateLicense(request, dossierId, candidateId);
+  const details = await inspected.json();
+  if (!inspected.ok) return Response.json(details, { status: inspected.status, headers: { "cache-control": "no-store" } });
+  const decision = evaluateBersaAutomaticRightsApproval(details);
+  if (!decision.approved || !decision.authorization) {
+    return Response.json({
+      status: "manual-review-required",
+      message: decision.reason,
+      sourceUrl: details.sourceUrl,
+      rightsEvidence: details.rightsEvidence ?? [],
+    }, { headers: { "cache-control": "no-store" } });
+  }
+  const evidenceDescription = (
+    "Approbation technique automatique BERSA-LM · politique v1. " +
+    decision.reason + " Preuve officielle : " + details.licenseUrl +
+    ". Vérification limitée à la page textuelle sans image détectée ; droits des œuvres tierces non présumés. " +
+    "Cette décision reste traçable et révocable ; elle ne déclenche pas l’entraînement."
+  ).slice(0, 2000);
+  const review = await registry.record({
+    dossierId,
+    candidateId,
+    decision: "approved",
+    authorization: decision.authorization,
+    reviewerId: "BERSA-LM-AUTO-RIGHTS-POLICY-v1",
+    evidenceUrl: details.licenseUrl,
+    evidenceDescription,
+    commercialUseConfirmed: true,
+    derivativeUseConfirmed: true,
+  });
+  return Response.json({
+    status: "automatically-approved",
+    message: "Autorisation technique enregistrée automatiquement selon la politique BERSA-LM v1.",
+    review,
+    rightsEvidence: details.rightsEvidence ?? [],
+  }, { headers: { "cache-control": "no-store" } });
+}
+
 async function handleList(request) {
   const access = await authorize(request);
   if (access.response) return access.response;
   const url = new URL(request.url);
   const dossierId = url.searchParams.get("dossierId") || "";
   const inspectCandidateId = url.searchParams.get("inspectCandidateId");
+  const autoApproveCandidateId = url.searchParams.get("autoApproveCandidateId");
   if (inspectCandidateId) return inspectCandidateLicense(request, dossierId, inspectCandidateId);
+  if (autoApproveCandidateId) return automaticallyApproveCandidate(request, dossierId, autoApproveCandidateId);
   const limit = Number(url.searchParams.get("limit") || "100");
   if (!DOSSIERS.has(dossierId) || !Number.isInteger(limit) || limit < 1 || limit > 200) {
     return Response.json({ error: "Dossier ou limite invalide." }, { status: 400 });
