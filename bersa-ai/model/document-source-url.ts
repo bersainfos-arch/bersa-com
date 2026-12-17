@@ -14,8 +14,7 @@ export function isSameTrustedHttpsHostFamily(requestedRaw: string, finalRaw: str
     const requestedHost = requested.hostname.toLowerCase();
     const resolvedHost = resolved.hostname.toLowerCase();
     const sameHostFamily = resolvedHost === requestedHost
-      || resolvedHost.endsWith("." + requestedHost)
-      || requestedHost.endsWith("." + resolvedHost);
+      || resolvedHost.endsWith("." + requestedHost);
     return requested.protocol === "https:" && resolved.protocol === "https:"
       && !requested.username && !requested.password && !resolved.username && !resolved.password
       && (!requested.port || requested.port === "443") && (!resolved.port || resolved.port === "443")
