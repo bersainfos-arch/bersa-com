@@ -44,6 +44,15 @@ describe("BERSA PDF text extraction", () => {
     expect(result.trainingEligible).toBe(false);
   });
 
+  it("accepts a genuinely short text PDF for quarantine instead of imposing a 200-character floor", async () => {
+    const result = await extractBersaPdfText(pdfBytes(), {
+      parser: fakeParser(["Court texte."]), minimumTextCharacters: 1,
+    });
+    expect(result.extractionStatus).toBe("extracted");
+    expect(result.characterCount).toBeGreaterThan(0);
+    expect(result.trainingEligible).toBe(false);
+  });
+
   it("rejects a non-PDF signature before invoking the parser", async () => {
     const parser = fakeParser(["Texte"]);
     const load = vi.spyOn(parser, "load");
