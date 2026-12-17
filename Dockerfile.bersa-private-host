@@ -1,6 +1,6 @@
 # BERSA-LM private CPU/GPU-neutral inference host.
 # Build from the repository root; this image does not contain model weights or secrets.
-FROM oven/bun:1.3.13
+FROM oven/bun:1.4.5
 
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml tsconfig.json ./
