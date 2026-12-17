@@ -212,22 +212,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
       const detectedEvidence = result.rightsEvidence ?? [];
       setRightsDetectedEvidence((current) => [...detectedEvidence, ...current.filter((item) => item.scope === "ocr")]);
-      const imageCount = result.imageAnalysis?.imageElementsFound ?? 0;
-      const evidenceLines = detectedEvidence.slice(0, 12).map((item) =>
-        "- " + item.label + " : " + item.matchedText + " (portée : " + item.scope + " ; source : " + item.source + ")"
-      );
-      const generatedDescription = [
-        "Rapport automatique BERSA-LM — analyse documentaire et des droits.",
-        "Document : " + selected.title,
-        "Source examinée : " + (result.sourceUrl || selected.canonicalUrl),
-        "Résultat : " + (result.message || result.status || "analyse terminée"),
-        result.licenseLabel ? "Licence détectée : " + result.licenseLabel : "Licence : aucune licence exploitable confirmée automatiquement.",
-        result.licenseUrl ? "Lien de preuve : " + result.licenseUrl : "Lien de preuve : page source ; preuve de licence distincte non confirmée.",
-        "Conditions à contrôler : champ d’application de la licence, auteurs, exceptions, attribution, éléments tiers, usage commercial et adaptations.",
-        "Éléments de droits détectés : " + (evidenceLines.length ? "\n" + evidenceLines.join("\n") : "aucune mention structurée détectée."),
-        "Images intégrées : " + imageCount + " ; médias intégrés : " + (result.imageAnalysis?.embeddedMediaElementsFound ?? 0) + ". OCR du texte imprimé dans les pixels : " + (result.imageAnalysis?.pixelTextOcr || "non effectué") + ".",
-        "Conclusion : ce rapport décrit les détections et leurs limites ; il ne vaut ni autorisation juridique ni admission au corpus. Les points non établis restent à vérifier humainement."
-      ].join("\n").slice(0, 2000);
       // Préremplir avec la page source si aucune URL de licence distincte n’a été détectée.
       // Cette URL est une référence de provenance, pas une preuve de licence en soi.
       setRightsEvidenceUrl(result.licenseUrl || result.review?.evidenceUrl || result.sourceUrl || selected.canonicalUrl || "");
@@ -391,11 +375,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       );
       setRightsOcrRestriction(blockingEvidence);
       if (blockingEvidence) setRightsDecision("rejected");
-      const ocrSummary = "[OCR BERSA · " + rightsOcrFile.name + "]\n" +
-        "Pages analysées : " + result.pagesScanned + ". Mentions : " +
-        (result.evidence.slice(0, 5).map((item) => item.label + " — " + item.matchedText).join(" | ") || "Aucune mention détectée") +
-        (result.warnings.length ? ". Avertissements : " + result.warnings.join(" ") : "");
-      // OCR findings stay in their dedicated status panel, not in the human justification.
       const details = [
         result.pagesScanned + " page(s)/image(s) analysée(s)",
         result.evidence.length + " mention(s) de droits détectée(s)",
