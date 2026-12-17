@@ -24,6 +24,29 @@ export interface BersaSourceCandidate {
   readonly trainingEligible: false;
 }
 
+const RELEVANCE_TERMS: Readonly<Record<string, readonly string[]>> = {
+  general: ["langue", "linguistique", "corpus", "français", "lingala", "swahili", "kikongo", "reasoning", "nlp", "language", "grammar", "dialogue", "raisonnement"],
+  education: ["éducation", "pédagogie", "didactique", "apprentissage", "learning", "literacy", "alphabétisation", "enseignement", "curriculum", "teacher", "school", "formation"],
+  science: ["science", "scientifique", "physique", "chimie", "biologie", "biodiversity", "ecology", "geology", "physics", "chemistry", "biology", "recherche"],
+  mathematics: ["mathématique", "mathematics", "algèbre", "algebra", "géométrie", "geometry", "probabilité", "probability", "statistique", "statistics", "calculus", "équation", "theorem"],
+  "law-governance": ["droit", "juridique", "loi", "legal", "law", "constitution", "jurisprudence", "ohada", "gouvernance", "administration publique", "legislation", "regulation", "court"],
+  "history-culture": ["histoire", "historique", "culture", "patrimoine", "archive", "oral", "anthropology", "ethnography", "heritage", "tradition", "civilization"],
+  technology: ["informatique", "computer", "artificial intelligence", "intelligence artificielle", "software", "programmation", "cybersecurity", "data science", "engineering", "logiciel", "algorithm", "réseau"],
+  "economy-development": ["économie", "economic", "development", "développement", "finance", "poverty", "pauvreté", "agriculture", "entrepreneurship", "emploi", "labor market", "finances publiques", "marché"],
+  health: ["santé", "health", "public health", "biomedical", "epidemiology", "épidémiologie", "medical", "medicine", "clinique", "infectious", "disease"],
+  environment: ["environnement", "climate", "climat", "biodiversity", "deforestation", "conservation", "ecosystem", "water", "sustainable", "forest", "bassin du congo", "écologie"],
+};
+
+function normalizeForRelevance(value: string): string {
+  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+}
+
+function isRelevantToDossier(dossierId: string, title: string, excerpt: string): boolean {
+  const terms = RELEVANCE_TERMS[dossierId] ?? [];
+  const text = normalizeForRelevance(title + " " + excerpt);
+  return terms.some((term) => text.includes(normalizeForRelevance(term)));
+}
+
 const PROFILES: Readonly<Record<string, readonly string[]>> = {
   general: ["français langue corpus linguistique dialogue raisonnement", "Swahili Lingala Kikongo corpus linguistique ressources ouvertes", "French language African languages NLP corpus open research", "Lingala Swahili Kikongo grammar dictionaries language documentation open access"],
   education: ["éducation pédagogie alphabétisation RDC Afrique étude", "didactique apprentissage sciences éducation open access", "education learning outcomes literacy Democratic Republic of Congo Africa research", "teacher training curriculum pedagogy open access systematic review"],
@@ -75,8 +98,13 @@ export async function discoverBersaDossierSources(
     }
   }));
   const unique = new Map<string, BersaSourceCandidate>();
+  let filteredForRelevance = 0;
   for (const result of results) {
     for (const source of result.sources) {
+      if (!isRelevantToDossier(dossierId, source.title, source.excerpt)) {
+        filteredForRelevance += 1;
+        continue;
+      }
       const url = canonicalHttpUrl(source.url);
       if (!url || unique.has(url)) continue;
       unique.set(url, {
@@ -96,7 +124,10 @@ export async function discoverBersaDossierSources(
   return {
     dossierId,
     candidates: [...unique.values()].slice(0, maximum),
-    warnings: [...new Set(results.flatMap((result) => result.warnings))],
+    warnings: [...new Set([
+      ...results.flatMap((result) => result.warnings),
+      ...(filteredForRelevance > 0 ? [filteredForRelevance + " résultat(s) écarté(s) : titre et extrait sans correspondance thématique suffisante avec le dossier."] : []),
+    ])],
   };
 }
 
