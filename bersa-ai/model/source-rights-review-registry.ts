@@ -35,6 +35,7 @@ export interface BersaRightsReviewRecord {
   readonly commercialUseConfirmed: boolean;
   readonly derivativeUseConfirmed: boolean;
   readonly trainingEligible: false;
+  readonly humanReviewed: boolean;
 }
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -74,7 +75,6 @@ function parseRecord(value: unknown, dossierId: string, candidateId: string): Be
     || typeof reviewedAt !== "string" || !Number.isFinite(Date.parse(reviewedAt))
     || typeof item["evidenceUrl"] !== "string"
     || typeof item["evidenceDescription"] !== "string" || !item["evidenceDescription"].trim()
-    || isAutomatedRightsAssessment(String(item["evidenceDescription"]))
     || typeof item["commercialUseConfirmed"] !== "boolean"
     || typeof item["derivativeUseConfirmed"] !== "boolean"
     || item["trainingEligible"] !== false) {
@@ -90,7 +90,9 @@ function parseRecord(value: unknown, dossierId: string, candidateId: string): Be
     && (item["commercialUseConfirmed"] !== true || item["derivativeUseConfirmed"] !== true)) {
     throw new Error("BERSA rights approval does not confirm required usage rights.");
   }
-  return { ...item, reviewedAt: date.toISOString() } as unknown as BersaRightsReviewRecord;
+  const humanReviewed = !isAutomatedRightsAssessment(String(item["evidenceDescription"]))
+    && !String(item["reviewerId"]).startsWith("BERSA-LM-AUTO-RIGHTS-POLICY-");
+  return { ...item, reviewedAt: date.toISOString(), humanReviewed } as unknown as BersaRightsReviewRecord;
 }
 export function createBersaSourceRightsReviewRegistry(client: BersaRightsReviewRpcClient) {
   return {
@@ -141,8 +143,8 @@ export function createBersaSourceRightsReviewRegistry(client: BersaRightsReviewR
       dossierId: string, candidateId: string,
     ): Promise<NonNullable<CorpusInputRecord["rightsReview"]>> {
       const review = await this.getLatest(dossierId, candidateId);
-      if (!review || review.decision !== "approved") {
-        throw new Error("BERSA corpus admission blocked: no current approved rights review.");
+      if (!review || review.decision !== "approved" || !review.humanReviewed) {
+        throw new Error("BERSA corpus admission blocked: no current human-approved rights review.");
       }
       return {
         reviewId: review.reviewId,
