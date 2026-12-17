@@ -444,6 +444,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setQuarantineMessage("Téléchargement verrouillé : enregistrez d’abord une décision humaine approuvant les droits de ce document précis.");
       return;
     }
+    let downloadedSuccessfully = false;
+    let quarantinedSuccessfully = false;
+    let downloadedName = "document";
     setSourceDownloadBusy(true);
     setDownloadReady(null);
     setDownloadFallbackUrl("");
@@ -471,6 +474,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const extension = contentType === "application/pdf" ? ".pdf"
         : contentType.includes("xml") ? ".xml" : contentType === "text/plain" ? ".txt" : ".html";
       const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
+      downloadedName = fileName;
       if (contentType === "application/pdf") {
         setQuarantineContentType("application/pdf");
         setQuarantinePdfFile(new File([blob], fileName, { type: "application/pdf" }));
@@ -490,6 +494,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
+      downloadedSuccessfully = true;
       setDownloadReady({ url: objectUrl, name: fileName });
       setDownloadFallbackUrl("");
 
@@ -524,8 +529,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         error?: string; characterCount?: number; document?: { sha256?: string };
       };
       if (!quarantineResponse.ok) {
-        throw new Error("Fichier téléchargé, mais admission en quarantaine non terminée : " + (quarantineResult.error || "contrôle d'extraction requis."));
+        throw new Error(quarantineResult.error || "Contrôle d'extraction requis.");
       }
+      quarantinedSuccessfully = true;
       await loadQuarantinedDocuments();
       setQuarantineMessage(
         "Document téléchargé et automatiquement conservé en quarantaine privée (" +
@@ -535,9 +541,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         ". Le document reste exclu de l’entraînement."
       );
     } catch (error) {
-      setDownloadReady(null);
-      setDownloadFallbackUrl(/^https:\/\//i.test(selected.canonicalUrl) ? selected.canonicalUrl : "");
-      setQuarantineMessage("Téléchargement direct indisponible : " + (error instanceof Error ? error.message : "erreur inconnue.") + " Vous pouvez ouvrir la source officielle ci-dessous pour récupérer le fichier manuellement.");
+      const detail = error instanceof Error ? error.message : "erreur inconnue.";
+      if (downloadedSuccessfully) {
+        setDownloadFallbackUrl("");
+        if (quarantinedSuccessfully) {
+          setQuarantineMessage("Document téléchargé et conservé en quarantaine privée. Le registre n’a pas pu être actualisé automatiquement : utilisez « Charger les sources ». " + detail + " Le fichier téléchargé reste disponible : " + downloadedName + ".");
+        } else {
+          setQuarantineMessage("Document téléchargé : " + downloadedName + ". L’importation en quarantaine n’a pas abouti : " + detail + " Le fichier reste disponible au téléchargement ; relancez l’import après correction.");
+        }
+      } else {
+        setDownloadReady(null);
+        setDownloadFallbackUrl(/^https:\/\//i.test(selected.canonicalUrl) ? selected.canonicalUrl : "");
+        setQuarantineMessage("Téléchargement direct indisponible : " + detail + " Vous pouvez ouvrir la source officielle ci-dessous pour récupérer le fichier manuellement.");
+      }
     } finally { setSourceDownloadBusy(false); }
   }
 
