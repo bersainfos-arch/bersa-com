@@ -21,7 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   BrainCircuit, Plus, Send, Square, Copy, Check, RefreshCw, Share2, Trash2,
   MessageSquare, Sparkles, PanelLeft, Lightbulb,
-  BookOpen, Languages, Code2, FileText, PencilLine, Library, Search, Wrench, Menu, Paperclip, Mic, ImagePlus, Shapes
+  BookOpen, Languages, Code2, FileText, PencilLine, Library, Search, Wrench, Menu, Paperclip, Mic, ImagePlus, Shapes, Star
 } from "lucide-react";
 
 export const Route = createFileRoute("/bersa-ai")({
@@ -831,6 +831,27 @@ function BersaAIPage() {
   }
 
   if (writingMode) return <BersaAIWritingPage onBack={() => setWritingMode(false)} />;
+
+  // Le laboratoire occupe tout l'espace disponible ; le chat reste accessible
+  // par l'étoile, sans composer ni fil de conversation sous le formulaire.
+  if (technicalLabOpen) return (
+    <AppShell minimal>
+      <div className="mx-auto flex h-[calc(100dvh-3rem)] min-h-0 max-w-7xl flex-col overflow-hidden border-x bg-background">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b bg-background px-3 sm:px-5">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold">Laboratoire technique BERSA-LM</p>
+            <p className="text-[10px] text-muted-foreground">Recherche · droits · téléchargement · quarantaine</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" className="shrink-0 gap-2 rounded-full border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => setTechnicalLabOpen(false)} aria-label="Ouvrir le chat BERSA AI" title="Ouvrir le chat BERSA AI">
+            <Star className="size-4 fill-current" /> Chat
+          </Button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <BersaAITechnicalLab owner={knowledgeOwner} items={knowledgeItems} engineReady={engineReady} onActivateEngine={() => setComposerNotice("L’inférence locale est désactivée ; aucun modèle ne sera téléchargé sur cet appareil.")} />
+        </div>
+      </div>
+    </AppShell>
+  );
 
   return (
     <AppShell minimal>
