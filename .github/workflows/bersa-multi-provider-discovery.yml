@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       maximum_per_dossier:
-        description: "Nombre maximal de notices web par dossier (1 à 100)"
+        description: "Plafond de notices par dossier (1 à 100 ; 48 résultats théoriques avec les 4 requêtes actuelles)"
         required: true
         type: number
-        default: 20
+        default: 48
 
 # Avoid concurrent writes to the same durable registry or checkpoint namespace.
 concurrency:
