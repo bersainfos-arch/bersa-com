@@ -158,7 +158,8 @@ async function handleQuarantine(request) {
       upsert: false,
       cacheControl: "0",
     });
-    if (uploadError && !/already exists|duplicate/i.test(uploadError.message)) {
+    const alreadyStored = Boolean(uploadError && /already exists|duplicate/i.test(uploadError.message));
+    if (uploadError && !alreadyStored) {
       throw new Error("Stockage privé du document impossible : " + uploadError.message);
     }
 
@@ -174,7 +175,14 @@ async function handleQuarantine(request) {
       p_extracted_characters: extracted.characterCount,
       p_retrieved_at: new Date().toISOString(),
     });
-    if (recordError) throw new Error("Registre de quarantaine impossible : " + recordError.message);
+    if (recordError) {
+      // Compensate only a newly-created object. Never delete an object that
+      // existed before this request when the content hash was already stored.
+      if (!alreadyStored) {
+        await supabaseAdmin.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
+      }
+      throw new Error("Registre de quarantaine impossible : " + recordError.message);
+    }
 
     return Response.json({
       status: "quarantined",
