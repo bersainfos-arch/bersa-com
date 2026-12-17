@@ -63,11 +63,18 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [quarantinePdfFile, setQuarantinePdfFile] = useState<File | null>(null);
   const [quarantineBusy, setQuarantineBusy] = useState(false);
   const [sourceDownloadBusy, setSourceDownloadBusy] = useState(false);
+  const [downloadReady, setDownloadReady] = useState<{ url: string; name: string } | null>(null);
   const [quarantineMessage, setQuarantineMessage] = useState("");
   const [quarantineDocuments, setQuarantineDocuments] = useState<QuarantineDocument[]>([]);
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
   const [quarantinePreview, setQuarantinePreview] = useState<QuarantinePreview | null>(null);
   const [quarantinePreviewBusy, setQuarantinePreviewBusy] = useState(false);
+
+  useEffect(() => {
+    if (!downloadReady?.url) return;
+    const url = downloadReady.url;
+    return () => URL.revokeObjectURL(url);
+  }, [downloadReady?.url]);
 
   useEffect(() => {
     let active = true;
@@ -178,22 +185,40 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         rightsEvidence?: DetectedRightsEvidence[]; imageAnalysis?: { imageElementsFound?: number; imageMetadataAndCaptionsScanned?: boolean; pixelTextOcr?: string };
       };
       if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
-      setRightsDetectedEvidence((current) => [...(result.rightsEvidence ?? []), ...current.filter((item) => item.scope === "ocr")]);
+      const detectedEvidence = result.rightsEvidence ?? [];
+      setRightsDetectedEvidence((current) => [...detectedEvidence, ...current.filter((item) => item.scope === "ocr")]);
+      const imageCount = result.imageAnalysis?.imageElementsFound ?? 0;
+      const evidenceLines = detectedEvidence.slice(0, 12).map((item) =>
+        "- " + item.label + " : " + item.matchedText + " (portée : " + item.scope + " ; source : " + item.source + ")"
+      );
+      const generatedDescription = [
+        "Rapport automatique BERSA-LM — analyse documentaire et des droits.",
+        "Document : " + selected.title,
+        "Source examinée : " + (result.sourceUrl || selected.canonicalUrl),
+        "Résultat : " + (result.message || result.status || "analyse terminée"),
+        result.licenseLabel ? "Licence détectée : " + result.licenseLabel : "Licence : aucune licence exploitable confirmée automatiquement.",
+        result.licenseUrl ? "Lien de preuve : " + result.licenseUrl : "Lien de preuve : page source ; preuve de licence distincte non confirmée.",
+        "Conditions à contrôler : champ d’application de la licence, auteurs, exceptions, attribution, éléments tiers, usage commercial et adaptations.",
+        "Éléments de droits détectés : " + (evidenceLines.length ? "\n" + evidenceLines.join("\n") : "aucune mention structurée détectée."),
+        "Images intégrées : " + imageCount + ". OCR du texte imprimé dans les pixels : " + (result.imageAnalysis?.pixelTextOcr || "non effectué") + ".",
+        "Conclusion : ce rapport décrit les détections et leurs limites ; il ne vaut ni autorisation juridique ni admission au corpus. Les points non établis restent à vérifier humainement."
+      ].join("\n").slice(0, 2000);
+      setRightsEvidenceUrl(result.licenseUrl || result.sourceUrl || selected.canonicalUrl);
+      setRightsEvidenceDescription((current) => {
+        const ocrNote = current.includes("[OCR BERSA") ? current : "";
+        return [result.evidenceDescription || generatedDescription, ocrNote].filter(Boolean).join("\n").slice(0, 2000);
+      });
       if (result.status === "license-detected" && result.evidenceDescription) {
         const restricted = result.authorization === "unknown";
         setRightsDetectedRestriction(restricted);
         if (restricted) setRightsDecision("rejected");
         if (["cc0", "cc-by", "cc-by-sa"].includes(result.authorization ?? "")) setRightsAuthorization(result.authorization!);
-        setRightsEvidenceUrl(result.sourceUrl || selected.canonicalUrl);
-        setRightsEvidenceDescription((current) => current.includes("[OCR BERSA") ? current : result.evidenceDescription!);
         setRightsCommercial(false);
         setRightsDerivative(false);
         setRightsInspectionMessage((result.licenseLabel || "Licence détectée") + " · " + (result.message || "Vérification humaine requise.") + " " + (result.licenseUrl ? "Preuve : " + result.licenseUrl : ""));
       } else {
-        setRightsDetectedRestriction(false);
+        setRightsDetectedRestriction(true);
         setRightsDecision("rejected");
-        setRightsEvidenceDescription((current) => current.includes("[OCR BERSA") ? current : "");
-        setRightsEvidenceUrl(result.sourceUrl || selected.canonicalUrl);
         setRightsInspectionMessage(result.message || "Aucune licence automatiquement vérifiable. Une recherche manuelle reste nécessaire.");
       }
     } catch (error) {
@@ -408,9 +433,23 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const contentType = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
       const blob = await response.blob();
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Document vide ou supérieur à 10 Mio.");
+      const disposition = response.headers.get("content-disposition") || "";
+      const declaredName = disposition.match(/filename="([^"]+)"/i)?.[1];
+      const extension = contentType === "application/pdf" ? ".pdf"
+        : contentType.includes("xml") ? ".xml" : contentType === "text/plain" ? ".txt" : ".html";
+      const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
+      const objectUrl = URL.createObjectURL(blob);
+      setDownloadReady({ url: objectUrl, name: fileName });
+      const downloadAnchor = document.createElement("a");
+      downloadAnchor.href = objectUrl;
+      downloadAnchor.download = fileName;
+      downloadAnchor.style.display = "none";
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
       if (contentType === "application/pdf") {
         setQuarantineContentType("application/pdf");
-        setQuarantinePdfFile(new File([blob], "document-bersa.pdf", { type: "application/pdf" }));
+        setQuarantinePdfFile(new File([blob], fileName, { type: "application/pdf" }));
         setQuarantineContent("");
       } else if (["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
         setQuarantineContentType(contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType);
@@ -419,7 +458,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       } else {
         throw new Error("Format téléchargé non pris en charge pour la quarantaine.");
       }
-      setQuarantineMessage("Document téléchargé et ajouté automatiquement au champ « document à conserver » (" + (blob.size / 1024).toFixed(0) + " Kio). Vérifiez qu’il s’agit du document intégral, puis appuyez sur « Conserver le document en quarantaine privée ».");
+      setQuarantineMessage("Téléchargement lancé : « " + fileName + " » (" + (blob.size / 1024).toFixed(0) + " Kio). Le fichier est aussi prérempli pour la quarantaine privée. Si le navigateur bloque le téléchargement automatique, utilisez le lien « Télécharger le fichier prêt ».");
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Téléchargement direct impossible.");
     } finally { setSourceDownloadBusy(false); }
@@ -437,8 +476,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setQuarantineMessage(isPdf ? "Sélectionnez le fichier PDF original." : "Collez le texte intégral ou le contenu HTML/XML du document vérifié.");
       return;
     }
-    if (isPdf ? (quarantinePdfFile?.size ?? 0) > 2 * 1024 * 1024 : new TextEncoder().encode(quarantineContent).byteLength > 2 * 1024 * 1024) {
-      setQuarantineMessage("Document trop volumineux : maximum 2 Mio.");
+    if (isPdf ? (quarantinePdfFile?.size ?? 0) > 10 * 1024 * 1024 : new TextEncoder().encode(quarantineContent).byteLength > 10 * 1024 * 1024) {
+      setQuarantineMessage("Document trop volumineux : maximum 10 Mio.");
       return;
     }
     setQuarantineBusy(true);
@@ -806,6 +845,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       <Button type="button" variant="outline" onClick={() => void downloadSelectedSourceDocument()} disabled={sourceDownloadBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="w-full sm:w-auto">
                         {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Téléchargement…</> : <><FileText className="mr-2 size-4" />Télécharger directement depuis le lien source</>}
                       </Button>
+                      {downloadReady && <a href={downloadReady.url} download={downloadReady.name} className="inline-flex min-h-10 items-center rounded-lg border bg-white px-3 text-xs font-semibold underline underline-offset-2">Télécharger le fichier prêt : {downloadReady.name}</a>}
                       <label className="block text-xs font-semibold">Format du document
                         <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal">
                           <option value="application/pdf">Document PDF</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
