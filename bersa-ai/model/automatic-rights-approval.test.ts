@@ -35,6 +35,9 @@ describe("BERSA automatic rights approval", () => {
   it("requires an explicit rel=license declaration", () => {
     expect(evaluateBersaAutomaticRightsApproval({ ...base, licenseLinkDeclared: false }).approved).toBe(false);
   });
+  it("blocks contradictory all-rights-reserved notices", () => {
+    expect(evaluateBersaAutomaticRightsApproval({ ...base, rightsEvidence: [{ kind: "redistribution-restriction" }] }).approved).toBe(false);
+  });
   it("blocks conflicting licences and unofficial proof URLs", () => {
     expect(evaluateBersaAutomaticRightsApproval({ ...base, rightsEvidence: [{ kind: "license", authorization: "cc-by-sa" }] }).approved).toBe(false);
     expect(evaluateBersaAutomaticRightsApproval({ ...base, licenseUrl: "https://example.com/license" }).approved).toBe(false);
