@@ -189,5 +189,5 @@ export async function extractBersaPdfText(
   }
   const extracted = result(text, "extracted", warnings);
   return { ...extracted, ...(title ? { title } : {}), authors,
-    ...(publicationDate ? { publicationDate } : {}) };
+    ...(publicationDate ? { publicationDate } : {}), ...(metadataText ? { metadataText } : {}) };
 }
