@@ -231,11 +231,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       // Préremplir avec la page source si aucune URL de licence distincte n’a été détectée.
       // Cette URL est une référence de provenance, pas une preuve de licence en soi.
       setRightsEvidenceUrl(result.licenseUrl || result.review?.evidenceUrl || result.sourceUrl || selected.canonicalUrl || "");
-      setRightsEvidenceDescription((current) => {
-        const ocrIndex = current.indexOf("[OCR BERSA");
-        const ocrNote = ocrIndex >= 0 ? current.slice(ocrIndex) : "";
-        return [result.evidenceDescription || result.review?.evidenceDescription || generatedDescription, ocrNote].filter(Boolean).join("\n").slice(0, 2000);
-      });
+      // Keep automatic analysis separate from the operator's human justification.
+      // The registry deliberately rejects machine-generated rights assessments.
+      setRightsEvidenceDescription("");
       if (["license-detected", "already-approved"].includes(result.status ?? "") && (result.evidenceDescription || result.review?.evidenceDescription || result.licenseLabel)) {
         const effectiveAuthorization = result.authorization || result.review?.authorization || "";
         const restricted = effectiveAuthorization === "unknown";
@@ -271,11 +269,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     // Le lien de la source est immédiatement disponible pendant l’analyse automatique.
     // Il sera remplacé par le lien de licence exact si le serveur en détecte un.
     setRightsEvidenceUrl(selected.canonicalUrl || "");
-    setRightsEvidenceDescription(
-      "Source : " + selected.title + "\nÉditeur : " + selected.provider +
-      "\nPage source : " + selected.canonicalUrl +
-      "\nLa page source identifie la provenance du document ; elle ne prouve pas à elle seule une licence de réutilisation. Vérifier la licence applicable, les auteurs, les éléments tiers, l’usage commercial et les adaptations avant toute approbation."
-    );
+    // The source URL is prefilled above; the human justification starts empty.
+    setRightsEvidenceDescription("");
     autoInspectedRightsCandidates.current.add(selected.candidateId);
     void inspectSelectedLicense();
   }, [rightsSelectedId, rightsCandidates, rightsInspectBusy]);
@@ -400,7 +395,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         "Pages analysées : " + result.pagesScanned + ". Mentions : " +
         (result.evidence.slice(0, 5).map((item) => item.label + " — " + item.matchedText).join(" | ") || "Aucune mention détectée") +
         (result.warnings.length ? ". Avertissements : " + result.warnings.join(" ") : "");
-      setRightsEvidenceDescription((current) => (current.split("\n\n[OCR BERSA")[0] ?? "").slice(0, 1200) + "\n\n" + ocrSummary.slice(0, 750));
+      // OCR findings stay in their dedicated status panel, not in the human justification.
       const details = [
         result.pagesScanned + " page(s)/image(s) analysée(s)",
         result.evidence.length + " mention(s) de droits détectée(s)",
@@ -1091,7 +1086,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       </div>
                       <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
                       {/^https:\/\//i.test(rightsEvidenceUrl) && <a href={rightsEvidenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex text-xs font-medium underline underline-offset-2">Ouvrir automatiquement la preuve juridique ↗</a>}
-                      <label className="block text-xs font-semibold">Description de la preuve et des conditions vérifiées<textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="La preuve sera préparée après l’analyse automatique ; vérifiez le document, les auteurs et les exceptions avant d’enregistrer…" className="mt-1.5 min-h-32 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
+                      <label className="block text-xs font-semibold">Description de la preuve et des conditions vérifiées<textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="Saisissez votre propre constat après vérification : licence applicable, titulaire, portée, éléments tiers et conditions d’utilisation…" className="mt-1.5 min-h-32 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
                       <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
                         <p className="font-semibold">Confirmer les droits</p>
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
