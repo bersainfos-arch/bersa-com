@@ -156,10 +156,10 @@ jobs:
             if [ "$route" = "bersa-corpus-document-quarantine" ]; then
               post_response="$(mktemp)"
               post_status="$(curl --silent --show-error --location \
-                --connect-timeout 10 --max-time 20 \\
-                --output "$post_response" --write-out "%{http_code}" \\
-                -H "content-type: application/json" \\
-                -X POST "$BASE_URL/api/$route" \\
+                --connect-timeout 10 --max-time 20 \
+                --output "$post_response" --write-out "%{http_code}" \
+                -H "content-type: application/json" \
+                -X POST "$BASE_URL/api/$route" \
                 --data '{}')"
               if [ "$post_status" != "401" ] && [ "$post_status" != "503" ]; then
                 cat "$post_response"
