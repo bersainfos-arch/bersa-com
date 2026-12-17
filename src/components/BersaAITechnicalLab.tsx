@@ -218,9 +218,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       // Brouillon factuel prérempli : il ne vaut jamais décision juridique.
       // L’opérateur doit le relire et attester personnellement avant l’enregistrement.
       const evidenceReference = result.licenseUrl || result.review?.evidenceUrl || result.sourceUrl || selected.canonicalUrl;
-      const draftDescription = result.licenseLabel
+      const detectedSummary = detectedEvidence.slice(0, 5)
+        .map((item) => item.label + " : " + item.matchedText)
+        .join(" ; ");
+      const draftDescription = (result.licenseLabel
         ? "Brouillon à vérifier : la source présente la licence « " + result.licenseLabel + " ». Référence : " + evidenceReference + ". Vérifier que cette licence couvre le document intégral, les images et les éléments tiers, ainsi que les usages envisagés."
-        : "Brouillon à vérifier : aucune licence suffisamment précise n’a été confirmée automatiquement. Examiner la page source, le document intégral, les mentions de droits et les éventuelles permissions écrites avant toute décision.";
+        : "Brouillon à vérifier : aucune licence suffisamment précise n’a été confirmée. Examiner la page source, le document intégral, les mentions de droits et les éventuelles permissions écrites avant toute décision.")
+        + (detectedSummary ? " Mentions relevées à contrôler : " + detectedSummary : "")
+        + " La décision finale dépend de la vérification du document exact et d’une preuve juridique applicable.";
       setRightsEvidenceDescription(draftDescription.slice(0, 2000));
       setRightsHumanAttestation(false);
       if (["license-detected", "already-approved"].includes(result.status ?? "") && (result.evidenceDescription || result.review?.evidenceDescription || result.licenseLabel)) {
@@ -1026,8 +1031,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         </div>
                         <a className="font-medium underline underline-offset-2" href="https://creativecommons.org/licenses/" target="_blank" rel="noopener noreferrer">Consulter les licences Creative Commons ↗</a>
                       </div>
-                      <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
+                      <label className="block text-xs font-semibold">URL de la preuve juridique ou de la source à vérifier<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
                       {/^https:\/\//i.test(rightsEvidenceUrl) && <a href={rightsEvidenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex text-xs font-medium underline underline-offset-2">Ouvrir automatiquement la preuve juridique ↗</a>}
+                      <p className="text-[11px] leading-5 text-muted-foreground">Si aucun lien de licence n’est détecté, la page source est seulement préremplie comme référence. Elle ne vaut pas preuve d’autorisation : ajoutez le lien officiel de la licence ou la permission écrite du titulaire avant d’approuver.</p>
                       <label className="block text-xs font-semibold">Justification préremplie (à relire et corriger si nécessaire)<textarea id="bersa-rights-draft" value={rightsEvidenceDescription} onChange={(event) => { setRightsEvidenceDescription(event.target.value); setRightsHumanAttestation(false); }} placeholder="Le brouillon sera préparé après l’analyse de la source…" className="mt-1.5 min-h-32 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
                       <label className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-xs leading-5"><input type="checkbox" checked={rightsHumanAttestation} onChange={(event) => setRightsHumanAttestation(event.target.checked)} className="mt-0.5" /><span>J’ai relu et vérifié personnellement cette justification et les preuves. Je confirme que ma décision est humaine ; le texte prérempli n’est qu’une aide à la rédaction.</span></label>
                       <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
