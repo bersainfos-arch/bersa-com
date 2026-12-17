@@ -31,7 +31,7 @@ describe("BERSA source rights-review registry", () => {
   it("records an approved human decision through the privileged RPC", async () => {
     const rpc = vi.fn(async () => ({ data: row, error: null }));
     const registry = createBersaSourceRightsReviewRegistry({ rpc });
-    expect(await registry.record(input)).toEqual(row);
+    expect(await registry.record(input)).toMatchObject({ ...row, humanReviewed: true });
     expect(rpc).toHaveBeenCalledWith("bersa_record_source_rights_review", expect.objectContaining({
       p_dossier_id: "science",
       p_candidate_id: "a".repeat(64),
