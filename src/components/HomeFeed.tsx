@@ -223,23 +223,23 @@ export function HomeFeed() {
       toast.error("Connectez-vous pour aimer cette publication");
       return;
     }
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id === postId) {
-          const isLiked = !p.isLiked;
-          return { ...p, isLiked, likes: isLiked ? p.likes + 1 : Math.max(0, p.likes - 1) };
-        }
-        return p;
-      })
-    );
+    const currentPost = posts.find((post) => post.id === postId);
+    if (!currentPost) return;
+    const nextLiked = !currentPost.isLiked;
     if (!postId.startsWith("book-") && !postId.startsWith("course-")) {
-      const p = posts.find((x) => x.id === postId);
-      if (p?.isLiked) {
-        await (supabase.from("community_post_likes" as any) as any).delete().eq("post_id", postId).eq("user_id", user.id);
-      } else {
-        await (supabase.from("community_post_likes" as any) as any).insert({ post_id: postId, user_id: user.id });
+      try {
+        const result = nextLiked
+          ? await (supabase.from("community_post_likes" as any) as any).insert({ post_id: postId, user_id: user.id })
+          : await (supabase.from("community_post_likes" as any) as any).delete().eq("post_id", postId).eq("user_id", user.id);
+        if (result.error) throw result.error;
+      } catch {
+        toast.error("Votre réaction n'a pas été enregistrée. Réessayez.");
+        return;
       }
     }
+    setPosts((prev) => prev.map((post) => post.id === postId
+      ? { ...post, isLiked: nextLiked, likes: nextLiked ? post.likes + 1 : Math.max(0, post.likes - 1) }
+      : post));
   };
 
   const handleSave = (postId: string) => {
@@ -257,9 +257,10 @@ export function HomeFeed() {
 
   const handleDelete = async (postId: string) => {
     if (!confirm("Voulez-vous vraiment supprimer cette publication ?")) return;
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
     try {
-      await (supabase.from("community_posts" as any) as any).delete().eq("id", postId);
+      const { error } = await (supabase.from("community_posts" as any) as any).delete().eq("id", postId);
+      if (error) throw error;
+      setPosts((prev) => prev.filter((post) => post.id !== postId));
       toast.success("Publication supprimée.");
     } catch {
       toast.error("Impossible de supprimer la publication.");
@@ -272,15 +273,21 @@ export function HomeFeed() {
       return;
     }
     const newComment = { id: `c-${Date.now()}`, authorName: userFullName, text, time: "À l'instant" };
-    setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, comments: [newComment, ...p.comments] } : p)));
     if (!postId.startsWith("book-") && !postId.startsWith("course-")) {
-      await (supabase.from("community_post_comments" as any) as any).insert({
-        post_id: postId,
-        user_id: user.id,
-        author_name: userFullName,
-        comment_text: text,
-      });
+      try {
+        const { error } = await (supabase.from("community_post_comments" as any) as any).insert({
+          post_id: postId,
+          user_id: user.id,
+          author_name: userFullName,
+          comment_text: text,
+        });
+        if (error) throw error;
+      } catch {
+        toast.error("Votre commentaire n'a pas été enregistré. Réessayez.");
+        return;
+      }
     }
+    setPosts((prev) => prev.map((post) => (post.id === postId ? { ...post, comments: [newComment, ...post.comments] } : post)));
     toast.success("Commentaire publié !");
   };
 
