@@ -41,10 +41,21 @@ function normalizeForRelevance(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-function isRelevantToDossier(dossierId: string, title: string, excerpt: string): boolean {
+function containsWholeRelevanceTerm(text: string, term: string): boolean {
+  const escaped = normalizeForRelevance(term)
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\function isRelevantToDossier(dossierId: string, title: string, excerpt: string): boolean {
   const terms = RELEVANCE_TERMS[dossierId] ?? [];
   const text = normalizeForRelevance(title + " " + excerpt);
   return terms.some((term) => text.includes(normalizeForRelevance(term)));
+}")
+    .replace(/\\s+/g, "\\\\s+");
+  return new RegExp("(?:^|[^a-z0-9])" + escaped + "(?:$|[^a-z0-9])", "u").test(text);
+}
+
+function isRelevantToDossier(dossierId: string, title: string, excerpt: string): boolean {
+  const terms = RELEVANCE_TERMS[dossierId] ?? [];
+  const text = normalizeForRelevance(title + " " + excerpt);
+  return terms.some((term) => containsWholeRelevanceTerm(text, term));
 }
 
 const PROFILES: Readonly<Record<string, readonly string[]>> = {
