@@ -39,7 +39,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsEvidenceUrl, setRightsEvidenceUrl] = useState("");
   const [rightsEvidenceDescription, setRightsEvidenceDescription] = useState("");
   const [rightsAuthorization, setRightsAuthorization] = useState("cc-by");
-  const [rightsDecision, setRightsDecision] = useState<"approved" | "rejected" | "revoked">("approved");
+  const [rightsDecision, setRightsDecision] = useState<"approved" | "rejected" | "revoked">("rejected");
   const [rightsCommercial, setRightsCommercial] = useState(false);
   const [rightsDerivative, setRightsDerivative] = useState(false);
   const [rightsLoading, setRightsLoading] = useState(false);
