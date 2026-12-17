@@ -15,6 +15,7 @@ export interface BersaJsonlImportIssue {
 
 export interface BersaJsonlCorpusInput extends CorpusInputRecord {
   readonly candidateId?: string;
+  readonly quarantineDocumentId?: string;
 }
 export interface BersaJsonlImportResult {
   readonly dossierId: string;
@@ -140,6 +141,11 @@ export function importBersaDossierJsonl(
       issues.push({ line, reason: "candidateId doit être un identifiant SHA-256 valide.", recordId: id });
       continue;
     }
+    if (parsed["quarantineDocumentId"] !== undefined
+      && (typeof parsed["quarantineDocumentId"] !== "string" || !/^[0-9a-f-]{36}$/i.test(parsed["quarantineDocumentId"]))) {
+      issues.push({ line, reason: "quarantineDocumentId doit être un UUID valide.", recordId: id });
+      continue;
+    }
     if (parsed["attribution"] !== undefined && typeof parsed["attribution"] !== "string") {
       issues.push({ line, reason: "attribution doit être une chaîne de caractères.", recordId: id });
       continue;
@@ -156,6 +162,7 @@ export function importBersaDossierJsonl(
       dossierId,
       ...(typeof parsed["sourceUrl"] === "string" ? { sourceUrl: parsed["sourceUrl"] } : {}),
       ...(typeof parsed["candidateId"] === "string" ? { candidateId: parsed["candidateId"] } : {}),
+      ...(typeof parsed["quarantineDocumentId"] === "string" ? { quarantineDocumentId: parsed["quarantineDocumentId"] } : {}),
       ...(typeof parsed["attribution"] === "string" ? { attribution: parsed["attribution"] } : {}),
       ...(typeof parsed["userConsent"] === "boolean" ? { userConsent: parsed["userConsent"] } : {}),
     });
