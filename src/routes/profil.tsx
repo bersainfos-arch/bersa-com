@@ -5,7 +5,6 @@ import { AppShell, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { downloadBook } from "@/lib/books";
@@ -48,8 +47,16 @@ function AuthForm() {
     return undefined;
   }
   async function google() {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/profil" });
-    if (r.error) toast.error(String(r.error.message ?? r.error));
+    setBusy(true);
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/profil", queryParams: { prompt: "select_account" } },
+    });
+    if (error || !data.url) {
+      setBusy(false);
+      toast.error(error?.message || "Connexion Google indisponible. Vérifiez la configuration Google dans Supabase.");
+    }
+    // Supabase redirige vers Google et restaure la session au retour.
   }
   return (
     <div className="mx-auto max-w-sm space-y-4 rounded-2xl border bg-card p-6 shadow-soft">
