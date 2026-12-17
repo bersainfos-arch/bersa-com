@@ -233,7 +233,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             else if (result.status === "rights-evidence-detected") counts.evidence += 1;
             else counts.manual += 1;
             for (const item of result.rightsEvidence ?? []) {
-              evidence.push({ ...item, source: selected.title + " · " + selected.canonicalUrl + " · " + item.source });
+              if (evidence.length < 2000) evidence.push({ ...item, source: selected.title + " · " + selected.canonicalUrl + " · " + item.source });
             }
           } catch {
             counts.failed += 1;
@@ -725,7 +725,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                             <p className="font-semibold">Mentions de droits détectées ({rightsDetectedEvidence.length})</p>
                             {rightsDetectedEvidence.map((item, index) => (
                               <div key={item.kind + item.label + index} className="rounded border-l-2 border-amber-500 bg-amber-50/70 px-2 py-1.5">
-                                <p className="font-semibold">{item.label} · {item.scope === "image" ? "Image / légende" : item.scope === "metadata" ? "Métadonnées" : "Document"}</p>
+                                <p className="font-semibold">{item.label} · {item.scope === "image" ? "Image / légende" : item.scope === "metadata" ? "Métadonnées" : item.scope === "ocr" ? "OCR" : "Document"}</p>
                                 <p className="break-words leading-5">{item.matchedText}</p>
                                 <p className="break-all text-[10px] text-muted-foreground">{item.source}</p>
                               </div>
