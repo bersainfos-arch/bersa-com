@@ -36,6 +36,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusId, setCorpusId] = useState("bersa-general-20261216");
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [workflowStep, setWorkflowStep] = useState(1);
+  const [quarantineSaved, setQuarantineSaved] = useState(false);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -550,6 +551,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         throw new Error(serverQuarantineError || "Le fichier a été téléchargé, mais sa conservation privée n’a pas abouti.");
       }
       quarantinedSuccessfully = true;
+      setQuarantineSaved(true);
       void loadQuarantinedDocuments(true);
       setQuarantineMessage(
         "Document original téléchargé et conservé en quarantaine privée. La liste se synchronise en arrière-plan." +
@@ -645,6 +647,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (!retry.ok) throw new Error(result.error || "Mise en quarantaine après OCR impossible.");
         if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
       } else if (!response.ok) throw new Error(result.error || "Mise en quarantaine impossible.");
+      setQuarantineSaved(true);
       void loadQuarantinedDocuments(true);
       setQuarantineMessage(
         "Document conservé en quarantaine privée (" + (result.characterCount ?? 0).toLocaleString() +
@@ -860,6 +863,27 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     : status === "running" ? <LoaderCircle className="size-4 animate-spin" />
     : <CircleAlert className="size-4 text-amber-600" />;
 
+  const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+  const hasQuarantinedWorkflowDocument = quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId && item.extracted_characters > 0);
+  const canAdvanceWorkflow = workflowStep === 1
+    ? rightsCandidates.length > 0 && Boolean(rightsSelectedId)
+    : workflowStep === 2
+      ? selectedWorkflowCandidate?.latestReview?.decision === "approved"
+      : workflowStep === 3
+        ? quarantineSaved || quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId)
+        : workflowStep === 4
+          ? hasQuarantinedWorkflowDocument
+          : false;
+
+  async function advanceWorkflowStep() {
+    if (!canAdvanceWorkflow || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy) return;
+    if (workflowStep === 3) {
+      const refreshed = await loadQuarantinedDocuments();
+      if (!refreshed) return;
+    }
+    setWorkflowStep((step) => Math.min(5, step + 1));
+  }
+
   return (
     <section className="w-full min-w-0 max-w-full overflow-x-hidden bg-[#f4f5fb] px-2 py-3 sm:px-5 sm:py-6">
       <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 sm:space-y-5 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:break-words [&_input]:min-w-0 [&_input]:max-w-full [&_input[type=file]]:w-full [&_input[type=file]]:overflow-hidden [&_select]:min-w-0 [&_select]:max-w-full [&_textarea]:min-w-0 [&_textarea]:max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_a]:break-words [&_p]:[overflow-wrap:anywhere]">
@@ -931,7 +955,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <div hidden={workflowStep !== 1} className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <label className="mb-1 block text-xs font-semibold">Dossier scientifique à examiner</label>
-                    <select value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setRightsCandidates([]); setRightsSelectedId(""); setRightsMessage(""); setQuarantineDocuments([]); setQuarantinePreview(null); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsSaveStatus(null); }} className="h-11 w-full rounded-lg border bg-background px-3 text-sm">
+                    <select value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setRightsCandidates([]); setRightsSelectedId(""); setRightsMessage(""); setQuarantineDocuments([]); setQuarantineSaved(false); setQuarantinePreview(null); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsSaveStatus(null); }} className="h-11 w-full rounded-lg border bg-background px-3 text-sm">
                       <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
                     </select>
                   </div>
@@ -944,7 +968,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div hidden={workflowStep !== 1} className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
-                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
+                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSaved(false); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
                         {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.decision ?? "À examiner"}</option>)}
                       </select>
                     </label>
@@ -1110,7 +1134,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 </div>
                 <div className="flex gap-2">
                   <Button type="button" onClick={() => setWorkflowStep((step) => Math.max(1, step - 1))} disabled={workflowStep === 1 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédent</Button>
-                  <Button type="button" onClick={() => { if (workflowStep === 3 && !quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId)) void loadQuarantinedDocuments(); setWorkflowStep((step) => Math.min(5, step + 1)); }} disabled={workflowStep === 5 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Suivante</Button>
+                  <Button type="button" onClick={() => void advanceWorkflowStep()} disabled={workflowStep === 5 || !canAdvanceWorkflow || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">Suivante</Button>
                 </div>
               </div>
             </section>
