@@ -141,6 +141,14 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --max-time 25 https://bersa.comai.workers.dev/ -o /dev/null
+          route_response="$(mktemp)"
+          route_status="$(curl --silent --show-error --location --max-time 25 --output "$route_response" --write-out "%{http_code}" https://bersa.comai.workers.dev/bersa-lm)"
+          if [ "$route_status" != "200" ] || [ ! -s "$route_response" ]; then
+            cat "$route_response"
+            echo "::error::La page /bersa-lm n’est pas accessible après déploiement (HTTP $route_status)."
+            exit 1
+          fi
+          echo "Route /bersa-lm accessible après déploiement."
           response="$(mktemp)"
           status="$(curl --silent --show-error --max-time 25 --output "$response" --write-out "%{http_code}" https://bersa.comai.workers.dev/api/bersa-ai/health)"
           node --input-type=module - "$response" "$status" <<'NODE'
