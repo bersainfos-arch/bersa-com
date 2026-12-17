@@ -37,6 +37,12 @@ describe("BERSA dossier document extraction", () => {
     expect(extractBersaDocumentText("x".repeat(1500), "text/plain", { maximumInputCharacters: 1000 }).extractionStatus).toBe("unsupported");
   });
 
+  it("accepts the 40-character threshold used by the multi-source licence reviewer", () => {
+    const result = extractBersaDocumentText("<article><body><p>" + "Texte scientifique vérifiable. ".repeat(3) + "</p></body></article>", "application/xml", { minimumTextCharacters: 40 });
+    expect(result.extractionStatus).toBe("extracted");
+    expect(result.trainingEligible).toBe(false);
+  });
+
   it("keeps short extracts out of training", () => {
     const result = extractBersaDocumentText("<article><body><p>Texte bref.</p></body></article>", "application/xml");
     expect(result.extractionStatus).toBe("insufficient_text");
