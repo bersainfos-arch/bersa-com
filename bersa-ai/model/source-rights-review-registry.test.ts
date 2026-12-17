@@ -68,6 +68,16 @@ describe("BERSA source rights-review registry", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("rejects the automatically generated inspection report as human evidence", async () => {
+    const rpc = vi.fn();
+    const registry = createBersaSourceRightsReviewRegistry({ rpc });
+    await expect(registry.record({
+      ...input,
+      evidenceDescription: "Rapport automatique BERSA-LM — analyse documentaire et des droits. Conclusion : ce rapport décrit les détections et leurs limites ; il ne vaut ni autorisation juridique ni admission au corpus.",
+    })).rejects.toThrow("Invalid BERSA human rights-review input");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("refuses approval without commercial and derivative-use confirmation", async () => {
     const rpc = vi.fn();
     const registry = createBersaSourceRightsReviewRegistry({ rpc });
