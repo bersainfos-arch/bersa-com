@@ -60,8 +60,8 @@ async function handleOperatorCheck(request) {
         return Response.json({ error: "Document de quarantaine introuvable ou non conforme." }, { status: 404 });
       }
       const rights = await getServerBersaSourceRightsReviewRegistry().getLatest(document.dossierId, document.candidateId);
-      if (!rights || rights.decision !== "approved") {
-        return Response.json({ error: "Consultation refusée : la décision de droits n'est plus approuvée." }, { status: 403 });
+      if (!rights || rights.decision !== "approved" || !rights.humanReviewed) {
+        return Response.json({ error: "Consultation refusée : une approbation humaine actuelle est requise." }, { status: 403 });
       }
       if (url.searchParams.get("original") === "1") {
         const originalPathParts = typeof document.originalStoragePath === "string" ? document.originalStoragePath.split("/") : [];
