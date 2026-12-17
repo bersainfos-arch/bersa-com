@@ -362,6 +362,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           dossierId: corpusDossier, candidateId: selected.candidateId,
           decision: rightsDecision, authorization: rightsAuthorization,
           evidenceUrl: rightsEvidenceUrl.trim(), evidenceDescription: rightsEvidenceDescription.trim(),
+          humanAttestationConfirmed: rightsHumanAttestation,
           commercialUseConfirmed: rightsCommercial, derivativeUseConfirmed: rightsDerivative,
           ...(selected.latestReview?.reviewId ? { supersedesReviewId: selected.latestReview.reviewId } : {}),
         }),
