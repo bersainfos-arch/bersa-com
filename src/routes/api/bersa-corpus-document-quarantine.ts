@@ -78,6 +78,8 @@ async function handleQuarantine(request) {
   if (request.method !== "POST") {
     return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   }
+  const access = await authorize(request);
+  if (access.response) return access.response;
   const now = Date.now();
   const current = requests.get(access.identity.userId);
   if (!current || current.resetAt <= now) {
@@ -90,13 +92,9 @@ async function handleQuarantine(request) {
   } else {
     current.count += 1;
   }
-
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return Response.json({ error: "Le format attendu est application/json." }, { status: 415 });
   }
-  const access = await authorize(request);
-  if (access.response) return access.response;
-
   let payload;
   try {
     payload = JSON.parse(await readBoundedBody(request));
