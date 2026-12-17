@@ -633,13 +633,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const words = editor.getText().trim().split(/\s+/).filter(Boolean).length;
       const title = (docFileName || "Document_BERSA").slice(0, 200);
 
-      await supabase.from("user_docs").insert({
+      const { error: cloudSaveError } = await supabase.from("user_docs").insert({
         user_id: u.user.id,
         title,
         content: html,
         category: isAcademicGenerated ? "academic" : "general",
         word_count: words,
       });
+      if (cloudSaveError) {
+        toast.error("Le document n'a pas été sauvegardé dans votre espace BERSA. Votre texte reste ouvert.");
+        return;
+      }
 
       // 2. Téléchargement ou enregistrement sur l'appareil
       const result = await saveDeviceFile(file.blob, file.name);
