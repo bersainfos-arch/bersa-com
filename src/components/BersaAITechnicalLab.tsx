@@ -59,8 +59,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsBusy, setRightsBusy] = useState(false);
   const [rightsSaveStatus, setRightsSaveStatus] = useState<"pending" | "success" | "error" | null>(null);
   const [rightsInspectBusy, setRightsInspectBusy] = useState(false);
-  const [rightsBatchBusy, setRightsBatchBusy] = useState(false);
-  const [rightsBatchMessage, setRightsBatchMessage] = useState("");
   const [rightsInspectionMessage, setRightsInspectionMessage] = useState("");
   const [rightsOcrFile, setRightsOcrFile] = useState<File | null>(null);
   const [rightsOcrBusy, setRightsOcrBusy] = useState(false);
@@ -230,7 +228,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const restricted = effectiveAuthorization === "unknown";
         setRightsDetectedRestriction(restricted);
         if (result.status === "already-approved") setRightsDecision("approved");
-        else setRightsDecision("rejected");
         if (["cc0", "cc-by", "cc-by-sa", "explicit-permission", "public-domain"].includes(effectiveAuthorization)) setRightsAuthorization(effectiveAuthorization);
         const approved = result.status === "already-approved";
         setRightsCommercial(approved ? true : false);
@@ -269,109 +266,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     autoInspectedRightsCandidates.current.add(selected.candidateId);
     void inspectSelectedLicense();
   }, [rightsSelectedId, rightsCandidates, rightsInspectBusy]);
-
-  async function inspectAllSourceLicenses() {
-    if (rightsBatchBusy || rightsCandidates.length === 0) return;
-    setRightsBatchBusy(true);
-    setRightsBatchMessage("Analyse des licences ; aucune approbation automatique ne sera enregistrée…");
-    try {
-      const { data, error } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const targets = [...rightsCandidates];
-      const evidence: DetectedRightsEvidence[] = [];
-      const counts = { checked: 0, alreadyApproved: 0, manual: 0, failed: 0 };
-      const failureDetails: string[] = [];
-      let cursor = 0;
-      const worker = async () => {
-        while (cursor < targets.length) {
-          const selected = targets[cursor++];
-          if (!selected) break;
-          try {
-            const response = await fetch("/api/bersa-corpus-review", {
-              method: "POST",
-              headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-              body: JSON.stringify({ mode: "automatic", dossierId: corpusDossier, candidateId: selected.candidateId }),
-            });
-            const result = await response.json() as {
-              status?: string; error?: string; message?: string;
-              licenseLabel?: string; licenseUrl?: string; sourceUrl?: string; detectedContentType?: string;
-              imageAnalysis?: { imageElementsFound?: number; embeddedMediaElementsFound?: number; pixelTextOcr?: string };
-              rightsEvidence?: DetectedRightsEvidence[];
-            };
-            if (result.status === "inspection-error" && response.status === 503) {
-              counts.checked += 1;
-              counts.failed += 1;
-              if (failureDetails.length < 8) failureDetails.push(selected.title + " : " + (result.error || "échec d’analyse ; preuve d’échec enregistrée si la source était vérifiable"));
-            } else {
-              if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
-              counts.checked += 1;
-            }
-            if (result.licenseLabel && evidence.length < 2000) {
-              evidence.push({
-                kind: "license",
-                label: result.licenseLabel,
-                matchedText: result.licenseUrl || result.message || "Licence détectée ; preuve à consulter.",
-                scope: "document",
-                source: selected.title + " · " + selected.canonicalUrl + " · " + (result.status || "analyse"),
-              });
-            }
-            if (result.status === "license-not-detected" || result.status === "rights-evidence-detected" || result.status === "manual-review-required") {
-              evidence.push({
-                kind: "analysis-status",
-                label: result.status === "license-not-detected" ? "Licence absente ou non détectée" : result.status === "rights-evidence-detected" ? "Mentions de droits à examiner" : "Vérification complémentaire requise",
-                matchedText: result.message || "La source n’est pas admissible à l’autorisation automatique.",
-                scope: "document",
-                source: selected.title + " · " + selected.canonicalUrl,
-              });
-            }
-            if (result.imageAnalysis && evidence.length < 2000) {
-              const imageCount = result.imageAnalysis.imageElementsFound ?? 0;
-              const embeddedCount = result.imageAnalysis.embeddedMediaElementsFound ?? 0;
-              if (imageCount > 0 || embeddedCount > 0 || result.imageAnalysis.pixelTextOcr === "not-performed") {
-                evidence.push({
-                  kind: "media-review",
-                  label: "Images / médias intégrés : examen séparé requis",
-                  matchedText: imageCount + " image(s), " + embeddedCount + " élément(s) intégré(s). OCR des pixels : " + (result.imageAnalysis.pixelTextOcr || "non effectué") + ".",
-                  scope: "image",
-                  source: selected.title + " · " + selected.canonicalUrl,
-                });
-              }
-            }
-            if (result.status === "already-approved") counts.alreadyApproved += 1;
-            else if (result.status !== "inspection-error") counts.manual += 1;
-            for (const item of result.rightsEvidence ?? []) {
-              if (evidence.length < 2000) evidence.push({ ...item, source: selected.title + " · " + selected.canonicalUrl + " · " + item.source });
-            }
-          } catch (error) {
-            counts.failed += 1;
-            if (failureDetails.length < 8) {
-              const reason = error instanceof Error ? error.message : "Erreur réseau ou réponse invalide.";
-              failureDetails.push(selected.title + " : " + reason.slice(0, 180));
-            }
-          }
-          setRightsBatchMessage("Traitement : " + counts.checked + "/" + targets.length + " · " + counts.alreadyApproved + " décision(s) humaine(s) déjà enregistrée(s) · " + counts.manual + " examen(s) humain(s) requis · " + counts.failed + " échec(s).");
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(3, targets.length) }, () => worker()));
-      setRightsDetectedEvidence((current) => [
-        ...current.filter((item) => item.scope === "ocr"),
-        ...evidence,
-      ]);
-      await loadRightsCandidates();
-      setRightsBatchMessage(
-        "Terminé : " + counts.checked + "/" + targets.length + " sources traitées · " +
-        counts.alreadyApproved + " approbation(s) humaine(s) déjà enregistrée(s) · " +
-        counts.manual + " source(s) à examiner humainement · " + counts.failed + " échec(s). " +
-        (failureDetails.length ? " Détails des premiers échecs : " + failureDetails.join(" | ") + (counts.failed > failureDetails.length ? " | et " + (counts.failed - failureDetails.length) + " autre(s)." : "") : "") +
-        " Les documents restent soumis à la quarantaine, à l’extraction et à la vérification finale avant admission au corpus. Aucun entraînement n’a été lancé."
-      );
-    } catch (error) {
-      setRightsBatchMessage(error instanceof Error ? error.message : "Analyse groupée impossible.");
-    } finally {
-      setRightsBatchBusy(false);
-    }
-  }
 
   async function inspectSelectedDocumentOcr() {
     if (!rightsOcrFile || rightsOcrBusy) return;
@@ -1098,7 +992,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => { setRightsDecision(event.target.value as "approved" | "rejected" | "revoked"); setRightsSaveStatus(null); setRightsMessage(""); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="">Choisir une décision…</option><option value="approved">Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
+                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => { setRightsDecision(event.target.value as "" | "approved" | "rejected" | "revoked"); setRightsSaveStatus(null); setRightsMessage(""); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="">Choisir une décision…</option><option value="approved">Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
                         <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="">Choisir le fondement juridique vérifié…</option><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
                       </div>
                       <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-xs">
