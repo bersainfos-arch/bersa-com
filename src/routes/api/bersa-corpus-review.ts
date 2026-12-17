@@ -251,12 +251,26 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     ];
     const detected = detectLicense(inspectionText + "\n" + imageRightsContext.join("\n"));
     if (!detected) {
+      const unlicensedEvidenceDescription = [
+        "Rapport automatique BERSA-LM — aucune licence réutilisable n’a été confirmée.",
+        "Document : " + candidate.title,
+        "Source examinée : " + current.toString(),
+        "Format détecté : " + (contentType || "inconnu"),
+        rightsEvidence.length
+          ? "Mentions de droits détectées : " + rightsEvidence.slice(0, 12).map((item) => item.label + " — " + item.matchedText + " (portée : " + item.scope + "; source : " + item.source + ")").join(" | ")
+          : "Aucune mention structurée de licence ou d’autorisation n’a été détectée dans le contenu analysé.",
+        "Images intégrées : " + scannedImages + " ; éléments médias intégrés : " + embeddedMediaElements + ".",
+        "OCR des textes imprimés dans les pixels : non effectué ; les droits des images et médias tiers ne sont donc pas confirmés.",
+        "Conditions restant à vérifier : titulaire des droits, licence applicable au document exact, exceptions, attribution, usage commercial, adaptations et droits des éléments tiers.",
+        "Conclusion : examen humain obligatoire. Ce rapport n’est ni une autorisation juridique ni une admission au corpus."
+      ].join(" ").slice(0, 2000);
       return Response.json({
         status: rightsEvidence.length ? "rights-evidence-detected" : "license-not-detected",
         message: rightsEvidence.length
           ? "Des mentions de droits, restrictions ou crédits ont été repérés. Elles doivent être examinées avant toute décision."
           : "Aucune licence ou mention de droits exploitable n’a été détectée. Vérifiez les conditions de réutilisation et les autorisations écrites.",
         sourceUrl: current.toString(), title: candidate.title,
+        evidenceDescription: unlicensedEvidenceDescription,
         rightsEvidence,
         imageAnalysis: {
           imageElementsFound: scannedImages,
