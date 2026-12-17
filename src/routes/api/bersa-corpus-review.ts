@@ -138,7 +138,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
   }
   try {
     const { data, error } = await supabaseAdmin.rpc("bersa_list_source_candidates", {
-      p_dossier_id: dossierId, p_limit: 5000,
+      p_dossier_id: dossierId, p_limit: 200,
     });
     if (error) throw new Error(error.message);
     const candidate = Array.isArray(data) ? data.find((item) => item.candidateId === candidateId) : null;
@@ -380,7 +380,7 @@ async function handleReview(request) {
     return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
   }
   if (payload?.mode === "automatic") {
-    if (!allowReview(access.identity.userId, 100)) {
+    if (!allowReview(access.identity.userId, 200)) {
       return Response.json({ error: "Limite d’analyses automatiques atteinte. Réessayez dans une minute." }, { status: 429 });
     }
     return automaticallyApproveCandidate(request, payload.dossierId, payload.candidateId);
