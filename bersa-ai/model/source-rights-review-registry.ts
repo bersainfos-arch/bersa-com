@@ -48,6 +48,8 @@ function isAutomatedRightsAssessment(description: string): boolean {
     "detection automatique",
     "resultat indicatif a controler",
     "ne constitue pas une decision juridique",
+    "approbation technique automatique",
+    "bersa-lm-auto-rights-policy",
   ].some((marker) => normalized.includes(marker));
 }
 function asObject(value: unknown): Record<string, unknown> {
