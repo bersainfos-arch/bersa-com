@@ -1,0 +1,34 @@
+services:
+  bersa-lm-private-host:
+    build:
+      context: .
+      dockerfile: Dockerfile.bersa-private-host
+    image: bersa-lm-private-host:local
+    container_name: bersa-lm-private-host
+    restart: unless-stopped
+    env_file:
+      - .env.bersa-private-host
+    environment:
+      NODE_ENV: production
+      BERSA_MODEL_ARTIFACTS_DIR: /var/lib/bersa/model-artifacts
+      BERSA_NATIVE_COMPUTE_HOST: 0.0.0.0
+      BERSA_NATIVE_COMPUTE_PORT: "8788"
+      BERSA_AI_MODEL: BERSA-LM-110M
+    ports:
+      # Accessible only from the host itself. A separately secured HTTPS
+      # reverse proxy/tunnel must be configured before the Cloudflare Worker
+      # can reach this service.
+      - "127.0.0.1:8788:8788"
+    volumes:
+      - bersa-model-artifacts:/var/lib/bersa/model-artifacts
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  bersa-model-artifacts:
+    name: bersa-model-artifacts
