@@ -158,7 +158,7 @@ describe("BERSA hosted response transport", () => {
       [{ role: "user", content: "Rédige une section" }],
       undefined,
       0,
-      { maxTokens: 3072, temperature: 0.35 },
+      { maxTokens: 3072, temperature: 0.35, research: false },
     )) chunks.push(chunk);
     expect(chunks.join("")).toBe("Texte développé");
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
