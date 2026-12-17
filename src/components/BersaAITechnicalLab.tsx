@@ -589,7 +589,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     const isDocx = quarantineContentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     const isBinaryFile = isPdf || isImage || isDocx;
     if (isBinaryFile ? !quarantinePdfFile : !quarantineContent.trim()) {
-      setQuarantineMessage(isBinaryFile ? "Sélectionnez le fichier original PDF ou image." : "Collez le texte intégral ou le contenu HTML/XML du document vérifié.");
+      setQuarantineMessage(isBinaryFile ? "Sélectionnez le fichier original PDF, Word ou image." : "Collez le texte intégral ou le contenu HTML/XML du document vérifié.");
       return;
     }
     if (isBinaryFile ? (quarantinePdfFile?.size ?? 0) > 10 * 1024 * 1024 : new TextEncoder().encode(quarantineContent).byteLength > 10 * 1024 * 1024) {
@@ -1239,7 +1239,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </article>
           </div>
           <div className="flex flex-col gap-2 border-t bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-5 text-slate-600"><strong>Formats actuellement pris en charge :</strong> PDF à texte natif, Word DOCX, HTML, XML, texte brut et images PNG/JPEG via OCR. L’OCR de secours porte sur les 8 premières pages PDF (limite de 8 Mio) et signale les extractions partielles. Les PDF à texte sélectionnable et les DOCX sont extraits sans OCR. DOCX, ODT, XLSX et PPTX ne sont pas encore certifiés pour l’admission complète.</p>
+            <p className="text-[11px] leading-5 text-slate-600"><strong>Formats actuellement pris en charge :</strong> PDF à texte natif, Word DOCX, HTML, XML, texte brut et images PNG/JPEG via OCR. L’OCR de secours porte sur les 8 premières pages PDF (limite de 8 Mio) et signale les extractions partielles. Les PDF à texte sélectionnable et les DOCX sont extraits sans OCR. ODT, XLSX et PPTX ne sont pas encore pris en charge pour l’admission complète.</p>
             <p className="shrink-0 text-[10px] font-semibold text-slate-500">Original conservé · droits vérifiés · entraînement séparé</p>
           </div>
         </section>
