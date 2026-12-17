@@ -130,7 +130,7 @@ describe("BERSA source rights-review registry", () => {
       rpc: vi.fn(async () => ({ data: null, error: null })),
     });
     await expect(registry.getApprovedCorpusEvidence("science", "a".repeat(64)))
-      .rejects.toThrow("no current approved");
+      .rejects.toThrow("no current human-approved rights review");
   });
 
   it("fails closed on inconsistent RPC output and database errors", async () => {
