@@ -83,8 +83,8 @@ export function HomeFeed() {
         if (!commentsByPost[c.post_id]) commentsByPost[c.post_id] = [];
         commentsByPost[c.post_id]?.push({
           id: c.id,
-          authorName: c.user_name || "Membre BERSA",
-          text: c.content,
+          authorName: c.author_name || "Membre BERSA",
+          text: c.comment_text,
           time: new Date(c.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }),
         });
       });
@@ -95,15 +95,17 @@ export function HomeFeed() {
       ((feedRes.posts as any[]) || []).forEach((p: any) => {
         list.push({
           id: p.id,
-          userId: p.author_id,
+          userId: p.user_id,
           authorName: p.author_name || "Auteur BERSA",
-          authorSubtitle: p.author_role || "Membre chercheur",
+          authorSubtitle: p.author_subtitle || "Membre chercheur",
           authorAvatar: p.author_avatar || undefined,
-          isVerified: Boolean(p.author_role?.includes("Officiel") || p.author_name?.includes("BERSA")),
+          isVerified: Boolean(p.author_subtitle?.includes("Officiel") || p.author_name?.includes("BERSA")),
           content: p.content,
+          category: p.category || "discussion",
           mediaUrl: p.media_type === "image" ? p.media_url : undefined,
-          videoUrl: p.media_type === "video" ? p.media_url : undefined,
-          likes: p.views_count || 0,
+          videoUrl: p.media_type === "video" ? p.video_url : undefined,
+          fileUrl: p.media_type === "pdf" ? p.media_url : undefined,
+          likes: p.likes_count || 0,
           isLiked: userLikesSet.has(p.id),
           comments: commentsByPost[p.id] || [],
           date: new Date(p.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }),
@@ -121,6 +123,7 @@ export function HomeFeed() {
           mediaUrl: b.cover_path || undefined,
           likes: 5,
           comments: [],
+          category: "ressource",
           date: "Recommandé",
         });
       });
@@ -179,24 +182,21 @@ export function HomeFeed() {
     setIsSubmittingPost(true);
     const toastId = toast.loading("Publication en cours...");
     try {
-      let uploadedUrl: string | null = null;
-      if (selectedFile) {
-        const path = await uploadCommunity(user.id, selectedFile);
-        const { data: publicData } = supabase.storage.from("community").getPublicUrl(path);
-        uploadedUrl = publicData?.publicUrl || null;
-      }
+      let uploadedPath: string | null = null;
+      if (selectedFile) uploadedPath = await uploadCommunity(user.id, selectedFile);
 
       const { data, error } = await (supabase.from("community_posts" as any) as any)
         .insert({
           id: crypto.randomUUID(),
-          author_id: user.id,
+          user_id: user.id,
           author_name: userFullName,
-          author_role: "Membre BERSA",
+          author_subtitle: "Membre BERSA",
           author_avatar: avatarUrl || null,
           category: postCategory,
           content: newPostText.trim(),
-          media_url: uploadedUrl,
-          media_type: fileType || null,
+          media_url: fileType === "video" ? null : uploadedPath,
+          video_url: fileType === "video" ? uploadedPath : null,
+          media_type: fileType,
         })
         .select()
         .single();
@@ -277,8 +277,8 @@ export function HomeFeed() {
       await (supabase.from("community_post_comments" as any) as any).insert({
         post_id: postId,
         user_id: user.id,
-        user_name: userFullName,
-        content: text,
+        author_name: userFullName,
+        comment_text: text,
       });
     }
     toast.success("Commentaire publié !");
@@ -286,13 +286,14 @@ export function HomeFeed() {
 
   const filteredPosts = useMemo(() => {
     return posts.filter((p) => {
+      if (activeCategory !== "all" && p.category !== activeCategory) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         return p.content.toLowerCase().includes(q) || p.authorName.toLowerCase().includes(q);
       }
       return true;
     });
-  }, [posts, searchQuery]);
+  }, [posts, searchQuery, activeCategory]);
   return (
     <AuthGate>
       <div className="min-h-screen bg-[#f3f4f6]">
