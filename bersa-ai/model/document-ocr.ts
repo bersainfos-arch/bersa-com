@@ -24,6 +24,32 @@ export interface BersaOcrResult {
   readonly trainingEligible: false;
 }
 
+type OcrWorker = Awaited<ReturnType<typeof createWorker>>;
+
+// Keep Tesseract's language data and worker alive for subsequent documents.
+// Recreating it on every run forces the browser to reload/reinitialize the models.
+let sharedWorkerPromise: Promise<OcrWorker> | null = null;
+let activeProgressCallback: BersaOcrOptions["onProgress"];
+let ocrQueue: Promise<void> = Promise.resolve();
+
+function getSharedOcrWorker(): Promise<OcrWorker> {
+  if (!sharedWorkerPromise) {
+    sharedWorkerPromise = createWorker("fra+eng", 1, {
+      logger: (event) => {
+        if (typeof event.progress === "number") {
+          activeProgressCallback?.(clampProgress(event.progress), event.status || "OCR en cours");
+        } else if (event.status) {
+          activeProgressCallback?.(0, event.status);
+        }
+      },
+    }).catch((error) => {
+      sharedWorkerPromise = null;
+      throw error;
+    });
+  }
+  return sharedWorkerPromise;
+}
+
 function clampProgress(value: number): number {
   return Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 }
@@ -44,7 +70,7 @@ async function recognizeWithWorker(
  * The caller must treat every detected rights statement as evidence requiring
  * human review; an empty OCR result is not proof of permission.
  */
-export async function runBersaDocumentOcr(
+async function runBersaDocumentOcrInternal(
   file: File,
   options: BersaOcrOptions = {},
 ): Promise<BersaOcrResult> {
@@ -65,13 +91,8 @@ export async function runBersaDocumentOcr(
     throw new Error("Format OCR non pris en charge : choisissez un PDF ou une image.");
   }
 
-  const worker = await createWorker("fra+eng", 1, {
-    logger: (event) => {
-      if (typeof event.progress === "number") {
-        options.onProgress?.(clampProgress(event.progress), event.status || "OCR en cours");
-      }
-    },
-  });
+  const worker = await getSharedOcrWorker();
+  activeProgressCallback = options.onProgress;
 
   const recognized: string[] = [];
   const warnings: string[] = [];
@@ -117,7 +138,7 @@ export async function runBersaDocumentOcr(
       }
     }
   } finally {
-    await worker.terminate();
+    activeProgressCallback = undefined;
   }
 
   const text = recognized.join("\n\n").slice(0, 80_000);
@@ -125,4 +146,16 @@ export async function runBersaDocumentOcr(
   const evidence = scanBersaRightsEvidence(text, { scope: "ocr", source: "OCR local · " + file.name });
   options.onProgress?.(1, "Analyse des mentions de droits terminée");
   return { text, pagesScanned, evidence, warnings, trainingEligible: false };
+}
+
+
+// Serialize OCR requests so one document cannot steal another document's
+// progress updates or overwhelm low-memory mobile devices.
+export function runBersaDocumentOcr(
+  file: File,
+  options: BersaOcrOptions = {},
+): Promise<BersaOcrResult> {
+  const task = ocrQueue.then(() => runBersaDocumentOcrInternal(file, options));
+  ocrQueue = task.then(() => undefined, () => undefined);
+  return task;
 }
