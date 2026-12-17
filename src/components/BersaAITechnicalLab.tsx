@@ -513,8 +513,25 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved">Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
                         <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
                       </div>
+                      <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-950">
+                        <p className="font-semibold">Remplissage assisté de la preuve</p>
+                        <p>Pour Wikipédia, ouvrez d’abord la page et vérifiez la mention de licence en bas de page. Le bouton ci-dessous prépare les champs à partir de l’URL de la source ; il ne valide pas les droits à votre place.</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button type="button" size="sm" variant="outline" disabled={!rightsSelectedId || !/wikipedia\\.org$/i.test((rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl ?? ""))} onClick={() => {
+                            const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+                            if (!selected) return;
+                            setRightsAuthorization("cc-by-sa");
+                            setRightsEvidenceUrl(selected.canonicalUrl);
+                            setRightsEvidenceDescription("Page Wikipédia : « " + selected.title + " ». La page indique dans son pied de page que le contenu est disponible sous licence Creative Commons Attribution – Partage dans les mêmes conditions 4.0 (CC BY-SA 4.0). Licence : https://creativecommons.org/licenses/by-sa/4.0/deed.fr. Vérifier la version exacte de la page, conserver l’attribution (titre, URL, auteurs/contributeurs et historique) et respecter le partage dans les mêmes conditions. Cette preuve ne couvre pas automatiquement les images, cartes, citations ou éléments signalés comme ayant une licence distincte.");
+                            setRightsCommercial(false);
+                            setRightsDerivative(false);
+                            setRightsMessage("Champs préremplis. Vérifiez la licence sur la page originale et ses éventuelles exceptions, puis confirmez vous-même les cases applicables.");
+                          }}>Préremplir la preuve Wikipédia</Button>
+                          <a className="font-medium underline underline-offset-2" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">Consulter la licence CC BY-SA 4.0 ↗</a>
+                        </div>
+                      </div>
                       <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
-                      <label className="block text-xs font-semibold">Description de la preuve et des conditions vérifiées<textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="Précisez le titulaire des droits, la licence, sa portée et les conditions applicables au document…" className="mt-1.5 min-h-24 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
+                      <label className="block text-xs font-semibold">Description de la preuve et des conditions vérifiées<textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="La preuve est préremplie pour Wikipédia ; vérifiez le texte, les auteurs, la version et les exceptions avant d’enregistrer…" className="mt-1.5 min-h-32 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
                       <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
                         <p className="font-semibold">Confirmation obligatoire pour une approbation</p>
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
