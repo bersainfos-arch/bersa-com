@@ -1,0 +1,105 @@
+/**
+ * BERSA-LM rights evidence scanner.
+ *
+ * This module detects declarations and restrictions in supplied text, HTML
+ * metadata, captions and OCR text. It reports evidence only: it never decides
+ * that a document is legally reusable.
+ */
+export type BersaRightsEvidenceKind =
+  | "license" | "copyright" | "commercial-restriction" | "derivative-restriction"
+  | "redistribution-restriction" | "permission-required" | "third-party-material";
+
+export interface BersaRightsEvidence {
+  readonly kind: BersaRightsEvidenceKind;
+  readonly label: string;
+  readonly matchedText: string;
+  readonly scope: "document" | "image" | "metadata" | "ocr";
+  readonly authorization?: "public-domain" | "cc0" | "cc-by" | "cc-by-sa" | "unknown";
+  readonly commercialUse?: boolean;
+  readonly derivativeUse?: boolean;
+  readonly source: string;
+}
+
+const LICENSES = [
+  { re: /\b(?:CC\s*BY[- ]NC[- ]ND|CC-BY-NC-ND|by-nc-nd)\b/i, label: "CC BY-NC-ND", authorization: "unknown" as const, commercialUse: false, derivativeUse: false },
+  { re: /\b(?:CC\s*BY[- ]NC[- ]SA|CC-BY-NC-SA|by-nc-sa)\b/i, label: "CC BY-NC-SA", authorization: "unknown" as const, commercialUse: false, derivativeUse: true },
+  { re: /\b(?:CC\s*BY[- ]NC|CC-BY-NC|by-nc)\b/i, label: "CC BY-NC", authorization: "unknown" as const, commercialUse: false, derivativeUse: true },
+  { re: /\b(?:CC\s*BY[- ]ND|CC-BY-ND|by-nd)\b/i, label: "CC BY-ND", authorization: "unknown" as const, commercialUse: true, derivativeUse: false },
+  { re: /\b(?:CC\s*BY[- ]SA|CC-BY-SA|by-sa)\b/i, label: "CC BY-SA", authorization: "cc-by-sa", commercialUse: true, derivativeUse: true },
+  { re: /\b(?:CC\s*BY|CC-BY|Attribution 4\.0 International)\b/i, label: "CC BY", authorization: "cc-by", commercialUse: true, derivativeUse: true },
+  { re: /\b(?:CC0(?:\s*1\.0)?|CC ZERO|Public Domain Dedication)\b/i, label: "CC0", authorization: "cc0", commercialUse: true, derivativeUse: true },
+  { re: /\b(?:public domain|domaine public|no known copyright restrictions)\b/i, label: "Déclaration de domaine public", authorization: "public-domain", commercialUse: true, derivativeUse: true },
+  { re: /\b(?:all rights reserved|tous droits réservés|tous droits reserves)\b/i, label: "Tous droits réservés", authorization: "unknown", commercialUse: false, derivativeUse: false },
+  { re: /\b(?:©|copyright)\s*(?:\d{4})?/i, label: "Mention de copyright", authorization: "unknown", commercialUse: false, derivativeUse: false },
+  { re: /\b(?:permission required|written permission|autorisation écrite|autorisation préalable|permission préalable)\b/i, label: "Autorisation préalable requise", authorization: "unknown", commercialUse: false, derivativeUse: false },
+  { re: /\b(?:not for commercial use|non-commercial use only|usage non commercial|usage non-commercial)\b/i, label: "Restriction d’usage commercial", authorization: "unknown", commercialUse: false },
+  { re: /\b(?:no derivatives|no adaptations|pas de modification|aucune adaptation|sans modification)\b/i, label: "Restriction des adaptations", authorization: "unknown", derivativeUse: false },
+  { re: /\b(?:do not redistribute|no redistribution|redistribution prohibited|redistribution interdite|reproduction interdite)\b/i, label: "Restriction de redistribution", authorization: "unknown" },
+  { re: /\b(?:third.party content|third.party material|image used with permission|used with permission|©[^\n]{0,100}(?:photo|figure|image|illustration))\b/i, label: "Élément tiers ou crédit d’image", authorization: "unknown" },
+] as const;
+
+function compact(value: string): string {
+  return value.replace(/\s+/g, " ").trim().slice(0, 240);
+}
+
+export function scanBersaRightsEvidence(
+  text: string,
+  options: { scope?: BersaRightsEvidence["scope"]; source?: string } = {},
+): BersaRightsEvidence[] {
+  const scope = options.scope ?? "document";
+  const source = options.source ?? "contenu analysé";
+  if (!text) return [];
+  const output: BersaRightsEvidence[] = [];
+  const seen = new Set<string>();
+  for (const line of text.split(/[\n\r]+/).flatMap((part) => part.split(/(?<=[.;])\s+/))) {
+    const candidate = compact(line);
+    if (!candidate) continue;
+    for (const rule of LICENSES) {
+      const match = candidate.match(rule.re);
+      if (!match) continue;
+      const kind: BersaRightsEvidenceKind =
+        rule.label.startsWith("CC ") || rule.label.includes("domaine public") ? "license" :
+        rule.label.includes("copyright") || rule.label.includes("réservés") ? "copyright" :
+        rule.label.includes("commercial") ? "commercial-restriction" :
+        rule.label.includes("adaptations") ? "derivative-restriction" :
+        rule.label.includes("redistribution") ? "redistribution-restriction" :
+        rule.label.includes("tiers") ? "third-party-material" : "permission-required";
+      const key = [kind, rule.label, candidate.toLowerCase(), scope].join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      output.push({
+        kind, label: rule.label, matchedText: candidate,
+        scope, source,
+        ...(rule.authorization ? { authorization: rule.authorization } : {}),
+        ...("commercialUse" in rule && typeof rule.commercialUse === "boolean" ? { commercialUse: rule.commercialUse } : {}),
+        ...("derivativeUse" in rule && typeof rule.derivativeUse === "boolean" ? { derivativeUse: rule.derivativeUse } : {}),
+      });
+    }
+  }
+  return output.slice(0, 100);
+}
+
+/** Collect rights text attached to image elements and their figure captions. */
+export function extractBersaImageRightsContext(markup: string): string[] {
+  const found: string[] = [];
+  const add = (value: string | undefined) => {
+    const clean = compact(value ?? "");
+    if (clean && !found.includes(clean)) found.push(clean);
+  };
+  for (const match of markup.matchAll(/<img\b[^>]*>/gi)) {
+    const tag = match[0];
+    for (const attribute of ["alt", "title", "aria-label", "data-license", "data-copyright", "data-credit"]) {
+      const value = tag.match(new RegExp("\\b" + attribute + "=[\"']([^\"']*)[\"']", "i"))?.[1];
+      add(value);
+    }
+  }
+  for (const match of markup.matchAll(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/gi)) {
+    add(match[1].replace(/<[^>]+>/g, " "));
+  }
+  for (const match of markup.matchAll(/<meta\b[^>]*(?:name|property)=[\"'](?:copyright|license|rights|dc\.rights|dcterms\.license)[\"'][^>]*>/gi)) {
+    add(match[0].replace(/<[^>]+>/g, " "));
+    const content = match[0].match(/content=[\"']([^\"']*)[\"']/i)?.[1];
+    add(content);
+  }
+  return found.slice(0, 200);
+}
