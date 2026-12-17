@@ -8,8 +8,8 @@ import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-docume
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 
 const BUCKET = "bersa-lm-storage";
-const MAX_BODY_BYTES = 4 * 1024 * 1024;
-const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
+const MAX_BODY_BYTES = 14 * 1024 * 1024;
+const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 const requests = new Map();
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -144,7 +144,7 @@ async function handleQuarantine(request) {
     payload = JSON.parse(await readBoundedBody(request));
   } catch (error) {
     if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
-      return Response.json({ error: "Document trop volumineux : maximum 2 Mio." }, { status: 413 });
+      return Response.json({ error: "Document trop volumineux : maximum 10 Mio." }, { status: 413 });
     }
     return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
   }
@@ -168,7 +168,7 @@ async function handleQuarantine(request) {
   if (isPdf) {
     if (!sourceContent || sourceContent.length > Math.ceil(MAX_SOURCE_BYTES / 3) * 4 + 8
       || !/^[A-Za-z0-9+/]+={0,2}$/.test(sourceContent) || sourceContent.length % 4 !== 0) {
-      return Response.json({ error: "Encodage PDF invalide ou fichier supérieur à 2 Mio." }, { status: 413 });
+      return Response.json({ error: "Encodage PDF invalide ou fichier supérieur à 10 Mio." }, { status: 413 });
     }
     try {
       const binary = atob(sourceContent);
@@ -181,7 +181,7 @@ async function handleQuarantine(request) {
   }
   const sourceByteLength = sourceBytes.byteLength;
   if (!sourceContent.trim() || sourceByteLength > MAX_SOURCE_BYTES) {
-    return Response.json({ error: "Document vide ou supérieur à la limite de 2 Mio." }, { status: 413 });
+    return Response.json({ error: "Document vide ou supérieur à la limite de 10 Mio." }, { status: 413 });
   }
 
   try {
