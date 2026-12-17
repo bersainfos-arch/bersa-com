@@ -72,7 +72,7 @@ async function handleOperatorCheck(request) {
         if (originalError || !original) throw new Error("Téléchargement du fichier original privé impossible.");
         const extension = document.mediaType === "application/pdf" ? "pdf"
           : document.mediaType === "text/plain" ? "txt"
-          : document.mediaType.includes("xml") ? "xml" : "html";
+          : document.mediaType.includes("xml") ? "xml" : document.mediaType === "image/png" ? "png" : document.mediaType === "image/jpeg" ? "jpg" : "html";
         return new Response(original, { headers: {
           "content-type": document.mediaType || "application/octet-stream",
           "content-disposition": 'attachment; filename="bersa-source-original.' + extension + '"',
