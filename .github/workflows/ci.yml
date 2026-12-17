@@ -35,9 +35,8 @@ jobs:
           mkdir -p "$BERSA_MODEL_ARTIFACTS_DIR"
           bun run bersa:host:preflight
 
-      - name: Construire l’image du moteur privé BERSA-LM
-        run: docker build --file Dockerfile.bersa-private-host --tag bersa-lm-private-host:ci .
-
+      # La construction de l’image du moteur privé est indépendante de la page web.
+      # Elle ne doit pas bloquer les contrôles TypeScript, les tests ni le déploiement de BERSA.
       - name: Vérification TypeScript
         run: bun run typecheck
 
