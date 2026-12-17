@@ -705,7 +705,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   return (
     <section className="w-full min-w-0 max-w-full overflow-x-hidden bg-slate-50/70 px-2 py-3 sm:px-5 sm:py-6">
-      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 sm:space-y-5">
+      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 sm:space-y-5 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:break-words [&_input]:min-w-0 [&_input]:max-w-full [&_select]:min-w-0 [&_select]:max-w-full [&_textarea]:min-w-0 [&_textarea]:max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_a]:break-words [&_p]:[overflow-wrap:anywhere]">
         <header className="overflow-hidden rounded-2xl border bg-background shadow-sm">
           <div className="bg-gradient-to-r from-slate-950 via-slate-800 to-blue-950 px-4 py-5 text-white sm:px-6">
             <div className="flex items-start gap-3">
