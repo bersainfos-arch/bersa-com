@@ -113,6 +113,11 @@ async function handleQuarantine(request) {
     if (!candidate || typeof candidate.canonicalUrl !== "string") {
       return Response.json({ error: "Source absente du registre BERSA." }, { status: 404 });
     }
+    const sourceUrl = new URL(candidate.canonicalUrl);
+    if (sourceUrl.protocol !== "https:" || sourceUrl.username || sourceUrl.password
+      || sourceUrl.hostname === "localhost" || sourceUrl.hostname.endsWith(".local")) {
+      return Response.json({ error: "La source doit posséder une URL HTTPS publique valide." }, { status: 422 });
+    }
 
     const extracted = extractBersaDocumentText(sourceContent, contentType, {
       maximumInputCharacters: MAX_BODY_BYTES,
