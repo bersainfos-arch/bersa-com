@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
+import { scanBersaRightsEvidence, extractBersaImageRightsContext } from "../../../bersa-ai/model/document-rights-evidence";
 
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -194,6 +195,8 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     for (const chunk of chunks) { raw.set(chunk, offset); offset += chunk.byteLength; }
     const isPdf = raw.length >= 5 && new TextDecoder("ascii").decode(raw.subarray(0, 5)) === "%PDF-";
     let inspectionText = "";
+    let imageRightsContext: string[] = [];
+    let scannedImages = 0;
     if (isPdf || contentType === "application/pdf") {
       const extracted = await extractBersaPdfText(raw, {
         maximumBytes: maximumDocumentBytes, maximumPages: 500,
@@ -211,6 +214,8 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       }
     } else if (/text\/html|application\/xhtml\+xml|application\/xml|text\/xml|text\/plain|application\/json|\+json/i.test(contentType)) {
       const sourceText = new TextDecoder("utf-8", { fatal: false }).decode(raw);
+      imageRightsContext = extractBersaImageRightsContext(sourceText);
+      scannedImages = [...sourceText.matchAll(/<img\\b/gi)].length;
       const extracted = extractBersaDocumentText(sourceText, contentType.includes("json") ? "text/plain" : contentType, {
         maximumInputCharacters: maximumDocumentBytes, maximumOutputCharacters: 500_000, minimumTextCharacters: 40,
       });
@@ -222,12 +227,25 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
         sourceUrl: current.toString(), title: candidate.title, detectedContentType: contentType || "inconnu",
       }, { headers: { "cache-control": "no-store" } });
     }
-    const detected = detectLicense(inspectionText);
+    const rightsEvidence = [
+      ...scanBersaRightsEvidence(inspectionText, { scope: "document", source: current.toString() }),
+      ...scanBersaRightsEvidence(imageRightsContext.join("\\n"), { scope: "image", source: "attributs, crédits et légendes des images" }),
+    ];
+    const detected = detectLicense(inspectionText + "\\n" + imageRightsContext.join("\\n"));
     if (!detected) {
       return Response.json({
-        status: "license-not-detected",
-        message: "Aucune licence exploitable n’a été détectée automatiquement. Ne choisissez pas une licence par supposition : recherchez les conditions de réutilisation ou une autorisation écrite.",
+        status: rightsEvidence.length ? "rights-evidence-detected" : "license-not-detected",
+        message: rightsEvidence.length
+          ? "Des mentions de droits, restrictions ou crédits ont été repérés. Elles doivent être examinées avant toute décision."
+          : "Aucune licence ou mention de droits exploitable n’a été détectée. Vérifiez les conditions de réutilisation et les autorisations écrites.",
         sourceUrl: current.toString(), title: candidate.title,
+        rightsEvidence,
+        imageAnalysis: {
+          imageElementsFound: scannedImages,
+          imageMetadataAndCaptionsScanned: true,
+          pixelTextOcr: "not-performed",
+          note: "Les textes réellement imprimés dans les pixels des images nécessitent une étape OCR dédiée ; ils ne sont pas réputés avoir été lus ici.",
+        },
       }, { headers: { "cache-control": "no-store" } });
     }
     const licenseUrl = detected.licenseUrl || current.toString();
