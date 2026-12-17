@@ -84,6 +84,67 @@ async function handleOperatorCheck(request: Request): Promise<Response> {
   });
 }
 
+
+function canonicalAdmissionUrl(raw: string): string {
+  const url = new URL(raw);
+  if (url.protocol !== "https:" || url.username || url.password) throw new Error("URL source HTTPS invalide.");
+  url.hash = "";
+  for (const key of [...url.searchParams.keys()]) if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) url.searchParams.delete(key);
+  url.hostname = url.hostname.toLowerCase();
+  if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
+  url.searchParams.sort();
+  return url.toString();
+}
+
+/** Require each JSONL record to be an exact copy of its private quarantined source. */
+async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise<number> {
+  const rows = jsonl.split(/\r?\n/).filter((line) => line.trim());
+  const seenDocuments = new Set<string>();
+  let verified = 0;
+  for (let offset = 0; offset < rows.length; offset += 8) {
+    const results = await Promise.all(rows.slice(offset, offset + 8).map(async (line) => {
+      let record: Record<string, unknown>;
+      try {
+        const parsed: unknown = JSON.parse(line);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid");
+        record = parsed as Record<string, unknown>;
+      } catch { throw new Error("JSONL invalide : provenance impossible à vérifier."); }
+      const documentId = typeof record.quarantineDocumentId === "string" ? record.quarantineDocumentId : "";
+      const candidateId = typeof record.candidateId === "string" ? record.candidateId : "";
+      if (!/^[0-9a-f-]{36}$/i.test(documentId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
+        throw new Error("Chaque document doit fournir quarantineDocumentId et candidateId valides.");
+      }
+      if (seenDocuments.has(documentId)) throw new Error("Un document de quarantaine ne peut être admis deux fois.");
+      seenDocuments.add(documentId);
+      const { data: document, error } = await supabaseAdmin.rpc("bersa_get_extracted_document", { p_document_id: documentId });
+      if (error) throw new Error("Vérification du document privé impossible : " + error.message);
+      if (!document || document.dossierId !== dossierId || document.candidateId !== candidateId
+        || document.storageBucket !== "bersa-lm-storage" || typeof document.storagePath !== "string"
+        || !document.storagePath.startsWith("quarantine/" + dossierId + "/" + candidateId + "/")
+        || document.trainingEligible !== false || document.extractionStatus !== "extracted"
+        || typeof document.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(document.sha256)) {
+        throw new Error("Document absent, non conforme ou hors de la quarantaine privée de ce dossier.");
+      }
+      const { data: file, error: downloadError } = await supabaseAdmin.storage.from("bersa-lm-storage").download(document.storagePath);
+      if (downloadError || !file) throw new Error("Fichier privé lié à la source introuvable.");
+      const sourceText = await file.text();
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceText));
+      const actualSha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      if (actualSha256 !== document.sha256 || record.text !== sourceText) {
+        throw new Error("Le texte JSONL ne correspond pas exactement au document privé vérifié.");
+      }
+      if (typeof record.sourceUrl !== "string"
+        || canonicalAdmissionUrl(record.sourceUrl) !== canonicalAdmissionUrl(document.requestedUrl)) {
+        throw new Error("L’URL JSONL ne correspond pas à la source enregistrée en quarantaine.");
+      }
+      return true;
+    }));
+    verified += results.length;
+  }
+  if (verified !== rows.length) throw new Error("Tous les documents doivent être vérifiés avant l’admission.");
+  return verified;
+}
+
 async function handleImport(request: Request): Promise<Response> {
   if (request.method !== "POST") {
     return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
@@ -136,6 +197,7 @@ async function handleImport(request: Request): Promise<Response> {
   }
 
   try {
+    const verifiedQuarantineDocuments = await verifyQuarantinedJsonl(dossierId, jsonl);
     const { ingestBersaDossierJsonlToDedicatedStore } = await import("../../../bersa-ai/model/dossier-jsonl-ingestion.server");
     const report = await ingestBersaDossierJsonlToDedicatedStore(
       dossierId,
@@ -161,6 +223,7 @@ async function handleImport(request: Request): Promise<Response> {
       totalRejectedRecords: report.manifest.rejectedRecords,
       persistentStore: "Supabase private Storage",
       rightsWereRechecked: true,
+      verifiedQuarantineDocuments,
       trainingStarted: false,
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
