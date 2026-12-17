@@ -29,8 +29,8 @@ describe("BERSA generated next-token example coverage", () => {
     });
     const report = await countBersaGeneratedAsyncExamples(streams);
     expect(report.total).toBe(7);
-    expect(report.byDossier.general).toBe(7);
-    expect(report.byDossier.education).toBe(0);
+    expect(report.byDossier["general"]).toBe(7);
+    expect(report.byDossier["education"]).toBe(0);
   });
 
   it("counts repeatable asynchronous streams without materializing their contents", async () => {
