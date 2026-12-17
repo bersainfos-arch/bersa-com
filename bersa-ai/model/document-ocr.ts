@@ -6,6 +6,7 @@
  */
 import { createWorker } from "tesseract.js";
 import { scanBersaRightsEvidence, type BersaRightsEvidence } from "./document-rights-evidence";
+import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.mjs?url";
 
 export interface BersaOcrOptions {
@@ -82,7 +83,6 @@ export async function runBersaDocumentOcr(
       pagesScanned = 1;
       if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
     } else {
-      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
       const bytes = new Uint8Array(await file.arrayBuffer());
       const loadingTask = pdfjs.getDocument({ data: bytes, useSystemFonts: true });
