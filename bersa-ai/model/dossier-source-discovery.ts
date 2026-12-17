@@ -38,7 +38,7 @@ const RELEVANCE_TERMS: Readonly<Record<string, readonly string[]>> = {
 };
 
 function normalizeForRelevance(value: string): string {
-  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
 function isRelevantToDossier(dossierId: string, title: string, excerpt: string): boolean {
