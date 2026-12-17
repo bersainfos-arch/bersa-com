@@ -496,9 +496,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       // Le bouton réalise aussi l'admission automatique en quarantaine :
       // PDF transmis en base64, page/document textuel transmis dans son format d'origine.
       setQuarantineMessage("Téléchargement effectué. Importation automatique dans la quarantaine privée…");
-      const quarantineSource = contentType === "application/pdf"
-        ? btoa(Array.from(new Uint8Array(await blob.arrayBuffer()), (byte) => String.fromCharCode(byte)).join(""))
-        : await blob.text();
+      let quarantineSource = await blob.text();
+      if (contentType === "application/pdf") {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let binary = "";
+        const chunkSize = 0x8000;
+        for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+        }
+        quarantineSource = btoa(binary);
+      }
       const quarantineResponse = await fetch("/api/bersa-corpus-document-quarantine", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
