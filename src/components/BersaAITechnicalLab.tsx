@@ -33,6 +33,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [modelAnswer, setModelAnswer] = useState("");
   const [corpusOperator, setCorpusOperator] = useState<"checking" | "allowed" | "signed-out" | "not-allowlisted" | "unavailable">("checking");
   const [corpusOperatorUserId, setCorpusOperatorUserId] = useState("");
+  const [operatorAccessReason, setOperatorAccessReason] = useState<"operator_list_missing" | "identity_not_listed" | "unknown">("unknown");
   const [operatorSetupMessage, setOperatorSetupMessage] = useState("");
   const [corpusFile, setCorpusFile] = useState<File | null>(null);
   const [corpusDossier, setCorpusDossier] = useState("general");
@@ -102,7 +103,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           headers: { authorization: "Bearer " + token },
           cache: "no-store",
         });
+        const accessResult = await response.json().catch(() => ({})) as {
+          reason?: "authorized" | "operator_list_missing" | "identity_not_listed";
+        };
         if (active) {
+          if (response.status === 403) {
+            setOperatorAccessReason(accessResult.reason === "operator_list_missing" ? "operator_list_missing" : accessResult.reason === "identity_not_listed" ? "identity_not_listed" : "unknown");
+          }
           setCorpusOperator(response.ok ? "allowed" : response.status === 401 ? "signed-out" : response.status === 403 ? "not-allowlisted" : "unavailable");
         }
       } catch {
@@ -966,7 +973,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         {corpusOperator === "not-allowlisted" && (
           <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs">
             <p className="font-semibold text-amber-950">Compte connecté, autorisation opérateur à activer</p>
-            <p className="text-amber-900">L’identifiant du compte connecté doit être inscrit dans la variable texte BERSA_TRAINING_OPERATOR_USER_IDS du Worker BERSA, dans Cloudflare → Settings → Variables and Secrets.</p>
+            {operatorAccessReason === "operator_list_missing" ? (
+              <p className="text-amber-900">Diagnostic sécurisé : le Worker ne détecte aucune liste d’opérateurs. Vérifiez que BERSA_TRAINING_OPERATOR_USER_IDS est définie comme variable texte sur le Worker de production, puis redéployez.</p>
+            ) : operatorAccessReason === "identity_not_listed" ? (
+              <p className="text-amber-900">Diagnostic sécurisé : la variable est bien présente, mais l’identifiant du compte connecté ne correspond à aucun identifiant de cette liste. Vérifiez l’UUID affiché ci-dessous, sans espaces ni autre caractère.</p>
+            ) : (
+              <p className="text-amber-900">Le Worker refuse l’accès. Le diagnostic détaillé n’est pas disponible ; vérifiez la variable BERSA_TRAINING_OPERATOR_USER_IDS sur le Worker de production.</p>
+            )}
             <p className="break-all rounded-lg bg-white p-3 font-mono">{corpusOperatorUserId || "Identifiant utilisateur indisponible"}</p>
             <Button size="sm" variant="outline" disabled={!corpusOperatorUserId} onClick={() => { void navigator.clipboard.writeText(corpusOperatorUserId).then(() => setOperatorSetupMessage("Identifiant copié."), () => setOperatorSetupMessage("Copie impossible. Sélectionnez l’identifiant ci-dessus.")); }}><Copy className="mr-1 size-3" />Copier l’identifiant</Button>
             {operatorSetupMessage && <p role="status">{operatorSetupMessage}</p>}
