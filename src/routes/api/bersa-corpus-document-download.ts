@@ -78,14 +78,14 @@ async function readLimitedBody(response: Response) {
 }
 function findDocumentLinks(html: string, pageUrl: URL) {
   const links: Array<{ url: URL; score: number }> = [];
-  const pattern = /<a\b([^>]*?)href\s*=\s*(["'])(.*?)\2([^>]*)>([\s\S]*?)<\/a\s*>/gi;
+  const pattern = /<a\b[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*>/gi;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(html)) && links.length < 100) {
-    const href = (match[3] || "").replace(/&amp;/gi, "&").trim();
+    const href = (match[1] || match[2] || "").replace(/&amp;/gi, "&").trim();
     if (!href || /^(?:#|javascript:|mailto:|data:)/i.test(href)) continue;
     try {
       const url = safeUrl(new URL(href, pageUrl).toString());
-      const hint = (href + " " + (match[1] || "") + " " + (match[4] || "") + " " + (match[5] || "")).toLowerCase();
+      const hint = (match[0] || "").toLowerCase() + " " + href.toLowerCase();
       const path = url.pathname.toLowerCase();
       let score = 0;
       if (/\.pdf$/i.test(path)) score += 100;
