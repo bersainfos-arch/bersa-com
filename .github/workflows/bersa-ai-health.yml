@@ -127,6 +127,33 @@ jobs:
           '
           echo "OK : route de recherche accessible et validation correcte."
 
+      - name: Vérifier l'enregistrement des routes opérateur du corpus sans session
+        env:
+          BASE_URL: https://bersa.comai.workers.dev
+        run: |
+          set -euo pipefail
+          for route in bersa-corpus-review bersa-corpus-import; do
+            response_file="$(mktemp)"
+            status="$(curl --silent --show-error --location \
+              --connect-timeout 10 --max-time 20 \
+              --output "$response_file" --write-out "%{http_code}" \
+              "$BASE_URL/api/$route")"
+            if [ "$status" != "401" ] && [ "$status" != "503" ]; then
+              cat "$response_file"
+              echo "::error::La route /api/$route n'est pas correctement enregistrée (HTTP $status)."
+              exit 1
+            fi
+            node --input-type=module - "$response_file" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const value = JSON.parse(readFileSync(process.argv[2], "utf8"));
+          if (typeof value.error !== "string" && typeof value.authorized !== "boolean") {
+            console.error("::error::Réponse inattendue de la route opérateur.");
+            process.exit(1);
+          }
+          NODE
+            echo "OK : /api/$route répond avec un contrôle d'accès, sans session."
+          done
+
       - name: Tester une génération réelle sur le moteur privé
         if: steps.health.outputs.private_configured == 'true' && github.event_name != 'schedule'
         env:
