@@ -41,6 +41,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusId, setCorpusId] = useState("bersa-general-20261216");
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [workflowStep, setWorkflowStep] = useState(1);
+  const [workflowNavigationMessage, setWorkflowNavigationMessage] = useState("");
   const [quarantineSaved, setQuarantineSaved] = useState(false);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
@@ -892,18 +893,63 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     ? rightsCandidates.length > 0 && Boolean(rightsSelectedId)
     : workflowStep === 2
       ? hasHumanApprovedRights(selectedWorkflowCandidate)
-      : workflowStep === 3
-        ? quarantineSaved || quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId)
-        : workflowStep === 4
-          ? hasQuarantinedWorkflowDocument
-          : false;
+      : workflowStep === 3 || workflowStep === 4
+        ? hasHumanApprovedRights(selectedWorkflowCandidate)
+        : false;
 
   async function advanceWorkflowStep() {
-    if (!canAdvanceWorkflow || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy) return;
-    if (workflowStep === 3) {
-      const refreshed = await loadQuarantinedDocuments();
-      if (!refreshed) return;
+    if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy) return;
+    setWorkflowNavigationMessage("");
+    if (workflowStep === 1) {
+      if (!rightsCandidates.length || !rightsSelectedId) {
+        setWorkflowNavigationMessage("Chargez les sources et sélectionnez un document avant de continuer.");
+        return;
+      }
+    } else if (workflowStep === 2) {
+      if (!hasHumanApprovedRights(selectedWorkflowCandidate)) {
+        setWorkflowNavigationMessage("Étape bloquée : enregistrez une décision humaine « approuvée » pour la source sélectionnée, puis actualisez les sources.");
+        return;
+      }
+    } else if (workflowStep === 3 || workflowStep === 4) {
+      if (!hasHumanApprovedRights(selectedWorkflowCandidate)) {
+        setWorkflowNavigationMessage("Étape bloquée : l’approbation humaine des droits de cette source est requise.");
+        return;
+      }
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) {
+        setWorkflowNavigationMessage("Session expirée. Reconnectez-vous puis réessayez.");
+        return;
+      }
+      setQuarantineListBusy(true);
+      try {
+        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=100", {
+          headers: { authorization: "Bearer " + token }, cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
+        if (!response.ok) {
+          setWorkflowNavigationMessage(result.error || "Lecture de la quarantaine impossible.");
+          return;
+        }
+        const documents = result.documents ?? [];
+        setQuarantineDocuments(documents);
+        const selectedDocument = documents.find((item) => item.candidate_id === rightsSelectedId);
+        if (workflowStep === 3 && !selectedDocument) {
+          setWorkflowNavigationMessage("Téléchargez et conservez d’abord ce document dans la quarantaine privée avant de passer à l’étape 4.");
+          return;
+        }
+        if (workflowStep === 4 && (!selectedDocument || selectedDocument.extracted_characters <= 0)) {
+          setWorkflowNavigationMessage("Le document doit être présent dans la quarantaine et son texte extrait avant de passer à l’étape 5. Vérifiez le fichier ou relancez l’extraction.");
+          return;
+        }
+      } catch (error) {
+        setWorkflowNavigationMessage(error instanceof Error ? error.message : "Vérification de la quarantaine impossible.");
+        return;
+      } finally {
+        setQuarantineListBusy(false);
+      }
     }
+    setWorkflowNavigationMessage("");
     setWorkflowStep((step) => Math.min(5, step + 1));
   }
 
@@ -1161,9 +1207,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   {[1,2,3,4,5].map((step) => <span key={step} className={"h-2 flex-1 rounded-full " + (workflowStep >= step ? "bg-emerald-600" : "bg-slate-200")} />)}
                   <span className="ml-2 whitespace-nowrap text-xs font-semibold text-slate-600">Étape {workflowStep}/5</span>
                 </div>
+                {workflowNavigationMessage && <p role="alert" aria-live="polite" className="w-full rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">{workflowNavigationMessage}</p>}
                 <div className="flex gap-2">
-                  <Button type="button" onClick={() => setWorkflowStep((step) => Math.max(1, step - 1))} disabled={workflowStep === 1} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédent</Button>
-                  <Button type="button" onClick={() => void advanceWorkflowStep()} disabled={workflowStep === 5 || !canAdvanceWorkflow || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">Suivante</Button>
+                  <Button type="button" onClick={() => { setWorkflowNavigationMessage(""); setWorkflowStep((step) => Math.max(1, step - 1)); }} disabled={workflowStep === 1} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédent</Button>
+                  <Button type="button" onClick={() => void advanceWorkflowStep()} disabled={workflowStep === 5 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">Suivante</Button>
                 </div>
               </div>
             </section>
