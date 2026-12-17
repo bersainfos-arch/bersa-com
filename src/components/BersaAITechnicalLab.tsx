@@ -452,6 +452,23 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 </div>
               </div>
               <div className="space-y-4 p-4 sm:p-5">
+                {rightsCandidates.length === 0 && (
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 sm:p-4">
+                    <div className="flex items-start gap-2">
+                      <div className="rounded-lg bg-white p-2 text-blue-700"><Search className="size-4" /></div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-blue-950">Votre première action : charger les sources</p>
+                        <p className="mt-1 text-xs leading-5 text-blue-950">Choisissez un dossier ci-dessous, puis appuyez sur « Charger les sources ». BERSA affichera les publications repérées dans ce domaine. Cette action ne télécharge aucun document intégral et ne lance aucun entraînement.</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                      <div className="rounded-lg bg-white/80 p-2.5"><p className="text-[11px] font-bold text-blue-950">1 · Repérer</p><p className="mt-1 text-[11px] leading-4 text-slate-600">Afficher les références et ouvrir leur site d’origine.</p></div>
+                      <div className="rounded-lg bg-white/80 p-2.5"><p className="text-[11px] font-bold text-blue-950">2 · Vérifier</p><p className="mt-1 text-[11px] leading-4 text-slate-600">Lire la licence du document exact et consigner la preuve.</p></div>
+                      <div className="rounded-lg bg-white/80 p-2.5"><p className="text-[11px] font-bold text-blue-950">3 · Préparer</p><p className="mt-1 text-[11px] leading-4 text-slate-600">Conserver le fichier autorisé, puis contrôler avant tout import.</p></div>
+                    </div>
+                    <p className="mt-3 text-[11px] leading-4 text-blue-900"><strong>But :</strong> constituer progressivement un corpus fiable pour BERSA-LM, sans utiliser de contenu dont les droits ne sont pas établis.</p>
+                  </div>
+                )}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <label className="mb-1 block text-xs font-semibold">Dossier scientifique à examiner</label>
