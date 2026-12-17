@@ -473,6 +473,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         </Button>
                       </div>
                       <p className="break-all text-muted-foreground">SHA-256 : {document.sha256}</p>
+                      <p className="break-all text-muted-foreground">ID de quarantaine à reporter dans le JSONL : {document.document_id}</p>
                       <p>Enregistré : {new Date(document.created_at).toLocaleString()}</p>
                       <p className="text-muted-foreground">Éligible à l’entraînement : non</p>
                     </div>
@@ -518,7 +519,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <div className="space-y-2 rounded-lg border bg-background p-3">
             <div>
               <p className="text-xs font-semibold">Importer un corpus scientifique vers Supabase</p>
-              <p className="text-[11px] text-muted-foreground">Réservé aux opérateurs autorisés. Format JSONL, maximum 5 Mio. Utilisez le même identifiant pour réunir les dix dossiers d’un même corpus ; créez un nouvel identifiant pour une nouvelle version du corpus. Chaque ligne doit fournir le texte, l’URL source, le candidateId SHA-256, l’attribution, l’autorisation et includeInTraining=true. Les autorisations « CC », domaine public et permission explicite sont admises seulement si le registre contient une validation humaine actuelle ; l’import ne lance aucun entraînement.</p>
+              <p className="text-[11px] text-muted-foreground">Réservé aux opérateurs autorisés. Format JSONL, maximum 5 Mio. Utilisez le même identifiant pour réunir les dix dossiers d’un même corpus ; créez un nouvel identifiant pour une nouvelle version du corpus. Chaque ligne doit fournir le texte intégral exact du document en quarantaine, son sourceUrl, candidateId, quarantineDocumentId, attribution, authorization et includeInTraining=true. Le serveur compare le texte, l’URL et l’empreinte au fichier privé avant toute admission. Les autorisations « CC », domaine public et permission explicite sont admises seulement si le registre contient une validation humaine actuelle ; l’import ne lance aucun entraînement.</p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="space-y-1 text-xs">Dossier
