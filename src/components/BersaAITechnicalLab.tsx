@@ -43,6 +43,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsLoading, setRightsLoading] = useState(false);
   const [rightsBusy, setRightsBusy] = useState(false);
   const [rightsMessage, setRightsMessage] = useState("");
+  const [quarantineContent, setQuarantineContent] = useState("");
+  const [quarantineContentType, setQuarantineContentType] = useState("text/html");
+  const [quarantineBusy, setQuarantineBusy] = useState(false);
+  const [quarantineMessage, setQuarantineMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -168,6 +172,55 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Décision non enregistrée.");
     } finally { setRightsBusy(false); }
+  }
+
+  async function quarantineSelectedDocument() {
+    const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+    if (!selected || quarantineBusy) return;
+    if (selected.latestReview?.decision !== "approved") {
+      setQuarantineMessage("Une décision humaine approuvant les droits doit être enregistrée avant la conservation du document.");
+      return;
+    }
+    if (!quarantineContent.trim()) {
+      setQuarantineMessage("Collez le texte intégral ou le contenu HTML/XML du document vérifié.");
+      return;
+    }
+    if (new TextEncoder().encode(quarantineContent).byteLength > 2 * 1024 * 1024) {
+      setQuarantineMessage("Document trop volumineux : maximum 2 Mio.");
+      return;
+    }
+    setQuarantineBusy(true);
+    setQuarantineMessage("Extraction et conservation privée en cours…");
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-document-quarantine", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({
+          dossierId: corpusDossier,
+          candidateId: selected.candidateId,
+          contentType: quarantineContentType,
+          sourceContent: quarantineContent,
+        }),
+      });
+      const result = await response.json() as {
+        error?: string;
+        characterCount?: number;
+        document?: { sha256?: string };
+      };
+      if (!response.ok) throw new Error(result.error || "Mise en quarantaine impossible.");
+      setQuarantineMessage(
+        "Document conservé en quarantaine privée (" + (result.characterCount ?? 0).toLocaleString() +
+        " caractères). Il reste exclu de l’entraînement. Empreinte : " + (result.document?.sha256 ?? "indisponible")
+      );
+      setQuarantineContent("");
+    } catch (error) {
+      setQuarantineMessage(error instanceof Error ? error.message : "Mise en quarantaine impossible.");
+    } finally {
+      setQuarantineBusy(false);
+    }
   }
 
   function update(result: TestResult) {
@@ -321,6 +374,20 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     <p className="mt-1 break-all">Candidate ID : {rightsSelectedId}</p>
                   </div>
                 )}
+                <div className="space-y-2 rounded-md border p-3">
+                  <p className="text-xs font-medium">Document intégral — quarantaine privée</p>
+                  <p className="text-[11px] text-muted-foreground">Après approbation humaine des droits, collez le contenu HTML/XML ou texte du document obtenu depuis la source originale. Aucun téléchargement externe automatique n’est effectué. Taille maximale : 2 Mio. Le document reste exclu de l’entraînement.</p>
+                  <label className="block space-y-1 text-xs">Format du contenu
+                    <select value={quarantineContentType} onChange={(event) => setQuarantineContentType(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2">
+                      <option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
+                    </select>
+                  </label>
+                  <textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez ici le contenu intégral de la source autorisée…" className="min-h-32 w-full rounded-md border bg-background p-2 text-xs" maxLength={2 * 1024 * 1024} />
+                  <Button size="sm" variant="outline" onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || !quarantineContent.trim()}>
+                    {quarantineBusy ? "Traitement…" : "Extraire et conserver en quarantaine"}
+                  </Button>
+                  {quarantineMessage && <p className="text-[11px] text-muted-foreground">{quarantineMessage}</p>}
+                </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label className="space-y-1 text-xs">Décision
                     <select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="h-9 w-full rounded-md border bg-background px-2">
