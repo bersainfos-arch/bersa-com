@@ -10,7 +10,10 @@ import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
-type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string } };
+type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string; humanReviewed: boolean } };
+function hasHumanApprovedRights(candidate: RightsCandidate | undefined): boolean {
+  return candidate?.latestReview?.decision === "approved" && candidate.latestReview.humanReviewed === true;
+}
 type DetectedRightsEvidence = { kind: string; label: string; matchedText: string; scope: string; source: string };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: false; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: false }; content: string };
@@ -450,7 +453,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function downloadSelectedSourceDocument() {
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || sourceDownloadBusy) return;
-    if (selected.latestReview?.decision !== "approved") {
+    if (!hasHumanApprovedRights(selected)) {
       setQuarantineMessage("Téléchargement verrouillé : enregistrez d’abord une décision humaine approuvant les droits de ce document précis.");
       return;
     }
@@ -576,7 +579,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function quarantineSelectedDocument() {
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || quarantineBusy) return;
-    if (selected.latestReview?.decision !== "approved") {
+    if (!hasHumanApprovedRights(selected)) {
       setQuarantineMessage("Une autorisation des droits doit être enregistrée avant la conservation du document.");
       return;
     }
@@ -866,7 +869,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const canAdvanceWorkflow = workflowStep === 1
     ? rightsCandidates.length > 0 && Boolean(rightsSelectedId)
     : workflowStep === 2
-      ? selectedWorkflowCandidate?.latestReview?.decision === "approved"
+      ? hasHumanApprovedRights(selectedWorkflowCandidate)
       : workflowStep === 3
         ? quarantineSaved || quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId)
         : workflowStep === 4
@@ -914,7 +917,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <div className="grid grid-cols-2 gap-2 text-center text-[10px] font-medium sm:grid-cols-5">
             {[
               { label: "Sources", done: rightsCandidates.length > 0 },
-              { label: "Droits", done: rightsCandidates.some((item) => item.candidateId === rightsSelectedId && item.latestReview?.decision === "approved") },
+              { label: "Droits", done: rightsCandidates.some((item) => item.candidateId === rightsSelectedId && hasHumanApprovedRights(item)) },
               { label: "Fichier", done: quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId) },
               { label: "Contrôle", done: quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId && item.extraction_status === "completed" && item.extracted_characters > 0) },
               { label: "Corpus", done: firstCorpusDocumentAccepted },
@@ -967,12 +970,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
                       <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSaved(false); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
-                        {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.decision ?? "À examiner"}</option>)}
+                        {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.humanReviewed === false ? "ancienne approbation automatique à revalider" : candidate.latestReview?.decision ?? "À examiner"}</option>)}
                       </select>
                     </label>
                     {rightsCandidates.find((item) => item.candidateId === rightsSelectedId) && (
                       <div className="space-y-2 rounded-lg border bg-background p-3 text-xs">
-                        <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.provider}</span><span className="rounded-full bg-muted px-2 py-1">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision ?? "Aucune décision"}</span></div>
+                        <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.provider}</span><span className="rounded-full bg-muted px-2 py-1">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.humanReviewed === false ? "Approbation automatique antérieure — validation humaine requise" : rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision ?? "Aucune décision"}</span></div>
                         <p className="font-semibold leading-5">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.title}</p>
                         <a className="block break-all text-primary underline underline-offset-2" href={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl} target="_blank" rel="noopener noreferrer">Ouvrir la source originale ↗</a>
                         <p className="leading-5 text-muted-foreground">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.excerpt}</p>
@@ -990,7 +993,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   const officialLicenseUrl = review?.authorization === "cc0" ? "https://creativecommons.org/publicdomain/zero/1.0/"
                     : review?.authorization === "cc-by" ? "https://creativecommons.org/licenses/by/4.0/"
                     : review?.authorization === "cc-by-sa" ? "https://creativecommons.org/licenses/by-sa/4.0/" : "";
-                  const licenseUrl = review?.decision === "approved"
+                  const licenseUrl = (review?.decision === "approved" && review?.humanReviewed === true)
                     ? officialLicenseUrl || (review?.authorization === "public-domain" || review?.authorization === "explicit-permission" ? review.evidenceUrl : "")
                     : "";
                   return (
@@ -998,7 +1001,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       <article className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70 p-4 shadow-sm">
                         <div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="size-4" /><p className="text-xs font-bold uppercase tracking-wide">Licence & autorisation</p></div>
                         <p className="mt-2 text-sm font-bold text-slate-900">{review?.authorization ? review.authorization.replaceAll("-", " ").toUpperCase() : "Licence à vérifier"}</p>
-                        <p className="mt-1 text-xs leading-5 text-slate-600">{review?.decision === "approved" ? "Décision humaine enregistrée pour cette source." : "Aucune approbation définitive enregistrée."}</p>
+                        <p className="mt-1 text-xs leading-5 text-slate-600">{(review?.decision === "approved" && review?.humanReviewed === true) ? "Décision humaine enregistrée pour cette source." : "Aucune approbation définitive enregistrée."}</p>
                         {licenseUrl ? <a href={licenseUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 shadow-sm">{review?.authorization === "explicit-permission" || review?.authorization === "public-domain" ? "Voir la preuve enregistrée" : "Voir la licence officielle"} <span aria-hidden="true">↗</span></a> : <a href="https://creativecommons.org/licenses/" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 shadow-sm">Consulter les licences <span aria-hidden="true">↗</span></a>}
                       </article>
                       <article className="rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-4 shadow-sm">
@@ -1012,7 +1015,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 })()}
 
                 {rightsCandidates.length > 0 && (
-                  <details hidden={workflowStep !== 2} open={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="group overflow-hidden rounded-xl border">
+                  <details hidden={workflowStep !== 2} open={!hasHumanApprovedRights(rightsCandidates.find((item) => item.candidateId === rightsSelectedId))} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
                       <div><p className="text-sm font-semibold">2. Vérifier et approuver les droits</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
@@ -1071,7 +1074,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   </details>
                 )}
                 {rightsCandidates.length > 0 && (
-                  <details hidden={workflowStep !== 3} open={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision === "approved"} className="group overflow-hidden rounded-xl border">
+                  <details hidden={workflowStep !== 3} open={hasHumanApprovedRights(rightsCandidates.find((item) => item.candidateId === rightsSelectedId))} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
                       <div><p className="text-sm font-semibold">3. Télécharger et conserver le document</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
@@ -1079,10 +1082,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     <div className="space-y-3 border-t bg-slate-50/50 p-3 sm:p-4">
                       
                       <div className="min-w-0 space-y-2">
-                        <Button type="button" variant="outline" onClick={() => void downloadSelectedSourceDocument()} disabled={sourceDownloadBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="flex h-auto min-h-11 w-full max-w-full whitespace-normal break-words px-3 py-3 text-center leading-5">
+                        <Button type="button" variant="outline" onClick={() => void downloadSelectedSourceDocument()} disabled={sourceDownloadBusy || !rightsSelectedId || !hasHumanApprovedRights(rightsCandidates.find((item) => item.candidateId === rightsSelectedId))} className="flex h-auto min-h-11 w-full max-w-full whitespace-normal break-words px-3 py-3 text-center leading-5">
                           {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 shrink-0 animate-spin" />Récupération…</> : <><FileText className="mr-2 size-4 shrink-0" />Télécharger directement le document</>}
                         </Button>
-                        {rightsSelectedId && rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" && <p className="break-words text-xs leading-5 text-amber-800">Téléchargement disponible après approbation humaine des droits de cette source.</p>}
+                        {rightsSelectedId && !hasHumanApprovedRights(rightsCandidates.find((item) => item.candidateId === rightsSelectedId)) && <p className="break-words text-xs leading-5 text-amber-800">Téléchargement disponible après approbation humaine des droits de cette source.</p>}
                         {downloadFallbackUrl && <p className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Le serveur de l’éditeur ne permet pas le transfert automatique de cette ressource.</p>}
                         {downloadReady && <div className="w-full min-w-0 space-y-2 rounded-lg border border-green-200 bg-green-50 p-3 text-xs text-slate-800" role="status"><p className="break-all font-semibold">Document prêt : {downloadReady.name}</p><a href={downloadReady.url} download={downloadReady.name} onClick={() => setQuarantineMessage("Téléchargement demandé : " + downloadReady.name)} className="flex min-h-12 w-full min-w-0 items-center justify-center rounded-lg bg-slate-900 px-3 py-3 text-center font-semibold leading-5 text-white hover:bg-slate-700">Enregistrer le fichier sur mon téléphone</a><a href={downloadReady.url} target="_blank" rel="noopener noreferrer" className="block break-words text-center font-medium text-slate-700 underline underline-offset-2">Ouvrir le document si l’enregistrement est bloqué</a><p className="break-words text-[11px] leading-4 text-slate-600">Le document est aussi préparé pour la quarantaine privée. Le navigateur peut demander de confirmer l’enregistrement.</p></div>}
                       </div>
@@ -1097,7 +1100,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                           {quarantinePdfFile && <span className="mt-2 block break-all text-muted-foreground">{quarantinePdfFile.name} · {(quarantinePdfFile.size / 1024 / 1024).toFixed(2)} Mio</span>}
                         </label>
                       ) : <label className="block text-xs font-semibold">Contenu intégral du document<textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez le contenu intégral de la source autorisée…" className="mt-1.5 min-h-36 w-full rounded-lg border bg-background p-3 text-xs font-normal leading-5" maxLength={10 * 1024 * 1024} /></label>}
-                      <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" || (["application/pdf", "image/png", "image/jpeg"].includes(quarantineContentType) ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
+                      <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || !hasHumanApprovedRights(rightsCandidates.find((item) => item.candidateId === rightsSelectedId)) || (["application/pdf", "image/png", "image/jpeg"].includes(quarantineContentType) ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
                         {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Ajouter le document téléchargé à la quarantaine privée</>}
                       </Button>
                       {quarantineMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{quarantineMessage}</p>}
