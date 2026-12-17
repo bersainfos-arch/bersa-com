@@ -166,7 +166,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const candidates = result.candidates ?? [];
       setRightsCandidates(candidates);
       setRightsSelectedId((current) => candidates.some((item) => item.candidateId === current) ? current : candidates[0]?.candidateId ?? "");
-      setRightsMessage(candidates.length + " source(s) chargée(s). Les licences explicitement compatibles sont autorisées automatiquement ; les cas ambigus restent soumis à examen humain.");
+      setRightsMessage(candidates.length + " source(s) chargée(s). Les licences détectées sont des indices ; chaque approbation exige une vérification humaine du document et de ses éléments tiers.");
       return true;
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
@@ -224,21 +224,21 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const effectiveAuthorization = result.authorization || result.review?.authorization || "";
         const restricted = effectiveAuthorization === "unknown";
         setRightsDetectedRestriction(restricted);
-        if (result.status === "automatically-approved" || result.status === "already-approved") setRightsDecision("approved");
-        else if (restricted) setRightsDecision("rejected");
+        if (result.status === "already-approved") setRightsDecision("approved");
+        else setRightsDecision("rejected");
         if (["cc0", "cc-by", "cc-by-sa", "explicit-permission", "public-domain"].includes(effectiveAuthorization)) setRightsAuthorization(effectiveAuthorization);
-        const approved = result.status === "automatically-approved" || result.status === "already-approved";
+        const approved = result.status === "already-approved";
         setRightsCommercial(approved ? true : false);
         setRightsDerivative(approved ? true : false);
-        setRightsInspectionMessage((result.licenseLabel || "Licence enregistrée") + " · " + (result.message || "Preuve disponible.") + " " + (result.licenseUrl || result.review?.evidenceUrl ? "Preuve : " + (result.licenseUrl || result.review?.evidenceUrl) : "") + (approved ? " · Preuve enregistrée automatiquement." : ""));
+        setRightsInspectionMessage((result.licenseLabel || "Licence enregistrée") + " · " + (result.message || "Preuve disponible.") + " " + (result.licenseUrl || result.review?.evidenceUrl ? "Preuve : " + (result.licenseUrl || result.review?.evidenceUrl) : "") + (approved ? " · Décision humaine déjà enregistrée." : " · Aucune approbation humaine enregistrée."));
       } else {
         setRightsDetectedRestriction(true);
         setRightsDecision("rejected");
         setRightsInspectionMessage(result.message || "Aucune licence automatiquement vérifiable. Une recherche manuelle reste nécessaire.");
       }
-      if (result.status === "automatically-approved" || result.status === "already-approved") {
+      if (result.status === "already-approved") {
         await loadRightsCandidates();
-        setRightsInspectionMessage("Licence et preuve officielle déjà enregistrées automatiquement. Le document peut passer au téléchargement et à la conservation.");
+        setRightsInspectionMessage("Une décision humaine est déjà enregistrée. Le document peut passer à l’étape suivante après actualisation du registre.");
       }
     } catch (error) {
       setRightsDetectedRestriction(false);
@@ -259,14 +259,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function inspectAllSourceLicenses() {
     if (rightsBatchBusy || rightsCandidates.length === 0) return;
     setRightsBatchBusy(true);
-    setRightsBatchMessage("Analyse des licences et autorisation des seules sources admissibles…");
+    setRightsBatchMessage("Analyse des licences ; aucune approbation automatique ne sera enregistrée…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const targets = [...rightsCandidates];
       const evidence: DetectedRightsEvidence[] = [];
-      const counts = { checked: 0, approved: 0, alreadyApproved: 0, manual: 0, failed: 0 };
+      const counts = { checked: 0, alreadyApproved: 0, manual: 0, failed: 0 };
       let cursor = 0;
       const worker = async () => {
         while (cursor < targets.length) {
@@ -317,8 +317,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 });
               }
             }
-            if (result.status === "automatically-approved") counts.approved += 1;
-            else if (result.status === "already-approved") counts.alreadyApproved += 1;
+            if (result.status === "already-approved") counts.alreadyApproved += 1;
             else counts.manual += 1;
             for (const item of result.rightsEvidence ?? []) {
               if (evidence.length < 2000) evidence.push({ ...item, source: selected.title + " · " + selected.canonicalUrl + " · " + item.source });
@@ -326,7 +325,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           } catch {
             counts.failed += 1;
           }
-          setRightsBatchMessage("Traitement : " + counts.checked + "/" + targets.length + " · " + counts.approved + " autorisation(s) automatique(s) · " + counts.manual + " examen(s) humain(s) · " + counts.failed + " échec(s).");
+          setRightsBatchMessage("Traitement : " + counts.checked + "/" + targets.length + " · " + counts.alreadyApproved + " décision(s) humaine(s) déjà enregistrée(s) · " + counts.manual + " examen(s) humain(s) requis · " + counts.failed + " échec(s).");
         }
       };
       await Promise.all(Array.from({ length: Math.min(3, targets.length) }, () => worker()));
@@ -337,9 +336,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       await loadRightsCandidates();
       setRightsBatchMessage(
         "Terminé : " + counts.checked + "/" + targets.length + " sources traitées · " +
-        counts.approved + " autorisation(s) automatique(s) enregistrée(s) · " +
-        counts.alreadyApproved + " déjà approuvée(s) · " + counts.manual +
-        " source(s) bloquée(s) pour examen humain · " + counts.failed + " échec(s). " +
+        counts.alreadyApproved + " approbation(s) humaine(s) déjà enregistrée(s) · " +
+        counts.manual + " source(s) à examiner humainement · " + counts.failed + " échec(s). " +
         "Les documents restent soumis à la quarantaine, à l’extraction et à la vérification finale avant admission au corpus. Aucun entraînement n’a été lancé."
       );
     } catch (error) {
@@ -1030,7 +1028,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         </Button>
                         {rightsInspectionMessage && <p className="rounded-md bg-white/80 p-2 leading-5" role="status">{rightsInspectionMessage}</p>}
                         <Button type="button" size="sm" variant="outline" onClick={() => void inspectAllSourceLicenses()} disabled={!rightsCandidates.length || rightsBatchBusy || rightsInspectBusy} className="w-full">
-                          {rightsBatchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Analyse groupée…</> : "Analyser et autoriser automatiquement les sources admissibles (" + rightsCandidates.length + ")"}
+                          {rightsBatchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Analyse groupée…</> : "Analyser les licences sans autorisation automatique (" + rightsCandidates.length + ")"}
                         </Button>
                         {rightsBatchMessage && <p className="rounded-md bg-white/80 p-2 leading-5" role="status">{rightsBatchMessage}</p>}
                         {rightsDetectedEvidence.length > 0 && (
