@@ -6,12 +6,24 @@ ALTER TABLE public.bersa_ai_extracted_documents
   ADD COLUMN IF NOT EXISTS ocr_partial boolean NOT NULL DEFAULT false;
 
 ALTER TABLE public.bersa_ai_extracted_documents
+  DROP CONSTRAINT IF EXISTS bersa_ai_extracted_documents_media_type_check;
+ALTER TABLE public.bersa_ai_extracted_documents
+  ADD CONSTRAINT bersa_ai_extracted_documents_media_type_check
+  CHECK (media_type IN ('text/html','application/xhtml+xml','application/xml','text/xml','application/pdf','text/plain','image/png','image/jpeg'));
+
+ALTER TABLE public.bersa_ai_extracted_documents
+  DROP CONSTRAINT IF EXISTS bersa_ai_extracted_documents_original_path_check;
+ALTER TABLE public.bersa_ai_extracted_documents
   ADD CONSTRAINT bersa_ai_extracted_documents_original_path_check
   CHECK (original_storage_path IS NULL OR original_storage_path ~
     '^original/[a-z0-9-]+/[a-f0-9]{64}/[a-f0-9]{64}\.bin$');
 ALTER TABLE public.bersa_ai_extracted_documents
+  DROP CONSTRAINT IF EXISTS bersa_ai_extracted_documents_extraction_method_check;
+ALTER TABLE public.bersa_ai_extracted_documents
   ADD CONSTRAINT bersa_ai_extracted_documents_extraction_method_check
   CHECK (extraction_method IN ('native','ocr'));
+ALTER TABLE public.bersa_ai_extracted_documents
+  DROP CONSTRAINT IF EXISTS bersa_ai_extracted_documents_ocr_pages_check;
 ALTER TABLE public.bersa_ai_extracted_documents
   ADD CONSTRAINT bersa_ai_extracted_documents_ocr_pages_check
   CHECK (ocr_pages_scanned BETWEEN 0 AND 500);
@@ -30,7 +42,7 @@ BEGIN
     OR p_candidate_id !~ '^[a-f0-9]{64}$'
     OR p_requested_url !~ '^https://' OR length(p_requested_url) > 2048
     OR p_final_url !~ '^https://' OR length(p_final_url) > 2048
-    OR p_media_type NOT IN ('text/html','application/xhtml+xml','application/xml','text/xml','application/pdf','text/plain')
+    OR p_media_type NOT IN ('text/html','application/xhtml+xml','application/xml','text/xml','application/pdf','text/plain','image/png','image/jpeg')
     OR p_storage_path !~ ('^quarantine/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}\.txt$')
     OR p_original_storage_path !~ ('^original/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}\.bin$')
     OR p_sha256 !~ '^[a-f0-9]{64}$'
