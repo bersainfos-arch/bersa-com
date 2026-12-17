@@ -922,7 +922,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       
                       <div className="min-w-0 space-y-2">
                         <Button type="button" variant="outline" onClick={() => void downloadSelectedSourceDocument()} disabled={sourceDownloadBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="flex h-auto min-h-11 w-full max-w-full whitespace-normal break-words px-3 py-3 text-center leading-5">
-                          {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 shrink-0 animate-spin" />Récupération…</> : <><FileText className="mr-2 size-4 shrink-0" />Récupérer le document depuis la source</>}
+                          {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 shrink-0 animate-spin" />Récupération…</> : <><FileText className="mr-2 size-4 shrink-0" />Télécharger directement le document</>}
                         </Button>
                         {rightsSelectedId && rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" && <p className="break-words text-xs leading-5 text-amber-800">Téléchargement disponible après approbation humaine des droits de cette source.</p>}
                         {downloadFallbackUrl && <a href={downloadFallbackUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-full min-w-0 items-center justify-center break-words rounded-lg border border-amber-300 bg-amber-50 px-3 py-3 text-center text-xs font-semibold leading-5 text-amber-950 underline underline-offset-2">Ouvrir la source officielle pour télécharger manuellement ↗</a>}
