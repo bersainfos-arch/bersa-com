@@ -325,6 +325,38 @@ async function inspectCandidateRightsAutomatically(request, dossierId, candidate
   }
   const inspected = await inspectCandidateLicense(request, dossierId, candidateId);
   const details = await inspected.json();
+  const inspectedUrl = typeof details.sourceUrl === "string" ? details.sourceUrl : "";
+  if (inspectedUrl.startsWith("https://")) {
+    const persisted = await supabaseAdmin.rpc("bersa_record_source_rights_evidence", {
+      p_dossier_id: dossierId,
+      p_candidate_id: candidateId,
+      p_inspected_url: inspectedUrl,
+      p_inspection_status: ["license-detected", "license-not-detected", "rights-evidence-detected", "manual-review-required"].includes(details.status)
+        ? details.status : "inspection-error",
+      p_detected_content_type: details.detectedContentType ?? "",
+      p_license_label: details.licenseLabel ?? "",
+      p_license_url: details.licenseUrl ?? "",
+      p_license_link_declared: details.licenseLinkDeclared === true,
+      p_evidence_description: details.evidenceDescription ?? details.message ?? details.error ?? "Analyse automatique sans conclusion exploitable ; contrôle humain requis.",
+      p_rights_evidence: Array.isArray(details.rightsEvidence) ? details.rightsEvidence.slice(0, 200) : [],
+      p_metadata_snapshot: {
+        title: details.title ?? "",
+        isPdf: details.isPdf === true,
+        imageAnalysis: details.imageAnalysis ?? {},
+        extractionWarnings: details.extractionWarnings ?? [],
+        detectedContentType: details.detectedContentType ?? "",
+        inspectedHttpStatus: inspected.status,
+      },
+    });
+    if (persisted.error || !persisted.data?.evidenceId) {
+      return Response.json({
+        status: "evidence-persistence-failed",
+        error: "L’analyse a eu lieu, mais sa preuve n’a pas pu être enregistrée dans Supabase. Aucune validation n’est accordée.",
+      }, { status: 503, headers: { "cache-control": "no-store" } });
+    }
+    details.persistedEvidenceId = persisted.data.evidenceId;
+    details.evidencePersisted = true;
+  }
   if (!inspected.ok) return Response.json(details, { status: inspected.status, headers: { "cache-control": "no-store" } });
   const decision = evaluateBersaAutomaticRightsApproval(details);
   if (!decision.approved || !decision.authorization) {
