@@ -46,6 +46,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsBusy, setRightsBusy] = useState(false);
   const [rightsInspectBusy, setRightsInspectBusy] = useState(false);
   const [rightsInspectionMessage, setRightsInspectionMessage] = useState("");
+  const [rightsDetectedRestriction, setRightsDetectedRestriction] = useState(false);
   const [rightsMessage, setRightsMessage] = useState("");
   const [quarantineContent, setQuarantineContent] = useState("");
   const [quarantineContentType, setQuarantineContentType] = useState("text/html");
@@ -165,6 +166,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       };
       if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
       if (result.status === "license-detected" && result.evidenceDescription) {
+        const restricted = result.authorization === "unknown";
+        setRightsDetectedRestriction(restricted);
+        if (restricted) setRightsDecision("rejected");
         if (["cc0", "cc-by", "cc-by-sa"].includes(result.authorization ?? "")) setRightsAuthorization(result.authorization!);
         setRightsEvidenceUrl(result.sourceUrl || selected.canonicalUrl);
         setRightsEvidenceDescription(result.evidenceDescription);
@@ -172,10 +176,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setRightsDerivative(false);
         setRightsInspectionMessage((result.licenseLabel || "Licence détectée") + " · " + (result.message || "Vérification humaine requise.") + " " + (result.licenseUrl ? "Preuve : " + result.licenseUrl : ""));
       } else {
+        setRightsDetectedRestriction(false);
+        setRightsDecision("rejected");
+        setRightsEvidenceDescription("");
         setRightsEvidenceUrl(result.sourceUrl || selected.canonicalUrl);
         setRightsInspectionMessage(result.message || "Aucune licence automatiquement vérifiable. Une recherche manuelle reste nécessaire.");
       }
     } catch (error) {
+      setRightsDetectedRestriction(false);
+      setRightsDecision("rejected");
+      setRightsEvidenceDescription("");
       setRightsInspectionMessage(error instanceof Error ? error.message : "Analyse de licence impossible.");
     } finally { setRightsInspectBusy(false); }
   }
@@ -183,6 +193,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function submitRightsReview() {
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || rightsBusy) return;
+    if (rightsDetectedRestriction && rightsDecision === "approved") {
+      setRightsMessage("Cette licence détectée comporte des restrictions incompatibles avec les droits commerciaux ou d’adaptation requis. L’approbation est bloquée.");
+      return;
+    }
     if (!rightsEvidenceUrl.trim() || rightsEvidenceDescription.trim().length < 10) {
       setRightsMessage("Ajoutez l’URL de preuve et une description précise d’au moins 10 caractères.");
       return;
@@ -521,7 +535,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
-                      <select value={rightsSelectedId} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
+                      <select value={rightsSelectedId} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedRestriction(false); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
                         {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.decision ?? "À examiner"}</option>)}
                       </select>
                     </label>
@@ -546,7 +560,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved">Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
+                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved" disabled={rightsDetectedRestriction}>Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
                         <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
                       </div>
                       <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-950">
@@ -565,7 +579,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que les adaptations et transformations nécessaires sont autorisées.</span></label>
                       </div>
-                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : "Enregistrer la décision humaine"}</Button>
+                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId || (rightsDetectedRestriction && rightsDecision === "approved")} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : "Enregistrer la décision humaine"}</Button>
                       {rightsMessage && <p className="text-xs leading-5 text-muted-foreground" role="status">{rightsMessage}</p>}
                     </div>
                   </details>
