@@ -307,17 +307,21 @@ async function automaticallyApproveCandidate(request, dossierId, candidateId) {
   const registry = getServerBersaSourceRightsReviewRegistry();
   const previous = await registry.getLatest(dossierId, candidateId);
   if (previous) {
-    if (previous.decision === "approved") {
+    if (previous.decision === "approved" && previous.humanReviewed) {
       return Response.json({
         status: "already-approved",
         message: "Une décision humaine approuvée existe déjà pour cette source.",
         review: previous,
       }, { headers: { "cache-control": "no-store" } });
     }
-    return Response.json({
-      status: "manual-review-required",
-      message: "Une décision humaine antérieure existe ; l’automatisation ne peut ni la remplacer ni la contourner.",
-    }, { headers: { "cache-control": "no-store" } });
+    if (previous.decision !== "approved") {
+      return Response.json({
+        status: "manual-review-required",
+        message: "Une décision humaine antérieure existe ; l’automatisation ne peut ni la remplacer ni la contourner.",
+      }, { headers: { "cache-control": "no-store" } });
+    }
+    // A legacy automated approval is not a human decision; keep its review ID
+    // available for a superseding human decision and continue with inspection.
   }
   const inspected = await inspectCandidateLicense(request, dossierId, candidateId);
   const details = await inspected.json();
