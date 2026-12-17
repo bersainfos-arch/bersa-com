@@ -2,6 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const MAX_JSONL_CHARACTERS = 4_500_000;
