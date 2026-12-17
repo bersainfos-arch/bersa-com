@@ -35,6 +35,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusDossier, setCorpusDossier] = useState("general");
   const [corpusId, setCorpusId] = useState("bersa-general-20261216");
   const [corpusBusy, setCorpusBusy] = useState(false);
+  const [workflowStep, setWorkflowStep] = useState(1);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -929,7 +930,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 </div>
               </div>
               <div className="space-y-4 p-4 sm:p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div hidden={workflowStep !== 1} className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <label className="mb-1 block text-xs font-semibold">Dossier scientifique à examiner</label>
                     <select value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setRightsCandidates([]); setRightsSelectedId(""); setRightsMessage(""); setQuarantineDocuments([]); setQuarantinePreview(null); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsSaveStatus(null); }} className="h-11 w-full rounded-lg border bg-background px-3 text-sm">
@@ -940,9 +941,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     {rightsLoading ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Chargement…</> : <><Search className="mr-2 size-4" />Charger les sources</>}
                   </Button>
                 </div>
-                {rightsMessage && <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs" role="status">{rightsMessage}</p>}
+                {rightsMessage && <p hidden={workflowStep !== 1} className="rounded-lg bg-muted/60 px-3 py-2 text-xs" role="status">{rightsMessage}</p>}
                 {rightsCandidates.length > 0 && (
-                  <div className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
+                  <div hidden={workflowStep !== 1} className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
                       <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
@@ -973,7 +974,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     ? officialLicenseUrl || (review?.authorization === "public-domain" || review?.authorization === "explicit-permission" ? review.evidenceUrl : "")
                     : "";
                   return (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div hidden={workflowStep !== 2} className="grid gap-3 sm:grid-cols-2">
                       <article className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70 p-4 shadow-sm">
                         <div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="size-4" /><p className="text-xs font-bold uppercase tracking-wide">Licence & autorisation</p></div>
                         <p className="mt-2 text-sm font-bold text-slate-900">{review?.authorization ? review.authorization.replaceAll("-", " ").toUpperCase() : "Licence à vérifier"}</p>
@@ -991,7 +992,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 })()}
 
                 {rightsCandidates.length > 0 && (
-                  <details open={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="group overflow-hidden rounded-xl border">
+                  <details hidden={workflowStep !== 2} open={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
                       <div><p className="text-sm font-semibold">2. Vérifier et approuver les droits</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
@@ -1050,7 +1051,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   </details>
                 )}
                 {rightsCandidates.length > 0 && (
-                  <details open={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision === "approved"} className="group overflow-hidden rounded-xl border">
+                  <details hidden={workflowStep !== 3} open={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision === "approved"} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
                       <div><p className="text-sm font-semibold">3. Télécharger et conserver le document</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
@@ -1084,7 +1085,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   </details>
                 )}
                 {rightsCandidates.length > 0 && (
-                  <details onToggle={(event) => { if (event.currentTarget.open) void loadQuarantinedDocuments(); }} className="group overflow-hidden rounded-xl border">
+                  <details hidden={workflowStep !== 4} onToggle={(event) => { if (event.currentTarget.open) void loadQuarantinedDocuments(); }} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
                       <div><p className="text-sm font-semibold">4. Registre de quarantaine et contrôle qualité</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
@@ -1104,9 +1105,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   </details>
                 )}
               </div>
+              <div className="flex flex-col gap-3 border-t bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-1.5" aria-label="Progression du formulaire">
+                  {[1,2,3,4,5].map((step) => <span key={step} className={"h-2 flex-1 rounded-full " + (workflowStep >= step ? "bg-emerald-600" : "bg-slate-200")} />)}
+                  <span className="ml-2 whitespace-nowrap text-xs font-semibold text-slate-600">Étape {workflowStep}/5</span>
+                </div>
+                <div className="flex gap-2">
+                  <Button type="button" onClick={() => setWorkflowStep((step) => Math.max(1, step - 1))} disabled={workflowStep === 1 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédant</Button>
+                  <Button type="button" onClick={() => { if (workflowStep === 3 && !quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId)) void loadQuarantinedDocuments(); setWorkflowStep((step) => Math.min(5, step + 1)); }} disabled={workflowStep === 5 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Suivante</Button>
+                </div>
+              </div>
             </section>
 
-            <details className="group overflow-hidden rounded-2xl border bg-background shadow-sm">
+            <details hidden={workflowStep !== 5} className="group overflow-hidden rounded-2xl border bg-background shadow-sm">
               <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 [&::-webkit-details-marker]:hidden sm:px-5">
                 <div className="rounded-xl bg-indigo-50 p-2.5 text-indigo-700"><Database className="size-5" /></div>
                 <div className="min-w-0 flex-1"><h3 className="text-sm font-bold">5. Admission contrôlée du corpus dans Supabase</h3></div>
