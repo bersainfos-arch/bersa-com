@@ -231,7 +231,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         "Pages analysées : " + result.pagesScanned + ". Mentions : " +
         (result.evidence.slice(0, 5).map((item) => item.label + " — " + item.matchedText).join(" | ") || "Aucune mention détectée") +
         (result.warnings.length ? ". Avertissements : " + result.warnings.join(" ") : "");
-      setRightsEvidenceDescription((current) => current.split("\n\n[OCR BERSA")[0].slice(0, 1200) + "\n\n" + ocrSummary.slice(0, 750));
+      setRightsEvidenceDescription((current) => (current.split("\n\n[OCR BERSA")[0] ?? "").slice(0, 1200) + "\n\n" + ocrSummary.slice(0, 750));
       const details = [
         result.pagesScanned + " page(s)/image(s) analysée(s)",
         result.evidence.length + " mention(s) de droits détectée(s)",
