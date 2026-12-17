@@ -257,21 +257,26 @@ async function handleQuarantine(request) {
     const originalSha256 = await sha256Hex(sourceBytes);
     const storagePath = `quarantine/${dossierId}/${candidateId}/${sha256}.txt`;
     const originalStoragePath = `original/${dossierId}/${candidateId}/${originalSha256}.bin`;
-    const { error: originalUploadError } = await supabaseAdmin.storage.from(BUCKET).upload(originalStoragePath, sourceBytes, {
-      contentType,
-      upsert: false,
-      cacheControl: "0",
-    });
+    // Les deux objets indépendants sont envoyés en parallèle : cela évite
+    // d'attendre deux allers-retours réseau successifs vers le stockage privé.
+    const [originalUpload, extractedUpload] = await Promise.all([
+      supabaseAdmin.storage.from(BUCKET).upload(originalStoragePath, sourceBytes, {
+        contentType, upsert: false, cacheControl: "0",
+      }),
+      supabaseAdmin.storage.from(BUCKET).upload(storagePath, bytes, {
+        contentType: "text/plain; charset=utf-8", upsert: false, cacheControl: "0",
+      }),
+    ]);
+    const originalUploadError = originalUpload.error;
+    const uploadError = extractedUpload.error;
     const originalAlreadyStored = Boolean(originalUploadError && /already exists|duplicate/i.test(originalUploadError.message));
+    const alreadyStored = Boolean(uploadError && /already exists|duplicate/i.test(uploadError.message));
     if (originalUploadError && !originalAlreadyStored) {
+      if (!alreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
       throw new Error("Conservation du fichier original impossible : " + originalUploadError.message);
     }
-    const { error: uploadError } = await supabaseAdmin.storage.from(BUCKET).upload(storagePath, bytes, {
-      contentType: "text/plain; charset=utf-8", upsert: false, cacheControl: "0",
-    });
-    const alreadyStored = Boolean(uploadError && /already exists|duplicate/i.test(uploadError.message));
     if (uploadError && !alreadyStored) {
-      if (!originalAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([originalStoragePath]);
+      if (!originalAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([originalStoragePath]).catch(() => undefined);
       throw new Error("Stockage privé du texte extrait impossible : " + uploadError.message);
     }
 
