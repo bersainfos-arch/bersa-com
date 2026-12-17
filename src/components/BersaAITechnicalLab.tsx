@@ -190,7 +190,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         status?: string; error?: string; message?: string; authorization?: string;
         licenseLabel?: string; licenseUrl?: string; sourceUrl?: string;
         evidenceDescription?: string; commercialUseSuggested?: boolean; derivativeUseSuggested?: boolean;
-        review?: { reviewId?: string; authorization?: string; decision?: string };
+        review?: { reviewId?: string; authorization?: string; decision?: string; evidenceUrl?: string; evidenceDescription?: string };
         rightsEvidence?: DetectedRightsEvidence[]; imageAnalysis?: { imageElementsFound?: number; embeddedMediaElementsFound?: number; imageMetadataAndCaptionsScanned?: boolean; pixelTextOcr?: string };
       };
       if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
@@ -212,29 +212,31 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         "Images intégrées : " + imageCount + " ; médias intégrés : " + (result.imageAnalysis?.embeddedMediaElementsFound ?? 0) + ". OCR du texte imprimé dans les pixels : " + (result.imageAnalysis?.pixelTextOcr || "non effectué") + ".",
         "Conclusion : ce rapport décrit les détections et leurs limites ; il ne vaut ni autorisation juridique ni admission au corpus. Les points non établis restent à vérifier humainement."
       ].join("\n").slice(0, 2000);
-      setRightsEvidenceUrl(result.licenseUrl || "");
+      setRightsEvidenceUrl(result.licenseUrl || result.review?.evidenceUrl || "");
       setRightsEvidenceDescription((current) => {
         const ocrIndex = current.indexOf("[OCR BERSA");
         const ocrNote = ocrIndex >= 0 ? current.slice(ocrIndex) : "";
-        return [result.evidenceDescription || generatedDescription, ocrNote].filter(Boolean).join("\n").slice(0, 2000);
+        return [result.evidenceDescription || result.review?.evidenceDescription || generatedDescription, ocrNote].filter(Boolean).join("\n").slice(0, 2000);
       });
-      if (["license-detected", "automatically-approved"].includes(result.status ?? "") && (result.evidenceDescription || result.licenseLabel)) {
+      if (["license-detected", "automatically-approved", "already-approved"].includes(result.status ?? "") && (result.evidenceDescription || result.review?.evidenceDescription || result.licenseLabel)) {
         const effectiveAuthorization = result.authorization || result.review?.authorization || "";
         const restricted = effectiveAuthorization === "unknown";
         setRightsDetectedRestriction(restricted);
-        if (restricted) setRightsDecision("rejected");
-        if (["cc0", "cc-by", "cc-by-sa"].includes(effectiveAuthorization)) setRightsAuthorization(effectiveAuthorization);
-        setRightsCommercial(result.status === "automatically-approved" ? true : false);
-        setRightsDerivative(result.status === "automatically-approved" ? true : false);
-        setRightsInspectionMessage((result.licenseLabel || "Licence détectée") + " · " + (result.message || "Vérification humaine requise.") + " " + (result.licenseUrl ? "Preuve : " + result.licenseUrl : "") + (result.status === "automatically-approved" ? " · Preuve enregistrée automatiquement." : ""));
+        if (result.status === "automatically-approved" || result.status === "already-approved") setRightsDecision("approved");
+        else if (restricted) setRightsDecision("rejected");
+        if (["cc0", "cc-by", "cc-by-sa", "explicit-permission", "public-domain"].includes(effectiveAuthorization)) setRightsAuthorization(effectiveAuthorization);
+        const approved = result.status === "automatically-approved" || result.status === "already-approved";
+        setRightsCommercial(approved ? true : false);
+        setRightsDerivative(approved ? true : false);
+        setRightsInspectionMessage((result.licenseLabel || "Licence enregistrée") + " · " + (result.message || "Preuve disponible.") + " " + (result.licenseUrl || result.review?.evidenceUrl ? "Preuve : " + (result.licenseUrl || result.review?.evidenceUrl) : "") + (approved ? " · Preuve enregistrée automatiquement." : ""));
       } else {
         setRightsDetectedRestriction(true);
         setRightsDecision("rejected");
         setRightsInspectionMessage(result.message || "Aucune licence automatiquement vérifiable. Une recherche manuelle reste nécessaire.");
       }
-      if (result.status === "automatically-approved") {
+      if (result.status === "automatically-approved" || result.status === "already-approved") {
         await loadRightsCandidates();
-        setRightsInspectionMessage("Licence et preuve officielle enregistrées automatiquement. Le document peut passer au téléchargement et à la conservation.");
+        setRightsInspectionMessage("Licence et preuve officielle déjà enregistrées automatiquement. Le document peut passer au téléchargement et à la conservation.");
       }
     } catch (error) {
       setRightsDetectedRestriction(false);
