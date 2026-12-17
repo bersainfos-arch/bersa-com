@@ -48,6 +48,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsDerivative, setRightsDerivative] = useState(false);
   const [rightsLoading, setRightsLoading] = useState(false);
   const [rightsBusy, setRightsBusy] = useState(false);
+  const [rightsSaveStatus, setRightsSaveStatus] = useState<"pending" | "success" | "error" | null>(null);
   const [rightsInspectBusy, setRightsInspectBusy] = useState(false);
   const [rightsBatchBusy, setRightsBatchBusy] = useState(false);
   const [rightsBatchMessage, setRightsBatchMessage] = useState("");
@@ -382,19 +383,24 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function submitRightsReview() {
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || rightsBusy) return;
+    const reject = (message: string) => {
+      setRightsSaveStatus("error");
+      setRightsMessage(message);
+    };
     if ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved" && rightsAuthorization !== "explicit-permission") {
-      setRightsMessage("Une restriction a été détectée. Pour poursuivre, sélectionnez « Permission écrite explicite », joignez la preuve du titulaire des droits et confirmez les usages commercial et d’adaptation.");
+      reject("Échec : une restriction a été détectée. Sélectionnez « Permission écrite explicite » et joignez la preuve du titulaire des droits.");
       return;
     }
     if (!rightsEvidenceUrl.trim() || rightsEvidenceDescription.trim().length < 10) {
-      setRightsMessage("Ajoutez l’URL de preuve et une description précise d’au moins 10 caractères.");
+      reject("Échec : ajoutez l’URL de preuve et une description précise d’au moins 10 caractères.");
       return;
     }
     if (rightsDecision === "approved" && (!rightsCommercial || !rightsDerivative)) {
-      setRightsMessage("Pour approuver, confirmez explicitement les droits d’usage commercial et d’adaptation.");
+      reject("Échec : confirmez explicitement les droits d’usage commercial et d’adaptation.");
       return;
     }
     setRightsBusy(true);
+    setRightsSaveStatus("pending");
     setRightsMessage("Enregistrement de la décision humaine…");
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -413,10 +419,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       const result = await response.json() as { error?: string; review?: { decision: string } };
       if (!response.ok) throw new Error(result.error || "Décision non enregistrée.");
-      setRightsMessage("Décision « " + (result.review?.decision ?? rightsDecision) + " » enregistrée. L’admission au corpus reste distincte.");
       await loadRightsCandidates();
+      setRightsSaveStatus("success");
+      setRightsMessage("Réussite : décision humaine « " + (result.review?.decision ?? rightsDecision) + " » enregistrée et confirmée par le serveur. L’admission au corpus reste une étape distincte.");
     } catch (error) {
-      setRightsMessage(error instanceof Error ? error.message : "Décision non enregistrée.");
+      setRightsSaveStatus("error");
+      setRightsMessage("Échec de l’enregistrement : " + (error instanceof Error ? error.message : "erreur inconnue."));
     } finally { setRightsBusy(false); }
   }
 
@@ -424,11 +432,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || sourceDownloadBusy) return;
     if (selected.latestReview?.decision !== "approved") {
-      setQuarantineMessage("Obtenez d’abord une autorisation des droits valide pour le document exact.");
+      setQuarantineMessage("Téléchargement verrouillé : enregistrez d’abord une décision humaine approuvant les droits de ce document précis.");
       return;
     }
     setSourceDownloadBusy(true);
-    setQuarantineMessage("Téléchargement sécurisé du document depuis la source…");
+    setDownloadReady(null);
+    setQuarantineMessage("Récupération du document…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -438,9 +447,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       if (!response.ok) {
         const failure = await response.json().catch(() => ({})) as { error?: string };
-        throw new Error(failure.error || "Téléchargement direct impossible.");
+        throw new Error(failure.error || "Téléchargement direct impossible (HTTP " + response.status + ").");
       }
       const contentType = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
+      const supportedTypes = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"];
+      if (!supportedTypes.includes(contentType)) throw new Error("Format non pris en charge pour la quarantaine : " + (contentType || "inconnu") + ".");
       const blob = await response.blob();
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Document vide ou supérieur à 10 Mio.");
       const disposition = response.headers.get("content-disposition") || "";
@@ -448,25 +459,22 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const extension = contentType === "application/pdf" ? ".pdf"
         : contentType.includes("xml") ? ".xml" : contentType === "text/plain" ? ".txt" : ".html";
       const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
-      // Android/WebViews may discard a synthetic click after awaited network work.
-      // Keep the Blob URL in the UI and let the user activate a real, visible anchor.
-      const objectUrl = URL.createObjectURL(blob);
-      if (downloadReady?.url) URL.revokeObjectURL(downloadReady.url);
-      setDownloadReady({ url: objectUrl, name: fileName });
       if (contentType === "application/pdf") {
         setQuarantineContentType("application/pdf");
         setQuarantinePdfFile(new File([blob], fileName, { type: "application/pdf" }));
         setQuarantineContent("");
-      } else if (["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
-        setQuarantineContentType(contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType);
+      } else {
+        const normalizedType = contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType;
+        setQuarantineContentType(normalizedType);
         setQuarantineContent(await blob.text());
         setQuarantinePdfFile(null);
-      } else {
-        throw new Error("Format téléchargé non pris en charge pour la quarantaine.");
       }
-      setQuarantineMessage("Téléchargement lancé : « " + fileName + " » (" + (blob.size / 1024).toFixed(0) + " Kio). Le fichier est aussi prérempli pour la quarantaine privée. Si le navigateur bloque le téléchargement automatique, utilisez le lien « Télécharger le fichier prêt ».");
+      const objectUrl = URL.createObjectURL(blob);
+      setDownloadReady({ url: objectUrl, name: fileName });
+      setQuarantineMessage("Document récupéré avec succès (" + (blob.size / 1024).toFixed(0) + " Kio). Appuyez maintenant sur « Enregistrer le fichier » pour le sauvegarder sur votre téléphone. Le contenu est également préparé pour la quarantaine privée.");
     } catch (error) {
-      setQuarantineMessage(error instanceof Error ? error.message : "Téléchargement direct impossible.");
+      setDownloadReady(null);
+      setQuarantineMessage("Téléchargement échoué : " + (error instanceof Error ? error.message : "erreur inconnue.") + " Vous pouvez réessayer.");
     } finally { setSourceDownloadBusy(false); }
   }
 
@@ -696,8 +704,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     : <CircleAlert className="size-4 text-amber-600" />;
 
   return (
-    <section className="w-full min-w-0 bg-slate-50/70 px-3 py-4 sm:px-5 sm:py-6">
-      <div className="mx-auto w-full max-w-5xl space-y-5">
+    <section className="w-full min-w-0 max-w-full overflow-x-hidden bg-slate-50/70 px-2 py-3 sm:px-5 sm:py-6">
+      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 sm:space-y-5">
         <header className="overflow-hidden rounded-2xl border bg-background shadow-sm">
           <div className="bg-gradient-to-r from-slate-950 via-slate-800 to-blue-950 px-4 py-5 text-white sm:px-6">
             <div className="flex items-start gap-3">
@@ -845,8 +853,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que les adaptations et transformations nécessaires sont autorisées.</span></label>
                       </div>
-                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId || ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved" && rightsAuthorization !== "explicit-permission")} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : rightsDecision === "approved" ? "Approuver et enregistrer les droits" : "Enregistrer la décision humaine"}</Button>
-                      {rightsMessage && <p className="text-xs leading-5 text-muted-foreground" role="status">{rightsMessage}</p>}
+                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId} className="w-full min-w-0 whitespace-normal break-words text-center leading-5 sm:w-auto">{rightsBusy ? "Enregistrement…" : rightsDecision === "approved" ? "Approuver et enregistrer les droits" : "Enregistrer la décision humaine"}</Button>
+                      {rightsSaveStatus && rightsMessage && <div role={rightsSaveStatus === "error" ? "alert" : "status"} aria-live="polite" className={"w-full min-w-0 break-words rounded-lg border p-3 text-xs leading-5 " + (rightsSaveStatus === "success" ? "border-green-200 bg-green-50 text-green-900" : rightsSaveStatus === "error" ? "border-red-200 bg-red-50 text-red-900" : "border-blue-200 bg-blue-50 text-blue-900")}>{rightsSaveStatus === "success" ? "✓ " : rightsSaveStatus === "error" ? "⚠ " : "… "}{rightsMessage}</div>}
                     </div>
                   </details>
                 )}
@@ -858,10 +866,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     </summary>
                     <div className="space-y-3 border-t bg-slate-50/50 p-3 sm:p-4">
                       
-                      <Button type="button" variant="outline" onClick={() => void downloadSelectedSourceDocument()} disabled={sourceDownloadBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="w-full sm:w-auto">
-                        {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Téléchargement…</> : <><FileText className="mr-2 size-4" />Télécharger directement depuis le lien source</>}
-                      </Button>
-                      {downloadReady && <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs text-slate-800" role="status"><p className="mb-2 break-all font-semibold">Document prêt : {downloadReady.name}</p><a href={downloadReady.url} download={downloadReady.name} onClick={() => setQuarantineMessage("Téléchargement demandé : " + downloadReady.name)} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white underline-offset-2 hover:bg-slate-700 sm:w-auto">Enregistrer le fichier sur mon appareil</a><p className="mt-2 text-[11px] text-slate-600">Sur Android, confirmez l’enregistrement si le navigateur le demande. Le document téléchargé est aussi prérempli pour la quarantaine.</p></div>}
+                      <div className="min-w-0 space-y-2">
+                        <Button type="button" variant="outline" onClick={() => void downloadSelectedSourceDocument()} disabled={sourceDownloadBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="flex h-auto min-h-11 w-full max-w-full whitespace-normal break-words px-3 py-3 text-center leading-5">
+                          {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 shrink-0 animate-spin" />Récupération…</> : <><FileText className="mr-2 size-4 shrink-0" />Récupérer le document depuis la source</>}
+                        </Button>
+                        {rightsSelectedId && rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" && <p className="break-words text-xs leading-5 text-amber-800">Téléchargement disponible après approbation humaine des droits de cette source.</p>}
+                        {downloadReady && <div className="w-full min-w-0 space-y-2 rounded-lg border border-green-200 bg-green-50 p-3 text-xs text-slate-800" role="status"><p className="break-all font-semibold">Document prêt : {downloadReady.name}</p><a href={downloadReady.url} download={downloadReady.name} onClick={() => setQuarantineMessage("Téléchargement demandé : " + downloadReady.name)} className="flex min-h-12 w-full min-w-0 items-center justify-center rounded-lg bg-slate-900 px-3 py-3 text-center font-semibold leading-5 text-white hover:bg-slate-700">Enregistrer le fichier sur mon téléphone</a><a href={downloadReady.url} target="_blank" rel="noopener noreferrer" className="block break-words text-center font-medium text-slate-700 underline underline-offset-2">Ouvrir le document si l’enregistrement est bloqué</a><p className="break-words text-[11px] leading-4 text-slate-600">Le document est aussi préparé pour la quarantaine privée. Le navigateur peut demander de confirmer l’enregistrement.</p></div>}
+                      </div>
                       <label className="block text-xs font-semibold">Format du document
                         <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal">
                           <option value="application/pdf">Document PDF</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
