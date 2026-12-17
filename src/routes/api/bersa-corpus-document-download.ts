@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 import { isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
 import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
+import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -216,6 +217,22 @@ async function handleDownload(request: Request) {
       } catch (error) {
         quarantineStatus = "failed";
         quarantineError = error instanceof Error ? error.message : "Conservation privée impossible.";
+      }
+    }
+    // La quarantaine reçoit et conserve d’abord l’original HTML ci-dessus.
+    // Pour le téléchargement utilisateur, fournir ensuite le texte lisible extrait
+    // de la page plutôt qu’un fichier HTML brut. Le texte est borné et n’est jamais
+    // déclaré admissible à l’entraînement par cette opération.
+    if (contentType === "text/html" || contentType === "application/xhtml+xml") {
+      const html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      const extractedPage = extractBersaDocumentText(html, contentType, {
+        maximumInputCharacters: MAX_BYTES,
+        maximumOutputCharacters: 500_000,
+        minimumTextCharacters: 1,
+      });
+      if (extractedPage.text.trim()) {
+        bytes = new TextEncoder().encode(extractedPage.text);
+        contentType = "text/plain";
       }
     }
     if ((contentType === "image/png" && !isPngSignature) || (contentType === "image/jpeg" && !isJpegSignature)) {
