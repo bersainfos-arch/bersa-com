@@ -13,6 +13,7 @@ export interface BersaExtractedDocument {
   readonly publicationDate?: string;
   readonly doi?: string;
   readonly abstract?: string;
+  readonly metadataText?: string;
   readonly text: string;
   readonly characterCount: number;
   readonly paragraphCount: number;
