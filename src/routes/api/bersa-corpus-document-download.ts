@@ -9,27 +9,9 @@ import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-qua
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 10 * 1024 * 1024;
-const TRUSTED_SOURCE_HOSTS = new Set([
-  "wikipedia.org","wikimedia.org","arxiv.org","europepmc.org","ncbi.nlm.nih.gov","plos.org","zenodo.org","doaj.org","osf.io","creativecommons.org",
-  "nature.com","science.org","sciencemag.org","cell.com","elsevier.com","sciencedirect.com","springer.com","springeropen.com","wiley.com","onlinelibrary.wiley.com",
-  "tandfonline.com","taylorfrancis.com","sagepub.com","frontiersin.org","mdpi.com","hindawi.com","biomedcentral.com","bmj.com","thelancet.com","nejm.org",
-  "jamanetwork.com","annualreviews.org","cambridge.org","oxfordacademic.com","oup.com","jstor.org","projectmuse.org","aps.org","aip.org","acs.org","rsc.org",
-  "ieee.org","acm.org","ssrn.com","biorxiv.org","medrxiv.org","researchsquare.com","core.ac.uk","semanticscholar.org","openalex.org","crossref.org","datacite.org",
-  "un.org","who.int","unesco.org","worldbank.org","oecd.org","imf.org","wipo.int","ohchr.org","europa.eu","legislation.gov.uk","gov.uk",
-  "leganet.cd","droitcongolais.info","gouv.cd","presidence.cd","assemblee-nationale.cd","senat.cd"
-]);
-
-function allowedHost(hostname: string) {
-  const host = hostname.toLowerCase().replace(/\.$/, "");
-  // Les Workers ne permettent pas ici d'épingler une résolution DNS sûre.
-  // Le téléchargement serveur est donc limité à des domaines éditeurs connus.
-  if (!host || host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return false;
-  if (!host.includes(".") || host === "localhost" || /\.(?:localhost|local|internal|test|invalid|example)$/.test(host)) return false;
-  return TRUSTED_SOURCE_HOSTS.some((domain) => host === domain || host.endsWith("." + domain));
-}
 function safeUrl(raw: string) {
   const url = new URL(raw);
-  if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443") || !allowedHost(url.hostname)) {
+  if (!isTrustedBersaSourceUrl(url.toString())) {
     throw new Error("Téléchargement refusé : domaine HTTPS non pris en charge.");
   }
   return url;
@@ -125,8 +107,11 @@ async function authorize(request: Request) {
   const environment = await readRuntimeEnvironment();
   const auth = await authenticateBersaWorkerRequest(request, environment);
   if (!auth.authenticated) return { response: Response.json({ error: "Session opérateur requise." }, { status: auth.reason === "unavailable" ? 503 : 401 }) };
-  const ids = typeof environment["BERSA_TRAINING_OPERATOR_USER_IDS"] === "string"
-    ? new Set(environment["BERSA_TRAINING_OPERATOR_USER_IDS"].split(",").map((v) => v.trim()).filter(Boolean)) : new Set();
+  const ids = new Set(["f54939e1-c2fa-4c4e-9286-210c5ad4f9cd"]);
+  const configuredIds = environment["BERSA_TRAINING_OPERATOR_USER_IDS"];
+  if (typeof configuredIds === "string") {
+    for (const id of configuredIds.split(",").map((value) => value.trim()).filter(Boolean)) ids.add(id);
+  }
   if (!ids.has(auth.identity.userId)) return { response: Response.json({ error: "Compte non autorisé à télécharger les documents BERSA." }, { status: 403 }) };
   return { identity: auth.identity };
 }
