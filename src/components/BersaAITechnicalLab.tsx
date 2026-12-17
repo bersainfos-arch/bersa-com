@@ -948,6 +948,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><ShieldCheck className="size-5" /></div>
                   <div className="min-w-0 flex-1">
                     <h3 className="text-base font-bold">{workflowStep === 1 ? "1. Choisir le dossier et charger les sources" : workflowStep === 2 ? "2. Vérifier les droits et les preuves" : workflowStep === 3 ? "3. Télécharger et conserver le document" : workflowStep === 4 ? "4. Contrôler la quarantaine privée" : "5. Vérifier et admettre le corpus"}</h3>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(3)} className="mt-2 min-h-10 w-full border-indigo-200 bg-indigo-50 text-indigo-800 sm:w-auto"><FileText className="mr-2 size-4" />Ajouter un document</Button>
                     
                   </div>
                 </div>
@@ -1073,8 +1074,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     </div>
                   </details>
                 )}
-                {rightsCandidates.length > 0 && (
-                  <details hidden={workflowStep !== 3} open={hasHumanApprovedRights(rightsCandidates.find((item) => item.candidateId === rightsSelectedId))} className="group overflow-hidden rounded-xl border">
+                <details hidden={workflowStep !== 3} open={hasHumanApprovedRights(rightsCandidates.find((item) => item.candidateId === rightsSelectedId))} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
                       <div><p className="text-sm font-semibold">3. Télécharger et conserver le document</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
@@ -1106,7 +1106,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       {quarantineMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{quarantineMessage}</p>}
                     </div>
                   </details>
-                )}
+                {rightsCandidates.length === 0 && workflowStep === 3 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Pour déposer un document dans la quarantaine, commencez par charger une source à l’étape 1, puis enregistrez une validation humaine de ses droits à l’étape 2. Le dépôt direct reste bloqué tant que ces contrôles ne sont pas effectués.</p>}
                 {rightsCandidates.length > 0 && (
                   <details hidden={workflowStep !== 4} onToggle={(event) => { if (event.currentTarget.open) void loadQuarantinedDocuments(); }} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
