@@ -268,7 +268,7 @@ function SignForm() {
         options: {
           // Keep the OAuth PKCE verifier and callback on the same origin.
           // This also supports the canonical Worker and any still-active alias.
-          redirectTo: `${window.location.origin}/`,
+          redirectTo: "https://bersa.comai.workers.dev/",
         },
       });
       if (error) throw error;
