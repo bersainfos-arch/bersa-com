@@ -42,7 +42,49 @@ async function authorize(request) {
 async function handleOperatorCheck(request) {
   const access = await authorize(request);
   if (access.response) return access.response;
-  return Response.json({ authorized: true }, { headers: { "cache-control": "no-store" } });
+  const url = new URL(request.url);
+  const documentId = url.searchParams.get("documentId");
+  const dossierId = url.searchParams.get("dossierId") || "";
+  try {
+    if (documentId) {
+      if (!/^[0-9a-f-]{36}$/i.test(documentId)) {
+        return Response.json({ error: "Identifiant de document invalide." }, { status: 400 });
+      }
+      const { data: document, error } = await supabaseAdmin.rpc("bersa_get_extracted_document", {
+        p_document_id: documentId,
+      });
+      if (error) throw new Error(error.message);
+      if (!document || typeof document.storagePath !== "string" || document.trainingEligible !== false) {
+        return Response.json({ error: "Document de quarantaine introuvable ou non conforme." }, { status: 404 });
+      }
+      const rights = await getServerBersaSourceRightsReviewRegistry().getLatest(document.dossierId, document.candidateId);
+      if (!rights || rights.decision !== "approved") {
+        return Response.json({ error: "Consultation refusée : la décision de droits n'est plus approuvée." }, { status: 403 });
+      }
+      const { data: file, error: downloadError } = await supabaseAdmin.storage
+        .from(BUCKET).download(document.storagePath);
+      if (downloadError || !file) throw new Error("Lecture du fichier privé impossible.");
+      const content = await file.text();
+      if (content.length > 500_000) throw new Error("Le document dépasse la limite de consultation.");
+      return Response.json({ document, content, trainingEligible: false }, {
+        headers: { "cache-control": "no-store" },
+      });
+    }
+    if (!DOSSIERS.has(dossierId)) {
+      return Response.json({ error: "Précisez un dossier BERSA valide." }, { status: 400 });
+    }
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || "50")));
+    const { data, error } = await supabaseAdmin.rpc("bersa_list_extracted_documents", {
+      p_dossier_id: dossierId, p_limit: limit,
+    });
+    if (error) throw new Error(error.message);
+    return Response.json({ dossierId, documents: Array.isArray(data) ? data : [], trainingEligible: false }, {
+      headers: { "cache-control": "no-store" },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Consultation de la quarantaine impossible.";
+    return Response.json({ error: message.slice(0, 400) }, { status: 503, headers: { "cache-control": "no-store" } });
+  }
 }
 
 async function readBoundedBody(request) {
