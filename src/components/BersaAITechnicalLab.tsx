@@ -51,8 +51,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsEvidenceUrl, setRightsEvidenceUrl] = useState("");
   const [rightsEvidenceDescription, setRightsEvidenceDescription] = useState("");
   const [rightsHumanAttestation, setRightsHumanAttestation] = useState(false);
-  const [rightsAuthorization, setRightsAuthorization] = useState("cc-by");
-  const [rightsDecision, setRightsDecision] = useState<"approved" | "rejected" | "revoked">("rejected");
+  const [rightsAuthorization, setRightsAuthorization] = useState("");
+  const [rightsDecision, setRightsDecision] = useState<"" | "approved" | "rejected" | "revoked">("");
   const [rightsCommercial, setRightsCommercial] = useState(false);
   const [rightsDerivative, setRightsDerivative] = useState(false);
   const [rightsLoading, setRightsLoading] = useState(false);
@@ -238,7 +238,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setRightsInspectionMessage((result.licenseLabel || "Licence enregistrée") + " · " + (result.message || "Preuve disponible.") + " " + (result.licenseUrl || result.review?.evidenceUrl ? "Preuve : " + (result.licenseUrl || result.review?.evidenceUrl) : "") + (approved ? " · Décision humaine déjà enregistrée." : " · Aucune approbation humaine enregistrée."));
       } else {
         setRightsDetectedRestriction(true);
-        setRightsDecision("rejected");
         setRightsInspectionMessage(result.message || "Aucune licence automatiquement vérifiable. Une recherche manuelle reste nécessaire.");
       }
       if (result.status === "already-approved") {
@@ -246,11 +245,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setRightsInspectionMessage("Une décision humaine est déjà enregistrée. Le document peut passer à l’étape suivante après actualisation du registre.");
       }
     } catch (error) {
-      setRightsDetectedRestriction(false);
-      setRightsDecision("rejected");
-      setRightsEvidenceDescription("");
+      setRightsDetectedRestriction(true);
       setRightsHumanAttestation(false);
-      setRightsInspectionMessage(error instanceof Error ? error.message : "Analyse de licence impossible.");
+      const selectedSource = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+      if (selectedSource) {
+        setRightsEvidenceUrl(selectedSource.canonicalUrl);
+        setRightsEvidenceDescription(("Après consultation du document « " + selectedSource.title + " », vérifier le titulaire des droits, les conditions de réutilisation, l’attribution, les usages commerciaux, les adaptations et les éléments tiers. L’accès automatique à la page de licence n’a pas abouti ; joindre une preuve officielle ou une permission écrite avant toute approbation.").slice(0, 2000));
+      }
+      setRightsInspectionMessage((error instanceof Error ? error.message : "Analyse de licence impossible.") + " · Le lien source et un brouillon de vérification ont été conservés ; aucune licence n’est présumée.");
     } finally { setRightsInspectBusy(false); }
   }
 
@@ -395,7 +397,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         item.derivativeUse === false || item.kind !== "license"
       );
       setRightsOcrRestriction(blockingEvidence);
-      if (blockingEvidence) setRightsDecision("rejected");
+      // Une détection de restriction ne choisit pas la décision à la place de l’opérateur.
       const details = [
         result.pagesScanned + " page(s)/image(s) analysée(s)",
         result.evidence.length + " mention(s) de droits détectée(s)",
@@ -420,6 +422,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsSaveStatus("error");
       setRightsMessage(message);
     };
+    if (!rightsDecision) {
+      reject("Choisissez une décision : approuver après vérification, refuser ou révoquer.");
+      return;
+    }
+    if (!rightsAuthorization) {
+      reject("Sélectionnez le fondement juridique réellement vérifié dans la preuve.");
+      return;
+    }
     if ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved" && rightsAuthorization !== "explicit-permission") {
       reject("Échec : une restriction a été détectée. Sélectionnez « Permission écrite explicite » et joignez la preuve du titulaire des droits.");
       return;
@@ -429,7 +439,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       return;
     }
     if (!rightsHumanAttestation) {
-      reject("Relisez le brouillon et confirmez votre vérification humaine avant l’enregistrement.");
+      setRightsMessage("Le brouillon doit être relu dans le champ « Justification préremplie », puis la case de confirmation humaine doit être cochée. Le texte est conservé ci-dessous.");
+      setRightsSaveStatus("error");
+      document.getElementById("bersa-rights-draft")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("bersa-rights-draft")?.focus();
       return;
     }
     if (rightsDecision === "approved" && (!rightsCommercial || !rightsDerivative)) {
@@ -888,7 +901,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
   async function advanceWorkflowStep() {
-    if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsBatchBusy || rightsOcrBusy) return;
+    if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsOcrBusy) return;
     setWorkflowNavigationMessage("");
     if (workflowStep === 1) {
       if (!rightsCandidates.length || !rightsSelectedId) {
@@ -1032,7 +1045,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div hidden={workflowStep !== 1} className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
-                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSaved(false); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
+                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision(""); setRightsAuthorization(""); setRightsHumanAttestation(false); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSaved(false); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
                         {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.humanReviewed === false ? "ancienne approbation automatique à revalider" : candidate.latestReview?.decision ?? "À examiner"}</option>)}
                       </select>
                     </label>
@@ -1085,18 +1098,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => { setRightsDecision(event.target.value as "approved" | "rejected" | "revoked"); setRightsSaveStatus(null); setRightsMessage(""); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved" disabled={(rightsDetectedRestriction || rightsOcrRestriction) && rightsAuthorization !== "explicit-permission"}>Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
-                        <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
+                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => { setRightsDecision(event.target.value as "approved" | "rejected" | "revoked"); setRightsSaveStatus(null); setRightsMessage(""); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="">Choisir une décision…</option><option value="approved">Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
+                        <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="">Choisir le fondement juridique vérifié…</option><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
                       </div>
                       <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-xs">
                         <Button type="button" size="sm" variant="outline" onClick={() => void inspectSelectedLicense()} disabled={!rightsSelectedId || rightsInspectBusy}>
                           {rightsInspectBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Analyse en cours…</> : <><ShieldCheck className="mr-2 size-4" />Analyser automatiquement la licence</>}
                         </Button>
                         {rightsInspectionMessage && <p className="rounded-md bg-white/80 p-2 leading-5" role="status">{rightsInspectionMessage}</p>}
-                        <Button type="button" size="sm" variant="outline" onClick={() => void inspectAllSourceLicenses()} disabled={!rightsCandidates.length || rightsBatchBusy || rightsInspectBusy} className="w-full">
-                          {rightsBatchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Analyse groupée…</> : "Analyser les licences sans autorisation automatique (" + rightsCandidates.length + ")"}
-                        </Button>
-                        {rightsBatchMessage && <p className="rounded-md bg-white/80 p-2 leading-5" role="status">{rightsBatchMessage}</p>}
                         {rightsDetectedEvidence.length > 0 && (
                           <div className="space-y-2 rounded-md border bg-white p-2">
                             <p className="font-semibold">Mentions de droits détectées ({rightsDetectedEvidence.length})</p>
@@ -1125,7 +1134,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       </div>
                       <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
                       {/^https:\/\//i.test(rightsEvidenceUrl) && <a href={rightsEvidenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex text-xs font-medium underline underline-offset-2">Ouvrir automatiquement la preuve juridique ↗</a>}
-                      <label className="block text-xs font-semibold">Justification préremplie (à relire et corriger si nécessaire)<textarea value={rightsEvidenceDescription} onChange={(event) => { setRightsEvidenceDescription(event.target.value); setRightsHumanAttestation(false); }} placeholder="Le brouillon sera préparé après l’analyse de la source…" className="mt-1.5 min-h-32 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
+                      <label className="block text-xs font-semibold">Justification préremplie (à relire et corriger si nécessaire)<textarea id="bersa-rights-draft" value={rightsEvidenceDescription} onChange={(event) => { setRightsEvidenceDescription(event.target.value); setRightsHumanAttestation(false); }} placeholder="Le brouillon sera préparé après l’analyse de la source…" className="mt-1.5 min-h-32 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
                       <label className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-xs leading-5"><input type="checkbox" checked={rightsHumanAttestation} onChange={(event) => setRightsHumanAttestation(event.target.checked)} className="mt-0.5" /><span>J’ai relu et vérifié personnellement cette justification et les preuves. Je confirme que ma décision est humaine ; le texte prérempli n’est qu’une aide à la rédaction.</span></label>
                       <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
                         <p className="font-semibold">Confirmer les droits</p>
@@ -1200,7 +1209,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {workflowNavigationMessage && <p role="alert" aria-live="polite" className="w-full rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">{workflowNavigationMessage}</p>}
                 <div className="flex gap-2">
                   <Button type="button" onClick={() => { setWorkflowNavigationMessage(""); setWorkflowStep((step) => Math.max(1, step - 1)); }} disabled={workflowStep === 1} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédent</Button>
-                  <Button type="button" onClick={() => void advanceWorkflowStep()} disabled={workflowStep === 5 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsBatchBusy || rightsOcrBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">Suivante</Button>
+                  <Button type="button" onClick={() => void advanceWorkflowStep()} disabled={workflowStep === 5 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsOcrBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">Suivante</Button>
                 </div>
               </div>
             </section>
@@ -1244,7 +1253,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </article>
             <article className="min-w-0 bg-white p-4">
               <div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="size-4" /><h4 className="text-sm font-semibold text-slate-900">2. Analyse des licences et restrictions</h4></div>
-              <p className="mt-2 text-xs leading-5 text-slate-600">Analyse individuelle ou groupée, détection des mentions de droits, restrictions, métadonnées, images et médias intégrés. OCR des mentions imprimées pour l’examen des droits.</p>
+              <p className="mt-2 text-xs leading-5 text-slate-600">Analyse individuelle, détection des mentions de droits, restrictions, métadonnées, images et médias intégrés. OCR des mentions imprimées pour l’examen des droits.</p>
               <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Automatisation assistée</span>
             </article>
             <article className="min-w-0 bg-white p-4">
