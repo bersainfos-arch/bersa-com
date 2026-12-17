@@ -98,7 +98,7 @@ export function extractBersaDocumentText(
   const minimumText = options.minimumTextCharacters ?? 200;
   if (!Number.isSafeInteger(maximumInput) || maximumInput < 1_000 || maximumInput > 5_000_000
     || !Number.isSafeInteger(maximumOutput) || maximumOutput < 200 || maximumOutput > 1_000_000
-    || !Number.isSafeInteger(minimumText) || minimumText < 40 || minimumText > maximumOutput) {
+    || !Number.isSafeInteger(minimumText) || minimumText < 1 || minimumText > maximumOutput) {
     throw new Error("Invalid BERSA document extraction limits.");
   }
   if (typeof input !== "string" || !input.trim()) {
