@@ -21,20 +21,20 @@ export interface BersaRightsEvidence {
 }
 
 const LICENSES = [
-  { re: /\b(?:CC\s*BY[- ]NC[- ]ND|CC-BY-NC-ND|by-nc-nd)\b/i, label: "CC BY-NC-ND", authorization: "unknown" as const, commercialUse: false, derivativeUse: false },
-  { re: /\b(?:CC\s*BY[- ]NC[- ]SA|CC-BY-NC-SA|by-nc-sa)\b/i, label: "CC BY-NC-SA", authorization: "unknown" as const, commercialUse: false, derivativeUse: true },
-  { re: /\b(?:CC\s*BY[- ]NC|CC-BY-NC|by-nc)\b/i, label: "CC BY-NC", authorization: "unknown" as const, commercialUse: false, derivativeUse: true },
-  { re: /\b(?:CC\s*BY[- ]ND|CC-BY-ND|by-nd)\b/i, label: "CC BY-ND", authorization: "unknown" as const, commercialUse: true, derivativeUse: false },
-  { re: /\b(?:CC\s*BY[- ]SA|CC-BY-SA|by-sa)\b/i, label: "CC BY-SA", authorization: "cc-by-sa", commercialUse: true, derivativeUse: true },
-  { re: /\b(?:CC\s*BY|CC-BY|Attribution 4\.0 International)\b/i, label: "CC BY", authorization: "cc-by", commercialUse: true, derivativeUse: true },
-  { re: /\b(?:CC0(?:\s*1\.0)?|CC ZERO|Public Domain Dedication)\b/i, label: "CC0", authorization: "cc0", commercialUse: true, derivativeUse: true },
+  { re: /\b(?:CC\s*BY[- ]NC[- ]ND|CC-BY-NC-ND|by-nc-nd|Creative Commons Attribution[- ]NonCommercial[- ]NoDerivatives)\b/i, label: "CC BY-NC-ND", authorization: "unknown" as const, commercialUse: false, derivativeUse: false },
+  { re: /\b(?:CC\s*BY[- ]NC[- ]SA|CC-BY-NC-SA|by-nc-sa|Creative Commons Attribution[- ]NonCommercial[- ]ShareAlike)\b/i, label: "CC BY-NC-SA", authorization: "unknown" as const, commercialUse: false, derivativeUse: true },
+  { re: /\b(?:CC\s*BY[- ]NC(?![- ]SA\b|[- ]ND\b)|CC-BY-NC(?!-(?:SA|ND)\b)|by-nc(?!-(?:sa|nd)\b)|Creative Commons Attribution[- ]NonCommercial(?![- ](?:ShareAlike|NoDerivatives)\b))\b/i, label: "CC BY-NC", authorization: "unknown" as const, commercialUse: false, derivativeUse: true },
+  { re: /\b(?:CC\s*BY[- ]ND|CC-BY-ND|by-nd|Creative Commons Attribution[- ]NoDerivatives)\b/i, label: "CC BY-ND", authorization: "unknown" as const, commercialUse: true, derivativeUse: false },
+  { re: /\b(?:CC\s*BY[- ]SA|CC-BY-SA|by-sa|Creative Commons Attribution[- ]ShareAlike)\b/i, label: "CC BY-SA", authorization: "cc-by-sa", commercialUse: true, derivativeUse: true },
+  { re: /\b(?:CC\s*BY(?![- ](?:NC|ND|SA)\b)|CC-BY(?!-(?:NC|ND|SA)\b)|Creative Commons Attribution(?![- ](?:NonCommercial|NoDerivatives|ShareAlike)\b)(?:\s+4\.0(?:\s+International)?)?|Attribution 4\.0 International)\b/i, label: "CC BY", authorization: "cc-by", commercialUse: true, derivativeUse: true },
+  { re: /\b(?:CC0(?:\s*1\.0)?|CC ZERO|Creative Commons Zero|Public Domain Dedication)\b/i, label: "CC0", authorization: "cc0", commercialUse: true, derivativeUse: true },
   { re: /\b(?:public domain|domaine public|no known copyright restrictions)\b/i, label: "Déclaration de domaine public", authorization: "public-domain", commercialUse: true, derivativeUse: true },
   { re: /\b(?:all rights reserved|tous droits réservés|tous droits reserves)\b/i, label: "Tous droits réservés", authorization: "unknown", commercialUse: false, derivativeUse: false },
   { re: /\b(?:©|copyright)\s*(?:\d{4})?/i, label: "Mention de copyright", authorization: "unknown", commercialUse: false, derivativeUse: false },
   { re: /\b(?:permission required|written permission|autorisation écrite|autorisation préalable|permission préalable)\b/i, label: "Autorisation préalable requise", authorization: "unknown", commercialUse: false, derivativeUse: false },
-  { re: /\b(?:not for commercial use|non-commercial use only|usage non commercial|usage non-commercial)\b/i, label: "Restriction d’usage commercial", authorization: "unknown", commercialUse: false },
-  { re: /\b(?:no derivatives|no adaptations|pas de modification|aucune adaptation|sans modification)\b/i, label: "Restriction des adaptations", authorization: "unknown", derivativeUse: false },
-  { re: /\b(?:do not redistribute|no redistribution|redistribution prohibited|redistribution interdite|reproduction interdite)\b/i, label: "Restriction de redistribution", authorization: "unknown" },
+  { re: /\b(?:not for commercial use|no commercial use|commercial use prohibited|non.?commercial(?: use)? only|usage non commercial|usage non-commercial|usage commercial interdit)\b/i, label: "Restriction d’usage commercial", authorization: "unknown", commercialUse: false },
+  { re: /\b(?:no derivatives|no derivative works|no adaptations|no modifications|pas de modification|aucune adaptation|sans modification|adaptations interdites)\b/i, label: "Restriction des adaptations", authorization: "unknown", derivativeUse: false },
+  { re: /\b(?:do not redistribute|no redistribution|not for redistribution|redistribution prohibited|redistribution interdite|reproduction prohibited|reproduction interdite)\b/i, label: "Restriction de redistribution", authorization: "unknown" },
   { re: /\b(?:third.party content|third.party material|image used with permission|used with permission|©[^\n]{0,100}(?:photo|figure|image|illustration))\b/i, label: "Élément tiers ou crédit d’image", authorization: "unknown" },
 ] as const;
 
