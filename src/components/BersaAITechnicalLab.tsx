@@ -926,50 +926,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
 
 
-        <div className="rounded-xl border bg-white p-3">
-          <p className="mb-2 text-xs font-semibold">Avancement du premier document</p>
-          <div className="grid grid-cols-2 gap-2 text-center text-[10px] font-medium sm:grid-cols-5">
-            {[
-              { label: "Sources", done: rightsCandidates.length > 0 },
-              { label: "Droits", done: rightsCandidates.some((item) => item.candidateId === rightsSelectedId && hasHumanApprovedRights(item)) },
-              { label: "Fichier", done: quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId) },
-              { label: "Contrôle", done: quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId && item.extraction_status === "completed" && item.extracted_characters > 0) },
-              { label: "Corpus", done: firstCorpusDocumentAccepted },
-            ].map((step, index) => <div key={step.label} className="min-w-0"><div className={"mx-auto mb-1 flex size-7 items-center justify-center rounded-full " + (step.done ? "bg-emerald-600 text-white" : "bg-muted text-muted-foreground")}>{step.done ? <CheckCircle2 className="size-4" /> : index + 1}</div><span>{step.label}</span><p className={step.done ? "text-emerald-700" : "text-muted-foreground"}>{step.done ? "Validé" : "À faire"}</p></div>)}
-          </div>
-          {firstCorpusDocumentAccepted && <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">Objectif atteint : un premier document a été accepté dans le corpus BERSA-LM. Aucun entraînement n’a été lancé automatiquement.</p>}
-        </div>
-
-        <nav aria-label="Étapes d’ajout d’un document" className="overflow-hidden rounded-2xl border border-indigo-100 bg-white p-3 shadow-sm sm:p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div><p className="text-sm font-bold text-slate-900">Parcours guidé de constitution du corpus</p><p className="mt-0.5 text-xs text-slate-500">Complétez une étape à la fois, comme dans un formulaire. Vous pouvez revenir aux étapes déjà accessibles.</p></div>
-              <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">Étape {workflowStep} sur 5</span>
-            </div>
-            <div className="-mx-1 flex min-w-0 gap-2 overflow-x-auto pb-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible">
-              {[
-                { number: 1, title: "Sources", detail: "Choisir le dossier" },
-                { number: 2, title: "Droits", detail: "Vérifier les licences" },
-                { number: 3, title: "Document", detail: "Télécharger / déposer" },
-                { number: 4, title: "Contrôle", detail: "Vérifier la quarantaine" },
-                { number: 5, title: "Admission", detail: "Préparer le corpus" },
-              ].map((step) => {
-                const accessible = step.number <= maxAccessibleWorkflowStep;
-                const active = workflowStep === step.number;
-                const complete = step.number < workflowStep;
-                return (
-                  <button key={step.number} type="button" disabled={!accessible} onClick={() => setWorkflowStep(step.number)} aria-current={active ? "step" : undefined}
-                    className={"min-h-[88px] min-w-[112px] rounded-xl border p-3 text-left transition sm:min-w-0 " + (active ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100" : complete ? "border-emerald-200 bg-emerald-50/70" : accessible ? "border-slate-200 bg-white hover:border-indigo-300" : "cursor-not-allowed border-slate-100 bg-slate-50 opacity-60")}>
-                    <span className="flex items-center gap-2">
-                      <span className={"flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold " + (complete ? "bg-emerald-600 text-white" : active ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-600")}>{complete ? <CheckCircle2 className="size-4" /> : step.number}</span>
-                      <span className={"text-xs font-bold " + (active ? "text-indigo-900" : complete ? "text-emerald-900" : "text-slate-700")}>{step.title}</span>
-                    </span>
-                    <span className="mt-2 block text-[10px] leading-4 text-slate-500">{step.detail}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-
         {corpusOperator !== "allowed" && corpusOperator !== "checking" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><p className="font-semibold">Accès opérateur requis pour ouvrir les formulaires</p><p className="mt-1">Le parcours en cinq étapes est affiché. Les champs et actions de dépôt restent protégés jusqu’à la confirmation de votre autorisation par le Worker BERSA.</p></div>}
 
         {corpusOperator === "checking" && <div className="rounded-xl border bg-background p-4 text-xs text-muted-foreground"><LoaderCircle className="mr-2 inline size-4 animate-spin" />Vérification sécurisée de votre accès opérateur…</div>}
