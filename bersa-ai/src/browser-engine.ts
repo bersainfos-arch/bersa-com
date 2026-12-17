@@ -52,10 +52,10 @@ export async function* streamLocalBersaResponse(
 
 export function shouldResearchBersaMessage(value: string): boolean {
   const query = value.trim();
-  if (query.length < 24) return false;
+  if (query.length < 8) return false;
   if (/^(bonjour|bonsoir|salut|merci|ok|d'accord|au revoir|bonne nuit|ça va|comment vas-tu)[.!?\s]*$/i.test(query)) return false;
-  // Les commandes de rédaction, plans, corrections et continuations ne sont pas des demandes de recherche web.
-  if (/^(rédige|redige|écris|ecris|rédaction|redaction|continue|poursuis|développe|developpe|reformule|corrige|humanise|fais|faites|prépare|prepare|génère|genere|crée|cree|consignes|plan de|reprends|résume|resume)\b/i.test(query)) return false;
+  // BERSA Recherche doit aussi retrouver des sources pour les demandes de rédaction,
+  // de résumé et de correction : ces demandes ne doivent pas retomber sur un moteur distant.
   return true;
 }
 
