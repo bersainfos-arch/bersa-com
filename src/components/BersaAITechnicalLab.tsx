@@ -12,7 +12,7 @@ type TestResult = { id: string; label: string; status: "success" | "warning" | "
 
 type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string } };
 type DetectedRightsEvidence = { kind: string; label: string; matchedText: string; scope: string; source: string };
-type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: false; retrieved_at: string; created_at: string };
+type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: false; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: false }; content: string };
 
 interface Props {
@@ -674,6 +674,33 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setDownloadReady({ url, name });
   }
 
+  async function downloadQuarantinedOriginal(documentId: string) {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1", {
+        headers: { authorization: "Bearer " + token }, cache: "no-store",
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(result.error || "Fichier original indisponible.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "bersa-document-original";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setQuarantineMessage("Fichier original récupéré depuis le stockage privé.");
+    } catch (error) {
+      setQuarantineMessage(error instanceof Error ? error.message : "Téléchargement du fichier original impossible.");
+    }
+  }
+
   async function openQuarantinedDocument(documentId: string) {
     if (quarantinePreviewBusy) return;
     setQuarantinePreviewBusy(true);
@@ -1038,8 +1065,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Les documents conservés restent privés et exclus de l’entraînement.</p><Button size="sm" variant="outline" onClick={() => void loadQuarantinedDocuments()} disabled={quarantineListBusy}>{quarantineListBusy ? "Lecture…" : "Actualiser la liste"}</Button></div>
                       {quarantineDocuments.map((document) => (
                         <div key={document.document_id} className="space-y-1 rounded-lg border bg-slate-50 p-3 text-xs">
-                          <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{document.extracted_characters.toLocaleString()} caractères · {document.extraction_status}</span><Button size="sm" variant="outline" onClick={() => void openQuarantinedDocument(document.document_id)} disabled={quarantinePreviewBusy}>{quarantinePreviewBusy ? "Ouverture…" : "Consulter le texte"}</Button></div>
-                          <p className="break-all text-[10px] text-muted-foreground">SHA-256 : {document.sha256}</p><p className="break-all text-[10px] text-muted-foreground">ID de quarantaine : {document.document_id}</p><p className="text-[10px] text-muted-foreground">Enregistré : {new Date(document.created_at).toLocaleString()} · Entraînement : non autorisé à ce stade</p>
+                          <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{document.extracted_characters.toLocaleString()} caractères · {document.extraction_status}</span><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void openQuarantinedDocument(document.document_id)} disabled={quarantinePreviewBusy}>{quarantinePreviewBusy ? "Ouverture…" : "Consulter le texte"}</Button><Button size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(document.document_id)} disabled={!document.original_storage_path}>Télécharger l’original</Button></div></div>
+                          <p className="text-[10px] text-muted-foreground">Extraction : {document.extraction_method === "ocr" ? "OCR · " + (document.ocr_pages_scanned ?? 0) + " page(s)" + (document.ocr_partial ? " · partielle" : "") : "native"} · Original : {document.original_storage_path ? "conservé" : "ancien enregistrement sans original"}</p>
+                          <p className="break-all text-[10px] text-muted-foreground">SHA-256 du texte : {document.sha256}</p><p className="break-all text-[10px] text-muted-foreground">ID de quarantaine : {document.document_id}</p><p className="text-[10px] text-muted-foreground">Enregistré : {new Date(document.created_at).toLocaleString()} · Entraînement : non autorisé à ce stade</p>
                         </div>
                       ))}
                       {!quarantineDocuments.length && <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Aucun document affiché. Utilisez « Actualiser la liste » pour vérifier le dossier sélectionné.</p>}
