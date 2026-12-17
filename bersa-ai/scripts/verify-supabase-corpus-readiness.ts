@@ -11,7 +11,7 @@ import {
   countBersaGeneratedAsyncExamples,
 } from "../model/training-example-coverage";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
-import { assertBersaStoredCorpusAdmitted } from "../model/stored-corpus-admission";
+import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
 import { assertStoredCorpusRightsCurrent } from "../model/stored-corpus-training";
 import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../model/source-rights-review-registry.server";
@@ -43,10 +43,17 @@ async function main(): Promise<void> {
       BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, ["fr"]]),
     ),
   } as const;
-  const admission = await assertBersaStoredCorpusAdmitted(store, storage, admissionOptions);
-  await assertStoredCorpusRightsCurrent(
-    store, storage, getServerBersaSourceRightsReviewRegistry(),
-  );
+  const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
+  const blockers = [...admission.failures];
+  let rightsReviewPassed = false;
+  try {
+    await assertStoredCorpusRightsCurrent(
+      store, storage, getServerBersaSourceRightsReviewRegistry(),
+    );
+    rightsReviewPassed = true;
+  } catch (error) {
+    blockers.push(error instanceof Error ? error.message : "Validation actuelle des droits impossible.");
+  }
 
   const micro = BERSA_CAPACITY_CANDIDATES.find(
     (candidate) => candidate.config.name === "BERSA-MICRO",
@@ -55,21 +62,32 @@ async function main(): Promise<void> {
 
   // Mirror the MICRO runner's vocabulary and context so readiness cannot pass
   // with a corpus that the actual training path will reject for low coverage.
-  const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
-    ...admissionOptions,
-    vocabularySize: micro.config.vocabularySize,
-    sequenceLength: micro.config.maximumSequenceLength,
-  });
-  const generatedExamples = await countBersaGeneratedAsyncExamples([
-    dataset.createTrainingExamples,
-  ]);
-  const coverageReady = generatedExamples.total >= BERSA_MIN_TOTAL_TRAINING_EXAMPLES
+  let generatedExamples = {
+    total: 0,
+    byDossier: Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, 0])) as Record<string, number>,
+  };
+  let tokenizerPrepared = false;
+  if (admission.passed && rightsReviewPassed) {
+    const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
+      ...admissionOptions,
+      vocabularySize: micro.config.vocabularySize,
+      sequenceLength: micro.config.maximumSequenceLength,
+    });
+    generatedExamples = await countBersaGeneratedAsyncExamples([
+      dataset.createTrainingExamples,
+    ]);
+    tokenizerPrepared = true;
+  }
+  const coverageReady = tokenizerPrepared
+    && generatedExamples.total >= BERSA_MIN_TOTAL_TRAINING_EXAMPLES
     && BERSA_TRAINING_DOSSIERS.every((dossier) =>
       (generatedExamples.byDossier[dossier.id] ?? 0) >= BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
     );
+  if (!coverageReady && tokenizerPrepared) blockers.push("Couverture des exemples générés insuffisante pour BERSA-MICRO.");
+  if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : admission et droits non validés.");
 
   process.stdout.write(JSON.stringify({
-    status: coverageReady ? "corpus-ready-for-micro-pilot" : "corpus-audited-training-coverage-insufficient",
+    status: coverageReady ? "corpus-ready-for-micro-pilot" : "corpus-audit-blocked",
     corpusId,
     acceptedRecords: admission.acceptedRecords,
     rejectedRecords: admission.rejectedRecords,
@@ -81,14 +99,17 @@ async function main(): Promise<void> {
     requiredTrainingExamplesTotal: BERSA_MIN_TOTAL_TRAINING_EXAMPLES,
     minimumTrainingExamplesPerDossier: BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
     trainingCoverageReady: coverageReady,
-    currentRightsLedger: "verified-for-every-record",
-    tokenizerPrepared: true,
+    admissionPassed: admission.passed,
+    admissionFailures: admission.failures,
+    currentRightsLedger: rightsReviewPassed ? "verified-for-every-record" : "not-verified",
+    tokenizerPrepared,
+    blockers: [...new Set(blockers)],
     modelWeightsAllocated: false,
     trainingStarted: false,
     durableStore: "Supabase Storage",
   }) + "\n");
-  if (!coverageReady) {
-    process.stderr.write("BERSA training remains blocked: generated training-example coverage is below the required threshold.\n");
+  if (!coverageReady || !admission.passed || !rightsReviewPassed) {
+    process.stderr.write("BERSA training remains blocked: review the JSON blockers before any training attempt.\n");
     process.exitCode = 1;
   }
 }
