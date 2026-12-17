@@ -18,8 +18,8 @@ describe("BERSA automatic rights approval", () => {
     expect(evaluateBersaAutomaticRightsApproval(base)).toMatchObject({ approved: true, authorization: "cc-by" });
   });
   it("allows official CC0 and CC BY-SA licences", () => {
-    expect(evaluateBersaAutomaticRightsApproval({ ...base, authorization: "cc0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/" }).approved).toBe(true);
-    expect(evaluateBersaAutomaticRightsApproval({ ...base, authorization: "cc-by-sa", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/" }).approved).toBe(true);
+    expect(evaluateBersaAutomaticRightsApproval({ ...base, authorization: "cc0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", rightsEvidence: [{ kind: "license", authorization: "cc0" }] }).approved).toBe(true);
+    expect(evaluateBersaAutomaticRightsApproval({ ...base, authorization: "cc-by-sa", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", rightsEvidence: [{ kind: "license", authorization: "cc-by-sa" }] }).approved).toBe(true);
   });
   it("blocks unknown, non-commercial and no-derivatives licences", () => {
     expect(evaluateBersaAutomaticRightsApproval({ ...base, authorization: "unknown" }).approved).toBe(false);
