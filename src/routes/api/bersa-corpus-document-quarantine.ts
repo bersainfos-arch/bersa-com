@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
+import { isSameTrustedHttpsHostFamily } from "../../../bersa-ai/model/document-source-url";
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 14 * 1024 * 1024;
@@ -198,15 +199,7 @@ async function handleQuarantine(request) {
     }
     const requestedUrl = new URL(candidate.canonicalUrl);
     const finalUrl = new URL(typeof payload.sourceUrl === "string" && payload.sourceUrl.trim() ? payload.sourceUrl : candidate.canonicalUrl);
-    const requestedHost = requestedUrl.hostname.toLowerCase();
-    const finalHost = finalUrl.hostname.toLowerCase();
-    const sameTrustedHostFamily = finalHost === requestedHost
-      || finalHost.endsWith("." + requestedHost)
-      || requestedHost.endsWith("." + finalHost);
-    if (requestedUrl.protocol !== "https:" || requestedUrl.username || requestedUrl.password
-      || finalUrl.protocol !== "https:" || finalUrl.username || finalUrl.password
-      || (requestedUrl.port && requestedUrl.port !== "443") || (finalUrl.port && finalUrl.port !== "443")
-      || !sameTrustedHostFamily || finalUrl.toString().length > 2048) {
+    if (!isSameTrustedHttpsHostFamily(requestedUrl.toString(), finalUrl.toString())) {
       return Response.json({ error: "L’URL finale ne correspond pas au domaine HTTPS de la source enregistrée." }, { status: 422 });
     }
 
