@@ -53,13 +53,11 @@ function AuthForm() {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: "https://bersa.comai.workers.dev/profil",
-          skipBrowserRedirect: true,
+          // Keep the OAuth PKCE verifier and callback on the same origin.
+          redirectTo: `${window.location.origin}/profil`,
         },
       });
       if (error) throw error;
-      if (!data.url) throw new Error("Google n'a pas fourni de lien de connexion.");
-      window.location.assign(data.url);
     } catch (error) {
       setBusy(false);
       toast.error(error instanceof Error ? error.message : "Connexion Google indisponible. Réessayez sans actualiser la page.");
