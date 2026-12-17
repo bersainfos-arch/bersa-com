@@ -463,7 +463,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         throw new Error(failure.error || "Téléchargement direct impossible (HTTP " + response.status + ").");
       }
       const contentType = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
-      const supportedTypes = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"];
+      const supportedTypes = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "image/png", "image/jpeg"];
       if (!supportedTypes.includes(contentType)) throw new Error("Format non pris en charge pour la quarantaine : " + (contentType || "inconnu") + ".");
       const blob = await response.blob();
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Document vide ou supérieur à 10 Mio.");
@@ -472,13 +472,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const disposition = response.headers.get("content-disposition") || "";
       const declaredName = disposition.match(/filename="([^"]+)"/i)?.[1];
       const extension = contentType === "application/pdf" ? ".pdf"
-        : contentType.includes("xml") ? ".xml" : contentType === "text/plain" ? ".txt" : ".html";
+        : contentType.includes("xml") ? ".xml" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".html";
       const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
       downloadedName = fileName;
       if (contentType === "application/pdf") {
         setQuarantineContentType("application/pdf");
         setQuarantinePdfFile(new File([blob], fileName, { type: "application/pdf" }));
         setQuarantineContent("");
+      } else if (contentType === "image/png" || contentType === "image/jpeg") {
+        setQuarantineContentType(contentType);
+        setQuarantineContent("");
+        setQuarantinePdfFile(null);
       } else {
         const normalizedType = contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType;
         setQuarantineContentType(normalizedType);
@@ -525,9 +529,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         error?: string; characterCount?: number; document?: { sha256?: string };
         ocrRequired?: boolean; warnings?: string[];
       };
-      if (!quarantineResponse.ok && quarantineResult.ocrRequired && contentType === "application/pdf") {
+      if (!quarantineResponse.ok && quarantineResult.ocrRequired && (contentType === "application/pdf" || contentType === "image/png" || contentType === "image/jpeg")) {
         setQuarantineMessage("PDF scanné détecté. OCR français/anglais en cours avant la mise en quarantaine…");
-        const ocr = await runBersaDocumentOcr(new File([blob], fileName, { type: "application/pdf" }), {
+        const ocr = await runBersaDocumentOcr(new File([blob], fileName, { type: contentType }), {
           maximumBytes: 8 * 1024 * 1024,
           maximumPdfPages: 8,
           onProgress: (progress, status) => setQuarantineMessage(status + " (" + Math.round(progress * 100) + " %)"),
