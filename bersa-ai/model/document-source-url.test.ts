@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { isSameTrustedHttpsHostFamily } from "./document-source-url";
+
+describe("BERSA resolved document source URL", () => {
+  it("accepts the registered source and its subdomains", () => {
+    expect(isSameTrustedHttpsHostFamily("https://publisher.org/article", "https://publisher.org/files/paper.pdf")).toBe(true);
+    expect(isSameTrustedHttpsHostFamily("https://publisher.org/article", "https://download.publisher.org/paper.pdf")).toBe(true);
+  });
+  it("accepts a redirect from a subdomain to its parent host", () => {
+    expect(isSameTrustedHttpsHostFamily("https://www.publisher.org/article", "https://publisher.org/paper.pdf")).toBe(true);
+  });
+  it("rejects unrelated hosts and unsafe protocols", () => {
+    expect(isSameTrustedHttpsHostFamily("https://publisher.org/article", "https://other.org/paper.pdf")).toBe(false);
+    expect(isSameTrustedHttpsHostFamily("https://publisher.org/article", "http://publisher.org/paper.pdf")).toBe(false);
+  });
+  it("rejects credentials, nonstandard ports and local or literal IP hosts", () => {
+    expect(isSameTrustedHttpsHostFamily("https://user:pass@publisher.org/a", "https://publisher.org/paper.pdf")).toBe(false);
+    expect(isSameTrustedHttpsHostFamily("https://publisher.org:8443/a", "https://publisher.org/paper.pdf")).toBe(false);
+    expect(isSameTrustedHttpsHostFamily("https://localhost/a", "https://localhost/paper.pdf")).toBe(false);
+    expect(isSameTrustedHttpsHostFamily("https://127.0.0.1/a", "https://127.0.0.1/paper.pdf")).toBe(false);
+  });
+  it("rejects malformed URLs", () => {
+    expect(isSameTrustedHttpsHostFamily("not-a-url", "https://publisher.org/paper.pdf")).toBe(false);
+  });
+});
