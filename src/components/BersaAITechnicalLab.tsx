@@ -220,7 +220,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const ocrNote = ocrIndex >= 0 ? current.slice(ocrIndex) : "";
         return [result.evidenceDescription || result.review?.evidenceDescription || generatedDescription, ocrNote].filter(Boolean).join("\n").slice(0, 2000);
       });
-      if (["license-detected", "automatically-approved", "already-approved"].includes(result.status ?? "") && (result.evidenceDescription || result.review?.evidenceDescription || result.licenseLabel)) {
+      if (["license-detected", "already-approved"].includes(result.status ?? "") && (result.evidenceDescription || result.review?.evidenceDescription || result.licenseLabel)) {
         const effectiveAuthorization = result.authorization || result.review?.authorization || "";
         const restricted = effectiveAuthorization === "unknown";
         setRightsDetectedRestriction(restricted);
