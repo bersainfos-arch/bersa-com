@@ -72,3 +72,87 @@ export function estimateBersaQuantizedBytes(parameterCount: number): number {
   }
   return parameterCount;
 }
+
+
+import type { BersaCheckpoint, BersaCheckpointTensor } from "./checkpoint";
+
+export interface BersaQuantizedCheckpoint {
+  readonly formatVersion: 1;
+  readonly modelName: string;
+  readonly createdAt: string;
+  readonly metadata: BersaCheckpoint["metadata"];
+  readonly tensors: readonly BersaInt8Tensor[];
+}
+
+/**
+ * Quantizes every tensor in a validated Float32 checkpoint independently.
+ * The resulting in-memory artifact uses approximately one payload byte per
+ * parameter (plus per-tensor scales and metadata). It is not the v1 Float32
+ * checkpoint wire format and must be explicitly dequantized before loading.
+ */
+export function quantizeBersaCheckpoint(checkpoint: BersaCheckpoint): BersaQuantizedCheckpoint {
+  if (checkpoint.formatVersion !== 1 || !checkpoint.modelName.trim()
+    || !Number.isFinite(Date.parse(checkpoint.createdAt))) {
+    throw new Error("Invalid BERSA checkpoint metadata for quantization.");
+  }
+  if (checkpoint.tensors.length === 0) throw new Error("Cannot quantize an empty BERSA checkpoint.");
+  const names = new Set<string>();
+  const tensors = checkpoint.tensors.map((tensor) => {
+    if (names.has(tensor.name)) throw new Error("Checkpoint tensor names must be unique.");
+    names.add(tensor.name);
+    return quantizeBersaTensor(tensor);
+  });
+  return {
+    formatVersion: 1,
+    modelName: checkpoint.modelName,
+    createdAt: checkpoint.createdAt,
+    metadata: { ...checkpoint.metadata },
+    tensors,
+  };
+}
+
+/** Restores an INT8 checkpoint to the Float32 structure accepted by BERSA loaders. */
+export function dequantizeBersaCheckpoint(checkpoint: BersaQuantizedCheckpoint): BersaCheckpoint {
+  if (checkpoint.formatVersion !== 1 || !checkpoint.modelName.trim()
+    || !Number.isFinite(Date.parse(checkpoint.createdAt)) || checkpoint.tensors.length === 0) {
+    throw new Error("Invalid quantized BERSA checkpoint metadata.");
+  }
+  const names = new Set<string>();
+  const tensors: BersaCheckpointTensor[] = checkpoint.tensors.map((tensor) => {
+    if (names.has(tensor.name)) throw new Error("Quantized checkpoint tensor names must be unique.");
+    names.add(tensor.name);
+    return {
+      name: tensor.name,
+      shape: [...tensor.shape],
+      values: dequantizeBersaTensor(tensor),
+    };
+  });
+  return {
+    formatVersion: 1,
+    modelName: checkpoint.modelName,
+    createdAt: checkpoint.createdAt,
+    metadata: { ...checkpoint.metadata },
+    tensors,
+  };
+}
+
+/** Compares tensor payload sizes only; excludes container and JSON metadata. */
+export function compareBersaCheckpointPayloadBytes(checkpoint: BersaCheckpoint): {
+  readonly float32Bytes: number;
+  readonly int8Bytes: number;
+  readonly reductionRatio: number;
+} {
+  let parameterCount = 0;
+  for (const tensor of checkpoint.tensors) {
+    validateShape(tensor.shape, tensor.values.length);
+    parameterCount += tensor.values.length;
+    if (!Number.isSafeInteger(parameterCount)) throw new Error("Checkpoint parameter count is too large.");
+  }
+  const float32Bytes = parameterCount * Float32Array.BYTES_PER_ELEMENT;
+  const int8Bytes = parameterCount;
+  return {
+    float32Bytes,
+    int8Bytes,
+    reductionRatio: float32Bytes === 0 ? 0 : 1 - int8Bytes / float32Bytes,
+  };
+}
