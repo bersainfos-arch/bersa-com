@@ -1,6 +1,5 @@
 // @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
-import { createHash } from "node:crypto";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -61,6 +60,11 @@ async function readBoundedBody(request) {
   } finally {
     reader.releaseLock();
   }
+}
+
+async function sha256Hex(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function handleQuarantine(request) {
@@ -124,7 +128,7 @@ async function handleQuarantine(request) {
     }
 
     const bytes = new TextEncoder().encode(extracted.text);
-    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    const sha256 = await sha256Hex(bytes);
     const storagePath = `quarantine/${dossierId}/${candidateId}/${sha256}.txt`;
     const { error: uploadError } = await supabaseAdmin.storage.from(BUCKET).upload(storagePath, bytes, {
       contentType: "text/plain; charset=utf-8",
