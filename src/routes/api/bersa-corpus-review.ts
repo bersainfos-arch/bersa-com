@@ -132,6 +132,7 @@ function detectLicense(html) {
   return found ? { ...found, licenseUrl, licenseLinkDeclared: links.length > 0 } : null;
 }
 async function inspectCandidateLicense(request, dossierId, candidateId) {
+  let inspectedSourceUrl = "";
   if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
     return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
   }
@@ -145,6 +146,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       return Response.json({ error: "Source introuvable dans le registre." }, { status: 404 });
     }
     let current = new URL(candidate.canonicalUrl);
+    inspectedSourceUrl = current.toString();
     if (!isAllowedLicenseUrl(current)) {
       return Response.json({
         status: "manual-review-required",
@@ -171,6 +173,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
           throw new Error("La source redirige vers un domaine externe non pris en charge.");
         }
         current = next;
+        inspectedSourceUrl = current.toString();
         continue;
       }
       break;
@@ -285,7 +288,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Analyse de licence impossible.";
-    return Response.json({ status: "inspection-error", error: message.slice(0, 300) }, { status: 503, headers: { "cache-control": "no-store" } });
+    return Response.json({ status: "inspection-error", error: message.slice(0, 300), sourceUrl: inspectedSourceUrl }, { status: 503, headers: { "cache-control": "no-store" } });
   }
 }
 
