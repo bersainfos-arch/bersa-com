@@ -733,7 +733,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </div>
           <div className="grid grid-cols-2 divide-x sm:grid-cols-4">
             <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Espace</p><p className="mt-1 text-xs font-semibold">Gestion du corpus</p></div>
-            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Protection</p><p className="mt-1 text-xs font-semibold">Droits vérifiés</p></div>
+            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Protection</p><p className="mt-1 text-xs font-semibold">Contrôle des droits</p></div>
             <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Conservation</p><p className="mt-1 text-xs font-semibold">Quarantaine privée</p></div>
             <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Entraînement</p><p className="mt-1 text-xs font-semibold">Admission contrôlée</p></div>
           </div>
