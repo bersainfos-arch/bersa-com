@@ -122,7 +122,7 @@ describe("BERSA source rights-review registry", () => {
       rpc: vi.fn(async () => ({ data: { ...row, decision: "revoked" }, error: null })),
     });
     await expect(rejected.getApprovedCorpusEvidence("science", "a".repeat(64)))
-      .rejects.toThrow("no current approved");
+      .rejects.toThrow("no current human-approved rights review");
   });
 
   it("treats an empty review lookup as unapproved", async () => {
