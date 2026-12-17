@@ -437,6 +437,9 @@ async function handleReview(request) {
     }
     return inspectCandidateRightsAutomatically(request, payload.dossierId, payload.candidateId);
   }
+  if (payload?.humanAttestationConfirmed !== true) {
+    return Response.json({ error: "Confirmation humaine manquante : relisez la justification et cochez la case de vérification avant l’enregistrement." }, { status: 422, headers: { "cache-control": "no-store" } });
+  }
   if (!allowReview(access.identity.userId)) {
     return Response.json({ error: "Trop de décisions successives. Réessayez dans une minute." }, { status: 429 });
   }
