@@ -39,6 +39,25 @@ describe("BERSA source rights-review registry", () => {
     }));
   });
 
+  it("refuses automated licence detections as human rights-review evidence", async () => {
+    const rpc = vi.fn();
+    const registry = createBersaSourceRightsReviewRegistry({ rpc });
+    await expect(registry.record({
+      ...input,
+      evidenceDescription: "Analyse automatique de la page. Résultat indicatif à contrôler.",
+    })).rejects.toThrow("Invalid BERSA human rights-review input");
+    expect(rpc).not.toHaveBeenCalled();
+
+    const invalidStoredReview = createBersaSourceRightsReviewRegistry({
+      rpc: vi.fn(async () => ({
+        data: { ...row, evidenceDescription: "Détection automatique. Ne constitue pas une décision juridique." },
+        error: null,
+      })),
+    });
+    await expect(invalidStoredReview.getLatest("science", "a".repeat(64)))
+      .rejects.toThrow("inconsistent or incomplete evidence");
+  });
+
   it("refuses approval without commercial and derivative-use confirmation", async () => {
     const rpc = vi.fn();
     const registry = createBersaSourceRightsReviewRegistry({ rpc });
