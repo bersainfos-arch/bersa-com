@@ -54,7 +54,7 @@ function AuthForm() {
         provider: "google",
         options: {
           // Keep the OAuth PKCE verifier and callback on the same origin.
-          redirectTo: `${window.location.origin}/profil`,
+          redirectTo: "https://bersa.comai.workers.dev/profil",
         },
       });
       if (error) throw error;
