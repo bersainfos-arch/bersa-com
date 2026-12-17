@@ -85,7 +85,7 @@ export function buildBersaResearchAnswer(input: BersaResearchAnswerInput): strin
         "",
         "[" + (index + 1) + "] " + source.title.trim().slice(0, 220),
         excerpt,
-        "Source : " + source.provider?.trim().slice(0, 80) + (source.publishedAt ? " · Date : " + source.publishedAt : ""),
+        "Source : " + (source.provider?.trim().slice(0, 80) || "source publique") + (source.publishedAt ? " · Date : " + source.publishedAt : ""),
       );
     });
     sections.push(
