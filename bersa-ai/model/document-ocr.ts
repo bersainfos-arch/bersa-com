@@ -99,7 +99,17 @@ async function runBersaDocumentOcrInternal(
   activePageIndex = 0;
   activePageCount = 1;
   options.onProgress?.(0, "Initialisation du moteur OCR français et anglais…");
-  const worker = await getSharedOcrWorker();
+  let worker: OcrWorker;
+  try {
+    worker = await getSharedOcrWorker();
+  } catch (error) {
+    // Do not leave a stale callback attached if the first language-model
+    // initialization fails; the next queued document can retry cleanly.
+    activeProgressCallback = undefined;
+    activePageIndex = 0;
+    activePageCount = 1;
+    throw error;
+  }
 
   const recognized: string[] = [];
   const warnings: string[] = [];
