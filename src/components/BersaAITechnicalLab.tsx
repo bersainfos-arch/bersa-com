@@ -859,49 +859,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </div>
         </header>
 
-        <section aria-labelledby="bersa-lm-features" className="overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm">
-          <div className="border-b border-indigo-50 px-4 py-4 sm:px-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-600">Interface retenue · version mobile et ordinateur</p>
-            <h3 id="bersa-lm-features" className="mt-1 text-base font-bold text-slate-900">Toutes les fonctionnalités BERSA-LM</h3>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Présentation claire en cartes, bleu profond, fond clair et parcours guidé. Les actions détaillées restent dans les étapes ci-dessous.</p>
-          </div>
-          <div className="grid grid-cols-1 gap-px bg-slate-100 sm:grid-cols-2 lg:grid-cols-3">
-            <article className="min-w-0 bg-white p-4">
-              <div className="flex items-center gap-2 text-indigo-700"><Search className="size-4" /><h4 className="text-sm font-semibold text-slate-900">1. Recherche des sources</h4></div>
-              <p className="mt-2 text-xs leading-5 text-slate-600">Dix domaines scientifiques : général, éducation, sciences, mathématiques, droit et gouvernance, histoire et culture, technologie, économie et développement, santé, environnement.</p>
-              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Disponible dans le parcours</span>
-            </article>
-            <article className="min-w-0 bg-white p-4">
-              <div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="size-4" /><h4 className="text-sm font-semibold text-slate-900">2. Analyse des licences et restrictions</h4></div>
-              <p className="mt-2 text-xs leading-5 text-slate-600">Analyse individuelle ou groupée, détection des mentions de droits, restrictions, métadonnées, images et médias intégrés. OCR des mentions imprimées pour l’examen des droits.</p>
-              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Automatisation assistée</span>
-            </article>
-            <article className="min-w-0 bg-white p-4">
-              <div className="flex items-center gap-2 text-violet-700"><FileText className="size-4" /><h4 className="text-sm font-semibold text-slate-900">3. Licence et preuve juridique</h4></div>
-              <p className="mt-2 text-xs leading-5 text-slate-600">Espaces distincts « Voir la licence » et « Voir la preuve », URL et description préremplies lorsque détectées, vérification des auteurs, conditions, usage commercial et adaptations.</p>
-              <span className="mt-3 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Décision finale humaine</span>
-            </article>
-            <article className="min-w-0 bg-white p-4">
-              <div className="flex items-center gap-2 text-indigo-700"><FileText className="size-4" /><h4 className="text-sm font-semibold text-slate-900">4. Téléchargement du document</h4></div>
-              <p className="mt-2 text-xs leading-5 text-slate-600">Récupération depuis le lien officiel, enregistrement sur l’appareil et lien de secours vers la source lorsque le serveur distant bloque le transfert.</p>
-              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">PDF et contenus web pris en charge</span>
-            </article>
-            <article className="min-w-0 bg-white p-4">
-              <div className="flex items-center gap-2 text-indigo-700"><Database className="size-4" /><h4 className="text-sm font-semibold text-slate-900">5. Quarantaine et contrôle qualité</h4></div>
-              <p className="mt-2 text-xs leading-5 text-slate-600">Conservation privée du fichier original et du texte extrait, empreinte SHA-256, aperçu, récupération de l’original et suivi de la méthode OCR/native.</p>
-              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Traçabilité et stockage privé</span>
-            </article>
-            <article className="min-w-0 bg-white p-4">
-              <div className="flex items-center gap-2 text-indigo-700"><CheckCircle2 className="size-4" /><h4 className="text-sm font-semibold text-slate-900">6. Admission contrôlée du corpus</h4></div>
-              <p className="mt-2 text-xs leading-5 text-slate-600">Préparation et import JSONL, contrôle des droits actuels, attribution et identité du document. Aucun entraînement n’est déclenché automatiquement.</p>
-              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Import protégé</span>
-            </article>
-          </div>
-          <div className="flex flex-col gap-2 border-t bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-5 text-slate-600"><strong>Formats actuellement pris en charge :</strong> PDF, HTML, XML, texte brut et images PNG/JPEG via OCR. L’OCR PDF porte sur les 8 premières pages (limite de 8 Mio) et signale les extractions partielles. DOCX, ODT, XLSX et PPTX ne sont pas encore certifiés pour l’admission complète.</p>
-            <p className="shrink-0 text-[10px] font-semibold text-slate-500">Original conservé · droits vérifiés · entraînement séparé</p>
-          </div>
-        </section>
+
 
         {corpusOperator === "allowed" && <div className="rounded-xl border bg-white p-3">
           <p className="mb-2 text-xs font-semibold">Avancement du premier document</p>
@@ -1141,6 +1099,55 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </details>
           </>
         )}
+
+        <details className="group overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">Fonctionnalités complémentaires et formats pris en charge <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span></summary>
+          <div className="border-t p-2 sm:p-3">
+        <section aria-labelledby="bersa-lm-features" className="overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm">
+          <div className="border-b border-indigo-50 px-4 py-4 sm:px-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-600">Interface retenue · version mobile et ordinateur</p>
+            <h3 id="bersa-lm-features" className="mt-1 text-base font-bold text-slate-900">Toutes les fonctionnalités BERSA-LM</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Recherche, droits, preuve, téléchargement, quarantaine et admission.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-px bg-slate-100 sm:grid-cols-2 lg:grid-cols-3">
+            <article className="min-w-0 bg-white p-4">
+              <div className="flex items-center gap-2 text-indigo-700"><Search className="size-4" /><h4 className="text-sm font-semibold text-slate-900">1. Recherche des sources</h4></div>
+              <p className="mt-2 text-xs leading-5 text-slate-600">Dix domaines scientifiques : général, éducation, sciences, mathématiques, droit et gouvernance, histoire et culture, technologie, économie et développement, santé, environnement.</p>
+              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Disponible dans le parcours</span>
+            </article>
+            <article className="min-w-0 bg-white p-4">
+              <div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="size-4" /><h4 className="text-sm font-semibold text-slate-900">2. Analyse des licences et restrictions</h4></div>
+              <p className="mt-2 text-xs leading-5 text-slate-600">Analyse individuelle ou groupée, détection des mentions de droits, restrictions, métadonnées, images et médias intégrés. OCR des mentions imprimées pour l’examen des droits.</p>
+              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Automatisation assistée</span>
+            </article>
+            <article className="min-w-0 bg-white p-4">
+              <div className="flex items-center gap-2 text-violet-700"><FileText className="size-4" /><h4 className="text-sm font-semibold text-slate-900">3. Licence et preuve juridique</h4></div>
+              <p className="mt-2 text-xs leading-5 text-slate-600">Espaces distincts « Voir la licence » et « Voir la preuve », URL et description préremplies lorsque détectées, vérification des auteurs, conditions, usage commercial et adaptations.</p>
+              <span className="mt-3 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Décision finale humaine</span>
+            </article>
+            <article className="min-w-0 bg-white p-4">
+              <div className="flex items-center gap-2 text-indigo-700"><FileText className="size-4" /><h4 className="text-sm font-semibold text-slate-900">4. Téléchargement du document</h4></div>
+              <p className="mt-2 text-xs leading-5 text-slate-600">Récupération depuis le lien officiel, enregistrement sur l’appareil et lien de secours vers la source lorsque le serveur distant bloque le transfert.</p>
+              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">PDF et contenus web pris en charge</span>
+            </article>
+            <article className="min-w-0 bg-white p-4">
+              <div className="flex items-center gap-2 text-indigo-700"><Database className="size-4" /><h4 className="text-sm font-semibold text-slate-900">5. Quarantaine et contrôle qualité</h4></div>
+              <p className="mt-2 text-xs leading-5 text-slate-600">Conservation privée du fichier original et du texte extrait, empreinte SHA-256, aperçu, récupération de l’original et suivi de la méthode OCR/native.</p>
+              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Traçabilité et stockage privé</span>
+            </article>
+            <article className="min-w-0 bg-white p-4">
+              <div className="flex items-center gap-2 text-indigo-700"><CheckCircle2 className="size-4" /><h4 className="text-sm font-semibold text-slate-900">6. Admission contrôlée du corpus</h4></div>
+              <p className="mt-2 text-xs leading-5 text-slate-600">Préparation et import JSONL, contrôle des droits actuels, attribution et identité du document. Aucun entraînement n’est déclenché automatiquement.</p>
+              <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Import protégé</span>
+            </article>
+          </div>
+          <div className="flex flex-col gap-2 border-t bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[11px] leading-5 text-slate-600"><strong>Formats actuellement pris en charge :</strong> PDF, HTML, XML, texte brut et images PNG/JPEG via OCR. L’OCR PDF porte sur les 8 premières pages (limite de 8 Mio) et signale les extractions partielles. DOCX, ODT, XLSX et PPTX ne sont pas encore certifiés pour l’admission complète.</p>
+            <p className="shrink-0 text-[10px] font-semibold text-slate-500">Original conservé · droits vérifiés · entraînement séparé</p>
+          </div>
+        </section>
+          </div>
+        </details>
 
         <details className="group overflow-hidden rounded-2xl border bg-background shadow-sm">
           <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 [&::-webkit-details-marker]:hidden sm:px-5">
