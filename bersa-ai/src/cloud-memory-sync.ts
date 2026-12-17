@@ -171,8 +171,8 @@ export async function syncUserMemories(userId: string): Promise<number> {
     }
   }
 
-  for (let offset = 0; offset < toCloud.length; offset += 50) {
-    const batch = toCloud.slice(offset, offset + 50).map((item) => ({
+  for (let offset = 0; offset < toCloud.length; offset += 4) {
+    const batch = toCloud.slice(offset, offset + 4).map((item) => ({
       user_id: userId,
       id: item.id,
       title: item.title.slice(0, 180),
