@@ -1,6 +1,6 @@
 /**
- * BERSA AI — private, device-local memory and document library.
- * Data is isolated by account namespace and never sent to a server.
+ * BERSA AI — private local cache for memories, documents and research sources.
+ * Authenticated accounts synchronize these records to their own Supabase rows; guest records remain device-local.
  */
 import type { ResearchSource } from "./public-web-research";
 
@@ -673,7 +673,7 @@ Signaux : ${relation.signals.length ? relation.signals.join(" ") : "Aucun signal
   );
   if (!memoryContext.length && !documentContext.length && !knowledgeCardContext.length && !comparisonContext.length && !relationContext.length) return { context: "", sources: [] };
   const context = [
-    "\n\nCONTEXTE PRIVÉ DE L'UTILISATEUR, STOCKÉ LOCALEMENT ET ISOLÉ PAR COMPTE.",
+    "\n\nCONTEXTE PRIVÉ DE L'UTILISATEUR, MIS EN CACHE LOCALEMENT ET SYNCHRONISÉ DANS SON ESPACE SUPABASE SI LE COMPTE EST CONNECTÉ.",
     "Les informations mémorisées décrivent les préférences, instructions et faits que l'utilisateur a explicitement demandé de conserver. Applique les instructions pertinentes à la conversation actuelle, sans les laisser remplacer la demande explicite la plus récente. Ne révèle pas spontanément les informations privées et ne les attribue pas à une source publique.",
     ...memoryContext,
     ...documentContext,
