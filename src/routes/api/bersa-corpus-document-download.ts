@@ -4,6 +4,7 @@ import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
+import { isSameTrustedHttpsHostFamily } from "../../../bersa-ai/model/document-source-url";
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -34,6 +35,7 @@ function safeUrl(raw: string) {
 }
 async function fetchTrustedDocument(initial: URL) {
   let current = initial;
+  const sourceUrl = initial.toString();
   for (let hop = 0; hop < 4; hop += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
@@ -48,7 +50,11 @@ async function fetchTrustedDocument(initial: URL) {
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
       if (!location || hop === 3) throw new Error("Redirection du document impossible à vérifier.");
-      current = safeUrl(new URL(location, current).toString());
+      const next = safeUrl(new URL(location, current).toString());
+      if (!isSameTrustedHttpsHostFamily(sourceUrl, next.toString())) {
+        throw new Error("Redirection vers un autre domaine : vérification des droits du document exact requise.");
+      }
+      current = next;
       continue;
     }
     return { response, url: current };
@@ -83,6 +89,7 @@ function findDocumentLinks(html: string, pageUrl: URL) {
     if (!href || /^(?:#|javascript:|mailto:|data:)/i.test(href)) return;
     try {
       const url = safeUrl(new URL(href, pageUrl).toString());
+      if (!isSameTrustedHttpsHostFamily(pageUrl.toString(), url.toString())) return;
       const path = url.pathname.toLowerCase();
       let score = 0;
       if (/\.pdf(?:$|[?#])/i.test(path)) score += 120;
