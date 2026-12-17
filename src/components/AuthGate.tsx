@@ -157,7 +157,7 @@ function SignForm() {
     const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
       email: primaryAuthEmail,
       password: authPass,
-      options: { data: meta, emailRedirectTo: window.location.origin },
+      options: { data: meta, emailRedirectTo: "https://bersa.comai.workers.dev/" },
     });
 
     if (signUpError) {
@@ -284,7 +284,7 @@ function SignForm() {
     const raw = window.prompt("Votre adresse e-mail pour réinitialiser votre mot de passe :")?.trim();
     if (!raw) return;
     const { error } = await supabase.auth.resetPasswordForEmail(raw, {
-      redirectTo: window.location.origin + "/reset-password",
+      redirectTo: "https://bersa.comai.workers.dev/reset-password",
     });
     if (error) toast.error(error.message);
     else toast.success("Un lien de réinitialisation vous a été envoyé.");
