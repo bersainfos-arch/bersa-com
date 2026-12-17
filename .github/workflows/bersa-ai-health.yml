@@ -132,7 +132,7 @@ jobs:
           BASE_URL: https://bersa.comai.workers.dev
         run: |
           set -euo pipefail
-          for route in bersa-corpus-review bersa-corpus-import; do
+          for route in bersa-corpus-review bersa-corpus-import bersa-corpus-document-quarantine; do
             response_file="$(mktemp)"
             status="$(curl --silent --show-error --location \
               --connect-timeout 10 --max-time 20 \
