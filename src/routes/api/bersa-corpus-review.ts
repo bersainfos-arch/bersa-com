@@ -382,7 +382,7 @@ async function handleList(request) {
   const inspectCandidateId = url.searchParams.get("inspectCandidateId");
   if (inspectCandidateId) return inspectCandidateLicense(request, dossierId, inspectCandidateId);
   const limit = Number(url.searchParams.get("limit") || "100");
-  if (!DOSSIERS.has(dossierId) || !Number.isInteger(limit) || limit < 1 || limit > 200) {
+  if (!DOSSIERS.has(dossierId) || !Number.isInteger(limit) || limit < 1 || limit > 5000) {
     return Response.json({ error: "Dossier ou limite invalide." }, { status: 400 });
   }
   try {
@@ -425,7 +425,7 @@ async function handleReview(request) {
     return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
   }
   if (payload?.mode === "automatic") {
-    if (!allowReview(access.identity.userId, 200)) {
+    if (!allowReview(access.identity.userId, 5000)) {
       return Response.json({ error: "Limite d’analyses automatiques atteinte. Réessayez dans une minute." }, { status: 429 });
     }
     return inspectCandidateRightsAutomatically(request, payload.dossierId, payload.candidateId);
