@@ -10,6 +10,8 @@ import { Activity, CheckCircle2, CircleAlert, Copy, LoaderCircle, Play, Wrench }
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
 type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string } };
+type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: false; retrieved_at: string; created_at: string };
+type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: false }; content: string };
 
 interface Props {
   owner: string;
@@ -47,6 +49,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [quarantineContentType, setQuarantineContentType] = useState("text/html");
   const [quarantineBusy, setQuarantineBusy] = useState(false);
   const [quarantineMessage, setQuarantineMessage] = useState("");
+  const [quarantineDocuments, setQuarantineDocuments] = useState<QuarantineDocument[]>([]);
+  const [quarantineListBusy, setQuarantineListBusy] = useState(false);
+  const [quarantinePreview, setQuarantinePreview] = useState<QuarantinePreview | null>(null);
+  const [quarantinePreviewBusy, setQuarantinePreviewBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -223,6 +229,47 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
+  async function loadQuarantinedDocuments() {
+    setQuarantineListBusy(true);
+    setQuarantineMessage("Lecture du registre privé de quarantaine…");
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=100", {
+        headers: { authorization: "Bearer " + token }, cache: "no-store",
+      });
+      const result = await response.json() as { error?: string; documents?: QuarantineDocument[] };
+      if (!response.ok) throw new Error(result.error || "Lecture de la quarantaine impossible.");
+      setQuarantineDocuments(result.documents ?? []);
+      setQuarantinePreview(null);
+      setQuarantineMessage((result.documents ?? []).length + " document(s) conservé(s) dans ce dossier. Aucun n'est admis à l'entraînement.");
+    } catch (error) {
+      setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
+    } finally { setQuarantineListBusy(false); }
+  }
+
+  async function openQuarantinedDocument(documentId: string) {
+    if (quarantinePreviewBusy) return;
+    setQuarantinePreviewBusy(true);
+    setQuarantinePreview(null);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId), {
+        headers: { authorization: "Bearer " + token }, cache: "no-store",
+      });
+      const result = await response.json() as { error?: string; document?: QuarantinePreview["document"]; content?: string };
+      if (!response.ok || !result.document || typeof result.content !== "string") {
+        throw new Error(result.error || "Consultation du document impossible.");
+      }
+      setQuarantinePreview({ document: result.document, content: result.content });
+    } catch (error) {
+      setQuarantineMessage(error instanceof Error ? error.message : "Consultation du document impossible.");
+    } finally { setQuarantinePreviewBusy(false); }
+  }
+
   function update(result: TestResult) {
     setResults((previous) => [result, ...previous.filter((item) => item.id !== result.id)]);
   }
@@ -387,6 +434,36 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     {quarantineBusy ? "Traitement…" : "Extraire et conserver en quarantaine"}
                   </Button>
                   {quarantineMessage && <p className="text-[11px] text-muted-foreground">{quarantineMessage}</p>}
+                </div>
+                <div className="space-y-2 rounded-md border p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-medium">Documents conservés — contrôle qualité</p>
+                    <Button size="sm" variant="outline" onClick={() => void loadQuarantinedDocuments()} disabled={quarantineListBusy}>
+                      {quarantineListBusy ? "Lecture…" : "Actualiser la quarantaine"}
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">Consultez les textes privés déjà extraits. L’accès au texte exige une décision de droits toujours approuvée. La consultation ne rend jamais un document admissible à l’entraînement.</p>
+                  {quarantineDocuments.map((document) => (
+                    <div key={document.document_id} className="rounded-md bg-muted/40 p-2 text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-medium">{document.extracted_characters.toLocaleString()} caractères · {document.extraction_status}</span>
+                        <Button size="sm" variant="ghost" onClick={() => void openQuarantinedDocument(document.document_id)} disabled={quarantinePreviewBusy}>
+                          {quarantinePreviewBusy ? "Ouverture…" : "Consulter le texte"}
+                        </Button>
+                      </div>
+                      <p className="break-all text-muted-foreground">SHA-256 : {document.sha256}</p>
+                      <p>Enregistré : {new Date(document.created_at).toLocaleString()}</p>
+                      <p className="text-muted-foreground">Éligible à l’entraînement : non</p>
+                    </div>
+                  ))}
+                  {quarantinePreview && (
+                    <div className="space-y-1 rounded-md border bg-background p-2">
+                      <p className="text-xs font-semibold">Aperçu du document privé</p>
+                      <p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p>
+                      <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-4">{quarantinePreview.content.slice(0, 20000)}</pre>
+                      <p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères dans l’interface. Le document complet reste privé et exclu de l’entraînement.</p>
+                    </div>
+                  )}
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label className="space-y-1 text-xs">Décision
