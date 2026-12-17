@@ -297,7 +297,8 @@ describe("BERSA stored corpus admission", () => {
     await appendBersaPreparedCorpusBatch(store, storage, {
       dossierId, batchNumber: 1, firstLine: 1, lastLine: 1, records: prepared, rejectedCount: 0,
     });
-    const bytes = new TextEncoder().encode(dossierId + "\n" + sourceUrl);
+    const canonicalSourceUrl = new URL(sourceUrl).toString();
+    const bytes = new TextEncoder().encode(dossierId + "\n" + canonicalSourceUrl);
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     const candidateId = Array.from(new Uint8Array(digest))
       .map((byte) => byte.toString(16).padStart(2, "0")).join("");
