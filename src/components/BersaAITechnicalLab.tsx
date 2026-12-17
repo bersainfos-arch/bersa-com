@@ -252,7 +252,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const failure = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(failure.error || "Téléchargement direct impossible.");
       }
-      const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      const contentType = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
       const blob = await response.blob();
       if (!blob.size || blob.size > 2 * 1024 * 1024) throw new Error("Document vide ou supérieur à 2 Mio.");
       if (contentType === "application/pdf") {
