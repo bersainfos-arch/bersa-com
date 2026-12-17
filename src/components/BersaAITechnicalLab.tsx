@@ -183,14 +183,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (restricted) setRightsDecision("rejected");
         if (["cc0", "cc-by", "cc-by-sa"].includes(result.authorization ?? "")) setRightsAuthorization(result.authorization!);
         setRightsEvidenceUrl(result.sourceUrl || selected.canonicalUrl);
-        setRightsEvidenceDescription(result.evidenceDescription);
+        setRightsEvidenceDescription((current) => current.includes("[OCR BERSA") ? current : result.evidenceDescription!);
         setRightsCommercial(false);
         setRightsDerivative(false);
         setRightsInspectionMessage((result.licenseLabel || "Licence détectée") + " · " + (result.message || "Vérification humaine requise.") + " " + (result.licenseUrl ? "Preuve : " + result.licenseUrl : ""));
       } else {
         setRightsDetectedRestriction(false);
         setRightsDecision("rejected");
-        setRightsEvidenceDescription("");
+        setRightsEvidenceDescription((current) => current.includes("[OCR BERSA") ? current : "");
         setRightsEvidenceUrl(result.sourceUrl || selected.canonicalUrl);
         setRightsInspectionMessage(result.message || "Aucune licence automatiquement vérifiable. Une recherche manuelle reste nécessaire.");
       }
