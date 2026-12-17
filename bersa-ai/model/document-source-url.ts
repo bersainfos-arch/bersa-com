@@ -24,3 +24,33 @@ export function isSameTrustedHttpsHostFamily(requestedRaw: string, finalRaw: str
     return false;
   }
 }
+
+const TRUSTED_BERSA_SOURCE_ROOTS = new Set([
+  "wikipedia.org","wikimedia.org","arxiv.org","europepmc.org","ncbi.nlm.nih.gov","plos.org","zenodo.org","doaj.org","osf.io","creativecommons.org",
+  "nature.com","science.org","sciencemag.org","cell.com","elsevier.com","sciencedirect.com","springer.com","springeropen.com","wiley.com","onlinelibrary.wiley.com",
+  "tandfonline.com","taylorfrancis.com","sagepub.com","frontiersin.org","mdpi.com","hindawi.com","biomedcentral.com","bmj.com","thelancet.com","nejm.org",
+  "jamanetwork.com","annualreviews.org","cambridge.org","oxfordacademic.com","oup.com","jstor.org","projectmuse.org","aps.org","aip.org","acs.org","rsc.org",
+  "ieee.org","acm.org","ssrn.com","biorxiv.org","medrxiv.org","researchsquare.com","core.ac.uk","semanticscholar.org","openalex.org","crossref.org","datacite.org",
+  "un.org","who.int","unesco.org","worldbank.org","oecd.org","imf.org","wipo.int","ohchr.org","europa.eu","legislation.gov.uk","gov.uk",
+  "leganet.cd","droitcongolais.info","gouv.cd","presidence.cd","assemblee-nationale.cd","senat.cd"
+]);
+
+/** Validate a final publisher URL against the same allowlist used by source download. */
+export function isTrustedBersaSourceUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.toLowerCase().replace(/\.$/, "");
+    const validHost = Boolean(host) && !host.includes(":")
+      && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)
+      && host.includes(".") && host !== "localhost"
+      && !/\.(?:localhost|local|internal|test|invalid|example|onion)$/.test(host)
+      && host.split(".").every((label) => label.length > 0 && label.length <= 63
+        && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label));
+    const trusted = [...TRUSTED_BERSA_SOURCE_ROOTS].some((root) => host === root || host.endsWith("." + root));
+    return url.protocol === "https:" && !url.username && !url.password
+      && (!url.port || url.port === "443") && url.toString().length <= 2048
+      && validHost && trusted;
+  } catch {
+    return false;
+  }
+}
