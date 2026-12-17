@@ -16,7 +16,7 @@ vi.mock("../src/public-web-research", () => ({
     }, {
       title: "Biographie de Dominique Strauss-Kahn",
       url: "https://example.org/unrelated-biography",
-      excerpt: "Parcours personnel sans rapport avec le dossier scientifique.",
+      excerpt: "Parcours personnel et biographie d’une personnalité publique.",
       provider: "OpenAlex",
     }],
     warnings: [],
