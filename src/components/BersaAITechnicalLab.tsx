@@ -33,6 +33,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [modelAnswer, setModelAnswer] = useState("");
   const [corpusOperator, setCorpusOperator] = useState<"checking" | "allowed" | "signed-out" | "not-allowlisted" | "unavailable">("checking");
   const [corpusOperatorUserId, setCorpusOperatorUserId] = useState("");
+  const [corpusOperatorEmail, setCorpusOperatorEmail] = useState("");
   const [operatorAccessReason, setOperatorAccessReason] = useState<"operator_list_missing" | "identity_not_listed" | "unknown">("unknown");
   const [operatorSetupMessage, setOperatorSetupMessage] = useState("");
   const [corpusFile, setCorpusFile] = useState<File | null>(null);
@@ -97,7 +98,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           return;
         }
         const { data: userData } = await supabase.auth.getUser();
-        if (active) setCorpusOperatorUserId(userData.user?.id ?? "");
+        if (active) {
+          setCorpusOperatorUserId(userData.user?.id ?? "");
+          setCorpusOperatorEmail(userData.user?.email ?? "");
+        }
         const response = await fetch("/api/bersa-corpus-import", {
           method: "GET",
           headers: { authorization: "Bearer " + token },
@@ -972,7 +976,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         {corpusOperator === "signed-out" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs"><p className="font-semibold text-amber-950">Connexion requise</p><p className="mt-1 text-amber-900">Connectez-vous à BERSA avec le compte autorisé à administrer le corpus, puis rouvrez cet espace.</p></div>}
         {corpusOperator === "not-allowlisted" && (
           <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs">
-            <p className="font-semibold text-amber-950">Compte connecté, autorisation opérateur à activer</p>
+            <p className="font-semibold text-amber-950">Diagnostic de votre compte BERSA</p>
+            <div className="rounded-lg border border-amber-200 bg-white p-3">
+              <p><span className="font-semibold">Compte connecté :</span> {corpusOperatorEmail || "Adresse e-mail non disponible"}</p>
+              <p className="mt-1"><span className="font-semibold">État :</span> Autorisation opérateur non confirmée</p>
+            </div>
             {operatorAccessReason === "operator_list_missing" ? (
               <p className="text-amber-900">Diagnostic sécurisé : le Worker ne détecte aucune liste d’opérateurs. Vérifiez que BERSA_TRAINING_OPERATOR_USER_IDS est définie comme variable texte sur le Worker de production, puis redéployez.</p>
             ) : operatorAccessReason === "identity_not_listed" ? (
@@ -980,8 +988,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             ) : (
               <p className="text-amber-900">Le Worker refuse l’accès. Le diagnostic détaillé n’est pas disponible ; vérifiez la variable BERSA_TRAINING_OPERATOR_USER_IDS sur le Worker de production.</p>
             )}
+            <p className="font-semibold">Identifiant du compte :</p>
             <p className="break-all rounded-lg bg-white p-3 font-mono">{corpusOperatorUserId || "Identifiant utilisateur indisponible"}</p>
-            <Button size="sm" variant="outline" disabled={!corpusOperatorUserId} onClick={() => { void navigator.clipboard.writeText(corpusOperatorUserId).then(() => setOperatorSetupMessage("Identifiant copié."), () => setOperatorSetupMessage("Copie impossible. Sélectionnez l’identifiant ci-dessus.")); }}><Copy className="mr-1 size-3" />Copier l’identifiant</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" disabled={!corpusOperatorUserId} onClick={() => { void navigator.clipboard.writeText(corpusOperatorUserId).then(() => setOperatorSetupMessage("Identifiant copié."), () => setOperatorSetupMessage("Copie impossible. Sélectionnez l’identifiant ci-dessus.")); }}><Copy className="mr-1 size-3" />Copier l’identifiant</Button>
+              <Button size="sm" variant="outline" onClick={() => window.location.reload()}>Actualiser le diagnostic</Button>
+            </div>
             {operatorSetupMessage && <p role="status">{operatorSetupMessage}</p>}
             <p className="text-amber-900">Ne partagez jamais une clé service_role, un mot de passe ou un jeton d’accès.</p>
           </div>
