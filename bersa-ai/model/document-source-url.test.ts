@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSameTrustedHttpsHostFamily } from "./document-source-url";
+import { isSameTrustedHttpsHostFamily, isTrustedBersaSourceUrl } from "./document-source-url";
 
 describe("BERSA resolved document source URL", () => {
   it("accepts the registered source and its subdomains", () => {
