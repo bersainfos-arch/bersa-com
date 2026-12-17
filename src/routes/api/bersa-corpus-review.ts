@@ -234,7 +234,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       ...scanBersaRightsEvidence(metadataRightsContext, { scope: "metadata", source: "métadonnées du document" }),
       ...scanBersaRightsEvidence(imageRightsContext.join("\n"), { scope: "image", source: "attributs, crédits et légendes des images" }),
     ];
-    const detected = detectLicense(inspectionText + "\\n" + imageRightsContext.join("\\n"));
+    const detected = detectLicense(inspectionText + "\n" + imageRightsContext.join("\n"));
     if (!detected) {
       return Response.json({
         status: rightsEvidence.length ? "rights-evidence-detected" : "license-not-detected",
