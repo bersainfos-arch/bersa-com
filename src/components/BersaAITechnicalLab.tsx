@@ -205,7 +205,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       ].join("\n").slice(0, 2000);
       setRightsEvidenceUrl(result.licenseUrl || result.sourceUrl || selected.canonicalUrl);
       setRightsEvidenceDescription((current) => {
-        const ocrNote = current.includes("[OCR BERSA") ? current : "";
+        const ocrIndex = current.indexOf("[OCR BERSA");
+        const ocrNote = ocrIndex >= 0 ? current.slice(ocrIndex) : "";
         return [result.evidenceDescription || generatedDescription, ocrNote].filter(Boolean).join("\n").slice(0, 2000);
       });
       if (result.status === "license-detected" && result.evidenceDescription) {
@@ -838,6 +839,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         <a className="font-medium underline underline-offset-2" href="https://creativecommons.org/licenses/" target="_blank" rel="noopener noreferrer">Consulter les licences Creative Commons ↗</a>
                       </div>
                       <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
+                      {/^https:\/\//i.test(rightsEvidenceUrl) && <a href={rightsEvidenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex text-xs font-medium underline underline-offset-2">Ouvrir automatiquement la preuve juridique ↗</a>}
                       <label className="block text-xs font-semibold">Description de la preuve et des conditions vérifiées<textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="La preuve sera préparée après l’analyse automatique ; vérifiez le document, les auteurs et les exceptions avant d’enregistrer…" className="mt-1.5 min-h-32 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
                       <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
                         <p className="font-semibold">Confirmer les droits</p>
