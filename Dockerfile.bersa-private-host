@@ -1,0 +1,20 @@
+# BERSA-LM private CPU/GPU-neutral inference host.
+# Build from the repository root; this image does not contain model weights or secrets.
+FROM oven/bun:1.3.13
+
+WORKDIR /app
+COPY package.json bun.lock bunfig.toml tsconfig.json ./
+RUN bun install --frozen-lockfile --production
+
+COPY bersa-ai ./bersa-ai
+COPY src/integrations/supabase ./src/integrations/supabase
+
+RUN mkdir -p /var/lib/bersa/model-artifacts \
+  && chown -R bun:bun /app /var/lib/bersa
+ENV NODE_ENV=production
+ENV BERSA_MODEL_ARTIFACTS_DIR=/var/lib/bersa/model-artifacts
+ENV BERSA_NATIVE_COMPUTE_HOST=0.0.0.0
+ENV BERSA_NATIVE_COMPUTE_PORT=8788
+USER bun:bun
+EXPOSE 8788
+CMD ["bun", "run", "bersa:host:start"]
