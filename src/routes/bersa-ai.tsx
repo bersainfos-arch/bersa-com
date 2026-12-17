@@ -14,7 +14,7 @@ import { buildLocalDataAnalysisContext } from "../../bersa-ai/src/data-analysis"
 import { calculateExplicitRequest } from "../../bersa-ai/src/calculator";
 import { convertExplicitCurrency, convertExplicitUnits } from "../../bersa-ai/src/conversion";
 import { buildLocalKnowledgeContext, deleteKnowledge, extractExplicitMemoryInstruction, saveOrUpdateMemory, importLocalDocument, listKnowledge, saveKnowledge, saveResearchSources, retrieveResearchSources, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
-import { deleteCloudMemory, syncUserMemories } from "../../bersa-ai/src/cloud-memory-sync";
+import { deleteCloudKnowledge, deleteCloudMemory, syncUserMemories } from "../../bersa-ai/src/cloud-memory-sync";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -141,8 +141,18 @@ function BersaAIPage() {
     setLibraryBusy(true); setLibraryError("");
     try {
       await importLocalDocument(knowledgeOwner, file);
+      let cloudSynced = false;
+      if (user?.id) {
+        try {
+          await syncUserMemories(user.id);
+          cloudSynced = true;
+        } catch {
+          setComposerNotice("Document conservé sur cet appareil. Synchronisation Supabase en attente.");
+        }
+      }
       await refreshKnowledge();
-      setComposerNotice("Document ajouté au dossier local : " + file.name);
+      if (cloudSynced) setComposerNotice("Document ajouté et synchronisé dans votre espace BERSA : " + file.name);
+      else if (!user?.id) setComposerNotice("Document ajouté sur cet appareil. Connectez-vous pour le retrouver sur vos autres appareils.");
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Import du document impossible.";
@@ -175,8 +185,9 @@ function BersaAIPage() {
 
   async function handleKnowledgeDelete(id: string) {
     const item = knowledgeItems.find((entry) => entry.id === id);
-    if (item?.kind === "memory" && user?.id) {
-      await deleteCloudMemory(user.id, id);
+    if (item && user?.id) {
+      if (item.kind === "memory") await deleteCloudMemory(user.id, id);
+      else await deleteCloudKnowledge(user.id, id);
     }
     await deleteKnowledge(knowledgeOwner, id);
     await refreshKnowledge();
@@ -535,9 +546,13 @@ function BersaAIPage() {
       const liveSources = researchResult?.sources ?? [];
       let cachedSources: Awaited<ReturnType<typeof retrieveResearchSources>> = [];
       try {
-        // Keep public references in the user's private local knowledge base.
+        // Keep public references in the user's private knowledge base and sync them to Supabase when signed in.
         // A storage failure must never block the current answer.
         await saveResearchSources(knowledgeOwner, liveSources);
+        if (user?.id) {
+          try { await syncUserMemories(user.id); }
+          catch (syncError) { console.warn("[BERSA AI] Synchronisation Supabase des sources en attente.", syncError); }
+        }
         cachedSources = await retrieveResearchSources(knowledgeOwner, text, 8);
         await refreshKnowledge();
       } catch (storageError) {
