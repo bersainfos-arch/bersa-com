@@ -311,6 +311,8 @@ async function automaticallyApproveCandidate(request, dossierId, candidateId) {
       message: decision.reason,
       sourceUrl: details.sourceUrl,
       rightsEvidence: details.rightsEvidence ?? [],
+      licenseLabel: details.licenseLabel, licenseUrl: details.licenseUrl,
+      detectedContentType: details.detectedContentType, imageAnalysis: details.imageAnalysis,
     }, { headers: { "cache-control": "no-store" } });
   }
   const evidenceDescription = (
@@ -335,6 +337,8 @@ async function automaticallyApproveCandidate(request, dossierId, candidateId) {
     message: "Autorisation technique enregistrée automatiquement selon la politique BERSA-LM v1.",
     review,
     rightsEvidence: details.rightsEvidence ?? [],
+    licenseLabel: details.licenseLabel, licenseUrl: details.licenseUrl,
+    detectedContentType: details.detectedContentType, imageAnalysis: details.imageAnalysis,
   }, { headers: { "cache-control": "no-store" } });
 }
 
