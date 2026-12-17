@@ -74,6 +74,7 @@ function BersaAIPage() {
   const [trashBusy, setTrashBusy] = useState(false);
   const chatSyncInFlightRef = useRef(false);
   const autoSyncSignatureRef = useRef("");
+  const hydratedImagePathsRef = useRef(new Set<string>());
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
   const [editingMessageId, setEditingMessageId] = useState("");
@@ -105,6 +106,32 @@ function BersaAIPage() {
     }
     setLoadedKey(storageKey);
   }, [storageKey]);
+
+  useEffect(() => {
+    const ownerId = user?.id;
+    if (!ownerId) return;
+    const pending = chats.flatMap((chat) => chat.messages
+      .filter((message) => typeof message.imagePath === "string" && !message.imageUrl)
+      .map((message) => message.imagePath as string));
+    for (const path of new Set(pending)) {
+      if (!path.startsWith(ownerId + "/") || hydratedImagePathsRef.current.has(path)) continue;
+      hydratedImagePathsRef.current.add(path);
+      void supabase.storage.from("bersa-ai-attachments").createSignedUrl(path, 3600)
+        .then(({ data, error }) => {
+          if (error || !data?.signedUrl) {
+            hydratedImagePathsRef.current.delete(path);
+            return;
+          }
+          setChats((previous) => previous.map((chat) => ({
+            ...chat,
+            messages: chat.messages.map((message) => message.imagePath === path && !message.imageUrl
+              ? { ...message, imageUrl: data.signedUrl }
+              : message),
+          })));
+        })
+        .catch(() => hydratedImagePathsRef.current.delete(path));
+    }
+  }, [chats, user?.id]);
 
   useEffect(() => {
     if (loadedKey === storageKey && chats.length) {
@@ -416,9 +443,33 @@ function BersaAIPage() {
       if (!response.ok || typeof imageData !== "string" || !imageData.startsWith("data:image/")) {
         throw new Error(payload.error || "La création du visuel a échoué.");
       }
+      let imagePath: string | undefined;
+      let displayImageUrl = imageData;
+      try {
+        const match = imageData.match(/^data:(image\/(?:png|jpeg|webp));base64,([\s\S]+)$/);
+        if (!match) throw new Error("Format d'image non pris en charge pour l'archivage.");
+        const mimeType = match[1]!;
+        const binary = atob(match[2]!);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+        const extension = mimeType === "image/jpeg" ? "jpg" : mimeType === "image/webp" ? "webp" : "png";
+        const path = `${sessionData.session.user.id}/${chatId}/${assistantMessage.id}.${extension}`;
+        const { error: uploadError } = await supabase.storage.from("bersa-ai-attachments").upload(
+          path,
+          new Blob([bytes], { type: mimeType }),
+          { contentType: mimeType, upsert: true, cacheControl: "3600" },
+        );
+        if (uploadError) throw uploadError;
+        imagePath = path;
+        const { data: signedData, error: signedError } = await supabase.storage.from("bersa-ai-attachments").createSignedUrl(path, 3600);
+        if (!signedError && signedData?.signedUrl) displayImageUrl = signedData.signedUrl;
+      } catch (storageError) {
+        console.warn("[BERSA AI] Le visuel n'a pas pu être archivé dans Supabase.", storageError);
+        setComposerNotice("Visuel créé, mais archivage Supabase en attente. Gardez cette page ouverte.");
+      }
       setChats((previous) => previous.map((chat) => chat.id === chatId
         ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id
-            ? { ...message, content: "Voici le visuel créé à partir de votre description.", imageUrl: imageData }
+            ? { ...message, content: "Voici le visuel créé à partir de votre description.", imageUrl: displayImageUrl, ...(imagePath ? { imagePath } : {}) }
             : message), updatedAt: Date.now() }
         : chat));
       showResponseStartRef.current = true;
