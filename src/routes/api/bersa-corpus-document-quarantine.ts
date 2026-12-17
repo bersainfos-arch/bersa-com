@@ -63,6 +63,22 @@ async function handleOperatorCheck(request) {
       if (!rights || rights.decision !== "approved") {
         return Response.json({ error: "Consultation refusée : la décision de droits n'est plus approuvée." }, { status: 403 });
       }
+      if (url.searchParams.get("original") === "1") {
+        if (typeof document.originalStoragePath !== "string" || !/^original\\/[a-z0-9-]+\\/[a-f0-9]{64}\\/[a-f0-9]{64}\\.bin$/.test(document.originalStoragePath)) {
+          return Response.json({ error: "Le fichier original n’est pas disponible pour cet ancien enregistrement." }, { status: 404 });
+        }
+        const { data: original, error: originalError } = await supabaseAdmin.storage.from(BUCKET).download(document.originalStoragePath);
+        if (originalError || !original) throw new Error("Téléchargement du fichier original privé impossible.");
+        const extension = document.mediaType === "application/pdf" ? "pdf"
+          : document.mediaType === "text/plain" ? "txt"
+          : document.mediaType.includes("xml") ? "xml" : "html";
+        return new Response(original, { headers: {
+          "content-type": document.mediaType || "application/octet-stream",
+          "content-disposition": 'attachment; filename="bersa-source-original.' + extension + '"',
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        } });
+      }
       const { data: file, error: downloadError } = await supabaseAdmin.storage
         .from(BUCKET).download(document.storagePath);
       if (downloadError || !file) throw new Error("Lecture du fichier privé impossible.");
