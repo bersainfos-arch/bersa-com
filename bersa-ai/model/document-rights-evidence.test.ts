@@ -29,4 +29,23 @@ describe("BERSA document rights evidence", () => {
     const evidence = scanBersaRightsEvidence("CC BY-NC; © photographer", { scope: "image" });
     expect(evidence.every((item) => item.scope === "image")).toBe(true);
   });
+  it("records OCR text as image-derived evidence without authorizing reuse", () => {
+    const evidence = scanBersaRightsEvidence(
+      "Printed notice: CC BY-NC-ND 4.0. All rights reserved.",
+      { scope: "ocr", source: "OCR local · scan.pdf" },
+    );
+    expect(evidence.length).toBeGreaterThan(0);
+    expect(evidence.every((item) => item.scope === "ocr")).toBe(true);
+    expect(evidence.every((item) => item.source === "OCR local · scan.pdf")).toBe(true);
+    expect(evidence.some((item) => item.commercialUse === false && item.derivativeUse === false)).toBe(true);
+  });
+
+  it("recognizes a permissive CC BY OCR statement as evidence, not automatic approval", () => {
+    const evidence = scanBersaRightsEvidence(
+      "Licensed under Creative Commons Attribution (CC BY) 4.0.",
+      { scope: "ocr" },
+    );
+    expect(evidence.some((item) => item.authorization === "cc-by" && item.scope === "ocr")).toBe(true);
+  });
+
 });
