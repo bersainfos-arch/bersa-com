@@ -5,7 +5,7 @@ async function main(): Promise<void> {
   if (!process.env["SUPABASE_URL"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
     throw new Error("Supabase server credentials are required to persist discovery metadata.");
   }
-  const maximum = Number(process.env["BERSA_WEB_DISCOVERY_MAX_PER_DOSSIER"] ?? "20");
+  const maximum = Number(process.env["BERSA_WEB_DISCOVERY_MAX_PER_DOSSIER"] ?? "48");
   if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 100) {
     throw new Error("BERSA_WEB_DISCOVERY_MAX_PER_DOSSIER must be between 1 and 100.");
   }
