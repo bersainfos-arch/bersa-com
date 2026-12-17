@@ -85,7 +85,8 @@ export async function runBersaDocumentOcr(
       const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const pdf = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: true }).promise;
+      const loadingTask = pdfjs.getDocument({ data: bytes, useSystemFonts: true });
+      const pdf = await loadingTask.promise;
       try {
         const count = Math.min(pdf.numPages, maximumPdfPages);
         if (pdf.numPages > count) {
@@ -102,7 +103,7 @@ export async function runBersaDocumentOcr(
           canvas.height = Math.ceil(viewport.height);
           const context = canvas.getContext("2d", { alpha: false });
           if (!context) throw new Error("Canvas indisponible pour l’OCR PDF.");
-          await page.render({ canvasContext: context, viewport }).promise;
+          await page.render({ canvas, canvasContext: context, viewport }).promise;
           const result = await recognizeWithWorker(worker, canvas);
           if (result.text) recognized.push("[Page " + pageNumber + "]\n" + result.text);
           if (result.confidence < 45) warnings.push("Confiance OCR faible à la page " + pageNumber + ".");
@@ -112,7 +113,7 @@ export async function runBersaDocumentOcr(
           pagesScanned += 1;
         }
       } finally {
-        await pdf.destroy();
+        await loadingTask.destroy();
       }
     }
   } finally {
