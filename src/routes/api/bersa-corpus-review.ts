@@ -300,7 +300,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
 }
 
 
-async function automaticallyApproveCandidate(request, dossierId, candidateId) {
+async function inspectCandidateRightsAutomatically(request, dossierId, candidateId) {
   if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
     return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
   }
@@ -406,7 +406,7 @@ async function handleReview(request) {
     if (!allowReview(access.identity.userId, 200)) {
       return Response.json({ error: "Limite d’analyses automatiques atteinte. Réessayez dans une minute." }, { status: 429 });
     }
-    return automaticallyApproveCandidate(request, payload.dossierId, payload.candidateId);
+    return inspectCandidateRightsAutomatically(request, payload.dossierId, payload.candidateId);
   }
   if (!allowReview(access.identity.userId)) {
     return Response.json({ error: "Trop de décisions successives. Réessayez dans une minute." }, { status: 429 });
