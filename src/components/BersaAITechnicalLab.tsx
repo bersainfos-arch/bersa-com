@@ -581,9 +581,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 )}
 
                 {rightsCandidates.length > 0 && (
-                  <details className="group overflow-hidden rounded-xl border">
+                  <details open={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
-                      <div><p className="text-sm font-semibold">2. Décision juridique humaine</p></div>
+                      <div><p className="text-sm font-semibold">2. Vérifier et approuver les droits</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
@@ -611,9 +611,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   </details>
                 )}
                 {rightsCandidates.length > 0 && (
-                  <details open className="group overflow-hidden rounded-xl border">
+                  <details open={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision === "approved"} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
-                      <div><p className="text-sm font-semibold">3. Document intégral — quarantaine privée</p></div>
+                      <div><p className="text-sm font-semibold">3. Télécharger et conserver le document</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
                     </summary>
                     <div className="space-y-3 border-t bg-slate-50/50 p-3 sm:p-4">
