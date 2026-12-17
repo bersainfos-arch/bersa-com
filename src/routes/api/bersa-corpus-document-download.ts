@@ -164,7 +164,10 @@ async function handleDownload(request: Request) {
           if (!["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/xml", "text/xml", "text/plain", "application/xhtml+xml", "text/html", "image/png", "image/jpeg", "application/octet-stream"].includes(linkedType)) continue;
           const linkedBytes = await readLimitedBody(linked.response);
           const pdf = linkedBytes[0] === 0x25 && linkedBytes[1] === 0x50 && linkedBytes[2] === 0x44 && linkedBytes[3] === 0x46 && linkedBytes[4] === 0x2d;
-          const normalizedType = linkedType === "application/octet-stream" && pdf ? "application/pdf" : linkedType;
+          const docx = linkedBytes[0] === 0x50 && linkedBytes[1] === 0x4b && linkedBytes[2] === 0x03 && linkedBytes[3] === 0x04
+            && (/\.docx(?:$|[?#])/i.test(item.url.pathname) || /\.docx\b/i.test(linked.response.headers.get("content-disposition") || ""));
+          const normalizedType = linkedType === "application/octet-stream" && pdf ? "application/pdf"
+            : linkedType === "application/octet-stream" && docx ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : linkedType;
           const imageSignatureValid = normalizedType === "image/png"
             ? linkedBytes.length >= 8 && linkedBytes[0] === 0x89 && linkedBytes[1] === 0x50 && linkedBytes[2] === 0x4e && linkedBytes[3] === 0x47
             : normalizedType === "image/jpeg" ? linkedBytes[0] === 0xff && linkedBytes[1] === 0xd8 && linkedBytes[2] === 0xff : true;
@@ -181,8 +184,10 @@ async function handleDownload(request: Request) {
     if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
-    if (contentType === "application/pdf" && !isPdfSignature) throw new Error("Le serveur n’a pas renvoyé un fichier PDF valide.");
     const isDocxSignature = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+    const docxFileName = /\.docx(?:$|[?#])/i.test(current.pathname) || /\.docx\b/i.test(response.headers.get("content-disposition") || "");
+    if (contentType === "application/octet-stream" && isDocxSignature && docxFileName) contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    if (contentType === "application/pdf" && !isPdfSignature) throw new Error("Le serveur n’a pas renvoyé un fichier PDF valide.");
     if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && !isDocxSignature) throw new Error("Le serveur n’a pas renvoyé un fichier Word DOCX valide.");
     const isPngSignature = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
     const isJpegSignature = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
