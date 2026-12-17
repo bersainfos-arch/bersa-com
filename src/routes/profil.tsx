@@ -40,13 +40,18 @@ function AuthForm() {
     const { error } =
       mode === "in"
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/profil" } });
+        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: "https://bersa.comai.workers.dev/profil" } });
     setBusy(false);
     if (error) return toast.error(error.message);
     if (mode === "up") toast.success("Vérifiez votre e-mail pour confirmer votre compte.");
     return undefined;
   }
   async function google() {
+    const canonicalOrigin = "https://bersa.comai.workers.dev";
+    if (window.location.origin !== canonicalOrigin) {
+      window.location.replace(`${canonicalOrigin}${window.location.pathname}${window.location.search}`);
+      return;
+    }
     if (busy) return;
     setBusy(true);
     try {
