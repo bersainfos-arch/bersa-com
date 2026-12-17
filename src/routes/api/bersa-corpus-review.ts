@@ -308,7 +308,11 @@ async function automaticallyApproveCandidate(request, dossierId, candidateId) {
   const previous = await registry.getLatest(dossierId, candidateId);
   if (previous) {
     if (previous.decision === "approved") {
-      return Response.json({ status: "already-approved", review: previous }, { headers: { "cache-control": "no-store" } });
+      return Response.json({
+        status: "already-approved",
+        message: "Une décision humaine approuvée existe déjà pour cette source.",
+        review: previous,
+      }, { headers: { "cache-control": "no-store" } });
     }
     return Response.json({
       status: "manual-review-required",
@@ -329,30 +333,18 @@ async function automaticallyApproveCandidate(request, dossierId, candidateId) {
       detectedContentType: details.detectedContentType, imageAnalysis: details.imageAnalysis,
     }, { headers: { "cache-control": "no-store" } });
   }
-  const evidenceDescription = (
-    "Approbation technique automatique BERSA-LM · politique v1. " +
-    decision.reason + " Preuve officielle : " + details.licenseUrl +
-    ". Vérification limitée à la page textuelle sans image détectée ; droits des œuvres tierces non présumés. " +
-    "Cette décision reste traçable et révocable ; elle ne déclenche pas l’entraînement."
-  ).slice(0, 2000);
-  const review = await registry.record({
-    dossierId,
-    candidateId,
-    decision: "approved",
-    authorization: decision.authorization,
-    reviewerId: "BERSA-LM-AUTO-RIGHTS-POLICY-v1",
-    evidenceUrl: details.licenseUrl,
-    evidenceDescription,
-    commercialUseConfirmed: true,
-    derivativeUseConfirmed: true,
-  });
   return Response.json({
-    status: "automatically-approved",
-    message: "Autorisation technique enregistrée automatiquement selon la politique BERSA-LM v1.",
-    review,
+    status: "license-detected",
+    message: "Une licence compatible a été repérée automatiquement. Aucune approbation n’a été enregistrée : un opérateur habilité doit vérifier le document exact, les éléments tiers et les usages autorisés, puis enregistrer sa propre décision humaine.",
+    authorization: decision.authorization,
+    commercialUseSuggested: true,
+    derivativeUseSuggested: true,
+    sourceUrl: details.sourceUrl,
+    licenseLabel: details.licenseLabel,
+    licenseUrl: details.licenseUrl,
     rightsEvidence: details.rightsEvidence ?? [],
-    licenseLabel: details.licenseLabel, licenseUrl: details.licenseUrl,
-    detectedContentType: details.detectedContentType, imageAnalysis: details.imageAnalysis,
+    detectedContentType: details.detectedContentType,
+    imageAnalysis: details.imageAnalysis,
   }, { headers: { "cache-control": "no-store" } });
 }
 
