@@ -228,7 +228,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         "Images intégrées : " + imageCount + " ; médias intégrés : " + (result.imageAnalysis?.embeddedMediaElementsFound ?? 0) + ". OCR du texte imprimé dans les pixels : " + (result.imageAnalysis?.pixelTextOcr || "non effectué") + ".",
         "Conclusion : ce rapport décrit les détections et leurs limites ; il ne vaut ni autorisation juridique ni admission au corpus. Les points non établis restent à vérifier humainement."
       ].join("\n").slice(0, 2000);
-      setRightsEvidenceUrl(result.licenseUrl || result.review?.evidenceUrl || "");
+      // Préremplir avec la page source si aucune URL de licence distincte n’a été détectée.
+      // Cette URL est une référence de provenance, pas une preuve de licence en soi.
+      setRightsEvidenceUrl(result.licenseUrl || result.review?.evidenceUrl || result.sourceUrl || selected.canonicalUrl || "");
       setRightsEvidenceDescription((current) => {
         const ocrIndex = current.indexOf("[OCR BERSA");
         const ocrNote = ocrIndex >= 0 ? current.slice(ocrIndex) : "";
@@ -266,6 +268,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     if (rightsInspectBusy || !rightsSelectedId) return;
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || autoInspectedRightsCandidates.current.has(selected.candidateId)) return;
+    // Le lien de la source est immédiatement disponible pendant l’analyse automatique.
+    // Il sera remplacé par le lien de licence exact si le serveur en détecte un.
+    setRightsEvidenceUrl(selected.canonicalUrl || "");
+    setRightsEvidenceDescription(
+      "Source : " + selected.title + "\nÉditeur : " + selected.provider +
+      "\nPage source : " + selected.canonicalUrl +
+      "\nLa page source identifie la provenance du document ; elle ne prouve pas à elle seule une licence de réutilisation. Vérifier la licence applicable, les auteurs, les éléments tiers, l’usage commercial et les adaptations avant toute approbation."
+    );
     autoInspectedRightsCandidates.current.add(selected.candidateId);
     void inspectSelectedLicense();
   }, [rightsSelectedId, rightsCandidates, rightsInspectBusy]);
