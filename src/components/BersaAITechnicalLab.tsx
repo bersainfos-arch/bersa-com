@@ -821,17 +821,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
                   const review = selected?.latestReview;
                   const evidenceIsSourcePage = Boolean(review?.evidenceUrl && selected?.canonicalUrl && review.evidenceUrl.replace(/\/$/, "") === selected.canonicalUrl.replace(/\/$/, ""));
-                  const licenseUrl = review?.authorization === "cc0" ? "https://creativecommons.org/publicdomain/zero/1.0/"
+                  const officialLicenseUrl = review?.authorization === "cc0" ? "https://creativecommons.org/publicdomain/zero/1.0/"
                     : review?.authorization === "cc-by" ? "https://creativecommons.org/licenses/by/4.0/"
-                    : review?.authorization === "cc-by-sa" ? "https://creativecommons.org/licenses/by-sa/4.0/"
-                    : review?.authorization === "public-domain" ? "https://creativecommons.org/publicdomain/mark/1.0/" : "";
+                    : review?.authorization === "cc-by-sa" ? "https://creativecommons.org/licenses/by-sa/4.0/" : "";
+                  const licenseUrl = review?.decision === "approved"
+                    ? officialLicenseUrl || (review?.authorization === "public-domain" || review?.authorization === "explicit-permission" ? review.evidenceUrl : "")
+                    : "";
                   return (
                     <div className="grid gap-3 sm:grid-cols-2">
                       <article className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70 p-4 shadow-sm">
                         <div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="size-4" /><p className="text-xs font-bold uppercase tracking-wide">Licence & autorisation</p></div>
                         <p className="mt-2 text-sm font-bold text-slate-900">{review?.authorization ? review.authorization.replaceAll("-", " ").toUpperCase() : "Licence à vérifier"}</p>
                         <p className="mt-1 text-xs leading-5 text-slate-600">{review?.decision === "approved" ? "Décision humaine enregistrée pour cette source." : "Aucune approbation définitive enregistrée."}</p>
-                        {licenseUrl ? <a href={licenseUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 shadow-sm">Voir la licence <span aria-hidden="true">↗</span></a> : <a href="https://creativecommons.org/licenses/" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 shadow-sm">Consulter les licences <span aria-hidden="true">↗</span></a>}
+                        {licenseUrl ? <a href={licenseUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 shadow-sm">{review?.authorization === "explicit-permission" || review?.authorization === "public-domain" ? "Voir la preuve enregistrée" : "Voir la licence officielle"} <span aria-hidden="true">↗</span></a> : <a href="https://creativecommons.org/licenses/" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 shadow-sm">Consulter les licences <span aria-hidden="true">↗</span></a>}
                       </article>
                       <article className="rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-4 shadow-sm">
                         <div className="flex items-center gap-2 text-violet-700"><FileText className="size-4" /><p className="text-xs font-bold uppercase tracking-wide">Preuve juridique</p></div>
