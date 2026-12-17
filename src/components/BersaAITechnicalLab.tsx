@@ -306,8 +306,18 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {rightsCandidates.find((item) => item.candidateId === rightsSelectedId) && (
                   <div className="rounded-md bg-muted/40 p-2 text-[11px]">
                     <p className="font-medium">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.provider}</p>
-                    <p className="break-all">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl}</p>
+                    <a
+                      className="block break-all text-primary underline underline-offset-2"
+                      href={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Ouvrir la source originale dans un nouvel onglet
+                    </a>
                     <p>{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.excerpt}</p>
+                    <p className="mt-1 text-muted-foreground">
+                      L’extrait affiché est une notice de recherche, pas le texte intégral. Vérifiez le document original et les droits exacts avant toute approbation.
+                    </p>
                     <p className="mt-1 break-all">Candidate ID : {rightsSelectedId}</p>
                   </div>
                 )}
