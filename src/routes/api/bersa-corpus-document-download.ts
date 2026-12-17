@@ -6,12 +6,17 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
-const ALLOWED_HOSTS = ["wikipedia.org", "wikimedia.org", "arxiv.org", "europepmc.org", "ncbi.nlm.nih.gov", "plos.org", "zenodo.org", "doaj.org", "osf.io"];
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 10 * 1024 * 1024;
 
 function allowedHost(hostname: string) {
-  const host = hostname.toLowerCase();
-  return ALLOWED_HOSTS.some((domain) => host === domain || host.endsWith("." + domain));
+  const host = hostname.toLowerCase().replace(/\\.$/, "");
+  // Accepter les domaines publics HTTPS des éditeurs, sans autoriser les IP/hôtes internes.
+  if (!host || host.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host)) return false;
+  if (!host.includes(".") || host === "localhost" || /\\.(?:localhost|local|internal|test|invalid|example)$/.test(host)) return false;
+  return host.split(".").every((label) =>
+    label.length > 0 && label.length <= 63 &&
+    /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)
+  );
 }
 function safeUrl(raw: string) {
   const url = new URL(raw);
@@ -67,11 +72,12 @@ async function handleDownload(request: Request) {
       break;
     }
     if (!response?.ok) throw new Error("Le document source ne répond pas correctement (HTTP " + (response?.status ?? "inconnu") + ").");
-    const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
-    const allowedType = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"];
-    if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + "). Ouvrez la source et téléchargez le document manuellement.");
+    let contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
+    const allowedType = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "application/octet-stream"];
+    if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");
+
     const declared = Number(response.headers.get("content-length") || 0);
-    if (declared > MAX_BYTES) throw new Error("Document supérieur à 2 Mio : téléchargement direct refusé.");
+    if (declared > MAX_BYTES) throw new Error("Document supérieur à 10 Mio : téléchargement direct refusé.");
     const reader = response.body?.getReader();
     if (!reader) throw new Error("Contenu du document inaccessible.");
     const chunks: Uint8Array[] = [];
@@ -81,15 +87,20 @@ async function handleDownload(request: Request) {
         const { value, done } = await reader.read();
         if (done) break;
         total += value.byteLength;
-        if (total > MAX_BYTES) { await reader.cancel(); throw new Error("Document supérieur à 2 Mio : téléchargement interrompu."); }
+        if (total > MAX_BYTES) { await reader.cancel(); throw new Error("Document supérieur à 10 Mio : téléchargement interrompu."); }
         chunks.push(value);
       }
     } finally { reader.releaseLock(); }
     const bytes = new Uint8Array(total);
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    if (contentType === "application/pdf" && (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46)) {
+    const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+    if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
+    if (contentType === "application/pdf" && !isPdfSignature) {
       throw new Error("Le serveur n’a pas renvoyé un fichier PDF valide.");
+    }
+    if (contentType === "application/octet-stream") {
+      throw new Error("Le serveur a renvoyé un fichier binaire non identifié. Vérifiez le lien direct du document.");
     }
     const name = (candidate.title || "document-bersa").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "document-bersa";
     return new Response(bytes, {
