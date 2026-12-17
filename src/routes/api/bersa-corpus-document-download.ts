@@ -153,7 +153,7 @@ async function handleDownload(request: Request) {
           const linked = await fetchTrustedDocument(item.url);
           if (!linked.response.ok) continue;
           const linkedType = (linked.response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
-          if (!["application/pdf", "application/xml", "text/xml", "text/plain", "application/xhtml+xml", "text/html", "application/octet-stream"].includes(linkedType)) continue;
+          if (!["application/pdf", "application/xml", "text/xml", "text/plain", "application/xhtml+xml", "text/html", "image/png", "image/jpeg", "application/octet-stream"].includes(linkedType)) continue;
           const linkedBytes = await readLimitedBody(linked.response);
           const pdf = linkedBytes[0] === 0x25 && linkedBytes[1] === 0x50 && linkedBytes[2] === 0x44 && linkedBytes[3] === 0x46 && linkedBytes[4] === 0x2d;
           const normalizedType = linkedType === "application/octet-stream" && pdf ? "application/pdf" : linkedType;
@@ -166,7 +166,7 @@ async function handleDownload(request: Request) {
         } catch { /* essayer le prochain lien direct autorisé */ }
       }
     }
-    const allowedType = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "application/octet-stream"];
+    const allowedType = ["application/pdf", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "image/png", "image/jpeg", "application/octet-stream"];
     if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
