@@ -71,3 +71,87 @@ jobs:
 
       - name: Vérifier l’indépendance des moteurs BERSA
         run: node .github/scripts/verify-workers-ai-binding.mjs
+
+  deploy-cloudflare:
+    name: Déployer BERSA sur Cloudflare Workers
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/icon-512.png'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Vérifier les identifiants de déploiement
+        id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Déploiement non lancé : les secrets CLOUDFLARE_API_TOKEN et/ou CLOUDFLARE_ACCOUNT_ID ne sont pas configurés dans GitHub Actions."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Identifiants Cloudflare présents."
+          fi
+
+      - name: Récupérer le commit validé
+        if: steps.credentials.outputs.available == 'true'
+        uses: actions/checkout@v4
+
+      - name: Installer Bun
+        if: steps.credentials.outputs.available == 'true'
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        if: steps.credentials.outputs.available == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Construire la version de production
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          VITE_SUPABASE_URL: https://ccjpusegbsguqczyinuu.supabase.co
+          SUPABASE_URL: https://ccjpusegbsguqczyinuu.supabase.co
+          VITE_SUPABASE_PROJECT_ID: ccjpusegbsguqczyinuu
+          SUPABASE_PROJECT_ID: ccjpusegbsguqczyinuu
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VITE_SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            echo "::error::Secret VITE_SUPABASE_PUBLISHABLE_KEY absent ; déploiement annulé."
+            exit 1
+          fi
+          bun run build
+
+      - name: Déployer le Worker BERSA
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler deploy --config .output/server/wrangler.json
+
+      - name: Vérifier le Worker après déploiement
+        if: steps.credentials.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 25 https://bersa.comai.workers.dev/ -o /dev/null
+          response="$(mktemp)"
+          status="$(curl --silent --show-error --max-time 25 --output "$response" --write-out "%{http_code}" https://bersa.comai.workers.dev/api/bersa-ai/health)"
+          node --input-type=module - "$response" "$status" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const [file, status] = process.argv.slice(2);
+          const health = JSON.parse(readFileSync(file, "utf8"));
+          if (health.worker !== "bersa" || typeof health.privateServerConfigured !== "boolean") {
+            throw new Error("Contrat de santé BERSA invalide après déploiement.");
+          }
+          if (health.privateServerConfigured && (status !== "200" || health.status !== "ready")) {
+            throw new Error("Le Worker est déployé, mais le moteur privé n'est pas prêt.");
+          }
+          if (!health.privateServerConfigured && status !== "503") {
+            throw new Error("État inattendu du moteur privé après déploiement.");
+          }
+          console.log("Worker BERSA accessible après déploiement. Moteur privé configuré : " + health.privateServerConfigured);
+          NODE
+
+      - name: Signaler le déploiement différé
+        if: steps.credentials.outputs.available != 'true'
+        run: echo "Code validé sur GitHub ; déploiement Cloudflare différé faute d'identifiants d'accès dans les secrets GitHub Actions."
