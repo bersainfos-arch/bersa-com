@@ -1150,7 +1150,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <span className="ml-2 whitespace-nowrap text-xs font-semibold text-slate-600">Étape {workflowStep}/5</span>
                 </div>
                 <div className="flex gap-2">
-                  <Button type="button" onClick={() => setWorkflowStep((step) => Math.max(1, step - 1))} disabled={workflowStep === 1 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédent</Button>
+                  <Button type="button" onClick={() => setWorkflowStep((step) => Math.max(1, step - 1))} disabled={workflowStep === 1} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédent</Button>
                   <Button type="button" onClick={() => void advanceWorkflowStep()} disabled={workflowStep === 5 || !canAdvanceWorkflow || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">Suivante</Button>
                 </div>
               </div>
