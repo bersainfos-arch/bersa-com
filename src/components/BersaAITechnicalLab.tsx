@@ -888,7 +888,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
   async function advanceWorkflowStep() {
-    if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy) return;
+    if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsBatchBusy || rightsOcrBusy) return;
     setWorkflowNavigationMessage("");
     if (workflowStep === 1) {
       if (!rightsCandidates.length || !rightsSelectedId) {
@@ -1200,7 +1200,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {workflowNavigationMessage && <p role="alert" aria-live="polite" className="w-full rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">{workflowNavigationMessage}</p>}
                 <div className="flex gap-2">
                   <Button type="button" onClick={() => { setWorkflowNavigationMessage(""); setWorkflowStep((step) => Math.max(1, step - 1)); }} disabled={workflowStep === 1} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédent</Button>
-                  <Button type="button" onClick={() => void advanceWorkflowStep()} disabled={workflowStep === 5 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">Suivante</Button>
+                  <Button type="button" onClick={() => void advanceWorkflowStep()} disabled={workflowStep === 5 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsBatchBusy || rightsOcrBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">Suivante</Button>
                 </div>
               </div>
             </section>
