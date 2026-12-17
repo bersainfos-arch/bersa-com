@@ -100,6 +100,20 @@ describe("BERSA AI private cloud memory", () => {
     })], { onConflict: "user_id,id" });
   });
 
+  it("uploads local documents and research sources to the private Supabase knowledge table", async () => {
+    mocks.listKnowledge.mockResolvedValue([
+      { id: "doc-1", owner: "user-1", kind: "document", title: "Mémoire", content: "Texte du document", mimeType: "application/pdf", createdAt: 100, updatedAt: 200 },
+      { id: "source-1", owner: "user-1", kind: "source", title: "Source", content: "{\"url\":\"https://example.org\"}", mimeType: "application/x-bersa-web-source+json", createdAt: 110, updatedAt: 210 },
+    ]);
+    configureQuery([]);
+    await syncUserMemories("user-1");
+    expect(mocks.from).toHaveBeenCalledWith("user_ai_knowledge");
+    expect(mocks.upsert).toHaveBeenCalledWith(expect.arrayContaining([
+      expect.objectContaining({ user_id: "user-1", id: "doc-1", kind: "document", content: "Texte du document" }),
+      expect.objectContaining({ user_id: "user-1", id: "source-1", kind: "source" }),
+    ]), { onConflict: "user_id,id" });
+  });
+
   it("propagates a newer cloud tombstone instead of resurrecting a deleted local memory", async () => {
     const deletedAt = "2026-12-15T10:00:00.000Z";
     mocks.listKnowledge.mockResolvedValue([localMemory("gone-1", Date.parse("2026-12-14T10:00:00.000Z"), "stale local")]);
