@@ -281,8 +281,14 @@ describe("BERSA chat research routing", () => {
     expect(shouldResearchBersaMessage("D'accord")).toBe(false);
   });
 
-  it("routes substantive questions to public research", () => {
+  it("routes short subject queries and substantive questions to public research", () => {
+    expect(shouldResearchBersaMessage("Droit OHADA")).toBe(true);
     expect(shouldResearchBersaMessage("Expliquez les conditions de responsabilité pénale du supérieur hiérarchique en droit congolais.")).toBe(true);
     expect(shouldResearchBersaMessage("Quelles sont les évolutions récentes de l'intelligence artificielle en Afrique ?")).toBe(true);
+  });
+
+  it("also researches writing and document requests instead of sending them to a hosted model", () => {
+    expect(shouldResearchBersaMessage("Rédige un article sur le droit OHADA.")).toBe(true);
+    expect(shouldResearchBersaMessage("Résume les principes de la responsabilité civile.")).toBe(true);
   });
 });
