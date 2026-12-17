@@ -193,6 +193,11 @@ async function handleQuarantine(request) {
   }
 }
 
+export async function handleBersaCorpusDocumentQuarantine(request: Request): Promise<Response> {
+  if (request.method === "GET" || request.method === "HEAD") return handleOperatorCheck(request);
+  return handleQuarantine(request);
+}
+
 export const Route = createFileRoute("/api/bersa-corpus-document-quarantine")({
   server: { handlers: {
     GET: async ({ request }) => handleOperatorCheck(request),
