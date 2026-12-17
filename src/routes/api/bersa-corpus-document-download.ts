@@ -36,7 +36,6 @@ function safeUrl(raw: string) {
 }
 async function fetchTrustedDocument(initial: URL) {
   let current = initial;
-  const sourceUrl = initial.toString();
   for (let hop = 0; hop < 4; hop += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
