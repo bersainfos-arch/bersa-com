@@ -221,8 +221,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           const selected = targets[cursor++];
           if (!selected) break;
           try {
-            const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&autoApproveCandidateId=" + encodeURIComponent(selected.candidateId), {
-              headers: { authorization: "Bearer " + token }, cache: "no-store",
+            const response = await fetch("/api/bersa-corpus-review", {
+              method: "POST",
+              headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+              body: JSON.stringify({ mode: "automatic", dossierId: corpusDossier, candidateId: selected.candidateId }),
             });
             const result = await response.json() as {
               status?: string; error?: string; message?: string;
