@@ -1,0 +1,171 @@
+// @ts-nocheck
+import { createFileRoute } from "@tanstack/react-router";
+import { createHash } from "node:crypto";
+import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
+import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
+import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
+
+const BUCKET = "bersa-lm-storage";
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const DOSSIERS = new Set([
+  "general", "education", "science", "mathematics", "law-governance",
+  "history-culture", "technology", "economy-development", "health", "environment",
+]);
+
+function operatorIds(environment) {
+  const raw = environment["BERSA_TRAINING_OPERATOR_USER_IDS"];
+  return typeof raw === "string"
+    ? new Set(raw.split(",").map((value) => value.trim()).filter(Boolean))
+    : new Set();
+}
+
+async function authorize(request) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) {
+    return { response: Response.json({ error: "Origine non autorisée." }, { status: 403 }) };
+  }
+  const environment = await readRuntimeEnvironment();
+  const authentication = await authenticateBersaWorkerRequest(request, environment);
+  if (!authentication.authenticated) {
+    const status = authentication.reason === "unavailable" ? 503 : 401;
+    return { response: Response.json({ error: "Authentification requise." }, { status }) };
+  }
+  if (!operatorIds(environment).has(authentication.identity.userId)) {
+    return { response: Response.json({ error: "Compte non autorisé à examiner les documents BERSA." }, { status: 403 }) };
+  }
+  return { identity: authentication.identity };
+}
+
+async function readBoundedBody(request) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > MAX_BODY_BYTES) throw new Error("BODY_TOO_LARGE");
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let output = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new Error("BODY_TOO_LARGE");
+      }
+      output += decoder.decode(value, { stream: true });
+    }
+    return output + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function handleQuarantine(request) {
+  if (request.method !== "POST") {
+    return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
+  }
+  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+    return Response.json({ error: "Le format attendu est application/json." }, { status: 415 });
+  }
+  const access = await authorize(request);
+  if (access.response) return access.response;
+
+  let payload;
+  try {
+    payload = JSON.parse(await readBoundedBody(request));
+  } catch (error) {
+    if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
+      return Response.json({ error: "Document trop volumineux : maximum 2 Mio." }, { status: 413 });
+    }
+    return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
+  }
+
+  const dossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
+  const candidateId = typeof payload.candidateId === "string" ? payload.candidateId : "";
+  const sourceContent = typeof payload.sourceContent === "string" ? payload.sourceContent : "";
+  const contentType = typeof payload.contentType === "string" ? payload.contentType.toLowerCase().split(";")[0].trim() : "";
+  if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
+    return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
+  }
+  if (!["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
+    return Response.json({ error: "Format accepté : HTML, XML scientifique ou texte brut. Les PDF nécessitent un import binaire dédié." }, { status: 415 });
+  }
+  if (!sourceContent.trim() || sourceContent.length > MAX_BODY_BYTES) {
+    return Response.json({ error: "Document vide ou supérieur à la limite autorisée." }, { status: 413 });
+  }
+
+  try {
+    const registry = getServerBersaSourceRightsReviewRegistry();
+    const rightsEvidence = await registry.getApprovedCorpusEvidence(dossierId, candidateId);
+    const { data: rows, error: candidateError } = await supabaseAdmin.rpc("bersa_list_source_candidates", {
+      p_dossier_id: dossierId, p_limit: 5000,
+    });
+    if (candidateError) throw new Error(candidateError.message);
+    if (!Array.isArray(rows)) throw new Error("Registre des sources indisponible.");
+    const candidate = rows.find((row) => row.candidateId === candidateId);
+    if (!candidate || typeof candidate.canonicalUrl !== "string") {
+      return Response.json({ error: "Source absente du registre BERSA." }, { status: 404 });
+    }
+
+    const extracted = extractBersaDocumentText(sourceContent, contentType, {
+      maximumInputCharacters: MAX_BODY_BYTES,
+      maximumOutputCharacters: 500_000,
+      minimumTextCharacters: 200,
+    });
+    if (extracted.extractionStatus !== "extracted" || extracted.characterCount < 200) {
+      return Response.json({
+        error: "Texte intégral insuffisant ou format illisible. Aucun document n'a été conservé.",
+        extractionStatus: extracted.extractionStatus,
+        warnings: extracted.warnings,
+      }, { status: 422 });
+    }
+
+    const bytes = new TextEncoder().encode(extracted.text);
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    const storagePath = `quarantine/${dossierId}/${candidateId}/${sha256}.txt`;
+    const { error: uploadError } = await supabaseAdmin.storage.from(BUCKET).upload(storagePath, bytes, {
+      contentType: "text/plain; charset=utf-8",
+      upsert: false,
+      cacheControl: "0",
+    });
+    if (uploadError && !/already exists|duplicate/i.test(uploadError.message)) {
+      throw new Error("Stockage privé du document impossible : " + uploadError.message);
+    }
+
+    const { data: stored, error: recordError } = await supabaseAdmin.rpc("bersa_record_extracted_document", {
+      p_dossier_id: dossierId,
+      p_candidate_id: candidateId,
+      p_requested_url: candidate.canonicalUrl,
+      p_final_url: candidate.canonicalUrl,
+      p_media_type: contentType,
+      p_storage_path: storagePath,
+      p_sha256: sha256,
+      p_source_byte_length: new TextEncoder().encode(sourceContent).byteLength,
+      p_extracted_characters: extracted.characterCount,
+      p_retrieved_at: new Date().toISOString(),
+    });
+    if (recordError) throw new Error("Registre de quarantaine impossible : " + recordError.message);
+
+    return Response.json({
+      status: "quarantined",
+      document: stored,
+      title: extracted.title ?? candidate.title,
+      authors: extracted.authors,
+      characterCount: extracted.characterCount,
+      paragraphCount: extracted.paragraphCount,
+      rightsReviewId: rightsEvidence.reviewId,
+      trainingEligible: false,
+      trainingStarted: false,
+    }, { headers: { "cache-control": "no-store" } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Quarantaine du document impossible.";
+    return Response.json({ error: message.slice(0, 400) }, { status: 422, headers: { "cache-control": "no-store" } });
+  }
+}
+
+export const Route = createFileRoute("/api/bersa-corpus-document-quarantine")({
+  server: { handlers: { POST: async ({ request }) => handleQuarantine(request) } },
+});
