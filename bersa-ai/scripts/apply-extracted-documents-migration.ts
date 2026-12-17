@@ -18,13 +18,23 @@ try {
     new URL("../../drizzle/migrations/0024_bersa_ai_extracted_document_quarantine.sql", import.meta.url),
     "utf8",
   );
+  const migration25 = await readFile(
+    new URL("../../drizzle/migrations/0025_bersa_ai_quarantine_review_reads.sql", import.meta.url),
+    "utf8",
+  );
   const migration26 = await readFile(
     new URL("../../drizzle/migrations/0026_bersa_original_document_and_ocr.sql", import.meta.url),
     "utf8",
   );
+  const migration27 = await readFile(
+    new URL("../../drizzle/migrations/0027_bersa_image_source_ocr.sql", import.meta.url),
+    "utf8",
+  );
   await sql.begin(async (transaction) => {
     await transaction.unsafe(migration24);
+    await transaction.unsafe(migration25);
     await transaction.unsafe(migration26);
+    await transaction.unsafe(migration27);
     const [check] = await transaction`
       select
         to_regclass('public.bersa_ai_extracted_documents')::text as table_name,
@@ -40,7 +50,12 @@ try {
           where table_schema='public'
             and table_name='bersa_ai_extracted_documents'
             and column_name='ocr_partial'
-        ) as ocr_metadata_column
+        ) as ocr_metadata_column,
+        exists (
+          select 1 from pg_constraint
+          where conrelid='public.bersa_ai_extracted_documents'::regclass
+            and conname='bersa_ai_extracted_documents_media_type_check'
+        ) as image_media_constraint
     `;
     if (!check?.["table_name"] || !check?.["function_name"] ||
         check?.["original_path_column"] !== true || check?.["ocr_metadata_column"] !== true) {
@@ -51,9 +66,10 @@ try {
       function: check["function_name"],
       originalPathColumn: check["original_path_column"],
       ocrMetadataColumn: check["ocr_metadata_column"],
+      imageMediaConstraint: check["image_media_constraint"],
     }));
   });
-  console.log("BERSA migrations 0024 and 0026 applied and verified.");
+  console.log("BERSA migrations 0024, 0025, 0026 and 0027 applied and verified.");
 } finally {
   await sql.end({ timeout: 5 });
 }
