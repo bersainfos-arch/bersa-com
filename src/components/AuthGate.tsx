@@ -170,7 +170,7 @@ function SignForm() {
       if (signInErr) {
         toast.error(signUpError.message || "Erreur lors de l’inscription.");
       } else {
-        window.location.href = "/redaction";
+        window.location.href = "/";
       }
       return;
     }
@@ -191,7 +191,7 @@ function SignForm() {
         birth_date: birthDateISO,
       });
       setBusy(false);
-      window.location.href = "/redaction";
+      window.location.href = "/";
       return;
     }
 
@@ -204,7 +204,7 @@ function SignForm() {
         toast.error(signInErr.message);
       }
     } else {
-      window.location.href = "/redaction";
+      window.location.href = "/";
     }
   }
 
