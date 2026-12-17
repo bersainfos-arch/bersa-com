@@ -110,8 +110,11 @@ function detectLicense(html) {
   const decoded = html
     .replace(/&amp;/gi, "&").replace(/&#x2F;/gi, "/").replace(/&#47;/g, "/")
     .replace(/\u002F/gi, "/");
-  const links = [...decoded.matchAll(/<link\b[^>]*rel=["'][^"']*license[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/gi)]
-    .map((match) => match[1]);
+  const links = [...decoded.matchAll(/<link\\b[^>]*>/gi)].flatMap((match) => {
+    const rel = match[0].match(/\\brel=["']([^"']*)["']/i)?.[1] ?? "";
+    const href = match[0].match(/\\bhref=["']([^"']+)["']/i)?.[1];
+    return /\\blicense\\b/i.test(rel) && href ? [href] : [];
+  });
   const hrefs = [...decoded.matchAll(/href=["'](https?:\/\/creativecommons\.org\/licenses\/[^"'#?]+)["']/gi)]
     .map((match) => match[1]);
   const candidates = [...links, ...hrefs, decoded].join(" ");
@@ -127,7 +130,7 @@ function detectLicense(html) {
   ];
   const found = patterns.find((item) => item.regex.test(normalized));
   const licenseUrl = links.concat(hrefs).find((value) => /creativecommons\.org\/(licenses|publicdomain)\//i.test(value)) || "";
-  return found ? { ...found, licenseUrl } : null;
+  return found ? { ...found, licenseUrl, licenseLinkDeclared: links.length > 0 } : null;
 }
 async function inspectCandidateLicense(request, dossierId, candidateId) {
   if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
@@ -246,6 +249,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
         rightsEvidence,
         imageAnalysis: {
           imageElementsFound: scannedImages,
+          embeddedMediaElementsFound: /<(?:iframe|object|embed|video|audio|picture|source|svg)\\b/i.test(sourceText) || /url\\(\\s*["']?https?:/i.test(sourceText) || /background(?:-image)?\\s*:/i.test(sourceText) ? 1 : 0,
           imageMetadataAndCaptionsScanned: true,
           pixelTextOcr: "not-performed",
           note: "Les textes réellement imprimés dans les pixels des images nécessitent une étape OCR dédiée ; ils ne sont pas réputés avoir été lus ici.",
@@ -258,6 +262,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       status: "license-detected", title: candidate.title, sourceUrl: current.toString(), detectedContentType: contentType, isPdf,
       licenseLabel: detected.label, licenseUrl, authorization: detected.code,
       commercialUseSuggested: detected.commercial, derivativeUseSuggested: detected.derivative,
+      licenseLinkDeclared: detected.licenseLinkDeclared,
       evidenceDescription,
       rightsEvidence,
       imageAnalysis: { imageElementsFound: scannedImages, imageMetadataAndCaptionsScanned: true, pixelTextOcr: "not-performed" },
