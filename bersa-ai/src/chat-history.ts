@@ -16,6 +16,7 @@ export type ChatMessage = {
   researchProviders?: string[];
   researchSources?: ChatResearchSource[];
   imageUrl?: string;
+  imagePath?: string;
   interrupted?: boolean;
 };
 
@@ -53,6 +54,7 @@ function isChatMessage(value: unknown): value is ChatMessage {
   return typeof value['id'] === "string" &&
     (value['role'] === "user" || value['role'] === "assistant") &&
     typeof value['content'] === "string" &&
+    (value["imagePath"] === undefined || (typeof value["imagePath"] === "string" && value["imagePath"].length <= 512)) &&
     (value["researchSources"] === undefined
       || (Array.isArray(value["researchSources"])
         && value["researchSources"].length <= 12
@@ -87,6 +89,7 @@ export function loadChatHistory(storage: Pick<Storage, "getItem">, key: string):
           id: message.id, role: message.role, content: message.content,
           ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
           ...(typeof message.interrupted === "boolean" ? { interrupted: message.interrupted } : {}),
+          ...(typeof message.imagePath === "string" ? { imagePath: message.imagePath } : {}),
           ...(Array.isArray(message.researchProviders)
             ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
             : {}),
