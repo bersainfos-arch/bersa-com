@@ -50,7 +50,7 @@ function AuthForm() {
     setBusy(true);
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/profil", queryParams: { prompt: "select_account" } },
+      options: { redirectTo: window.location.origin + "/profil", queryParams: { prompt: "none" } },
     });
     if (error || !data.url) {
       setBusy(false);
