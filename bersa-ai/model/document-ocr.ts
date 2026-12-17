@@ -30,6 +30,8 @@ type OcrWorker = Awaited<ReturnType<typeof createWorker>>;
 // Recreating it on every run forces the browser to reload/reinitialize the models.
 let sharedWorkerPromise: Promise<OcrWorker> | null = null;
 let activeProgressCallback: BersaOcrOptions["onProgress"];
+let activePageIndex = 0;
+let activePageCount = 1;
 let ocrQueue: Promise<void> = Promise.resolve();
 
 function getSharedOcrWorker(): Promise<OcrWorker> {
@@ -37,7 +39,9 @@ function getSharedOcrWorker(): Promise<OcrWorker> {
     sharedWorkerPromise = createWorker("fra+eng", 1, {
       logger: (event) => {
         if (typeof event.progress === "number") {
-          activeProgressCallback?.(clampProgress(event.progress), event.status || "OCR en cours");
+          const pageProgress = clampProgress(event.progress);
+          const overallProgress = (activePageIndex + pageProgress) / Math.max(1, activePageCount);
+          activeProgressCallback?.(clampProgress(overallProgress), event.status || "OCR en cours");
         } else if (event.status) {
           activeProgressCallback?.(0, event.status);
         }
@@ -76,7 +80,7 @@ async function runBersaDocumentOcrInternal(
 ): Promise<BersaOcrResult> {
   const maximumBytes = options.maximumBytes ?? 8 * 1024 * 1024;
   const maximumPdfPages = options.maximumPdfPages ?? 8;
-  const maximumDimension = options.maximumImageDimension ?? 2200;
+  const maximumDimension = options.maximumImageDimension ?? 1600;
   if (!file || file.size <= 0 || file.size > maximumBytes) {
     throw new Error("Fichier vide ou supérieur à la limite OCR de 8 Mio.");
   }
@@ -92,6 +96,9 @@ async function runBersaDocumentOcrInternal(
   }
 
   activeProgressCallback = options.onProgress;
+  activePageIndex = 0;
+  activePageCount = 1;
+  options.onProgress?.(0, "Initialisation du moteur OCR français et anglais…");
   const worker = await getSharedOcrWorker();
 
   const recognized: string[] = [];
@@ -110,11 +117,13 @@ async function runBersaDocumentOcrInternal(
       const pdf = await loadingTask.promise;
       try {
         const count = Math.min(pdf.numPages, maximumPdfPages);
+        activePageCount = count;
         if (pdf.numPages > count) {
           warnings.push("OCR limité aux " + count + " premières pages sur " + pdf.numPages + ". Les pages restantes doivent être vérifiées.");
         }
         for (let pageNumber = 1; pageNumber <= count; pageNumber += 1) {
-          options.onProgress?.((pageNumber - 1) / count, "Lecture OCR de la page " + pageNumber + "/" + count);
+          activePageIndex = pageNumber - 1;
+          options.onProgress?.(activePageIndex / count, "Préparation de la page " + pageNumber + "/" + count);
           const page = await pdf.getPage(pageNumber);
           const base = page.getViewport({ scale: 1 });
           const scale = Math.max(0.5, Math.min(2, maximumDimension / Math.max(base.width, base.height)));
