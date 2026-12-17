@@ -47,17 +47,25 @@ function AuthForm() {
     return undefined;
   }
   async function google() {
+    if (busy) return;
     setBusy(true);
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + "/profil" },
-    });
-    if (error || !data.url) {
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + "/profil",
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) throw error;
+      if (!data.url) throw new Error("Google n'a pas fourni de lien de connexion.");
+      window.location.assign(data.url);
+    } catch (error) {
       setBusy(false);
-      toast.error(error?.message || "Connexion Google indisponible. Vérifiez la configuration Google dans Supabase.");
+      toast.error(error instanceof Error ? error.message : "Connexion Google indisponible. Réessayez sans actualiser la page.");
     }
-    // Supabase redirige vers Google et restaure la session au retour.
   }
+
   return (
     <div className="mx-auto max-w-sm space-y-4 rounded-2xl border bg-card p-6 shadow-soft">
       <h2 className="text-2xl font-bold">{mode === "in" ? t("signIn") : t("signUp")}</h2>
