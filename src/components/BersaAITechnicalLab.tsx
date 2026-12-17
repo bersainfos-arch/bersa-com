@@ -52,6 +52,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [quarantineContentType, setQuarantineContentType] = useState("text/html");
   const [quarantinePdfFile, setQuarantinePdfFile] = useState<File | null>(null);
   const [quarantineBusy, setQuarantineBusy] = useState(false);
+  const [sourceDownloadBusy, setSourceDownloadBusy] = useState(false);
   const [quarantineMessage, setQuarantineMessage] = useState("");
   const [quarantineDocuments, setQuarantineDocuments] = useState<QuarantineDocument[]>([]);
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
@@ -229,6 +230,46 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Décision non enregistrée.");
     } finally { setRightsBusy(false); }
+  }
+
+  async function downloadSelectedSourceDocument() {
+    const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+    if (!selected || sourceDownloadBusy) return;
+    if (selected.latestReview?.decision !== "approved") {
+      setQuarantineMessage("Enregistrez d’abord l’approbation humaine des droits du document exact.");
+      return;
+    }
+    setSourceDownloadBusy(true);
+    setQuarantineMessage("Téléchargement sécurisé du document depuis la source…");
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId), {
+        headers: { authorization: "Bearer " + token }, cache: "no-store",
+      });
+      if (!response.ok) {
+        const failure = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(failure.error || "Téléchargement direct impossible.");
+      }
+      const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 2 * 1024 * 1024) throw new Error("Document vide ou supérieur à 2 Mio.");
+      if (contentType === "application/pdf") {
+        setQuarantineContentType("application/pdf");
+        setQuarantinePdfFile(new File([blob], "document-bersa.pdf", { type: "application/pdf" }));
+        setQuarantineContent("");
+      } else if (["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
+        setQuarantineContentType(contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType);
+        setQuarantineContent(await blob.text());
+        setQuarantinePdfFile(null);
+      } else {
+        throw new Error("Format téléchargé non pris en charge pour la quarantaine.");
+      }
+      setQuarantineMessage("Document téléchargé depuis la source (" + (blob.size / 1024).toFixed(0) + " Kio). Vérifiez qu’il s’agit bien du document intégral, puis conservez-le en quarantaine privée.");
+    } catch (error) {
+      setQuarantineMessage(error instanceof Error ? error.message : "Téléchargement direct impossible.");
+    } finally { setSourceDownloadBusy(false); }
   }
 
   async function quarantineSelectedDocument() {
@@ -579,7 +620,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que les adaptations et transformations nécessaires sont autorisées.</span></label>
                       </div>
-                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId || (rightsDetectedRestriction && rightsDecision === "approved")} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : "Enregistrer la décision humaine"}</Button>
+                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId || (rightsDetectedRestriction && rightsDecision === "approved")} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : rightsDecision === "approved" ? "Approuver et enregistrer les droits" : "Enregistrer la décision humaine"}</Button>
                       {rightsMessage && <p className="text-xs leading-5 text-muted-foreground" role="status">{rightsMessage}</p>}
                     </div>
                   </details>
@@ -591,7 +632,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
                     </summary>
                     <div className="space-y-3 border-t bg-slate-50/50 p-3 sm:p-4">
-                      <p className="text-xs leading-5 text-muted-foreground">Après approbation humaine des droits, ajoutez le document obtenu depuis la source originale. Formats acceptés : PDF, HTML, XML scientifique (JATS/TEI) et texte brut. Taille maximale : 2 Mio.</p>
+                      <p className="text-xs leading-5 text-muted-foreground">Après approbation des droits, BERSA peut télécharger directement le fichier depuis le lien source (si le site autorise l’accès automatique et si le format est pris en charge). Le fichier est ensuite placé dans la quarantaine privée, jamais directement dans l’entraînement. Limite : 2 Mio.</p>
+                      <Button type="button" variant="outline" onClick={() => void downloadSelectedSourceDocument()} disabled={sourceDownloadBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="w-full sm:w-auto">
+                        {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Téléchargement…</> : <><FileText className="mr-2 size-4" />Télécharger directement depuis le lien source</>}
+                      </Button>
                       <label className="block text-xs font-semibold">Format du document
                         <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal">
                           <option value="application/pdf">Document PDF</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
@@ -604,7 +648,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         </label>
                       ) : <label className="block text-xs font-semibold">Contenu intégral du document<textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez le contenu intégral de la source autorisée…" className="mt-1.5 min-h-36 w-full rounded-lg border bg-background p-3 text-xs font-normal leading-5" maxLength={2 * 1024 * 1024} /></label>}
                       <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" || (quarantineContentType === "application/pdf" ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
-                        {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Extraire et conserver en quarantaine</>}
+                        {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Conserver le document en quarantaine privée</>}
                       </Button>
                       {quarantineMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{quarantineMessage}</p>}
                     </div>
