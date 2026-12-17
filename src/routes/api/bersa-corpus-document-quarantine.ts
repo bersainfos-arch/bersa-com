@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
-import { isSameTrustedHttpsHostFamily } from "../../../bersa-ai/model/document-source-url";
+import { isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 14 * 1024 * 1024;
@@ -199,8 +199,8 @@ async function handleQuarantine(request) {
     }
     const requestedUrl = new URL(candidate.canonicalUrl);
     const finalUrl = new URL(typeof payload.sourceUrl === "string" && payload.sourceUrl.trim() ? payload.sourceUrl : candidate.canonicalUrl);
-    if (!isSameTrustedHttpsHostFamily(requestedUrl.toString(), finalUrl.toString())) {
-      return Response.json({ error: "L’URL finale ne correspond pas au domaine HTTPS de la source enregistrée." }, { status: 422 });
+    if (!isTrustedBersaSourceUrl(requestedUrl.toString()) || !isTrustedBersaSourceUrl(finalUrl.toString())) {
+      return Response.json({ error: "L’URL finale ne correspond pas à un domaine HTTPS d’éditeur autorisé par BERSA." }, { status: 422 });
     }
 
     const extracted = isPdf
