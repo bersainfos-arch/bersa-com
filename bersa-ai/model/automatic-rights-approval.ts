@@ -8,10 +8,11 @@ export interface BersaAutomaticRightsInspection {
   authorization?: string;
   licenseUrl?: string;
   evidenceDescription?: string;
+  licenseLinkDeclared?: boolean;
   detectedContentType?: string;
   isPdf?: boolean;
   rightsEvidence?: Array<{ kind?: string; authorization?: string; scope?: string }>;
-  imageAnalysis?: { imageElementsFound?: number; pixelTextOcr?: string };
+  imageAnalysis?: { imageElementsFound?: number; embeddedMediaElementsFound?: number; pixelTextOcr?: string };
 }
 
 export interface BersaAutomaticRightsDecision {
@@ -44,6 +45,9 @@ export function evaluateBersaAutomaticRightsApproval(
   if (authorization !== "cc0" && authorization !== "cc-by" && authorization !== "cc-by-sa") {
     return { approved: false, reason: "Licence non admissible à l’approbation automatique." };
   }
+  if (inspection.licenseLinkDeclared !== true) {
+    return { approved: false, reason: "La page ne déclare pas explicitement cette licence avec rel=license." };
+  }
   if (!inspection.licenseUrl || !OFFICIAL_LICENSES[authorization]?.test(inspection.licenseUrl)) {
     return { approved: false, reason: "La preuve ne renvoie pas vers la licence officielle correspondante." };
   }
@@ -51,7 +55,7 @@ export function evaluateBersaAutomaticRightsApproval(
   if (inspection.isPdf || !["text/html", "application/xhtml+xml", "text/plain", "application/xml", "text/xml"].includes(contentType ?? "")) {
     return { approved: false, reason: "Format non textuel ou PDF : examen complémentaire requis." };
   }
-  if ((inspection.imageAnalysis?.imageElementsFound ?? 0) > 0) {
+  if ((inspection.imageAnalysis?.imageElementsFound ?? 0) > 0 || (inspection.imageAnalysis?.embeddedMediaElementsFound ?? 0) > 0) {
     return { approved: false, reason: "La page contient des images dont les droits individuels doivent être vérifiés." };
   }
   if (inspection.imageAnalysis?.pixelTextOcr === "not-performed") {
