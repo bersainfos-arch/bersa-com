@@ -492,7 +492,39 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       downloadAnchor.remove();
       setDownloadReady({ url: objectUrl, name: fileName });
       setDownloadFallbackUrl("");
-      setQuarantineMessage("Téléchargement du fichier déclenché (" + (blob.size / 1024).toFixed(0) + " Kio). Le document est aussi prêt pour la quarantaine privée. Si Android bloque l’enregistrement, utilisez le lien « Enregistrer le fichier » ci-dessous.");
+
+      // Le bouton réalise aussi l'admission automatique en quarantaine :
+      // PDF transmis en base64, page/document textuel transmis dans son format d'origine.
+      setQuarantineMessage("Téléchargement effectué. Importation automatique dans la quarantaine privée…");
+      const quarantineSource = contentType === "application/pdf"
+        ? btoa(Array.from(new Uint8Array(await blob.arrayBuffer()), (byte) => String.fromCharCode(byte)).join(""))
+        : await blob.text();
+      const quarantineResponse = await fetch("/api/bersa-corpus-document-quarantine", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({
+          dossierId: corpusDossier,
+          candidateId: selected.candidateId,
+          contentType: contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType,
+          sourceEncoding: contentType === "application/pdf" ? "base64" : "text",
+          sourceUrl: resolvedSourceUrl,
+          sourceContent: quarantineSource,
+        }),
+      });
+      const quarantineResult = await quarantineResponse.json() as {
+        error?: string; characterCount?: number; document?: { sha256?: string };
+      };
+      if (!quarantineResponse.ok) {
+        throw new Error("Fichier téléchargé, mais admission en quarantaine non terminée : " + (quarantineResult.error || "contrôle d'extraction requis."));
+      }
+      await loadQuarantinedDocuments();
+      setQuarantineMessage(
+        "Document téléchargé et automatiquement conservé en quarantaine privée (" +
+        (quarantineResult.characterCount ?? 0).toLocaleString() +
+        " caractères). Registre actualisé. Empreinte : " +
+        (quarantineResult.document?.sha256 ?? "indisponible") +
+        ". Le document reste exclu de l’entraînement."
+      );
     } catch (error) {
       setDownloadReady(null);
       setDownloadFallbackUrl(/^https:\/\//i.test(selected.canonicalUrl) ? selected.canonicalUrl : "");
