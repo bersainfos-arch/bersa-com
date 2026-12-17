@@ -1,0 +1,127 @@
+/**
+ * Browser-side OCR for BERSA-LM rights review.
+ *
+ * Runs only after an operator selects a local file. It never uploads the file,
+ * never authorizes reuse and never makes a document trainable.
+ */
+import { createWorker } from "tesseract.js";
+import { scanBersaRightsEvidence, type BersaRightsEvidence } from "./document-rights-evidence";
+import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.mjs?url";
+
+export interface BersaOcrOptions {
+  readonly maximumBytes?: number;
+  readonly maximumPdfPages?: number;
+  readonly maximumImageDimension?: number;
+  readonly onProgress?: (progress: number, status: string) => void;
+}
+
+export interface BersaOcrResult {
+  readonly text: string;
+  readonly pagesScanned: number;
+  readonly evidence: readonly BersaRightsEvidence[];
+  readonly warnings: readonly string[];
+  readonly trainingEligible: false;
+}
+
+function clampProgress(value: number): number {
+  return Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+}
+
+async function recognizeWithWorker(
+  worker: Awaited<ReturnType<typeof createWorker>>,
+  image: File | HTMLCanvasElement,
+): Promise<{ text: string; confidence: number }> {
+  const result = await worker.recognize(image);
+  return {
+    text: result.data.text.trim(),
+    confidence: Number.isFinite(result.data.confidence) ? result.data.confidence : 0,
+  };
+}
+
+/**
+ * OCR an image or the first bounded pages of a PDF in the user's browser.
+ * The caller must treat every detected rights statement as evidence requiring
+ * human review; an empty OCR result is not proof of permission.
+ */
+export async function runBersaDocumentOcr(
+  file: File,
+  options: BersaOcrOptions = {},
+): Promise<BersaOcrResult> {
+  const maximumBytes = options.maximumBytes ?? 8 * 1024 * 1024;
+  const maximumPdfPages = options.maximumPdfPages ?? 8;
+  const maximumDimension = options.maximumImageDimension ?? 2200;
+  if (!file || file.size <= 0 || file.size > maximumBytes) {
+    throw new Error("Fichier vide ou supérieur à la limite OCR de 8 Mio.");
+  }
+  if (!Number.isSafeInteger(maximumPdfPages) || maximumPdfPages < 1 || maximumPdfPages > 12
+    || !Number.isSafeInteger(maximumDimension) || maximumDimension < 800 || maximumDimension > 3000) {
+    throw new Error("Paramètres OCR BERSA invalides.");
+  }
+
+  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  const isImage = file.type.startsWith("image/");
+  if (!isPdf && !isImage) {
+    throw new Error("Format OCR non pris en charge : choisissez un PDF ou une image.");
+  }
+
+  const worker = await createWorker("fra+eng", 1, {
+    logger: (event) => {
+      if (typeof event.progress === "number") {
+        options.onProgress?.(clampProgress(event.progress), event.status || "OCR en cours");
+      }
+    },
+  });
+
+  const recognized: string[] = [];
+  const warnings: string[] = [];
+  let pagesScanned = 0;
+  try {
+    if (isImage) {
+      const result = await recognizeWithWorker(worker, file);
+      recognized.push(result.text);
+      pagesScanned = 1;
+      if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
+    } else {
+      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: true }).promise;
+      try {
+        const count = Math.min(pdf.numPages, maximumPdfPages);
+        if (pdf.numPages > count) {
+          warnings.push("OCR limité aux " + count + " premières pages sur " + pdf.numPages + ". Les pages restantes doivent être vérifiées.");
+        }
+        for (let pageNumber = 1; pageNumber <= count; pageNumber += 1) {
+          options.onProgress?.((pageNumber - 1) / count, "Lecture OCR de la page " + pageNumber + "/" + count);
+          const page = await pdf.getPage(pageNumber);
+          const base = page.getViewport({ scale: 1 });
+          const scale = Math.min(2, maximumDimension / Math.max(base.width, base.height));
+          const viewport = page.getViewport({ scale: Math.max(1, scale) });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          const context = canvas.getContext("2d", { alpha: false });
+          if (!context) throw new Error("Canvas indisponible pour l’OCR PDF.");
+          await page.render({ canvasContext: context, viewport }).promise;
+          const result = await recognizeWithWorker(worker, canvas);
+          if (result.text) recognized.push("[Page " + pageNumber + "]\n" + result.text);
+          if (result.confidence < 45) warnings.push("Confiance OCR faible à la page " + pageNumber + ".");
+          canvas.width = 1;
+          canvas.height = 1;
+          page.cleanup();
+          pagesScanned += 1;
+        }
+      } finally {
+        await pdf.destroy();
+      }
+    }
+  } finally {
+    await worker.terminate();
+  }
+
+  const text = recognized.join("\n\n").slice(0, 80_000);
+  if (text.length < 20) warnings.push("Aucun texte OCR exploitable détecté. Cela ne prouve pas l’absence de mentions de droits.");
+  const evidence = scanBersaRightsEvidence(text, { scope: "ocr", source: "OCR local · " + file.name });
+  options.onProgress?.(1, "Analyse des mentions de droits terminée");
+  return { text, pagesScanned, evidence, warnings, trainingEligible: false };
+}
