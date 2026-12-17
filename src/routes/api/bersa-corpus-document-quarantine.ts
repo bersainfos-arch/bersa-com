@@ -205,6 +205,7 @@ async function handleQuarantine(request) {
       || requestedHost.endsWith("." + finalHost);
     if (requestedUrl.protocol !== "https:" || requestedUrl.username || requestedUrl.password
       || finalUrl.protocol !== "https:" || finalUrl.username || finalUrl.password
+      || (requestedUrl.port && requestedUrl.port !== "443") || (finalUrl.port && finalUrl.port !== "443")
       || !sameTrustedHostFamily || finalUrl.toString().length > 2048) {
       return Response.json({ error: "L’URL finale ne correspond pas au domaine HTTPS de la source enregistrée." }, { status: 422 });
     }
