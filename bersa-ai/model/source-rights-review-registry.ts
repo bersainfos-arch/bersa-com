@@ -41,6 +41,15 @@ const DOSSIERS = new Set([
   "history-culture", "technology", "economy-development", "health", "environment",
 ]);
 const AUTHORIZATIONS = new Set(["public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission"]);
+function isAutomatedRightsAssessment(description: string): boolean {
+  const normalized = description.normalize("NFKD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase();
+  return [
+    "analyse automatique",
+    "detection automatique",
+    "resultat indicatif a controler",
+    "ne constitue pas une decision juridique",
+  ].some((marker) => normalized.includes(marker));
+}
 function asObject(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("BERSA rights-review RPC returned an invalid record.");
@@ -57,7 +66,7 @@ function parseRecord(value: unknown, dossierId: string, candidateId: string): Be
     || typeof item["reviewerId"] !== "string" || !item["reviewerId"].trim()
     || typeof reviewedAt !== "string" || !Number.isFinite(Date.parse(reviewedAt))
     || typeof item["evidenceUrl"] !== "string"
-    || typeof item["evidenceDescription"] !== "string" || !item["evidenceDescription"].trim()
+    || typeof item["evidenceDescription"] !== "string" || !item["evidenceDescription"].trim()\n    || isAutomatedRightsAssessment(String(item["evidenceDescription"]))
     || typeof item["commercialUseConfirmed"] !== "boolean"
     || typeof item["derivativeUseConfirmed"] !== "boolean"
     || item["trainingEligible"] !== false) {
@@ -82,7 +91,7 @@ export function createBersaSourceRightsReviewRegistry(client: BersaRightsReviewR
         || !["approved", "rejected", "revoked"].includes(input.decision)
         || !AUTHORIZATIONS.has(input.authorization)
         || !input.reviewerId.trim() || input.reviewerId.length > 120
-        || !input.evidenceDescription.trim() || input.evidenceDescription.length > 2000
+        || !input.evidenceDescription.trim() || input.evidenceDescription.length > 2000\n        || isAutomatedRightsAssessment(input.evidenceDescription)
         || !Number.isSafeInteger(input.evidenceDescription.length)
         || typeof input.commercialUseConfirmed !== "boolean"
         || typeof input.derivativeUseConfirmed !== "boolean"
