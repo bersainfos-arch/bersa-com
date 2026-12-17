@@ -5,7 +5,11 @@
  * training examples. It never allocates model weights or writes artifacts.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
-import { assertBersaGeneratedAsyncExampleCoverage } from "../model/training-example-coverage";
+import {
+  BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+  BERSA_MIN_TOTAL_TRAINING_EXAMPLES,
+  countBersaGeneratedAsyncExamples,
+} from "../model/training-example-coverage";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
 import { assertBersaStoredCorpusAdmitted } from "../model/stored-corpus-admission";
 import { assertStoredCorpusRightsCurrent } from "../model/stored-corpus-training";
@@ -56,12 +60,16 @@ async function main(): Promise<void> {
     vocabularySize: micro.config.vocabularySize,
     sequenceLength: micro.config.maximumSequenceLength,
   });
-  const generatedExamples = await assertBersaGeneratedAsyncExampleCoverage([
+  const generatedExamples = await countBersaGeneratedAsyncExamples([
     dataset.createTrainingExamples,
   ]);
+  const coverageReady = generatedExamples.total >= BERSA_MIN_TOTAL_TRAINING_EXAMPLES
+    && BERSA_TRAINING_DOSSIERS.every((dossier) =>
+      (generatedExamples.byDossier[dossier.id] ?? 0) >= BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+    );
 
   process.stdout.write(JSON.stringify({
-    status: "corpus-ready-for-micro-pilot",
+    status: coverageReady ? "corpus-ready-for-micro-pilot" : "corpus-audited-training-coverage-insufficient",
     corpusId,
     acceptedRecords: admission.acceptedRecords,
     rejectedRecords: admission.rejectedRecords,
@@ -70,14 +78,19 @@ async function main(): Promise<void> {
     languageCountsByDossier: admission.languageCountsByDossier,
     generatedTrainingExamples: generatedExamples.total,
     generatedTrainingExamplesByDossier: generatedExamples.byDossier,
-    requiredTrainingExamplesTotal: 10_000,
-    minimumTrainingExamplesPerDossier: 1_000,
+    requiredTrainingExamplesTotal: BERSA_MIN_TOTAL_TRAINING_EXAMPLES,
+    minimumTrainingExamplesPerDossier: BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+    trainingCoverageReady: coverageReady,
     currentRightsLedger: "verified-for-every-record",
     tokenizerPrepared: true,
     modelWeightsAllocated: false,
     trainingStarted: false,
     durableStore: "Supabase Storage",
   }) + "\n");
+  if (!coverageReady) {
+    process.stderr.write("BERSA training remains blocked: generated training-example coverage is below the required threshold.\n");
+    process.exitCode = 1;
+  }
 }
 
 main().catch((error: unknown) => {
