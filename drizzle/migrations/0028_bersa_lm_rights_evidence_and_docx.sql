@@ -20,8 +20,8 @@ BEGIN
     OR p_requested_url !~ '^https://' OR length(p_requested_url) > 2048
     OR p_final_url !~ '^https://' OR length(p_final_url) > 2048
     OR p_media_type NOT IN ('text/html','application/xhtml+xml','application/xml','text/xml','application/pdf','text/plain','image/png','image/jpeg','application/vnd.openxmlformats-officedocument.wordprocessingml.document')
-    OR p_storage_path !~ ('^quarantine/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}\\.txt$')
-    OR p_original_storage_path !~ ('^original/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}\\.bin$')
+    OR p_storage_path !~ ('^quarantine/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}[.]txt$')
+    OR p_original_storage_path !~ ('^original/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}[.]bin$')
     OR p_sha256 !~ '^[a-f0-9]{64}$'
     OR p_source_byte_length NOT BETWEEN 1 AND 10485760
     OR p_extracted_characters NOT BETWEEN 1 AND 500000
