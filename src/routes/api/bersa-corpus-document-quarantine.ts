@@ -7,7 +7,8 @@ import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/mode
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 
 const BUCKET = "bersa-lm-storage";
-const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_BODY_BYTES = 4 * 1024 * 1024;
+const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
 const requests = new Map();
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -115,8 +116,9 @@ async function handleQuarantine(request) {
   if (!["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
     return Response.json({ error: "Format accepté : HTML, XML scientifique ou texte brut. Les PDF nécessitent un import binaire dédié." }, { status: 415 });
   }
-  if (!sourceContent.trim() || sourceContent.length > MAX_BODY_BYTES) {
-    return Response.json({ error: "Document vide ou supérieur à la limite autorisée." }, { status: 413 });
+  const sourceByteLength = new TextEncoder().encode(sourceContent).byteLength;
+  if (!sourceContent.trim() || sourceByteLength > MAX_SOURCE_BYTES) {
+    return Response.json({ error: "Document vide ou supérieur à la limite de 2 Mio." }, { status: 413 });
   }
 
   try {
@@ -171,7 +173,7 @@ async function handleQuarantine(request) {
       p_media_type: contentType,
       p_storage_path: storagePath,
       p_sha256: sha256,
-      p_source_byte_length: new TextEncoder().encode(sourceContent).byteLength,
+      p_source_byte_length: sourceByteLength,
       p_extracted_characters: extracted.characterCount,
       p_retrieved_at: new Date().toISOString(),
     });
