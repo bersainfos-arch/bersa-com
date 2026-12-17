@@ -220,7 +220,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           scope: item.scope, source: item.source,
         })),
       ]);
-      if (result.evidence.length > 0) {
+      const blockingEvidence = result.evidence.some((item) =>
+        item.authorization === "unknown" || item.commercialUse === false ||
+        item.derivativeUse === false || item.kind !== "license"
+      );
+      if (blockingEvidence) {
         setRightsDetectedRestriction(true);
         setRightsDecision("rejected");
       }
