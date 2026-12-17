@@ -482,9 +482,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setQuarantinePdfFile(null);
       }
       const objectUrl = URL.createObjectURL(blob);
+      // Start the actual file download from the user's button action.
+      const downloadAnchor = document.createElement("a");
+      downloadAnchor.href = objectUrl;
+      downloadAnchor.download = fileName;
+      downloadAnchor.rel = "noopener";
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
       setDownloadReady({ url: objectUrl, name: fileName });
       setDownloadFallbackUrl("");
-      setQuarantineMessage("Document récupéré avec succès (" + (blob.size / 1024).toFixed(0) + " Kio). Appuyez maintenant sur « Enregistrer le fichier » pour le sauvegarder sur votre téléphone. Le contenu est également préparé pour la quarantaine privée.");
+      setQuarantineMessage("Téléchargement du fichier déclenché (" + (blob.size / 1024).toFixed(0) + " Kio). Le document est aussi prêt pour la quarantaine privée. Si Android bloque l’enregistrement, utilisez le lien « Enregistrer le fichier » ci-dessous.");
     } catch (error) {
       setDownloadReady(null);
       setDownloadFallbackUrl(/^https:\/\//i.test(selected.canonicalUrl) ? selected.canonicalUrl : "");
@@ -939,7 +947,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   </details>
                 )}
                 {rightsCandidates.length > 0 && (
-                  <details className="group overflow-hidden rounded-xl border">
+                  <details onToggle={(event) => { if (event.currentTarget.open) void loadQuarantinedDocuments(); }} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
                       <div><p className="text-sm font-semibold">4. Registre de quarantaine et contrôle qualité</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
