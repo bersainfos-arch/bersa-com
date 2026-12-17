@@ -89,13 +89,11 @@ const LICENSE_HOSTS = [
 ];
 function isAllowedLicenseHost(hostname) {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
-  // Accepter les domaines publics, sans ouvrir l’inspection aux adresses IP ou hôtes internes.
+  // Les Workers ne permettent pas ici d'épingler une résolution DNS sûre.
+  // L'inspection distante est donc limitée à des domaines éditeurs connus.
   if (!host || host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return false;
   if (!host.includes(".") || host === "localhost" || /\.(?:localhost|local|internal|test|invalid|example)$/.test(host)) return false;
-  return host.split(".").every((label) =>
-    label.length > 0 && label.length <= 63 &&
-    /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)
-  );
+  return LICENSE_HOSTS.some((domain) => host === domain || host.endsWith("." + domain));
 }
 function detectLicense(html) {
   const decoded = html
