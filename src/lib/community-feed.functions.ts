@@ -6,14 +6,18 @@ export const getCommunityFeed = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const supabase = context.supabase as any;
-    const [posts, comments, likes] = await Promise.all([
+    const [posts, comments, likes, resourceComments, resourceLikes] = await Promise.all([
       supabase.rpc("bersa_community_feed_posts"),
       supabase.rpc("bersa_community_feed_comments"),
       supabase.rpc("bersa_community_like_counts"),
+      supabase.rpc("bersa_resource_comments"),
+      supabase.rpc("bersa_resource_like_counts"),
     ]);
     if (posts.error) throw new Error("Impossible de charger les publications");
     if (comments.error) throw new Error("Impossible de charger les commentaires");
     if (likes.error) throw new Error("Impossible de charger les réactions");
+    if (resourceComments.error) throw new Error("Impossible de charger les commentaires des ressources");
+    if (resourceLikes.error) throw new Error("Impossible de charger les réactions des ressources");
 
     const likeCounts = new Map<string, number>(
       (likes.data ?? []).map((like: any) => [like.post_id, Number(like.likes_count)]),
@@ -30,5 +34,10 @@ export const getCommunityFeed = createServerFn({ method: "GET" })
       video_url: await signMedia(post.video_url),
       likes_count: likeCounts.get(post.id) ?? 0,
     })));
-    return { posts: publicPosts, comments: comments.data ?? [] };
+    return {
+      posts: publicPosts,
+      comments: comments.data ?? [],
+      resourceComments: resourceComments.data ?? [],
+      resourceLikeCounts: resourceLikes.data ?? [],
+    };
   });
