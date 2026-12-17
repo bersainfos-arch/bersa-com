@@ -8,6 +8,7 @@ import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-docume
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const requests = new Map();
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
   "history-culture", "technology", "economy-development", "health", "environment",
@@ -35,6 +36,12 @@ async function authorize(request) {
     return { response: Response.json({ error: "Compte non autorisé à examiner les documents BERSA." }, { status: 403 }) };
   }
   return { identity: authentication.identity };
+}
+
+async function handleOperatorCheck(request) {
+  const access = await authorize(request);
+  if (access.response) return access.response;
+  return Response.json({ authorized: true }, { headers: { "cache-control": "no-store" } });
 }
 
 async function readBoundedBody(request) {
@@ -71,6 +78,19 @@ async function handleQuarantine(request) {
   if (request.method !== "POST") {
     return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   }
+  const now = Date.now();
+  const current = requests.get(access.identity.userId);
+  if (!current || current.resetAt <= now) {
+    if (requests.size > 2000) {
+      for (const [key, value] of requests) if (value.resetAt <= now) requests.delete(key);
+    }
+    requests.set(access.identity.userId, { count: 1, resetAt: now + 60_000 });
+  } else if (current.count >= 3) {
+    return Response.json({ error: "Limite de traitement atteinte. Réessayez dans une minute." }, { status: 429 });
+  } else {
+    current.count += 1;
+  }
+
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return Response.json({ error: "Le format attendu est application/json." }, { status: 415 });
   }
@@ -176,5 +196,8 @@ async function handleQuarantine(request) {
 }
 
 export const Route = createFileRoute("/api/bersa-corpus-document-quarantine")({
-  server: { handlers: { POST: async ({ request }) => handleQuarantine(request) } },
+  server: { handlers: {
+    GET: async ({ request }) => handleOperatorCheck(request),
+    POST: async ({ request }) => handleQuarantine(request),
+  } },
 });
