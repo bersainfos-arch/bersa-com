@@ -46,4 +46,32 @@ describe("BERSA Recherche answer builder", () => {
     expect(answer).toContain("procédure civile");
     expect(answer).toContain("Limite de vérification");
   });
+
+  it("selects question-relevant sentences instead of returning whole unrelated excerpts", () => {
+    const answer = buildBersaResearchAnswer({
+      question: "Quelles conditions engagent la responsabilité pénale du supérieur hiérarchique ?",
+      sources: [{
+        title: "Responsabilité du supérieur hiérarchique",
+        url: "https://example.org/command",
+        excerpt: "La responsabilité du supérieur hiérarchique suppose la connaissance des crimes et le défaut de prévention ou de répression. Le document présente aussi l'histoire générale de la juridiction et son organisation administrative.",
+      }],
+    });
+    expect(answer).toContain("connaissance des crimes");
+    expect(answer).not.toContain("histoire générale de la juridiction");
+    expect(answer).toContain("[1]");
+  });
+
+  it("deduplicates identical evidence passages while retaining source references", () => {
+    const passage = "La prévention des crimes constitue une obligation importante du supérieur hiérarchique.";
+    const answer = buildBersaResearchAnswer({
+      question: "Quelle obligation de prévention pèse sur le supérieur hiérarchique ?",
+      sources: [
+        { title: "Étude A", url: "https://example.org/a", excerpt: passage },
+        { title: "Étude B", url: "https://example.org/b", excerpt: passage },
+      ],
+    });
+    expect(answer.match(/La prévention des crimes constitue/g)).toHaveLength(1);
+    expect(answer).toContain("[1] Étude A");
+    expect(answer).toContain("[2] Étude B");
+  });
 });
