@@ -47,10 +47,13 @@ Le jeton doit rester exclusivement côté serveur. Le service utilise `/v1/model
 Sur l'ordinateur réel, exécuter le prévol après avoir créé et monté le volume d'artefacts. Les valeurs de taille requise du disque et du tokenizer doivent venir du plan d'entraînement et des artefacts attendus ; ne pas les inventer :
 
 ```bash
-docker compose -f compose.bersa-private-host.yml exec bersa-lm-private-host sh
+docker compose -f compose.bersa-private-host.yml exec \
+  -e BERSA_PREFLIGHT_REQUIRED_DISK_BYTES=<octets_calcules> \
+  -e BERSA_PREFLIGHT_MAX_TOKENIZER_BYTES=<octets_calcules> \
+  bersa-lm-private-host bun run bersa:host:preflight
 ```
 
-Le prévol `bun run bersa:host:preflight` doit être exécuté avec `BERSA_PREFLIGHT_REQUIRED_DISK_BYTES` et `BERSA_PREFLIGHT_MAX_TOKENIZER_BYTES` renseignés selon les besoins réels. Il mesure RAM libre, limite mémoire du conteneur, espace disque et cœurs CPU. Il ne démarre pas l'entraînement et ne modifie pas le registre.
+Remplacer les deux valeurs par les tailles calculées à partir du plan d'entraînement et du tokenizer prévu ; ne pas copier des valeurs arbitraires. Le prévol mesure RAM libre, limite mémoire du conteneur, espace disque et cœurs CPU. Il ne démarre pas l'entraînement et ne modifie pas le registre.
 
 ## Sécurité et état
 
