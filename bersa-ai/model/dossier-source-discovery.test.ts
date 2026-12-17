@@ -66,6 +66,28 @@ describe("BERSA dossier source discovery", () => {
     expect(result.warnings.join(" ")).toContain("1 résultat(s) écarté(s)");
   });
 
+  it("matches relevance terms as whole words instead of substrings", async () => {
+    const { searchPublicWeb } = await import("../src/public-web-research");
+    vi.mocked(searchPublicWeb).mockResolvedValue({
+      context: "Analyse documentaire.",
+      sources: [{
+        title: "Flaw in the system",
+        url: "https://example.org/flaw",
+        excerpt: "A technical review of system failures.",
+        provider: "OpenAlex",
+      }, {
+        title: "Comparative law in public institutions",
+        url: "https://example.org/comparative-law",
+        excerpt: "A review of court decisions.",
+        provider: "OpenAlex",
+      }],
+      warnings: [],
+    });
+    const result = await discoverBersaDossierSources("law-governance");
+    expect(result.candidates.map((candidate) => candidate.title))
+      .toEqual(["Comparative law in public institutions"]);
+  });
+
   it("rejects unknown dossiers and invalid candidate limits", async () => {
     await expect(discoverBersaDossierSources("unknown")).rejects.toThrow("Unknown BERSA");
     await expect(discoverBersaDossierSources("science", { maximumCandidates: 101 })).rejects.toThrow("maximumCandidates");
