@@ -191,8 +191,6 @@ export interface FileRoutesByFullPath {
   '/accueil': typeof AccueilRoute
   '/bersa-ai': typeof BersaAiRoute
   '/bersa-lm': typeof BersaLmRoute
-  '/bersa-lm': typeof BersaLmRoute
-  '/bersa-lm': typeof BersaLmRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
@@ -223,6 +221,7 @@ export interface FileRoutesByTo {
   '/abonnements': typeof AbonnementsRoute
   '/accueil': typeof AccueilRoute
   '/bersa-ai': typeof BersaAiRoute
+  '/bersa-lm': typeof BersaLmRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
@@ -254,6 +253,7 @@ export interface FileRoutesById {
   '/abonnements': typeof AbonnementsRoute
   '/accueil': typeof AccueilRoute
   '/bersa-ai': typeof BersaAiRoute
+  '/bersa-lm': typeof BersaLmRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
