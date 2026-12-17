@@ -58,6 +58,16 @@ describe("BERSA source rights-review registry", () => {
       .rejects.toThrow("inconsistent or incomplete evidence");
   });
 
+  it("rejects automated policy approvals as human rights evidence", async () => {
+    const rpc = vi.fn();
+    const registry = createBersaSourceRightsReviewRegistry({ rpc });
+    await expect(registry.record({
+      ...input,
+      evidenceDescription: "Approbation technique automatique BERSA-LM · politique v1.",
+    })).rejects.toThrow("Invalid BERSA human rights-review input");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("refuses approval without commercial and derivative-use confirmation", async () => {
     const rpc = vi.fn();
     const registry = createBersaSourceRightsReviewRegistry({ rpc });
