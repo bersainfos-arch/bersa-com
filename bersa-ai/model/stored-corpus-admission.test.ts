@@ -3,6 +3,7 @@ import { corpusFingerprint, prepareTrainingCorpus, type CorpusInputRecord } from
 import type { BersaArtifactStore } from "./artifact-store";
 import { appendBersaPreparedCorpusBatch } from "./corpus-batch-store";
 import { assertBersaStoredCorpusAdmitted, assessBersaStoredCorpusAdmission } from "./stored-corpus-admission";
+import { assertStoredCorpusRightsCurrent } from "./stored-corpus-training";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
 
 function memoryStore(): BersaArtifactStore {
@@ -284,5 +285,69 @@ describe("BERSA stored corpus admission", () => {
     expect(report.passed).toBe(false);
     expect(report.failures.some((failure) => failure.includes("manquant"))).toBe(true);
     await expect(assertBersaStoredCorpusAdmitted(store, storage, options)).rejects.toThrow("BERSA training blocked");
+  });
+
+  it("rechecks the live human-rights ledger against every persisted source before training", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "live-rights-check" };
+    const dossierId = "general";
+    const sourceUrl = "https://example.org/live-rights-check";
+    const prepared = prepareTrainingCorpus([{ ...record("live-rights-doc", dossierId), sourceUrl }])
+      .records.map((item) => ({ ...item, dossierId }));
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId, batchNumber: 1, firstLine: 1, lastLine: 1, records: prepared, rejectedCount: 0,
+    });
+    const bytes = new TextEncoder().encode(dossierId + "\n" + sourceUrl);
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const candidateId = Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const currentEvidence = {
+      reviewId: "review-live-rights-doc", reviewerId: "human-reviewer",
+      reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
+      evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+      evidenceDescription: "Licence et périmètre vérifiés.",
+      commercialUseConfirmed: true, derivativeUseConfirmed: true,
+    };
+    await expect(assertStoredCorpusRightsCurrent(store, storage, {
+      getApprovedCorpusEvidence: async (requestedDossier, requestedCandidate) => {
+        expect(requestedDossier).toBe(dossierId);
+        expect(requestedCandidate).toBe(candidateId);
+        return currentEvidence;
+      },
+    })).resolves.toBeUndefined();
+  });
+
+  it("blocks training when a previously persisted approval has since been revoked", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "revoked-live-rights" };
+    const dossierId = "general";
+    const prepared = prepareTrainingCorpus([record("revoked-live-doc", dossierId)])
+      .records.map((item) => ({ ...item, dossierId }));
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId, batchNumber: 1, firstLine: 1, lastLine: 1, records: prepared, rejectedCount: 0,
+    });
+    await expect(assertStoredCorpusRightsCurrent(store, storage, {
+      getApprovedCorpusEvidence: async () => { throw new Error("no current approved human rights review"); },
+    })).rejects.toThrow("current approval is absent or revoked");
+  });
+
+  it("blocks training when the current rights decision differs from the persisted approval", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "stale-live-rights" };
+    const dossierId = "general";
+    const prepared = prepareTrainingCorpus([record("stale-live-doc", dossierId)])
+      .records.map((item) => ({ ...item, dossierId }));
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId, batchNumber: 1, firstLine: 1, lastLine: 1, records: prepared, rejectedCount: 0,
+    });
+    await expect(assertStoredCorpusRightsCurrent(store, storage, {
+      getApprovedCorpusEvidence: async () => ({
+        reviewId: "different-review-id", reviewerId: "human-reviewer",
+        reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
+        evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+        evidenceDescription: "Licence consultée et conditions d'utilisation vérifiées.",
+        commercialUseConfirmed: true, derivativeUseConfirmed: true,
+      }),
+    })).rejects.toThrow("stale or altered");
   });
 });
