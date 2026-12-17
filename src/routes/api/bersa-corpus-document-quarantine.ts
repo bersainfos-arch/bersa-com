@@ -71,6 +71,7 @@ async function handleOperatorCheck(request) {
         const { data: original, error: originalError } = await supabaseAdmin.storage.from(BUCKET).download(document.originalStoragePath);
         if (originalError || !original) throw new Error("Téléchargement du fichier original privé impossible.");
         const extension = document.mediaType === "application/pdf" ? "pdf"
+          : document.mediaType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? "docx"
           : document.mediaType === "text/plain" ? "txt"
           : document.mediaType.includes("xml") ? "xml" : document.mediaType === "image/png" ? "png" : document.mediaType === "image/jpeg" ? "jpg" : "html";
         return new Response(original, { headers: {
@@ -177,11 +178,12 @@ async function handleQuarantine(request) {
   }
   const isPdf = contentType === "application/pdf";
   const isImage = contentType === "image/png" || contentType === "image/jpeg";
+  const isDocx = contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   if (!["base64", "text"].includes(sourceEncoding)) {
     return Response.json({ error: "Encodage du fichier non pris en charge." }, { status: 415 });
   }
-  if (!isPdf && !isImage && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
-    return Response.json({ error: "Formats acceptés : HTML, XML scientifique, texte brut et PDF." }, { status: 415 });
+  if (!isPdf && !isImage && !isDocx && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
+    return Response.json({ error: "Formats acceptés : PDF à texte natif, Word DOCX, HTML, XML scientifique, texte brut et images PNG/JPEG." }, { status: 415 });
   }
   let sourceBytes: Uint8Array;
   if (sourceEncoding === "base64") {
@@ -229,15 +231,35 @@ async function handleQuarantine(request) {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 12,
           maximumOutputCharacters: 500_000,
-          minimumTextCharacters: 1,
+          minimumTextCharacters: 200,
         })
+      : isDocx
+      ? await (async () => {
+          const mammoth = await import("mammoth");
+          const extractedDocx = await mammoth.extractRawText({ arrayBuffer: sourceBytes.slice().buffer as ArrayBuffer });
+          const parsed = extractBersaDocumentText(extractedDocx.value, "text/plain", {
+            maximumInputCharacters: MAX_SOURCE_BYTES,
+            maximumOutputCharacters: 500_000,
+            minimumTextCharacters: 200,
+          });
+          const warnings = extractedDocx.messages.map((message) => message.message).filter(Boolean);
+          return { ...parsed, warnings: [...parsed.warnings, ...warnings.map((warning) => "DOCX : " + warning)] };
+        })()
       : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
           maximumOutputCharacters: 500_000,
-          minimumTextCharacters: 1,
+          minimumTextCharacters: 200,
         });
     const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 500_000) : "";
-    const useOcr = isImage || nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 1;
+    const useOcr = isImage || nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200;
+    if (useOcr && isDocx) {
+      return Response.json({
+        error: "Le fichier Word ne contient pas assez de texte exploitable. Vérifiez le document ou exportez-le en PDF avec texte sélectionnable.",
+        extractionStatus: nativeExtraction.extractionStatus,
+        warnings: nativeExtraction.warnings,
+        ocrRequired: false,
+      }, { status: 422 });
+    }
     if (useOcr && ((!isPdf && !isImage) || suppliedOcrText.length < 20)) {
       return Response.json({
         error: "Aucun texte natif détecté. Pour ce PDF scanné, lancez l’OCR intégré avant l’admission.",
