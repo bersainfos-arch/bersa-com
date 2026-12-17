@@ -42,7 +42,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [workflowStep, setWorkflowStep] = useState(1);
   const [workflowNavigationMessage, setWorkflowNavigationMessage] = useState("");
-  const [quarantineSaved, setQuarantineSaved] = useState(false);
+  const [, setQuarantineSaved] = useState(false);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -887,16 +887,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     : <CircleAlert className="size-4 text-amber-600" />;
 
   const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
-  const hasQuarantinedWorkflowDocument = quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId && item.extracted_characters > 0);
-  const maxAccessibleWorkflowStep = hasQuarantinedWorkflowDocument ? 5 : (quarantineSaved || quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId)) ? 4 : hasHumanApprovedRights(selectedWorkflowCandidate) ? 3 : rightsCandidates.length > 0 && Boolean(rightsSelectedId) ? 2 : 1;
-  const canAdvanceWorkflow = workflowStep === 1
-    ? rightsCandidates.length > 0 && Boolean(rightsSelectedId)
-    : workflowStep === 2
-      ? hasHumanApprovedRights(selectedWorkflowCandidate)
-      : workflowStep === 3 || workflowStep === 4
-        ? hasHumanApprovedRights(selectedWorkflowCandidate)
-        : false;
-
   async function advanceWorkflowStep() {
     if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy) return;
     setWorkflowNavigationMessage("");
