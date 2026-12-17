@@ -78,8 +78,14 @@ async function handleOperatorCheck(request: Request): Promise<Response> {
     const status = authentication.reason === "unavailable" ? 503 : 401;
     return Response.json({ authorized: false }, { status, headers: { "cache-control": "no-store" } });
   }
+  const configuredOperatorCount = operatorIds(environment).size;
   const authorized = operatorIds(environment).has(authentication.identity.userId);
-  return Response.json({ authorized }, {
+  return Response.json({
+    authorized,
+    operatorListConfigured: configuredOperatorCount > 0,
+    identityMatched: authorized,
+    reason: authorized ? "authorized" : configuredOperatorCount === 0 ? "operator_list_missing" : "identity_not_listed",
+  }, {
     status: authorized ? 200 : 403,
     headers: { "cache-control": "no-store" },
   });
