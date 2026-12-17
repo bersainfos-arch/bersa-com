@@ -8,7 +8,7 @@ ALTER TABLE public.bersa_ai_extracted_documents
 ALTER TABLE public.bersa_ai_extracted_documents
   ADD CONSTRAINT bersa_ai_extracted_documents_original_path_check
   CHECK (original_storage_path IS NULL OR original_storage_path ~
-    '^original/[a-z0-9-]+/[a-f0-9]{64}/[a-f0-9]{64}\\.bin$');
+    '^original/[a-z0-9-]+/[a-f0-9]{64}/[a-f0-9]{64}\.bin$');
 ALTER TABLE public.bersa_ai_extracted_documents
   ADD CONSTRAINT bersa_ai_extracted_documents_extraction_method_check
   CHECK (extraction_method IN ('native','ocr'));
@@ -31,8 +31,8 @@ BEGIN
     OR p_requested_url !~ '^https://' OR length(p_requested_url) > 2048
     OR p_final_url !~ '^https://' OR length(p_final_url) > 2048
     OR p_media_type NOT IN ('text/html','application/xhtml+xml','application/xml','text/xml','application/pdf','text/plain')
-    OR p_storage_path !~ ('^quarantine/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}\\.txt$')
-    OR p_original_storage_path !~ ('^original/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}\\.bin$')
+    OR p_storage_path !~ ('^quarantine/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}\.txt$')
+    OR p_original_storage_path !~ ('^original/' || p_dossier_id || '/' || p_candidate_id || '/[a-f0-9]{64}\.bin$')
     OR p_sha256 !~ '^[a-f0-9]{64}$'
     OR p_source_byte_length NOT BETWEEN 1 AND 10485760
     OR p_extracted_characters NOT BETWEEN 1 AND 500000
