@@ -33,7 +33,7 @@ export const getCommunityFeed = createServerFn({ method: "GET" })
       const { data, error } = await supabaseAdmin.storage.from("community").createSignedUrl(path, 300);
       return error ? null : data?.signedUrl ?? null;
     };
-    const publicPosts = await Promise.all((posts.data ?? []).map(async (post) => ({
+    const publicPosts = await Promise.all((posts.data ?? []).map(async (post: any) => ({
       ...post,
       media_url: await signMedia(post.media_url),
       video_url: await signMedia(post.video_url),
