@@ -147,7 +147,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
 
-  async function loadRightsCandidates() {
+  async function loadRightsCandidates(): Promise<boolean> {
     setRightsLoading(true);
     setRightsMessage("Lecture des sources et des dernières décisions…");
     try {
@@ -163,8 +163,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsCandidates(candidates);
       setRightsSelectedId((current) => candidates.some((item) => item.candidateId === current) ? current : candidates[0]?.candidateId ?? "");
       setRightsMessage(candidates.length + " source(s) chargée(s). Les licences explicitement compatibles sont autorisées automatiquement ; les cas ambigus restent soumis à examen humain.");
+      return true;
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
+      return false;
     } finally { setRightsLoading(false); }
   }
 
@@ -419,9 +421,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       const result = await response.json() as { error?: string; review?: { decision: string } };
       if (!response.ok) throw new Error(result.error || "Décision non enregistrée.");
-      await loadRightsCandidates();
+      const refreshed = await loadRightsCandidates();
       setRightsSaveStatus("success");
-      setRightsMessage("Réussite : décision humaine « " + (result.review?.decision ?? rightsDecision) + " » enregistrée et confirmée par le serveur. L’admission au corpus reste une étape distincte.");
+      setRightsMessage(
+        "Réussite : décision humaine « " + (result.review?.decision ?? rightsDecision) +
+        " » enregistrée et confirmée par le serveur." +
+        (refreshed ? " Le registre a été actualisé." : " La décision est enregistrée, mais le rafraîchissement du registre a échoué ; utilisez « Charger les sources » pour actualiser.") +
+        " L’admission au corpus reste une étape distincte."
+      );
     } catch (error) {
       setRightsSaveStatus("error");
       setRightsMessage("Échec de l’enregistrement : " + (error instanceof Error ? error.message : "erreur inconnue."));
@@ -705,7 +712,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   return (
     <section className="w-full min-w-0 max-w-full overflow-x-hidden bg-slate-50/70 px-2 py-3 sm:px-5 sm:py-6">
-      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 sm:space-y-5 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:break-words [&_input]:min-w-0 [&_input]:max-w-full [&_select]:min-w-0 [&_select]:max-w-full [&_textarea]:min-w-0 [&_textarea]:max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_a]:break-words [&_p]:[overflow-wrap:anywhere]">
+      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 sm:space-y-5 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:break-words [&_input]:min-w-0 [&_input]:max-w-full [&_input[type=file]]:w-full [&_input[type=file]]:overflow-hidden [&_select]:min-w-0 [&_select]:max-w-full [&_textarea]:min-w-0 [&_textarea]:max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_a]:break-words [&_p]:[overflow-wrap:anywhere]">
         <header className="overflow-hidden rounded-2xl border bg-background shadow-sm">
           <div className="bg-gradient-to-r from-slate-950 via-slate-800 to-blue-950 px-4 py-5 text-white sm:px-6">
             <div className="flex items-start gap-3">
@@ -727,7 +734,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
         {corpusOperator === "allowed" && <div className="rounded-xl border bg-white p-3">
           <p className="mb-2 text-xs font-semibold">Avancement du premier document</p>
-          <div className="grid grid-cols-5 gap-1 text-center text-[10px] font-medium">
+          <div className="grid grid-cols-2 gap-2 text-center text-[10px] font-medium sm:grid-cols-5">
             {[
               { label: "Sources", done: rightsCandidates.length > 0 },
               { label: "Droits", done: rightsCandidates.some((item) => item.candidateId === rightsSelectedId && item.latestReview?.decision === "approved") },
@@ -782,7 +789,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
-                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
+                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
                         {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.decision ?? "À examiner"}</option>)}
                       </select>
                     </label>
@@ -807,7 +814,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved" disabled={(rightsDetectedRestriction || rightsOcrRestriction) && rightsAuthorization !== "explicit-permission"}>Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
+                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => { setRightsDecision(event.target.value as "approved" | "rejected" | "revoked"); setRightsSaveStatus(null); setRightsMessage(""); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved" disabled={(rightsDetectedRestriction || rightsOcrRestriction) && rightsAuthorization !== "explicit-permission"}>Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
                         <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
                       </div>
                       <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-xs">
