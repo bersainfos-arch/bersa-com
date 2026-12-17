@@ -5,6 +5,7 @@ import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
+import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
@@ -151,14 +152,34 @@ async function handleQuarantine(request) {
   const dossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
   const candidateId = typeof payload.candidateId === "string" ? payload.candidateId : "";
   const sourceContent = typeof payload.sourceContent === "string" ? payload.sourceContent : "";
+  const sourceEncoding = payload.sourceEncoding === "base64" ? "base64" : "text";
   const contentType = typeof payload.contentType === "string" ? payload.contentType.toLowerCase().split(";")[0].trim() : "";
   if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
     return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
   }
-  if (!["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
-    return Response.json({ error: "Format accepté : HTML, XML scientifique ou texte brut. Les PDF nécessitent un import binaire dédié." }, { status: 415 });
+  const isPdf = contentType === "application/pdf" && sourceEncoding === "base64";
+  if (!isPdf && sourceEncoding !== "text") {
+    return Response.json({ error: "L’encodage base64 est réservé aux fichiers PDF." }, { status: 415 });
   }
-  const sourceByteLength = new TextEncoder().encode(sourceContent).byteLength;
+  if (!isPdf && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
+    return Response.json({ error: "Formats acceptés : HTML, XML scientifique, texte brut et PDF." }, { status: 415 });
+  }
+  let sourceBytes: Uint8Array;
+  if (isPdf) {
+    if (!sourceContent || sourceContent.length > Math.ceil(MAX_SOURCE_BYTES / 3) * 4 + 8
+      || !/^[A-Za-z0-9+/]+={0,2}$/.test(sourceContent) || sourceContent.length % 4 !== 0) {
+      return Response.json({ error: "Encodage PDF invalide ou fichier supérieur à 2 Mio." }, { status: 413 });
+    }
+    try {
+      const binary = atob(sourceContent);
+      sourceBytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    } catch {
+      return Response.json({ error: "Fichier PDF illisible." }, { status: 400 });
+    }
+  } else {
+    sourceBytes = new TextEncoder().encode(sourceContent);
+  }
+  const sourceByteLength = sourceBytes.byteLength;
   if (!sourceContent.trim() || sourceByteLength > MAX_SOURCE_BYTES) {
     return Response.json({ error: "Document vide ou supérieur à la limite de 2 Mio." }, { status: 413 });
   }
@@ -181,11 +202,18 @@ async function handleQuarantine(request) {
       return Response.json({ error: "La source doit posséder une URL HTTPS publique valide." }, { status: 422 });
     }
 
-    const extracted = extractBersaDocumentText(sourceContent, contentType, {
-      maximumInputCharacters: MAX_BODY_BYTES,
-      maximumOutputCharacters: 500_000,
-      minimumTextCharacters: 200,
-    });
+    const extracted = isPdf
+      ? await extractBersaPdfText(sourceBytes, {
+          maximumBytes: MAX_SOURCE_BYTES,
+          maximumPages: 500,
+          maximumOutputCharacters: 500_000,
+          minimumTextCharacters: 200,
+        })
+      : extractBersaDocumentText(sourceContent, contentType, {
+          maximumInputCharacters: MAX_SOURCE_BYTES,
+          maximumOutputCharacters: 500_000,
+          minimumTextCharacters: 200,
+        });
     if (extracted.extractionStatus !== "extracted" || extracted.characterCount < 200) {
       return Response.json({
         error: "Texte intégral insuffisant ou format illisible. Aucun document n'a été conservé.",
