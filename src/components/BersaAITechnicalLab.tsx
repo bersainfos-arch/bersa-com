@@ -208,7 +208,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         "Images intégrées : " + imageCount + " ; médias intégrés : " + (result.imageAnalysis?.embeddedMediaElementsFound ?? 0) + ". OCR du texte imprimé dans les pixels : " + (result.imageAnalysis?.pixelTextOcr || "non effectué") + ".",
         "Conclusion : ce rapport décrit les détections et leurs limites ; il ne vaut ni autorisation juridique ni admission au corpus. Les points non établis restent à vérifier humainement."
       ].join("\n").slice(0, 2000);
-      setRightsEvidenceUrl(result.licenseUrl || result.sourceUrl || selected.canonicalUrl);
+      setRightsEvidenceUrl(result.licenseUrl || "");
       setRightsEvidenceDescription((current) => {
         const ocrIndex = current.indexOf("[OCR BERSA");
         const ocrNote = ocrIndex >= 0 ? current.slice(ocrIndex) : "";
@@ -816,6 +816,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {rightsCandidates.length > 0 && (() => {
                   const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
                   const review = selected?.latestReview;
+                  const evidenceIsSourcePage = Boolean(review?.evidenceUrl && selected?.canonicalUrl && review.evidenceUrl.replace(/\/$/, "") === selected.canonicalUrl.replace(/\/$/, ""));
                   const licenseUrl = review?.authorization === "cc0" ? "https://creativecommons.org/publicdomain/zero/1.0/"
                     : review?.authorization === "cc-by" ? "https://creativecommons.org/licenses/by/4.0/"
                     : review?.authorization === "cc-by-sa" ? "https://creativecommons.org/licenses/by-sa/4.0/"
@@ -830,9 +831,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       </article>
                       <article className="rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-4 shadow-sm">
                         <div className="flex items-center gap-2 text-violet-700"><FileText className="size-4" /><p className="text-xs font-bold uppercase tracking-wide">Preuve juridique</p></div>
-                        <p className="mt-2 text-sm font-bold text-slate-900">{review?.evidenceUrl ? "Preuve enregistrée" : "Preuve non enregistrée"}</p>
-                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{review?.evidenceDescription || "Le lien et les conditions de licence seront affichés ici après leur enregistrement."}</p>
-                        {review?.evidenceUrl && /^https:\/\//i.test(review.evidenceUrl) ? <a href={review.evidenceUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-800 shadow-sm">Voir la preuve <span aria-hidden="true">↗</span></a> : <span className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-violet-100 bg-white/80 px-3 text-xs text-slate-500">Aucun lien vérifiable</span>}
+                        <p className="mt-2 text-sm font-bold text-slate-900">{review?.evidenceUrl && !evidenceIsSourcePage ? "Preuve enregistrée" : evidenceIsSourcePage ? "Page source enregistrée" : "Preuve non enregistrée"}</p>
+                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{evidenceIsSourcePage ? "La page source est conservée, mais elle ne constitue pas à elle seule une preuve distincte de licence." : review?.evidenceDescription || "Le lien et les conditions de licence seront affichés ici après leur enregistrement."}</p>
+                        {review?.evidenceUrl && /^https:\/\//i.test(review.evidenceUrl) ? <a href={review.evidenceUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-800 shadow-sm">{evidenceIsSourcePage ? "Ouvrir la page source" : "Voir la preuve"} <span aria-hidden="true">↗</span></a> : <span className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-violet-100 bg-white/80 px-3 text-xs text-slate-500">Aucun lien de preuve</span>}
                       </article>
                     </div>
                   );
