@@ -538,9 +538,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           onProgress: (progress, status) => setQuarantineMessage(status + " (" + Math.round(progress * 100) + " %)"),
         });
         if (ocr.text.trim().length < 20) throw new Error("OCR terminé sans texte suffisamment fiable. Le document original a été téléchargé, mais n’a pas été admis en quarantaine.");
-        quarantinePayload.ocrText = ocr.text;
-        quarantinePayload.ocrPagesScanned = ocr.pagesScanned;
-        quarantinePayload.ocrPartial = ocr.warnings.some((warning) => /limité aux/i.test(warning));
+        quarantinePayload["ocrText"] = ocr.text;
+        quarantinePayload["ocrPagesScanned"] = ocr.pagesScanned;
+        quarantinePayload["ocrPartial"] = ocr.warnings.some((warning) => /limité aux/i.test(warning));
         quarantineResponse = await fetch("/api/bersa-corpus-document-quarantine", {
           method: "POST",
           headers: { authorization: "Bearer " + token, "content-type": "application/json" },
@@ -562,7 +562,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         (quarantineResult.characterCount ?? 0).toLocaleString() +
         " caractères). Registre actualisé. Empreinte du texte : " +
         (quarantineResult.document?.sha256 ?? "indisponible") +
-        (quarantinePayload.ocrText ? ". Extraction OCR : " + String(quarantinePayload.ocrPagesScanned) + " page(s), " + (quarantinePayload.ocrPartial ? "partielle" : "sans troncature détectée") : ". Extraction native.") +
+        (quarantinePayload["ocrText"] ? ". Extraction OCR : " + String(quarantinePayload["ocrPagesScanned"]) + " page(s), " + (quarantinePayload["ocrPartial"] ? "partielle" : "sans troncature détectée") : ". Extraction native.") +
         " Le document reste exclu de l’entraînement."
       );
     } catch (error) {
