@@ -94,7 +94,7 @@ export function extractBersaImageRightsContext(markup: string): string[] {
     }
   }
   for (const match of markup.matchAll(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/gi)) {
-    add(match[1].replace(/<[^>]+>/g, " "));
+    add((match[1] ?? "").replace(/<[^>]+>/g, " "));
   }
   for (const match of markup.matchAll(/<meta\b[^>]*(?:name|property)=[\"'](?:copyright|license|rights|dc\.rights|dcterms\.license)[\"'][^>]*>/gi)) {
     add(match[0].replace(/<[^>]+>/g, " "));
