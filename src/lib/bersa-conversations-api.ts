@@ -1,12 +1,10 @@
 import { authenticateBersaWorkerRequest } from "./bersa-worker-auth";
 import {
   BersaConversationConflictError,
-  createBersaConversationRepository,
-  type BersaD1Database,
-} from "./bersa-conversation-repository";
+  createBersaSupabaseConversationRepository,
+} from "./bersa-supabase-conversation-repository";
 
 type ConversationEnvironment = {
-  BERSA_CONVERSATIONS_DB?: unknown;
   SUPABASE_URL?: unknown;
   VITE_SUPABASE_URL?: unknown;
   SUPABASE_PUBLISHABLE_KEY?: unknown;
@@ -59,9 +57,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function firstString(values: unknown[]): string | undefined {
+  return values.find((value): value is string => typeof value === "string" && value.trim().length > 0)?.trim();
+}
+
 /**
- * Authenticated D1 conversation API. The owner ID is always obtained from
- * the verified Auth response and is never read from the request payload.
+ * Authenticated Supabase conversation API. The owner ID is always obtained
+ * from the verified Auth response and is never read from the request payload.
+ * Each request uses the user's own access token, so Supabase RLS remains active.
  */
 export async function handleBersaConversations(
   request: Request,
@@ -87,11 +90,25 @@ export async function handleBersaConversations(
     );
   }
 
-  const database = environment.BERSA_CONVERSATIONS_DB as BersaD1Database | undefined;
-  if (!database || typeof database.prepare !== "function") {
-    return json({ error: "Le stockage des conversations BERSA n'est pas encore configuré." }, 503);
+  const supabaseUrl = firstString([environment.SUPABASE_URL, environment.VITE_SUPABASE_URL]);
+  const publishableKey = firstString([
+    environment.SUPABASE_PUBLISHABLE_KEY,
+    environment.SUPABASE_ANON_KEY,
+    environment.VITE_SUPABASE_PUBLISHABLE_KEY,
+    environment.VITE_SUPABASE_ANON_KEY,
+  ]);
+  const accessToken = request.headers.get("authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
+  if (!supabaseUrl || !publishableKey || !accessToken) {
+    return json({ error: "Le stockage Supabase des conversations n'est pas configuré." }, 503);
   }
-  const repository = createBersaConversationRepository(database);
+
+  const repository = createBersaSupabaseConversationRepository({
+    supabaseUrl,
+    publishableKey,
+    accessToken,
+    userId: authentication.identity.userId,
+    fetcher,
+  });
   const suffix = url.pathname.slice(COLLECTION_PATH.length);
 
   try {
@@ -115,7 +132,7 @@ export async function handleBersaConversations(
           return json({ error: "Curseur de corbeille invalide." }, 400);
         }
       }
-      return json(await repository.listDeleted(authentication.identity.userId, { limit, ...(cursor ? { cursor } : {}) }));
+      return json(await repository.listDeleted({ limit, ...(cursor ? { cursor } : {}) }));
     }
     let id = "";
     let action = "";
@@ -129,7 +146,7 @@ export async function handleBersaConversations(
     if (!id && request.method === "GET") {
       const rawLimit = url.searchParams.get("limit");
       const limit = rawLimit === null ? undefined : Number(rawLimit);
-      if (limit !== undefined && !Number.isInteger(limit)) return json({ error: "Limite de pagination invalide." }, 400);
+      if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 50)) return json({ error: "Limite de pagination invalide." }, 400);
       const rawCursor = url.searchParams.get("cursor");
       let cursor: { updatedAt: string; id: string } | undefined;
       if (rawCursor) {
@@ -143,7 +160,7 @@ export async function handleBersaConversations(
           return json({ error: "Curseur de pagination invalide." }, 400);
         }
       }
-      return json(await repository.list(authentication.identity.userId, { ...(limit !== undefined ? { limit } : {}), ...(cursor ? { cursor } : {}) }));
+      return json(await repository.list({ ...(limit !== undefined ? { limit } : {}), ...(cursor ? { cursor } : {}) }));
     }
 
     if (!id && request.method === "POST") {
@@ -158,7 +175,7 @@ export async function handleBersaConversations(
           (body["title"] !== undefined && typeof body["title"] !== "string")) {
         return json({ error: "Données de création invalides." }, 400);
       }
-      const conversation = await repository.create(authentication.identity.userId, {
+      const conversation = await repository.create({
         id: body["id"],
         ...(typeof body["title"] === "string" ? { title: body["title"] } : {}),
         payload: body["payload"],
@@ -168,20 +185,20 @@ export async function handleBersaConversations(
 
     if (!id || id.includes("/")) return json({ error: "Conversation introuvable." }, 404);
     if (action === "restore" && request.method === "POST") {
-      const conversation = await repository.restore(authentication.identity.userId, id);
+      const conversation = await repository.restore(id);
       return json({ conversation, restored: true });
     }
     if (action === "permanent" && request.method === "DELETE") {
-      const deleted = await repository.permanentlyDelete(authentication.identity.userId, id);
+      const deleted = await repository.permanentlyDelete(id);
       return deleted ? json({ deleted: true, permanent: true }) : json({ error: "Élément introuvable dans la corbeille." }, 404);
     }
     if (action) return json({ error: "Action de corbeille non autorisée." }, 405);
     if (request.method === "GET") {
-      const conversation = await repository.get(authentication.identity.userId, id);
+      const conversation = await repository.get(id);
       return conversation ? json({ conversation }) : json({ error: "Conversation introuvable." }, 404);
     }
     if (request.method === "DELETE") {
-      const deleted = await repository.delete(authentication.identity.userId, id);
+      const deleted = await repository.delete(id);
       return deleted ? json({ deleted: true }) : json({ error: "Conversation introuvable." }, 404);
     }
 
@@ -196,7 +213,7 @@ export async function handleBersaConversations(
         !("payload" in body)) {
       return json({ error: "Données de modification invalides." }, 400);
     }
-    const conversation = await repository.update(authentication.identity.userId, {
+    const conversation = await repository.update({
       id,
       expectedRevision: body["expectedRevision"] as number,
       title: body["title"],
@@ -206,6 +223,6 @@ export async function handleBersaConversations(
   } catch (error) {
     if (error instanceof BersaConversationConflictError) return json({ error: error.message }, 409);
     if (error instanceof TypeError || error instanceof RangeError) return json({ error: error.message }, 400);
-    return json({ error: "Le service de conversations est momentanément indisponible." }, 503);
+    return json({ error: "Le service de conversations Supabase est momentanément indisponible." }, 503);
   }
 }
