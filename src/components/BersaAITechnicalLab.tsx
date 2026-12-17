@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkLocalEngineCapability, streamLocalBersaResponse } from "../../bersa-ai/src/browser-engine";
@@ -39,6 +39,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
   const [rightsSelectedId, setRightsSelectedId] = useState("");
+  const autoInspectedRightsCandidates = useRef(new Set<string>());
   const [rightsEvidenceUrl, setRightsEvidenceUrl] = useState("");
   const [rightsEvidenceDescription, setRightsEvidenceDescription] = useState("");
   const [rightsAuthorization, setRightsAuthorization] = useState("cc-by");
@@ -229,6 +230,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsInspectionMessage(error instanceof Error ? error.message : "Analyse de licence impossible.");
     } finally { setRightsInspectBusy(false); }
   }
+
+  useEffect(() => {
+    if (rightsInspectBusy || !rightsSelectedId) return;
+    const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+    if (!selected || autoInspectedRightsCandidates.current.has(selected.candidateId)) return;
+    autoInspectedRightsCandidates.current.add(selected.candidateId);
+    void inspectSelectedLicense();
+  }, [rightsSelectedId, rightsCandidates, rightsInspectBusy]);
 
   async function inspectAllSourceLicenses() {
     if (rightsBatchBusy || rightsCandidates.length === 0) return;
