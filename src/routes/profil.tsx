@@ -50,7 +50,7 @@ function AuthForm() {
     setBusy(true);
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/profil", queryParams: { prompt: "none" } },
+      options: { redirectTo: window.location.origin + "/profil" },
     });
     if (error || !data.url) {
       setBusy(false);
@@ -61,7 +61,7 @@ function AuthForm() {
   return (
     <div className="mx-auto max-w-sm space-y-4 rounded-2xl border bg-card p-6 shadow-soft">
       <h2 className="text-2xl font-bold">{mode === "in" ? t("signIn") : t("signUp")}</h2>
-      <Button variant="outline" className="w-full" onClick={google}>{t("google")}</Button>
+      <Button variant="outline" className="w-full" onClick={google} disabled={busy}>{t("google")}</Button>
       <form onSubmit={submit} className="space-y-3">
         <Input name="email" type="email" placeholder={t("email")} required />
         <Input name="password" type="password" placeholder={t("password")} required minLength={6} />
