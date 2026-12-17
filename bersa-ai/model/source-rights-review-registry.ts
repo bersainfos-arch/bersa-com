@@ -49,6 +49,11 @@ function isAutomatedRightsAssessment(description: string): boolean {
     "resultat indicatif a controler",
     "ne constitue pas une decision juridique",
     "approbation technique automatique",
+    "rapport automatique bersa-lm",
+    "analyse documentaire et des droits",
+    "ce rapport decrit les detections",
+    "ne vaut ni autorisation juridique",
+    "aucune approbation humaine n'a ete enregistree",
     "bersa-lm-auto-rights-policy",
   ].some((marker) => normalized.includes(marker));
 }
