@@ -34,6 +34,8 @@ export interface FeedPost {
   content: string;
   mediaUrl?: string;
   videoUrl?: string;
+  fileUrl?: string;
+  category?: string;
   likes: number;
   comments: Array<{ id: string; authorName: string; text: string; time: string }>;
   isLiked?: boolean;
@@ -177,6 +179,13 @@ export function HomeFeedPostCard({
               Visionner
             </a>
           </div>
+        </div>
+      )}
+      {post.fileUrl && (
+        <div className="px-3.5 pb-3">
+          <a href={post.fileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs font-semibold text-primary hover:bg-muted">
+            <Download className="h-4 w-4" /> Ouvrir le document PDF
+          </a>
         </div>
       )}
 
