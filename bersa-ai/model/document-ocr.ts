@@ -95,8 +95,8 @@ export async function runBersaDocumentOcr(
           options.onProgress?.((pageNumber - 1) / count, "Lecture OCR de la page " + pageNumber + "/" + count);
           const page = await pdf.getPage(pageNumber);
           const base = page.getViewport({ scale: 1 });
-          const scale = Math.min(2, maximumDimension / Math.max(base.width, base.height));
-          const viewport = page.getViewport({ scale: Math.max(1, scale) });
+          const scale = Math.max(0.5, Math.min(2, maximumDimension / Math.max(base.width, base.height)));
+          const viewport = page.getViewport({ scale });
           const canvas = document.createElement("canvas");
           canvas.width = Math.ceil(viewport.width);
           canvas.height = Math.ceil(viewport.height);
