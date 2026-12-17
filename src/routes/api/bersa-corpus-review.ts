@@ -196,6 +196,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     const isPdf = raw.length >= 5 && new TextDecoder("ascii").decode(raw.subarray(0, 5)) === "%PDF-";
     let inspectionText = "";
     let imageRightsContext: string[] = [];
+    let metadataRightsContext = "";
     let scannedImages = 0;
     if (isPdf || contentType === "application/pdf") {
       const extracted = await extractBersaPdfText(raw, {
@@ -204,6 +205,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       });
       if (extracted.extractionStatus === "extracted") {
         inspectionText = [extracted.title, extracted.authors.join(" "), extracted.text].filter(Boolean).join("\n");
+        metadataRightsContext = extracted.metadataText || "";
       } else {
         return Response.json({
           status: "manual-review-required",
@@ -229,6 +231,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     }
     const rightsEvidence = [
       ...scanBersaRightsEvidence(inspectionText, { scope: "document", source: current.toString() }),
+      ...scanBersaRightsEvidence(metadataRightsContext, { scope: "metadata", source: "métadonnées du document" }),
       ...scanBersaRightsEvidence(imageRightsContext.join("\n"), { scope: "image", source: "attributs, crédits et légendes des images" }),
     ];
     const detected = detectLicense(inspectionText + "\\n" + imageRightsContext.join("\\n"));
