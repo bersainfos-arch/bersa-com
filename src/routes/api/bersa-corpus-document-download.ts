@@ -9,10 +9,10 @@ const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law
 const MAX_BYTES = 10 * 1024 * 1024;
 
 function allowedHost(hostname: string) {
-  const host = hostname.toLowerCase().replace(/\\.$/, "");
+  const host = hostname.toLowerCase().replace(/\.$/, "");
   // Accepter les domaines publics HTTPS des éditeurs, sans autoriser les IP/hôtes internes.
-  if (!host || host.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host)) return false;
-  if (!host.includes(".") || host === "localhost" || /\\.(?:localhost|local|internal|test|invalid|example)$/.test(host)) return false;
+  if (!host || host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return false;
+  if (!host.includes(".") || host === "localhost" || /\.(?:localhost|local|internal|test|invalid|example)$/.test(host)) return false;
   return host.split(".").every((label) =>
     label.length > 0 && label.length <= 63 &&
     /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)
