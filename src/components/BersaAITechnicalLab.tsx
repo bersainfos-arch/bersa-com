@@ -550,10 +550,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         throw new Error(serverQuarantineError || "Le fichier a été téléchargé, mais sa conservation privée n’a pas abouti.");
       }
       quarantinedSuccessfully = true;
-      const listRefreshed = await loadQuarantinedDocuments();
+      void loadQuarantinedDocuments(true);
       setQuarantineMessage(
-        "Document original téléchargé et conservé automatiquement en quarantaine privée. " +
-        (listRefreshed ? "Registre actualisé." : "Le registre n’a pas pu être actualisé ; utilisez « Actualiser la liste ».") +
+        "Document original téléchargé et conservé en quarantaine privée. La liste se synchronise en arrière-plan." +
         (response.headers.get("x-bersa-quarantine-sha256") ? " Empreinte : " + response.headers.get("x-bersa-quarantine-sha256") + "." : "") +
         " Le document reste exclu de l’entraînement."
       );
@@ -646,11 +645,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (!retry.ok) throw new Error(result.error || "Mise en quarantaine après OCR impossible.");
         if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
       } else if (!response.ok) throw new Error(result.error || "Mise en quarantaine impossible.");
-      const listRefreshed = await loadQuarantinedDocuments();
+      void loadQuarantinedDocuments(true);
       setQuarantineMessage(
         "Document conservé en quarantaine privée (" + (result.characterCount ?? 0).toLocaleString() +
-        " caractères). " + (listRefreshed ? "Liste actualisée automatiquement." : "Le document est conservé, mais la liste n’a pas pu être actualisée ; utilisez « Actualiser la liste ».") +
-        " Il reste exclu de l’entraînement. Empreinte : " + (result.document?.sha256 ?? "indisponible")
+        " caractères). La liste se synchronise en arrière-plan. Il reste exclu de l’entraînement. Empreinte : " + (result.document?.sha256 ?? "indisponible")
       );
       setQuarantineContent("");
       setQuarantinePdfFile(null);
@@ -661,9 +659,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
-  async function loadQuarantinedDocuments(): Promise<boolean> {
+  async function loadQuarantinedDocuments(quiet = false): Promise<boolean> {
     setQuarantineListBusy(true);
-    setQuarantineMessage("Lecture du registre privé de quarantaine…");
+    if (!quiet) setQuarantineMessage("Lecture du registre privé de quarantaine…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -675,10 +673,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (!response.ok) throw new Error(result.error || "Lecture de la quarantaine impossible.");
       setQuarantineDocuments(result.documents ?? []);
       setQuarantinePreview(null);
-      setQuarantineMessage((result.documents ?? []).length + " document(s) conservé(s) dans ce dossier. Aucun n'est admis à l'entraînement.");
+      if (!quiet) setQuarantineMessage((result.documents ?? []).length + " document(s) conservé(s) dans ce dossier. Aucun n'est admis à l'entraînement.");
       return true;
     } catch (error) {
-      setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
+      if (!quiet) setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
       return false;
     } finally { setQuarantineListBusy(false); }
   }
