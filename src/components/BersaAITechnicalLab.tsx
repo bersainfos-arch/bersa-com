@@ -1000,8 +1000,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         )}
         {corpusOperator === "unavailable" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">La vérification du service opérateur est momentanément indisponible. Les autres fonctions de BERSA restent accessibles.</div>}
 
-        {corpusOperator === "allowed" && (
+        {corpusOperator !== "checking" && corpusOperator !== "signed-out" && corpusOperator !== "unavailable" && (
           <>
+            <fieldset disabled={corpusOperator !== "allowed"} className="min-w-0 space-y-3 border-0 p-0 disabled:opacity-80">
+            {corpusOperator !== "allowed" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><p className="font-semibold">Aperçu administrateur — parcours complet en lecture seule</p><p className="mt-1">Les cinq étapes et leurs formulaires sont visibles. Les champs et commandes sont désactivés tant que le Worker n’a pas confirmé votre autorisation. Aucune action de dépôt, d’approbation ou d’admission ne peut être exécutée depuis cet aperçu.</p></div>}
             <section className="overflow-hidden rounded-2xl border bg-background shadow-sm">
               <div className="border-b bg-white px-4 py-4 sm:px-5">
                 <div className="flex items-start gap-3">
@@ -1219,6 +1221,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {corpusMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{corpusMessage}</p>}
               </div>
             </details>
+            </fieldset>
           </>
         )}
 
