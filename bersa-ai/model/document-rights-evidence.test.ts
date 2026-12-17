@@ -48,4 +48,27 @@ describe("BERSA document rights evidence", () => {
     expect(evidence.some((item) => item.authorization === "cc-by" && item.scope === "ocr")).toBe(true);
   });
 
+  it("recognizes spelled-out Creative Commons terms without misclassifying restricted licences as CC BY", () => {
+    const restricted = scanBersaRightsEvidence(
+      "Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International.",
+      { scope: "ocr" },
+    );
+    expect(restricted.some((item) => item.label === "CC BY-NC-ND")).toBe(true);
+    expect(restricted.some((item) => item.label === "CC BY")).toBe(false);
+
+    const permissive = scanBersaRightsEvidence(
+      "Creative Commons Attribution 4.0 International.",
+      { scope: "ocr" },
+    );
+    expect(permissive.some((item) => item.label === "CC BY" && item.authorization === "cc-by")).toBe(true);
+  });
+
+  it("recognizes the spelled-out ShareAlike licence and non-commercial clauses", () => {
+    const shareAlike = scanBersaRightsEvidence("Creative Commons Attribution-ShareAlike 4.0.");
+    expect(shareAlike.some((item) => item.label === "CC BY-SA")).toBe(true);
+
+    const nonCommercial = scanBersaRightsEvidence("This work is licensed for non-commercial use only.");
+    expect(nonCommercial.some((item) => item.kind === "commercial-restriction" && item.commercialUse === false)).toBe(true);
+  });
+
 });
