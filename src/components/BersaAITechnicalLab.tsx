@@ -898,7 +898,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </article>
           </div>
           <div className="flex flex-col gap-2 border-t bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-5 text-slate-600"><strong>Formats actuellement annoncés :</strong> PDF, HTML, XML et texte brut. DOCX, ODT, XLSX, PPTX et formats image ne sont pas encore certifiés pour l’admission complète.</p>
+            <p className="text-[11px] leading-5 text-slate-600"><strong>Formats actuellement pris en charge :</strong> PDF, HTML, XML, texte brut et images PNG/JPEG via OCR. L’OCR PDF porte sur les 8 premières pages (limite de 8 Mio) et signale les extractions partielles. DOCX, ODT, XLSX et PPTX ne sont pas encore certifiés pour l’admission complète.</p>
             <p className="shrink-0 text-[10px] font-semibold text-slate-500">Original conservé · droits vérifiés · entraînement séparé</p>
           </div>
         </section>
