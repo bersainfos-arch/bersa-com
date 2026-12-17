@@ -248,6 +248,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsDetectedRestriction(false);
       setRightsDecision("rejected");
       setRightsEvidenceDescription("");
+      setRightsHumanAttestation(false);
       setRightsInspectionMessage(error instanceof Error ? error.message : "Analyse de licence impossible.");
     } finally { setRightsInspectBusy(false); }
   }
@@ -261,6 +262,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setRightsEvidenceUrl(selected.canonicalUrl || "");
     // The source URL is prefilled above; the human justification starts empty.
     setRightsEvidenceDescription("");
+    setRightsHumanAttestation(false);
     autoInspectedRightsCandidates.current.add(selected.candidateId);
     void inspectSelectedLicense();
   }, [rightsSelectedId, rightsCandidates, rightsInspectBusy]);
