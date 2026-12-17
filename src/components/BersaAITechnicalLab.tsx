@@ -51,6 +51,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsInspectionMessage, setRightsInspectionMessage] = useState("");
   const [rightsOcrFile, setRightsOcrFile] = useState<File | null>(null);
   const [rightsOcrBusy, setRightsOcrBusy] = useState(false);
+  const [rightsOcrRestriction, setRightsOcrRestriction] = useState(false);
   const [rightsOcrMessage, setRightsOcrMessage] = useState("");
   const [rightsDetectedEvidence, setRightsDetectedEvidence] = useState<DetectedRightsEvidence[]>([]);
   const [rightsDetectedRestriction, setRightsDetectedRestriction] = useState(false);
@@ -175,7 +176,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         rightsEvidence?: DetectedRightsEvidence[]; imageAnalysis?: { imageElementsFound?: number; imageMetadataAndCaptionsScanned?: boolean; pixelTextOcr?: string };
       };
       if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
-      setRightsDetectedEvidence(result.rightsEvidence ?? []);
+      setRightsDetectedEvidence((current) => [...(result.rightsEvidence ?? []), ...current.filter((item) => item.scope === "ocr")]);
       if (result.status === "license-detected" && result.evidenceDescription) {
         const restricted = result.authorization === "unknown";
         setRightsDetectedRestriction(restricted);
@@ -224,10 +225,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         item.authorization === "unknown" || item.commercialUse === false ||
         item.derivativeUse === false || item.kind !== "license"
       );
-      if (blockingEvidence) {
-        setRightsDetectedRestriction(true);
-        setRightsDecision("rejected");
-      }
+      setRightsOcrRestriction(blockingEvidence);
+      if (blockingEvidence) setRightsDecision("rejected");
+      const ocrSummary = "[OCR BERSA · " + rightsOcrFile.name + "]\n" +
+        "Pages analysées : " + result.pagesScanned + ". Mentions : " +
+        (result.evidence.slice(0, 5).map((item) => item.label + " — " + item.matchedText).join(" | ") || "Aucune mention détectée") +
+        (result.warnings.length ? ". Avertissements : " + result.warnings.join(" ") : "");
+      setRightsEvidenceDescription((current) => current.split("\n\n[OCR BERSA")[0].slice(0, 1200) + "\n\n" + ocrSummary.slice(0, 750));
       const details = [
         result.pagesScanned + " page(s)/image(s) analysée(s)",
         result.evidence.length + " mention(s) de droits détectée(s)",
@@ -246,7 +250,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function submitRightsReview() {
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || rightsBusy) return;
-    if (rightsDetectedRestriction && rightsDecision === "approved") {
+    if ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved") {
       setRightsMessage("Cette licence détectée comporte des restrictions incompatibles avec les droits commerciaux ou d’adaptation requis. L’approbation est bloquée.");
       return;
     }
@@ -619,7 +623,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
-                      <select value={rightsSelectedId} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
+                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision("rejected"); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
                         {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.decision ?? "À examiner"}</option>)}
                       </select>
                     </label>
@@ -685,7 +689,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que les adaptations et transformations nécessaires sont autorisées.</span></label>
                       </div>
-                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId || (rightsDetectedRestriction && rightsDecision === "approved")} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : rightsDecision === "approved" ? "Approuver et enregistrer les droits" : "Enregistrer la décision humaine"}</Button>
+                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId || ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved")} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : rightsDecision === "approved" ? "Approuver et enregistrer les droits" : "Enregistrer la décision humaine"}</Button>
                       {rightsMessage && <p className="text-xs leading-5 text-muted-foreground" role="status">{rightsMessage}</p>}
                     </div>
                   </details>
