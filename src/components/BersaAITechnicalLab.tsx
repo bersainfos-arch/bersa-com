@@ -34,6 +34,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusId, setCorpusId] = useState("bersa-general-20261216");
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [corpusMessage, setCorpusMessage] = useState("");
+  const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
   const [rightsSelectedId, setRightsSelectedId] = useState("");
   const [rightsEvidenceUrl, setRightsEvidenceUrl] = useState("");
@@ -113,6 +114,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         totalAcceptedRecords?: number; trainingStarted?: boolean;
       };
       if (!response.ok) throw new Error(result.error || "Import refusé par le serveur.");
+      if ((result.newlyAcceptedRecords ?? 0) > 0 || (result.totalAcceptedRecords ?? 0) > 0) setFirstCorpusDocumentAccepted(true);
       setCorpusMessage(
         "Import terminé : " + (result.newlyAcceptedRecords ?? 0) + " document(s) accepté(s), " +
         (result.newlyRejectedRecords ?? 0) + " rejeté(s). Total accepté : " +
@@ -511,10 +513,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </header>
 
         {corpusOperator === "allowed" && <div className="rounded-xl border bg-white p-3">
-          <p className="mb-2 text-xs font-semibold">Parcours du document</p>
+          <p className="mb-2 text-xs font-semibold">Avancement du premier document</p>
           <div className="grid grid-cols-5 gap-1 text-center text-[10px] font-medium">
-            {["Sources","Droits","Télécharger","Contrôle","Corpus"].map((label, index) => <div key={label} className="min-w-0"><div className={"mx-auto mb-1 flex size-7 items-center justify-center rounded-full " + (index === 0 && rightsCandidates.length === 0 ? "bg-primary text-primary-foreground" : index === 1 && rightsCandidates.length > 0 && rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" ? "bg-primary text-primary-foreground" : index === 2 && rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision === "approved" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{index + 1}</div><span>{label}</span></div>)}
+            {[
+              { label: "Sources", done: rightsCandidates.length > 0 },
+              { label: "Droits", done: rightsCandidates.some((item) => item.candidateId === rightsSelectedId && item.latestReview?.decision === "approved") },
+              { label: "Fichier", done: quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId) },
+              { label: "Contrôle", done: quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId && item.extraction_status === "completed" && item.extracted_characters > 0) },
+              { label: "Corpus", done: firstCorpusDocumentAccepted },
+            ].map((step, index) => <div key={step.label} className="min-w-0"><div className={"mx-auto mb-1 flex size-7 items-center justify-center rounded-full " + (step.done ? "bg-emerald-600 text-white" : "bg-muted text-muted-foreground")}>{step.done ? <CheckCircle2 className="size-4" /> : index + 1}</div><span>{step.label}</span><p className={step.done ? "text-emerald-700" : "text-muted-foreground"}>{step.done ? "Validé" : "À faire"}</p></div>)}
           </div>
+          {firstCorpusDocumentAccepted && <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">Objectif atteint : un premier document a été accepté dans le corpus BERSA-LM. Aucun entraînement n’a été lancé automatiquement.</p>}
         </div>}
 
         {corpusOperator === "checking" && <div className="rounded-xl border bg-background p-4 text-xs text-muted-foreground"><LoaderCircle className="mr-2 inline size-4 animate-spin" />Vérification sécurisée de votre accès opérateur…</div>}
@@ -544,9 +553,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 </div>
               </div>
               <div className="space-y-4 p-4 sm:p-5">
-                {rightsCandidates.length === 0 && (
-                  
-                )}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <label className="mb-1 block text-xs font-semibold">Dossier scientifique à examiner</label>
