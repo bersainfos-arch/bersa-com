@@ -59,6 +59,7 @@ function cleanMessages(value: unknown): ChatMessage[] {
     content: message.content,
     ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
     ...(typeof message.interrupted === "boolean" ? { interrupted: message.interrupted } : {}),
+    ...(typeof message.imagePath === "string" ? { imagePath: message.imagePath.slice(0, 512) } : {}),
     ...(Array.isArray(message.researchProviders)
       ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
       : {}),
@@ -115,6 +116,7 @@ function toPayload(chat: Chat) {
       content: message.content,
       ...(typeof message.researching === "boolean" ? { researching: message.researching } : {}),
       ...(typeof message.interrupted === "boolean" ? { interrupted: message.interrupted } : {}),
+      ...(message.imagePath ? { imagePath: message.imagePath.slice(0, 512) } : {}),
       ...(message.researchProviders ? { researchProviders: message.researchProviders } : {}),
       ...(message.researchSources ? { researchSources: cleanResearchSources(message.researchSources) } : {}),
     })),
