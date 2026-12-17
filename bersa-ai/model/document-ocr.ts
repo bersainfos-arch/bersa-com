@@ -91,8 +91,8 @@ async function runBersaDocumentOcrInternal(
     throw new Error("Format OCR non pris en charge : choisissez un PDF ou une image.");
   }
 
-  const worker = await getSharedOcrWorker();
   activeProgressCallback = options.onProgress;
+  const worker = await getSharedOcrWorker();
 
   const recognized: string[] = [];
   const warnings: string[] = [];
