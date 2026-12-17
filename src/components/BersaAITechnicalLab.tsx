@@ -278,6 +278,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const targets = [...rightsCandidates];
       const evidence: DetectedRightsEvidence[] = [];
       const counts = { checked: 0, alreadyApproved: 0, manual: 0, failed: 0 };
+      const failureDetails: string[] = [];
       let cursor = 0;
       const worker = async () => {
         while (cursor < targets.length) {
@@ -295,8 +296,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               imageAnalysis?: { imageElementsFound?: number; embeddedMediaElementsFound?: number; pixelTextOcr?: string };
               rightsEvidence?: DetectedRightsEvidence[];
             };
-            if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
-            counts.checked += 1;
+            if (result.status === "inspection-error" && response.status === 503) {
+              counts.checked += 1;
+              counts.failed += 1;
+              if (failureDetails.length < 8) failureDetails.push(selected.title + " : " + (result.error || "échec d’analyse ; preuve d’échec enregistrée si la source était vérifiable"));
+            } else {
+              if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
+              counts.checked += 1;
+            }
             if (result.licenseLabel && evidence.length < 2000) {
               evidence.push({
                 kind: "license",
@@ -329,12 +336,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               }
             }
             if (result.status === "already-approved") counts.alreadyApproved += 1;
-            else counts.manual += 1;
+            else if (result.status !== "inspection-error") counts.manual += 1;
             for (const item of result.rightsEvidence ?? []) {
               if (evidence.length < 2000) evidence.push({ ...item, source: selected.title + " · " + selected.canonicalUrl + " · " + item.source });
             }
-          } catch {
+          } catch (error) {
             counts.failed += 1;
+            if (failureDetails.length < 8) {
+              const reason = error instanceof Error ? error.message : "Erreur réseau ou réponse invalide.";
+              failureDetails.push(selected.title + " : " + reason.slice(0, 180));
+            }
           }
           setRightsBatchMessage("Traitement : " + counts.checked + "/" + targets.length + " · " + counts.alreadyApproved + " décision(s) humaine(s) déjà enregistrée(s) · " + counts.manual + " examen(s) humain(s) requis · " + counts.failed + " échec(s).");
         }
@@ -349,7 +360,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         "Terminé : " + counts.checked + "/" + targets.length + " sources traitées · " +
         counts.alreadyApproved + " approbation(s) humaine(s) déjà enregistrée(s) · " +
         counts.manual + " source(s) à examiner humainement · " + counts.failed + " échec(s). " +
-        "Les documents restent soumis à la quarantaine, à l’extraction et à la vérification finale avant admission au corpus. Aucun entraînement n’a été lancé."
+        (failureDetails.length ? " Détails des premiers échecs : " + failureDetails.join(" | ") + (counts.failed > failureDetails.length ? " | et " + (counts.failed - failureDetails.length) + " autre(s)." : "") : "") +
+        " Les documents restent soumis à la quarantaine, à l’extraction et à la vérification finale avant admission au corpus. Aucun entraînement n’a été lancé."
       );
     } catch (error) {
       setRightsBatchMessage(error instanceof Error ? error.message : "Analyse groupée impossible.");
