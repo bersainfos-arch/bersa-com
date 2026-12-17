@@ -73,6 +73,7 @@ function BersaAIPage() {
   const [trashOpen, setTrashOpen] = useState(false);
   const [trashBusy, setTrashBusy] = useState(false);
   const chatSyncInFlightRef = useRef(false);
+  const autoSyncSignatureRef = useRef("");
   const [activeId, setActiveId] = useState("");
   const [input, setInput] = useState("");
   const [editingMessageId, setEditingMessageId] = useState("");
@@ -255,6 +256,20 @@ function BersaAIPage() {
       setChatSyncMessage(error instanceof Error ? error.message : "Corbeille indisponible. L'historique local reste intact.");
     } finally { setTrashBusy(false); }
   }
+
+  useEffect(() => {
+    if (!user?.id || loadedKey !== storageKey || !chats.some((chat) => chat.messages.length > 0) || busy || chatSyncBusy) return;
+    const signature = storageKey + "|" + chats
+      .map((chat) => chat.id + ":" + chat.updatedAt + ":" + chat.messages.length)
+      .sort()
+      .join("|");
+    if (signature === autoSyncSignatureRef.current) return;
+    const timer = window.setTimeout(() => {
+      autoSyncSignatureRef.current = signature;
+      void handleChatHistorySync();
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [user?.id, loadedKey, storageKey, chats, busy, chatSyncBusy]);
 
   async function restoreChat(chatId: string) {
     if (trashBusy || loadedKey !== storageKey) return;
