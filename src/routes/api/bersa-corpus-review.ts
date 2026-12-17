@@ -215,7 +215,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     } else if (/text\/html|application\/xhtml\+xml|application\/xml|text\/xml|text\/plain|application\/json|\+json/i.test(contentType)) {
       const sourceText = new TextDecoder("utf-8", { fatal: false }).decode(raw);
       imageRightsContext = extractBersaImageRightsContext(sourceText);
-      scannedImages = [...sourceText.matchAll(/<img\\b/gi)].length;
+      scannedImages = [...sourceText.matchAll(/<img\b/gi)].length;
       const extracted = extractBersaDocumentText(sourceText, contentType.includes("json") ? "text/plain" : contentType, {
         maximumInputCharacters: maximumDocumentBytes, maximumOutputCharacters: 500_000, minimumTextCharacters: 40,
       });
@@ -229,7 +229,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     }
     const rightsEvidence = [
       ...scanBersaRightsEvidence(inspectionText, { scope: "document", source: current.toString() }),
-      ...scanBersaRightsEvidence(imageRightsContext.join("\\n"), { scope: "image", source: "attributs, crédits et légendes des images" }),
+      ...scanBersaRightsEvidence(imageRightsContext.join("\n"), { scope: "image", source: "attributs, crédits et légendes des images" }),
     ];
     const detected = detectLicense(inspectionText + "\\n" + imageRightsContext.join("\\n"));
     if (!detected) {
@@ -255,6 +255,8 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       licenseLabel: detected.label, licenseUrl, authorization: detected.code,
       commercialUseSuggested: detected.commercial, derivativeUseSuggested: detected.derivative,
       evidenceDescription,
+      rightsEvidence,
+      imageAnalysis: { imageElementsFound: scannedImages, imageMetadataAndCaptionsScanned: true, pixelTextOcr: "not-performed" },
       message: "Licence repérée automatiquement. Vérifiez qu’elle couvre bien le document intégral et ses éventuels éléments tiers avant de confirmer.",
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
