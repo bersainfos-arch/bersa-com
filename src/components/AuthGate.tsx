@@ -266,7 +266,7 @@ function SignForm() {
       provider: "google",
       options: {
         redirectTo: window.location.origin + "/",
-        queryParams: { prompt: "none" },
+        
       },
     });
     if (error || !data.url) {
