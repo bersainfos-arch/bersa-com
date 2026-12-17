@@ -5,7 +5,7 @@ import { checkLocalEngineCapability, streamLocalBersaResponse } from "../../bers
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
 import { deleteKnowledge, listKnowledge, rankKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { analyzeTabularDocument } from "../../bersa-ai/src/data-analysis";
-import { Activity, CheckCircle2, CircleAlert, LoaderCircle, Play, Wrench } from "lucide-react";
+import { Activity, CheckCircle2, CircleAlert, Copy, LoaderCircle, Play, Wrench } from "lucide-react";
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
