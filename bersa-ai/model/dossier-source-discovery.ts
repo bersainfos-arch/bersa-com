@@ -98,15 +98,16 @@ export async function discoverBersaDossierSources(
     }
   }));
   const unique = new Map<string, BersaSourceCandidate>();
-  let filteredForRelevance = 0;
+  const filteredForRelevance = new Set<string>();
   for (const result of results) {
     for (const source of result.sources) {
+      const url = canonicalHttpUrl(source.url);
+      if (!url) continue;
       if (!isRelevantToDossier(dossierId, source.title, source.excerpt)) {
-        filteredForRelevance += 1;
+        filteredForRelevance.add(url);
         continue;
       }
-      const url = canonicalHttpUrl(source.url);
-      if (!url || unique.has(url)) continue;
+      if (unique.has(url)) continue;
       unique.set(url, {
         dossierId,
         title: source.title.slice(0, 300),
@@ -126,7 +127,7 @@ export async function discoverBersaDossierSources(
     candidates: [...unique.values()].slice(0, maximum),
     warnings: [...new Set([
       ...results.flatMap((result) => result.warnings),
-      ...(filteredForRelevance > 0 ? [filteredForRelevance + " résultat(s) écarté(s) : titre et extrait sans correspondance thématique suffisante avec le dossier."] : []),
+      ...(filteredForRelevance.size > 0 ? [filteredForRelevance.size + " résultat(s) écarté(s) : titre et extrait sans correspondance thématique suffisante avec le dossier."] : []),
     ])],
   };
 }
