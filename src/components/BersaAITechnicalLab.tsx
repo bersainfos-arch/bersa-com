@@ -448,15 +448,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const extension = contentType === "application/pdf" ? ".pdf"
         : contentType.includes("xml") ? ".xml" : contentType === "text/plain" ? ".txt" : ".html";
       const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
-      const objectUrl = URL.createObjectURL(blob);
+      // Android/WebViews may discard a synthetic click after awaited network work.
+      // Keep the Blob URL in the UI and let the user activate a real, visible anchor.
+      if (downloadReady?.url) URL.revokeObjectURL(downloadReady.url);
       setDownloadReady({ url: objectUrl, name: fileName });
-      const downloadAnchor = document.createElement("a");
-      downloadAnchor.href = objectUrl;
-      downloadAnchor.download = fileName;
-      downloadAnchor.style.display = "none";
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
       if (contentType === "application/pdf") {
         setQuarantineContentType("application/pdf");
         setQuarantinePdfFile(new File([blob], fileName, { type: "application/pdf" }));
@@ -561,14 +556,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     const blob = new Blob([quarantinePreview.content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const name = "bersa-texte-extrait-" + quarantinePreview.document.sha256.slice(0, 12) + ".txt";
+    if (downloadReady?.url) URL.revokeObjectURL(downloadReady.url);
     setDownloadReady({ url, name });
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = name;
-    anchor.style.display = "none";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
   }
 
   async function openQuarantinedDocument(documentId: string) {
@@ -871,7 +860,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       <Button type="button" variant="outline" onClick={() => void downloadSelectedSourceDocument()} disabled={sourceDownloadBusy || !rightsSelectedId || rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="w-full sm:w-auto">
                         {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Téléchargement…</> : <><FileText className="mr-2 size-4" />Télécharger directement depuis le lien source</>}
                       </Button>
-                      {downloadReady && <a href={downloadReady.url} download={downloadReady.name} className="inline-flex min-h-10 items-center rounded-lg border bg-white px-3 text-xs font-semibold underline underline-offset-2">Télécharger le fichier prêt : {downloadReady.name}</a>}
+                      {downloadReady && <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs text-slate-800" role="status"><p className="mb-2 break-all font-semibold">Document prêt : {downloadReady.name}</p><a href={downloadReady.url} download={downloadReady.name} onClick={() => setQuarantineMessage("Téléchargement demandé : " + downloadReady.name)} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white underline-offset-2 hover:bg-slate-700 sm:w-auto">Enregistrer le fichier sur mon appareil</a><p className="mt-2 text-[11px] text-slate-600">Sur Android, confirmez l’enregistrement si le navigateur le demande. Le document téléchargé est aussi prérempli pour la quarantaine.</p></div>}
                       <label className="block text-xs font-semibold">Format du document
                         <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal">
                           <option value="application/pdf">Document PDF</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
@@ -905,7 +894,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         </div>
                       ))}
                       {!quarantineDocuments.length && <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Aucun document affiché. Utilisez « Actualiser la liste » pour vérifier le dossier sélectionné.</p>}
-                      {quarantinePreview && <div className="space-y-2 rounded-lg border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">Aperçu du document privé</p><Button size="sm" variant="outline" onClick={() => downloadQuarantinedText()}>Télécharger le texte extrait</Button></div><p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs leading-5">{quarantinePreview.content.slice(0, 20000)}</pre><p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères. Le document complet reste privé.</p></div>}
+                      {quarantinePreview && <div className="space-y-2 rounded-lg border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">Aperçu du document privé</p><Button size="sm" variant="outline" onClick={() => downloadQuarantinedText()}>Préparer le texte à télécharger</Button></div>{downloadReady && <a href={downloadReady.url} download={downloadReady.name} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border bg-white px-3 text-xs font-semibold underline sm:w-auto">Enregistrer : {downloadReady.name}</a>}<p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs leading-5">{quarantinePreview.content.slice(0, 20000)}</pre><p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères. Le document complet reste privé.</p></div>}
                     </div>
                   </details>
                 )}
