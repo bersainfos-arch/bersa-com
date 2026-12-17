@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 /** Fil Découvrir : renvoie seulement les champs publics, jamais les identifiants des membres. */
 export const getCommunityFeed = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
+  .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [posts, comments, likes] = await Promise.all([
       (supabaseAdmin.from("community_posts") as any)
@@ -33,11 +33,15 @@ export const getCommunityFeed = createServerFn({ method: "GET" })
       const { data, error } = await supabaseAdmin.storage.from("community").createSignedUrl(path, 300);
       return error ? null : data?.signedUrl ?? null;
     };
-    const publicPosts = await Promise.all((posts.data ?? []).map(async (post: any) => ({
-      ...post,
-      media_url: await signMedia(post.media_url),
-      video_url: await signMedia(post.video_url),
-      likes_count: likeCounts.get(post.id) ?? 0,
-    })));
+    const publicPosts = await Promise.all((posts.data ?? []).map(async (post: any) => {
+      const { user_id, ...publicPost } = post;
+      return {
+        ...publicPost,
+        is_owner: user_id === context.userId,
+        media_url: await signMedia(post.media_url),
+        video_url: await signMedia(post.video_url),
+        likes_count: likeCounts.get(post.id) ?? 0,
+      };
+    }));
     return { posts: publicPosts, comments: comments.data ?? [] };
   });
