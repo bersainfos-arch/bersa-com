@@ -7,13 +7,11 @@ export const getCommunityFeed = createServerFn({ method: "GET" })
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [posts, comments, likes] = await Promise.all([
-      supabaseAdmin
-        .from("community_posts")
+      (supabaseAdmin.from("community_posts") as any)
         .select("id, user_id, author_name, author_avatar, author_subtitle, content, category, media_url, video_url, media_type, created_at")
         .order("created_at", { ascending: false })
         .limit(20),
-      supabaseAdmin
-        .from("community_post_comments")
+      (supabaseAdmin.from("community_post_comments") as any)
         .select("id, post_id, author_name, comment_text, created_at")
         .order("created_at", { ascending: true })
         .limit(500),
