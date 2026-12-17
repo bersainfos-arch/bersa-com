@@ -30,7 +30,7 @@ const LICENSES = [
   { re: /\b(?:CC0(?:\s*1\.0)?|CC ZERO|Creative Commons Zero|Public Domain Dedication)\b/i, label: "CC0", authorization: "cc0", commercialUse: true, derivativeUse: true },
   { re: /\b(?:public domain|domaine public|no known copyright restrictions)\b/i, label: "Déclaration de domaine public", authorization: "public-domain", commercialUse: true, derivativeUse: true },
   { re: /\b(?:all rights reserved|tous droits réservés|tous droits reserves)\b/i, label: "Tous droits réservés", authorization: "unknown", commercialUse: false, derivativeUse: false },
-  { re: /\b(?:©|copyright)\s*(?:\d{4})?/i, label: "Mention de copyright", authorization: "unknown", commercialUse: false, derivativeUse: false },
+  { re: /(?:©|\bcopyright)\s*(?:\d{4})?/i, label: "Mention de copyright", authorization: "unknown", commercialUse: false, derivativeUse: false },
   { re: /\b(?:permission required|written permission|autorisation écrite|autorisation préalable|permission préalable)\b/i, label: "Autorisation préalable requise", authorization: "unknown", commercialUse: false, derivativeUse: false },
   { re: /\b(?:not for commercial use|no commercial use|commercial use prohibited|non.?commercial(?: use)? only|usage non commercial|usage non-commercial|usage commercial interdit)\b/i, label: "Restriction d’usage commercial", authorization: "unknown", commercialUse: false },
   { re: /\b(?:no derivatives|no derivative works|no adaptations|no modifications|pas de modification|aucune adaptation|sans modification|adaptations interdites)\b/i, label: "Restriction des adaptations", authorization: "unknown", derivativeUse: false },
