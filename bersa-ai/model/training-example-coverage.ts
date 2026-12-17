@@ -14,7 +14,10 @@ export interface BersaTrainingExampleCoverage {
   readonly byDossier: Readonly<Record<string, number>>;
 }
 
-function assertCoverage(coverage: BersaTrainingExampleCoverage, minimumPerDossier: number): BersaTrainingExampleCoverage {
+export function assertBersaTrainingExampleCoverage(
+  coverage: BersaTrainingExampleCoverage,
+  minimumPerDossier = BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+): BersaTrainingExampleCoverage {
   if (!Number.isSafeInteger(minimumPerDossier) || minimumPerDossier < 1) throw new Error("Minimum generated examples per dossier must be a positive safe integer.");
   const requiredTotal = minimumPerDossier * BERSA_TRAINING_DOSSIERS.length;
   const shortages = BERSA_TRAINING_DOSSIERS
@@ -41,12 +44,11 @@ export function assertBersaGeneratedExampleCoverage(
     byDossier[dossierId] = (byDossier[dossierId] ?? 0) + 1;
     total += 1;
   }
-  return assertCoverage({ total, byDossier }, minimumPerDossier);
+  return assertBersaTrainingExampleCoverage({ total, byDossier }, minimumPerDossier);
 }
 
-export async function assertBersaGeneratedAsyncExampleCoverage(
+export async function countBersaGeneratedAsyncExamples(
   streams: readonly (() => AsyncIterable<BersaTrainingExample>)[],
-  minimumPerDossier = BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
 ): Promise<BersaTrainingExampleCoverage> {
   const byDossier: Record<string, number> = Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, 0]));
   let total = 0;
@@ -60,5 +62,14 @@ export async function assertBersaGeneratedAsyncExampleCoverage(
       total += 1;
     }
   }
-  return assertCoverage({ total, byDossier }, minimumPerDossier);
+  return { total, byDossier };
+}
+
+export async function assertBersaGeneratedAsyncExampleCoverage(
+  streams: readonly (() => AsyncIterable<BersaTrainingExample>)[],
+  minimumPerDossier = BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+): Promise<BersaTrainingExampleCoverage> {
+  return assertBersaTrainingExampleCoverage(
+    await countBersaGeneratedAsyncExamples(streams), minimumPerDossier,
+  );
 }
