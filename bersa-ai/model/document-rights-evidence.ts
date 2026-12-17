@@ -59,7 +59,8 @@ export function scanBersaRightsEvidence(
       if (!match) continue;
       const kind: BersaRightsEvidenceKind =
         rule.label.startsWith("CC ") || rule.label.includes("domaine public") ? "license" :
-        rule.label.includes("copyright") || rule.label.includes("réservés") ? "copyright" :
+        rule.label.includes("réservés") ? "redistribution-restriction" :
+        rule.label.includes("copyright") ? "copyright" :
         rule.label.includes("commercial") ? "commercial-restriction" :
         rule.label.includes("adaptations") ? "derivative-restriction" :
         rule.label.includes("redistribution") ? "redistribution-restriction" :
