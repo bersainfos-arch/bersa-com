@@ -266,13 +266,12 @@ function SignForm() {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: "https://bersa.comai.workers.dev/",
-          skipBrowserRedirect: true,
+          // Keep the OAuth PKCE verifier and callback on the same origin.
+          // This also supports the canonical Worker and any still-active alias.
+          redirectTo: `${window.location.origin}/`,
         },
       });
       if (error) throw error;
-      if (!data.url) throw new Error("Google n'a pas fourni de lien de connexion.");
-      window.location.assign(data.url);
     } catch (error) {
       setBusy(false);
       toast.error(error instanceof Error ? error.message : "Connexion Google indisponible. Réessayez sans actualiser la page.");
