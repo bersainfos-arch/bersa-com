@@ -669,6 +669,10 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
     const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/bersa-corpus-document-quarantine") {
+      const { handleBersaCorpusDocumentQuarantine } = await import("./routes/api/bersa-corpus-document-quarantine");
+      return handleBersaCorpusDocumentQuarantine(request);
+    }
     if (pathname === "/api/bersa-ai/conversations" || pathname.startsWith("/api/bersa-ai/conversations/")) {
       return handleBersaConversations(request, bindings as Parameters<typeof handleBersaConversations>[1]);
     }
