@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -259,25 +258,22 @@ function SignForm() {
     }
   }
 
-  // Managed Google flow also establishes the existing account session.
-      async function google() {
+  // Connexion et création de compte Google directement par Supabase Auth.
+  async function google() {
     if (busy) return;
     setBusy(true);
-    try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-        extraParams: { prompt: "select_account" },
-      });
-      if (result.error) {
-        toast.error("Connexion Google indisponible. Veuillez réessayer.");
-        return;
-      }
-      if (!result.redirected) window.location.assign("/");
-    } catch {
-      toast.error("Connexion Google indisponible. Veuillez réessayer.");
-    } finally {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin + "/",
+        queryParams: { prompt: "select_account" },
+      },
+    });
+    if (error || !data.url) {
       setBusy(false);
+      toast.error(error?.message || "Connexion Google indisponible. Vérifiez la configuration Google dans Supabase.");
     }
+    // Supabase redirige le navigateur vers Google; la session est restaurée au retour.
   }
 
   async function forgot() {
