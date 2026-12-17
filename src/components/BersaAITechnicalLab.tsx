@@ -250,8 +250,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function submitRightsReview() {
     const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     if (!selected || rightsBusy) return;
-    if ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved") {
-      setRightsMessage("Cette licence détectée comporte des restrictions incompatibles avec les droits commerciaux ou d’adaptation requis. L’approbation est bloquée.");
+    if ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved" && rightsAuthorization !== "explicit-permission") {
+      setRightsMessage("Une restriction a été détectée. Pour poursuivre, sélectionnez « Permission écrite explicite », joignez la preuve du titulaire des droits et confirmez les usages commercial et d’adaptation.");
       return;
     }
     if (!rightsEvidenceUrl.trim() || rightsEvidenceDescription.trim().length < 10) {
@@ -648,7 +648,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved" disabled={rightsDetectedRestriction || rightsOcrRestriction}>Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
+                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved" disabled={(rightsDetectedRestriction || rightsOcrRestriction) && rightsAuthorization !== "explicit-permission"}>Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
                         <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
                       </div>
                       <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-xs">
@@ -689,7 +689,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
                         <label className="flex items-start gap-2"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que les adaptations et transformations nécessaires sont autorisées.</span></label>
                       </div>
-                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId || ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved")} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : rightsDecision === "approved" ? "Approuver et enregistrer les droits" : "Enregistrer la décision humaine"}</Button>
+                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId || ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved" && rightsAuthorization !== "explicit-permission")} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : rightsDecision === "approved" ? "Approuver et enregistrer les droits" : "Enregistrer la décision humaine"}</Button>
                       {rightsMessage && <p className="text-xs leading-5 text-muted-foreground" role="status">{rightsMessage}</p>}
                     </div>
                   </details>
