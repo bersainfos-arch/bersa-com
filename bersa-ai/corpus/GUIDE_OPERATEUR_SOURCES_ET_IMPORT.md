@@ -93,7 +93,7 @@ puis SHA-256 en hexadécimal minuscule sur 64 caractères. L'URL est normalisée
 
 Ne jamais envoyer cet exemple tel quel : l'URL, l'identifiant et le texte sont illustratifs.
 
-## 4. Import dans le stockage privé Supabase
+## 5. Import dans le stockage privé Supabase
 
 L'import se fait depuis le Laboratoire technique BERSA avec une session opérateur autorisée :
 - endpoint : `POST /api/bersa-corpus-import` ;
@@ -107,7 +107,7 @@ Le bucket privé est sélectionné par `BERSA_AI_STORAGE_BUCKET` (valeur attendu
 
 Le rapport d'import distingue les lignes traitées, les acceptations, les rejets, les doublons et les lots. Seuls les documents acceptés comptent pour la préparation du dataset.
 
-## 5. Préflight et entraînement
+## 6. Préflight et entraînement
 
 Une fois les dix dossiers importés, lancer le workflow manuel `.github/workflows/bersa-corpus-readiness.yml` avec l'identifiant exact du corpus. Le contrôle doit :
 - lire le manifeste et les lots du bucket privé ;
@@ -118,7 +118,7 @@ Une fois les dix dossiers importés, lancer le workflow manuel `.github/workflow
 
 Ce préflight est en lecture seule : aucun poids n'est alloué et aucun entraînement n'est démarré. Si une seule condition échoue, corriger les sources/imports puis relancer le contrôle. Le workflow MICRO n'est déclenché qu'après un préflight réussi et une confirmation humaine.
 
-## 6. Limites et sécurité
+## 7. Limites et sécurité
 
 - Ne pas mettre les textes, JSONL, secrets, données personnelles, poids ou checkpoints dans GitHub.
 - Ne pas approuver automatiquement les candidats découverts.
