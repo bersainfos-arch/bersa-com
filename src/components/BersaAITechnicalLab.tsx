@@ -653,9 +653,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (!retry.ok) throw new Error(result.error || "Mise en quarantaine après OCR impossible.");
         if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
       } else if (!response.ok) throw new Error(result.error || "Mise en quarantaine impossible.");
+      await loadQuarantinedDocuments();
       setQuarantineMessage(
         "Document conservé en quarantaine privée (" + (result.characterCount ?? 0).toLocaleString() +
-        " caractères). Il reste exclu de l’entraînement. Empreinte : " + (result.document?.sha256 ?? "indisponible")
+        " caractères). Liste actualisée automatiquement. Il reste exclu de l’entraînement. Empreinte : " + (result.document?.sha256 ?? "indisponible")
       );
       setQuarantineContent("");
       setQuarantinePdfFile(null);
