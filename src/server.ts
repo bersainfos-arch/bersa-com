@@ -673,6 +673,10 @@ export default {
       const { handleBersaCorpusDocumentQuarantine } = await import("./routes/api/bersa-corpus-document-quarantine");
       return handleBersaCorpusDocumentQuarantine(request);
     }
+    if (pathname === "/api/bersa-corpus-document-review") {
+      const { handleBersaCorpusDocumentReview } = await import("./routes/api/bersa-corpus-document-review");
+      return handleBersaCorpusDocumentReview(request);
+    }
     if (pathname === "/api/bersa-ai/conversations" || pathname.startsWith("/api/bersa-ai/conversations/")) {
       return handleBersaConversations(request, bindings as Parameters<typeof handleBersaConversations>[1]);
     }
