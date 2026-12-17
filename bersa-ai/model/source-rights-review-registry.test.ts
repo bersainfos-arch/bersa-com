@@ -70,6 +70,23 @@ describe("BERSA source rights-review registry", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("does not treat an automated policy identity as a human reviewer", async () => {
+    const automatedIdentity = createBersaSourceRightsReviewRegistry({
+      rpc: vi.fn(async () => ({
+        data: {
+          ...row,
+          reviewerId: "BERSA-LM-AUTO-RIGHTS-POLICY-v1",
+          evidenceDescription: "Licence examinée et conditions répertoriées.",
+        },
+        error: null,
+      })),
+    });
+    await expect(automatedIdentity.getLatest("science", "a".repeat(64)))
+      .resolves.toMatchObject({ decision: "approved", humanReviewed: false });
+    await expect(automatedIdentity.getApprovedCorpusEvidence("science", "a".repeat(64)))
+      .rejects.toThrow("no current human-approved rights review");
+  });
+
   it("rejects the automatically generated inspection report as human evidence", async () => {
     const rpc = vi.fn();
     const registry = createBersaSourceRightsReviewRegistry({ rpc });
