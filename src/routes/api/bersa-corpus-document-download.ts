@@ -7,16 +7,15 @@ import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/mode
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 10 * 1024 * 1024;
+const TRUSTED_SOURCE_HOSTS = new Set(["wikipedia.org","wikimedia.org","arxiv.org","europepmc.org","ncbi.nlm.nih.gov","plos.org","zenodo.org","doaj.org","osf.io","creativecommons.org"]);
 
 function allowedHost(hostname: string) {
   const host = hostname.toLowerCase().replace(/\.$/, "");
-  // Accepter les domaines publics HTTPS des éditeurs, sans autoriser les IP/hôtes internes.
+  // Les Workers ne permettent pas ici d'épingler une résolution DNS sûre.
+  // Le téléchargement serveur est donc limité à des domaines éditeurs connus.
   if (!host || host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return false;
   if (!host.includes(".") || host === "localhost" || /\.(?:localhost|local|internal|test|invalid|example)$/.test(host)) return false;
-  return host.split(".").every((label) =>
-    label.length > 0 && label.length <= 63 &&
-    /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)
-  );
+  return TRUSTED_SOURCE_HOSTS.some((domain) => host === domain || host.endsWith("." + domain));
 }
 function safeUrl(raw: string) {
   const url = new URL(raw);
