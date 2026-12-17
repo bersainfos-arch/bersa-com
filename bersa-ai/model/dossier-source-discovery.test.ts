@@ -13,6 +13,11 @@ vi.mock("../src/public-web-research", () => ({
       url: "javascript:alert(1)",
       excerpt: "Doit être écartée.",
       provider: "OpenAlex",
+    }, {
+      title: "Biographie de Dominique Strauss-Kahn",
+      url: "https://example.org/unrelated-biography",
+      excerpt: "Parcours personnel sans rapport avec le dossier scientifique.",
+      provider: "OpenAlex",
     }],
     warnings: [],
   })),
@@ -36,6 +41,13 @@ describe("BERSA dossier source discovery", () => {
       trainingEligible: false,
       url: "https://example.org/document?utm_source=test",
     });
+  });
+
+  it("filters notices without topical evidence and reports the count", async () => {
+    const result = await discoverBersaDossierSources("economy-development");
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0]?.title).toContain("économie");
+    expect(result.warnings.join(" ")).toContain("1 résultat(s) écarté(s)");
   });
 
   it("rejects unknown dossiers and invalid candidate limits", async () => {
