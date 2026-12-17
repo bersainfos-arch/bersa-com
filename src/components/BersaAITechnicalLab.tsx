@@ -692,6 +692,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     const url = URL.createObjectURL(blob);
     const name = "bersa-texte-extrait-" + quarantinePreview.document.sha256.slice(0, 12) + ".txt";
     if (downloadReady?.url) URL.revokeObjectURL(downloadReady.url);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
     setDownloadReady({ url, name });
   }
 
@@ -1096,7 +1103,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         </div>
                       ))}
                       {!quarantineDocuments.length && <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Aucun document affiché. Utilisez « Actualiser la liste » pour vérifier le dossier sélectionné.</p>}
-                      {quarantinePreview && <div className="space-y-2 rounded-lg border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">Aperçu du document privé</p><Button size="sm" variant="outline" onClick={() => downloadQuarantinedText()}>Préparer le texte à télécharger</Button></div>{downloadReady && <a href={downloadReady.url} download={downloadReady.name} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border bg-white px-3 text-xs font-semibold underline sm:w-auto">Enregistrer : {downloadReady.name}</a>}<p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs leading-5">{quarantinePreview.content.slice(0, 20000)}</pre><p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères. Le document complet reste privé.</p></div>}
+                      {quarantinePreview && <div className="space-y-2 rounded-lg border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">Aperçu du document privé</p><Button size="sm" variant="outline" onClick={() => downloadQuarantinedText()}>Télécharger le texte extrait</Button></div>{downloadReady && <a href={downloadReady.url} download={downloadReady.name} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border bg-white px-3 text-xs font-semibold underline sm:w-auto">Enregistrer : {downloadReady.name}</a>}<p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs leading-5">{quarantinePreview.content.slice(0, 20000)}</pre><p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères. Le document complet reste privé.</p></div>}
                     </div>
                   </details>
                 )}
