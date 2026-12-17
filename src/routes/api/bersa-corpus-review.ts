@@ -127,6 +127,15 @@ function detectLicense(html) {
     { regex: /by[-/]sa(?:\/|[- ]?)4?\.?0|cc by-sa/i, code: "cc-by-sa", label: "Creative Commons Attribution – Partage dans les mêmes conditions (CC BY-SA)", commercial: true, derivative: true },
     { regex: /by(?:\/|[- ]?)4?\.?0|cc by(?:\s|$)/i, code: "cc-by", label: "Creative Commons Attribution (CC BY)", commercial: true, derivative: true },
     { regex: /creativecommons\.org\/publicdomain\/zero|cc0(?:\s|[-/]?)1?\.?0/i, code: "cc0", label: "Creative Commons CC0", commercial: true, derivative: true },
+    { regex: /\b(?:MIT License|SPDX-License-Identifier:\s*MIT)\b/i, code: "unknown", label: "Licence MIT (conditions d’attribution et conservation de l’avis)", commercial: true, derivative: true },
+    { regex: /\b(?:Apache License(?:,? Version)?\s*2\.0|Apache-2\.0|SPDX-License-Identifier:\s*Apache-2\.0)\b/i, code: "unknown", label: "Licence Apache 2.0 (conditions et avis)", commercial: true, derivative: true },
+    { regex: /\b(?:BSD[- ]?(?:2|3)[- ]Clause|SPDX-License-Identifier:\s*BSD-(?:2|3)-Clause)\b/i, code: "unknown", label: "Licence BSD (conditions d’attribution)", commercial: true, derivative: true },
+    { regex: /\b(?:ISC License|SPDX-License-Identifier:\s*ISC)\b/i, code: "unknown", label: "Licence ISC (conditions d’attribution)", commercial: true, derivative: true },
+    { regex: /\b(?:Mozilla Public License(?:\s*2\.0)?|MPL-2\.0)\b/i, code: "unknown", label: "Mozilla Public License 2.0 (copyleft)", commercial: true, derivative: true },
+    { regex: /\b(?:GNU (?:Affero )?General Public License|GNU Lesser General Public License|GPL[- ]?[123](?:\.0)?|LGPL[- ]?[23](?:\.0)?|AGPL[- ]?3(?:\.0)?)\b/i, code: "unknown", label: "Licence GNU GPL / LGPL / AGPL (obligations copyleft)", commercial: true, derivative: true },
+    { regex: /\b(?:Eclipse Public License(?:\s*2\.0)?|EPL-2\.0)\b/i, code: "unknown", label: "Eclipse Public License 2.0 (copyleft)", commercial: true, derivative: true },
+    { regex: /\b(?:Open Data Commons (?:Open Database License|Attribution License|Public Domain Dedication and Licence)|ODbL[- ]1\.0|ODC[- ]By[- ]1\.0|PDDL[- ]1\.0)\b/i, code: "unknown", label: "Licence Open Data Commons (droits sur bases de données)", commercial: true, derivative: true },
+    { regex: /\b(?:proprietary license|proprietary licence|licence propriétaire|licence proprietaire)\b/i, code: "unknown", label: "Licence propriétaire / conditions contractuelles", commercial: false, derivative: false },
   ];
   const found = patterns.find((item) => item.regex.test(normalized));
   const licenseUrl = links.concat(hrefs).find((value) => /creativecommons\.org\/(licenses|publicdomain)\//i.test(value)) || "";
