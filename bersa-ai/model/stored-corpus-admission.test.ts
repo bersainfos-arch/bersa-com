@@ -306,7 +306,7 @@ describe("BERSA stored corpus admission", () => {
       reviewId: "review-live-rights-doc", reviewerId: "human-reviewer",
       reviewedAt: "2026-12-15T12:00:00.000Z", authorization: "cc-by",
       evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
-      evidenceDescription: "Licence et périmètre vérifiés.",
+      evidenceDescription: "Licence consultée et conditions d'utilisation vérifiées.",
       commercialUseConfirmed: true as const, derivativeUseConfirmed: true as const,
     };
     await expect(assertStoredCorpusRightsCurrent(store, storage, {
