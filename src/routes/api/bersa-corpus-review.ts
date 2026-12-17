@@ -4,6 +4,8 @@ import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
+import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
+import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -170,31 +172,57 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       break;
     }
     if (!response || !response.ok) throw new Error("La page source ne répond pas correctement (HTTP " + (response?.status ?? "inconnu") + ").");
-    const contentType = response.headers.get("content-type") || "";
-    if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
-      return Response.json({
-        status: "manual-review-required", message: "La source ne fournit pas une page HTML lisible par l’analyseur. Vérifiez la licence dans le document ou sur la page de l’éditeur.",
-        sourceUrl: current.toString(), title: candidate.title,
-      }, { headers: { "cache-control": "no-store" } });
-    }
+    const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     const declared = Number(response.headers.get("content-length") || 0);
-    if (declared > 1_000_000) throw new Error("La page est trop volumineuse pour une vérification automatique.");
+    const maximumDocumentBytes = 10 * 1024 * 1024;
+    if (declared > maximumDocumentBytes) throw new Error("Document supérieur à 10 Mio : analyse automatique refusée.");
     const reader = response.body?.getReader();
-    if (!reader) throw new Error("Contenu de la page inaccessible.");
-    const decoder = new TextDecoder();
-    let html = "";
+    if (!reader) throw new Error("Contenu de la source inaccessible.");
+    const chunks: Uint8Array[] = [];
     let bytes = 0;
     try {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
         bytes += value.byteLength;
-        if (bytes > 1_000_000) { await reader.cancel(); throw new Error("Page source supérieure à 1 Mio."); }
-        html += decoder.decode(value, { stream: true });
+        if (bytes > maximumDocumentBytes) { await reader.cancel(); throw new Error("Document supérieur à 10 Mio : analyse interrompue."); }
+        chunks.push(value);
       }
-      html += decoder.decode();
     } finally { reader.releaseLock(); }
-    const detected = detectLicense(html);
+    const raw = new Uint8Array(bytes);
+    let offset = 0;
+    for (const chunk of chunks) { raw.set(chunk, offset); offset += chunk.byteLength; }
+    const isPdf = raw.length >= 5 && new TextDecoder("ascii").decode(raw.subarray(0, 5)) === "%PDF-";
+    let inspectionText = "";
+    if (isPdf || contentType === "application/pdf") {
+      const extracted = await extractBersaPdfText(raw, {
+        maximumBytes: maximumDocumentBytes, maximumPages: 500,
+        maximumOutputCharacters: 500_000, minimumTextCharacters: 40,
+      });
+      if (extracted.extractionStatus === "extracted") {
+        inspectionText = [extracted.title, extracted.authors.join(" "), extracted.text].filter(Boolean).join("\n");
+      } else {
+        return Response.json({
+          status: "manual-review-required",
+          message: "Le PDF est reconnu, mais son texte n’est pas extractible (PDF scanné, protégé ou illisible). Vérifiez sa licence manuellement ; aucun droit n’est présumé.",
+          sourceUrl: current.toString(), title: candidate.title,
+          extractionWarnings: extracted.warnings,
+        }, { headers: { "cache-control": "no-store" } });
+      }
+    } else if (/text\/html|application\/xhtml\+xml|application\/xml|text\/xml|text\/plain|application\/json|\+json/i.test(contentType)) {
+      const sourceText = new TextDecoder("utf-8", { fatal: false }).decode(raw);
+      const extracted = extractBersaDocumentText(sourceText, contentType.includes("json") ? "text/plain" : contentType, {
+        maximumInputCharacters: maximumDocumentBytes, maximumOutputCharacters: 500_000, minimumTextCharacters: 40,
+      });
+      inspectionText = [sourceText, extracted.title, extracted.abstract, extracted.text].filter(Boolean).join("\n");
+    } else {
+      return Response.json({
+        status: "manual-review-required",
+        message: "Le format est téléchargé et identifié, mais son contenu ne peut pas être interprété par l’analyseur de licence. Vérifiez les droits manuellement.",
+        sourceUrl: current.toString(), title: candidate.title, detectedContentType: contentType || "inconnu",
+      }, { headers: { "cache-control": "no-store" } });
+    }
+    const detected = detectLicense(inspectionText);
     if (!detected) {
       return Response.json({
         status: "license-not-detected",
