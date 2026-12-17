@@ -8,6 +8,7 @@ import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extract
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { scanBersaRightsEvidence, extractBersaImageRightsContext } from "../../../bersa-ai/model/document-rights-evidence";
 import { evaluateBersaAutomaticRightsApproval } from "../../../bersa-ai/model/automatic-rights-approval";
+import { isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
 
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -92,25 +93,8 @@ function allowReview(userId, maximum = 12) {
   return true;
 }
 
-function isAllowedLicenseHost(hostname) {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
-  // L'analyse est réservée à l'opérateur authentifié et aux sources déjà
-  // enregistrées dans le registre BERSA. Autoriser les éditeurs publics
-  // au-delà d'une petite liste fixe, tout en refusant les hôtes locaux,
-  // les IP littérales, les noms spéciaux et les ports non standards.
-  if (!host || host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return false;
-  if (!host.includes(".") || host.length > 253) return false;
-  if (host === "localhost" || /\.(?:localhost|local|internal|test|invalid|example|onion)$/.test(host)) return false;
-  if (/^(?:metadata|metadata\.google\.internal|instance-data)(?:\.|$)/.test(host)) return false;
-  const labels = host.split(".");
-  if (labels.some((label) => !label || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label))) return false;
-  const tld = labels[labels.length - 1];
-  if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/.test(tld)) return false;
-  return true;
-}
 function isAllowedLicenseUrl(url) {
-  return url.protocol === "https:" && !url.username && !url.password &&
-    (!url.port || url.port === "443") && isAllowedLicenseHost(url.hostname);
+  return isTrustedBersaSourceUrl(url.toString());
 }
 function detectLicense(html) {
   const decoded = html
