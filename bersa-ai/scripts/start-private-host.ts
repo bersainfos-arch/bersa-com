@@ -1,5 +1,5 @@
 /**
- * Starts the private BERSA native inference service on loopback.
+ * Starts the private BERSA native inference service on a restricted listener.
  *
  * A reverse proxy/tunnel must provide TLS and private network access.
  * The active model loader fails closed if no validated active model exists.
@@ -52,13 +52,14 @@ async function main(): Promise<void> {
     },
   });
 
+  const host = readHost();
   const server = Bun.serve({
-    hostname: readHost(),
+    hostname: host,
     port: readPort(),
     fetch: service.fetch,
   });
   process.stdout.write(
-    `BERSA private inference listener ready on http://127.0.0.1:${server.port}; TLS/private access must be provided by a trusted reverse proxy.\n`,
+    `BERSA private inference listener ready on http://${host}:${server.port}; expose it only through a private authenticated HTTPS proxy or tunnel.\n`,
   );
 }
 
