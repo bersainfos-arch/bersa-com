@@ -208,16 +208,16 @@ async function handleQuarantine(request) {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 500,
           maximumOutputCharacters: 500_000,
-          minimumTextCharacters: 200,
+          minimumTextCharacters: 1,
         })
       : extractBersaDocumentText(sourceContent, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
           maximumOutputCharacters: 500_000,
-          minimumTextCharacters: 200,
+          minimumTextCharacters: 1,
         });
-    if (extracted.extractionStatus !== "extracted" || extracted.characterCount < 200) {
+    if (extracted.extractionStatus !== "extracted" || extracted.characterCount < 1) {
       return Response.json({
-        error: "Texte intégral insuffisant ou format illisible. Aucun document n'a été conservé.",
+        error: "Aucun texte extractible détecté. Ce fichier peut être un PDF image/scanné : effectuez l’OCR du document avant de le soumettre à la quarantaine.",
         extractionStatus: extracted.extractionStatus,
         warnings: extracted.warnings,
       }, { status: 422 });
