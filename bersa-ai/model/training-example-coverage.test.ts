@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
-import { assertBersaGeneratedAsyncExampleCoverage, assertBersaGeneratedExampleCoverage } from "./training-example-coverage";
+import { assertBersaGeneratedAsyncExampleCoverage, assertBersaGeneratedExampleCoverage, countBersaGeneratedAsyncExamples } from "./training-example-coverage";
 import type { BersaTrainingExample } from "./dataset";
 
 function example(dossierId: string, index: number): BersaTrainingExample {
@@ -20,6 +20,17 @@ describe("BERSA generated next-token example coverage", () => {
     const splits = BERSA_TRAINING_DOSSIERS.map((dossier) =>
       Array.from({ length: dossier.id === "general" ? 999 : 1_000 }, (_, index) => example(dossier.id, index)));
     expect(() => assertBersaGeneratedExampleCoverage(splits)).toThrow("generated next-token examples");
+  });
+
+  it("returns partial asynchronous coverage for audit diagnostics without opening the training gate", async () => {
+    const streams = BERSA_TRAINING_DOSSIERS.map((dossier) => async function* () {
+      const count = dossier.id === "general" ? 7 : 0;
+      for (let index = 0; index < count; index += 1) yield example(dossier.id, index);
+    });
+    const report = await countBersaGeneratedAsyncExamples(streams);
+    expect(report.total).toBe(7);
+    expect(report.byDossier.general).toBe(7);
+    expect(report.byDossier.education).toBe(0);
   });
 
   it("counts repeatable asynchronous streams without materializing their contents", async () => {
