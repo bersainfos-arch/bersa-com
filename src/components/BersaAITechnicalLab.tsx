@@ -66,6 +66,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [quarantineBusy, setQuarantineBusy] = useState(false);
   const [sourceDownloadBusy, setSourceDownloadBusy] = useState(false);
   const [downloadReady, setDownloadReady] = useState<{ url: string; name: string } | null>(null);
+  const [downloadFallbackUrl, setDownloadFallbackUrl] = useState("");
   const [quarantineMessage, setQuarantineMessage] = useState("");
   const [quarantineDocuments, setQuarantineDocuments] = useState<QuarantineDocument[]>([]);
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
@@ -444,6 +445,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
     setSourceDownloadBusy(true);
     setDownloadReady(null);
+    setDownloadFallbackUrl("");
     setQuarantineMessage("Récupération du document…");
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -478,10 +480,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       const objectUrl = URL.createObjectURL(blob);
       setDownloadReady({ url: objectUrl, name: fileName });
+      setDownloadFallbackUrl("");
       setQuarantineMessage("Document récupéré avec succès (" + (blob.size / 1024).toFixed(0) + " Kio). Appuyez maintenant sur « Enregistrer le fichier » pour le sauvegarder sur votre téléphone. Le contenu est également préparé pour la quarantaine privée.");
     } catch (error) {
       setDownloadReady(null);
-      setQuarantineMessage("Téléchargement échoué : " + (error instanceof Error ? error.message : "erreur inconnue.") + " Vous pouvez réessayer.");
+      setDownloadFallbackUrl(/^https:\/\//i.test(selected.canonicalUrl) ? selected.canonicalUrl : "");
+      setQuarantineMessage("Téléchargement direct indisponible : " + (error instanceof Error ? error.message : "erreur inconnue.") + " Vous pouvez ouvrir la source officielle ci-dessous pour récupérer le fichier manuellement.");
     } finally { setSourceDownloadBusy(false); }
   }
 
@@ -878,6 +882,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                           {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 shrink-0 animate-spin" />Récupération…</> : <><FileText className="mr-2 size-4 shrink-0" />Récupérer le document depuis la source</>}
                         </Button>
                         {rightsSelectedId && rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved" && <p className="break-words text-xs leading-5 text-amber-800">Téléchargement disponible après approbation humaine des droits de cette source.</p>}
+                        {downloadFallbackUrl && <a href={downloadFallbackUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-full min-w-0 items-center justify-center break-words rounded-lg border border-amber-300 bg-amber-50 px-3 py-3 text-center text-xs font-semibold leading-5 text-amber-950 underline underline-offset-2">Ouvrir la source officielle pour télécharger manuellement ↗</a>}
                         {downloadReady && <div className="w-full min-w-0 space-y-2 rounded-lg border border-green-200 bg-green-50 p-3 text-xs text-slate-800" role="status"><p className="break-all font-semibold">Document prêt : {downloadReady.name}</p><a href={downloadReady.url} download={downloadReady.name} onClick={() => setQuarantineMessage("Téléchargement demandé : " + downloadReady.name)} className="flex min-h-12 w-full min-w-0 items-center justify-center rounded-lg bg-slate-900 px-3 py-3 text-center font-semibold leading-5 text-white hover:bg-slate-700">Enregistrer le fichier sur mon téléphone</a><a href={downloadReady.url} target="_blank" rel="noopener noreferrer" className="block break-words text-center font-medium text-slate-700 underline underline-offset-2">Ouvrir le document si l’enregistrement est bloqué</a><p className="break-words text-[11px] leading-4 text-slate-600">Le document est aussi préparé pour la quarantaine privée. Le navigateur peut demander de confirmer l’enregistrement.</p></div>}
                       </div>
                       <label className="block text-xs font-semibold">Format du document
