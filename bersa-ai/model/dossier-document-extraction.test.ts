@@ -32,6 +32,13 @@ describe("BERSA dossier document extraction", () => {
     expect(result.text).toContain("transformations institutionnelles");
   });
 
+  it("keeps a short but non-empty source extractable for quarantine", () => {
+    const result = extractBersaDocumentText("<article><p>Texte bref.</p></article>", "application/xml", { minimumTextCharacters: 1 });
+    expect(result.extractionStatus).toBe("extracted");
+    expect(result.characterCount).toBeGreaterThan(0);
+    expect(result.trainingEligible).toBe(false);
+  });
+
   it("rejects unsupported binary-like content and oversized inputs", () => {
     expect(extractBersaDocumentText("%PDF-1.7", "application/pdf").extractionStatus).toBe("unsupported");
     expect(extractBersaDocumentText("x".repeat(1500), "text/plain", { maximumInputCharacters: 1000 }).extractionStatus).toBe("unsupported");
