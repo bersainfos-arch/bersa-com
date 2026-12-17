@@ -46,6 +46,19 @@ describe("BERSA dossier JSONL importer", () => {
     expect(result.records[0]?.authorization).toBe("unknown");
   });
 
+  it("preserves valid quarantine document references and rejects malformed UUIDs", () => {
+    const quarantineDocumentId = "123e4567-e89b-12d3-a456-426614174000";
+    const accepted = importBersaDossierJsonl("science", JSON.stringify({
+      ...valid, candidateId: "a".repeat(64), quarantineDocumentId,
+    }));
+    expect(accepted.records[0]?.quarantineDocumentId).toBe(quarantineDocumentId);
+    const rejected = importBersaDossierJsonl("science", JSON.stringify({
+      ...valid, quarantineDocumentId: "not-a-uuid",
+    }));
+    expect(rejected.records).toHaveLength(0);
+    expect(rejected.issues[0]?.reason).toContain("quarantineDocumentId");
+  });
+
   it("rejects duplicate IDs within a dossier", () => {
     const line = JSON.stringify(valid);
     const result = importBersaDossierJsonl("science", line + "\n" + line);
