@@ -29,7 +29,7 @@ export const getCommunityFeed = createServerFn({ method: "GET" })
     }
     const signMedia = async (path: string | null) => {
       if (!path) return null;
-      if (/^https?:\\/\\//i.test(path)) return path;
+      if (/^https?:\/\//i.test(path)) return path;
       const { data, error } = await supabaseAdmin.storage.from("community").createSignedUrl(path, 300);
       return error ? null : data?.signedUrl ?? null;
     };
