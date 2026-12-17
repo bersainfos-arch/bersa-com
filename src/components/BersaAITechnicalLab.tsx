@@ -715,17 +715,20 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     : <CircleAlert className="size-4 text-amber-600" />;
 
   return (
-    <section className="w-full min-w-0 max-w-full overflow-x-hidden bg-slate-50/70 px-2 py-3 sm:px-5 sm:py-6">
+    <section className="w-full min-w-0 max-w-full overflow-x-hidden bg-[#f4f5fb] px-2 py-3 sm:px-5 sm:py-6">
       <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 sm:space-y-5 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:break-words [&_input]:min-w-0 [&_input]:max-w-full [&_input[type=file]]:w-full [&_input[type=file]]:overflow-hidden [&_select]:min-w-0 [&_select]:max-w-full [&_textarea]:min-w-0 [&_textarea]:max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_a]:break-words [&_p]:[overflow-wrap:anywhere]">
-        <header className="overflow-hidden rounded-2xl border bg-background shadow-sm">
-          <div className="bg-gradient-to-r from-slate-950 via-slate-800 to-blue-950 px-4 py-5 text-white sm:px-6">
-            <div className="flex items-start gap-3">
-              <div className="rounded-xl border border-white/15 bg-white/10 p-2.5"><Wrench className="size-6" /></div>
+        <header className="overflow-hidden rounded-[1.6rem] border border-indigo-100 bg-white shadow-[0_18px_50px_-28px_rgba(30,41,100,0.45)]">
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#111a45] via-[#253b86] to-[#5264c8] px-5 py-6 text-white sm:px-7 sm:py-8">
+            <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full border-[28px] border-white/5" />
+            <div className="pointer-events-none absolute -bottom-24 right-24 size-52 rounded-full bg-indigo-300/10 blur-2xl" />
+            <div className="relative flex items-center gap-3">
+              <div className="rounded-2xl border border-white/20 bg-white/10 p-3 shadow-inner backdrop-blur"><ShieldCheck className="size-6" /></div>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-200">BERSA · espace opérateur</p>
-                <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Laboratoire scientifique et technique</h2>
-                
+                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-200">BERSA · intelligence scientifique</p>
+                <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">BERSA-LM</h2>
+                <p className="mt-1 max-w-xl text-xs leading-5 text-indigo-100 sm:text-sm">Espace de constitution et de contrôle du corpus documentaire.</p>
               </div>
+              <span className="hidden rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold tracking-wide sm:inline-flex">ESPACE SÉCURISÉ</span>
             </div>
           </div>
           <div className="grid grid-cols-2 divide-x sm:grid-cols-4">
@@ -809,6 +812,31 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     )}
                   </div>
                 )}
+
+                {rightsCandidates.length > 0 && (() => {
+                  const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+                  const review = selected?.latestReview;
+                  const licenseUrl = review?.authorization === "cc0" ? "https://creativecommons.org/publicdomain/zero/1.0/"
+                    : review?.authorization === "cc-by" ? "https://creativecommons.org/licenses/by/4.0/"
+                    : review?.authorization === "cc-by-sa" ? "https://creativecommons.org/licenses/by-sa/4.0/"
+                    : review?.authorization === "public-domain" ? "https://creativecommons.org/publicdomain/mark/1.0/" : "";
+                  return (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <article className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70 p-4 shadow-sm">
+                        <div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="size-4" /><p className="text-xs font-bold uppercase tracking-wide">Licence & autorisation</p></div>
+                        <p className="mt-2 text-sm font-bold text-slate-900">{review?.authorization ? review.authorization.replaceAll("-", " ").toUpperCase() : "Licence à vérifier"}</p>
+                        <p className="mt-1 text-xs leading-5 text-slate-600">{review?.decision === "approved" ? "Décision humaine enregistrée pour cette source." : "Aucune approbation définitive enregistrée."}</p>
+                        {licenseUrl ? <a href={licenseUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 shadow-sm">Voir la licence <span aria-hidden="true">↗</span></a> : <a href="https://creativecommons.org/licenses/" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 shadow-sm">Consulter les licences <span aria-hidden="true">↗</span></a>}
+                      </article>
+                      <article className="rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-4 shadow-sm">
+                        <div className="flex items-center gap-2 text-violet-700"><FileText className="size-4" /><p className="text-xs font-bold uppercase tracking-wide">Preuve juridique</p></div>
+                        <p className="mt-2 text-sm font-bold text-slate-900">{review?.evidenceUrl ? "Preuve enregistrée" : "Preuve non enregistrée"}</p>
+                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{review?.evidenceDescription || "Le lien et les conditions de licence seront affichés ici après leur enregistrement."}</p>
+                        {review?.evidenceUrl && /^https:\/\//i.test(review.evidenceUrl) ? <a href={review.evidenceUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-800 shadow-sm">Voir la preuve <span aria-hidden="true">↗</span></a> : <span className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-violet-100 bg-white/80 px-3 text-xs text-slate-500">Aucun lien vérifiable</span>}
+                      </article>
+                    </div>
+                  );
+                })()}
 
                 {rightsCandidates.length > 0 && (
                   <details open={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision !== "approved"} className="group overflow-hidden rounded-xl border">
