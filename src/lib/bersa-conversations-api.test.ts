@@ -12,7 +12,7 @@ function apiFetcher(rest: RestHandler = () => Response.json([]), userId = "verif
   const calls: Array<{ url: URL; init?: RequestInit }> = [];
   const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
-    calls.push({ url, init });
+    calls.push({ url, ...(init ? { init } : {}) });
     if (url.pathname === "/auth/v1/user") return Response.json({ id: userId });
     return rest(url, init);
   });
