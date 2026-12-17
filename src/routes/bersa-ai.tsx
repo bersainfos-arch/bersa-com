@@ -641,9 +641,6 @@ function BersaAIPage() {
               : message), updatedAt: Date.now() }
           : chat));
       }
-      const sourceContext = visibleSources.map((source, index) =>
-        `[${index + 1}] ${source.title}\nURL : ${source.url}\nExtrait : ${source.excerpt || "Aucun extrait disponible."}`
-      ).join("\n\n");
       answer = buildBersaResearchAnswer({
         question: text,
         sources: visibleSources,
