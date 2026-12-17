@@ -71,7 +71,7 @@ async function readBoundedReviewBody(request) {
   }
 }
 
-function allowReview(userId) {
+function allowReview(userId, maximum = 12) {
   const now = Date.now();
   const current = requests.get(userId);
   if (!current || current.resetAt <= now) {
@@ -81,7 +81,7 @@ function allowReview(userId) {
     requests.set(userId, { count: 1, resetAt: now + 60_000 });
     return true;
   }
-  if (current.count >= 12) return false;
+  if (current.count >= maximum) return false;
   current.count += 1;
   return true;
 }
@@ -328,9 +328,7 @@ async function handleList(request) {
   const url = new URL(request.url);
   const dossierId = url.searchParams.get("dossierId") || "";
   const inspectCandidateId = url.searchParams.get("inspectCandidateId");
-  const autoApproveCandidateId = url.searchParams.get("autoApproveCandidateId");
   if (inspectCandidateId) return inspectCandidateLicense(request, dossierId, inspectCandidateId);
-  if (autoApproveCandidateId) return automaticallyApproveCandidate(request, dossierId, autoApproveCandidateId);
   const limit = Number(url.searchParams.get("limit") || "100");
   if (!DOSSIERS.has(dossierId) || !Number.isInteger(limit) || limit < 1 || limit > 200) {
     return Response.json({ error: "Dossier ou limite invalide." }, { status: 400 });
@@ -365,9 +363,6 @@ async function handleReview(request) {
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return Response.json({ error: "Le format attendu est application/json." }, { status: 415 });
   }
-  if (!allowReview(access.identity.userId)) {
-    return Response.json({ error: "Trop de décisions successives. Réessayez dans une minute." }, { status: 429 });
-  }
   let payload;
   try {
     payload = JSON.parse(await readBoundedReviewBody(request));
@@ -376,6 +371,15 @@ async function handleReview(request) {
       return Response.json({ error: "Demande trop volumineuse : maximum 16 Kio." }, { status: 413 });
     }
     return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
+  }
+  if (payload?.mode === "automatic") {
+    if (!allowReview(access.identity.userId, 100)) {
+      return Response.json({ error: "Limite d’analyses automatiques atteinte. Réessayez dans une minute." }, { status: 429 });
+    }
+    return automaticallyApproveCandidate(request, payload.dossierId, payload.candidateId);
+  }
+  if (!allowReview(access.identity.userId)) {
+    return Response.json({ error: "Trop de décisions successives. Réessayez dans une minute." }, { status: 429 });
   }
   try {
     const registry = getServerBersaSourceRightsReviewRegistry();
