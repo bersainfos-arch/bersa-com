@@ -65,7 +65,7 @@ async function handleOperatorCheck(request) {
       }
       if (url.searchParams.get("original") === "1") {
         const originalPathParts = typeof document.originalStoragePath === "string" ? document.originalStoragePath.split("/") : [];
-        if (originalPathParts.length !== 4 || originalPathParts[0] !== "original" || originalPathParts[1] !== dossierId || originalPathParts[2] !== document.candidateId || !/^[a-f0-9]{64}\.bin$/.test(originalPathParts[3])) {
+        if (originalPathParts.length !== 4 || originalPathParts[0] !== "original" || originalPathParts[1] !== document.dossierId || originalPathParts[2] !== document.candidateId || !/^[a-f0-9]{64}\.bin$/.test(originalPathParts[3])) {
           return Response.json({ error: "Le fichier original n’est pas disponible pour cet ancien enregistrement." }, { status: 404 });
         }
         const { data: original, error: originalError } = await supabaseAdmin.storage.from(BUCKET).download(document.originalStoragePath);
