@@ -196,10 +196,17 @@ async function handleQuarantine(request) {
     if (!candidate || typeof candidate.canonicalUrl !== "string") {
       return Response.json({ error: "Source absente du registre BERSA." }, { status: 404 });
     }
-    const sourceUrl = new URL(candidate.canonicalUrl);
-    if (sourceUrl.protocol !== "https:" || sourceUrl.username || sourceUrl.password
-      || sourceUrl.hostname === "localhost" || sourceUrl.hostname.endsWith(".local")) {
-      return Response.json({ error: "La source doit posséder une URL HTTPS publique valide." }, { status: 422 });
+    const requestedUrl = new URL(candidate.canonicalUrl);
+    const finalUrl = new URL(typeof payload.sourceUrl === "string" && payload.sourceUrl.trim() ? payload.sourceUrl : candidate.canonicalUrl);
+    const requestedHost = requestedUrl.hostname.toLowerCase();
+    const finalHost = finalUrl.hostname.toLowerCase();
+    const sameTrustedHostFamily = finalHost === requestedHost
+      || finalHost.endsWith("." + requestedHost)
+      || requestedHost.endsWith("." + finalHost);
+    if (requestedUrl.protocol !== "https:" || requestedUrl.username || requestedUrl.password
+      || finalUrl.protocol !== "https:" || finalUrl.username || finalUrl.password
+      || !sameTrustedHostFamily || finalUrl.toString().length > 2048) {
+      return Response.json({ error: "L’URL finale ne correspond pas au domaine HTTPS de la source enregistrée." }, { status: 422 });
     }
 
     const extracted = isPdf
@@ -239,7 +246,7 @@ async function handleQuarantine(request) {
       p_dossier_id: dossierId,
       p_candidate_id: candidateId,
       p_requested_url: candidate.canonicalUrl,
-      p_final_url: candidate.canonicalUrl,
+      p_final_url: finalUrl.toString(),
       p_media_type: contentType,
       p_storage_path: storagePath,
       p_sha256: sha256,
