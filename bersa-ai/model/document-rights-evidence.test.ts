@@ -11,6 +11,17 @@ describe("BERSA document rights evidence", () => {
     expect(evidence.some((item) => item.kind === "permission-required")).toBe(true);
   });
 
+  it("detects common software and database licences without granting automatic reuse", () => {
+    const evidence = scanBersaRightsEvidence(
+      "MIT License. Apache License, Version 2.0. GNU General Public License version 3.0. Open Data Commons Open Database License.",
+    );
+    expect(evidence.some((item) => item.label === "Licence MIT" && item.kind === "license")).toBe(true);
+    expect(evidence.some((item) => item.label === "Licence Apache 2.0" && item.kind === "license")).toBe(true);
+    expect(evidence.some((item) => item.label.includes("GNU GPL") && item.kind === "license")).toBe(true);
+    expect(evidence.some((item) => item.label === "Licence Open Data Commons" && item.kind === "license")).toBe(true);
+    expect(evidence.every((item) => item.authorization === "unknown")).toBe(true);
+  });
+
   it("detects CC restrictions without treating them as unrestricted permission", () => {
     const evidence = scanBersaRightsEvidence("This image is licensed under CC BY-NC-ND 4.0.");
     expect(evidence.some((item) => item.label === "CC BY-NC-ND" && item.commercialUse === false && item.derivativeUse === false)).toBe(true);
