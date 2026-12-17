@@ -78,24 +78,37 @@ async function readLimitedBody(response: Response) {
 }
 function findDocumentLinks(html: string, pageUrl: URL) {
   const links: Array<{ url: URL; score: number }> = [];
-  const pattern = /<a\b[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(html)) && links.length < 100) {
-    const href = (match[1] || match[2] || "").replace(/&amp;/gi, "&").trim();
-    if (!href || /^(?:#|javascript:|mailto:|data:)/i.test(href)) continue;
+  const add = (raw: string, hint: string) => {
+    const href = raw.replace(/&amp;/gi, "&").trim();
+    if (!href || /^(?:#|javascript:|mailto:|data:)/i.test(href)) return;
     try {
       const url = safeUrl(new URL(href, pageUrl).toString());
-      const hint = (match[0] || "").toLowerCase() + " " + href.toLowerCase();
       const path = url.pathname.toLowerCase();
       let score = 0;
-      if (/\.pdf$/i.test(path)) score += 100;
-      else if (/\.(?:xml|jats|tei)$/i.test(path)) score += 70;
-      else if (/\.txt$/i.test(path)) score += 50;
-      else if (/\.(?:docx?|odt|epub|pptx?|xlsx?)$/i.test(path)) score += 10;
-      if (/download|full.?text|article|pdf|document/i.test(hint)) score += 15;
-      if (score > 0) links.push({ url, score });
+      if (/\.pdf(?:$|[?#])/i.test(path)) score += 120;
+      else if (/\.(?:xml|jats|tei)$/i.test(path)) score += 75;
+      else if (/\.txt$/i.test(path)) score += 55;
+      else if (/\.(?:docx?|odt|epub|pptx?|xlsx?)$/i.test(path)) score += 15;
+      if (/citation_pdf_url|download|full.?text|article|pdf|document|content-type/i.test(hint)) score += 25;
+      if (score > 0 && !links.some((item) => item.url.toString() === url.toString())) links.push({ url, score });
     } catch { /* lien externe ou non sûr : ignoré */ }
+  };
+  const patterns = [
+    /<a\b[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>/gi,
+    /<link\b[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>/gi,
+    /<(?:iframe|embed)\b[^>]*src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>/gi,
+    /<object\b[^>]*data\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>/gi,
+    /<meta\b[^>]*(?:name|property)\s*=\s*["']citation_pdf_url["'][^>]*content\s*=\s*["']([^"']+)["'][^>]*>/gi,
+  ];
+  for (const pattern of patterns) {
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(html)) && links.length < 100) {
+      const raw = match.slice(1).find((value) => Boolean(value)) || "";
+      add(raw, match[0] || "");
+    }
   }
+  const citationPdf = html.match(/<meta\b[^>]*content\s*=\s*["']([^"']+)["'][^>]*(?:name|property)\s*=\s*["']citation_pdf_url["'][^>]*>/i);
+  if (citationPdf?.[1]) add(citationPdf[1], "citation_pdf_url");
   return links.sort((a, b) => b.score - a.score).slice(0, 12);
 }
 async function authorize(request: Request) {
