@@ -398,189 +398,210 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     : <CircleAlert className="size-4 text-amber-600" />;
 
   return (
-    <section className="shrink-0 border-b bg-muted/20 p-3">
-      <div className="mx-auto max-w-3xl space-y-3">
-        <div className="flex items-center gap-2"><Wrench className="size-4 text-primary" /><div><h2 className="text-sm font-semibold">Laboratoire de tests techniques</h2><p className="text-[11px] text-muted-foreground">Tests indépendants de l'atelier de rédaction. Aucun document n'est rédigé ni modifié.</p></div></div>
-        {corpusOperator === "allowed" && (
-          <div className="space-y-2 rounded-lg border bg-background p-3">
-            <div>
-              <p className="text-xs font-semibold">Examen humain des droits des sources</p>
-              <p className="text-[11px] text-muted-foreground">Chargez les notices du dossier, vérifiez la preuve de licence ou d’autorisation, puis enregistrez une décision. Une URL ou une mention de licence seule ne vaut pas approbation. L’approbation exige de confirmer les droits d’usage commercial et d’adaptation.</p>
+    <section className="w-full min-w-0 bg-slate-50/70 px-3 py-4 sm:px-5 sm:py-6">
+      <div className="mx-auto w-full max-w-5xl space-y-5">
+        <header className="overflow-hidden rounded-2xl border bg-background shadow-sm">
+          <div className="bg-gradient-to-r from-slate-950 via-slate-800 to-blue-950 px-4 py-5 text-white sm:px-6">
+            <div className="flex items-start gap-3">
+              <div className="rounded-xl border border-white/15 bg-white/10 p-2.5"><Wrench className="size-6" /></div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-200">BERSA · espace opérateur</p>
+                <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Laboratoire scientifique et technique</h2>
+                <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-200 sm:text-sm">Un espace centralisé pour contrôler les sources, vérifier les droits, conserver les documents intégraux et préparer un corpus scientifique fiable.</p>
+              </div>
             </div>
-            <Button size="sm" variant="outline" onClick={() => void loadRightsCandidates()} disabled={rightsLoading}>
-              {rightsLoading ? "Chargement…" : "Charger les sources du dossier"}
-            </Button>
-            {rightsCandidates.length > 0 && (
-              <>
-                <label className="block space-y-1 text-xs">Source à examiner
-                  <select value={rightsSelectedId} onChange={(event) => setRightsSelectedId(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2">
-                    {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} — {candidate.latestReview?.decision ?? "sans décision"}</option>)}
-                  </select>
-                </label>
-                {rightsCandidates.find((item) => item.candidateId === rightsSelectedId) && (
-                  <div className="rounded-md bg-muted/40 p-2 text-[11px]">
-                    <p className="font-medium">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.provider}</p>
-                    <a
-                      className="block break-all text-primary underline underline-offset-2"
-                      href={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Ouvrir la source originale dans un nouvel onglet
-                    </a>
-                    <p>{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.excerpt}</p>
-                    <p className="mt-1 text-muted-foreground">
-                      L’extrait affiché est une notice de recherche, pas le texte intégral. Vérifiez le document original et les droits exacts avant toute approbation.
-                    </p>
-                    <p className="mt-1 break-all">Candidate ID : {rightsSelectedId}</p>
+          </div>
+          <div className="grid grid-cols-2 divide-x sm:grid-cols-4">
+            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Espace</p><p className="mt-1 text-xs font-semibold">Gestion du corpus</p></div>
+            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Protection</p><p className="mt-1 text-xs font-semibold">Droits vérifiés</p></div>
+            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Conservation</p><p className="mt-1 text-xs font-semibold">Quarantaine privée</p></div>
+            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Entraînement</p><p className="mt-1 text-xs font-semibold">Admission contrôlée</p></div>
+          </div>
+        </header>
+
+        <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs leading-5 text-blue-950">
+          <p className="font-semibold">Parcours recommandé</p>
+          <p className="mt-1">1. Choisir un dossier et charger ses sources · 2. examiner individuellement les droits · 3. conserver le document intégral en quarantaine · 4. contrôler le document · 5. préparer l’import du corpus après validation.</p>
+          <p className="mt-1 font-medium">Une source repérée ou approuvée n’est pas automatiquement entraînée. Aucun entraînement ne démarre depuis cet espace.</p>
+        </div>
+
+        {corpusOperator === "checking" && <div className="rounded-xl border bg-background p-4 text-xs text-muted-foreground"><LoaderCircle className="mr-2 inline size-4 animate-spin" />Vérification sécurisée de votre accès opérateur…</div>}
+        {corpusOperator === "signed-out" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs"><p className="font-semibold text-amber-950">Connexion requise</p><p className="mt-1 text-amber-900">Connectez-vous à BERSA avec le compte autorisé à administrer le corpus, puis rouvrez cet espace.</p></div>}
+        {corpusOperator === "not-allowlisted" && (
+          <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs">
+            <p className="font-semibold text-amber-950">Compte connecté, autorisation opérateur à activer</p>
+            <p className="text-amber-900">L’identifiant du compte connecté doit être inscrit dans la variable texte BERSA_TRAINING_OPERATOR_USER_IDS du Worker BERSA, dans Cloudflare → Settings → Variables and Secrets.</p>
+            <p className="break-all rounded-lg bg-white p-3 font-mono">{corpusOperatorUserId || "Identifiant utilisateur indisponible"}</p>
+            <Button size="sm" variant="outline" disabled={!corpusOperatorUserId} onClick={() => { void navigator.clipboard.writeText(corpusOperatorUserId).then(() => setOperatorSetupMessage("Identifiant copié."), () => setOperatorSetupMessage("Copie impossible. Sélectionnez l’identifiant ci-dessus.")); }}><Copy className="mr-1 size-3" />Copier l’identifiant</Button>
+            {operatorSetupMessage && <p role="status">{operatorSetupMessage}</p>}
+            <p className="text-amber-900">Ne partagez jamais une clé service_role, un mot de passe ou un jeton d’accès.</p>
+          </div>
+        )}
+        {corpusOperator === "unavailable" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">La vérification du service opérateur est momentanément indisponible. Les autres fonctions de BERSA restent accessibles.</div>}
+
+        {corpusOperator === "allowed" && (
+          <>
+            <section className="overflow-hidden rounded-2xl border bg-background shadow-sm">
+              <div className="border-b bg-white px-4 py-4 sm:px-5">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><ShieldCheck className="size-5" /></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2"><h3 className="text-base font-bold">1. Sources et examen des droits</h3><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-800">Contrôle humain obligatoire</span></div>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Chargez les notices du dossier, ouvrez la source originale et vérifiez la licence ou l’autorisation applicable à ce document précis.</p>
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-4 p-4 sm:p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <label className="mb-1 block text-xs font-semibold">Dossier scientifique à examiner</label>
+                    <select value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setRightsCandidates([]); setRightsSelectedId(""); setRightsMessage(""); setQuarantineDocuments([]); setQuarantinePreview(null); }} className="h-11 w-full rounded-lg border bg-background px-3 text-sm">
+                      <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
+                    </select>
+                  </div>
+                  <Button onClick={() => void loadRightsCandidates()} disabled={rightsLoading} className="h-11 w-full sm:w-auto">
+                    {rightsLoading ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Chargement…</> : <><Search className="mr-2 size-4" />Charger les sources</>}
+                  </Button>
+                </div>
+                {rightsMessage && <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs" role="status">{rightsMessage}</p>}
+                {rightsCandidates.length > 0 && (
+                  <div className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
+                    <label className="block text-xs font-semibold">Sélectionner une source
+                      <select value={rightsSelectedId} onChange={(event) => { setRightsSelectedId(event.target.value); setQuarantineMessage(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
+                        {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.decision ?? "À examiner"}</option>)}
+                      </select>
+                    </label>
+                    {rightsCandidates.find((item) => item.candidateId === rightsSelectedId) && (
+                      <div className="space-y-2 rounded-lg border bg-background p-3 text-xs">
+                        <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.provider}</span><span className="rounded-full bg-muted px-2 py-1">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.latestReview?.decision ?? "Aucune décision"}</span></div>
+                        <p className="font-semibold leading-5">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.title}</p>
+                        <a className="block break-all text-primary underline underline-offset-2" href={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl} target="_blank" rel="noopener noreferrer">Ouvrir la source originale ↗</a>
+                        <p className="leading-5 text-muted-foreground">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.excerpt}</p>
+                        <p className="rounded-md bg-amber-50 p-2 leading-5 text-amber-950">Attention : cet extrait est une notice de recherche, pas le document intégral. Vérifiez les droits du document exact avant de prendre une décision.</p>
+                        <p className="break-all text-[10px] text-muted-foreground">Identifiant de la source : {rightsSelectedId}</p>
+                      </div>
+                    )}
                   </div>
                 )}
-                <div className="space-y-2 rounded-md border p-3">
-                  <p className="text-xs font-medium">Document intégral — quarantaine privée</p>
-                  <p className="text-[11px] text-muted-foreground">Après approbation humaine des droits, ajoutez le document obtenu depuis la source originale. PDF, HTML, XML scientifique (JATS/TEI) et texte brut sont acceptés. Taille maximale : 2 Mio. Le document reste exclu de l’entraînement.</p>
-                  <label className="block space-y-1 text-xs">Format du contenu
-                    <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="h-9 w-full rounded-md border bg-background px-2">
-                      <option value="application/pdf">Document PDF</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
-                    </select>
-                  </label>
-                  {quarantineContentType === "application/pdf" ? (
-                    <label className="block space-y-1 text-xs">Fichier PDF original
-                      <input type="file" accept="application/pdf,.pdf" onChange={(event) => setQuarantinePdfFile(event.target.files?.[0] ?? null)} className="block w-full text-xs" />
-                      {quarantinePdfFile && <span className="text-muted-foreground">{quarantinePdfFile.name} · {(quarantinePdfFile.size / 1024 / 1024).toFixed(2)} Mio</span>}
-                    </label>
-                  ) : (
-                    <textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez ici le contenu intégral de la source autorisée…" className="min-h-32 w-full rounded-md border bg-background p-2 text-xs" maxLength={2 * 1024 * 1024} />
-                  )}
-                  <Button size="sm" variant="outline" onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || (quarantineContentType === "application/pdf" ? !quarantinePdfFile : !quarantineContent.trim())}>
-                    {quarantineBusy ? "Traitement…" : "Extraire et conserver en quarantaine"}
-                  </Button>
-                  {quarantineMessage && <p className="text-[11px] text-muted-foreground">{quarantineMessage}</p>}
-                </div>
-                <div className="space-y-2 rounded-md border p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-medium">Documents conservés — contrôle qualité</p>
-                    <Button size="sm" variant="outline" onClick={() => void loadQuarantinedDocuments()} disabled={quarantineListBusy}>
-                      {quarantineListBusy ? "Lecture…" : "Actualiser la quarantaine"}
-                    </Button>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">Consultez les textes privés déjà extraits. L’accès au texte exige une décision de droits toujours approuvée. La consultation ne rend jamais un document admissible à l’entraînement.</p>
-                  {quarantineDocuments.map((document) => (
-                    <div key={document.document_id} className="rounded-md bg-muted/40 p-2 text-[11px]">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-medium">{document.extracted_characters.toLocaleString()} caractères · {document.extraction_status}</span>
-                        <Button size="sm" variant="ghost" onClick={() => void openQuarantinedDocument(document.document_id)} disabled={quarantinePreviewBusy}>
-                          {quarantinePreviewBusy ? "Ouverture…" : "Consulter le texte"}
-                        </Button>
+
+                {rightsCandidates.length > 0 && (
+                  <details open className="group overflow-hidden rounded-xl border">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
+                      <div><p className="text-sm font-semibold">2. Document intégral — quarantaine privée</p><p className="mt-0.5 text-[11px] text-muted-foreground">Conserver le fichier original sans l’admettre à l’entraînement</p></div>
+                      <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
+                    </summary>
+                    <div className="space-y-3 border-t bg-slate-50/50 p-3 sm:p-4">
+                      <p className="text-xs leading-5 text-muted-foreground">Après approbation humaine des droits, ajoutez le document obtenu depuis la source originale. Formats acceptés : PDF, HTML, XML scientifique (JATS/TEI) et texte brut. Taille maximale : 2 Mio.</p>
+                      <label className="block text-xs font-semibold">Format du document
+                        <select value={quarantineContentType} onChange={(event) => { setQuarantineContentType(event.target.value); setQuarantinePdfFile(null); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal">
+                          <option value="application/pdf">Document PDF</option><option value="text/html">HTML</option><option value="application/xml">XML scientifique (JATS/TEI)</option><option value="text/plain">Texte brut</option>
+                        </select>
+                      </label>
+                      {quarantineContentType === "application/pdf" ? (
+                        <label className="block rounded-lg border border-dashed bg-background p-4 text-xs font-medium">Choisir le fichier PDF original
+                          <input type="file" accept="application/pdf,.pdf" onChange={(event) => setQuarantinePdfFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-xs font-normal" />
+                          {quarantinePdfFile && <span className="mt-2 block break-all text-muted-foreground">{quarantinePdfFile.name} · {(quarantinePdfFile.size / 1024 / 1024).toFixed(2)} Mio</span>}
+                        </label>
+                      ) : <label className="block text-xs font-semibold">Contenu intégral du document<textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez le contenu intégral de la source autorisée…" className="mt-1.5 min-h-36 w-full rounded-lg border bg-background p-3 text-xs font-normal leading-5" maxLength={2 * 1024 * 1024} /></label>}
+                      <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || (quarantineContentType === "application/pdf" ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
+                        {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Extraire et conserver en quarantaine</>}
+                      </Button>
+                      {quarantineMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{quarantineMessage}</p>}
+                    </div>
+                  </details>
+                )}
+
+                {rightsCandidates.length > 0 && (
+                  <details className="group overflow-hidden rounded-xl border">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
+                      <div><p className="text-sm font-semibold">3. Registre de quarantaine et contrôle qualité</p><p className="mt-0.5 text-[11px] text-muted-foreground">Consulter les documents déjà conservés et leurs empreintes</p></div>
+                      <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
+                    </summary>
+                    <div className="space-y-3 border-t p-3 sm:p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Les documents conservés restent privés et exclus de l’entraînement.</p><Button size="sm" variant="outline" onClick={() => void loadQuarantinedDocuments()} disabled={quarantineListBusy}>{quarantineListBusy ? "Lecture…" : "Actualiser la liste"}</Button></div>
+                      {quarantineDocuments.map((document) => (
+                        <div key={document.document_id} className="space-y-1 rounded-lg border bg-slate-50 p-3 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{document.extracted_characters.toLocaleString()} caractères · {document.extraction_status}</span><Button size="sm" variant="outline" onClick={() => void openQuarantinedDocument(document.document_id)} disabled={quarantinePreviewBusy}>{quarantinePreviewBusy ? "Ouverture…" : "Consulter le texte"}</Button></div>
+                          <p className="break-all text-[10px] text-muted-foreground">SHA-256 : {document.sha256}</p><p className="break-all text-[10px] text-muted-foreground">ID de quarantaine : {document.document_id}</p><p className="text-[10px] text-muted-foreground">Enregistré : {new Date(document.created_at).toLocaleString()} · Entraînement : non autorisé à ce stade</p>
+                        </div>
+                      ))}
+                      {!quarantineDocuments.length && <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Aucun document affiché. Utilisez « Actualiser la liste » pour vérifier le dossier sélectionné.</p>}
+                      {quarantinePreview && <div className="space-y-2 rounded-lg border bg-background p-3"><p className="text-xs font-semibold">Aperçu du document privé</p><p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs leading-5">{quarantinePreview.content.slice(0, 20000)}</pre><p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères. Le document complet reste privé.</p></div>}
+                    </div>
+                  </details>
+                )}
+
+                {rightsCandidates.length > 0 && (
+                  <details className="group overflow-hidden rounded-xl border">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
+                      <div><p className="text-sm font-semibold">4. Décision juridique humaine</p><p className="mt-0.5 text-[11px] text-muted-foreground">Enregistrer, refuser ou révoquer une autorisation</p></div>
+                      <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
+                    </summary>
+                    <div className="space-y-3 border-t p-3 sm:p-4">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="text-xs font-semibold">Décision<select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="approved">Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option></select></label>
+                        <label className="text-xs font-semibold">Fondement juridique<select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option></select></label>
                       </div>
-                      <p className="break-all text-muted-foreground">SHA-256 : {document.sha256}</p>
-                      <p className="break-all text-muted-foreground">ID de quarantaine à reporter dans le JSONL : {document.document_id}</p>
-                      <p>Enregistré : {new Date(document.created_at).toLocaleString()}</p>
-                      <p className="text-muted-foreground">Éligible à l’entraînement : non</p>
+                      <label className="block text-xs font-semibold">URL de la preuve juridique<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
+                      <label className="block text-xs font-semibold">Description de la preuve et des conditions vérifiées<textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="Précisez le titulaire des droits, la licence, sa portée et les conditions applicables au document…" className="mt-1.5 min-h-24 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label>
+                      <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
+                        <p className="font-semibold">Confirmation obligatoire pour une approbation</p>
+                        <label className="flex items-start gap-2"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
+                        <label className="flex items-start gap-2"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} className="mt-0.5" /><span>J’ai vérifié que les adaptations et transformations nécessaires sont autorisées.</span></label>
+                      </div>
+                      <Button onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId} className="w-full sm:w-auto">{rightsBusy ? "Enregistrement…" : "Enregistrer la décision humaine"}</Button>
+                      {rightsMessage && <p className="text-xs leading-5 text-muted-foreground" role="status">{rightsMessage}</p>}
                     </div>
-                  ))}
-                  {quarantinePreview && (
-                    <div className="space-y-1 rounded-md border bg-background p-2">
-                      <p className="text-xs font-semibold">Aperçu du document privé</p>
-                      <p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p>
-                      <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-4">{quarantinePreview.content.slice(0, 20000)}</pre>
-                      <p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères dans l’interface. Le document complet reste privé et exclu de l’entraînement.</p>
-                    </div>
-                  )}
+                  </details>
+                )}
+              </div>
+            </section>
+
+            <details className="group overflow-hidden rounded-2xl border bg-background shadow-sm">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 [&::-webkit-details-marker]:hidden sm:px-5">
+                <div className="rounded-xl bg-indigo-50 p-2.5 text-indigo-700"><Database className="size-5" /></div>
+                <div className="min-w-0 flex-1"><h3 className="text-sm font-bold">5. Admission contrôlée du corpus dans Supabase</h3><p className="mt-1 text-xs text-muted-foreground">Importer un fichier JSONL uniquement après vérification et conservation des documents.</p></div>
+                <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
+              </summary>
+              <div className="space-y-3 border-t bg-slate-50/50 p-4 sm:p-5">
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">L’import vérifie le texte intégral, l’URL, l’empreinte du fichier privé et la validation humaine actuelle. Il ne lance aucun entraînement. Ne renseignez « includeInTraining=true » que lorsque tous les contrôles requis sont réunis.</div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-semibold">Dossier<select value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setRightsCandidates([]); setRightsSelectedId(""); setRightsMessage(""); }} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal"><option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option></select></label>
+                  <label className="text-xs font-semibold">Identifiant commun du corpus<input value={corpusId} onChange={(event) => setCorpusId(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={80} /></label>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <label className="space-y-1 text-xs">Décision
-                    <select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as "approved" | "rejected" | "revoked")} className="h-9 w-full rounded-md border bg-background px-2">
-                      <option value="approved">Approuver pour admission</option><option value="rejected">Refuser</option><option value="revoked">Révoquer une décision antérieure</option>
-                    </select>
-                  </label>
-                  <label className="space-y-1 text-xs">Fondement juridique
-                    <select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2">
-                      <option value="public-domain">Domaine public</option><option value="cc0">CC0</option><option value="cc-by">Creative Commons BY</option><option value="cc-by-sa">Creative Commons BY-SA</option><option value="explicit-permission">Permission écrite explicite</option>
-                    </select>
-                  </label>
-                </div>
-                <label className="block space-y-1 text-xs">URL de la preuve juridique
-                  <input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="h-9 w-full rounded-md border bg-background px-2" maxLength={2048} />
-                </label>
-                <label className="block space-y-1 text-xs">Description de la preuve et des conditions vérifiées
-                  <textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} placeholder="Licence, titulaire, portée et conditions vérifiées…" className="min-h-20 w-full rounded-md border bg-background p-2" maxLength={2000} />
-                </label>
-                <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} /><span>J’ai vérifié que l’utilisation commerciale est autorisée.</span></label>
-                <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} /><span>J’ai vérifié que les adaptations et transformations nécessaires sont autorisées.</span></label>
-                <Button size="sm" onClick={() => void submitRightsReview()} disabled={rightsBusy || !rightsSelectedId}>
-                  {rightsBusy ? "Enregistrement…" : "Enregistrer la décision humaine"}
-                </Button>
-              </>
-            )}
-            {rightsMessage && <p className="text-xs text-muted-foreground" role="status">{rightsMessage}</p>}
-          </div>
+                <label className="block rounded-lg border border-dashed bg-background p-3 text-xs font-semibold">Fichier JSONL · maximum 5 Mio<input type="file" accept=".jsonl,application/x-ndjson,application/json" onChange={(event) => setCorpusFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full font-normal" />{corpusFile && <span className="mt-1 block break-all text-muted-foreground">{corpusFile.name} · {(corpusFile.size / 1024 / 1024).toFixed(2)} Mio</span>}</label>
+                <p className="text-[11px] leading-5 text-muted-foreground">Chaque ligne doit contenir le texte intégral exact, sourceUrl, candidateId, quarantineDocumentId, attribution, authorization et includeInTraining. Le même identifiant réunit les dossiers d’une même version de corpus.</p>
+                <Button onClick={() => void importReviewedCorpus()} disabled={!corpusFile || corpusBusy || !corpusId.trim()} className="w-full sm:w-auto">{corpusBusy ? "Import en cours…" : "Vérifier et importer dans Supabase"}</Button>
+                {corpusMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{corpusMessage}</p>}
+              </div>
+            </details>
+          </>
         )}
-        {corpusOperator === "allowed" && (
-          <div className="space-y-2 rounded-lg border bg-background p-3">
-            <div>
-              <p className="text-xs font-semibold">Importer un corpus scientifique vers Supabase</p>
-              <p className="text-[11px] text-muted-foreground">Réservé aux opérateurs autorisés. Format JSONL, maximum 5 Mio. Utilisez le même identifiant pour réunir les dix dossiers d’un même corpus ; créez un nouvel identifiant pour une nouvelle version du corpus. Chaque ligne doit fournir le texte intégral exact du document en quarantaine, son sourceUrl, candidateId, quarantineDocumentId, attribution, authorization et includeInTraining=true. Le serveur compare le texte, l’URL et l’empreinte au fichier privé avant toute admission. Les autorisations « CC », domaine public et permission explicite sont admises seulement si le registre contient une validation humaine actuelle ; l’import ne lance aucun entraînement.</p>
+
+        <details className="group overflow-hidden rounded-2xl border bg-background shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 [&::-webkit-details-marker]:hidden sm:px-5">
+            <div className="rounded-xl bg-sky-50 p-2.5 text-sky-700"><Activity className="size-5" /></div>
+            <div className="min-w-0 flex-1"><h3 className="text-sm font-bold">Outils de diagnostic technique</h3><p className="mt-1 text-xs text-muted-foreground">Appareil, stockage, recherche publique et moteur local.</p></div>
+            <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="space-y-4 border-t p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-2"><Button size="sm" onClick={() => void runDeviceTests()} disabled={running}><Activity className="mr-1 size-4" />{running ? "Vérification…" : "Tester l'appareil et le stockage"}</Button>{!engineReady && <Button size="sm" variant="outline" onClick={onActivateEngine}><Play className="mr-1 size-4" />Activer le moteur local</Button>}<span className="text-xs text-muted-foreground">{engineReady ? "Moteur local actif" : "Moteur local non activé"}</span></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-semibold">Recherche publique et bibliothèque</p><input value={researchQuery} onChange={(event) => setResearchQuery(event.target.value)} className="h-10 w-full rounded-lg border bg-background px-3 text-xs" placeholder="Sujet à rechercher" /><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void runResearchTest()} disabled={!researchQuery.trim()}>Tester Internet</Button><Button size="sm" variant="outline" onClick={() => void runLibraryTest()} disabled={!items.length}>Tester les documents</Button></div></div>
+              <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-semibold">Réponse du moteur local</p><input value={modelPrompt} onChange={(event) => setModelPrompt(event.target.value)} className="h-10 w-full rounded-lg border bg-background px-3 text-xs" /><Button size="sm" variant="outline" onClick={() => void runModelTest()} disabled={!engineReady || !modelPrompt.trim()}>Lancer le test du modèle</Button></div>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <label className="space-y-1 text-xs">Dossier
-                <select value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setRightsCandidates([]); setRightsSelectedId(""); setRightsMessage(""); }} className="h-9 w-full rounded-md border bg-background px-2">
-                  <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
-                </select>
-              </label>
-              <label className="space-y-1 text-xs">Identifiant commun du corpus
-                <input value={corpusId} onChange={(event) => setCorpusId(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2" maxLength={80} />
-              </label>
-            </div>
-            <input type="file" accept=".jsonl,application/x-ndjson,application/json" onChange={(event) => setCorpusFile(event.target.files?.[0] ?? null)} className="block w-full text-xs" />
-            <Button size="sm" onClick={() => void importReviewedCorpus()} disabled={!corpusFile || corpusBusy || !corpusId.trim()}>
-              {corpusBusy ? "Import en cours…" : "Importer dans Supabase"}
-            </Button>
-            {corpusMessage && <p className="text-xs text-muted-foreground" role="status">{corpusMessage}</p>}
+            {modelAnswer && <div className="max-h-48 overflow-auto rounded-xl border bg-muted/30 p-3 text-xs leading-5"><strong>Réponse du test :</strong><p className="mt-1 whitespace-pre-wrap">{modelAnswer}</p></div>}
+            {results.length > 0 && <div className="space-y-2 rounded-xl border p-3">{results.map((result) => <div key={result.id} className="flex items-start gap-2 border-b pb-2 last:border-0 last:pb-0"><StatusIcon status={result.status} /><div className="min-w-0"><p className="text-xs font-semibold">{result.label}</p><p className="text-xs leading-5 text-muted-foreground">{result.detail}</p></div></div>)}</div>}
+            <p className="text-[11px] leading-5 text-muted-foreground">Les tests Internet nécessitent une connexion. Le test du modèle utilise le moteur déjà activé. Le test de stockage crée puis supprime une donnée temporaire.</p>
           </div>
-        )}
-        {corpusOperator === "checking" && <p className="text-[11px] text-muted-foreground">Vérification de l’accès opérateur au corpus…</p>}
-        {corpusOperator === "signed-out" && (
-          <div className="rounded-lg border bg-background p-3 text-xs">
-            <p className="font-semibold">Connexion requise</p>
-            <p className="mt-1 text-muted-foreground">Connectez-vous à BERSA avec le compte qui administrera le corpus, puis rouvrez « Tests techniques ».</p>
-          </div>
-        )}
-        {corpusOperator === "not-allowlisted" && (
-          <div className="space-y-2 rounded-lg border bg-background p-3 text-xs">
-            <p className="font-semibold">Compte connecté, autorisation opérateur à activer</p>
-            <p className="text-muted-foreground">La session Supabase est valide, mais ce compte n’est pas encore inscrit dans la liste des opérateurs. Dans Cloudflare, ouvrez le Worker de BERSA, puis Settings → Variables and Secrets. Ajoutez la variable texte <code>BERSA_TRAINING_OPERATOR_USER_IDS</code> avec l’identifiant ci-dessous comme valeur. Pour plusieurs opérateurs, séparez les identifiants par des virgules, puis redéployez le Worker.</p>
-            <p className="break-all rounded bg-muted p-2 font-mono">{corpusOperatorUserId || "Identifiant utilisateur indisponible"}</p>
-            <Button size="sm" variant="outline" disabled={!corpusOperatorUserId} onClick={() => {
-              void navigator.clipboard.writeText(corpusOperatorUserId).then(
-                () => setOperatorSetupMessage("Identifiant copié. Collez-le uniquement dans les paramètres Cloudflare de votre Worker."),
-                () => setOperatorSetupMessage("Copie impossible sur cet appareil. Sélectionnez l’identifiant ci-dessus.")
-              );
-            }}><Copy className="mr-1 size-3" />Copier mon identifiant</Button>
-            {operatorSetupMessage && <p className="text-muted-foreground" role="status">{operatorSetupMessage}</p>}
-            <p className="text-muted-foreground">Cet identifiant n’est pas une clé secrète. Ne collez jamais ici une clé service_role, un mot de passe ou un jeton d’accès.</p>
-          </div>
-        )}
-        {corpusOperator === "unavailable" && <p className="text-[11px] text-muted-foreground">Vérification du service d’import indisponible. Les fonctions de BERSA restent accessibles.</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => void runDeviceTests()} disabled={running}><Activity className="mr-1 size-4" />{running ? "Vérification…" : "Tester l'appareil et le stockage"}</Button>
-          {!engineReady && <Button size="sm" variant="outline" onClick={onActivateEngine}><Play className="mr-1 size-4" />Activer le moteur local</Button>}
-          <span className="self-center text-[11px] text-muted-foreground">{engineReady ? "Moteur local actif" : "Moteur local non activé"}</span>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div className="space-y-2 rounded-lg border bg-background p-3">
-            <p className="text-xs font-semibold">Tester la recherche publique</p>
-            <input value={researchQuery} onChange={(event) => setResearchQuery(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2 text-xs" placeholder="Sujet à rechercher" />
-            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void runResearchTest()} disabled={!researchQuery.trim()}>Tester Internet</Button><Button size="sm" variant="outline" onClick={() => void runLibraryTest()} disabled={!items.length}>Tester les documents</Button></div>
-          </div>
-          <div className="space-y-2 rounded-lg border bg-background p-3">
-            <p className="text-xs font-semibold">Tester une réponse du modèle local</p>
-            <input value={modelPrompt} onChange={(event) => setModelPrompt(event.target.value)} className="h-9 w-full rounded-md border bg-background px-2 text-xs" />
-            <Button size="sm" variant="outline" onClick={() => void runModelTest()} disabled={!engineReady || !modelPrompt.trim()}>Lancer le test du modèle</Button>
-          </div>
-        </div>
-        {modelAnswer && <div className="max-h-40 overflow-auto rounded-lg border bg-background p-3 text-xs leading-5"><strong>Réponse du test :</strong><p className="mt-1 whitespace-pre-wrap">{modelAnswer}</p></div>}
-        {results.length > 0 && <div className="space-y-1 rounded-lg border bg-background p-2">{results.map((result) => <div key={result.id} className="flex items-start gap-2 py-1 text-xs"><StatusIcon status={result.status} /><div className="min-w-0"><p className="font-medium">{result.label}</p><p className="text-muted-foreground">{result.detail}</p></div></div>)}</div>}
-        <p className="text-[10px] text-muted-foreground">Les tests de recherche nécessitent Internet. Le test du modèle utilise le moteur déjà activé. Les tests de stockage créent puis suppriment une donnée temporaire.</p>
+        </details>
+
+        <footer className="rounded-xl border bg-white px-4 py-3 text-[11px] leading-5 text-muted-foreground">
+          <p className="font-semibold text-foreground">Principe de sécurité BERSA-LM</p>
+          <p>La découverte d’une source, l’examen de ses droits, la conservation en quarantaine et l’admission au corpus sont des opérations distinctes. Aucun document n’est utilisé pour l’entraînement sans les contrôles prévus.</p>
+          <p className="mt-1">Les tests techniques sont indépendants de l’atelier de rédaction et ne rédigent ni ne modifient vos documents.</p>
+        </footer>
       </div>
     </section>
   );
