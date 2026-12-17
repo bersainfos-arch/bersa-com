@@ -32,6 +32,8 @@ const TRUSTED_BERSA_SOURCE_ROOTS = new Set([
   "jamanetwork.com","annualreviews.org","cambridge.org","oxfordacademic.com","oup.com","jstor.org","projectmuse.org","aps.org","aip.org","acs.org","rsc.org",
   "ieee.org","acm.org","ssrn.com","biorxiv.org","medrxiv.org","researchsquare.com","core.ac.uk","semanticscholar.org","openalex.org","crossref.org","datacite.org",
   "un.org","who.int","unesco.org","worldbank.org","oecd.org","imf.org","wipo.int","ohchr.org","europa.eu","legislation.gov.uk","gov.uk",
+  "ilo.org","unicef.org","unhcr.org","fao.org","unesdoc.unesco.org","data.europa.eu","eur-lex.europa.eu","curia.europa.eu","icj-cij.org","icc-cpi.int",
+  "hal.science","theses.fr","persee.fr","cairn.info","erudit.org","ajol.info","scielo.org","redalyc.org","openaire.eu","figshare.com","dryad.org","dataverse.harvard.edu","protocols.io","researchgate.net","academia.edu",
   "leganet.cd","droitcongolais.info","gouv.cd","presidence.cd","assemblee-nationale.cd","senat.cd"
 ]);
 
