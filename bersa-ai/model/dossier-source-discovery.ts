@@ -42,14 +42,9 @@ function normalizeForRelevance(value: string): string {
 }
 
 function containsWholeRelevanceTerm(text: string, term: string): boolean {
-  const escaped = normalizeForRelevance(term)
-    .replace(/[.*+?^${}()|[\]\\]/g, "\\function isRelevantToDossier(dossierId: string, title: string, excerpt: string): boolean {
-  const terms = RELEVANCE_TERMS[dossierId] ?? [];
-  const text = normalizeForRelevance(title + " " + excerpt);
-  return terms.some((term) => text.includes(normalizeForRelevance(term)));
-}")
-    .replace(/\\s+/g, "\\\\s+");
-  return new RegExp("(?:^|[^a-z0-9])" + escaped + "(?:$|[^a-z0-9])", "u").test(text);
+  const normalizedText = " " + text.replace(/[^a-z0-9]+/g, " ") + " ";
+  const normalizedTerm = normalizeForRelevance(term).replace(/[^a-z0-9]+/g, " ").trim();
+  return normalizedText.includes(" " + normalizedTerm + " ");
 }
 
 function isRelevantToDossier(dossierId: string, title: string, excerpt: string): boolean {
