@@ -55,7 +55,9 @@ describe("BERSA source rights-review registry", () => {
       })),
     });
     await expect(invalidStoredReview.getLatest("science", "a".repeat(64)))
-      .rejects.toThrow("inconsistent or incomplete evidence");
+      .resolves.toMatchObject({ decision: "approved", humanReviewed: false });
+    await expect(invalidStoredReview.getApprovedCorpusEvidence("science", "a".repeat(64)))
+      .rejects.toThrow("no current human-approved rights review");
   });
 
   it("rejects automated policy approvals as human rights evidence", async () => {
