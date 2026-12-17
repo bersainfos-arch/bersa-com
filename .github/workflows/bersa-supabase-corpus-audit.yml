@@ -1,0 +1,55 @@
+name: BERSA — Vérification du corpus Supabase (sans entraînement)
+
+on:
+  workflow_dispatch:
+    inputs:
+      corpus_id:
+        description: "Identifiant du corpus à auditer dans le bucket privé BERSA"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bersa-corpus-readonly-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    environment: bersa-training
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+
+      - name: Vérifier le bucket privé et les migrations Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          test -n "$BERSA_AI_STORAGE_BUCKET"
+          bun run bersa:supabase:preflight
+
+      - name: Auditer le corpus et les droits actuels (lecture seule)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+          BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
+        run: bun run bersa:supabase:corpus-preflight
+
+      - name: Résultat
+        if: success()
+        run: echo "Audit terminé. Aucun entraînement, aucune activation et aucune modification du corpus n'ont été effectués."
