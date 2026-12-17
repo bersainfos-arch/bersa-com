@@ -46,6 +46,7 @@ describe("BERSA dossier source discovery", () => {
   it("canonicalizes tracking parameters, fragments and query ordering", async () => {
     const { searchPublicWeb } = await import("../src/public-web-research");
     vi.mocked(searchPublicWeb).mockResolvedValueOnce({
+      context: "Recherche scientifique et résultats.",
       sources: [{
         title: "Étude scientifique",
         url: "https://EXAMPLE.org/paper?z=2&utm_source=mail&a=1#section",
