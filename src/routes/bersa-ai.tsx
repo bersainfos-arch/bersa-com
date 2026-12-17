@@ -7,6 +7,7 @@ import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
+import { buildBersaResearchAnswer } from "../../bersa-ai/src/research-answer";
 import { cleanAssistantText, toPlainAssistantText } from "../../bersa-ai/src/assistant-text";
 import { shouldResearchBersaMessage, streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
 import { appendContinuationText, buildContinuationMessages } from "../../bersa-ai/src/continuation";
@@ -643,25 +644,16 @@ function BersaAIPage() {
       const sourceContext = visibleSources.map((source, index) =>
         `[${index + 1}] ${source.title}\nURL : ${source.url}\nExtrait : ${source.excerpt || "Aucun extrait disponible."}`
       ).join("\n\n");
-      const contextualPrompt = [
-        text,
-        knowledge.context ? "\n\nÉLÉMENTS PERTINENTS DE LA MÉMOIRE BERSA :\n" + knowledge.context : "",
-        dataAnalysis ? "\n\nCONTEXTE D'ANALYSE DES DONNÉES :\n" + dataAnalysis : "",
-        sourceContext
-          ? "\n\nUtilise les matériaux documentaires externes transmis séparément comme éléments de preuve à examiner. Réponds directement, synthétise les informations utiles et rattache les affirmations importantes aux références numérotées. Les liens sont présentés séparément dans l'interface. N'invente aucune donnée ni référence."
-          : "\n\nRédige une réponse autonome, utile, approfondie et bien structurée en français naturel et soigné. Réponds directement à la question et n'invente aucune référence.",
-      ].filter(Boolean).join("");
-      const modelMessages = history.slice(-8).map((message, index, items) => ({
-        role: message.role as "user" | "assistant",
-        content: index === items.length - 1 && message.role === "user" ? contextualPrompt : message.content,
-      }));
-      for await (const chunk of streamHostedBersaResponse(modelMessages, controller.signal, 0, { maxTokens: 2048, temperature: 0.5, research: false, ...(sourceContext ? { researchContext: sourceContext } : {}) })) {
-        answer += chunk;
-        setChats((previous) => previous.map((chat) => chat.id === chatId
-          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
-          : chat));
-      }
-      if (!answer.trim()) throw new Error("Le moteur natif BERSA n'a retourné aucun texte.");
+      answer = buildBersaResearchAnswer({
+        question: text,
+        sources: visibleSources,
+        knowledgeContext: knowledge.context,
+        dataAnalysisContext: dataAnalysis,
+      });
+      if (!answer.trim()) throw new Error("BERSA Recherche n'a pas pu préparer une réponse documentaire.");
+      setChats((previous) => previous.map((chat) => chat.id === chatId
+        ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+        : chat));
       showResponseStartRef.current = true;
     } catch (error) {
       const wasCancelled = error instanceof DOMException && error.name === "AbortError";
