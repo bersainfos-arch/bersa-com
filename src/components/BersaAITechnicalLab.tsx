@@ -513,32 +513,57 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       } else {
         quarantineSource = await blob.text();
       }
-      const quarantineResponse = await fetch("/api/bersa-corpus-document-quarantine", {
+      const quarantinePayload: Record<string, unknown> = {
+        dossierId: corpusDossier,
+        candidateId: selected.candidateId,
+        contentType: contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType,
+        sourceEncoding: contentType === "application/pdf" ? "base64" : "text",
+        sourceUrl: resolvedSourceUrl,
+        sourceContent: quarantineSource,
+      };
+      let quarantineResponse = await fetch("/api/bersa-corpus-document-quarantine", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({
-          dossierId: corpusDossier,
-          candidateId: selected.candidateId,
-          contentType: contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType,
-          sourceEncoding: contentType === "application/pdf" ? "base64" : "text",
-          sourceUrl: resolvedSourceUrl,
-          sourceContent: quarantineSource,
-        }),
+        body: JSON.stringify(quarantinePayload),
       });
-      const quarantineResult = await quarantineResponse.json() as {
+      let quarantineResult = await quarantineResponse.json() as {
         error?: string; characterCount?: number; document?: { sha256?: string };
+        ocrRequired?: boolean; warnings?: string[];
       };
+      if (!quarantineResponse.ok && quarantineResult.ocrRequired && contentType === "application/pdf") {
+        setQuarantineMessage("PDF scanné détecté. OCR français/anglais en cours avant la mise en quarantaine…");
+        const ocr = await runBersaDocumentOcr(new File([blob], fileName, { type: "application/pdf" }), {
+          maximumBytes: 8 * 1024 * 1024,
+          maximumPdfPages: 8,
+          onProgress: (progress, status) => setQuarantineMessage(status + " (" + Math.round(progress * 100) + " %)"),
+        });
+        if (ocr.text.trim().length < 20) throw new Error("OCR terminé sans texte suffisamment fiable. Le document original a été téléchargé, mais n’a pas été admis en quarantaine.");
+        quarantinePayload.ocrText = ocr.text;
+        quarantinePayload.ocrPagesScanned = ocr.pagesScanned;
+        quarantinePayload.ocrPartial = ocr.warnings.some((warning) => /limité aux/i.test(warning));
+        quarantineResponse = await fetch("/api/bersa-corpus-document-quarantine", {
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify(quarantinePayload),
+        });
+        quarantineResult = await quarantineResponse.json() as {
+          error?: string; characterCount?: number; document?: { sha256?: string };
+          ocrRequired?: boolean; warnings?: string[];
+        };
+        if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
+      }
       if (!quarantineResponse.ok) {
         throw new Error(quarantineResult.error || "Contrôle d'extraction requis.");
       }
       quarantinedSuccessfully = true;
       await loadQuarantinedDocuments();
       setQuarantineMessage(
-        "Document téléchargé et automatiquement conservé en quarantaine privée (" +
+        "Document original et texte conservés en quarantaine privée (" +
         (quarantineResult.characterCount ?? 0).toLocaleString() +
-        " caractères). Registre actualisé. Empreinte : " +
+        " caractères). Registre actualisé. Empreinte du texte : " +
         (quarantineResult.document?.sha256 ?? "indisponible") +
-        ". Le document reste exclu de l’entraînement."
+        (quarantinePayload.ocrText ? ". Extraction OCR : " + String(quarantinePayload.ocrPagesScanned) + " page(s), " + (quarantinePayload.ocrPartial ? "partielle" : "sans troncature détectée") : ". Extraction native.") +
+        " Le document reste exclu de l’entraînement."
       );
     } catch (error) {
       const detail = error instanceof Error ? error.message : "erreur inconnue.";
