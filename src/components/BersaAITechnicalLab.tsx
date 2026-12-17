@@ -24,7 +24,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [researchQuery, setResearchQuery] = useState("intelligence artificielle et éducation");
   const [modelPrompt, setModelPrompt] = useState("Réponds simplement : quel est le rôle d'un moteur informatique ?");
   const [modelAnswer, setModelAnswer] = useState("");
-  const [corpusOperator, setCorpusOperator] = useState<"checking" | "allowed" | "denied" | "unavailable">("checking");
+  const [corpusOperator, setCorpusOperator] = useState<"checking" | "allowed" | "signed-out" | "not-allowlisted" | "unavailable">("checking");
+  const [corpusOperatorUserId, setCorpusOperatorUserId] = useState("");
+  const [operatorSetupMessage, setOperatorSetupMessage] = useState("");
   const [corpusFile, setCorpusFile] = useState<File | null>(null);
   const [corpusDossier, setCorpusDossier] = useState("general");
   const [corpusId, setCorpusId] = useState("bersa-general-20261216");
@@ -49,15 +51,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const { data, error } = await supabase.auth.getSession();
         const token = data.session?.access_token;
         if (error || !token) {
-          if (active) setCorpusOperator("denied");
+          if (active) setCorpusOperator("signed-out");
           return;
         }
+        const { data: userData } = await supabase.auth.getUser();
+        if (active) setCorpusOperatorUserId(userData.user?.id ?? "");
         const response = await fetch("/api/bersa-corpus-import", {
           method: "GET",
           headers: { authorization: "Bearer " + token },
           cache: "no-store",
         });
-        if (active) setCorpusOperator(response.ok ? "allowed" : response.status === 403 || response.status === 401 ? "denied" : "unavailable");
+        if (active) {
+          setCorpusOperator(response.ok ? "allowed" : response.status === 401 ? "signed-out" : response.status === 403 ? "not-allowlisted" : "unavailable");
+        }
       } catch {
         if (active) setCorpusOperator("unavailable");
       }
@@ -357,6 +363,27 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </div>
         )}
         {corpusOperator === "checking" && <p className="text-[11px] text-muted-foreground">Vérification de l’accès opérateur au corpus…</p>}
+        {corpusOperator === "signed-out" && (
+          <div className="rounded-lg border bg-background p-3 text-xs">
+            <p className="font-semibold">Connexion requise</p>
+            <p className="mt-1 text-muted-foreground">Connectez-vous à BERSA avec le compte qui administrera le corpus, puis rouvrez « Tests techniques ».</p>
+          </div>
+        )}
+        {corpusOperator === "not-allowlisted" && (
+          <div className="space-y-2 rounded-lg border bg-background p-3 text-xs">
+            <p className="font-semibold">Compte connecté, autorisation opérateur à activer</p>
+            <p className="text-muted-foreground">La session Supabase est valide, mais ce compte n’est pas encore inscrit dans la liste des opérateurs. Dans Cloudflare, ouvrez le Worker de BERSA, puis Settings → Variables and Secrets. Ajoutez la variable texte <code>BERSA_TRAINING_OPERATOR_USER_IDS</code> avec l’identifiant ci-dessous comme valeur. Pour plusieurs opérateurs, séparez les identifiants par des virgules, puis redéployez le Worker.</p>
+            <p className="break-all rounded bg-muted p-2 font-mono">{corpusOperatorUserId || "Identifiant utilisateur indisponible"}</p>
+            <Button size="sm" variant="outline" disabled={!corpusOperatorUserId} onClick={() => {
+              void navigator.clipboard.writeText(corpusOperatorUserId).then(
+                () => setOperatorSetupMessage("Identifiant copié. Collez-le uniquement dans les paramètres Cloudflare de votre Worker."),
+                () => setOperatorSetupMessage("Copie impossible sur cet appareil. Sélectionnez l’identifiant ci-dessus.")
+              );
+            }}><Copy className="mr-1 size-3" />Copier mon identifiant</Button>
+            {operatorSetupMessage && <p className="text-muted-foreground" role="status">{operatorSetupMessage}</p>}
+            <p className="text-muted-foreground">Cet identifiant n’est pas une clé secrète. Ne collez jamais ici une clé service_role, un mot de passe ou un jeton d’accès.</p>
+          </div>
+        )}
         {corpusOperator === "unavailable" && <p className="text-[11px] text-muted-foreground">Vérification du service d’import indisponible. Les fonctions de BERSA restent accessibles.</p>}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => void runDeviceTests()} disabled={running}><Activity className="mr-1 size-4" />{running ? "Vérification…" : "Tester l'appareil et le stockage"}</Button>
