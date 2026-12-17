@@ -450,6 +450,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
       // Android/WebViews may discard a synthetic click after awaited network work.
       // Keep the Blob URL in the UI and let the user activate a real, visible anchor.
+      const objectUrl = URL.createObjectURL(blob);
       if (downloadReady?.url) URL.revokeObjectURL(downloadReady.url);
       setDownloadReady({ url: objectUrl, name: fileName });
       if (contentType === "application/pdf") {
