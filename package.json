@@ -22,7 +22,8 @@
     "bersa:train:supabase-micro": "bun run bersa-ai/scripts/run-supabase-micro-training.ts",
     "bersa:supabase:preflight": "bun run bersa-ai/scripts/verify-supabase-readiness.ts",
     "bersa:supabase:corpus-preflight": "bun run bersa-ai/scripts/verify-supabase-corpus-readiness.ts",
-    "bersa:corpus:discover-all-supabase": "bun run bersa-ai/scripts/discover-all-dossiers-to-supabase.ts"
+    "bersa:corpus:discover-all-supabase": "bun run bersa-ai/scripts/discover-all-dossiers-to-supabase.ts",
+    "bersa:engine:smoke": "vitest run --config vitest.bersa-model.config.ts bersa-ai/model/native-cpu-engine-smoke.test.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",
