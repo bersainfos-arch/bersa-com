@@ -67,9 +67,10 @@ export function HomeFeed() {
   const loadFeed = async () => {
     try {
       setLoadingPosts(true);
-      const [feedRes, likesRes, coursesRes, booksRes] = await Promise.all([
+      const [feedRes, likesRes, favoritesRes, coursesRes, booksRes] = await Promise.all([
         user ? getCommunityFeed().catch(() => ({ posts: [], comments: [] })) : Promise.resolve({ posts: [], comments: [] }),
         user ? (supabase.from("community_post_likes" as any) as any).select("post_id").eq("user_id", user.id) : Promise.resolve({ data: [] }),
+        user ? (supabase.from("user_favorites" as any) as any).select("item_type,item_id").eq("user_id", user.id) : Promise.resolve({ data: [] }),
         supabase.from("courses").select("id, title, domain").eq("status", "published").limit(4),
         supabase.from("books").select("id, title, author, domain, cover_path, summary").eq("status", "approved").limit(4),
       ]);
@@ -77,6 +78,7 @@ export function HomeFeed() {
       setSuggestedCourses((coursesRes.data as any) || []);
 
       const userLikesSet = new Set((likesRes?.data || []).map((l: any) => l.post_id));
+      const userFavoritesSet = new Set((favoritesRes?.data || []).map((item: any) => `${item.item_type}:${item.item_id}`));
       const commentsByPost: Record<string, Array<{ id: string; authorName: string; text: string; time: string }>> = {};
       
       ((feedRes.comments as any[]) || []).forEach((c: any) => {
@@ -107,6 +109,7 @@ export function HomeFeed() {
           fileUrl: p.media_type === "pdf" ? p.media_url : undefined,
           likes: p.likes_count || 0,
           isLiked: userLikesSet.has(p.id),
+          isSaved: userFavoritesSet.has(`community_post:${p.id}`),
           comments: commentsByPost[p.id] || [],
           date: new Date(p.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }),
         });
@@ -122,6 +125,7 @@ export function HomeFeed() {
           content: `${b.title}\n\n${b.summary || "Ouvrage disponible dans la Bibliothèque BERSA."}`,
           mediaUrl: b.cover_path || undefined,
           likes: 5,
+          isSaved: userFavoritesSet.has(`book:${b.id}`),
           comments: [],
           category: "ressource",
           date: "Recommandé",
@@ -242,17 +246,26 @@ export function HomeFeed() {
       : post));
   };
 
-  const handleSave = (postId: string) => {
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id === postId) {
-          const isSaved = !p.isSaved;
-          toast.success(isSaved ? "Enregistré dans vos favoris" : "Retiré de vos favoris");
-          return { ...p, isSaved };
-        }
-        return p;
-      })
-    );
+  const handleSave = async (postId: string) => {
+    if (!user) {
+      toast.error("Connectez-vous pour enregistrer vos favoris.");
+      return;
+    }
+    const currentPost = posts.find((post) => post.id === postId);
+    if (!currentPost) return;
+    const itemType = postId.startsWith("book-") ? "book" : postId.startsWith("course-") ? "course" : "community_post";
+    const itemId = itemType === "book" ? postId.slice(5) : itemType === "course" ? postId.slice(7) : postId;
+    const nextSaved = !currentPost.isSaved;
+    try {
+      const result = nextSaved
+        ? await (supabase.from("user_favorites" as any) as any).insert({ user_id: user.id, item_type: itemType, item_id: itemId })
+        : await (supabase.from("user_favorites" as any) as any).delete().eq("user_id", user.id).eq("item_type", itemType).eq("item_id", itemId);
+      if (result.error) throw result.error;
+      setPosts((prev) => prev.map((post) => post.id === postId ? { ...post, isSaved: nextSaved } : post));
+      toast.success(nextSaved ? "Enregistré dans vos favoris" : "Retiré de vos favoris");
+    } catch {
+      toast.error("La modification de vos favoris n'a pas été enregistrée. Réessayez.");
+    }
   };
 
   const handleDelete = async (postId: string) => {
