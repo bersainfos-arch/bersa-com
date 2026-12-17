@@ -4,7 +4,8 @@ import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
-import { isSameTrustedHttpsHostFamily } from "../../../bersa-ai/model/document-source-url";
+import { isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
+import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -51,7 +52,7 @@ async function fetchTrustedDocument(initial: URL) {
       const location = response.headers.get("location");
       if (!location || hop === 3) throw new Error("Redirection du document impossible à vérifier.");
       const next = safeUrl(new URL(location, current).toString());
-      if (!isSameTrustedHttpsHostFamily(sourceUrl, next.toString())) {
+      if (!isTrustedBersaSourceUrl(next.toString())) {
         throw new Error("Redirection vers un autre domaine : vérification des droits du document exact requise.");
       }
       current = next;
@@ -89,7 +90,7 @@ function findDocumentLinks(html: string, pageUrl: URL) {
     if (!href || /^(?:#|javascript:|mailto:|data:)/i.test(href)) return;
     try {
       const url = safeUrl(new URL(href, pageUrl).toString());
-      if (!isSameTrustedHttpsHostFamily(pageUrl.toString(), url.toString())) return;
+      if (!isTrustedBersaSourceUrl(url.toString())) return;
       const path = url.pathname.toLowerCase();
       let score = 0;
       if (/\.pdf(?:$|[?#])/i.test(path)) score += 120;
@@ -184,6 +185,48 @@ async function handleDownload(request: Request) {
     if (contentType === "application/pdf" && !isPdfSignature) throw new Error("Le serveur n’a pas renvoyé un fichier PDF valide.");
     const isPngSignature = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
     const isJpegSignature = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    let quarantineStatus = "not-requested";
+    let quarantineError = "";
+    let quarantineDocumentId = "";
+    let quarantineSha256 = "";
+    if (url.searchParams.get("quarantine") === "1") {
+      try {
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+        }
+        const quarantineRequest = new Request(new URL("/api/bersa-corpus-document-quarantine", request.url), {
+          method: "POST",
+          headers: {
+            authorization: request.headers.get("authorization") || "",
+            origin: new URL(request.url).origin,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            dossierId, candidateId, contentType,
+            sourceEncoding: "base64",
+            sourceUrl: current.toString(),
+            sourceContent: btoa(binary),
+          }),
+        });
+        const quarantineResponse = await handleBersaCorpusDocumentQuarantine(quarantineRequest);
+        const quarantineResult = await quarantineResponse.json().catch(() => ({}));
+        if (quarantineResponse.ok) {
+          quarantineStatus = "quarantined";
+          quarantineDocumentId = quarantineResult.document?.documentId || quarantineResult.document?.document_id || "";
+          quarantineSha256 = quarantineResult.document?.sha256 || "";
+        } else if (quarantineResponse.status === 422 && quarantineResult.ocrRequired === true) {
+          quarantineStatus = "ocr-required";
+          quarantineError = String(quarantineResult.error || "OCR requis pour ce document.");
+        } else {
+          quarantineStatus = "failed";
+          quarantineError = String(quarantineResult.error || "Conservation privée impossible.");
+        }
+      } catch (error) {
+        quarantineStatus = "failed";
+        quarantineError = error instanceof Error ? error.message : "Conservation privée impossible.";
+      }
+    }
     if ((contentType === "image/png" && !isPngSignature) || (contentType === "image/jpeg" && !isJpegSignature)) {
       throw new Error("Le fichier image reçu ne correspond pas à son format déclaré.");
     }
@@ -197,6 +240,10 @@ async function handleDownload(request: Request) {
         "cache-control": "no-store",
         "x-bersa-source-url": current.toString(),
         "x-bersa-rights-review": rights.reviewId,
+        "x-bersa-quarantine-status": quarantineStatus,
+        "x-bersa-quarantine-error": quarantineError.slice(0, 300),
+        "x-bersa-quarantine-document-id": quarantineDocumentId,
+        "x-bersa-quarantine-sha256": quarantineSha256,
       },
     });
   } catch (error) {
