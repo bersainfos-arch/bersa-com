@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       apply_migration:
-        description: "Confirmer l’application des migrations 0024 et 0026 sur Supabase"
+        description: "Confirmer l’application des migrations 0024, 0025, 0026 et 0027 sur Supabase"
         required: true
         type: boolean
         default: false
@@ -29,7 +29,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Installer les dépendances
         run: bun install --frozen-lockfile
-      - name: Appliquer les migrations 0024 et 0026, puis vérifier le schéma
+      - name: Appliquer les migrations 0024, 0025, 0026 et 0027, puis vérifier le schéma
         env:
           LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
         run: bun run bersa-ai/scripts/apply-extracted-documents-migration.ts
