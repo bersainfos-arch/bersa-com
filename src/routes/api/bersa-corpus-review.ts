@@ -110,10 +110,10 @@ function detectLicense(html) {
   const decoded = html
     .replace(/&amp;/gi, "&").replace(/&#x2F;/gi, "/").replace(/&#47;/g, "/")
     .replace(/\u002F/gi, "/");
-  const links = [...decoded.matchAll(/<link\\b[^>]*>/gi)].flatMap((match) => {
-    const rel = match[0].match(/\\brel=["']([^"']*)["']/i)?.[1] ?? "";
-    const href = match[0].match(/\\bhref=["']([^"']+)["']/i)?.[1];
-    return /\\blicense\\b/i.test(rel) && href ? [href] : [];
+  const links = [...decoded.matchAll(/<link\b[^>]*>/gi)].flatMap((match) => {
+    const rel = match[0].match(/\brel=["']([^"']*)["']/i)?.[1] ?? "";
+    const href = match[0].match(/\bhref=["']([^"']+)["']/i)?.[1];
+    return /\blicense\b/i.test(rel) && href ? [href] : [];
   });
   const hrefs = [...decoded.matchAll(/href=["'](https?:\/\/creativecommons\.org\/licenses\/[^"'#?]+)["']/gi)]
     .map((match) => match[1]);
@@ -202,6 +202,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     let imageRightsContext: string[] = [];
     let metadataRightsContext = "";
     let scannedImages = 0;
+    let embeddedMediaElements = 0;
     if (isPdf || contentType === "application/pdf") {
       const extracted = await extractBersaPdfText(raw, {
         maximumBytes: maximumDocumentBytes, maximumPages: 500,
@@ -222,6 +223,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       const sourceText = new TextDecoder("utf-8", { fatal: false }).decode(raw);
       imageRightsContext = extractBersaImageRightsContext(sourceText);
       scannedImages = [...sourceText.matchAll(/<img\b/gi)].length;
+      embeddedMediaElements = /<(?:iframe|object|embed|video|audio|picture|source|svg)\b/i.test(sourceText) || /url\(\s*https?:/i.test(sourceText) || /background(?:-image)?\s*:/i.test(sourceText) ? 1 : 0;
       const extracted = extractBersaDocumentText(sourceText, contentType.includes("json") ? "text/plain" : contentType, {
         maximumInputCharacters: maximumDocumentBytes, maximumOutputCharacters: 500_000, minimumTextCharacters: 40,
       });
@@ -249,7 +251,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
         rightsEvidence,
         imageAnalysis: {
           imageElementsFound: scannedImages,
-          embeddedMediaElementsFound: /<(?:iframe|object|embed|video|audio|picture|source|svg)\\b/i.test(sourceText) || /url\\(\\s*["']?https?:/i.test(sourceText) || /background(?:-image)?\\s*:/i.test(sourceText) ? 1 : 0,
+          embeddedMediaElementsFound: embeddedMediaElements,
           imageMetadataAndCaptionsScanned: true,
           pixelTextOcr: "not-performed",
           note: "Les textes réellement imprimés dans les pixels des images nécessitent une étape OCR dédiée ; ils ne sont pas réputés avoir été lus ici.",
@@ -265,7 +267,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       licenseLinkDeclared: detected.licenseLinkDeclared,
       evidenceDescription,
       rightsEvidence,
-      imageAnalysis: { imageElementsFound: scannedImages, imageMetadataAndCaptionsScanned: true, pixelTextOcr: "not-performed" },
+      imageAnalysis: { imageElementsFound: scannedImages, embeddedMediaElementsFound: embeddedMediaElements, imageMetadataAndCaptionsScanned: true, pixelTextOcr: "not-performed" },
       message: "Licence repérée automatiquement. Vérifiez qu’elle couvre bien le document intégral et ses éventuels éléments tiers avant de confirmer.",
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
