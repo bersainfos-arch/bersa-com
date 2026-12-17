@@ -219,6 +219,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const worker = async () => {
         while (cursor < targets.length) {
           const selected = targets[cursor++];
+          if (!selected) break;
           try {
             const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&inspectCandidateId=" + encodeURIComponent(selected.candidateId), {
               headers: { authorization: "Bearer " + token }, cache: "no-store",
