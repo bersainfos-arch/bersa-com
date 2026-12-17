@@ -242,7 +242,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 scope: "document",
                 source: selected.title + " · " + selected.canonicalUrl + " · " + (result.status || "analyse"),
               });
-            } else if (result.status === "license-not-detected" || result.status === "rights-evidence-detected" || result.status === "manual-review-required") {
+            }
+            if (result.status === "license-not-detected" || result.status === "rights-evidence-detected" || result.status === "manual-review-required") {
               evidence.push({
                 kind: "analysis-status",
                 label: result.status === "license-not-detected" ? "Licence absente ou non détectée" : result.status === "rights-evidence-detected" ? "Mentions de droits à examiner" : "Vérification complémentaire requise",
@@ -250,6 +251,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 scope: "document",
                 source: selected.title + " · " + selected.canonicalUrl,
               });
+            }
+            if (result.imageAnalysis && evidence.length < 2000) {
+              const imageCount = result.imageAnalysis.imageElementsFound ?? 0;
+              const embeddedCount = result.imageAnalysis.embeddedMediaElementsFound ?? 0;
+              if (imageCount > 0 || embeddedCount > 0 || result.imageAnalysis.pixelTextOcr === "not-performed") {
+                evidence.push({
+                  kind: "media-review",
+                  label: "Images / médias intégrés : examen séparé requis",
+                  matchedText: imageCount + " image(s), " + embeddedCount + " élément(s) intégré(s). OCR des pixels : " + (result.imageAnalysis.pixelTextOcr || "non effectué") + ".",
+                  scope: "image",
+                  source: selected.title + " · " + selected.canonicalUrl,
+                });
+              }
             }
             if (result.status === "automatically-approved") counts.approved += 1;
             else if (result.status === "already-approved") counts.alreadyApproved += 1;
