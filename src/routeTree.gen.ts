@@ -14,6 +14,7 @@ import { Route as AbonnementsRouteImport } from './routes/abonnements'
 import { Route as AccueilRouteImport } from './routes/accueil'
 import { Route as AntiPlagiatRouteImport } from './routes/anti-plagiat'
 import { Route as BersaAiRouteImport } from './routes/bersa-ai'
+import { Route as BersaLmRouteImport } from './routes/bersa-lm'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BibliothequeRouteImport } from './routes/bibliotheque'
@@ -61,6 +62,11 @@ const AntiPlagiatRoute = AntiPlagiatRouteImport.update({
 const BersaAiRoute = BersaAiRouteImport.update({
   id: '/bersa-ai',
   path: '/bersa-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BersaLmRoute = BersaLmRouteImport.update({
+  id: '/bersa-lm',
+  path: '/bersa-lm',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -184,6 +190,9 @@ export interface FileRoutesByFullPath {
   '/abonnements': typeof AbonnementsRoute
   '/accueil': typeof AccueilRoute
   '/bersa-ai': typeof BersaAiRoute
+  '/bersa-lm': typeof BersaLmRoute
+  '/bersa-lm': typeof BersaLmRoute
+  '/bersa-lm': typeof BersaLmRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
@@ -277,6 +286,7 @@ export interface FileRouteTypes {
     | '/abonnements'
     | '/accueil'
     | '/bersa-ai'
+    | '/bersa-lm'
     | '/anti-plagiat'
     | '/app'
     | '/assistant'
@@ -369,6 +379,7 @@ export interface RootRouteChildren {
   AccueilRoute: typeof AccueilRoute
   AntiPlagiatRoute: typeof AntiPlagiatRoute
   BersaAiRoute: typeof BersaAiRoute
+  BersaLmRoute: typeof BersaLmRoute
   AppRoute: typeof AppRoute
   AssistantRoute: typeof AssistantRoute
   BibliothequeRoute: typeof BibliothequeRoute
@@ -429,6 +440,13 @@ declare module '@tanstack/react-router' {
       path: '/bersa-ai'
       fullPath: '/bersa-ai'
       preLoaderRoute: typeof BersaAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bersa-lm': {
+      id: '/bersa-lm'
+      path: '/bersa-lm'
+      fullPath: '/bersa-lm'
+      preLoaderRoute: typeof BersaLmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -601,6 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccueilRoute: AccueilRoute,
   AntiPlagiatRoute: AntiPlagiatRoute,
   BersaAiRoute: BersaAiRoute,
+  BersaLmRoute: BersaLmRoute,
   AppRoute: AppRoute,
   AssistantRoute: AssistantRoute,
   BibliothequeRoute: BibliothequeRoute,
