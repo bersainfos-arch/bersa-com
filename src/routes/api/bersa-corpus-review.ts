@@ -82,11 +82,137 @@ function allowReview(userId) {
   return true;
 }
 
+const LICENSE_HOSTS = [
+  "wikipedia.org", "wikimedia.org", "arxiv.org", "europepmc.org",
+  "ncbi.nlm.nih.gov", "plos.org", "zenodo.org", "doaj.org", "osf.io",
+  "creativecommons.org",
+];
+function isAllowedLicenseHost(hostname) {
+  const host = hostname.toLowerCase();
+  return LICENSE_HOSTS.some((domain) => host === domain || host.endsWith("." + domain));
+}
+function detectLicense(html) {
+  const decoded = html
+    .replace(/&amp;/gi, "&").replace(/&#x2F;/gi, "/").replace(/&#47;/g, "/")
+    .replace(/\\u002F/gi, "/");
+  const links = [...decoded.matchAll(/<link\\b[^>]*rel=["'][^"']*license[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/gi)]
+    .map((match) => match[1]);
+  const hrefs = [...decoded.matchAll(/href=["'](https?:\\/\\/creativecommons\\.org\\/licenses\\/[^"'#?]+)["']/gi)]
+    .map((match) => match[1]);
+  const candidates = [...links, ...hrefs, decoded].join(" ");
+  const normalized = candidates.toLowerCase().replace(/\\s+/g, " ");
+  const patterns = [
+    { regex: /by[-/]nc[-/]nd(?:\\/|[- ]?)4?\\.?0|cc by-nc-nd/i, code: "unknown", label: "CC BY-NC-ND (pas d’adaptation et pas d’usage commercial)", commercial: false, derivative: false },
+    { regex: /by[-/]nc[-/]sa(?:\\/|[- ]?)4?\\.?0|cc by-nc-sa/i, code: "unknown", label: "CC BY-NC-SA (usage commercial non autorisé)", commercial: false, derivative: true },
+    { regex: /by[-/]nc(?:\\/|[- ]?)4?\\.?0|cc by-nc/i, code: "unknown", label: "CC BY-NC (usage commercial non autorisé)", commercial: false, derivative: true },
+    { regex: /by[-/]nd(?:\\/|[- ]?)4?\\.?0|cc by-nd/i, code: "unknown", label: "CC BY-ND (adaptations non autorisées)", commercial: true, derivative: false },
+    { regex: /by[-/]sa(?:\\/|[- ]?)4?\\.?0|cc by-sa/i, code: "cc-by-sa", label: "Creative Commons Attribution – Partage dans les mêmes conditions (CC BY-SA)", commercial: true, derivative: true },
+    { regex: /by(?:\\/|[- ]?)4?\\.?0|cc by(?:\\s|$)/i, code: "cc-by", label: "Creative Commons Attribution (CC BY)", commercial: true, derivative: true },
+    { regex: /creativecommons\\.org\\/publicdomain\\/zero|cc0(?:\\s|[-/]?)1?\\.?0/i, code: "cc0", label: "Creative Commons CC0", commercial: true, derivative: true },
+  ];
+  const found = patterns.find((item) => item.regex.test(normalized));
+  const licenseUrl = links.concat(hrefs).find((value) => /creativecommons\\.org\\/(licenses|publicdomain)\\//i.test(value)) || "";
+  return found ? { ...found, licenseUrl } : null;
+}
+async function inspectCandidateLicense(request, dossierId, candidateId) {
+  if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
+    return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
+  }
+  try {
+    const { data, error } = await supabaseAdmin.rpc("bersa_list_source_candidates", {
+      p_dossier_id: dossierId, p_limit: 5000,
+    });
+    if (error) throw new Error(error.message);
+    const candidate = Array.isArray(data) ? data.find((item) => item.candidateId === candidateId) : null;
+    if (!candidate || typeof candidate.canonicalUrl !== "string") {
+      return Response.json({ error: "Source introuvable dans le registre." }, { status: 404 });
+    }
+    let current = new URL(candidate.canonicalUrl);
+    if (current.protocol !== "https:" || current.username || current.password || !isAllowedLicenseHost(current.hostname)) {
+      return Response.json({
+        status: "manual-review-required",
+        message: "Ce domaine n’est pas encore pris en charge par l’analyse automatique. Ouvrez la source et vérifiez sa page de licence manuellement.",
+        sourceUrl: candidate.canonicalUrl, title: candidate.title,
+      }, { headers: { "cache-control": "no-store" } });
+    }
+    let response;
+    for (let hop = 0; hop < 4; hop += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9000);
+      try {
+        response = await fetch(current.toString(), {
+          method: "GET", redirect: "manual", signal: controller.signal,
+          headers: { accept: "text/html,application/xhtml+xml;q=0.9", "user-agent": "BERSA-LM-License-Inspector/1.0 (rights review)" },
+          cache: "no-store",
+        });
+      } finally { clearTimeout(timer); }
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get("location");
+        if (!location || hop === 3) throw new Error("La redirection de la source n’a pas pu être vérifiée.");
+        const next = new URL(location, current);
+        if (next.protocol !== "https:" || next.username || next.password || !isAllowedLicenseHost(next.hostname)) {
+          throw new Error("La source redirige vers un domaine externe non pris en charge.");
+        }
+        current = next;
+        continue;
+      }
+      break;
+    }
+    if (!response || !response.ok) throw new Error("La page source ne répond pas correctement (HTTP " + (response?.status ?? "inconnu") + ").");
+    const contentType = response.headers.get("content-type") || "";
+    if (!/text\\/html|application\\/xhtml\\+xml/i.test(contentType)) {
+      return Response.json({
+        status: "manual-review-required", message: "La source ne fournit pas une page HTML lisible par l’analyseur. Vérifiez la licence dans le document ou sur la page de l’éditeur.",
+        sourceUrl: current.toString(), title: candidate.title,
+      }, { headers: { "cache-control": "no-store" } });
+    }
+    const declared = Number(response.headers.get("content-length") || 0);
+    if (declared > 1_000_000) throw new Error("La page est trop volumineuse pour une vérification automatique.");
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("Contenu de la page inaccessible.");
+    const decoder = new TextDecoder();
+    let html = "";
+    let bytes = 0;
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > 1_000_000) { await reader.cancel(); throw new Error("Page source supérieure à 1 Mio."); }
+        html += decoder.decode(value, { stream: true });
+      }
+      html += decoder.decode();
+    } finally { reader.releaseLock(); }
+    const detected = detectLicense(html);
+    if (!detected) {
+      return Response.json({
+        status: "license-not-detected",
+        message: "Aucune licence exploitable n’a été détectée automatiquement. Ne choisissez pas une licence par supposition : recherchez les conditions de réutilisation ou une autorisation écrite.",
+        sourceUrl: current.toString(), title: candidate.title,
+      }, { headers: { "cache-control": "no-store" } });
+    }
+    const licenseUrl = detected.licenseUrl || current.toString();
+    const evidenceDescription = "Analyse automatique de la page « " + candidate.title + " » (" + current.toString() + "). Licence détectée dans les métadonnées ou le contenu public : " + detected.label + ". Preuve de licence : " + licenseUrl + ". Résultat indicatif à contrôler sur la page et dans le document exact ; vérifier les exceptions, les auteurs, les éléments tiers, l’attribution et les obligations de partage. Cette détection ne constitue pas une décision juridique ni une admission au corpus.";
+    return Response.json({
+      status: "license-detected", title: candidate.title, sourceUrl: current.toString(),
+      licenseLabel: detected.label, licenseUrl, authorization: detected.code,
+      commercialUseSuggested: detected.commercial, derivativeUseSuggested: detected.derivative,
+      evidenceDescription,
+      message: "Licence repérée automatiquement. Vérifiez qu’elle couvre bien le document intégral et ses éventuels éléments tiers avant de confirmer.",
+    }, { headers: { "cache-control": "no-store" } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Analyse de licence impossible.";
+    return Response.json({ status: "inspection-error", error: message.slice(0, 300) }, { status: 503, headers: { "cache-control": "no-store" } });
+  }
+}
+
 async function handleList(request) {
   const access = await authorize(request);
   if (access.response) return access.response;
   const url = new URL(request.url);
   const dossierId = url.searchParams.get("dossierId") || "";
+  const inspectCandidateId = url.searchParams.get("inspectCandidateId");
+  if (inspectCandidateId) return inspectCandidateLicense(request, dossierId, inspectCandidateId);
   const limit = Number(url.searchParams.get("limit") || "100");
   if (!DOSSIERS.has(dossierId) || !Number.isInteger(limit) || limit < 1 || limit > 200) {
     return Response.json({ error: "Dossier ou limite invalide." }, { status: 400 });
