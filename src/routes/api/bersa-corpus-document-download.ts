@@ -78,7 +78,7 @@ async function readLimitedBody(response: Response) {
 }
 function findDocumentLinks(html: string, pageUrl: URL) {
   const links: Array<{ url: URL; score: number }> = [];
-  const pattern = /<a\\b([^>]*?)href\\s*=\\s*(["'])(.*?)\\2([^>]*)>([\\s\\S]*?)<\\/a\\s*>/gi;
+  const pattern = /<a\b([^>]*?)href\s*=\s*(["'])(.*?)\2([^>]*)>([\s\S]*?)<\/a\s*>/gi;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(html)) && links.length < 100) {
     const href = (match[3] || "").replace(/&amp;/gi, "&").trim();
@@ -88,10 +88,10 @@ function findDocumentLinks(html: string, pageUrl: URL) {
       const hint = (href + " " + (match[1] || "") + " " + (match[4] || "") + " " + (match[5] || "")).toLowerCase();
       const path = url.pathname.toLowerCase();
       let score = 0;
-      if (/\\.pdf$/i.test(path)) score += 100;
-      else if (/\\.(?:xml|jats|tei)$/i.test(path)) score += 70;
-      else if (/\\.txt$/i.test(path)) score += 50;
-      else if (/\\.(?:docx?|odt|epub|pptx?|xlsx?)$/i.test(path)) score += 10;
+      if (/\.pdf$/i.test(path)) score += 100;
+      else if (/\.(?:xml|jats|tei)$/i.test(path)) score += 70;
+      else if (/\.txt$/i.test(path)) score += 50;
+      else if (/\.(?:docx?|odt|epub|pptx?|xlsx?)$/i.test(path)) score += 10;
       if (/download|full.?text|article|pdf|document/i.test(hint)) score += 15;
       if (score > 0) links.push({ url, score });
     } catch { /* lien externe ou non sûr : ignoré */ }
