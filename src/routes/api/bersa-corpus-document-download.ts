@@ -89,6 +89,7 @@ function findDocumentLinks(html: string, pageUrl: URL) {
       else if (/\.(?:xml|jats|tei)$/i.test(path)) score += 75;
       else if (/\.txt$/i.test(path)) score += 55;
       else if (/\.(?:docx?|odt|epub|pptx?|xlsx?)$/i.test(path)) score += 15;
+      else if (/\.(?:png|jpe?g)$/i.test(path)) score += 90;
       if (/citation_pdf_url|download|full.?text|article|pdf|document|content-type/i.test(hint)) score += 25;
       if (score > 0 && !links.some((item) => item.url.toString() === url.toString())) links.push({ url, score });
     } catch { /* lien externe ou non sûr : ignoré */ }
