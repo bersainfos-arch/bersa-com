@@ -95,7 +95,7 @@ export function HomeFeed() {
       ((feedRes.posts as any[]) || []).forEach((p: any) => {
         list.push({
           id: p.id,
-          userId: p.user_id,
+          isOwner: Boolean(p.is_owner),
           authorName: p.author_name || "Auteur BERSA",
           authorSubtitle: p.author_subtitle || "Membre chercheur",
           authorAvatar: p.author_avatar || undefined,
