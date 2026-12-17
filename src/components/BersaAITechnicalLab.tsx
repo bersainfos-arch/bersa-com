@@ -922,7 +922,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <div className="flex items-start gap-3">
                   <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><ShieldCheck className="size-5" /></div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-base font-bold">1. Choisir le dossier et charger les sources</h3>
+                    <h3 className="text-base font-bold">{workflowStep === 1 ? "1. Choisir le dossier et charger les sources" : workflowStep === 2 ? "2. Vérifier les droits et les preuves" : workflowStep === 3 ? "3. Télécharger et conserver le document" : workflowStep === 4 ? "4. Contrôler la quarantaine privée" : "5. Vérifier et admettre le corpus"}</h3>
                     
                   </div>
                 </div>
@@ -1109,7 +1109,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <span className="ml-2 whitespace-nowrap text-xs font-semibold text-slate-600">Étape {workflowStep}/5</span>
                 </div>
                 <div className="flex gap-2">
-                  <Button type="button" onClick={() => setWorkflowStep((step) => Math.max(1, step - 1))} disabled={workflowStep === 1 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédant</Button>
+                  <Button type="button" onClick={() => setWorkflowStep((step) => Math.max(1, step - 1))} disabled={workflowStep === 1 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Précédent</Button>
                   <Button type="button" onClick={() => { if (workflowStep === 3 && !quarantineDocuments.some((item) => item.candidate_id === rightsSelectedId)) void loadQuarantinedDocuments(); setWorkflowStep((step) => Math.min(5, step + 1)); }} disabled={workflowStep === 5 || sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy} className="h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:flex-none">Suivante</Button>
                 </div>
               </div>
