@@ -6,8 +6,8 @@ describe("BERSA resolved document source URL", () => {
     expect(isSameTrustedHttpsHostFamily("https://publisher.org/article", "https://publisher.org/files/paper.pdf")).toBe(true);
     expect(isSameTrustedHttpsHostFamily("https://publisher.org/article", "https://download.publisher.org/paper.pdf")).toBe(true);
   });
-  it("accepts a redirect from a subdomain to its parent host", () => {
-    expect(isSameTrustedHttpsHostFamily("https://www.publisher.org/article", "https://publisher.org/paper.pdf")).toBe(true);
+  it("rejects a redirect to a parent host because its registrable boundary cannot be proven", () => {
+    expect(isSameTrustedHttpsHostFamily("https://www.publisher.org/article", "https://publisher.org/paper.pdf")).toBe(false);
   });
   it("rejects unrelated hosts and unsafe protocols", () => {
     expect(isSameTrustedHttpsHostFamily("https://publisher.org/article", "https://other.org/paper.pdf")).toBe(false);
