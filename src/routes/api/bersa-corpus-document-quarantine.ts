@@ -175,15 +175,15 @@ async function handleQuarantine(request) {
   if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
     return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
   }
-  const isPdf = contentType === "application/pdf" && sourceEncoding === "base64";
-  if (!isPdf && sourceEncoding !== "text") {
-    return Response.json({ error: "L’encodage base64 est réservé aux fichiers PDF." }, { status: 415 });
+  const isPdf = contentType === "application/pdf";
+  if (!["base64", "text"].includes(sourceEncoding)) {
+    return Response.json({ error: "Encodage du fichier non pris en charge." }, { status: 415 });
   }
   if (!isPdf && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
     return Response.json({ error: "Formats acceptés : HTML, XML scientifique, texte brut et PDF." }, { status: 415 });
   }
   let sourceBytes: Uint8Array;
-  if (isPdf) {
+  if (sourceEncoding === "base64") {
     if (!sourceContent || sourceContent.length > Math.ceil(MAX_SOURCE_BYTES / 3) * 4 + 8
       || !/^[A-Za-z0-9+/]+={0,2}$/.test(sourceContent) || sourceContent.length % 4 !== 0) {
       return Response.json({ error: "Encodage PDF invalide ou fichier supérieur à 10 Mio." }, { status: 413 });
@@ -197,6 +197,7 @@ async function handleQuarantine(request) {
   } else {
     sourceBytes = new TextEncoder().encode(sourceContent);
   }
+  const sourceText = isPdf ? "" : new TextDecoder("utf-8", { fatal: false }).decode(sourceBytes);
   const sourceByteLength = sourceBytes.byteLength;
   if (!sourceContent.trim() || sourceByteLength > MAX_SOURCE_BYTES) {
     return Response.json({ error: "Document vide ou supérieur à la limite de 10 Mio." }, { status: 413 });
@@ -227,7 +228,7 @@ async function handleQuarantine(request) {
           maximumOutputCharacters: 500_000,
           minimumTextCharacters: 1,
         })
-      : extractBersaDocumentText(sourceContent, contentType, {
+      : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
           maximumOutputCharacters: 500_000,
           minimumTextCharacters: 1,
