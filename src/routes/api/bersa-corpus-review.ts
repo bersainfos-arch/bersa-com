@@ -96,14 +96,18 @@ function allowReview(userId, maximum = 12) {
 function isAllowedLicenseUrl(url) {
   return isTrustedBersaSourceUrl(url.toString());
 }
-function detectLicense(html) {
+function detectLicense(html, sourceUrl) {
   const decoded = html
     .replace(/&amp;/gi, "&").replace(/&#x2F;/gi, "/").replace(/&#47;/g, "/")
-    .replace(/\u002F/gi, "/");
-  const links = [...decoded.matchAll(/<link\b[^>]*>/gi)].flatMap((match) => {
-    const rel = match[0].match(/\brel=["']([^"']*)["']/i)?.[1] ?? "";
-    const href = match[0].match(/\bhref=["']([^"']+)["']/i)?.[1];
-    return /\blicense\b/i.test(rel) && href ? [href] : [];
+    .replace(/\\u002F/gi, "/");
+  const links = [...decoded.matchAll(/<(?:link|a)\\b[^>]*>/gi)].flatMap((match) => {
+    const rel = match[0].match(/\\brel=["']([^"']*)["']/i)?.[1] ?? "";
+    const href = match[0].match(/\\bhref=["']([^"']+)["']/i)?.[1];
+    if (!/\\blicense\\b/i.test(rel) || !href) return [];
+    try {
+      const resolved = new URL(href, sourceUrl);
+      return isAllowedLicenseUrl(resolved) ? [resolved.toString()] : [];
+    } catch { return []; }
   });
   const hrefs = [...decoded.matchAll(/href=["'](https?:\/\/creativecommons\.org\/licenses\/[^"'#?]+)["']/gi)]
     .map((match) => match[1]);
@@ -128,7 +132,7 @@ function detectLicense(html) {
     { regex: /\b(?:proprietary license|proprietary licence|licence propriétaire|licence proprietaire)\b/i, code: "unknown", label: "Licence propriétaire / conditions contractuelles", commercial: false, derivative: false },
   ];
   const found = patterns.find((item) => item.regex.test(normalized));
-  const licenseUrl = links.concat(hrefs).find((value) => /creativecommons\.org\/(licenses|publicdomain)\//i.test(value)) || "";
+  const licenseUrl = links[0] || hrefs.find((value) => { try { return isAllowedLicenseUrl(new URL(value)); } catch { return false; } }) || "";
   return found ? { ...found, licenseUrl, licenseLinkDeclared: links.length > 0 } : null;
 }
 async function inspectCandidateLicense(request, dossierId, candidateId) {
@@ -242,7 +246,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       ...scanBersaRightsEvidence(metadataRightsContext, { scope: "metadata", source: "métadonnées du document" }),
       ...scanBersaRightsEvidence(imageRightsContext.join("\n"), { scope: "image", source: "attributs, crédits et légendes des images" }),
     ];
-    const detected = detectLicense(inspectionText + "\n" + imageRightsContext.join("\n"));
+    const detected = detectLicense(inspectionText + "\n" + imageRightsContext.join("\n"), current.toString());
     if (!detected) {
       const unlicensedEvidenceDescription = [
         "Rapport automatique BERSA-LM — aucune licence réutilisable n’a été confirmée.",
