@@ -203,7 +203,7 @@ async function handleQuarantine(request) {
       return Response.json({ error: "L’URL finale ne correspond pas à un domaine HTTPS d’éditeur autorisé par BERSA." }, { status: 422 });
     }
 
-    const extracted = isPdf
+    const nativeExtraction = isPdf
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 500,
@@ -215,45 +215,66 @@ async function handleQuarantine(request) {
           maximumOutputCharacters: 500_000,
           minimumTextCharacters: 1,
         });
-    if (extracted.extractionStatus !== "extracted" || extracted.characterCount < 1) {
+    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 500_000) : "";
+    const useOcr = nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 1;
+    if (useOcr && (!isPdf || suppliedOcrText.length < 20)) {
       return Response.json({
-        error: "Aucun texte extractible détecté. Ce fichier peut être un PDF image/scanné : effectuez l’OCR du document avant de le soumettre à la quarantaine.",
-        extractionStatus: extracted.extractionStatus,
-        warnings: extracted.warnings,
+        error: "Aucun texte natif détecté. Pour ce PDF scanné, lancez l’OCR intégré avant l’admission.",
+        extractionStatus: nativeExtraction.extractionStatus,
+        warnings: nativeExtraction.warnings,
+        ocrRequired: isPdf,
       }, { status: 422 });
     }
+    const extracted = useOcr
+      ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\\n\\s*\\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [...(nativeExtraction.warnings || []), "Texte obtenu par OCR navigateur ; contrôle humain obligatoire."] }
+      : nativeExtraction;
+    const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned) ? Math.max(1, Math.min(500, payload.ocrPagesScanned)) : 0;
+    const ocrPartial = useOcr && payload.ocrPartial === true;
 
     const bytes = new TextEncoder().encode(extracted.text);
     const sha256 = await sha256Hex(bytes);
+    const originalSha256 = await sha256Hex(sourceBytes);
     const storagePath = `quarantine/${dossierId}/${candidateId}/${sha256}.txt`;
-    const { error: uploadError } = await supabaseAdmin.storage.from(BUCKET).upload(storagePath, bytes, {
-      contentType: "text/plain; charset=utf-8",
+    const originalStoragePath = `original/${dossierId}/${candidateId}/${originalSha256}.bin`;
+    const { error: originalUploadError } = await supabaseAdmin.storage.from(BUCKET).upload(originalStoragePath, sourceBytes, {
+      contentType,
       upsert: false,
       cacheControl: "0",
     });
+    const originalAlreadyStored = Boolean(originalUploadError && /already exists|duplicate/i.test(originalUploadError.message));
+    if (originalUploadError && !originalAlreadyStored) {
+      throw new Error("Conservation du fichier original impossible : " + originalUploadError.message);
+    }
+    const { error: uploadError } = await supabaseAdmin.storage.from(BUCKET).upload(storagePath, bytes, {
+      contentType: "text/plain; charset=utf-8", upsert: false, cacheControl: "0",
+    });
     const alreadyStored = Boolean(uploadError && /already exists|duplicate/i.test(uploadError.message));
     if (uploadError && !alreadyStored) {
-      throw new Error("Stockage privé du document impossible : " + uploadError.message);
+      if (!originalAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([originalStoragePath]);
+      throw new Error("Stockage privé du texte extrait impossible : " + uploadError.message);
     }
 
-    const { data: stored, error: recordError } = await supabaseAdmin.rpc("bersa_record_extracted_document", {
+    const { data: stored, error: recordError } = await supabaseAdmin.rpc("bersa_record_extracted_document_v2", {
       p_dossier_id: dossierId,
       p_candidate_id: candidateId,
       p_requested_url: candidate.canonicalUrl,
       p_final_url: finalUrl.toString(),
       p_media_type: contentType,
       p_storage_path: storagePath,
+      p_original_storage_path: originalStoragePath,
       p_sha256: sha256,
       p_source_byte_length: sourceByteLength,
       p_extracted_characters: extracted.characterCount,
       p_retrieved_at: new Date().toISOString(),
+      p_extraction_method: useOcr ? "ocr" : "native",
+      p_ocr_pages_scanned: ocrPagesScanned,
+      p_ocr_partial: ocrPartial,
     });
     if (recordError) {
       // Compensate only a newly-created object. Never delete an object that
       // existed before this request when the content hash was already stored.
-      if (!alreadyStored) {
-        await supabaseAdmin.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
-      }
+      if (!alreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
+      if (!originalAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([originalStoragePath]).catch(() => undefined);
       throw new Error("Registre de quarantaine impossible : " + recordError.message);
     }
 
