@@ -182,7 +182,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         status?: string; error?: string; message?: string; authorization?: string;
         licenseLabel?: string; licenseUrl?: string; sourceUrl?: string;
         evidenceDescription?: string; commercialUseSuggested?: boolean; derivativeUseSuggested?: boolean;
-        rightsEvidence?: DetectedRightsEvidence[]; imageAnalysis?: { imageElementsFound?: number; imageMetadataAndCaptionsScanned?: boolean; pixelTextOcr?: string };
+        rightsEvidence?: DetectedRightsEvidence[]; imageAnalysis?: { imageElementsFound?: number; embeddedMediaElementsFound?: number; imageMetadataAndCaptionsScanned?: boolean; pixelTextOcr?: string };
       };
       if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
       const detectedEvidence = result.rightsEvidence ?? [];
@@ -200,7 +200,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         result.licenseUrl ? "Lien de preuve : " + result.licenseUrl : "Lien de preuve : page source ; preuve de licence distincte non confirmée.",
         "Conditions à contrôler : champ d’application de la licence, auteurs, exceptions, attribution, éléments tiers, usage commercial et adaptations.",
         "Éléments de droits détectés : " + (evidenceLines.length ? "\n" + evidenceLines.join("\n") : "aucune mention structurée détectée."),
-        "Images intégrées : " + imageCount + ". OCR du texte imprimé dans les pixels : " + (result.imageAnalysis?.pixelTextOcr || "non effectué") + ".",
+        "Images intégrées : " + imageCount + " ; médias intégrés : " + (result.imageAnalysis?.embeddedMediaElementsFound ?? 0) + ". OCR du texte imprimé dans les pixels : " + (result.imageAnalysis?.pixelTextOcr || "non effectué") + ".",
         "Conclusion : ce rapport décrit les détections et leurs limites ; il ne vaut ni autorisation juridique ni admission au corpus. Les points non établis restent à vérifier humainement."
       ].join("\n").slice(0, 2000);
       setRightsEvidenceUrl(result.licenseUrl || result.sourceUrl || selected.canonicalUrl);
@@ -546,6 +546,21 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } finally { setQuarantineListBusy(false); }
   }
 
+  function downloadQuarantinedText() {
+    if (!quarantinePreview?.content) return;
+    const blob = new Blob([quarantinePreview.content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const name = "bersa-texte-extrait-" + quarantinePreview.document.sha256.slice(0, 12) + ".txt";
+    setDownloadReady({ url, name });
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = name;
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  }
+
   async function openQuarantinedDocument(documentId: string) {
     if (quarantinePreviewBusy) return;
     setQuarantinePreviewBusy(true);
@@ -879,7 +894,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         </div>
                       ))}
                       {!quarantineDocuments.length && <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Aucun document affiché. Utilisez « Actualiser la liste » pour vérifier le dossier sélectionné.</p>}
-                      {quarantinePreview && <div className="space-y-2 rounded-lg border bg-background p-3"><p className="text-xs font-semibold">Aperçu du document privé</p><p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs leading-5">{quarantinePreview.content.slice(0, 20000)}</pre><p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères. Le document complet reste privé.</p></div>}
+                      {quarantinePreview && <div className="space-y-2 rounded-lg border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">Aperçu du document privé</p><Button size="sm" variant="outline" onClick={() => downloadQuarantinedText()}>Télécharger le texte extrait</Button></div><p className="break-all text-[10px] text-muted-foreground">SHA-256 : {quarantinePreview.document.sha256}</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs leading-5">{quarantinePreview.content.slice(0, 20000)}</pre><p className="text-[10px] text-muted-foreground">Aperçu limité à 20 000 caractères. Le document complet reste privé.</p></div>}
                     </div>
                   </details>
                 )}
