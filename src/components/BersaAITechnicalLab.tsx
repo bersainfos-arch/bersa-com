@@ -169,7 +169,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function loadRightsCandidates(): Promise<boolean> {
     setRightsLoading(true);
-    setRightsMessage("Lecture des sources et des dernières décisions…");
+    setRightsMessage("Préparation de la recherche Internet…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -925,8 +925,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {rightsMessage && <p hidden={workflowStep !== 1} className="rounded-lg bg-muted/60 px-3 py-2 text-xs" role="status">{rightsMessage}</p>}
                 {rightsCandidates.length > 0 && (
                   <div hidden={workflowStep !== 1} className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
-                    <label className="block text-xs font-semibold">Sélectionner une source
+                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Résultats de recherche</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} document(s) trouvé(s)</span></div>
+                    <label className="block text-xs font-semibold">Choisir un document
                       <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { autoInspectedRightsCandidates.current.delete(event.target.value); setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsEvidenceMode("automatic"); rightsEvidenceManuallyEdited.current = false; setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision(""); setRightsAuthorization(""); setRightsHumanAttestation(false); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSaved(false); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
                         {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)}</option>)}
                       </select>
