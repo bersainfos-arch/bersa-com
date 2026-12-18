@@ -100,7 +100,7 @@ async function handleDownload(request: Request) {
     // Une URL de page HTML doit fournir le texte de cette page, pas être remplacée
     // par un PDF secondaire trouvé dans ses liens. Les URLs PDF/DOCX directes
     // restent téléchargées dans leur format original.
-    const allowedType = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "image/png", "image/jpeg", "application/octet-stream"];
+    const allowedType = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg", "application/octet-stream"];
     if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
@@ -177,7 +177,7 @@ async function handleDownload(request: Request) {
     return new Response(bytes, {
       headers: {
         "content-type": contentType,
-        "content-disposition": 'attachment; filename="' + name + (contentType === "application/pdf" ? ".pdf" : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx" : contentType.includes("xml") ? ".xml" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".html") + '"',
+        "content-disposition": 'attachment; filename="' + name + (contentType === "application/pdf" ? ".pdf" : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx" : contentType.includes("xml") ? ".xml" : contentType === "text/csv" ? ".csv" : contentType === "text/markdown" ? ".md" : contentType === "text/tab-separated-values" ? ".tsv" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".html") + '"',
         "content-length": String(bytes.byteLength),
         "cache-control": "no-store",
         "x-bersa-source-url": current.toString(),
