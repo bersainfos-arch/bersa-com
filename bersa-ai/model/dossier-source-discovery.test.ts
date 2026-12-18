@@ -49,7 +49,7 @@ describe("BERSA dossier source discovery", () => {
       context: "Recherche scientifique et résultats.",
       sources: [{
         title: "Étude scientifique",
-        url: "https://EXAMPLE.org/paper?z=2&utm_source=mail&a=1#section",
+        url: "https://ARXIV.ORG/paper?z=2&utm_source=mail&a=1#section",
         excerpt: "Recherche scientifique et résultats.",
         provider: "OpenAlex",
       }],
