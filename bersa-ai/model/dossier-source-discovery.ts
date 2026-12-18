@@ -5,6 +5,7 @@
  */
 import { searchPublicWeb, type ResearchSource } from "../src/public-web-research";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
+import { isTrustedBersaSourceUrl } from "./document-source-url";
 
 export interface BersaDossierSearchProfile {
   readonly dossierId: string;
@@ -115,7 +116,7 @@ export async function discoverBersaDossierSources(
   for (const result of results) {
     for (const source of result.sources) {
       const url = canonicalHttpUrl(source.url);
-      if (!url) continue;
+      if (!url || !isTrustedBersaSourceUrl(url)) continue;
       if (!isRelevantToDossier(dossierId, source.title, source.excerpt)) {
         filteredForRelevance.add(url);
         continue;
