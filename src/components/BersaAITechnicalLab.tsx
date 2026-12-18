@@ -174,6 +174,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      setRightsMessage("Recherche Internet des documents publics et ressources en accès libre dans ce domaine…");
+      const discoveryResponse = await fetch("/api/bersa-corpus-discover", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({ dossierId: corpusDossier }),
+        cache: "no-store",
+      });
+      const discovery = await discoveryResponse.json().catch(() => ({})) as { error?: string; found?: number; total?: number; warnings?: string[] };
+      if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
       const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=5000", {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
@@ -182,7 +191,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const candidates = result.candidates ?? [];
       setRightsCandidates(candidates);
       setRightsSelectedId((current) => candidates.some((item) => item.candidateId === current) ? current : candidates[0]?.candidateId ?? "");
-      setRightsMessage(candidates.length + " document(s) trouvé(s). Sélectionnez un titre pour ouvrir sa source, puis téléchargez-le pour l’ajouter automatiquement.");
+      setRightsMessage((discovery.found ?? 0) + " résultat(s) trouvé(s) sur Internet · " + candidates.length + " document(s) disponible(s) dans ce domaine. Sélectionnez un titre pour ouvrir sa source, puis téléchargez-le pour l’ajouter automatiquement." + (discovery.warnings?.length ? " " + discovery.warnings.slice(0, 2).join(" ") : ""));
       return true;
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
