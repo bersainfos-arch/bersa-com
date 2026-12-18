@@ -275,7 +275,7 @@ async function handleQuarantine(request) {
       }, { status: 422 });
     }
     const extracted = useOcr
-      ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\\n\\s*\\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [...(nativeExtraction.warnings || []), "Texte obtenu par OCR navigateur ; contrôle humain obligatoire."] }
+      ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [...(nativeExtraction.warnings || []), "Texte obtenu par OCR navigateur ; contrôle humain obligatoire."] }
       : nativeExtraction;
     const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned) ? Math.max(1, Math.min(500, payload.ocrPagesScanned)) : 0;
     const ocrPartial = useOcr && payload.ocrPartial === true;
