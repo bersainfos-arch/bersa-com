@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 import { isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
 import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
@@ -124,9 +123,6 @@ async function handleDownload(request: Request) {
   const candidateId = url.searchParams.get("candidateId") || "";
   if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) return Response.json({ error: "Dossier ou source invalide." }, { status: 400 });
   try {
-    const registry = getServerBersaSourceRightsReviewRegistry();
-    const rights = await registry.getApprovedCorpusEvidence(dossierId, candidateId);
-    if (!rights) return Response.json({ error: "Approuvez d’abord les droits du document exact avant son téléchargement dans la quarantaine." }, { status: 403 });
     const { data, error } = await supabaseAdmin.rpc("bersa_list_source_candidates", { p_dossier_id: dossierId, p_limit: 5000 });
     if (error) throw new Error(error.message);
     const candidate = Array.isArray(data) ? data.find((item) => item.candidateId === candidateId) : null;
@@ -247,7 +243,6 @@ async function handleDownload(request: Request) {
         "content-length": String(bytes.byteLength),
         "cache-control": "no-store",
         "x-bersa-source-url": current.toString(),
-        "x-bersa-rights-review": rights.reviewId,
         "x-bersa-quarantine-status": quarantineStatus,
         "x-bersa-quarantine-error": quarantineError.slice(0, 300),
         "x-bersa-quarantine-document-id": quarantineDocumentId,
