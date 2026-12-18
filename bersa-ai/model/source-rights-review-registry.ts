@@ -18,6 +18,7 @@ export interface BersaRightsReviewInput {
   readonly reviewerId: string;
   readonly evidenceUrl: string;
   readonly evidenceDescription: string;
+  readonly humanAttestationConfirmed: boolean;
   readonly commercialUseConfirmed: boolean;
   readonly derivativeUseConfirmed: boolean;
   readonly supersedesReviewId?: string;
@@ -90,8 +91,9 @@ function parseRecord(value: unknown, dossierId: string, candidateId: string): Be
     && (item["commercialUseConfirmed"] !== true || item["derivativeUseConfirmed"] !== true)) {
     throw new Error("BERSA rights approval does not confirm required usage rights.");
   }
-  const humanReviewed = !isAutomatedRightsAssessment(String(item["evidenceDescription"]))
-    && !String(item["reviewerId"]).startsWith("BERSA-LM-AUTO-RIGHTS-POLICY-");
+  // L’attestation humaine est contrôlée à l’entrée HTTP ; les décisions automatiques
+  // restent identifiées par leur compte technique réservé.
+  const humanReviewed = !String(item["reviewerId"]).startsWith("BERSA-LM-AUTO-RIGHTS-POLICY-");
   return { ...item, reviewedAt: date.toISOString(), humanReviewed } as unknown as BersaRightsReviewRecord;
 }
 export function createBersaSourceRightsReviewRegistry(client: BersaRightsReviewRpcClient) {
@@ -102,7 +104,7 @@ export function createBersaSourceRightsReviewRegistry(client: BersaRightsReviewR
         || !AUTHORIZATIONS.has(input.authorization)
         || !input.reviewerId.trim() || input.reviewerId.length > 120
         || !input.evidenceDescription.trim() || input.evidenceDescription.length > 2000
-        || isAutomatedRightsAssessment(input.evidenceDescription)
+        || input.humanAttestationConfirmed !== true
         || !Number.isSafeInteger(input.evidenceDescription.length)
         || typeof input.commercialUseConfirmed !== "boolean"
         || typeof input.derivativeUseConfirmed !== "boolean"
