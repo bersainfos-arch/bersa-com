@@ -50,6 +50,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const autoInspectedRightsCandidates = useRef(new Set<string>());
   const [rightsEvidenceUrl, setRightsEvidenceUrl] = useState("");
   const [rightsEvidenceDescription, setRightsEvidenceDescription] = useState("");
+  const [rightsEvidenceMode, setRightsEvidenceMode] = useState<"automatic" | "manual">("automatic");
+  const rightsEvidenceManuallyEdited = useRef(false);
   const [rightsHumanAttestation, setRightsHumanAttestation] = useState(false);
   const [rightsAuthorization, setRightsAuthorization] = useState("");
   const [rightsDecision, setRightsDecision] = useState<"" | "approved" | "rejected" | "revoked">("");
@@ -214,7 +216,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsDetectedEvidence((current) => [...detectedEvidence, ...current.filter((item) => item.scope === "ocr")]);
       // Préremplir avec la page source si aucune URL de licence distincte n’a été détectée.
       // Cette URL est une référence de provenance, pas une preuve de licence en soi.
-      setRightsEvidenceUrl(result.licenseUrl || result.review?.evidenceUrl || result.sourceUrl || selected.canonicalUrl || "");
+      if (!rightsEvidenceManuallyEdited.current) setRightsEvidenceUrl(result.licenseUrl || result.review?.evidenceUrl || result.sourceUrl || selected.canonicalUrl || "");
       // Brouillon factuel prérempli : il ne vaut jamais décision juridique.
       // L’opérateur doit le relire et attester personnellement avant l’enregistrement.
       const evidenceReference = result.licenseUrl || result.review?.evidenceUrl || result.sourceUrl || selected.canonicalUrl;
@@ -226,7 +228,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         : "Brouillon à vérifier : aucune licence suffisamment précise n’a été confirmée. Examiner la page source, le document intégral, les mentions de droits et les éventuelles permissions écrites avant toute décision.")
         + (detectedSummary ? " Mentions relevées à contrôler : " + detectedSummary : "")
         + " La décision finale dépend de la vérification du document exact et d’une preuve juridique applicable.";
-      setRightsEvidenceDescription(draftDescription.slice(0, 2000));
+      if (!rightsEvidenceManuallyEdited.current) setRightsEvidenceDescription(draftDescription.slice(0, 2000));
       setRightsHumanAttestation(false);
       if (["license-detected", "already-approved"].includes(result.status ?? "") && (result.evidenceDescription || result.review?.evidenceDescription || result.licenseLabel)) {
         const effectiveAuthorization = result.authorization || result.review?.authorization || "";
@@ -250,7 +252,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsDetectedRestriction(true);
       setRightsHumanAttestation(false);
       const selectedSource = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
-      if (selectedSource) {
+      if (selectedSource && !rightsEvidenceManuallyEdited.current) {
         setRightsEvidenceUrl(selectedSource.canonicalUrl);
         setRightsEvidenceDescription(("Après consultation du document « " + selectedSource.title + " », vérifier le titulaire des droits, les conditions de réutilisation, l’attribution, les usages commerciaux, les adaptations et les éléments tiers. L’accès automatique à la page de licence n’a pas abouti ; joindre une preuve officielle ou une permission écrite avant toute approbation.").slice(0, 2000));
       }
@@ -267,6 +269,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setRightsEvidenceUrl(selected.canonicalUrl || "");
     // The source URL is prefilled above; the human justification starts empty.
     setRightsEvidenceDescription("");
+    setRightsEvidenceMode("automatic");
+    rightsEvidenceManuallyEdited.current = false;
     setRightsHumanAttestation(false);
     autoInspectedRightsCandidates.current.add(selected.candidateId);
     void inspectSelectedLicense();
@@ -972,7 +976,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div hidden={workflowStep !== 1} className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Registre des sources</p><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{rightsCandidates.length} source(s) chargée(s)</span></div>
                     <label className="block text-xs font-semibold">Sélectionner une source
-                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision(""); setRightsAuthorization(""); setRightsHumanAttestation(false); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSaved(false); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
+                      <select value={rightsSelectedId} disabled={rightsOcrBusy} onChange={(event) => { setRightsSelectedId(event.target.value); setRightsSaveStatus(null); setRightsMessage(""); setDownloadReady(null); setDownloadFallbackUrl(""); setRightsEvidenceUrl(""); setRightsEvidenceDescription(""); setRightsEvidenceMode("automatic"); rightsEvidenceManuallyEdited.current = false; setRightsInspectionMessage(""); setRightsDetectedEvidence([]); setRightsDetectedRestriction(false); setRightsOcrRestriction(false); setRightsOcrFile(null); setRightsOcrMessage(""); setRightsDecision(""); setRightsAuthorization(""); setRightsHumanAttestation(false); setRightsCommercial(false); setRightsDerivative(false); setQuarantineMessage(""); setQuarantineSaved(false); setQuarantineSourceUrl(""); setQuarantinePreview(null); }} className="mt-1.5 h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal">
                         {rightsCandidates.map((candidate) => <option key={candidate.candidateId} value={candidate.candidateId}>{candidate.title.slice(0, 100)} · {candidate.latestReview?.humanReviewed === false ? "ancienne approbation automatique à revalider" : candidate.latestReview?.decision ?? "À examiner"}</option>)}
                       </select>
                     </label>
@@ -1062,7 +1066,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       <label className="block text-xs font-semibold">URL de la preuve juridique ou de la source à vérifier<input value={rightsEvidenceUrl} onChange={(event) => setRightsEvidenceUrl(event.target.value)} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border bg-background px-3 font-normal" maxLength={2048} /></label>
                       {/^https:\/\//i.test(rightsEvidenceUrl) && <a href={rightsEvidenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex text-xs font-medium underline underline-offset-2">Ouvrir automatiquement la preuve juridique ↗</a>}
                       <p className="text-[11px] leading-5 text-muted-foreground">Si aucun lien de licence n’est détecté, la page source est seulement préremplie comme référence. Elle ne vaut pas preuve d’autorisation : ajoutez le lien officiel de la licence ou la permission écrite du titulaire avant d’approuver.</p>
-                      <label className="block text-xs font-semibold">Preuve écrite ou justification juridique<textarea id="bersa-rights-draft" value={rightsEvidenceDescription} onChange={(event) => { setRightsEvidenceDescription(event.target.value); setRightsHumanAttestation(false); }} placeholder="Automatique : BERSA préremplit les éléments de licence détectés. Manuel : collez ici le texte de l’autorisation écrite (titulaire, document concerné, droits accordés, usages autorisés et date), ou décrivez précisément la preuve consultée." className="mt-1.5 min-h-40 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label><p className="text-[11px] leading-5 text-muted-foreground">Vous pouvez utiliser la preuve détectée automatiquement ou saisir/coller une autorisation écrite. L’URL de la source est conservée comme référence si aucun lien de preuve distinct n’est fourni ; elle ne remplace pas le texte de l’autorisation. La confirmation humaine reste obligatoire.</p>
+                      <label className="block text-xs font-semibold">Mode d’ajout de la preuve</p>
+                         <div className="grid grid-cols-2 gap-2">
+                           <Button type="button" size="sm" variant={rightsEvidenceMode === "automatic" ? "default" : "outline"} disabled={rightsInspectBusy} onClick={() => { rightsEvidenceManuallyEdited.current = false; setRightsEvidenceMode("automatic"); setRightsEvidenceDescription(""); setRightsHumanAttestation(false); void inspectSelectedLicense(); }}>Automatique</Button>
+                           <Button type="button" size="sm" variant={rightsEvidenceMode === "manual" ? "default" : "outline"} onClick={() => { rightsEvidenceManuallyEdited.current = true; setRightsEvidenceMode("manual"); setRightsHumanAttestation(false); }}>Manuel : écrire / coller</Button>
+                         </div>
+                         <p className="text-[11px] leading-4 text-muted-foreground">{rightsEvidenceMode === "automatic" ? "BERSA recherche la licence et préremplit les éléments trouvés. Vous pouvez toujours corriger le texte." : "Saisissez ou collez directement le texte de l’autorisation, la référence de la preuve et les conditions accordées. L’analyse automatique ne remplacera plus votre saisie."}</p>
+                       </div>
+                       <label className="block text-xs font-semibold">Preuve écrite ou justification juridique<textarea id="bersa-rights-draft" value={rightsEvidenceDescription} onChange={(event) => { rightsEvidenceManuallyEdited.current = true; setRightsEvidenceMode("manual"); setRightsEvidenceDescription(event.target.value); setRightsHumanAttestation(false); }} placeholder="Automatique : BERSA préremplit les éléments de licence détectés. Manuel : collez ici le texte de l’autorisation écrite (titulaire, document concerné, droits accordés, usages autorisés et date), ou décrivez précisément la preuve consultée." className="mt-1.5 min-h-40 w-full rounded-lg border bg-background p-3 font-normal leading-5" maxLength={2000} /></label><p className="text-[11px] leading-5 text-muted-foreground">Vous pouvez utiliser la preuve détectée automatiquement ou saisir/coller une autorisation écrite. L’URL de la source est conservée comme référence si aucun lien de preuve distinct n’est fourni ; elle ne remplace pas le texte de l’autorisation. La confirmation humaine reste obligatoire.</p>
                       <label className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-xs leading-5"><input type="checkbox" checked={rightsHumanAttestation} onChange={(event) => setRightsHumanAttestation(event.target.checked)} className="mt-0.5" /><span>J’ai relu et vérifié personnellement cette justification et les preuves. Je confirme que ma décision est humaine ; le texte prérempli n’est qu’une aide à la rédaction.</span></label>
                       <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
                         <p className="font-semibold">Confirmer les droits</p>
