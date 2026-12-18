@@ -149,6 +149,21 @@ jobs:
             exit 1
           fi
           echo "Route /bersa-lm accessible après déploiement."
+          discovery_response="$(mktemp)"
+          discovery_status="$(curl --silent --show-error --max-time 20 --output "$discovery_response" --write-out "%{http_code}" https://bersa.comai.workers.dev/api/bersa-corpus-discover)"
+          if [ "$discovery_status" != "401" ]; then
+            cat "$discovery_response"
+            echo "::error::La route de recherche documentaire n'est pas protégée/enregistrée après déploiement (HTTP $discovery_status)."
+            exit 1
+          fi
+          node --input-type=module - "$discovery_response" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const result = JSON.parse(readFileSync(process.argv[2], "utf8"));
+          if (typeof result.error !== "string" || !result.error.includes("Authentification requise")) {
+            throw new Error("Réponse de protection invalide pour la recherche documentaire.");
+          }
+          NODE
+          echo "Route de recherche documentaire enregistrée et protégée après déploiement."
           response="$(mktemp)"
           status="$(curl --silent --show-error --max-time 25 --output "$response" --write-out "%{http_code}" https://bersa.comai.workers.dev/api/bersa-ai/health)"
           node --input-type=module - "$response" "$status" <<'NODE'
