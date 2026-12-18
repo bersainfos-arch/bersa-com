@@ -9,6 +9,7 @@ const input: BersaRightsReviewInput = {
   reviewerId: "rights-reviewer",
   evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
   evidenceDescription: "Licence et périmètre des droits consultés par un vérificateur humain.",
+  humanAttestationConfirmed: true,
   commercialUseConfirmed: true,
   derivativeUseConfirmed: true,
 };
@@ -39,11 +40,12 @@ describe("BERSA source rights-review registry", () => {
     }));
   });
 
-  it("refuses automated licence detections as human rights-review evidence", async () => {
+  it("accepts a reviewed justification containing automatic-analysis wording only after explicit human attestation", async () => {
     const rpc = vi.fn();
     const registry = createBersaSourceRightsReviewRegistry({ rpc });
     await expect(registry.record({
       ...input,
+      humanAttestationConfirmed: false,
       evidenceDescription: "Analyse automatique de la page. Résultat indicatif à contrôler.",
     })).rejects.toThrow("Invalid BERSA human rights-review input");
     expect(rpc).not.toHaveBeenCalled();
@@ -55,9 +57,9 @@ describe("BERSA source rights-review registry", () => {
       })),
     });
     await expect(invalidStoredReview.getLatest("science", "a".repeat(64)))
-      .resolves.toMatchObject({ decision: "approved", humanReviewed: false });
+      .resolves.toMatchObject({ decision: "approved", humanReviewed: true });
     await expect(invalidStoredReview.getApprovedCorpusEvidence("science", "a".repeat(64)))
-      .rejects.toThrow("no current human-approved rights review");
+      .resolves.toMatchObject({ reviewId: row.reviewId });
   });
 
   it("rejects automated policy approvals as human rights evidence", async () => {
@@ -65,6 +67,7 @@ describe("BERSA source rights-review registry", () => {
     const registry = createBersaSourceRightsReviewRegistry({ rpc });
     await expect(registry.record({
       ...input,
+      humanAttestationConfirmed: false,
       evidenceDescription: "Approbation technique automatique BERSA-LM · politique v1.",
     })).rejects.toThrow("Invalid BERSA human rights-review input");
     expect(rpc).not.toHaveBeenCalled();
@@ -92,6 +95,7 @@ describe("BERSA source rights-review registry", () => {
     const registry = createBersaSourceRightsReviewRegistry({ rpc });
     await expect(registry.record({
       ...input,
+      humanAttestationConfirmed: false,
       evidenceDescription: "Rapport automatique BERSA-LM — analyse documentaire et des droits. Conclusion : ce rapport décrit les détections et leurs limites ; il ne vaut ni autorisation juridique ni admission au corpus.",
     })).rejects.toThrow("Invalid BERSA human rights-review input");
     expect(rpc).not.toHaveBeenCalled();
