@@ -809,9 +809,36 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         return;
       }
     } else if (workflowStep === 2) {
-      if (!hasHumanApprovedRights(selectedWorkflowCandidate)) {
-        setWorkflowNavigationMessage("Étape bloquée : enregistrez une décision humaine « approuvée » pour la source sélectionnée, puis actualisez les sources.");
+      // Recharger le registre côté serveur avant de débloquer l’étape 3 :
+      // ne pas dépendre d’un état React potentiellement périmé après l’enregistrement.
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) {
+        setWorkflowNavigationMessage("Session expirée. Reconnectez-vous puis réessayez.");
         return;
+      }
+      setRightsLoading(true);
+      try {
+        const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=5000", {
+          headers: { authorization: "Bearer " + token }, cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({})) as { error?: string; candidates?: RightsCandidate[] };
+        if (!response.ok) {
+          setWorkflowNavigationMessage(result.error || "Actualisation du registre des droits impossible.");
+          return;
+        }
+        const candidates = result.candidates ?? [];
+        setRightsCandidates(candidates);
+        const refreshedSelected = candidates.find((item) => item.candidateId === rightsSelectedId);
+        if (!hasHumanApprovedRights(refreshedSelected)) {
+          setWorkflowNavigationMessage("Étape bloquée : le serveur ne confirme pas encore une décision humaine « approuvée » pour cette source. Vérifiez la décision puis réessayez.");
+          return;
+        }
+      } catch (error) {
+        setWorkflowNavigationMessage(error instanceof Error ? error.message : "Actualisation du registre des droits impossible.");
+        return;
+      } finally {
+        setRightsLoading(false);
       }
     } else if (workflowStep === 3 || workflowStep === 4) {
       if (!hasHumanApprovedRights(selectedWorkflowCandidate)) {
