@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const MAX_JSONL_CHARACTERS = 4_500_000;
@@ -114,6 +115,7 @@ function canonicalAdmissionUrl(raw: string): string {
 async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise<number> {
   const rows = jsonl.split(/\r?\n/).filter((line) => line.trim());
   const seenDocuments = new Set<string>();
+  const rightsRegistry = getServerBersaSourceRightsReviewRegistry();
   let verified = 0;
   for (let offset = 0; offset < rows.length; offset += 8) {
     const results = await Promise.all(rows.slice(offset, offset + 8).map(async (line) => {
@@ -130,6 +132,8 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
       }
       if (seenDocuments.has(documentId)) throw new Error("Un document de quarantaine ne peut être admis deux fois.");
       seenDocuments.add(documentId);
+      // Recheck the latest human decision at admission time, not only when the file entered quarantine.
+      await rightsRegistry.getApprovedCorpusEvidence(dossierId, candidateId);
       const { data: document, error } = await supabaseAdmin.rpc("bersa_get_extracted_document", { p_document_id: documentId });
       if (error) throw new Error("Vérification du document privé impossible : " + error.message);
       if (!document || document.dossierId !== dossierId || document.candidateId !== candidateId
