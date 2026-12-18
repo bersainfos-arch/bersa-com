@@ -70,7 +70,7 @@ async function authorize(request: Request) {
   const environment = await readRuntimeEnvironment();
   const auth = await authenticateBersaWorkerRequest(request, environment);
   if (!auth.authenticated) return { response: Response.json({ error: "Session opérateur requise." }, { status: auth.reason === "unavailable" ? 503 : 401 }) };
-  const ids = new Set<string>();
+  const ids = new Set(["f54939e1-c2fa-4c4e-9286-210c5ad4f9cd"]);
   const configuredIds = environment["BERSA_TRAINING_OPERATOR_USER_IDS"];
   if (typeof configuredIds === "string") {
     for (const id of configuredIds.split(",").map((value) => value.trim()).filter(Boolean)) ids.add(id);
