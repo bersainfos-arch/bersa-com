@@ -856,7 +856,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
 
 
-        {corpusOperator !== "allowed" && corpusOperator !== "checking" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><p className="font-semibold">Accès opérateur requis pour ouvrir les formulaires</p><p className="mt-1">Le parcours de recherche et de téléchargement est affiché. Les commandes restent protégées par votre accès opérateur BERSA.</p></div>}
+        {corpusOperator !== "allowed" && corpusOperator !== "checking" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><p className="font-semibold">Accès opérateur requis pour ouvrir les formulaires</p><p className="mt-1">Le parcours de recherche et d’ajout de documents est affiché. Les commandes restent protégées par votre accès opérateur BERSA.</p></div>}
 
         {corpusOperator === "checking" && <div className="rounded-xl border bg-background p-4 text-xs text-muted-foreground"><LoaderCircle className="mr-2 inline size-4 animate-spin" />Vérification sécurisée de votre accès opérateur…</div>}
         {corpusOperator === "signed-out" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs"><p className="font-semibold text-amber-950">Connexion requise</p><p className="mt-1 text-amber-900">Connectez-vous à BERSA avec le compte autorisé à administrer le corpus, puis rouvrez cet espace.</p></div>}
@@ -896,7 +896,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><ShieldCheck className="size-5" /></div>
                   <div className="min-w-0 flex-1">
                     <h3 className="text-base font-bold">{workflowStep === 1 ? "1. Choisir le dossier et charger les sources" : workflowStep === 2 ? "2. Télécharger et ajouter le document" : workflowStep === 3 ? "3. Vérifier le document conservé" : "4. Préparer le corpus"}</h3>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Recherchez un document, téléchargez-le : BERSA le conserve automatiquement, puis vérifiez son extraction.</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">Recherchez un document public ou en accès libre par domaine, ouvrez son titre sur Internet, puis téléchargez-le pour le conserver automatiquement dans BERSA.</p>
                     
                   </div>
                 </div>
@@ -925,7 +925,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     {rightsCandidates.find((item) => item.candidateId === rightsSelectedId) && (
                       <div className="space-y-2 rounded-lg border bg-background p-3 text-xs">
                         <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.provider}</span><span className="rounded-full bg-muted px-2 py-1">Document disponible</span></div>
-                        <p className="font-semibold leading-5">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.title}</p>
+                        <a className="block font-semibold leading-5 text-primary underline underline-offset-2" href={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl} target="_blank" rel="noopener noreferrer">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.title} ↗</a>
                         <a className="block break-all text-primary underline underline-offset-2" href={rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.canonicalUrl} target="_blank" rel="noopener noreferrer">Ouvrir la source originale ↗</a>
                         <p className="leading-5 text-muted-foreground">{rightsCandidates.find((item) => item.candidateId === rightsSelectedId)?.excerpt}</p>
                         <p className="rounded-md bg-amber-50 p-2 leading-5 text-amber-950">Cet extrait est une notice de recherche. Ouvrez le nom ou la source originale pour consulter le document complet.</p>
@@ -963,7 +963,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                         </label>
                       ) : <label className="block text-xs font-semibold">Contenu intégral du document<textarea value={quarantineContent} onChange={(event) => setQuarantineContent(event.target.value)} placeholder="Collez le contenu intégral de la source autorisée…" className="mt-1.5 min-h-36 w-full rounded-lg border bg-background p-3 text-xs font-normal leading-5" maxLength={10 * 1024 * 1024} /></label>}
                       <Button onClick={() => void quarantineSelectedDocument()} disabled={quarantineBusy || !rightsSelectedId || (["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/png", "image/jpeg"].includes(quarantineContentType) ? !quarantinePdfFile : !quarantineContent.trim())} className="w-full sm:w-auto">
-                        {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Ajouter le document téléchargé à la quarantaine privée</>}
+                        {quarantineBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Conservation en cours…</> : <><FileText className="mr-2 size-4" />Ajouter le fichier sélectionné</>}
                       </Button>
                       {quarantineMessage && <p className="rounded-lg bg-background p-3 text-xs leading-5" role="status">{quarantineMessage}</p>}
                     </div>
@@ -972,7 +972,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 {rightsCandidates.length > 0 && (
                   <details hidden={workflowStep !== 3} onToggle={(event) => { if (event.currentTarget.open) void loadQuarantinedDocuments(); }} className="group overflow-hidden rounded-xl border">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-white px-3 py-3.5 [&::-webkit-details-marker]:hidden">
-                      <div><p className="text-sm font-semibold">3. Documents ajoutés et contrôle de lecture</p></div>
+                      <div><p className="text-sm font-semibold">3. Documents ajoutés et contrôle du texte</p></div>
                       <span className="text-xs text-muted-foreground group-open:rotate-180">⌄</span>
                     </summary>
                     <div className="space-y-3 border-t p-3 sm:p-4">
@@ -1048,7 +1048,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <article className="min-w-0 bg-white p-4">
               <div className="flex items-center gap-2 text-violet-700"><FileText className="size-4" /><h4 className="text-sm font-semibold text-slate-900">3. Ajout et conservation automatique</h4></div>
               <p className="mt-2 text-xs leading-5 text-slate-600">Le fichier original et le texte extrait sont enregistrés dans la quarantaine privée dès le téléchargement.</p>
-              <span className="mt-3 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Décision finale humaine</span>
+              <span className="mt-3 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Ajout automatique après téléchargement</span>
             </article>
             <article className="min-w-0 bg-white p-4">
               <div className="flex items-center gap-2 text-indigo-700"><FileText className="size-4" /><h4 className="text-sm font-semibold text-slate-900">4. Contrôle du document conservé</h4></div>
