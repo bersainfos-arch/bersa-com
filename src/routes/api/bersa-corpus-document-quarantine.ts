@@ -86,7 +86,7 @@ async function handleOperatorCheck(request) {
         .from(BUCKET).download(document.storagePath);
       if (downloadError || !file) throw new Error("Lecture du fichier privé impossible.");
       const content = await file.text();
-      if (content.length > 500_000) throw new Error("Le document dépasse la limite de consultation.");
+      if (content.length > 1_000_000) throw new Error("Le document dépasse la limite de consultation.");
       return Response.json({ document, content, trainingEligible: false }, {
         headers: { "cache-control": "no-store" },
       });
@@ -229,7 +229,7 @@ async function handleQuarantine(request) {
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 12,
-          maximumOutputCharacters: 500_000,
+          maximumOutputCharacters: 1_000_000,
           minimumTextCharacters: 200,
         })
       : isDocx
@@ -246,10 +246,10 @@ async function handleQuarantine(request) {
         })()
       : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
-          maximumOutputCharacters: 500_000,
-          minimumTextCharacters: 200,
+          maximumOutputCharacters: 1_000_000,
+          minimumTextCharacters: isPdf || isDocx ? 200 : 1,
         });
-    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 500_000) : "";
+    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 1_000_000) : "";
     const useOcr = isImage || nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200;
     if (useOcr && isDocx) {
       return Response.json({
