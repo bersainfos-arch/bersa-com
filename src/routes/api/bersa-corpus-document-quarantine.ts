@@ -183,7 +183,7 @@ async function handleQuarantine(request) {
   if (!["base64", "text"].includes(sourceEncoding)) {
     return Response.json({ error: "Encodage du fichier non pris en charge." }, { status: 415 });
   }
-  if (!isPdf && !isImage && !isDocx && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain"].includes(contentType)) {
+  if (!isPdf && !isImage && !isDocx && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values"].includes(contentType)) {
     return Response.json({ error: "Formats acceptés : PDF à texte natif, Word DOCX, HTML, XML scientifique, texte brut et images PNG/JPEG." }, { status: 415 });
   }
   let sourceBytes: Uint8Array;
