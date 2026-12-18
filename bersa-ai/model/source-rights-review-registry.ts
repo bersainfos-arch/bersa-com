@@ -43,22 +43,6 @@ const DOSSIERS = new Set([
   "history-culture", "technology", "economy-development", "health", "environment",
 ]);
 const AUTHORIZATIONS = new Set(["public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission"]);
-function isAutomatedRightsAssessment(description: string): boolean {
-  const normalized = description.normalize("NFKD").replace(/[\u0300-\u036f]/gu, "").toLowerCase();
-  return [
-    "analyse automatique",
-    "detection automatique",
-    "resultat indicatif a controler",
-    "ne constitue pas une decision juridique",
-    "approbation technique automatique",
-    "rapport automatique bersa-lm",
-    "analyse documentaire et des droits",
-    "ce rapport decrit les detections",
-    "ne vaut ni autorisation juridique",
-    "aucune approbation humaine n'a ete enregistree",
-    "bersa-lm-auto-rights-policy",
-  ].some((marker) => normalized.includes(marker));
-}
 function asObject(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("BERSA rights-review RPC returned an invalid record.");
