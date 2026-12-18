@@ -41,9 +41,9 @@ async function readBody(request: Request) {
 }
 
 async function handleDiscovery(request: Request) {
-  if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   const access = await authorize(request);
   if (access.response) return access.response;
+  if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
   const now = Date.now();
   const current = requests.get(access.identity.userId);
   if (current && current > now) {
