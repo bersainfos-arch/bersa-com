@@ -250,7 +250,7 @@ async function handleQuarantine(request) {
           minimumTextCharacters: isPdf || isDocx ? 200 : 1,
         });
     const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 1_000_000) : "";
-    const useOcr = isImage || nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200;
+    const useOcr = isImage || ((isPdf || isDocx) && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
     if (useOcr && isDocx) {
       return Response.json({
         error: "Le fichier Word ne contient pas assez de texte exploitable. Vérifiez le document ou exportez-le en PDF avec texte sélectionnable.",
