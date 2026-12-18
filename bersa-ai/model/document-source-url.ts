@@ -26,7 +26,8 @@ export function isSameTrustedHttpsHostFamily(requestedRaw: string, finalRaw: str
 }
 
 const TRUSTED_BERSA_SOURCE_ROOTS = new Set([
-  "wikipedia.org","wikimedia.org","arxiv.org","europepmc.org","ncbi.nlm.nih.gov","plos.org","zenodo.org","doaj.org","osf.io","creativecommons.org",
+  "wikipedia.org","wikimedia.org","wikibooks.org","wikiversity.org","wikisource.org","wiktionary.org","wikidata.org","arxiv.org","europepmc.org","ncbi.nlm.nih.gov","plos.org","zenodo.org","doaj.org","osf.io","creativecommons.org",
+  "openstax.org","oapen.org","doabooks.org","archive.org","gutenberg.org","standardebooks.org","openlibrary.org","oercommons.org","libretexts.org","saylor.org","pressbooks.pub","opentextbc.ca","open.umn.edu","open.oregonstate.education","oerknowledgecloud.org","oerworldmap.org",
   "nature.com","science.org","sciencemag.org","cell.com","elsevier.com","sciencedirect.com","springer.com","springeropen.com","wiley.com","onlinelibrary.wiley.com",
   "tandfonline.com","taylorfrancis.com","sagepub.com","frontiersin.org","mdpi.com","hindawi.com","biomedcentral.com","bmj.com","thelancet.com","nejm.org",
   "jamanetwork.com","annualreviews.org","cambridge.org","oxfordacademic.com","oup.com","jstor.org","projectmuse.org","aps.org","aip.org","acs.org","rsc.org",
