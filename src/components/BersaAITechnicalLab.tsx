@@ -337,8 +337,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       reject("Échec : une restriction a été détectée. Sélectionnez « Permission écrite explicite » et joignez la preuve du titulaire des droits.");
       return;
     }
-    if (!rightsEvidenceUrl.trim() || rightsEvidenceDescription.trim().length < 10) {
-      reject("Échec : ajoutez l’URL de preuve et une description précise d’au moins 10 caractères.");
+    // En mode manuel, la page du document sélectionné sert de référence de dossier
+    // si l'opérateur n'a pas de lien séparé vers la permission écrite.
+    const evidenceUrl = rightsEvidenceUrl.trim() || (rightsEvidenceMode === "manual" ? selected.canonicalUrl : "");
+    if (!evidenceUrl || rightsEvidenceDescription.trim().length < 10) {
+      reject("Ajoutez une référence de preuve (ou utilisez la référence du document en mode manuel) et une description d’au moins 10 caractères.");
       return;
     }
     if (!rightsHumanAttestation) {
@@ -365,7 +368,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         body: JSON.stringify({
           dossierId: corpusDossier, candidateId: selected.candidateId,
           decision: rightsDecision, authorization: rightsAuthorization,
-          evidenceUrl: rightsEvidenceUrl.trim(), evidenceDescription: rightsEvidenceDescription.trim(),
+          evidenceUrl, evidenceDescription: rightsEvidenceDescription.trim(),
           humanAttestationConfirmed: rightsHumanAttestation,
           commercialUseConfirmed: rightsCommercial, derivativeUseConfirmed: rightsDerivative,
           ...(selected.latestReview?.reviewId ? { supersedesReviewId: selected.latestReview.reviewId } : {}),
