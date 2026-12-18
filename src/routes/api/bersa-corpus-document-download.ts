@@ -64,43 +64,6 @@ async function readLimitedBody(response: Response) {
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
   return bytes;
 }
-function findDocumentLinks(html: string, pageUrl: URL) {
-  const links: Array<{ url: URL; score: number }> = [];
-  const add = (raw: string, hint: string) => {
-    const href = raw.replace(/&amp;/gi, "&").trim();
-    if (!href || /^(?:#|javascript:|mailto:|data:)/i.test(href)) return;
-    try {
-      const url = safeUrl(new URL(href, pageUrl).toString());
-      if (!isTrustedBersaSourceUrl(url.toString())) return;
-      const path = url.pathname.toLowerCase();
-      let score = 0;
-      if (/\.pdf(?:$|[?#])/i.test(path)) score += 120;
-      else if (/\.(?:xml|jats|tei)$/i.test(path)) score += 75;
-      else if (/\.txt$/i.test(path)) score += 55;
-      else if (/\.(?:docx?|odt|epub|pptx?|xlsx?)$/i.test(path)) score += 15;
-      else if (/\.(?:png|jpe?g)$/i.test(path)) score += 90;
-      if (/citation_pdf_url|download|full.?text|article|pdf|document|content-type/i.test(hint)) score += 25;
-      if (score > 0 && !links.some((item) => item.url.toString() === url.toString())) links.push({ url, score });
-    } catch { /* lien externe ou non sûr : ignoré */ }
-  };
-  const patterns = [
-    /<a\b[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>/gi,
-    /<link\b[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>/gi,
-    /<(?:iframe|embed)\b[^>]*src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>/gi,
-    /<object\b[^>]*data\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>/gi,
-    /<meta\b[^>]*(?:name|property)\s*=\s*["']citation_pdf_url["'][^>]*content\s*=\s*["']([^"']+)["'][^>]*>/gi,
-  ];
-  for (const pattern of patterns) {
-    let match: RegExpExecArray | null;
-    while ((match = pattern.exec(html)) && links.length < 100) {
-      const raw = match.slice(1).find((value) => Boolean(value)) || "";
-      add(raw, match[0] || "");
-    }
-  }
-  const citationPdf = html.match(/<meta\b[^>]*content\s*=\s*["']([^"']+)["'][^>]*(?:name|property)\s*=\s*["']citation_pdf_url["'][^>]*>/i);
-  if (citationPdf?.[1]) add(citationPdf[1], "citation_pdf_url");
-  return links.sort((a, b) => b.score - a.score).slice(0, 12);
-}
 async function authorize(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return { response: Response.json({ error: "Origine non autorisée." }, { status: 403 }) };
@@ -134,34 +97,9 @@ async function handleDownload(request: Request) {
     if (!response.ok) throw new Error("Le document source ne répond pas correctement (HTTP " + response.status + ").");
     let contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
     let bytes = await readLimitedBody(response);
-    const isHtml = contentType === "text/html" || contentType === "application/xhtml+xml";
-    if (isHtml) {
-      const html = new TextDecoder("utf-8").decode(bytes);
-      const documentLinks = findDocumentLinks(html, current);
-      for (const item of documentLinks) {
-        try {
-          const linked = await fetchTrustedDocument(item.url);
-          if (!linked.response.ok) continue;
-          const linkedType = (linked.response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
-          if (!["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/xml", "text/xml", "text/plain", "application/xhtml+xml", "text/html", "image/png", "image/jpeg", "application/octet-stream"].includes(linkedType)) continue;
-          const linkedBytes = await readLimitedBody(linked.response);
-          const pdf = linkedBytes[0] === 0x25 && linkedBytes[1] === 0x50 && linkedBytes[2] === 0x44 && linkedBytes[3] === 0x46 && linkedBytes[4] === 0x2d;
-          const docx = linkedBytes[0] === 0x50 && linkedBytes[1] === 0x4b && linkedBytes[2] === 0x03 && linkedBytes[3] === 0x04
-            && (/\.docx(?:$|[?#])/i.test(item.url.pathname) || /\.docx\b/i.test(linked.response.headers.get("content-disposition") || ""));
-          const normalizedType = linkedType === "application/octet-stream" && pdf ? "application/pdf"
-            : linkedType === "application/octet-stream" && docx ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : linkedType;
-          const imageSignatureValid = normalizedType === "image/png"
-            ? linkedBytes.length >= 8 && linkedBytes[0] === 0x89 && linkedBytes[1] === 0x50 && linkedBytes[2] === 0x4e && linkedBytes[3] === 0x47
-            : normalizedType === "image/jpeg" ? linkedBytes[0] === 0xff && linkedBytes[1] === 0xd8 && linkedBytes[2] === 0xff : true;
-          if (normalizedType === "application/octet-stream" || (normalizedType === "application/pdf" && !pdf) || !imageSignatureValid) continue;
-          response = linked.response;
-          current = linked.url;
-          contentType = normalizedType;
-          bytes = linkedBytes;
-          break;
-        } catch { /* essayer le prochain lien direct autorisé */ }
-      }
-    }
+    // Une URL de page HTML doit fournir le texte de cette page, pas être remplacée
+    // par un PDF secondaire trouvé dans ses liens. Les URLs PDF/DOCX directes
+    // restent téléchargées dans leur format original.
     const allowedType = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "image/png", "image/jpeg", "application/octet-stream"];
     if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
