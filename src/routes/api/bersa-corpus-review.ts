@@ -453,6 +453,7 @@ async function handleReview(request) {
       reviewerId: access.identity.userId,
       evidenceUrl: payload.evidenceUrl,
       evidenceDescription: payload.evidenceDescription,
+      humanAttestationConfirmed: payload.humanAttestationConfirmed === true,
       commercialUseConfirmed: payload.commercialUseConfirmed,
       derivativeUseConfirmed: payload.derivativeUseConfirmed,
       ...(typeof payload.supersedesReviewId === "string" && payload.supersedesReviewId
