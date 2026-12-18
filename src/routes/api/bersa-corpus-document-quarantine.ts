@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
@@ -64,10 +63,6 @@ async function handleOperatorCheck(request) {
       if (error) throw new Error(error.message);
       if (!document || typeof document.storagePath !== "string" || document.trainingEligible !== false) {
         return Response.json({ error: "Document de quarantaine introuvable ou non conforme." }, { status: 404 });
-      }
-      const rights = await getServerBersaSourceRightsReviewRegistry().getLatest(document.dossierId, document.candidateId);
-      if (!rights || rights.decision !== "approved" || !rights.humanReviewed) {
-        return Response.json({ error: "Consultation refusée : une approbation humaine actuelle est requise." }, { status: 403 });
       }
       if (url.searchParams.get("original") === "1") {
         const originalPathParts = typeof document.originalStoragePath === "string" ? document.originalStoragePath.split("/") : [];
@@ -213,8 +208,6 @@ async function handleQuarantine(request) {
   }
 
   try {
-    const registry = getServerBersaSourceRightsReviewRegistry();
-    const rightsEvidence = await registry.getApprovedCorpusEvidence(dossierId, candidateId);
     const { data: rows, error: candidateError } = await supabaseAdmin.rpc("bersa_list_source_candidates", {
       p_dossier_id: dossierId, p_limit: 5000,
     });
@@ -339,7 +332,6 @@ async function handleQuarantine(request) {
       authors: extracted.authors,
       characterCount: extracted.characterCount,
       paragraphCount: extracted.paragraphCount,
-      rightsReviewId: rightsEvidence.reviewId,
       trainingEligible: false,
       trainingStarted: false,
     }, { headers: { "cache-control": "no-store" } });
