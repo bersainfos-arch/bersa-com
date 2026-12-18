@@ -5,7 +5,7 @@ vi.mock("../src/public-web-research", () => ({
   searchPublicWeb: vi.fn(async (query: string) => ({
     sources: [{
       title: "Étude scientifique " + query,
-      url: "https://example.org/document?utm_source=test#section",
+      url: "https://arxiv.org/document?utm_source=test#section",
       excerpt: "Notice bibliographique, contenu intégral non consulté.",
       provider: "OpenAlex",
     }, {
@@ -15,7 +15,7 @@ vi.mock("../src/public-web-research", () => ({
       provider: "OpenAlex",
     }, {
       title: "Biographie de Dominique Strauss-Kahn",
-      url: "https://example.org/unrelated-biography",
+      url: "https://arxiv.org/unrelated-biography",
       excerpt: "Parcours personnel et biographie d’une personnalité publique.",
       provider: "OpenAlex",
     }],
@@ -39,7 +39,7 @@ describe("BERSA dossier source discovery", () => {
       rightsStatus: "not_assessed",
       fullTextStatus: "not_retrieved",
       trainingEligible: false,
-      url: "https://example.org/document",
+      url: "https://arxiv.org/document",
     });
   });
 
@@ -56,7 +56,7 @@ describe("BERSA dossier source discovery", () => {
       warnings: [],
     });
     const result = await discoverBersaDossierSources("science");
-    expect(result.candidates[0]?.url).toBe("https://example.org/paper?a=1&z=2");
+    expect(result.candidates[0]?.url).toBe("https://arxiv.org/paper?a=1&z=2");
   });
 
   it("filters notices without topical evidence and reports the count", async () => {
@@ -72,12 +72,12 @@ describe("BERSA dossier source discovery", () => {
       context: "Analyse documentaire.",
       sources: [{
         title: "Flaw in the system",
-        url: "https://example.org/flaw",
+        url: "https://arxiv.org/flaw",
         excerpt: "A technical review of system failures.",
         provider: "OpenAlex",
       }, {
         title: "Comparative law in public institutions",
-        url: "https://example.org/comparative-law",
+        url: "https://arxiv.org/comparative-law",
         excerpt: "A review of court decisions.",
         provider: "OpenAlex",
       }],
