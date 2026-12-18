@@ -1,0 +1,79 @@
+// @ts-nocheck
+import { createFileRoute } from "@tanstack/react-router";
+import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
+import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
+import { discoverBersaDossierSources } from "../../../bersa-ai/model/dossier-source-discovery";
+import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
+
+const DOSSIERS = new Set([
+  "general", "education", "science", "mathematics", "law-governance",
+  "history-culture", "technology", "economy-development", "health", "environment",
+]);
+const requests = new Map();
+
+async function authorize(request: Request) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) {
+    return { response: Response.json({ error: "Origine non autorisée." }, { status: 403 }) };
+  }
+  const environment = await readRuntimeEnvironment();
+  const authentication = await authenticateBersaWorkerRequest(request, environment);
+  if (!authentication.authenticated) {
+    return { response: Response.json({ error: "Session opérateur requise." }, { status: authentication.reason === "unavailable" ? 503 : 401 }) };
+  }
+  const ids = new Set(["f54939e1-c2fa-4c4e-9286-210c5ad4f9cd"]);
+  const configured = environment["BERSA_TRAINING_OPERATOR_USER_IDS"];
+  if (typeof configured === "string") {
+    for (const id of configured.split(",").map((value) => value.trim()).filter(Boolean)) ids.add(id);
+  }
+  if (!ids.has(authentication.identity.userId)) {
+    return { response: Response.json({ error: "Compte non autorisé à rechercher les documents BERSA." }, { status: 403 }) };
+  }
+  return { identity: authentication.identity };
+}
+
+async function readBody(request: Request) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > 4096) throw new Error("BODY_TOO_LARGE");
+  const text = await request.text();
+  if (text.length > 4096) throw new Error("BODY_TOO_LARGE");
+  try { return JSON.parse(text); } catch { throw new Error("INVALID_JSON"); }
+}
+
+async function handleDiscovery(request: Request) {
+  if (request.method !== "POST") return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
+  const access = await authorize(request);
+  if (access.response) return access.response;
+  const now = Date.now();
+  const current = requests.get(access.identity.userId);
+  if (current && current > now) {
+    return Response.json({ error: "Une recherche est déjà en cours. Réessayez dans quelques secondes." }, { status: 429 });
+  }
+  requests.set(access.identity.userId, now + 20_000);
+  try {
+    const payload = await readBody(request);
+    const dossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
+    if (!DOSSIERS.has(dossierId)) return Response.json({ error: "Domaine documentaire inconnu." }, { status: 400 });
+    const discovered = await discoverBersaDossierSources(dossierId, { maximumCandidates: 50 });
+    const report = await syncBersaDiscoveredSourcesWithServer(dossierId, discovered.candidates);
+    return Response.json({
+      status: "discovery-complete",
+      dossierId,
+      found: discovered.candidates.length,
+      processed: report.processed,
+      total: report.total,
+      warnings: discovered.warnings.slice(0, 12),
+      trainingEligible: false,
+    }, { headers: { "cache-control": "no-store" } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Recherche documentaire impossible.";
+    const status = message === "BODY_TOO_LARGE" ? 413 : message === "INVALID_JSON" ? 400 : 503;
+    return Response.json({ error: message.slice(0, 400) }, { status, headers: { "cache-control": "no-store" } });
+  } finally {
+    requests.delete(access.identity.userId);
+  }
+}
+
+export const Route = createFileRoute("/api/bersa-corpus-discover")({
+  server: { handlers: { POST: async ({ request }) => handleDiscovery(request) } },
+});
