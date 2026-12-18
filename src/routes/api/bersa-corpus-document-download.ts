@@ -161,7 +161,7 @@ async function handleDownload(request: Request) {
       const html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
       const extractedPage = extractBersaDocumentText(html, contentType, {
         maximumInputCharacters: MAX_BYTES,
-        maximumOutputCharacters: 500_000,
+        maximumOutputCharacters: 1_000_000,
         minimumTextCharacters: 1,
       });
       if (extractedPage.text.trim()) {
