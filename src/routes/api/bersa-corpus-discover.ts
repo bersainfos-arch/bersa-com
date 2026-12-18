@@ -75,5 +75,10 @@ async function handleDiscovery(request: Request) {
 }
 
 export const Route = createFileRoute("/api/bersa-corpus-discover")({
-  server: { handlers: { POST: async ({ request }) => handleDiscovery(request) } },
+  server: {
+    handlers: {
+      GET: async () => Response.json({ error: "Authentification requise." }, { status: 401, headers: { "cache-control": "no-store" } }),
+      POST: async ({ request }) => handleDiscovery(request),
+    },
+  },
 });
