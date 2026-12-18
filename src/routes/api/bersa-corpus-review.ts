@@ -399,17 +399,10 @@ async function handleList(request) {
     });
     if (error) throw new Error(error.message);
     if (!Array.isArray(data)) throw new Error("Registre des sources : réponse invalide.");
-    const registry = getServerBersaSourceRightsReviewRegistry();
-    const candidates = [];
-    for (let offset = 0; offset < data.length; offset += 8) {
-      const window = data.slice(offset, offset + 8);
-      const reviewed = await Promise.all(window.map(async (candidate) => {
-        const latestReview = await registry.getLatest(dossierId, candidate.candidateId);
-        return { ...candidate, latestReview };
-      }));
-      candidates.push(...reviewed);
-    }
-    return Response.json({ dossierId, candidates }, { headers: { "cache-control": "no-store" } });
+    // La recherche documentaire ne dépend plus du registre des décisions de droits.
+    // Retourner directement les notices évite des milliers de lectures annexes et
+    // permet d'afficher aussi les documents sans licence ni preuve renseignée.
+    return Response.json({ dossierId, candidates: data }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Lecture du registre impossible.";
     return Response.json({ error: message.slice(0, 400) }, { status: 503, headers: { "cache-control": "no-store" } });
