@@ -13,14 +13,14 @@ const row = (id: string, authorization = "cc-by") => JSON.stringify({
 });
 
 describe("BERSA dossier JSONL preparation gate", () => {
-  it("does not treat raw JSONL declarations as human-verified training rights", () => {
+  it("imports traceable JSONL documents without requiring human rights proofs", () => {
     const result = prepareBersaDossierCorpusJsonl({
       general: row("general-1"),
       science: row("science-1").replace("Ce contenu documentaire", "Cette analyse scientifique"),
     }, 1);
-    expect(result.acceptedRecords).toBe(0);
-    expect(result.rejectedRecords).toBe(2);
-    expect(result.coverage.dossiers.find((item) => item.dossierId === "general")?.acceptedRecords).toBe(0);
+    expect(result.acceptedRecords).toBe(2);
+    expect(result.rejectedRecords).toBe(0);
+    expect(result.coverage.dossiers.find((item) => item.dossierId === "general")?.acceptedRecords).toBe(1);
     expect(result.coverage.dossiers.find((item) => item.dossierId === "education")?.missingRecords).toBe(1);
     expect(result.readyForFullTraining).toBe(false);
   });
@@ -31,12 +31,12 @@ describe("BERSA dossier JSONL preparation gate", () => {
     expect(result.readyForFullTraining).toBe(false);
   });
 
-  it("does not accept unknown or restricted rights as training records", () => {
+  it("does not require a licence classification to import a training record", () => {
     const result = prepareBersaDossierCorpusJsonl({
       general: row("unknown-1", "unknown"),
     }, 1);
-    expect(result.acceptedRecords).toBe(0);
-    expect(result.rejectedRecords).toBe(1);
+    expect(result.acceptedRecords).toBe(1);
+    expect(result.rejectedRecords).toBe(0);
     expect(result.readyForFullTraining).toBe(false);
   });
 
