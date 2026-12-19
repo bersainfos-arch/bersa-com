@@ -94,6 +94,29 @@ describe("BERSA dossier source discovery", () => {
       .toEqual(["Comparative law in public institutions"]);
   });
 
+  it("uses the exact user query and keeps matching public results available as candidates", async () => {
+    const { searchPublicWeb } = await import("../src/public-web-research");
+    vi.mocked(searchPublicWeb).mockResolvedValueOnce({
+      context: "Recherche ciblée.",
+      sources: [{
+        title: "Quantum robotics research",
+        url: "https://arxiv.org/abs/2601.12345",
+        excerpt: "A focused research paper about quantum robotics.",
+        provider: "OpenAlex",
+      }],
+      warnings: [],
+    });
+    const result = await discoverBersaDossierSources("science", { query: "quantum robotics" });
+    expect(searchPublicWeb).toHaveBeenCalledWith("quantum robotics", undefined);
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0]).toMatchObject({
+      title: "Quantum robotics research",
+      discoveryStatus: "candidate_only",
+      rightsStatus: "not_assessed",
+      trainingEligible: false,
+    });
+  });
+
   it("rejects unknown dossiers and invalid candidate limits", async () => {
     await expect(discoverBersaDossierSources("unknown")).rejects.toThrow("Unknown BERSA");
     await expect(discoverBersaDossierSources("science", { maximumCandidates: 101 })).rejects.toThrow("maximumCandidates");
