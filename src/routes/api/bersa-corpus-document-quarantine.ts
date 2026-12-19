@@ -313,7 +313,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     // The searchable index never depends on a rights-review lookup.
     // A separate, current human-approved review may additionally prepare a
     // training record; any ledger read failure leaves the document indexable.
-    let approvedRightsReview = null;
+    let approvedRightsReview: Awaited<ReturnType<typeof rightsRegistry.getApprovedCorpusEvidence>> | null = null;
     try {
       const latestRightsReview = await rightsRegistry.getLatest(document.dossierId, document.candidateId);
       if (latestRightsReview?.decision === "approved" && latestRightsReview.humanReviewed === true) {
