@@ -393,7 +393,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setRightsOcrMessage("OCR local en cours : aucune donnée du fichier n’est envoyée à un service externe…");
     try {
       const result = await runBersaDocumentOcr(rightsOcrFile, {
-        maximumBytes: 8 * 1024 * 1024,
+        maximumBytes: 47 * 1024 * 1024,
         maximumPdfPages: 30_000,
         onProgress: (progress, status) => {
           setRightsOcrMessage(status + " · " + Math.round(progress * 100) + " %");
