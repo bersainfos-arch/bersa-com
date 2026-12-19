@@ -992,7 +992,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 className="mt-1 block break-all text-[11px] text-slate-500">{source.url}</a>
             </article>;
           })}        </div>}
-      </section>
+      </section>}
 
       {workflowStep === 2 && selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-blue-50 p-3">
