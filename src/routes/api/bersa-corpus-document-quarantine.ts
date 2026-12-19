@@ -246,6 +246,17 @@ async function archiveQuarantinedDocuments(payload) {
     const candidate = candidateCache.get(document.dossierId).find((item) => item.candidateId === document.candidateId);
     const title = typeof candidate?.title === "string" && candidate.title.trim()
       ? candidate.title.trim().slice(0, 300) : "Document BERSA " + documentId.slice(0, 8);
+    const metadataPath = `metadata/${document.dossierId}/${document.candidateId}/${document.sha256}.json`;
+    let documentMetadata = {};
+    const { data: metadataFile, error: metadataReadError } = await supabaseAdmin.storage.from(BUCKET).download(metadataPath);
+    if (!metadataReadError && metadataFile) {
+      try {
+        const parsedMetadata = JSON.parse(await metadataFile.text());
+        if (parsedMetadata?.schema === "BERSA-LM-DOCUMENT-METADATA"
+          && parsedMetadata.sha256 === document.sha256
+          && parsedMetadata.candidateId === document.candidateId) documentMetadata = parsedMetadata;
+      } catch { /* legacy or malformed sidecar: preserve the indexed text and provenance */ }
+    }
     const indexRecord = {
       format: "BERSA-LM-SEARCH-INDEX",
       version: 1,
@@ -253,7 +264,8 @@ async function archiveQuarantinedDocuments(payload) {
       documentId,
       dossierId: document.dossierId,
       candidateId: document.candidateId,
-      title,
+      title: documentMetadata.title || title,
+      metadata: documentMetadata,
       sourceUrl: document.requestedUrl,
       finalUrl: document.finalUrl,
       mediaType: document.mediaType,
@@ -498,6 +510,44 @@ async function handleQuarantine(request) {
     if (uploadError && !alreadyStored) {
       if (!originalAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([originalStoragePath]).catch(() => undefined);
       throw new Error("Stockage privé du texte extrait impossible : " + uploadError.message);
+    }
+
+    const metadataPath = `metadata/${dossierId}/${candidateId}/${sha256}.json`;
+    const metadataRecord = {
+      schema: "BERSA-LM-DOCUMENT-METADATA",
+      version: 1,
+      dossierId,
+      candidateId,
+      requestedUrl: candidate.canonicalUrl,
+      finalUrl: finalUrl.toString(),
+      mediaType: contentType,
+      title: (extracted.title || candidate.title || "Document sans titre").slice(0, 500),
+      authors: Array.isArray(extracted.authors) ? extracted.authors.slice(0, 30) : [],
+      publicationDate: extracted.publicationDate || candidate.publishedAt || null,
+      doi: extracted.doi || null,
+      abstract: extracted.abstract || null,
+      format: extracted.format || (isPdf ? "pdf" : isDocx ? "docx" : isImage ? "image-ocr" : "unknown"),
+      paragraphCount: Number(extracted.paragraphCount) || 0,
+      extractedCharacters: extracted.characterCount,
+      extractionMethod: useOcr ? "ocr" : "native",
+      ocrPagesScanned,
+      ocrPartial,
+      extractionWarnings: Array.isArray(extracted.warnings) ? extracted.warnings.slice(0, 50) : [],
+      sha256,
+      originalSha256,
+      sourceByteLength,
+      capturedAt: new Date().toISOString(),
+    };
+    const metadataBytes = new TextEncoder().encode(JSON.stringify(metadataRecord));
+    const { error: metadataUploadError } = await supabaseAdmin.storage.from(BUCKET).upload(metadataPath, metadataBytes, {
+      contentType: "application/json",
+      upsert: false,
+      cacheControl: "0",
+    });
+    if (metadataUploadError && !/already exists|duplicate/i.test(metadataUploadError.message)) {
+      if (!alreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
+      if (!originalAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([originalStoragePath]).catch(() => undefined);
+      throw new Error("Conservation des métadonnées documentaires impossible : " + metadataUploadError.message);
     }
 
     const { data: stored, error: recordError } = await supabaseAdmin.rpc("bersa_record_extracted_document_v2", {
