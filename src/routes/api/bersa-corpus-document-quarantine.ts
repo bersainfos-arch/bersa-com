@@ -544,7 +544,8 @@ async function handleQuarantine(request) {
       upsert: false,
       cacheControl: "0",
     });
-    if (metadataUploadError && !/already exists|duplicate/i.test(metadataUploadError.message)) {
+    const metadataAlreadyStored = Boolean(metadataUploadError && /already exists|duplicate/i.test(metadataUploadError.message));
+    if (metadataUploadError && !metadataAlreadyStored) {
       if (!alreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
       if (!originalAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([originalStoragePath]).catch(() => undefined);
       throw new Error("Conservation des métadonnées documentaires impossible : " + metadataUploadError.message);
@@ -571,6 +572,9 @@ async function handleQuarantine(request) {
       // existed before this request when the content hash was already stored.
       if (!alreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
       if (!originalAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([originalStoragePath]).catch(() => undefined);
+      // Compensate the metadata sidecar too, but never remove a pre-existing
+      // sidecar shared by an earlier successful admission of the same content.
+      if (!metadataAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([metadataPath]).catch(() => undefined);
       throw new Error("Registre de quarantaine impossible : " + recordError.message);
     }
 
