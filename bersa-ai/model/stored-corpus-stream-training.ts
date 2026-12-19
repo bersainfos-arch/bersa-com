@@ -1,5 +1,5 @@
 /**
- * End-to-end, fail-closed training entrypoint from the durable approved corpus.
+ * End-to-end, fail-closed training entrypoint from the durable admitted corpus.
  * Documents and token windows are streamed; only the bounded epoch reservoir
  * is retained by the optimizer. No hosted model/provider is used.
  */
