@@ -93,6 +93,45 @@ describe("BERSA AI Worker binding", () => {
     expect(requested.length).toBeLessThanOrEqual(20);
   });
 
+  it("returns direct document files from the dedicated Google document search, not publisher homepages", async () => {
+    const requested: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requested.push(url);
+      if (url.includes("google.com/search") && url.includes("filetype")) {
+        return new Response(
+          '<a href="https://repository.example.org/bitstream/12345/fulltext.pdf"><h3>Mémoire scientifique — texte intégral</h3><div class="VwiC3b">Document PDF intégral.</div></a>' +
+          '<a href="https://publisher.example.org/"><h3>Accueil de l’éditeur</h3></a>',
+          { status: 200, headers: { "content-type": "text/html" } },
+        );
+      }
+      if (url.includes("google.com/search")) return new Response("<html></html>", { status: 200 });
+      if (url.includes("duckduckgo.com")) return new Response("<html></html>", { status: 200 });
+      if (url.includes("bing.com") || url.includes("news.google.com")) return new Response("<rss><channel></channel></rss>", { status: 200 });
+      return new Response("application/pdf", { status: 200, headers: { "content-type": "application/pdf" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/research", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://bersa.test", "cf-connecting-ip": "192.0.2.145" },
+        body: JSON.stringify({ query: "mémoire scientifique" }),
+      }),
+      {},
+      {},
+    );
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { sources: Array<{ title: string; url: string; provider: string; downloadable?: boolean }> };
+    expect(requested.some((url) => url.includes("filetype%3Apdf"))).toBe(true);
+    expect(payload.sources).toContainEqual(expect.objectContaining({
+      title: "Mémoire scientifique — texte intégral",
+      url: "https://repository.example.org/bitstream/12345/fulltext.pdf",
+      provider: "Google Documents",
+      downloadable: true,
+    }));
+    expect(payload.sources.some((source) => source.url === "https://publisher.example.org/")).toBe(false);
+  });
+
   it("reports unavailable when the AI binding is absent", async () => {
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/health"),
