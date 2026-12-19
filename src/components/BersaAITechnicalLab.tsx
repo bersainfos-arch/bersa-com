@@ -906,7 +906,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         quarantinedSuccessfully = true;
         setWorkflowDocumentReady(true);
         if (quarantinedDocumentId) setSelectedQuarantineDocumentIds((current) => current.includes(quarantinedDocumentId) ? current : [...current, quarantinedDocumentId]);
-        setWorkflowDocumentReady(true);
         // Ne pas reproposer le même fichier comme import manuel après une
         // quarantaine automatique réussie.
         setQuarantinePdfFile(null);
@@ -917,7 +916,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           : "Document téléchargé et enregistré dans la quarantaine privée BERSA, mais l’actualisation de la liste a échoué. Vous pouvez poursuivre puis actualiser la liste.");
 
       } else {
-        setWorkflowDocumentReady(true);
+        setWorkflowDocumentReady(downloadedSuccessfully || quarantinedSuccessfully);
         setQuarantineMessage("Téléchargé : OUI · " + fileName + ". Quarantaine à terminer à l’étape 2.");
       }
     } catch (error) {
