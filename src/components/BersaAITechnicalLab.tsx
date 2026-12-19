@@ -792,7 +792,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         }),
       });
       let result = await response.json() as {
-        error?: string; characterCount?: number; document?: { sha256?: string }; ocrRequired?: boolean;
+        error?: string; characterCount?: number; document?: { sha256?: string; documentId?: string; candidateId?: string }; ocrRequired?: boolean;
       };
       if (!response.ok && result.ocrRequired && (isPdf || isImage) && quarantinePdfFile) {
         setQuarantineMessage("OCR français/anglais en cours…");
@@ -818,7 +818,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
       } else if (!response.ok) throw new Error(result.error || "Mise en quarantaine impossible.");
       setWorkflowDocumentReady(true);
-      void loadQuarantinedDocuments(true);
+      if (result.document?.documentId) {
+        setSelectedQuarantineDocumentIds((current) => current.includes(result.document!.documentId!) ? current : [...current, result.document!.documentId!]);
+      }
+      void loadQuarantinedDocuments(true, result.document?.candidateId || selected.candidateId);
       setQuarantineMessage(
         "Document conservé en quarantaine privée (" + (result.characterCount ?? 0).toLocaleString() +
         " caractères). La liste se synchronise en arrière-plan. Il reste exclu de l’entraînement. Empreinte : " + (result.document?.sha256 ?? "indisponible")
