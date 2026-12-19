@@ -416,7 +416,12 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
 type WorkerSearchResponse = { sources?: ResearchSource[]; warnings?: string[]; googleSearchUrl?: string };
 
 async function searchGeneralWeb(query: string, signal?: AbortSignal): Promise<WorkerSearchResponse> {
-  const response = await fetch("/api/bersa-ai/research", {
+  // searchPublicWeb is also used by the server-side corpus discovery pipeline.
+  // A relative URL cannot be resolved by Worker/server fetch; use the canonical
+  // Worker origin on the server and the current origin in the browser.
+  const origin = typeof window === "undefined" ? "https://bersa.comai.workers.dev" : window.location.origin;
+  const endpoint = new URL("/api/bersa-ai/research", origin);
+  const response = await fetch(endpoint, {
     method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({ query }), ...(signal ? { signal } : {}),
   });
