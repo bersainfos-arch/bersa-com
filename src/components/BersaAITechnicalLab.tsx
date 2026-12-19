@@ -93,12 +93,18 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [quarantinePreviewBusy, setQuarantinePreviewBusy] = useState(false);
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
+  const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!sourceReader?.url) return;
     const url = sourceReader.url;
     return () => URL.revokeObjectURL(url);
   }, [sourceReader?.url]);
+
+  useEffect(() => {
+    if (sourceReaderBusy || !sourceReader?.candidateId) return;
+    sourceReaderSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [sourceReader?.candidateId, sourceReaderBusy]);
 
   useEffect(() => {
     if (!downloadReady?.url) return;
@@ -1072,17 +1078,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {documentSearchSources.map((source, index) => {
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
-              <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { if (candidate) { setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
+              <a href={source.url} target={candidate ? undefined : "_blank"} rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={(event) => { if (candidate) { event.preventDefault(); setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title}</a>
-              <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { if (candidate) { setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
+              <a href={source.url} target={candidate ? undefined : "_blank"} rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={(event) => { if (candidate) { event.preventDefault(); setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
                 className="mt-1 block break-all text-[11px] text-slate-500">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
             </article>;
           })}
         </div>}
-        {selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
+        {selectedWorkflowCandidate && <section ref={sourceReaderSectionRef} className="scroll-mt-4 overflow-visible rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-blue-50 p-3">
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
@@ -1101,17 +1107,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   : <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-start gap-2 border-t p-3">
-            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy}
+          <div className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 border-t bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.08)] backdrop-blur">
+            <Button type="button" size="sm" variant="outline" className="min-h-11 flex-1" disabled={sourceDownloadBusy}
               onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
-              <Download className="mr-1 size-4" />Télécharger
+              {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Download className="mr-1 size-4" />}Télécharger
             </Button>
-            <Button type="button" size="sm" disabled={sourceDownloadBusy}
+            <Button type="button" size="sm" className="min-h-11 flex-1" disabled={sourceDownloadBusy}
               onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
-              <Database className="mr-1 size-4" />Enregistrer
+              {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Enregistrer
             </Button>
-            <Button type="button" size="sm" variant="outline" className="ml-auto"
-              disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
+            <Button type="button" size="sm" variant="outline" className="min-h-11" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
+            {(sourceDownloadBusy || quarantineMessage) && <p role="status" aria-live="polite" className="basis-full text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document en cours…" : quarantineMessage}</p>}
           </div>
         </section>}
       </section>}
@@ -1203,7 +1209,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </div>
       </section>}
 
-      {(sourceDownloadBusy || quarantineMessage || corpusMessage) && workflowStep !== 4 && <p role="status" aria-live="polite" className="rounded-xl border bg-white p-3 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document…" : quarantineMessage || corpusMessage}</p>}
+      {(sourceDownloadBusy || quarantineMessage || corpusMessage) && workflowStep !== 4 && !(workflowStep === 1 && selectedWorkflowCandidate) && <p role="status" aria-live="polite" className="rounded-xl border bg-white p-3 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document…" : quarantineMessage || corpusMessage}</p>}
     </main>
   );
 }
