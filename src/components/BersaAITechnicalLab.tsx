@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkLocalEngineCapability, streamLocalBersaResponse } from "../../bersa-ai/src/browser-engine";
-import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
+import { searchPublicWeb, type ResearchSource } from "../../bersa-ai/src/public-web-research";
 import { deleteKnowledge, listKnowledge, rankKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { analyzeTabularDocument } from "../../bersa-ai/src/data-analysis";
-import { Activity, CheckCircle2, CircleAlert, Copy, Database, FileText, LoaderCircle, Play, Search, ShieldCheck, Wrench } from "lucide-react";
+import { Activity, BookOpen, CheckCircle2, CircleAlert, Copy, Database, ExternalLink, FileText, Globe2, LoaderCircle, Play, Search, ShieldCheck, Wrench } from "lucide-react";
 import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
@@ -29,6 +29,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [results, setResults] = useState<TestResult[]>([]);
   const [running, setRunning] = useState(false);
   const [researchQuery, setResearchQuery] = useState("intelligence artificielle et éducation");
+  const [documentSearchQuery, setDocumentSearchQuery] = useState("intelligence artificielle et éducation en Afrique");
+  const [documentSearchSources, setDocumentSearchSources] = useState<ResearchSource[]>([]);
+  const [documentSearchWarnings, setDocumentSearchWarnings] = useState<string[]>([]);
+  const [documentSearchGoogleUrl, setDocumentSearchGoogleUrl] = useState("");
+  const [documentSearchBusy, setDocumentSearchBusy] = useState(false);
   const [modelPrompt, setModelPrompt] = useState("Réponds simplement : quel est le rôle d'un moteur informatique ?");
   const [modelAnswer, setModelAnswer] = useState("");
   const [corpusOperator, setCorpusOperator] = useState<"checking" | "allowed" | "signed-out" | "not-allowlisted" | "unavailable">("checking");
@@ -755,6 +760,25 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setRunning(false);
   }
 
+  async function runMainDocumentSearch() {
+    const query = documentSearchQuery.trim();
+    if (query.length < 3 || documentSearchBusy) return;
+    setDocumentSearchBusy(true);
+    setDocumentSearchSources([]);
+    setDocumentSearchWarnings([]);
+    setDocumentSearchGoogleUrl("");
+    try {
+      const result = await searchPublicWeb(query);
+      setDocumentSearchSources(result.sources);
+      setDocumentSearchWarnings(result.warnings);
+      setDocumentSearchGoogleUrl(result.googleSearchUrl ?? "");
+    } catch (error) {
+      setDocumentSearchWarnings([error instanceof Error ? error.message : "La recherche documentaire est momentanément indisponible."]);
+    } finally {
+      setDocumentSearchBusy(false);
+    }
+  }
+
   async function runResearchTest() {
     if (!researchQuery.trim()) return;
     update({ id: "research", label: "Recherche publique", status: "running", detail: "Interrogation de Wikimedia et Crossref…" });
@@ -852,20 +876,55 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-200">BERSA · intelligence scientifique</p>
                 <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">BERSA-LM</h2>
-                <p className="mt-1 max-w-xl text-xs leading-5 text-indigo-100 sm:text-sm">Espace de constitution et de contrôle du corpus documentaire.</p>
+                <p className="mt-1 max-w-xl text-xs leading-5 text-indigo-100 sm:text-sm">Recherche documentaire multi-sources, consultation des références et conservation privée des documents.</p>
               </div>
               <span className="hidden rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold tracking-wide sm:inline-flex">ESPACE SÉCURISÉ</span>
             </div>
           </div>
           <div className="grid grid-cols-2 divide-x sm:grid-cols-4">
-            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Espace</p><p className="mt-1 text-xs font-semibold">Gestion du corpus</p></div>
-            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Recherche</p><p className="mt-1 text-xs font-semibold">Documents par domaine</p></div>
+            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Espace</p><p className="mt-1 text-xs font-semibold">Moteur de recherche</p></div>
+            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Recherche</p><p className="mt-1 text-xs font-semibold">Web + catalogues scientifiques</p></div>
             <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Conservation</p><p className="mt-1 text-xs font-semibold">Quarantaine privée</p></div>
             <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Entraînement</p><p className="mt-1 text-xs font-semibold">Admission contrôlée</p></div>
           </div>
         </header>
 
 
+
+        <section aria-labelledby="bersa-search-engine" className="overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-sm">
+          <div className="bg-gradient-to-r from-slate-950 via-blue-950 to-indigo-800 px-4 py-5 text-white sm:px-6">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-200">Recherche documentaire multi-sources</p>
+            <h3 id="bersa-search-engine" className="mt-1 text-xl font-extrabold">Moteur de recherche BERSA-LM</h3>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-blue-100">Interrogez le Web et les catalogues scientifiques, comparez les références et ouvrez les documents chez leurs éditeurs.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-px bg-slate-200 sm:grid-cols-4">
+            <div className="bg-slate-50 p-3"><Globe2 className="size-5 text-blue-700"/><p className="mt-1 text-xs font-semibold">Web public</p><p className="text-[10px] text-slate-500">Moteurs et sites indexés</p></div>
+            <div className="bg-slate-50 p-3"><BookOpen className="size-5 text-blue-700"/><p className="mt-1 text-xs font-semibold">Catalogues</p><p className="text-[10px] text-slate-500">Crossref, OpenAlex, arXiv…</p></div>
+            <div className="bg-slate-50 p-3"><ShieldCheck className="size-5 text-blue-700"/><p className="mt-1 text-xs font-semibold">Contrôle</p><p className="text-[10px] text-slate-500">Sources et droits distincts</p></div>
+            <div className="bg-slate-50 p-3"><Database className="size-5 text-blue-700"/><p className="mt-1 text-xs font-semibold">Bibliothèque</p><p className="text-[10px] text-slate-500">Conservation privée BERSA</p></div>
+          </div>
+          <div className="space-y-3 p-4 sm:p-5">
+            <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
+              <input aria-label="Sujet à rechercher" value={documentSearchQuery} onChange={(event) => setDocumentSearchQuery(event.target.value)} placeholder="Ex. droit OHADA, thèse sur l'éducation…" className="h-12 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"/>
+              <Button type="submit" disabled={documentSearchBusy || documentSearchQuery.trim().length < 3} className="h-12 w-full bg-blue-700 px-5 text-white hover:bg-blue-800 sm:w-auto">
+                {documentSearchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin"/>Recherche…</> : <><Search className="mr-2 size-4"/>Rechercher</>}
+              </Button>
+            </form>
+            <p className="text-[11px] leading-5 text-slate-500">La recherche combine le Web général, Wikimedia, Crossref, OpenAlex, Open Library, Europe PMC, arXiv et d'autres catalogues disponibles. Les résultats dépendent de l'accès et des réponses de chaque fournisseur.</p>
+            {documentSearchWarnings.length > 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{documentSearchWarnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}
+            {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
+              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold text-slate-900">Résultats trouvés</p><span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-800">{documentSearchSources.length} source(s)</span></div>
+              {documentSearchSources.map((source, index) => <article key={source.url + index} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
+                <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700">{source.provider}</span>{source.publishedAt && <span className="text-[10px] text-slate-500">{source.publishedAt}</span>}{source.contentFetched && <span className="text-[10px] font-medium text-emerald-700">Contenu consulté</span>}</div>
+                <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-2 block break-words text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title} <ExternalLink className="inline size-3"/></a>
+                {source.excerpt && <p className="mt-1 break-words text-xs leading-5 text-slate-600">{source.excerpt}</p>}
+                <p className="mt-2 break-all text-[10px] text-slate-500">{source.url}</p>
+              </article>)}
+              {documentSearchGoogleUrl && <a href={documentSearchGoogleUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 underline">Compléter avec Google <ExternalLink className="size-3"/></a>}
+              <p className="rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">Pour conserver un document dans BERSA, sélectionnez ensuite son domaine dans le parcours documentaire ci-dessous et utilisez la procédure de téléchargement. Une notice ou un extrait n'est pas nécessairement le texte intégral.</p>
+            </div>}
+          </div>
+        </section>
 
         {corpusOperator !== "allowed" && corpusOperator !== "checking" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><p className="font-semibold">Accès opérateur requis pour ouvrir les formulaires</p><p className="mt-1">Le parcours de recherche et d’ajout de documents est affiché. Les commandes restent protégées par votre accès opérateur BERSA.</p></div>}
 
@@ -921,7 +980,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     </select>
                   </div>
                   <Button onClick={() => void loadRightsCandidates()} disabled={rightsLoading} className="h-11 w-full sm:w-auto">
-                    {rightsLoading ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Chargement…</> : <><Search className="mr-2 size-4" />Rechercher les documents</>}
+                    {rightsLoading ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Chargement…</> : <><Search className="mr-2 size-4" />Rechercher avec BERSA</>}
                   </Button>
                 </div>
                 <a
@@ -947,7 +1006,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   referrerPolicy="no-referrer"
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm font-semibold text-primary underline underline-offset-2"
                 >
-                  <Search className="size-4" /> Ouvrir Google – recherche de documents
+                  <Search className="size-4" /> Compléter avec Google – recherche de documents
                 </a>
                 {rightsMessage && <p hidden={workflowStep !== 1} className="rounded-lg bg-muted/60 px-3 py-2 text-xs" role="status">{rightsMessage}</p>}
                 {rightsCandidates.length > 0 && (
