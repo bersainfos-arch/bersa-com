@@ -218,7 +218,11 @@ async function handleQuarantine(request) {
       return Response.json({ error: "Source absente du registre BERSA." }, { status: 404 });
     }
     const requestedUrl = new URL(candidate.canonicalUrl);
-    const finalUrl = new URL(typeof payload.sourceUrl === "string" && payload.sourceUrl.trim() ? payload.sourceUrl : candidate.canonicalUrl);
+    // Keep quarantine validation consistent with the downloader: historical HTTP
+    // catalogue entries may be upgraded to HTTPS, but cleartext is never accepted
+    // and the original URL remains recorded in the audit metadata.
+    if (requestedUrl.protocol === "http:") requestedUrl.protocol = "https:";
+    const finalUrl = new URL(typeof payload.sourceUrl === "string" && payload.sourceUrl.trim() ? payload.sourceUrl : requestedUrl.toString());
     if (!isTrustedBersaSourceUrl(requestedUrl.toString()) || !isTrustedBersaSourceUrl(finalUrl.toString())) {
       return Response.json({ error: "L’URL finale ne correspond pas à un domaine HTTPS d’éditeur autorisé par BERSA." }, { status: 422 });
     }
