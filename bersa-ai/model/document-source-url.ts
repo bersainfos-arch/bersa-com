@@ -44,7 +44,18 @@ const TRUSTED_BERSA_SOURCE_ROOTS = new Set([
   "un.org","who.int","unesco.org","worldbank.org","oecd.org","imf.org","wipo.int","ohchr.org","europa.eu","legislation.gov.uk","gov.uk",
   "ilo.org","unicef.org","unhcr.org","fao.org","unesdoc.unesco.org","data.europa.eu","eur-lex.europa.eu","curia.europa.eu","icj-cij.org","icc-cpi.int",
   "hal.science","theses.fr","persee.fr","cairn.info","hdl.handle.net","cirad.fr","ugent.be","cnrs.fr","ulb.be","uliege.be","umons.ac.be","unil.ch","valpo.edu","univ-lorraine.fr","openbookpublishers.com","erudit.org","ajol.info","scielo.org","redalyc.org","openaire.eu","figshare.com","dryad.org","dataverse.harvard.edu","protocols.io","researchgate.net","academia.edu",
-  "leganet.cd","droitcongolais.info","gouv.cd","presidence.cd","assemblee-nationale.cd","senat.cd"
+  "leganet.cd","droitcongolais.info","gouv.cd","presidence.cd","assemblee-nationale.cd","senat.cd",
+  "base-search.net","repository.uwc.ac.za","wiredspace.wits.ac.za","repository.up.ac.za","ir.uz.ac.zw",
+  "repository.udsm.ac.tz","erepository.uonbi.ac.ke","repository.unam.edu.na","repository.unilus.ac.zm",
+  "dspace.unza.zm","repository.uneca.org","repository.au.int","digitallibrary.un.org","documents.un.org",
+  "iris.who.int","openknowledge.worldbank.org","documents.worldbank.org","afdb.org","fao.org","unicef.org",
+  "unhcr.org","reliefweb.int","data.un.org","ourworldindata.org","ec.europa.eu","eprints.lse.ac.uk",
+  "eprints.soton.ac.uk","eprints.whiterose.ac.uk","eprints.nottingham.ac.uk","repository.cam.ac.uk",
+  "ora.ox.ac.uk","etheses.whiterose.ac.uk","escholarship.org","digitalcommons.unl.edu","scholarworks.umass.edu",
+  "repository.library.noaa.gov","ntrs.nasa.gov","pmc.ncbi.nlm.nih.gov","biorxiv.org","medrxiv.org",
+  "chemrxiv.org","papers.ssrn.com","datadryad.org","dataverse.org","figshare.com","protocols.io",
+  "persee.fr","scielo.org","redalyc.org","erudit.org","openbookpublishers.com","openknowledge.worldbank.org",
+  "standardebooks.org","wikisource.org","ilo.org","oecd.org","imf.org","oapen.org","doabooks.org"
 ]);
 
 /** Check whether a URL belongs to BERSA's curated institutional/source registry. */
