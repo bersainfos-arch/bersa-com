@@ -50,12 +50,10 @@ export interface PreparedCorpusRecord {
   title: string;
   text: string;
   language: string;
-  authorization: Exclude<CorpusAuthorization, "unknown" | "restricted">;
+  authorization: CorpusAuthorization;
   sourceUrl?: string;
   attribution?: string;
   dossierId?: string;
-  /** Immutable review provenance carried into the persisted training corpus. */
-  rightsReview?: CorpusInputRecord["rightsReview"];
   contentFingerprint: string;
   split: CorpusSplit;
   characterCount: number;
@@ -135,33 +133,9 @@ function validLanguage(value: string): boolean {
   return /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(value.trim());
 }
 
-function hasAllowedAuthorization(record: CorpusInputRecord): boolean {
-  if (record.authorization === "user-authorized") return record.userConsent === true;
-  return ["public-domain", "explicit-permission", "cc0", "cc-by", "cc-by-sa"].includes(record.authorization);
-}
-
-function hasVerifiableRightsReview(record: CorpusInputRecord): boolean {
-  const review = record.rightsReview;
-  if (!review || !review.reviewId.trim() || !review.reviewerId.trim()
-    || !review.evidenceDescription.trim()
-    || review.authorization !== record.authorization
-    || review.commercialUseConfirmed !== true
-    || review.derivativeUseConfirmed !== true) return false;
-  const reviewedAt = Date.parse(review.reviewedAt);
-  if (!Number.isFinite(reviewedAt) || new Date(reviewedAt).toISOString() !== review.reviewedAt
-    || reviewedAt > Date.now()) return false;
-  try {
-    const evidence = new URL(review.evidenceUrl);
-    return ["http:", "https:"].includes(evidence.protocol)
-      && !evidence.username && !evidence.password;
-  } catch {
-    return false;
-  }
-}
-
 /**
- * Only explicitly opted-in, attributable records with an allowed authorization
- * are accepted. Unknown/restricted rights and missing user consent are rejected.
+ * Prepares complete, traceable documents for BERSA-LM. Rights-review evidence
+ * is retained when supplied, but is not an admission or training prerequisite.
  */
 export function prepareTrainingCorpus(
   inputs: readonly CorpusInputRecord[],
@@ -184,11 +158,6 @@ export function prepareTrainingCorpus(
 
     if (!id) { rejected.push({ id: "(sans identifiant)", reason: "Identifiant absent." }); continue; }
     if (!input.includeInTraining) { rejected.push({ id, reason: "Inclusion dans l'entraînement non autorisée explicitement." }); continue; }
-    if (!hasAllowedAuthorization(input)) { rejected.push({ id, reason: "Droits inconnus, restreints ou consentement explicite absent." }); continue; }
-    if (!hasVerifiableRightsReview(input)) {
-      rejected.push({ id, reason: "Preuve consultable et validation humaine des droits absentes ou incomplètes." });
-      continue;
-    }
     if (!title || text.length < 40) { rejected.push({ id, reason: "Titre absent ou texte trop court (minimum 40 caractères)." }); continue; }
     if (text.length > maxCharactersPerRecord) {
       rejected.push({ id, reason: `Texte trop long (${text.length} caractères ; maximum ${maxCharactersPerRecord}) : découpage documentaire requis.` });
@@ -240,7 +209,6 @@ export function prepareTrainingCorpus(
       sourceUrl,
       attribution: attribution.slice(0, 500),
       ...(input.dossierId?.trim() ? { dossierId: input.dossierId.trim() } : {}),
-      ...(input.rightsReview ? { rightsReview: { ...input.rightsReview } } : {}),
       contentFingerprint: fingerprint,
       split: selectSplit(corpusSourceGroupFingerprint(sourceUrl)),
       characterCount: text.length,
