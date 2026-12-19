@@ -70,7 +70,7 @@ export async function ingestBersaDossierJsonlToStore(
         sourceUrlRejected += 1;
         continue;
       }
-      eligible.push(record as BersaReviewedCorpusInput);
+      eligible.push(record as BersaCorpusImportInput);
     }
 
     const prepared = await prepareBersaCorpusImport(eligible, maximumCharacters);
