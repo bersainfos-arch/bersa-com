@@ -234,7 +234,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const response = await fetch("/api/bersa-corpus-review", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ mode: "automatic", dossierId: corpusDossier, candidateId: selected.candidateId }),
+        body: JSON.stringify({ mode: "automatic", dossierId: selected.dossierId, candidateId: selected.candidateId }),
       });
       const result = await response.json() as {
         status?: string; error?: string; message?: string; authorization?: string;
@@ -382,7 +382,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({
-          dossierId: corpusDossier, candidateId: selected.candidateId,
+          dossierId: selected.dossierId, candidateId: selected.candidateId,
           decision: rightsDecision, authorization: rightsAuthorization,
           evidenceUrl, evidenceDescription: rightsEvidenceDescription.trim(),
           humanAttestationConfirmed: rightsHumanAttestation,
@@ -622,7 +622,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({
-          dossierId: corpusDossier,
+          dossierId: selected.dossierId,
           candidateId: selected.candidateId,
           contentType: quarantineContentType,
           sourceEncoding: isBinaryFile ? "base64" : "text",
@@ -642,7 +642,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         });
         if (ocr.text.trim().length < 20) throw new Error("OCR sans texte suffisamment fiable ; le fichier original n’a pas été admis.");
         const retryPayload = {
-          dossierId: corpusDossier, candidateId: selected.candidateId,
+          dossierId: selected.dossierId, candidateId: selected.candidateId,
           contentType: quarantineContentType, sourceEncoding: "base64",
           sourceUrl: quarantineSourceUrl || selected.canonicalUrl, sourceContent,
           ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
