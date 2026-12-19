@@ -122,8 +122,8 @@ export async function discoverBersaDossierSources(
   const profile = BERSA_DOSSIER_SEARCH_PROFILES.find((item) => item.dossierId === dossierId);
   if (!profile) throw new Error("Unknown BERSA training dossier: " + dossierId);
   const maximum = options.maximumCandidates ?? 30;
-  if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 100) {
-    throw new Error("maximumCandidates must be between 1 and 100.");
+  if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 300) {
+    throw new Error("maximumCandidates must be between 1 and 300.");
   }
 
   const requestedQuery = typeof options.query === "string" ? options.query.trim().slice(0, 300) : "";
@@ -133,7 +133,19 @@ export async function discoverBersaDossierSources(
 // issue du profil du domaine. Les résultats sont réunis dans la même liste.
   // Une requête libre doit rester identique quel que soit le dossier de destination.
   // Le classement thématique intervient après la recherche, jamais en modifiant les mots saisis.
-  const searchQueries = requestedQuery.length >= 3 ? [requestedQuery] : profile.queries;
+  const directQueryUrl = requestedQuery ? canonicalHttpUrl(requestedQuery) : null;
+  // One user search fans out into complementary variants. This avoids returning
+  // only the first page of one provider while keeping the request bounded.
+  const searchQueries = directQueryUrl
+    ? [requestedQuery]
+    : requestedQuery.length >= 3
+      ? [...new Set([
+          requestedQuery,
+          requestedQuery + " document PDF mémoire thèse article",
+          requestedQuery + " source officielle étude rapport recherche",
+          requestedQuery + " open access repository archive publication",
+        ])]
+      : profile.queries.slice(0, 4);
   const results = await Promise.all(searchQueries.map(async (query) => {
     try { return await searchPublicWeb(query, options.signal); }
     catch (error) {
