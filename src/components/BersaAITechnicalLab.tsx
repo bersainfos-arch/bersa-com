@@ -24,14 +24,14 @@ async function createBersaWebPageDocx(content: string, title: string, sourceUrl:
   const pageText = rawText.replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (pageText.length < 200) throw new Error("La page ne contient pas 200 caractères de texte exploitable. Ouvrez la source originale et vérifiez son contenu avant l'enregistrement.");
   if (pageText.length > 500000) throw new Error("La page dépasse la limite de 500 000 caractères. Aucun contenu tronqué ne sera enregistré.");
-  const linkLines = Array.from(parsed?.body.querySelectorAll("a[href]")).flatMap((anchor) => {
+  const linkLines = Array.from(parsed?.body.querySelectorAll("a[href]") || []).flatMap((anchor) => {
     const label = (anchor.textContent || "").replace(/\s+/g, " ").trim();
     try {
       const target = new URL(anchor.getAttribute("href") || "", sourceUrl);
       return /^https?:$/.test(target.protocol) ? [((label || "Lien") + " — " + target.toString()).slice(0, 2000)] : [];
     } catch { return []; }
   }).slice(0, 500);
-  const imageLines = Array.from(parsed.body.querySelectorAll("img[alt]")).map((image) => {
+  const imageLines = Array.from(parsed?.body.querySelectorAll("img[alt]") || []).map((image) => {
     const alt = (image.getAttribute("alt") || "").replace(/\s+/g, " ").trim();
     return alt ? "Illustration : " + alt.slice(0, 500) : "";
   }).filter(Boolean).slice(0, 200);
