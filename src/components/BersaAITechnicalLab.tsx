@@ -833,7 +833,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       let contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
       let blob = await response.blob();
       const resolvedSourceUrl = response.headers.get("x-bersa-source-url") || selected.canonicalUrl;
-      if (saveToSpace && (contentType.startsWith("text/") || contentType.includes("xml") || contentType === "application/json")) {
+      if (saveToSpace && (contentType.startsWith("text/") || contentType.includes("xml") || contentType === "application/json" || contentType.endsWith("+json"))) {
         setQuarantineMessage("Conversion de la page Web en document Word puis enregistrement en quarantaine…");
         const wordBlob = await createBersaWebPageDocx(await blob.text(), selected.title, resolvedSourceUrl, contentType);
         const wordBytes = new Uint8Array(await wordBlob.arrayBuffer());
