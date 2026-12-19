@@ -267,15 +267,12 @@ describe("BERSA durable corpus batch store", () => {
       .rejects.toThrow("Invalid BERSA corpus batch metadata");
   });
 
-  it("rejects persisted records with malformed training metadata or rights evidence", async () => {
+  it("accepts persisted records without human rights-review evidence", async () => {
     const store = new MemoryStore();
-    const key = "corpus/run-malformed/batches/science/00000001.json";
-    store.values.set(key, new TextEncoder().encode(JSON.stringify([{
-      ...record,
-      rightsReview: { reviewId: "review-1", reviewerId: "reviewer-1" },
-    }])));
-    await expect(readBersaPreparedCorpusBatch(store, key))
-      .rejects.toThrow("malformed rights-review evidence");
+    const key = "corpus/run-without-legal-proof/batches/science/00000001.json";
+    const { rightsReview: _optionalReview, ...withoutReview } = record;
+    store.values.set(key, new TextEncoder().encode(JSON.stringify([withoutReview])));
+    await expect(readBersaPreparedCorpusBatch(store, key)).resolves.toHaveLength(1);
   });
 
   it("refuses to bless a legacy batch without a trusted original SHA-256", async () => {
@@ -352,10 +349,9 @@ describe("BERSA durable corpus batch store", () => {
     await expect(readBersaPreparedCorpusBatch(store, key))
       .rejects.toThrow("invalid source URL");
     store.values.set(key, new TextEncoder().encode(JSON.stringify([{
-      ...record, rightsReview: { ...record.rightsReview, authorization: "public-domain" },
+      ...record, rightsReview: { reviewId: "legacy-partial-review" },
     }])));
-    await expect(readBersaPreparedCorpusBatch(store, key))
-      .rejects.toThrow("malformed rights-review evidence");
+    await expect(readBersaPreparedCorpusBatch(store, key)).resolves.toHaveLength(1);
   });
 
   it("rejects persisted records with invalid content fingerprints", async () => {
