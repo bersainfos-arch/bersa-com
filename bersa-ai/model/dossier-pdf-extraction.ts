@@ -105,7 +105,7 @@ export async function extractBersaPdfText(
   const minimumText = options.minimumTextCharacters ?? 200;
   if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 1024 || maximumBytes > 50_000_000
     || !Number.isSafeInteger(maximumPages) || maximumPages < 1 || maximumPages > 30_000
-    || !Number.isSafeInteger(maximumOutput) || maximumOutput < 200 || maximumOutput > 40_000_000
+    || !Number.isSafeInteger(maximumOutput) || maximumOutput < 200 || maximumOutput > 50_000
     || !Number.isSafeInteger(minimumText) || minimumText < 1 || minimumText > maximumOutput) {
     throw new Error("Invalid BERSA PDF extraction limits.");
   }
