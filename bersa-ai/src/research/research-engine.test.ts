@@ -38,6 +38,13 @@ describe("BERSA research engine planning", () => {
     expect(queries[3]).toContain("site:csnrdc.net");
     expect(queries[4]).toContain("publication récente");
   });
+  it("searches institutional websites and online publications, not only downloadable files", () => {
+    const queries = buildResearchQueries("publication scientifique et informations en RDC");
+    expect(queries.some((query) => query.includes("site officiel") && query.includes("article en ligne"))).toBe(true);
+    expect(queries.some((query) => query.includes("page officielle") && query.includes("worldbank.org"))).toBe(true);
+    expect(queries.some((query) => query.includes("document PDF"))).toBe(true);
+  });
+
   it("adds the current year to time-sensitive searches", () => {
     const queries = buildResearchQueries("Dernières statistiques de la population en RDC");
     expect(queries.length).toBe(12);
