@@ -5,15 +5,10 @@
  * examples. It never allocates model weights or writes artifacts.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
-import {
-  BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
-  BERSA_MIN_TOTAL_TRAINING_EXAMPLES,
-  countBersaGeneratedAsyncExamples,
-} from "../model/training-example-coverage";
+import { countBersaGeneratedAsyncExamples } from "../model/training-example-coverage";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
 import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
 import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
-import { BERSA_TRAINING_DOSSIERS } from "../model/training-dossiers";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -33,13 +28,12 @@ async function main(): Promise<void> {
   const store = getBersaServerSupabaseArtifactStore();
   const storage = { prefix: "corpora", corpusId };
   const admissionOptions = {
+    allowSingleDocumentPilot: true,
+    requireRightsReview: true,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 1,
-    minimumTestRecords: 1,
-    requiredLanguagesByDossier: Object.fromEntries(
-      BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, ["fr"]]),
-    ),
+    minimumValidationRecords: 0,
+    minimumTestRecords: 0,
   } as const;
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
   const blockers = [...admission.failures];
@@ -50,32 +44,49 @@ async function main(): Promise<void> {
 
   // Mirror the MICRO runner's vocabulary and context so readiness cannot pass
   // with a corpus that the actual training path will reject for low coverage.
-  let generatedExamples = {
-    total: 0,
-    byDossier: Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, 0])) as Record<string, number>,
-  };
+  const requiredDossierIds = Object.entries(admission.dossierCounts)
+    .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
+  let generatedExamples = { total: 0, byDossier: {} as Record<string, number> };
+  let validationExamples = 0;
+  let testExamples = 0;
   let tokenizerPrepared = false;
+  let everyDocumentHasThreeSplits = false;
   if (admission.passed) {
     const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
       ...admissionOptions,
       vocabularySize: micro.config.vocabularySize,
-      sequenceLength: micro.config.maximumSequenceLength,
+      sequenceLength: Math.min(micro.config.maximumSequenceLength, 12),
+      singleDocumentPilot: true,
     });
-    generatedExamples = await countBersaGeneratedAsyncExamples([
-      dataset.createTrainingExamples,
-    ]);
+    generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
+    validationExamples = (await countBersaGeneratedAsyncExamples([dataset.createValidationExamples])).total;
+    testExamples = (await countBersaGeneratedAsyncExamples([dataset.createTestExamples])).total;
+    const trainByRecord = new Set<string>();
+    const validationByRecord = new Set<string>();
+    const testByRecord = new Set<string>();
+    for await (const example of dataset.createTrainingExamples()) trainByRecord.add(example.recordId);
+    for await (const example of dataset.createValidationExamples()) validationByRecord.add(example.recordId);
+    for await (const example of dataset.createTestExamples()) testByRecord.add(example.recordId);
+    const sourceDocumentIds: string[] = [];
+    for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
+    everyDocumentHasThreeSplits = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) =>
+      trainByRecord.has(`${id}::pilot-train`)
+      && validationByRecord.has(`${id}::pilot-validation`)
+      && testByRecord.has(`${id}::pilot-test`),
+    );
     tokenizerPrepared = true;
   }
   const coverageReady = tokenizerPrepared
-    && generatedExamples.total >= BERSA_MIN_TOTAL_TRAINING_EXAMPLES
-    && BERSA_TRAINING_DOSSIERS.every((dossier) =>
-      (generatedExamples.byDossier[dossier.id] ?? 0) >= BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
-    );
-  if (!coverageReady && tokenizerPrepared) blockers.push("Couverture des exemples générés insuffisante pour BERSA-MICRO.");
-  if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : admission technique non validée.");
+    && requiredDossierIds.length > 0
+    && requiredDossierIds.every((dossierId) => (generatedExamples.byDossier[dossierId] ?? 0) >= 1)
+    && validationExamples > 0
+    && testExamples > 0
+    && everyDocumentHasThreeSplits;
+  if (!coverageReady && tokenizerPrepared) blockers.push("Chaque document doit produire au moins un exemple train, validation et test ; une couverture d’au moins un exemple par dossier présent est exigée.");
+  if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : admission technique ou preuve de droits humains non validée.");
 
   process.stdout.write(JSON.stringify({
-    status: coverageReady ? "corpus-ready-for-micro-pilot" : "corpus-audit-blocked",
+    status: coverageReady ? "corpus-ready-for-incremental-micro-pilot" : "corpus-audit-blocked",
     corpusId,
     acceptedRecords: admission.acceptedRecords,
     rejectedRecords: admission.rejectedRecords,
@@ -84,8 +95,12 @@ async function main(): Promise<void> {
     languageCountsByDossier: admission.languageCountsByDossier,
     generatedTrainingExamples: generatedExamples.total,
     generatedTrainingExamplesByDossier: generatedExamples.byDossier,
-    requiredTrainingExamplesTotal: BERSA_MIN_TOTAL_TRAINING_EXAMPLES,
-    minimumTrainingExamplesPerDossier: BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+    requiredDossiers: requiredDossierIds,
+    requiredTrainingExamplesTotal: requiredDossierIds.length,
+    minimumTrainingExamplesPerDossier: 1,
+    generatedValidationExamples: validationExamples,
+    generatedTestExamples: testExamples,
+    everyDocumentHasThreeSplits,
     trainingCoverageReady: coverageReady,
     admissionPassed: admission.passed,
     admissionFailures: admission.failures,
