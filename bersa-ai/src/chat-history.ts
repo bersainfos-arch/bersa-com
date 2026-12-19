@@ -57,7 +57,7 @@ function isChatMessage(value: unknown): value is ChatMessage {
     (value["imagePath"] === undefined || (typeof value["imagePath"] === "string" && value["imagePath"].length <= 512)) &&
     (value["researchSources"] === undefined
       || (Array.isArray(value["researchSources"])
-        && value["researchSources"].length <= 12
+        && value["researchSources"].length <= 20
         && value["researchSources"].every(isChatResearchSource)));
 }
 
@@ -94,7 +94,7 @@ export function loadChatHistory(storage: Pick<Storage, "getItem">, key: string):
             ? { researchProviders: message.researchProviders.filter((provider): provider is string => typeof provider === "string").slice(0, 30) }
             : {}),
           ...(Array.isArray(message.researchSources)
-            ? { researchSources: message.researchSources.filter(isChatResearchSource).slice(0, 12) }
+            ? { researchSources: message.researchSources.filter(isChatResearchSource).slice(0, 20) }
             : {}),
         })),
       }));
