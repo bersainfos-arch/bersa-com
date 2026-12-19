@@ -1147,7 +1147,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       const result = await response.json() as {
         error?: string; archivedCount?: number; alreadyIndexedCount?: number;
-        dossierCount?: number; collectionId?: string; trainingEligible?: true; documents?: Array<{ documentId: string; title: string; dossierId: string }>;
+        dossierCount?: number; collectionId?: string; trainingEligible?: true; documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
       };
       if (!response.ok || result.trainingEligible !== true) {
         throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
@@ -1297,7 +1297,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <Share2 className="mr-1 size-3.5" />Partager
                 </Button>
               </div>
-              {!selectedWorkflowCandidate && <p className="w-full text-[10px] leading-4 text-amber-700">Enregistrement disponible après inscription de la source et vérification des droits.</p>}
+              {!selectedWorkflowCandidate && <p className="w-full text-[10px] leading-4 text-amber-700">Enregistrement disponible après inscription automatique de la source dans le registre documentaire.</p>}
             </div>
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-slate-100 p-2">
@@ -1376,8 +1376,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </div>}
         <div className="grid grid-cols-2 gap-3 border-t pt-3">
           <Button type="button" size="lg" variant="outline" className="min-h-12 w-full justify-center" onClick={() => setWorkflowStep(1)}>← Précédent</Button>
-          <Button type="button" size="lg" className="min-h-12 w-full justify-center" disabled={!selectedQuarantineDocumentIds.length || quarantineListBusy}
-            onClick={() => { setQualityReport([]); setWorkflowStep(3); }}>Suivant →</Button>
+          <Button type="button" size="lg" className="min-h-12 w-full justify-center" disabled={!selectedQuarantineDocumentIds.length || quarantineListBusy || qualityBusy}
+            onClick={() => void validateSelectedQuarantineDocuments()}>
+            {qualityBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <CheckCircle2 className="mr-2 size-4" />}Vérifier automatiquement →
+          </Button>
         </div>
       </section>}
 
@@ -1421,7 +1423,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         {corpusIntegrationResult && <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents nouvellement indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rejected}</p></div>
-          <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-2"><p className="text-xs font-semibold text-slate-800">{document.title}</p><p className="mt-1 text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p></div>)}</div></div>
+          <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-3">
+              <p className="text-xs font-semibold text-slate-800">{document.title}</p>
+              <p className="mt-1 break-all text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p>
+              {document.sourceUrl && <a href={document.sourceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-800 underline"><ExternalLink className="size-3.5" />Ouvrir le site d’origine</a>}
+            </div>)}</div></div>
         </div>}
         <div className="flex justify-between border-t pt-3">
           <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>Précédent</Button>
