@@ -14,6 +14,7 @@ describe("capture des pages Web BERSA-LM en DOCX", () => {
       "<!doctype html><html><head><title>Publication scientifique</title>",
       '<meta name="author" content="Équipe de recherche">',
       '<meta name="description" content="Étude et résultats">',
+      '<script type="application/ld+json">{"@type":"ScholarlyArticle","headline":"Titre structuré","articleBody":"' + "Corps de publication structuré. ".repeat(8) + '"}</script>',
       "</head><body><nav>Navigation du site</nav>",
       "<main><h1>Résultats de recherche</h1>",
       "<p>" + "Contenu scientifique complet et vérifiable. ".repeat(12) + "</p>",
@@ -30,6 +31,9 @@ describe("capture des pages Web BERSA-LM en DOCX", () => {
     expect(text).toContain("Contenu scientifique complet");
     expect(text).toContain("Source originale : https://example.org/article");
     expect(text).toContain("author : Équipe de recherche");
+    expect(text).toContain("DONNÉES STRUCTURÉES DE LA PUBLICATION");
+    expect(text).toContain("headline : Titre structuré");
+    expect(text).toContain("articleBody : Corps de publication structuré.");
     expect(text).toContain("Bibliographie — https://example.org/references");
     expect(text).toContain("Illustration : Graphique des résultats");
     expect(text).not.toContain("secretScript");
