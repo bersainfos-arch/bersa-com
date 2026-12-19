@@ -296,8 +296,19 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   // Tant que le moteur privé n'est pas raccordé, il échoue explicitement plutôt
   // que de basculer vers Workers AI ou un autre service commercial.
   if (!selfHostedConfigured && !nativeComputeConfigured) {
-    // First usable BERSA chat path: bounded evidence synthesis, without
-    // Workers AI or any commercial inference provider. This is not trained LM.
+    // A partial or insecure private configuration must remain fail-closed.
+    if (hasPrivateBaseUrl !== hasPrivateModel) {
+      return Response.json({ error: "La configuration du moteur privé BERSA est incomplète." }, {
+        status: 503, headers: { "cache-control": "no-store" },
+      });
+    }
+    if (hasPrivateBaseUrl && hasPrivateModel && !selfHostedToken.trim() && !isLocalBersaInferenceUrl(selfHostedBaseUrl)) {
+      return Response.json({ error: "Le serveur distant BERSA doit disposer d’un jeton interne privé." }, {
+        status: 503, headers: { "cache-control": "no-store" },
+      });
+    }
+    // No private inference endpoint configured: use bounded evidence synthesis,
+    // without Workers AI or any commercial inference provider.
     return createExperimentalBersaStreamResponse(
       messages as Array<{ role: "user" | "assistant"; content: string }>,
       researchContext,
