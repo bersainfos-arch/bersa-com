@@ -636,7 +636,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const failure = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(failure.error || "Lecture du lien impossible.");
       }
-      const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase();
+      const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
       const blob = await response.blob();
       if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 47 Mio.");
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
