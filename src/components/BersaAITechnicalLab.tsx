@@ -1717,8 +1717,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </Button>
           </div>}
           {quarantineContent.trim().length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
-            <span className="text-xs text-slate-700">Contenu récupéré : {quarantineContent.length.toLocaleString()} caractères · minimum 200</span>
-            <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim()) || quarantineContent.trim().length < 200} onClick={() => void quarantineSelectedDocument()}>
+            <span className="text-xs text-slate-700">Contenu : {quarantineContent.length.toLocaleString()} caractères</span>
+            <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim()) || quarantineContent.trim().length === 0} onClick={() => void quarantineSelectedDocument()}>
               {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Ajouter le contenu à la quarantaine
             </Button>
           </div>}
