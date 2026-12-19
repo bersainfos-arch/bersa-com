@@ -51,6 +51,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [selectedQuarantineDocumentIds, setSelectedQuarantineDocumentIds] = useState<string[]>([]);
   const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
   const [qualityBusy, setQualityBusy] = useState(false);
+  const [rightsPanelOpen, setRightsPanelOpen] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
   const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; rightsPending: number; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
@@ -1433,10 +1434,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
             body: JSON.stringify({ documentId }), cache: "no-store",
           });
-          const marked = await markResponse.json() as { error?: string; trainingEligible?: boolean };
-          if (!markResponse.ok || marked.trainingEligible !== true) throw new Error(marked.error || "Éligibilité à l'entraînement impossible à enregistrer.");
+          const marked = await markResponse.json() as { error?: string; integrityVerified?: boolean; humanAuthorizationRequired?: boolean };
+          if (!markResponse.ok || marked.integrityVerified !== true) throw new Error(marked.error || "Validation technique impossible.");
           return { documentId, title: documentId, valid: true,
-            detail: content.length.toLocaleString() + " caractères · SHA-256 original et extrait vérifiés · éligible à l'entraînement" };
+            detail: content.length.toLocaleString() + " caractères · original et extrait vérifiés · intégrité technique validée · droits à examiner séparément" };
         } catch (cause) {
           return { documentId, title: documentId, valid: false,
             detail: cause instanceof Error ? cause.message : "Vérification impossible" };
@@ -1769,14 +1770,75 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         <h2 className="text-base font-bold text-slate-900">Vérification des documents</h2>
         
         {qualityReport.length > 0 && <div className="space-y-2">
-          {qualityReport.map((item) => <div key={item.documentId} className="flex items-center justify-between gap-3 rounded-lg border p-3">
-            <span className="min-w-0 break-all text-xs text-slate-700">{item.title}</span>
-            <span className={"shrink-0 text-xs font-semibold " + (item.valid ? "text-green-700" : "text-red-700")}>{item.valid ? "Valide" : item.detail}</span>
-          </div>)}
+          {qualityReport.map((item) => {
+            const stored = quarantineDocuments.find((document) => document.document_id === item.documentId);
+            const candidate = rightsCandidates.find((entry) => entry.candidateId === stored?.candidate_id);
+            const approved = hasHumanApprovedRights(candidate);
+            return <div key={item.documentId} className="min-w-0 space-y-2 rounded-xl border p-3">
+              <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                <span className="min-w-0 break-words text-xs font-semibold text-slate-800">{item.title}</span>
+                <span className={"text-xs font-semibold " + (item.valid ? "text-green-700" : "text-red-700")}>{item.valid ? "Intégrité vérifiée" : item.detail}</span>
+              </div>
+              {item.valid && <div className="flex flex-col gap-2">
+                <p className="text-xs leading-5 text-slate-600">{approved ? "Autorisation humaine enregistrée." : "Document indexable ; autorisation humaine requise uniquement avant son admission à l’entraînement."}</p>
+                <Button type="button" size="sm" variant={approved ? "outline" : "default"} className="min-h-11 w-full whitespace-normal"
+                  disabled={!stored?.candidate_id || !candidate}
+                  onClick={() => {
+                    if (!stored?.candidate_id || !candidate) {
+                      setRightsMessage("Registre des sources indisponible pour ce document. Actualisez les sources avant l'autorisation.");
+                      return;
+                    }
+                    setRightsSelectedId(candidate.candidateId);
+                    setRightsDecision("approved");
+                    setRightsEvidenceUrl(candidate.latestReview?.evidenceUrl || candidate.canonicalUrl);
+                    setRightsEvidenceDescription(candidate.latestReview?.evidenceDescription || ("Vérification humaine à effectuer pour le document : " + candidate.title + ". Préciser la preuve officielle, son champ d'application et les droits d'utilisation confirmés."));
+                    setRightsHumanAttestation(false);
+                    setRightsPanelOpen(true);
+                  }}>
+                  <ShieldCheck className="mr-2 size-4" />{approved ? "Consulter l’autorisation" : "Autorisation humaine"}
+                </Button>
+              </div>}
+            </div>;
+          })}
         </div>}
-        <div className="flex flex-wrap justify-between gap-2 border-t pt-3">
-          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(2)}>Précédent</Button>
-          <Button type="button" size="sm" disabled={qualityBusy || !selectedQuarantineDocumentIds.length}
+        {rightsPanelOpen && <div className="min-w-0 space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-900">Décision humaine sur les droits</h3>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setRightsPanelOpen(false)}>Fermer</Button>
+          </div>
+          <p className="text-xs leading-5 text-slate-600">Lisez la preuve du titulaire des droits. La validation technique et l’indexation ne valent pas autorisation d’entraînement.</p>
+          <label className="block space-y-1 text-xs font-medium text-slate-700">Décision
+            <select value={rightsDecision} onChange={(event) => setRightsDecision(event.target.value as typeof rightsDecision)} className="h-11 w-full rounded-lg border bg-white px-3 text-sm">
+              <option value="">Choisir…</option><option value="approved">Approuver après vérification</option><option value="rejected">Refuser</option><option value="revoked">Révoquer</option>
+            </select>
+          </label>
+          <label className="block space-y-1 text-xs font-medium text-slate-700">Fondement vérifié
+            <select value={rightsAuthorization} onChange={(event) => setRightsAuthorization(event.target.value)} className="h-11 w-full rounded-lg border bg-white px-3 text-sm">
+              <option value="">Choisir le fondement…</option><option value="cc0">CC0</option><option value="cc-by">CC BY</option><option value="cc-by-sa">CC BY-SA</option><option value="public-domain">Domaine public</option><option value="explicit-permission">Permission écrite explicite</option><option value="unknown">Non établi / inconnu</option>
+            </select>
+          </label>
+          <label className="block space-y-1 text-xs font-medium text-slate-700">Lien de la preuve
+            <input value={rightsEvidenceUrl} onChange={(event) => { rightsEvidenceManuallyEdited.current = true; setRightsEvidenceUrl(event.target.value); }} placeholder="https://…" className="h-11 w-full min-w-0 rounded-lg border bg-white px-3 text-sm" />
+          </label>
+          <label className="block space-y-1 text-xs font-medium text-slate-700">Description de la preuve
+            <textarea value={rightsEvidenceDescription} onChange={(event) => setRightsEvidenceDescription(event.target.value)} rows={4} maxLength={2000} className="w-full min-w-0 rounded-lg border bg-white p-3 text-sm" placeholder="Décrivez la licence ou la permission vérifiée…" />
+          </label>
+          {rightsDecision === "approved" && <div className="space-y-2 rounded-lg bg-white p-3">
+            <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" checked={rightsCommercial} onChange={(event) => setRightsCommercial(event.target.checked)} className="mt-0.5 size-4 shrink-0" />Usage commercial expressément autorisé</label>
+            <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" checked={rightsDerivative} onChange={(event) => setRightsDerivative(event.target.checked)} className="mt-0.5 size-4 shrink-0" />Adaptation et entraînement expressément autorisés</label>
+          </div>}
+          <label className="flex items-start gap-2 rounded-lg bg-white p-3 text-xs leading-5 text-slate-700">
+            <input type="checkbox" checked={rightsHumanAttestation} onChange={(event) => setRightsHumanAttestation(event.target.checked)} className="mt-0.5 size-4 shrink-0" />
+            Je confirme avoir personnellement vérifié la preuve et le champ des droits indiqués.
+          </label>
+          {rightsMessage && <p role="status" className="break-words rounded-lg bg-white p-3 text-xs leading-5 text-slate-700">{rightsMessage}</p>}
+          <Button type="button" size="lg" className="min-h-12 w-full" disabled={rightsBusy} onClick={() => void submitRightsReview()}>
+            {rightsBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <ShieldCheck className="mr-2 size-4" />}Enregistrer la décision humaine
+          </Button>
+        </div>}
+        <div className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-2">
+          <Button type="button" size="lg" variant="outline" className="min-h-11 w-full" onClick={() => setWorkflowStep(2)}>← Précédent</Button>
+          <Button type="button" size="lg" className="min-h-11 w-full whitespace-normal" disabled={qualityBusy || !selectedQuarantineDocumentIds.length}
             onClick={() => void validateSelectedQuarantineDocuments()}>
             {qualityBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <CheckCircle2 className="mr-2 size-4" />}Vérifier et continuer
           </Button>
