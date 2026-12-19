@@ -29,7 +29,7 @@ const RELEVANCE_TERMS: Readonly<Record<string, readonly string[]>> = {
   general: ["langue", "linguistique", "corpus", "français", "lingala", "swahili", "kikongo", "reasoning", "nlp", "language", "grammar", "dialogue", "raisonnement"],
   education: ["éducation", "pédagogie", "didactique", "apprentissage", "learning", "literacy", "alphabétisation", "enseignement", "curriculum", "teacher", "school", "formation"],
   science: ["science", "scientifique", "physique", "chimie", "biologie", "biodiversity", "ecology", "geology", "physics", "chemistry", "biology", "recherche"],
-  mathematics: ["mathématique", "mathematics", "algèbre", "algebra", "géométrie", "geometry", "probabilité", "probability", "statistique", "statistics", "calculus", "équation", "theorem"],
+  mathematics: ["mathématique", "mathematics", "algèbre", "algebra", "géométrie", "geometry", "probabilité", "probabilités", "probability", "statistique", "statistiques", "statistics", "calculus", "équation", "theorem"],
   "law-governance": ["droit", "juridique", "loi", "legal", "law", "constitution", "jurisprudence", "ohada", "gouvernance", "administration publique", "legislation", "regulation", "court"],
   "history-culture": ["histoire", "historique", "culture", "patrimoine", "archive", "oral", "anthropology", "ethnography", "heritage", "tradition", "civilization"],
   technology: ["informatique", "computer", "artificial intelligence", "intelligence artificielle", "software", "programmation", "cybersecurity", "data science", "engineering", "logiciel", "algorithm", "réseau"],
@@ -46,6 +46,28 @@ function containsWholeRelevanceTerm(text: string, term: string): boolean {
   const normalizedText = " " + text.replace(/[^a-z0-9]+/g, " ") + " ";
   const normalizedTerm = normalizeForRelevance(term).replace(/[^a-z0-9]+/g, " ").trim();
   return normalizedText.includes(" " + normalizedTerm + " ");
+}
+
+export function classifyBersaSourceDossier(title: string, excerpt: string): string {
+  const scores = Object.entries(RELEVANCE_TERMS)
+    .filter(([dossierId]) => dossierId !== "general")
+    .map(([dossierId, terms]) => {
+      const normalizedTitle = normalizeForRelevance(title);
+      const normalizedExcerpt = normalizeForRelevance(excerpt);
+      const score = terms.reduce((total, term) => {
+        const titleHit = containsWholeRelevanceTerm(normalizedTitle, term);
+        const excerptHit = containsWholeRelevanceTerm(normalizedExcerpt, term);
+        return total + (titleHit ? 3 : 0) + (excerptHit ? 1 : 0);
+      }, 0);
+      return { dossierId, score };
+    })
+    .sort((a, b) => b.score - a.score);
+  const best = scores[0];
+  const second = scores[1];
+  // Classer seulement lorsque le titre ou plusieurs indices concordent.
+  // Les résultats ambigus restent dans le dossier général plutôt que d'être mal rangés.
+  if (!best || best.score < 3 || (second && best.score - second.score < 2)) return "general";
+  return best.dossierId;
 }
 
 function isRelevantToDossier(dossierId: string, title: string, excerpt: string): boolean {
@@ -106,6 +128,11 @@ export async function discoverBersaDossierSources(
 
   const requestedQuery = typeof options.query === "string" ? options.query.trim().slice(0, 300) : "";
   if (requestedQuery.length > 300) throw new Error("Search query is too long.");
+  // Une seule action utilisateur déclenche cette recherche. Pour un domaine spécialisé,
+// on conserve d’abord la requête exacte, puis on ajoute une variante thématique
+// issue du profil du domaine. Les résultats sont réunis dans la même liste.
+  // Une requête libre doit rester identique quel que soit le dossier de destination.
+  // Le classement thématique intervient après la recherche, jamais en modifiant les mots saisis.
   const searchQueries = requestedQuery.length >= 3 ? [requestedQuery] : profile.queries;
   const results = await Promise.all(searchQueries.map(async (query) => {
     try { return await searchPublicWeb(query, options.signal); }
@@ -116,6 +143,21 @@ export async function discoverBersaDossierSources(
   }));
   const unique = new Map<string, BersaSourceCandidate>();
   const filteredForRelevance = new Set<string>();
+  const directUrl = canonicalHttpUrl(requestedQuery);
+  if (directUrl && isSafeBersaPublicHttpsUrl(directUrl)) {
+    const hostname = new URL(directUrl).hostname;
+    unique.set(directUrl, {
+      dossierId,
+      title: "Source directe — " + hostname,
+      url: directUrl,
+      provider: "URL directe",
+      excerpt: "Adresse HTTPS fournie directement dans le champ de recherche.",
+      discoveryStatus: "candidate_only",
+      rightsStatus: "not_assessed",
+      fullTextStatus: "not_retrieved",
+      trainingEligible: false,
+    });
+  }
   for (const result of results) {
     for (const source of result.sources) {
       const url = canonicalHttpUrl(source.url);

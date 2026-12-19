@@ -4,7 +4,7 @@ export interface RankedResearchSource {
   title: string;
   url: string;
   excerpt: string;
-  provider: ResearchProvider | "Wikimedia" | "Crossref" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT" | "OpenAlex Publishers" | "OpenAlex Sources" | "Crossref Members";
+  provider: ResearchProvider | "Wikimedia" | "Crossref" | "URL directe" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT" | "OpenAlex Publishers" | "OpenAlex Sources" | "Crossref Members";
   publishedAt?: string;
   updatedAt?: string;
 }

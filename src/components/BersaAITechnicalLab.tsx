@@ -87,6 +87,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
   const [quarantinePreview, setQuarantinePreview] = useState<QuarantinePreview | null>(null);
   const [quarantinePreviewBusy, setQuarantinePreviewBusy] = useState(false);
+  const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
+  const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
+
+  useEffect(() => {
+    if (!sourceReader?.url) return;
+    const url = sourceReader.url;
+    return () => URL.revokeObjectURL(url);
+  }, [sourceReader?.url]);
 
   useEffect(() => {
     if (!downloadReady?.url) return;
@@ -174,32 +182,39 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function loadRightsCandidates(query = ""): Promise<boolean> {
     setRightsLoading(true);
-    setRightsMessage("Préparation de la recherche Internet…");
+    setRightsMessage("Recherche libre sur le Web, puis classement automatique des résultats…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      setRightsMessage("Recherche Internet des documents publics et ressources en accès libre dans ce domaine…");
       const discoveryResponse = await fetch("/api/bersa-corpus-discover", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ dossierId: corpusDossier, ...(query.trim() ? { query: query.trim().slice(0, 300) } : {}) }),
+        body: JSON.stringify({ query: query.trim().slice(0, 300) }),
         cache: "no-store",
       });
-      const discovery = await discoveryResponse.json().catch(() => ({})) as { error?: string; found?: number; total?: number; warnings?: string[]; sourceUrls?: string[] };
+      const discovery = await discoveryResponse.json().catch(() => ({})) as {
+        error?: string; found?: number; total?: number; warnings?: string[];
+        sourceUrlsByDossier?: Record<string, string[]>;
+      };
       if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
-      const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=5000", {
-        headers: { authorization: "Bearer " + token }, cache: "no-store",
-      });
-      const result = await response.json() as { error?: string; candidates?: RightsCandidate[] };
-      if (!response.ok) throw new Error(result.error || "Lecture du registre impossible.");
-      const discoveredUrls = new Set(discovery.sourceUrls ?? []);
-      const candidates = (result.candidates ?? []).filter((candidate) => discoveredUrls.has(candidate.canonicalUrl));
+      const dossierIds = ["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"];
+      const lists = await Promise.all(dossierIds.map(async (dossierId) => {
+        const urls = new Set(discovery.sourceUrlsByDossier?.[dossierId] ?? []);
+        if (!urls.size) return [] as RightsCandidate[];
+        const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(dossierId) + "&limit=5000", {
+          headers: { authorization: "Bearer " + token }, cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({})) as { error?: string; candidates?: RightsCandidate[] };
+        if (!response.ok) throw new Error(result.error || "Lecture du registre documentaire impossible.");
+        return (result.candidates ?? []).filter((candidate) => urls.has(candidate.canonicalUrl));
+      }));
+      const candidates = lists.flat();
       setRightsCandidates(candidates);
       setDocumentSearchSources(candidates.map((candidate) => ({ title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt, provider: candidate.provider as ResearchSource["provider"], contentFetched: false })));
       setDocumentSearchWarnings(discovery.warnings ?? []);
-      setRightsSelectedId((current) => candidates.some((item) => item.candidateId === current) ? current : candidates[0]?.candidateId ?? "");
-      setRightsMessage((discovery.found ?? 0) + " résultat(s) trouvé(s) sur Internet · " + candidates.length + " document(s) disponible(s) dans ce domaine. Sélectionnez un titre pour ouvrir sa source, puis téléchargez-le pour l’ajouter automatiquement." + (discovery.warnings?.length ? " " + discovery.warnings.slice(0, 2).join(" ") : ""));
+      setRightsSelectedId(candidates[0]?.candidateId ?? "");
+      setRightsMessage((discovery.found ?? 0) + " résultat(s) trouvés · " + candidates.length + " notice(s) classée(s) automatiquement dans les dossiers BERSA." + (discovery.warnings?.length ? " " + discovery.warnings.slice(0, 2).join(" ") : ""));
       return true;
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
@@ -219,7 +234,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const response = await fetch("/api/bersa-corpus-review", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ mode: "automatic", dossierId: corpusDossier, candidateId: selected.candidateId }),
+        body: JSON.stringify({ mode: "automatic", dossierId: selected.dossierId, candidateId: selected.candidateId }),
       });
       const result = await response.json() as {
         status?: string; error?: string; message?: string; authorization?: string;
@@ -367,7 +382,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({
-          dossierId: corpusDossier, candidateId: selected.candidateId,
+          dossierId: selected.dossierId, candidateId: selected.candidateId,
           decision: rightsDecision, authorization: rightsAuthorization,
           evidenceUrl, evidenceDescription: rightsEvidenceDescription.trim(),
           humanAttestationConfirmed: rightsHumanAttestation,
@@ -391,6 +406,56 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } finally { setRightsBusy(false); }
   }
 
+  async function openSourceInReader(candidate: RightsCandidate) {
+    if (sourceReaderBusy) return;
+    setSourceReaderBusy(true);
+    setSourceReader(null);
+    setRightsSelectedId(candidate.candidateId);
+    setQuarantineMessage("");
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const dossierId = candidate.dossierId || corpusDossier;
+      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(dossierId) + "&candidateId=" + encodeURIComponent(candidate.candidateId) + "&quarantine=0", {
+        headers: { authorization: "Bearer " + token }, cache: "no-store",
+      });
+      if (!response.ok) {
+        const failure = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(failure.error || "Le contenu de cette source ne peut pas être récupéré par BERSA.");
+      }
+      const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 10 Mio.");
+      if (contentType === "application/pdf" || contentType.startsWith("image/")) {
+        const url = URL.createObjectURL(blob);
+        setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
+      } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+        const mammoth = await import("mammoth");
+        const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
+        setSourceReader({ candidateId: candidate.candidateId, contentType: "text/plain", text: extracted.value.slice(0, 1_000_000), url: "" });
+      } else if (contentType.startsWith("text/") || contentType.includes("xml") || contentType.includes("json")) {
+        const text = await blob.text();
+        setSourceReader({ candidateId: candidate.candidateId, contentType, text: text.slice(0, 1_000_000), url: "" });
+      } else {
+        throw new Error("Le site a fourni un format qui ne peut pas être prévisualisé ici. Utilisez « Site d’origine » ou téléchargez le fichier.");
+      }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Ouverture du document impossible.";
+      // Même si le proxy BERSA ne peut pas récupérer cette source, tenter son affichage
+      // direct dans le lecteur isolé et conserver l'extrait fourni par le moteur.
+      setSourceReader({
+        candidateId: candidate.candidateId,
+        contentType: "text/plain",
+        text: "Le contenu complet n’a pas pu être récupéré par BERSA : " + detail + "\\n\\nExtrait de la notice :\\n" + (candidate.excerpt || "Aucun extrait disponible.") ,
+        url: "",
+      });
+      setQuarantineMessage("Affichage direct du site tenté. Le téléchargement ou l’enregistrement original peut rester indisponible pour cette source : " + detail);
+    } finally {
+      setSourceReaderBusy(false);
+    }
+  }
+
   async function downloadSelectedSourceDocument(candidateIdOverride = rightsSelectedId, saveToSpace = true, downloadToDevice = true) {
     const selected = rightsCandidates.find((item) => item.candidateId === candidateIdOverride);
     if (!selected || sourceDownloadBusy) return;
@@ -405,7 +470,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId) + "&quarantine=" + (saveToSpace ? "1" : "0"), {
+      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId) + "&quarantine=" + (saveToSpace ? "1" : "0"), {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
       if (!response.ok) {
@@ -477,7 +542,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           method: "POST",
           headers: { authorization: "Bearer " + token, "content-type": "application/json" },
           body: JSON.stringify({
-            dossierId: corpusDossier, candidateId: selected.candidateId, contentType,
+            dossierId: selected.dossierId || corpusDossier, candidateId: selected.candidateId, contentType,
             sourceEncoding: "base64", sourceUrl: resolvedSourceUrl, sourceContent: btoa(sourceBinary),
             ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
             ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
@@ -507,11 +572,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         } else {
           setQuarantineMessage("Document téléchargé : " + downloadedName + ". L’importation en quarantaine n’a pas abouti : " + detail + " Le fichier reste disponible au téléchargement ; relancez l’import après correction.");
         }
+      } else if (!downloadToDevice) {
+        setDownloadReady(null);
+        setDownloadFallbackUrl("");
+        setQuarantineMessage("Enregistrement non effectué : BERSA n’a pas pu récupérer le document original, il n’a donc rien ajouté à la quarantaine. " + detail + " Ouvrez le site d’origine ou réessayez avec une source accessible.");
       } else {
         setDownloadReady(null);
         setDownloadFallbackUrl("");
-        // Si le serveur distant interdit le transfert du fichier, fournir au moins
-        // une copie téléchargeable des informations effectivement disponibles.
+        // Le téléchargement de secours contient uniquement les métadonnées et l'extrait
+        // réellement fournis par le moteur ; il n'est jamais présenté comme le document original.
         const information = [
           selected.title || "Source documentaire BERSA",
           "",
@@ -570,7 +639,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({
-          dossierId: corpusDossier,
+          dossierId: selected.dossierId,
           candidateId: selected.candidateId,
           contentType: quarantineContentType,
           sourceEncoding: isBinaryFile ? "base64" : "text",
@@ -590,7 +659,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         });
         if (ocr.text.trim().length < 20) throw new Error("OCR sans texte suffisamment fiable ; le fichier original n’a pas été admis.");
         const retryPayload = {
-          dossierId: corpusDossier, candidateId: selected.candidateId,
+          dossierId: selected.dossierId, candidateId: selected.candidateId,
           contentType: quarantineContentType, sourceEncoding: "base64",
           sourceUrl: quarantineSourceUrl || selected.canonicalUrl, sourceContent,
           ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
@@ -621,19 +690,24 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function loadQuarantinedDocuments(quiet = false): Promise<boolean> {
     setQuarantineListBusy(true);
-    if (!quiet) setQuarantineMessage("Lecture du registre privé de quarantaine…");
+    if (!quiet) setQuarantineMessage("Lecture de tous les dossiers de quarantaine…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=100", {
-        headers: { authorization: "Bearer " + token }, cache: "no-store",
-      });
-      const result = await response.json() as { error?: string; documents?: QuarantineDocument[] };
-      if (!response.ok) throw new Error(result.error || "Lecture de la quarantaine impossible.");
-      setQuarantineDocuments(result.documents ?? []);
+      const dossierIds = ["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"];
+      const responses = await Promise.all(dossierIds.map(async (dossierId) => {
+        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(dossierId) + "&limit=100", {
+          headers: { authorization: "Bearer " + token }, cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
+        if (!response.ok) throw new Error(result.error || "Lecture du dossier " + dossierId + " impossible.");
+        return result.documents ?? [];
+      }));
+      const documents = responses.flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      setQuarantineDocuments(documents);
       setQuarantinePreview(null);
-      if (!quiet) setQuarantineMessage((result.documents ?? []).length + " document(s) conservé(s) dans ce dossier. Aucun n'est admis à l'entraînement.");
+      if (!quiet) setQuarantineMessage(documents.length + " document(s) conservé(s) dans tous les dossiers. Aucun n'est admis à l'entraînement.");
       return true;
     } catch (error) {
       if (!quiet) setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
@@ -838,6 +912,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     : <CircleAlert className="size-4 text-amber-600" />;
 
   const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+  const dossierLabel = (id: string) => ({
+    general: "Général / à préciser", education: "Éducation", science: "Sciences",
+    mathematics: "Mathématiques", "law-governance": "Droit et gouvernance",
+    "history-culture": "Histoire et culture", technology: "Technologie",
+    "economy-development": "Économie et développement", health: "Santé",
+    environment: "Environnement",
+  } as Record<string, string>)[id] || "À classer";
   async function advanceWorkflowStep() {
     if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsOcrBusy) return;
     setWorkflowNavigationMessage("");
@@ -854,7 +935,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       setQuarantineListBusy(true);
       try {
-        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=100", {
+        const selectedCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+        if (!selectedCandidate) {
+          setWorkflowNavigationMessage("Sélectionnez d’abord un résultat.");
+          return;
+        }
+        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(selectedCandidate.dossierId) + "&limit=100", {
           headers: { authorization: "Bearer " + token }, cache: "no-store",
         });
         const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
@@ -892,20 +978,62 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         <p className="mt-2 text-sm leading-5 text-indigo-100">Recherchez une ressource, ouvrez sa page, puis téléchargez-la ou enregistrez-la dans votre espace documentaire privé.</p>
       </header>
 
+      <nav aria-label="Étapes de recherche documentaire" className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <li className="flex min-w-0 items-start gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800">1</span>
+            <span className="min-w-0"><strong className="block text-xs text-slate-900">Rechercher</strong><span className="block text-[10px] leading-4 text-slate-500">Sujet, mots-clés ou URL</span></span>
+          </li>
+          <li className="flex min-w-0 items-start gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">2</span>
+            <span className="min-w-0"><strong className="block text-xs text-slate-900">Ouvrir</strong><span className="block text-[10px] leading-4 text-slate-500">Consulter la source</span></span>
+          </li>
+          <li className="flex min-w-0 items-start gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">3</span>
+            <span className="min-w-0"><strong className="block text-xs text-slate-900">Télécharger</strong><span className="block text-[10px] leading-4 text-slate-500">Ajout automatique en quarantaine</span></span>
+          </li>
+          <li className="flex min-w-0 items-start gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">4</span>
+            <span className="min-w-0"><strong className="block text-xs text-slate-900">Vérifier</strong><span className="block text-[10px] leading-4 text-slate-500">Droits puis intégration autorisée</span></span>
+          </li>
+        </ol>
+      </nav>
+
       <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="bersa-search-dossier" className="text-xs font-semibold text-slate-700">Dossier de destination</label>
-          <select id="bersa-search-dossier" value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setDocumentSearchSources([]); setRightsCandidates([]); setRightsSelectedId(""); setQuarantineDocuments([]); }} className="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
-            <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
-          </select>
-        </div>
-        <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
-          <input aria-label="Rechercher des documents" value={documentSearchQuery} onChange={(event) => setDocumentSearchQuery(event.target.value)} placeholder="Titre, sujet, mémoire, thèse, article…" maxLength={300} className="h-12 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
-          <Button type="submit" disabled={documentSearchBusy || documentSearchQuery.trim().length < 3} className="h-12 w-full bg-blue-700 sm:w-auto">
-            {documentSearchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Recherche…</> : <><Search className="mr-2 size-4" />Rechercher</>}
+        <form role="search" className="relative w-full" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
+          <input
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-label="Rechercher sur le Web"
+            value={documentSearchQuery}
+            onChange={(event) => setDocumentSearchQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void runMainDocumentSearch();
+              }
+            }}
+            placeholder="Rechercher sur le Web ou saisir une URL"
+            maxLength={300}
+            className="h-14 w-full min-w-0 rounded-full border border-slate-300 bg-white py-3 pl-5 pr-16 text-base text-slate-900 shadow-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+          />
+          <Button
+            type="submit"
+            disabled={documentSearchBusy || documentSearchQuery.trim().length < 3}
+            aria-label={documentSearchBusy ? "Recherche en cours" : "Rechercher"}
+            title="Rechercher"
+            className="absolute right-1.5 top-1/2 size-11 -translate-y-1/2 rounded-full bg-blue-700 p-0 text-white shadow-sm hover:bg-blue-800 disabled:opacity-50"
+          >
+            {documentSearchBusy
+              ? <LoaderCircle className="size-5 animate-spin" />
+              : <Search className="size-5" />}
           </Button>
         </form>
-        <p className="text-[11px] leading-5 text-slate-500">Les résultats sont des références publiques à vérifier. L’enregistrement place le document original et son extraction dans la quarantaine privée BERSA ; il n’est pas automatiquement admis à l’entraînement.</p>
+        <p className="text-[11px] leading-5 text-slate-500">La recherche couvre les domaines documentaires BERSA. Chaque résultat est classé automatiquement selon son titre et son extrait ; les documents ambigus restent dans « Général ». Vous pourrez corriger le classement si nécessaire. Les sources restent à vérifier : aucun document n’est admis automatiquement à l’entraînement.</p>
         {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
         {documentSearchWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{documentSearchWarnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}
         {!documentSearchBusy && documentSearchQuery.trim().length >= 3 && documentSearchSources.length === 0 && rightsMessage.includes("0 résultat") && <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-700">Aucun résultat pour cette recherche dans les sources actuellement accessibles. Essayez des mots-clés plus simples ou une formulation différente. Les sources non indexées ne sont pas nécessairement absentes du Web.</div>}
@@ -914,12 +1042,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {documentSearchSources.map((source, index) => {
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
             return <article key={source.url + index} className="rounded-xl border border-slate-200 p-3">
-              <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700">{source.provider}</span>{source.publishedAt && <span className="text-[10px] text-slate-500">{source.publishedAt}</span>}</div>
-              <button type="button" disabled={!candidate} onClick={() => setRightsSelectedId(candidate?.candidateId ?? "")} className="mt-2 block text-left text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2 disabled:opacity-60">{source.title}</button>
+              <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700">{source.provider}</span>{candidate && <span className="rounded-md bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-800">Dossier suggéré : {dossierLabel(candidate.dossierId)}</span>}{source.publishedAt && <span className="text-[10px] text-slate-500">{source.publishedAt}</span>}</div>
+              <button type="button" disabled={!candidate || sourceReaderBusy} onClick={() => candidate && void openSourceInReader(candidate)} className="mt-2 block text-left text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2 disabled:opacity-60">{source.title}</button>
               {source.excerpt && <p className="mt-1 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button type="button" size="sm" variant="outline" disabled={!candidate} onClick={() => setRightsSelectedId(candidate?.candidateId ?? "")}><BookOpen className="mr-1 size-3" />Ouvrir dans BERSA</Button>
-                <Button type="button" size="sm" variant="default" disabled={!candidate || sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(candidate!.candidateId, true, true)}><Download className="mr-1 size-3" />Télécharger</Button>
+                <Button type="button" size="sm" variant="outline" disabled={!candidate || sourceReaderBusy} onClick={() => candidate && void openSourceInReader(candidate)}><BookOpen className="mr-1 size-3" />Ouvrir dans BERSA</Button>
+                
                 <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-9 items-center gap-1 rounded-md border px-3 text-xs font-medium text-slate-700">Site d’origine <ExternalLink className="size-3" /></a>
               </div>
             </article>;
@@ -930,23 +1058,35 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       {selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-blue-50 p-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">Document sélectionné</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">Lecteur BERSA-LM</p>
             <h2 className="mt-1 break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
             <p className="mt-1 break-all text-[10px] text-slate-500">{selectedWorkflowCandidate.canonicalUrl}</p>
           </div>
-          <div className="flex items-center gap-1">
-            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy} title="Télécharger les informations ou le document disponible" aria-label="Télécharger les informations ou le document disponible" onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
-              {sourceDownloadBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Download className="mr-2 size-4" />}
-              Télécharger
-            </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy || sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}><Download className="mr-1 size-4" />Télécharger</Button>
+            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy || sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Database className="mr-1 size-4" />Enregistrer</Button>
           </div>
         </div>
         <div className="bg-slate-50 p-2">
-          {(() => { try { const url = new URL(selectedWorkflowCandidate.canonicalUrl); return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password ? <iframe key={selectedWorkflowCandidate.candidateId} src={url.href} title={"Consultation : " + selectedWorkflowCandidate.title} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-forms allow-scripts allow-popups" className="h-[65vh] min-h-80 w-full rounded-lg border bg-white" /> : <p className="p-3 text-xs text-amber-900">Adresse non sécurisée : aperçu désactivé.</p>; } catch { return <p className="p-3 text-xs text-amber-900">Adresse de document invalide.</p>; } })()}
-          <p className="px-2 py-2 text-[11px] leading-5 text-slate-600">Le bouton Télécharger lance le téléchargement du fichier original lorsqu’il est accessible. Si le transfert direct est impossible, BERSA télécharge un fichier texte contenant les informations disponibles et le lien de la source. Pour consulter la source complète, ouvrez le site d’origine.</p>
+          {sourceReaderBusy && <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-600"><LoaderCircle className="size-5 animate-spin" />Chargement du contenu de la source…</div>}
+          {!sourceReaderBusy && sourceReader?.candidateId === selectedWorkflowCandidate.candidateId && (
+            sourceReader.url && sourceReader.contentType === "application/pdf"
+              ? <iframe src={sourceReader.url} title={"Document : " + selectedWorkflowCandidate.title} className="h-[70vh] min-h-96 w-full rounded-lg border bg-white" />
+              : sourceReader.url && sourceReader.contentType.startsWith("image/")
+                ? <img src={sourceReader.url} alt={selectedWorkflowCandidate.title} className="mx-auto max-h-[70vh] max-w-full object-contain" />
+                : sourceReader.contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  ? <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
+                  : <div className="space-y-2">
+                      <iframe src={selectedWorkflowCandidate.canonicalUrl} title={"Page originale : " + selectedWorkflowCandidate.title} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-forms allow-popups" className="h-[55vh] min-h-72 w-full rounded-lg border bg-white" />
+                      <p className="px-1 text-[10px] text-slate-500">Si le site interdit l’affichage intégré, le texte récupéré reste consultable ci-dessous.</p>
+                      <article className="max-h-[55vh] min-h-48 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
+                    </div>
+          )}
+          {!sourceReaderBusy && sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId && <div className="rounded-lg border bg-white p-4 text-sm leading-6 text-slate-600">Ouvrez ce résultat pour charger son contenu ici. BERSA tente l’affichage du site original et présente aussi le texte récupérable si l’éditeur bloque l’intégration.</div>}
         </div>
-        <div className="border-t p-3">
-          <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-xs font-medium">Ouvrir le site d’origine <ExternalLink className="size-4" /></a>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3">
+          <p className="text-[11px] leading-5 text-slate-600">Télécharger récupère le fichier accessible sur le site. Enregistrer conserve automatiquement l’original et son texte extrait dans la quarantaine BERSA, sans admission automatique à l’entraînement.</p>
+          <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-xs font-medium">Site d’origine <ExternalLink className="size-4" /></a>
         </div>
       </section>}
 
@@ -954,7 +1094,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="text-sm font-bold text-slate-900">Mon espace documentaire</h2><p className="mt-1 text-[11px] text-slate-500">Documents enregistrés dans la quarantaine privée de ce dossier.</p></div>
+          <div><h2 className="text-sm font-bold text-slate-900">Mon espace documentaire</h2><p className="mt-1 text-[11px] text-slate-500">Documents enregistrés dans la quarantaine privée, tous dossiers confondus.</p></div>
           <Button type="button" size="sm" variant="outline" disabled={quarantineListBusy} onClick={() => void loadQuarantinedDocuments()}>{quarantineListBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Actualiser</Button>
         </div>
         {quarantineDocuments.length === 0 ? <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Aucun document affiché. Enregistrez une source puis actualisez cet espace.</p> : <div className="space-y-2">
