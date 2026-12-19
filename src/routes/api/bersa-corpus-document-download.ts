@@ -43,7 +43,7 @@ async function fetchTrustedDocument(initial: URL) {
       if (!location || hop === 3) throw new Error("Redirection du document impossible à vérifier.");
       const next = safeUrl(new URL(location, current).toString());
       if (!isAllowedTrustedDocumentRedirect(current.toString(), next.toString())) {
-        throw new Error("Redirection vers un autre domaine : vérification des droits du document exact requise.");
+        throw new Error("Redirection vers un autre domaine non prise en charge par le connecteur de téléchargement.");
       }
       current = next;
       continue;
