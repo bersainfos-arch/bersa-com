@@ -1048,6 +1048,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       </nav>
 
       {workflowStep === 1 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+        <div className="flex justify-center pb-1" aria-label="Recherche Google">
+          <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google" width="92" height="30" className="h-[30px] w-[92px] object-contain" />
+        </div>
         <form role="search" className="relative w-full" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
           <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="none" spellCheck={false}
             aria-label="Rechercher un document" value={documentSearchQuery}
@@ -1072,11 +1075,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 onClick={() => { if (candidate) { setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
                 className="mt-1 block break-all text-[11px] text-slate-500">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
-              {candidate && <Button type="button" size="sm" variant="outline" className="mt-3"
-                disabled={sourceReaderBusy || sourceDownloadBusy}
-                onClick={() => { setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); void openSourceInReader(candidate); }}>
-                <BookOpen className="mr-1 size-4" />Ouvrir le document
-              </Button>}
             </article>;
           })}
         </div>}
@@ -1085,16 +1083,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
               <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block break-all text-[10px] text-blue-700 underline">{selectedWorkflowCandidate.canonicalUrl}</a>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy}
-                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
-                <Download className="mr-1 size-4" />Télécharger
-              </Button>
-              <Button type="button" size="sm" disabled={sourceDownloadBusy}
-                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
-                <Database className="mr-1 size-4" />Enregistrer dans BERSA
-              </Button>
             </div>
           </div>
           <div className="bg-slate-50 p-2">
@@ -1107,8 +1095,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   : <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
             )}
           </div>
-          <div className="flex items-center justify-end border-t p-3">
-            <Button type="button" size="sm" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
+          <div className="flex flex-wrap items-center justify-start gap-2 border-t p-3">
+            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy}
+              onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
+              <Download className="mr-1 size-4" />Télécharger
+            </Button>
+            <Button type="button" size="sm" disabled={sourceDownloadBusy}
+              onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
+              <Database className="mr-1 size-4" />Enregistrer
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="ml-auto"
+              disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
           </div>
         </section>}
       </section>}
