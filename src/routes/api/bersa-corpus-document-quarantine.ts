@@ -5,7 +5,7 @@ import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
-import { isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
+import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 14 * 1024 * 1024;
@@ -218,8 +218,13 @@ async function handleQuarantine(request) {
       return Response.json({ error: "Source absente du registre BERSA." }, { status: 404 });
     }
     const requestedUrl = new URL(candidate.canonicalUrl);
-    const finalUrl = new URL(typeof payload.sourceUrl === "string" && payload.sourceUrl.trim() ? payload.sourceUrl : candidate.canonicalUrl);
-    if (!isTrustedBersaSourceUrl(requestedUrl.toString()) || !isTrustedBersaSourceUrl(finalUrl.toString())) {
+    // Keep quarantine validation consistent with the downloader: historical HTTP
+    // catalogue entries may be upgraded to HTTPS, but cleartext is never accepted
+    // and the original URL remains recorded in the audit metadata.
+    if (requestedUrl.protocol === "http:") requestedUrl.protocol = "https:";
+    const finalUrl = new URL(typeof payload.sourceUrl === "string" && payload.sourceUrl.trim() ? payload.sourceUrl : requestedUrl.toString());
+    if (!isSafeBersaPublicHttpsUrl(requestedUrl.toString()) || !isSafeBersaPublicHttpsUrl(finalUrl.toString())
+      || !isAllowedTrustedDocumentRedirect(requestedUrl.toString(), finalUrl.toString())) {
       return Response.json({ error: "L’URL finale ne correspond pas à un domaine HTTPS d’éditeur autorisé par BERSA." }, { status: 422 });
     }
 

@@ -495,6 +495,18 @@ async function searchGoogleWeb(query: string): Promise<WebSearchItem[]> {
   return parseGoogleResults(await readTextWithLimit(response, 512_000));
 }
 
+/** Recherche Google ciblée sur les fichiers PDF publics, en complément des résultats Web ordinaires. */
+async function searchGoogleDocuments(query: string): Promise<WebSearchItem[]> {
+  const documentQuery = query.trim().slice(0, 200) + " filetype:pdf";
+  const url = "https://www.google.com/search?gbv=1&num=8&q=" + encodeURIComponent(documentQuery);
+  const response = await fetch(url, {
+    headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36", accept: "text/html" },
+    signal: AbortSignal.timeout(3500),
+  });
+  if (!response.ok) throw new Error("Google document search HTTP " + response.status);
+  return parseGoogleResults(await readTextWithLimit(response, 512_000));
+}
+
 /**
  * Google News RSS fournit une recherche d'actualité sans clé API.
  * Ce flux complète les moteurs Web généraux ; il ne remplace pas l'index Google Search.
@@ -648,6 +660,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const settled = await Promise.allSettled([
     ...researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
     searchGoogleWeb(query),
+    searchGoogleDocuments(query),
     searchGoogleNews(query),
     ...socialQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
   ]);
