@@ -186,7 +186,7 @@ jobs:
           if (usable.length === 0) throw new Error("La recherche de production n'a retourné aucune source Web exploitable.");
           const webPages = usable.filter((source) => {
             const pathname = new URL(source.url).pathname.toLowerCase();
-            return !/\\.(pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)$/i.test(pathname);
+            return !/\.(pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)$/i.test(pathname);
           });
           if (webPages.length === 0) throw new Error("La recherche de production ne retourne que des fichiers : aucune page Web ou publication HTML n'est visible.");
           const directFiles = usable.length - webPages.length;
