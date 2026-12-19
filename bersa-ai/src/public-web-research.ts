@@ -40,20 +40,25 @@ function cleanText(value: string): string {
 }
 
 async function searchWikipedia(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
-  const url = new URL("https://fr.wikipedia.org/w/api.php");
-  url.search = new URLSearchParams({
-    action: "query", list: "search", srsearch: query, srlimit: "5",
-    format: "json", origin: "*",
-  }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error("Wikimedia HTTP " + response.status);
-  const data = await response.json() as WikiResponse;
-  return (data.query?.search ?? []).map((item) => ({
-    title: item.title,
-    url: "https://fr.wikipedia.org/?curid=" + item.pageid,
-    excerpt: cleanText(item.snippet).slice(0, 700),
-    provider: "Wikimedia" as const,
+  // Recherche bilingue : les corpus francophones et anglophones sont complémentaires.
+  const languages = ["fr", "en"] as const;
+  const settled = await Promise.allSettled(languages.map(async (language) => {
+    const url = new URL("https://" + language + ".wikipedia.org/w/api.php");
+    url.search = new URLSearchParams({
+      action: "query", list: "search", srsearch: query, srlimit: "5",
+      format: "json", origin: "*",
+    }).toString();
+    const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Wikimedia " + language + " HTTP " + response.status);
+    const data = await response.json() as WikiResponse;
+    return (data.query?.search ?? []).map((item) => ({
+      title: item.title,
+      url: "https://" + language + ".wikipedia.org/?curid=" + item.pageid,
+      excerpt: cleanText(item.snippet).slice(0, 700),
+      provider: "Wikimedia" as const,
+    }));
   }));
+  return settled.flatMap((result) => result.status === "fulfilled" ? result.value : []);
 }
 
 
@@ -358,7 +363,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...settled.slice(1).flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."] : []),
     ...(settled[0]?.status === "rejected" ? ["La recherche Web générale est momentanément indisponible."] : []),
   ];
-  const unique = rankResearchSources(sources, normalized, 12);
+  const unique = rankResearchSources(sources, normalized, 20);
   const context = buildResearchEvidenceContext(unique);
   const googleLink = webResult?.googleSearchUrl ? "\nLien de recherche Google complémentaire : " + webResult.googleSearchUrl : "";
   return { context: context + googleLink, sources: unique, warnings, ...(webResult?.googleSearchUrl ? { googleSearchUrl: webResult.googleSearchUrl } : {}) };
