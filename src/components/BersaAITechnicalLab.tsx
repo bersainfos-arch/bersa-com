@@ -560,6 +560,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setQuarantineSaved(true);
         void loadQuarantinedDocuments(true);
         setQuarantineMessage("Document enregistré dans l’espace privé BERSA. Il reste en quarantaine et n’est pas encore admis à l’entraînement.");
+        setWorkflowStep(3);
       } else {
         setQuarantineMessage("Téléchargement terminé : " + fileName + ".");
       }
@@ -985,10 +986,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-2">
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); void openSourceInReader(candidate); } }}
+                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(2); void openSourceInReader(candidate); } }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); void openSourceInReader(candidate); } }}
+                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(2); void openSourceInReader(candidate); } }}
                 className="mt-1 block break-all text-[11px] text-slate-500">{source.url}</a>
             </article>;
           })}        </div>}
