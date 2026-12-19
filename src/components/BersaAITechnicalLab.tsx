@@ -1333,8 +1333,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => void quarantineSelectedDocument()}>
                     {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Enregistrer en quarantaine
                   </Button>
-                </div>
-              </div>}
+                </div>}
+              </div>
             </div>
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-slate-100 p-2">
