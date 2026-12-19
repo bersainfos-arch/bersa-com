@@ -63,8 +63,16 @@ async function handleOperatorCheck(request) {
         p_document_id: documentId,
       });
       if (error) throw new Error(error.message);
-      if (!document || typeof document.storagePath !== "string" || document.trainingEligible !== false) {
-        return Response.json({ error: "Document de quarantaine introuvable ou non conforme." }, { status: 404 });
+      if (!document || typeof document.storagePath !== "string" || document.trainingEligible !== false
+        || document.extractionStatus !== "quarantined"
+        || document.storageBucket !== BUCKET
+        || typeof document.dossierId !== "string" || !DOSSIERS.has(document.dossierId)
+        || typeof document.candidateId !== "string" || !/^[a-f0-9]{64}$/.test(document.candidateId)
+        || !document.storagePath.startsWith("quarantine/" + document.dossierId + "/" + document.candidateId + "/")
+        || typeof document.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(document.sha256)
+        || typeof document.requestedUrl !== "string" || typeof document.finalUrl !== "string"
+        || typeof document.mediaType !== "string") {
+        return Response.json({ error: "Métadonnées de quarantaine incomplètes ou incohérentes." }, { status: 409 });
       }
       if (url.searchParams.get("original") === "1") {
         const originalPathParts = typeof document.originalStoragePath === "string" ? document.originalStoragePath.split("/") : [];
@@ -89,7 +97,11 @@ async function handleOperatorCheck(request) {
       if (downloadError || !file) throw new Error("Lecture du fichier privé impossible.");
       const content = await file.text();
       if (content.length > 1_000_000) throw new Error("Le document dépasse la limite de consultation.");
-      return Response.json({ document, content, trainingEligible: false }, {
+      const actualSha256 = await sha256Hex(new TextEncoder().encode(content));
+      if (!content.trim() || actualSha256 !== document.sha256) {
+        return Response.json({ error: "L’empreinte du texte conservé ne correspond pas à l’empreinte enregistrée." }, { status: 409 });
+      }
+      return Response.json({ document, content, integrityVerified: true, trainingEligible: false }, {
         headers: { "cache-control": "no-store" },
       });
     }
