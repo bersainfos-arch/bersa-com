@@ -893,7 +893,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       } else {
         setWorkflowDocumentReady(true);
-        setQuarantineMessage("Téléchargement original terminé : " + fileName + ". Pour l’entraînement, le document devra ensuite être enregistré et vérifié.");
+        setQuarantineMessage("Téléchargé : OUI · " + fileName + ". Quarantaine à terminer à l’étape 2.");
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : "erreur inconnue.";
@@ -915,17 +915,18 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           setQuarantineMessage("Téléchargé : " + downloadedName + ". Quarantaine automatique non terminée. Reprise manuelle à l’étape 2. " + detail);
         }
       } else if (!downloadToDevice) {
+        setWorkflowDocumentReady(true);
         setDownloadReady(null);
         setDownloadFallbackUrl("");
-        setQuarantineMessage("Enregistrement non effectué : BERSA n’a pas pu récupérer le document original, il n’a donc rien ajouté à la quarantaine. " + detail + " Ouvrez le site d’origine ou réessayez avec une source accessible.");
+        setQuarantineMessage("Téléchargement réel : NON. " + detail);
       } else {
-        setWorkflowDocumentReady(false);
+        setWorkflowDocumentReady(true);
         setDownloadReady(null);
         setDownloadFallbackUrl("");
         const requiresManualAccess = /HTTP (?:401|403)|captcha|vérification humaine|login|access denied/i.test(detail);
         setQuarantineMessage(requiresManualAccess
-          ? "Le site refuse l’accès automatique ou demande une connexion humaine. Ouvrez « Site original », effectuez vous-même le contrôle, téléchargez le vrai document, puis importez-le dans la zone prévue. Aucun faux document n’a été enregistré."
-          : "Le document original n’a pas été téléchargé ni enregistré. " + detail + " Ouvrez le site d’origine ; si une vérification humaine est demandée, téléchargez le vrai fichier puis importez-le dans la zone prévue.");
+          ? "Téléchargement réel : NON · accès manuel requis. Ajoutez le fichier à l’étape 2 après l’avoir téléchargé depuis le site."
+          : "Téléchargement réel : NON. Vous pouvez ajouter un fichier à l’étape 2. " + detail);
       }
     } finally { setSourceDownloadBusy(false); }
   }
@@ -1709,7 +1710,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <span className="block break-all text-xs font-semibold text-slate-800">{document.document_id}</span>
                   <span className="mt-1 block text-[11px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères</span>
                   <span className={"mt-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold " + (document.acquisition_method === "automatic_download" ? "bg-emerald-50 text-emerald-800" : document.acquisition_method === "manual_file_upload" ? "bg-blue-50 text-blue-800" : document.acquisition_method === "manual_text" || document.acquisition_method === "automatic_page_capture" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600")}>
-                    {document.acquisition_method === "automatic_download" ? "Fichier téléchargé automatiquement" : document.acquisition_method === "manual_file_upload" ? "Fichier ajouté manuellement · téléchargement externe non vérifié" : document.acquisition_method === "manual_text" ? "Texte seul · aucun fichier téléchargé" : document.acquisition_method === "automatic_page_capture" ? "Page capturée · fichier non téléchargé" : "Téléchargement non tracé"}
+                    {document.acquisition_method === "automatic_download" ? "Téléchargement réel : OUI · BERSA" : document.acquisition_method === "manual_file_upload" ? "Fichier local : OUI · téléchargement externe non vérifié" : document.acquisition_method === "manual_text" ? "Téléchargement réel : NON · texte seul" : document.acquisition_method === "automatic_page_capture" ? "Téléchargement réel : NON · page capturée" : "Téléchargement réel : NON TRACÉ"}
                   </span>
                   <span className="mt-1 block text-[10px] text-slate-400">{document.sha256.slice(0, 18)}…</span>
                 </span>
