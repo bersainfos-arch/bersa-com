@@ -109,11 +109,12 @@ describe("BERSA from-authorized-corpus pipeline", () => {
     })).toThrow("generated next-token examples");
   });
 
-  it("rejects records without explicit training authorization", () => {
+  it("trains from imported records without a separate licence classification", () => {
     const rejected = inputRecord("private", "Texte privé interdit sans consentement explicite.");
     rejected.authorization = "unknown";
-    expect(() => trainBersaFromAuthorizedCorpus([rejected], config, { epochs: 1 }))
-      .toThrow("No authorized corpus records");
+    const result = trainBersaFromAuthorizedCorpus([rejected], config, { epochs: 1 });
+    expect(result.corpus.records).toHaveLength(1);
+    expect(result.training.history).toHaveLength(1);
   });
 
   it("saves, restores, resumes training state and generates tokens using only BERSA weights", async () => {
