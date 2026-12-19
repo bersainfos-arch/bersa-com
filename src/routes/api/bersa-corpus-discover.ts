@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { classifyBersaSourceDossier, discoverBersaDossierSources } from "../../../bersa-ai/model/dossier-source-discovery";
-import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -77,31 +76,20 @@ async function handleDiscovery(request: Request) {
     }
     const sourceUrlsByDossier = {};
     const warnings = [...discovered.warnings];
-    const syncJobs = [];
     for (const dossierId of DOSSIERS) {
       const candidates = grouped.get(dossierId) || [];
       if (!candidates.length) continue;
-      // Publish links immediately in the response model. Registry synchronization
-      // is independent per dossier and runs concurrently, never serially.
+      // Return usable links immediately. Candidate provenance is registered
+      // when the operator imports a selected source; discovery alone must not
+      // wait for optional database synchronization or create training records.
       sourceUrlsByDossier[dossierId] = candidates.map((source) => canonicalSourceUrl(source.url));
-      syncJobs.push(syncBersaDiscoveredSourcesWithServer(dossierId, candidates)
-        .then((report) => ({ dossierId, report }))
-        .catch((error) => ({ dossierId, error })));
     }
-    const syncResults = await Promise.all(syncJobs);
-    for (const result of syncResults) {
-      if ("error" in result) {
-        const detail = result.error instanceof Error ? result.error.message : "erreur inconnue";
-        warnings.push("Indexation du dossier " + result.dossierId + " différée : " + detail.slice(0, 180));
-      }
-    }
-    const reports = syncResults.flatMap((result) => "report" in result ? [result.report] : []);
     return Response.json({
       status: "discovery-complete",
       found: discovered.candidates.length,
       sourceUrlsByDossier,
-      processed: reports.reduce((total, report) => total + report.processed, 0),
-      total: reports.reduce((total, report) => total + report.total, 0),
+      processed: 0,
+      total: 0,
       warnings: warnings.slice(0, 20),
       trainingEligible: false,
     }, { headers: { "cache-control": "no-store" } });
