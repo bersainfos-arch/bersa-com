@@ -258,12 +258,13 @@ async function archiveQuarantinedDocuments(payload) {
     const { data: file, error: fileError } = await supabaseAdmin.storage.from(BUCKET).download(document.storagePath);
     if (fileError || !file) throw new Error("Texte extrait introuvable pour le document " + documentId);
     const content = await file.text();
-    if (!content.trim() || new TextEncoder().encode(content).byteLength > 47_000_000
+    if (content.trim().length < 200 || content.length > 500_000
+      || new TextEncoder().encode(content).byteLength > 47_000_000
       || isAccessChallengeContent(content, document.finalUrl)
       || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256
       || content.length !== Number(document.extractedCharacters)
       || document.ocrPartial === true) {
-      throw new Error("Le texte extrait est incomplet ou son empreinte ne correspond pas pour le document " + documentId + ".");
+      throw new Error("Le texte extrait doit contenir entre 200 et 500 000 caractères, être complet et conserver une empreinte valide pour le document " + documentId + ".");
     }
 
     // Recheck the preserved original at archive time as well. A document must
