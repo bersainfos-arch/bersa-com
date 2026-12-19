@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
+import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl, isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
 import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 
@@ -18,9 +18,9 @@ function safeUrl(raw: string) {
   if (url.protocol === "http:") {
     const httpsUrl = new URL(url.toString());
     httpsUrl.protocol = "https:";
-    if (isSafeBersaPublicHttpsUrl(httpsUrl.toString())) url = httpsUrl;
+    if (isTrustedBersaSourceUrl(httpsUrl.toString())) url = httpsUrl;
   }
-  if (!isSafeBersaPublicHttpsUrl(url.toString())) {
+  if (!isTrustedBersaSourceUrl(url.toString())) {
     throw new Error("Téléchargement refusé : domaine HTTPS non pris en charge.");
   }
   return url;
