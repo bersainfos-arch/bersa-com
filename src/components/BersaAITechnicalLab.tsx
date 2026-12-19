@@ -1421,7 +1421,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Intégration terminée</h2></div>
-        {corpusIntegrationResult && <p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Les documents affichés ci-dessous sont indexés dans le corpus et marqués éligibles à l’entraînement BERSA-LM. Aucun entraînement n’est lancé automatiquement.</p>
+        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Les documents affichés ci-dessous sont indexés dans le corpus et marqués éligibles à l’entraînement BERSA-LM. Aucun entraînement n’est lancé automatiquement.</p>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents nouvellement indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rejected}</p></div>
@@ -1430,7 +1430,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <p className="mt-1 break-all text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p>
               {document.sourceUrl && <a href={document.sourceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-800 underline"><ExternalLink className="size-3.5" />Ouvrir le site d’origine</a>}
             </div>)}</div></div>
-        </div>}
+        </div></>}
         <div className="flex justify-between border-t pt-3">
           <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>Précédent</Button>
           <Button type="button" size="sm" onClick={() => { setWorkflowStep(1); setWorkflowDocumentReady(false); setSelectedQuarantineDocumentIds([]); setQualityReport([]); setCorpusIntegrationResult(null); setDocumentSearchSources([]); setRightsSelectedId(""); }}>Nouvelle recherche</Button>
