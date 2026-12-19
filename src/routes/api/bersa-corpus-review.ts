@@ -185,8 +185,8 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     if (!response || !response.ok) throw new Error("La page source ne répond pas correctement (HTTP " + (response?.status ?? "inconnu") + ").");
     const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     const declared = Number(response.headers.get("content-length") || 0);
-    const maximumDocumentBytes = 10 * 1024 * 1024;
-    if (declared > maximumDocumentBytes) throw new Error("Document supérieur à 10 Mio : analyse automatique refusée.");
+    const maximumDocumentBytes = 50 * 1024 * 1024;
+    if (declared > maximumDocumentBytes) throw new Error("Document supérieur à 50 Mio : analyse automatique refusée.");
     const reader = response.body?.getReader();
     if (!reader) throw new Error("Contenu de la source inaccessible.");
     const chunks: Uint8Array[] = [];
@@ -211,8 +211,8 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     let embeddedMediaElements = 0;
     if (isPdf || contentType === "application/pdf") {
       const extracted = await extractBersaPdfText(raw, {
-        maximumBytes: maximumDocumentBytes, maximumPages: 500,
-        maximumOutputCharacters: 500_000, minimumTextCharacters: 40,
+        maximumBytes: maximumDocumentBytes, maximumPages: 30_000,
+        maximumOutputCharacters: 40_000_000, minimumTextCharacters: 40,
       });
       if (extracted.extractionStatus === "extracted") {
         inspectionText = [extracted.title, extracted.authors.join(" "), extracted.text].filter(Boolean).join("\n");
