@@ -919,6 +919,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               {source.excerpt && <p className="mt-1 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant="outline" disabled={!candidate} onClick={() => setRightsSelectedId(candidate?.candidateId ?? "")}><BookOpen className="mr-1 size-3" />Ouvrir dans BERSA</Button>
+                <Button type="button" size="sm" variant="default" disabled={!candidate || sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(candidate!.candidateId, false, true)}><Download className="mr-1 size-3" />Télécharger</Button>
                 <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-9 items-center gap-1 rounded-md border px-3 text-xs font-medium text-slate-700">Site d’origine <ExternalLink className="size-3" /></a>
               </div>
             </article>;
@@ -942,7 +943,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </div>
         <div className="bg-slate-50 p-2">
           {(() => { try { const url = new URL(selectedWorkflowCandidate.canonicalUrl); return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password ? <iframe key={selectedWorkflowCandidate.candidateId} src={url.href} title={"Consultation : " + selectedWorkflowCandidate.title} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-forms allow-scripts allow-popups" className="h-[65vh] min-h-80 w-full rounded-lg border bg-white" /> : <p className="p-3 text-xs text-amber-900">Adresse non sécurisée : aperçu désactivé.</p>; } catch { return <p className="p-3 text-xs text-amber-900">Adresse de document invalide.</p>; } })()}
-          <p className="px-2 py-2 text-[11px] leading-5 text-slate-600">Si l’éditeur bloque l’aperçu intégré, ouvrez le site d’origine. Les boutons en haut à droite permettent de télécharger, d’enregistrer dans l’espace privé BERSA ou de partager le lien.</p>
+          <p className="px-2 py-2 text-[11px] leading-5 text-slate-600">Le bouton Télécharger lance le téléchargement du fichier original lorsqu’il est accessible. Si le transfert direct est impossible, BERSA télécharge un fichier texte contenant les informations disponibles et le lien de la source. Pour consulter la source complète, ouvrez le site d’origine.</p>
         </div>
         <div className="border-t p-3">
           <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-xs font-medium">Ouvrir le site d’origine <ExternalLink className="size-4" /></a>
