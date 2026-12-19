@@ -114,6 +114,7 @@ async function runBersaDocumentOcrInternal(
   const recognized: string[] = [];
   const warnings: string[] = [];
   let pagesScanned = 0;
+  let recognizedCharacters = 0;
   try {
     if (isImage) {
       const result = await recognizeWithWorker(worker, file);
@@ -145,26 +146,30 @@ async function runBersaDocumentOcrInternal(
           if (!context) throw new Error("Canvas indisponible pour l’OCR PDF.");
           await page.render({ canvas, canvasContext: context, viewport }).promise;
           const result = await recognizeWithWorker(worker, canvas);
+          let stopAfterCurrentPage = false;
           if (result.text) {
             const pageText = "[Page " + pageNumber + "]\n" + result.text;
-            const currentCharacters = recognized.reduce((total, part) => total + part.length + 2, 0);
-            const remainingCharacters = 40_000_000 - currentCharacters;
+            const separatorLength = recognized.length ? 2 : 0;
+            const remainingCharacters = 40_000_000 - recognizedCharacters - separatorLength;
             if (remainingCharacters <= 0) {
               warnings.push("OCR limité aux 40 000 000 caractères ; le document peut être incomplet.");
-              break;
-            }
-            if (pageText.length > remainingCharacters) {
+              stopAfterCurrentPage = true;
+            } else if (pageText.length > remainingCharacters) {
               recognized.push(pageText.slice(0, remainingCharacters));
+              recognizedCharacters += remainingCharacters + separatorLength;
               warnings.push("OCR limité aux 40 000 000 caractères ; le document peut être incomplet.");
-              break;
+              stopAfterCurrentPage = true;
+            } else {
+              recognized.push(pageText);
+              recognizedCharacters += pageText.length + separatorLength;
             }
-            recognized.push(pageText);
           }
           if (result.confidence < 45) warnings.push("Confiance OCR faible à la page " + pageNumber + ".");
           canvas.width = 1;
           canvas.height = 1;
           page.cleanup();
           pagesScanned += 1;
+          if (stopAfterCurrentPage) break;
         }
       } finally {
         await loadingTask.destroy();
