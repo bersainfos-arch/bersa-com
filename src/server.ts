@@ -513,9 +513,9 @@ function isDirectDocumentUrl(value: string): boolean {
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
     const path = decodeURIComponent(url.pathname).toLowerCase();
     const query = decodeURIComponent(url.search).toLowerCase();
-    return /\\.(pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)$/i.test(path)
-      || /(?:^|[?&])(?:filename|file|download)=?[^&]*\\.(?:pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)(?:[&]|$)/i.test(query)
-      || /\\/(?:download|downloads|bitstream|attachments?|files?)\\/[^/?#]+\\.(?:pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)(?:$|[?#])/i.test(value);
+    return /\.(pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)$/i.test(path)
+      || /(?:^|[?&])(?:filename|file|download)=?[^&]*\.(?:pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)(?:[&]|$)/i.test(query)
+      || /\/(?:download|downloads|bitstream|attachments?|files?)\/[^/?#]+\.(?:pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)(?:$|[?#])/i.test(value);
   } catch { return false; }
 }
 
