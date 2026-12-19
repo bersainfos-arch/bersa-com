@@ -1176,21 +1176,32 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <ExternalLink className="size-3.5" />Ouvrir le site original
               </a>
             </div>
-            <iframe
-              src={selectedSource.url}
-              title={"Site externe : " + selectedSource.title}
-              referrerPolicy="no-referrer"
-              sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads"
-              loading="eager"
-              className="h-[72vh] min-h-[420px] w-full rounded-lg border bg-white"
-            />
-            {sourceReaderBusy && <div className="flex items-center justify-center gap-2 rounded-lg border bg-white p-3 text-xs text-slate-600"><LoaderCircle className="size-4 animate-spin" />Préparation du téléchargement et de l’enregistrement…</div>}
-            {!sourceReaderBusy && selectedWorkflowCandidate && sourceReader?.candidateId === selectedWorkflowCandidate.candidateId && sourceReader.text && (
-              <details className="rounded-lg border bg-white p-3">
-                <summary className="cursor-pointer text-xs font-semibold text-slate-700">Afficher aussi le texte récupéré par BERSA</summary>
-                <article className="mt-2 max-h-64 overflow-auto text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
-              </details>
+            {sourceReader?.url ? (
+              <iframe
+                src={sourceReader.url}
+                title={"Contenu original récupéré : " + selectedSource.title}
+                referrerPolicy="no-referrer"
+                sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads"
+                loading="eager"
+                className="h-[72vh] min-h-[420px] w-full rounded-lg border bg-white"
+              />
+            ) : sourceReader?.text ? (
+              <article className="max-h-[72vh] min-h-[420px] overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800">
+                <p className="mb-3 border-b pb-2 text-xs font-semibold text-slate-500">CONTENU RÉCUPÉRÉ PAR BERSA · {sourceReader.contentType}</p>
+                <pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre>
+              </article>
+            ) : (
+              <iframe
+                src={selectedSource.url}
+                title={"Site externe : " + selectedSource.title}
+                referrerPolicy="no-referrer"
+                sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads"
+                loading="eager"
+                className="h-[72vh] min-h-[420px] w-full rounded-lg border bg-white"
+              />
             )}
+            {sourceReaderBusy && <div className="flex items-center justify-center gap-2 rounded-lg border bg-white p-3 text-xs text-slate-600"><LoaderCircle className="size-4 animate-spin" />Récupération du contenu original…</div>}
+            {sourceReader?.text && <p className="rounded-lg border border-blue-100 bg-blue-50 p-2 text-[11px] text-blue-800">BERSA affiche ici le contenu récupéré depuis la source. Le site d’origine peut aussi proposer des fichiers ou boutons de téléchargement supplémentaires ; leur prise en charge dépend de leur accessibilité publique.</p>}
             <p className="px-1 text-[11px] leading-4 text-slate-500">Si le site bloque l’intégration, utilisez « Ouvrir le site original ». La page reste accessible par son URL ; les restrictions d’affichage imposées par le site ne peuvent pas être contournées par BERSA.</p>
           </div>
           <div className="border-t bg-white p-3">
