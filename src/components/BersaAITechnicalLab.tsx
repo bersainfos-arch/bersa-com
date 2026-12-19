@@ -237,8 +237,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         headers: {
           authorization: "Bearer " + token,
           "content-type": "application/json",
-        },
-        body: JSON.stringify({ dossierId: corpusDossier, corpusId: corpusId.trim(), jsonl }),      });      const result = await response.json() as {
+        },        body: JSON.stringify({ dossierId: corpusDossier, corpusId: corpusId.trim(), jsonl }),      });      const result = await response.json() as {
         error?: string; newlyAcceptedRecords?: number; newlyRejectedRecords?: number;
         totalAcceptedRecords?: number; trainingStarted?: boolean;
       };
@@ -477,8 +476,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsSaveStatus("error");
       document.getElementById("bersa-rights-draft")?.scrollIntoView({ behavior: "smooth", block: "center" });
       document.getElementById("bersa-rights-draft")?.focus();      return;
-    }    if (rightsDecision === "approved" && (!rightsCommercial || !rightsDerivative)) {
-      reject("Échec : confirmez explicitement les droits d’usage commercial et d’adaptation.");
+    }    if (rightsDecision === "approved" && (!rightsCommercial || !rightsDerivative)) {      reject("Échec : confirmez explicitement les droits d’usage commercial et d’adaptation.");
       return;
     }
     setRightsBusy(true);
@@ -655,7 +653,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 47 Mio.");
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
         setSourceReader({ candidateId: "", contentType, text: "", url: URL.createObjectURL(blob) });
-        setSourceContentVisible(true);
       } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
         const mammoth = await import("mammoth");
         const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
@@ -664,7 +661,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       } else if (contentType === "text/html" || contentType === "application/xhtml+xml") {
         const html = await blob.text();
         setSourceReader({ candidateId: "", contentType: "text/html", text: "", url: URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" })) });
-        setSourceContentVisible(true);
       } else if (contentType.startsWith("text/") || contentType.includes("xml") || contentType.includes("json")) {
         setSourceReader({ candidateId: "", contentType, text: await blob.text(), url: "" });
         setSourceContentVisible(true);
@@ -717,9 +713,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (requestId !== sourceReaderRequestRef.current) return;
       if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 47 Mio.");
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
-        const url = URL.createObjectURL(blob);
-        setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
-        setSourceContentVisible(true);
+        const url = URL.createObjectURL(blob);        setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
         setQuarantineSourceUrl(candidate.canonicalUrl);
         await saveRetrievedBinaryToQuarantine(candidate, contentType, blob);
       } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {        const mammoth = await import("mammoth");
@@ -734,7 +728,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (requestId !== sourceReaderRequestRef.current) return;
         const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
         setSourceReader({ candidateId: candidate.candidateId, contentType: "text/html", text: "", url });
-        setSourceContentVisible(true);
         setQuarantineSourceUrl(candidate.canonicalUrl);
         setQuarantineContentType("text/html");
         setQuarantineContent(html);
@@ -957,8 +950,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
   async function quarantineSelectedDocument() {
-    const registered = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
-    const manualSourceUrl = quarantineSourceUrl.trim();
+    const registered = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);    const manualSourceUrl = quarantineSourceUrl.trim();
     const selected = ((quarantinePdfFile || quarantineContent.trim()) && /^https:\/\//i.test(manualSourceUrl) ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: manualSourceUrl,
       title: quarantinePdfFile?.name || "Document ajouté manuellement",
@@ -1197,8 +1189,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         throw new Error("OCR insuffisant : au moins 200 caractères et une page traitée sont nécessaires.");
       }
       const bytes = new Uint8Array(await originalBlob.arrayBuffer());
-      let binary = "";
-      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+      let binary = "";      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
         binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
       }
       const retry = await fetch("/api/bersa-corpus-document-quarantine", {
@@ -1437,8 +1428,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           const markResponse = await fetch("/api/bersa-corpus-document-quarantine?action=validate", {
             method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
             body: JSON.stringify({ documentId }), cache: "no-store",
-          });
-          const marked = await markResponse.json() as { error?: string; trainingEligible?: boolean };
+          });          const marked = await markResponse.json() as { error?: string; trainingEligible?: boolean };
           if (!markResponse.ok || marked.trainingEligible !== true) throw new Error(marked.error || "Éligibilité à l'entraînement impossible à enregistrer.");
           return { documentId, title: documentId, valid: true,
             detail: content.length.toLocaleString() + " caractères · SHA-256 original et extrait vérifiés · éligible à l'entraînement" };
@@ -1677,8 +1667,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             )}
             {sourceReaderBusy && <div className="flex items-center justify-center gap-2 rounded-lg border bg-white p-3 text-xs text-slate-600"><LoaderCircle className="size-4 animate-spin" />Récupération du contenu original…</div>}
           </div>
-          {(sourceDownloadBusy || quarantineMessage) && <p role="status" aria-live="polite" className="shrink-0 border-t bg-white px-3 py-2 text-xs text-slate-700">{sourceDownloadBusy ? "Téléchargement en cours…" : quarantineMessage}</p>}
-        </section>}
+          {(sourceDownloadBusy || quarantineMessage) && <p role="status" aria-live="polite" className="shrink-0 border-t bg-white px-3 py-2 text-xs text-slate-700">{sourceDownloadBusy ? "Téléchargement en cours…" : quarantineMessage}</p>}        </section>}
       </section>}
 
       {workflowStep === 2 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
