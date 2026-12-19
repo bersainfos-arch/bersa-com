@@ -91,14 +91,25 @@ async function handleDownload(request: Request) {
   const access = await authorize(request);
   if (access.response) return access.response;
   const url = new URL(request.url);
-  const dossierId = url.searchParams.get("dossierId") || "";
+  const dossierId = url.searchParams.get("dossierId") || "general";
   const candidateId = url.searchParams.get("candidateId") || "";
-  if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) return Response.json({ error: "Dossier ou source invalide." }, { status: 400 });
+  const directSourceUrl = url.searchParams.get("sourceUrl") || "";
+  if (!DOSSIERS.has(dossierId)) return Response.json({ error: "Dossier invalide." }, { status: 400 });
+  if (!candidateId && (!directSourceUrl || url.searchParams.get("quarantine") === "1")) {
+    return Response.json({ error: "Une source directe HTTPS est requise ; l’enregistrement en quarantaine exige une source préalablement inscrite au registre." }, { status: 400 });
+  }
   try {
-    const { data, error } = await supabaseAdmin.rpc("bersa_list_source_candidates", { p_dossier_id: dossierId, p_limit: 5000 });
-    if (error) throw new Error(error.message);
-    const candidate = Array.isArray(data) ? data.find((item) => item.candidateId === candidateId) : null;
-    if (!candidate || typeof candidate.canonicalUrl !== "string") return Response.json({ error: "Source introuvable." }, { status: 404 });
+    let candidate: { candidateId: string; canonicalUrl: string; title: string; dossierId: string } | null = null;
+    if (candidateId) {
+      if (!/^[a-f0-9]{64}$/.test(candidateId)) return Response.json({ error: "Identifiant de source invalide." }, { status: 400 });
+      const { data, error } = await supabaseAdmin.rpc("bersa_list_source_candidates", { p_dossier_id: dossierId, p_limit: 5000 });
+      if (error) throw new Error(error.message);
+      candidate = Array.isArray(data) ? data.find((item) => item.candidateId === candidateId) : null;
+      if (!candidate || typeof candidate.canonicalUrl !== "string") return Response.json({ error: "Source introuvable." }, { status: 404 });
+    } else {
+      const directUrl = safeUrl(directSourceUrl);
+      candidate = { candidateId: "", canonicalUrl: directUrl.toString(), title: directUrl.hostname, dossierId };
+    }
     let current = safeUrl(candidate.canonicalUrl);
     let fetched = await fetchTrustedDocument(current);
     let response = fetched.response;
@@ -127,7 +138,7 @@ async function handleDownload(request: Request) {
     let quarantineError = "";
     let quarantineDocumentId = "";
     let quarantineSha256 = "";
-    if (url.searchParams.get("quarantine") === "1") {
+    if (url.searchParams.get("quarantine") === "1" && candidateId) {
       try {
         let binary = "";
         for (let offset = 0; offset < bytes.length; offset += 0x8000) {
