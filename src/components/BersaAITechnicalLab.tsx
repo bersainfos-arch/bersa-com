@@ -798,6 +798,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     let quarantinedSuccessfully = false;
     let humanActionRequired = false;
     let quarantinedDocumentId = "";
+    let quarantinedOcrPending = false;
     let downloadedName = "document";
     setSourceDownloadBusy(true);
     setWorkflowDocumentReady(false);
@@ -877,37 +878,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (serverQuarantineStatus === "quarantined") {
         quarantinedSuccessfully = true;
         quarantinedDocumentId = response.headers.get("x-bersa-quarantine-document-id") || "";
+        quarantinedOcrPending = response.headers.get("x-bersa-quarantine-ocr-pending") === "1";
       } else if (saveToSpace && !canQuarantine) {
         throw new Error("Ce fichier a été téléchargé dans son format original. Son type (" + contentType + ") n'est pas encore extractible pour l'archivage documentaire BERSA.");
-      } else if (saveToSpace && serverQuarantineStatus === "ocr-required" && (contentType === "application/pdf" || contentType === "image/png" || contentType === "image/jpeg")) {
-        setQuarantineMessage("Document original téléchargé. OCR des pages nécessaires…");
-        const ocr = await runBersaDocumentOcr(new File([blob], fileName, { type: contentType }), {
-          maximumBytes: 47 * 1024 * 1024,
-          maximumPdfPages: 30_000,
-          onProgress: (progress, status) => setQuarantineMessage(status + " (" + Math.round(progress * 100) + " %)"),
-        });
-        if (ocr.text.trim().length < 20) throw new Error("OCR terminé sans texte suffisamment fiable. L’original est téléchargé, mais reste hors quarantaine.");
-        const sourceBytes = new Uint8Array(await blob.arrayBuffer());
-        let sourceBinary = "";
-        for (let offset = 0; offset < sourceBytes.length; offset += 0x8000) {
-          sourceBinary += String.fromCharCode(...sourceBytes.subarray(offset, offset + 0x8000));
-        }
-        const quarantineResponse = await fetch("/api/bersa-corpus-document-quarantine", {
-          method: "POST",
-          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-          body: JSON.stringify({
-            dossierId: selected.dossierId || corpusDossier, candidateId: selected.candidateId, contentType,
-            sourceEncoding: "base64", acquisitionMethod: "automatic_download", sourceUrl: resolvedSourceUrl, sourceContent: btoa(sourceBinary),
-            ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
-            ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
-            ocrWarnings: ocr.warnings,
-          }),
-        });
-        const quarantineResult = await quarantineResponse.json() as { error?: string; document?: { documentId?: string } };
-        if (!quarantineResponse.ok) throw new Error(quarantineResult.error || "Conservation après OCR impossible.");
-        quarantinedSuccessfully = true;
-        quarantinedDocumentId = quarantineResult.document?.documentId || "";
-        if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
+      } else if (saveToSpace && serverQuarantineStatus === "ocr-required"
+        && (contentType === "application/pdf" || contentType === "image/png" || contentType === "image/jpeg")) {
+        throw new Error(serverQuarantineError || "Conservation de l’original en quarantaine impossible.");
       } else if (saveToSpace) {
         throw new Error(serverQuarantineError || "Le fichier a été téléchargé, mais sa conservation privée n’a pas abouti.");
       }
@@ -920,9 +896,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setQuarantinePdfFile(null);
         setQuarantineContent("");
         const quarantineListLoaded = await loadQuarantinedDocuments(true, selected.candidateId);
-        setQuarantineMessage(quarantineListLoaded
-          ? "Document original téléchargé et enregistré dans la quarantaine privée BERSA. Le bouton Suivant permet de poursuivre la vérification."
-          : "Document téléchargé et enregistré dans la quarantaine privée BERSA, mais l’actualisation de la liste a échoué. Vous pouvez poursuivre puis actualiser la liste.");
+        setQuarantineMessage(quarantinedOcrPending
+          ? "Original conservé. OCR en arrière-plan ; vous pouvez continuer."
+          : quarantineListLoaded
+            ? "Document conservé en quarantaine."
+            : "Document conservé. Actualisez la liste si nécessaire.");
 
       } else {
         setWorkflowDocumentReady(downloadedSuccessfully || quarantinedSuccessfully);
@@ -1020,42 +998,44 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         }),
       });
       let result = await response.json() as {
-        error?: string; characterCount?: number; document?: { sha256?: string; documentId?: string; candidateId?: string }; ocrRequired?: boolean;
+        error?: string; characterCount?: number; extractionPending?: boolean;
+        document?: { sha256?: string; documentId?: string; candidateId?: string }; ocrRequired?: boolean;
       };
       if (!response.ok && result.ocrRequired && (isPdf || isImage) && quarantinePdfFile) {
-        setQuarantineMessage("OCR français/anglais en cours…");
-        const ocr = await runBersaDocumentOcr(quarantinePdfFile, {
-          maximumBytes: 47 * 1024 * 1024,
-          maximumPdfPages: 30_000,
-          onProgress: (progress, status) => setQuarantineMessage(status + " · " + Math.round(progress * 100) + " %"),
-        });
-        if (ocr.text.trim().length < 20) throw new Error("OCR sans texte suffisamment fiable ; le fichier original n’a pas été admis.");
-        const retryPayload = {
-          dossierId: selected.dossierId, candidateId: selected.candidateId,
-          contentType: quarantineContentType, sourceEncoding: "base64",
-          acquisitionMethod: "manual_file_upload",
-          sourceUrl: quarantineSourceUrl || selected.canonicalUrl, sourceContent,
-          ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
-          ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
-            ocrWarnings: ocr.warnings,
-        };
         const retry = await fetch("/api/bersa-corpus-document-quarantine", {
-          method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-          body: JSON.stringify(retryPayload),
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify({
+            dossierId: selected.dossierId, candidateId: selected.candidateId,
+            contentType: quarantineContentType, sourceEncoding: "base64",
+            acquisitionMethod: "manual_file_upload",
+            sourceUrl: quarantineSourceUrl || selected.canonicalUrl, sourceContent,
+            mode: "store-original",
+          }),
         });
         result = await retry.json() as typeof result;
-        if (!retry.ok) throw new Error(result.error || "Mise en quarantaine après OCR impossible.");
-        if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
+        if (!retry.ok) throw new Error(result.error || "Conservation de l’original impossible.");
       } else if (!response.ok) throw new Error(result.error || "Mise en quarantaine impossible.");
       setWorkflowDocumentReady(true);
       if (result.document?.documentId) {
         setSelectedQuarantineDocumentIds((current) => current.includes(result.document!.documentId!) ? current : [...current, result.document!.documentId!]);
       }
       void loadQuarantinedDocuments(true, result.document?.candidateId || selected.candidateId);
-      setQuarantineMessage(
-        "Document conservé en quarantaine privée (" + (result.characterCount ?? 0).toLocaleString() +
-        " caractères). La liste se synchronise en arrière-plan. Il reste exclu de l’entraînement. Empreinte : " + (result.document?.sha256 ?? "indisponible")
-      );
+      if (result.extractionPending && result.document?.documentId) {
+        enqueueQuarantinedDocumentOcr(result.document.documentId, {
+          document_id: result.document.documentId,
+          dossier_id: selected.dossierId,
+          candidate_id: result.document.candidateId || selected.candidateId,
+          requested_url: selected.canonicalUrl,
+          final_url: selected.canonicalUrl,
+          media_type: quarantineContentType,
+          ocr_partial: false,
+          extraction_pending: true,
+        });
+        setQuarantineMessage("Original conservé. OCR en arrière-plan ; vous pouvez continuer.");
+      } else {
+        setQuarantineMessage("Document conservé en quarantaine.");
+      }
       setQuarantineContent("");
       setQuarantinePdfFile(null);
     } catch (error) {
@@ -1642,7 +1622,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               {sourceContentVisible && !sourceReaderBusy && <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", true, true, selectedSource?.url || "")}>
-                  {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}Télécharger + enregistrer
+                  {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}Télécharger
                 </Button>
                 <Button type="button" size="sm" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", true, false, selectedSource?.url || "")}>
@@ -1711,11 +1691,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </div>
         <div className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Ajouter un document téléchargé</h3>
+            <h3 className="text-sm font-bold text-slate-900">Ajouter un document</h3>
           </div>
-          <label htmlFor="bersa-step2-manual-source-url" className="block text-xs font-semibold text-slate-800">Lien d’origine du document (HTTPS)</label>
+          <label htmlFor="bersa-step2-manual-source-url" className="block text-xs font-semibold text-slate-800">Source (HTTPS)</label>
           <input id="bersa-step2-manual-source-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
-          <label className="block text-xs font-semibold text-slate-800">Fichier téléchargé (PDF, Word, texte ou image)</label>
+          <label className="block text-xs font-semibold text-slate-800">Fichier</label>
           <Button type="button" variant="outline" className="w-full justify-center" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => manualQuarantineFileInputRef.current?.click()}>
             <FileText className="mr-2 size-4" />Ajouter un document
           </Button>
