@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import mammoth from "mammoth";
 import { createBersaWebPageDocx } from "./bersa-web-page-docx";
 
 async function readDocx(blob: Blob): Promise<string> {
   const bytes = await blob.arrayBuffer();
+  const mammoth = await import("mammoth");
   const result = await mammoth.extractRawText({ arrayBuffer: bytes });
   return result.value;
 }
