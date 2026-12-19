@@ -1,14 +1,9 @@
-/** Server-only BERSA corpus preparation backed by the trusted rights ledger. */
-import { getServerBersaSourceRightsReviewRegistry } from "./source-rights-review-registry.server";
-import { prepareBersaReviewedCorpus, type BersaReviewedCorpusInput } from "./reviewed-corpus-preparation";
+/** Server-only BERSA corpus preparation with source-provenance validation. */
+import { prepareBersaCorpusImport, type BersaCorpusImportInput } from "./reviewed-corpus-preparation";
 
-export function prepareBersaReviewedCorpusOnServer(
-  inputs: readonly BersaReviewedCorpusInput[],
+export function prepareBersaCorpusImportOnServer(
+  inputs: readonly BersaCorpusImportInput[],
   maximumCharactersPerRecord = 100_000,
 ) {
-  return prepareBersaReviewedCorpus(
-    inputs,
-    getServerBersaSourceRightsReviewRegistry(),
-    maximumCharactersPerRecord,
-  );
+  return prepareBersaCorpusImport(inputs, maximumCharactersPerRecord);
 }
