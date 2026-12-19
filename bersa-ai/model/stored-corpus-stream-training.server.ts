@@ -1,9 +1,8 @@
 /**
  * Trusted server-only composition for the legacy streaming trainer.
- * Callers cannot choose a storage backend or inject rights-review evidence.
+ * Callers cannot choose a storage backend or select another storage backend.
  */
 import { getBersaServerSupabaseArtifactStore } from "./supabase-artifact-store.server";
-import { getServerBersaSourceRightsReviewRegistry } from "./source-rights-review-registry.server";
 import {
   trainBersaFromStoredCorpusStreams,
   type BersaStoredCorpusStreamTrainingOptions,
@@ -13,7 +12,7 @@ import type { BersaModelConfig } from "./architecture";
 
 export type BersaServerStoredCorpusStreamTrainingOptions = Omit<
   BersaStoredCorpusStreamTrainingOptions,
-  "store" | "corpus" | "rightsEvidenceProvider"
+  "store" | "corpus"
 > & {
   readonly corpus: Omit<BersaStoredCorpusStreamOptions, "store">;
 };
@@ -27,6 +26,5 @@ export function trainBersaFromDedicatedServerCorpusStreams(
     ...options,
     store,
     corpus: { ...options.corpus, store },
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
 }
