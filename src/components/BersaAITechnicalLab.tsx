@@ -5,7 +5,7 @@ import { checkLocalEngineCapability, streamLocalBersaResponse } from "../../bers
 import { searchPublicWeb, type ResearchSource } from "../../bersa-ai/src/public-web-research";
 import { deleteKnowledge, listKnowledge, rankKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { analyzeTabularDocument } from "../../bersa-ai/src/data-analysis";
-import { Activity, BookOpen, CheckCircle2, CircleAlert, Copy, Database, Download, ExternalLink, FileText, Globe2, Library, LoaderCircle, Play, Search, Share2, ShieldCheck, Wrench } from "lucide-react";
+import { Activity, BookOpen, CheckCircle2, CircleAlert, Copy, Database, Download, ExternalLink, FileText, Globe2, Library, LoaderCircle, Play, Search, Share2, ShieldCheck, Wrench, X } from "lucide-react";
 import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
@@ -1188,13 +1188,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </article>;
           })}
         </div>}
-        {selectedSource && <section ref={sourceReaderSectionRef} className="scroll-mt-4 overflow-visible rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
-          <div className="sticky top-0 z-20 border-b bg-white/95 p-2 shadow-sm backdrop-blur">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        {selectedSource && <section ref={sourceReaderSectionRef} role="dialog" aria-modal="true" aria-label="Lecteur du site original" className="fixed inset-0 z-[100] flex h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none border-0 bg-white shadow-none">
+          <div className="sticky top-0 z-30 shrink-0 border-b bg-white p-2 shadow-md">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1">
-                <h2 className="break-words text-sm font-bold text-slate-900">{selectedSource.title}</h2>
-                <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-1 block break-all text-[10px] text-blue-700 underline">Ouvrir la page d’origine · {selectedSource.url}</a>
+                <h2 className="truncate text-sm font-bold text-slate-900">{selectedSource.title}</h2>
+                <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="block truncate text-[10px] text-blue-700 underline">Site original · {selectedSource.url}</a>
               </div>
+              <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { setSelectedSource(null); setSourceReader(null); setSourceDownloadLinks([]); }}>
+                <X className="size-4" />
+              </Button>
               <div className="grid w-full grid-cols-3 gap-2">
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", false, true)}>
@@ -1209,17 +1212,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <Share2 className="mr-1 size-3.5" />Partager
                 </Button>
               </div>
-              {!selectedWorkflowCandidate && <p className="text-[10px] leading-4 text-amber-700">L’enregistrement dans le corpus nécessite l’inscription de la source et la vérification des droits.</p>}
+              {!selectedWorkflowCandidate && <p className="w-full text-[10px] leading-4 text-amber-700">Enregistrement disponible après inscription de la source et vérification des droits.</p>}
             </div>
           </div>
-          <div className="space-y-2 bg-slate-50 p-2">
-            <div className="flex items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2">
-              <p className="text-xs font-semibold text-slate-800"><Globe2 className="mr-1 inline size-4" />Navigation intégrée BERSA</p>
-              <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                className="inline-flex min-h-9 items-center gap-1 rounded-md border px-2 text-xs font-medium text-blue-700">
-                <ExternalLink className="size-3.5" />Ouvrir le site original
-              </a>
-            </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-slate-100 p-2">
+            {sourceDownloadLinks.length > 0 && <details className="shrink-0 rounded-lg border bg-white px-3 py-2">
+              <summary className="cursor-pointer text-xs font-semibold text-slate-800"><Download className="mr-1 inline size-4" />{sourceDownloadLinks.length} fichier(s) téléchargeable(s) détecté(s)</summary>
+              <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
+                {sourceDownloadLinks.map((link) => <li key={link.url} className="flex items-center justify-between gap-2 border-t py-2">
+                  <div className="min-w-0 flex-1"><p className="break-words text-xs font-medium text-slate-800">{link.label}</p><p className="text-[10px] text-slate-500">{link.format} · {new URL(link.url).hostname}</p></div>
+                  <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument("", false, true, link.url)}><Download className="mr-1 size-3.5" />Télécharger</Button>
+                </li>)}
+              </ul>
+            </details>}
             {sourceReader?.url ? (
               <div className="relative overflow-hidden rounded-lg border bg-white">
                 <iframe
@@ -1228,11 +1233,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   referrerPolicy="no-referrer"
                   sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads"
                   loading="eager"
-                  className="h-[72vh] min-h-[420px] w-full bg-white"
+                  className="h-full min-h-[65vh] w-full flex-1 bg-white"
                 />
               </div>
             ) : sourceReader?.text ? (
-              <article className="max-h-[72vh] min-h-[420px] overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800">
+              <article className="min-h-[65vh] flex-1 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800">
                 <p className="mb-3 border-b pb-2 text-xs font-semibold text-slate-500">CONTENU RÉCUPÉRÉ PAR BERSA · {sourceReader.contentType}</p>
                 <pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre>
               </article>
@@ -1243,34 +1248,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 referrerPolicy="no-referrer"
                 sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads"
                 loading="eager"
-                className="h-[72vh] min-h-[420px] w-full rounded-lg border bg-white"
+                className="h-full min-h-[65vh] w-full flex-1 rounded-lg border bg-white"
               />
             )}
             {sourceReaderBusy && <div className="flex items-center justify-center gap-2 rounded-lg border bg-white p-3 text-xs text-slate-600"><LoaderCircle className="size-4 animate-spin" />Récupération du contenu original…</div>}
-            {sourceDownloadLinks.length > 0 && <section className="rounded-lg border bg-white p-3">
-              <h3 className="mb-2 text-sm font-semibold text-slate-900"><Download className="mr-1 inline size-4" />Fichiers et téléchargements détectés ({sourceDownloadLinks.length})</h3>
-              <ul className="space-y-2">
-                {sourceDownloadLinks.map((link) => <li key={link.url} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words text-xs font-medium text-slate-800">{link.label}</p>
-                    <p className="text-[10px] text-slate-500">{link.format} · {new URL(link.url).hostname}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <a href={link.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="rounded-md border px-2 py-1.5 text-xs text-blue-700">Ouvrir</a>
-                    <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument("", false, true, link.url)}>
-                      <Download className="mr-1 size-3.5" />Télécharger
-                    </Button>
-                  </div>
-                </li>)}
-              </ul>
-            </section>}
             {sourceReader?.text && <p className="rounded-lg border border-blue-100 bg-blue-50 p-2 text-[11px] text-blue-800">BERSA affiche ici le contenu récupéré depuis la source. Le site d’origine peut aussi proposer des fichiers ou boutons de téléchargement supplémentaires ; leur prise en charge dépend de leur accessibilité publique.</p>}
             <p className="px-1 text-[11px] leading-4 text-slate-500">Si le site bloque l’intégration, utilisez « Ouvrir le site original ». La page reste accessible par son URL ; les restrictions d’affichage imposées par le site ne peuvent pas être contournées par BERSA.</p>
           </div>
-          <div className="border-t bg-white p-3">
-            <Button type="button" size="sm" variant="outline" className="min-h-11 w-full" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
-            {(sourceDownloadBusy || quarantineMessage) && <p role="status" aria-live="polite" className="mt-2 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document en cours…" : quarantineMessage}</p>}
-          </div>
+          {(sourceDownloadBusy || quarantineMessage) && <p role="status" aria-live="polite" className="shrink-0 border-t bg-white px-3 py-2 text-xs text-slate-700">{sourceDownloadBusy ? "Téléchargement en cours…" : quarantineMessage}</p>}
         </section>}
       </section>}
 
