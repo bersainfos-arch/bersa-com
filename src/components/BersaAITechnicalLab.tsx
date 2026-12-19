@@ -1095,10 +1095,22 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           })}
         </div>}
         {selectedWorkflowCandidate && <section ref={sourceReaderSectionRef} className="scroll-mt-4 overflow-visible rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-blue-50 p-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
-              <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block break-all text-[10px] text-blue-700 underline">{selectedWorkflowCandidate.canonicalUrl}</a>
+          <div className="sticky top-0 z-20 border-b bg-white/95 p-2 shadow-sm backdrop-blur">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <h2 className="break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
+                <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block break-all text-[10px] text-blue-700 underline">Ouvrir la page d’origine · {selectedWorkflowCandidate.canonicalUrl}</a>
+              </div>
+              <div className="grid min-w-[210px] grid-cols-2 gap-2">
+                <Button type="button" size="sm" variant="outline" className="min-h-10 w-full whitespace-nowrap" disabled={sourceDownloadBusy}
+                  onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}>
+                  {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Download className="mr-1 size-4" />}Télécharger
+                </Button>
+                <Button type="button" size="sm" className="min-h-10 w-full whitespace-nowrap" disabled={sourceDownloadBusy}
+                  onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
+                  {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Enregistrer
+                </Button>
+              </div>
             </div>
           </div>
           <div className="bg-slate-50 p-2">
@@ -1114,17 +1126,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             )}
           </div>
           <div className="border-t bg-white p-3">
-            <div className="grid grid-cols-2 gap-2">
-              <Button type="button" size="sm" variant="outline" className="min-h-12 w-full whitespace-nowrap" disabled={sourceDownloadBusy}
-                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
-                {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Download className="mr-1 size-4" />}Télécharger
-              </Button>
-              <Button type="button" size="sm" className="min-h-12 w-full whitespace-nowrap" disabled={sourceDownloadBusy}
-                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
-                {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Enregistrer
-              </Button>
-            </div>
-            <Button type="button" size="sm" variant="outline" className="mt-2 min-h-11 w-full" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
+            <Button type="button" size="sm" variant="outline" className="min-h-11 w-full" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
             {(sourceDownloadBusy || quarantineMessage) && <p role="status" aria-live="polite" className="mt-2 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document en cours…" : quarantineMessage}</p>}
           </div>
         </section>}
