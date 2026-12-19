@@ -150,7 +150,7 @@ async function runBersaDocumentOcrInternal(
           if (result.text) {
             const pageText = "[Page " + pageNumber + "]\n" + result.text;
             const separatorLength = recognized.length ? 2 : 0;
-            const remainingCharacters = 16_000_000 - recognizedCharacters - separatorLength;
+            const remainingCharacters = 40_000_000 - recognizedCharacters - separatorLength;
             if (remainingCharacters <= 0) {
               warnings.push("OCR limité aux 16 000 000 caractères ; le document peut être incomplet.");
               stopAfterCurrentPage = true;
