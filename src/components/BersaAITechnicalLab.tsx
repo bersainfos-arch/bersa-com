@@ -98,6 +98,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [sourceDownloadLinks, setSourceDownloadLinks] = useState<Array<{ url: string; label: string; format: string }>>([]);
   const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
   const sourceReaderRequestRef = useRef(0);
+  const manualQuarantineFileInputRef = useRef<HTMLInputElement | null>(null);
   const workflowStorageKey = "bersa-document-workflow:" + (owner || "anonymous");
   const [workflowRestoredFor, setWorkflowRestoredFor] = useState("");
 
@@ -881,6 +882,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setWorkflowDocumentReady(true);
         if (quarantinedDocumentId) setSelectedQuarantineDocumentIds((current) => current.includes(quarantinedDocumentId) ? current : [...current, quarantinedDocumentId]);
         setWorkflowDocumentReady(true);
+        // Ne pas reproposer le même fichier comme import manuel après une
+        // quarantaine automatique réussie.
+        setQuarantinePdfFile(null);
+        setQuarantineContent("");
         const quarantineListLoaded = await loadQuarantinedDocuments(true, selected.candidateId);
         setQuarantineMessage(quarantineListLoaded
           ? "Document original téléchargé et enregistré dans la quarantaine privée BERSA. Le bouton Suivant permet de poursuivre la vérification."
@@ -925,12 +930,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function quarantineSelectedDocument() {
     const registered = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
     const manualSourceUrl = quarantineSourceUrl.trim();
-    const selected = registered || ((quarantinePdfFile || quarantineContent.trim()) && /^https:\/\//i.test(manualSourceUrl) ? {
+    const selected = ((quarantinePdfFile || quarantineContent.trim()) && /^https:\/\//i.test(manualSourceUrl) ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: manualSourceUrl,
       title: quarantinePdfFile?.name || "Document ajouté manuellement",
       provider: "Import manuel utilisateur", excerpt: "Document fourni manuellement avec sa provenance déclarée.",
       status: "discovered", latestReview: null,
-    } as RightsCandidate : selectedSource ? {
+    } as RightsCandidate : registered) || (selectedSource ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: selectedSource.url,
       title: selectedSource.title, provider: "URL ouverte manuellement", excerpt: selectedSource.excerpt,
       status: "discovered", latestReview: null,
@@ -1627,8 +1632,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </div>
           <label htmlFor="bersa-step2-manual-source-url" className="block text-xs font-semibold text-slate-800">Lien d’origine du document (HTTPS)</label>
           <input id="bersa-step2-manual-source-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
-          <label htmlFor="bersa-step2-manual-file" className="block text-xs font-semibold text-slate-800">Fichier téléchargé (PDF, Word, texte ou image)</label>
-          <input id="bersa-step2-manual-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="block w-full text-xs text-slate-700" onChange={(event) => {
+          <label className="block text-xs font-semibold text-slate-800">Fichier téléchargé (PDF, Word, texte ou image)</label>
+          <Button type="button" variant="outline" className="w-full justify-center" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => manualQuarantineFileInputRef.current?.click()}>
+            <FileText className="mr-2 size-4" />Ajouter un document
+          </Button>
+          <input ref={manualQuarantineFileInputRef} id="bersa-step2-manual-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="hidden" onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             if (!file) return;
             const extension = file.name.split(".").pop()?.toLowerCase() || "";
@@ -1642,6 +1650,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <span className="min-w-0 break-all text-xs text-slate-700">{quarantinePdfFile.name} · {(quarantinePdfFile.size / (1024 * 1024)).toFixed(2)} Mio</span>
             <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim()) || quarantinePdfFile.size === 0 || quarantinePdfFile.size > 47 * 1024 * 1024} onClick={() => void quarantineSelectedDocument()}>
               {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Ajouter à la quarantaine
+            </Button>
+          </div>}
+          {quarantineContent.trim().length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
+            <span className="text-xs text-slate-700">Contenu récupéré : {quarantineContent.length.toLocaleString()} caractères · minimum 200</span>
+            <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim()) || quarantineContent.trim().length < 200} onClick={() => void quarantineSelectedDocument()}>
+              {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Ajouter le contenu à la quarantaine
             </Button>
           </div>}
           {quarantineMessage && <p role="status" aria-live="polite" className="text-xs leading-5 text-slate-700">{quarantineMessage}</p>}
