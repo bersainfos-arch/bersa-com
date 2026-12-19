@@ -3,10 +3,9 @@
  *
  * These entrypoints run only on the private Node/Bun compute host. They use
  * the same private artifact root for admitted corpus batches, checkpoints and
- * model artifacts; rights decisions always come from the trusted server ledger.
+ * model artifacts; admission relies on provenance and technical integrity.
  */
 import { createBersaFilesystemArtifactStore } from "./filesystem-artifact-store.server";
-import { getServerBersaSourceRightsReviewRegistry } from "./source-rights-review-registry.server";
 import {
   ingestBersaDossierJsonlToStore,
   type BersaJsonlStoreIngestionOptions,
@@ -28,7 +27,7 @@ function getBersaPrivateFilesystemStore() {
 
 export type BersaFilesystemJsonlIngestionOptions = Omit<
   BersaJsonlStoreIngestionOptions,
-  "store" | "rightsEvidenceProvider"
+  "store"
 >;
 
 export function ingestBersaDossierJsonlToPrivateFilesystem(
@@ -39,13 +38,12 @@ export function ingestBersaDossierJsonlToPrivateFilesystem(
   return ingestBersaDossierJsonlToStore(dossierId, chunks, {
     ...options,
     store: getBersaPrivateFilesystemStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
 }
 
 export type BersaFilesystemStreamingTrainingOptions = Omit<
   BersaStreamingStoredCorpusTrainingOptions,
-  "store" | "rightsEvidenceProvider"
+  "store"
 >;
 
 export function trainBersaFromPrivateFilesystemCorpus(
@@ -54,13 +52,12 @@ export function trainBersaFromPrivateFilesystemCorpus(
   return trainBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaPrivateFilesystemStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
 }
 
 export type BersaFilesystemStreamingResumeOptions = Omit<
   BersaStreamingStoredCorpusResumeOptions,
-  "store" | "rightsEvidenceProvider"
+  "store"
 >;
 
 export function resumeBersaFromPrivateFilesystemCorpus(
@@ -69,6 +66,5 @@ export function resumeBersaFromPrivateFilesystemCorpus(
   return resumeBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaPrivateFilesystemStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
 }
