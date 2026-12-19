@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ExternalLink, Globe2, Search, BookOpen, X, LoaderCircle, ArrowUpRight, Library, Download, Share2 } from "lucide-react";
+import { ExternalLink, Globe2, Search, BookOpen, X, LoaderCircle, Library, Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { searchPublicWeb, type ResearchSource } from "../../bersa-ai/src/public-web-research";
 import { saveResearchSources } from "../../bersa-ai/src/local-knowledge";
@@ -105,21 +104,7 @@ export function BersaHomeSearch() {
   }
 
   return (
-    <section aria-labelledby="bersa-home-search-title" className="mx-3 mt-3 overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm">
-      <div className="bg-gradient-to-r from-[#0A2342] via-[#123B68] to-[#0A2342] p-4 text-white">
-        <div className="flex items-center gap-2">
-          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10"><Globe2 className="size-5 text-amber-300" /></div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-200">Recherche documentaire multi-sources</p>
-            <h2 id="bersa-home-search-title" className="text-lg font-extrabold leading-tight">Moteur de recherche BERSA-LM</h2>
-          </div>
-          <Link to="/bersa-lm" className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/30 px-2.5 py-2 text-[11px] font-semibold text-white hover:bg-white/10">
-            Espace complet <ArrowUpRight className="size-3.5" />
-          </Link>
-        </div>
-        <p className="mt-2 text-xs leading-5 text-blue-100">Explorez le Web public et les catalogues scientifiques. Ouvrez les sources originales et poursuivez l’ajout des documents accessibles dans votre espace BERSA.</p>
-      </div>
-
+    <section className="mx-3 mt-3 overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm">
       <div className="space-y-3 p-3 sm:p-4">
         <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void runSearch(); }}>
           <div className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100">
@@ -182,10 +167,6 @@ export function BersaHomeSearch() {
           {actionMessage && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-[11px] leading-5 text-blue-900">{actionMessage}</p>}
           <p className="rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">Le lecteur intégré affiche la page uniquement lorsque le site autorise l’intégration. Le téléchargement proposé ici concerne l’extrait et la référence, pas le fichier intégral. L’enregistrement exige une connexion et conserve actuellement la référence et son extrait sur cet appareil ; il ne s’agit pas encore d’un dépôt cloud Supabase.</p>
         </div>}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-          <p className="text-[10px] leading-4 text-slate-500">Web général · Wikimedia · Crossref · OpenAlex · Open Library · Europe PMC · arXiv et autres sources disponibles.</p>
-          <Link to="/bersa-lm" className="text-[11px] font-bold text-blue-800 underline underline-offset-2">Ouvrir tous les outils documentaires</Link>
-        </div>
       </div>
     </section>
   );
