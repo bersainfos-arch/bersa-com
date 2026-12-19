@@ -58,7 +58,18 @@ export function isTrustedBersaSourceUrl(raw: string): boolean {
   }
 }
 
-/** Redirects may cross domains, but every hop must remain public HTTPS. */
+/** Permit same-host redirects; DOI and Handle resolvers may resolve to a different public HTTPS host. */
 export function isAllowedTrustedDocumentRedirect(requestedRaw: string, finalRaw: string): boolean {
-  return isSafeBersaPublicHttpsUrl(requestedRaw) && isSafeBersaPublicHttpsUrl(finalRaw);
+  try {
+    const requested = new URL(requestedRaw);
+    const final = new URL(finalRaw);
+    if (!isSafeBersaPublicHttpsUrl(requestedRaw) || !isSafeBersaPublicHttpsUrl(finalRaw)) return false;
+    if (isSameTrustedHttpsHostFamily(requestedRaw, finalRaw)) return true;
+    const host = requested.hostname.toLowerCase().replace(/\\.$/, "");
+    const isResolver = host === "doi.org" || host.endsWith(".doi.org")
+      || host === "hdl.handle.net" || host.endsWith(".hdl.handle.net");
+    return isResolver;
+  } catch {
+    return false;
+  }
 }
