@@ -6,6 +6,7 @@ import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources }
 import { createLocalBersaProvider } from "../bersa-ai/src/local-provider";
 import { createBersaServiceBindingProvider, type BersaServiceBinding } from "../bersa-ai/src/service-binding-provider";
 import { BersaAIError } from "../bersa-ai/src/types";
+import { createExperimentalBersaStreamResponse } from "../bersa-ai/src/experimental-answer-engine";
 import { authenticateBersaWorkerRequest } from "./lib/bersa-worker-auth";
 import { handleBersaConversations } from "./lib/bersa-conversations-api";
 
@@ -295,13 +296,12 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   // Tant que le moteur privé n'est pas raccordé, il échoue explicitement plutôt
   // que de basculer vers Workers AI ou un autre service commercial.
   if (!selfHostedConfigured && !nativeComputeConfigured) {
-    return Response.json({
-      error: hasPrivateBaseUrl !== hasPrivateModel
-        ? "La configuration du moteur privé BERSA est incomplète."
-        : hasPrivateBaseUrl && hasPrivateModel && !selfHostedToken.trim() && !isLocalBersaInferenceUrl(selfHostedBaseUrl)
-          ? "Le serveur distant BERSA doit disposer d’un jeton interne privé."
-          : "Le moteur privé BERSA n'est pas encore raccordé.",
-    }, { status: 503, headers: { "cache-control": "no-store" } });
+    // First usable BERSA chat path: bounded evidence synthesis, without
+    // Workers AI or any commercial inference provider. This is not trained LM.
+    return createExperimentalBersaStreamResponse(
+      messages as Array<{ role: "user" | "assistant"; content: string }>,
+      researchContext,
+    );
   }
   try {
     const systemInstruction = [
