@@ -931,7 +931,21 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 px-3 py-4 sm:px-5">
-      <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+      <nav aria-label="Étapes de recherche documentaire" className="rounded-2xl border bg-white p-3 shadow-sm">
+        <ol className="grid grid-cols-3 gap-2">
+          {["Recherche", "Document", "Quarantaine"].map((label, index) => {
+            const number = index + 1;
+            const active = workflowStep === number;
+            const complete = workflowStep > number;
+            return <li key={label}><button type="button" aria-current={active ? "step" : undefined}
+              onClick={() => { if (number === 1) returnToSearchStep(); else if (number === 2 && selectedWorkflowCandidate) setWorkflowStep(2); else if (number === 3 && workflowStep === 3) showQuarantineStep(); }}
+              disabled={(number === 2 && !selectedWorkflowCandidate) || (number === 3 && workflowStep !== 3)}
+              className={"flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-2 text-xs font-semibold " + (active ? "bg-blue-700 text-white" : complete ? "bg-blue-50 text-blue-800" : "bg-slate-50 text-slate-500")}>
+              <span className={"flex size-6 items-center justify-center rounded-full bg-white text-[11px] " + (active ? "text-blue-700" : "text-slate-600")}>{number}</span>{label}</button></li>;
+          })}
+        </ol>
+      </nav>
+      {workflowStep === 1 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <form role="search" className="relative w-full" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
           <input
             type="search"
@@ -980,7 +994,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           })}        </div>}
       </section>
 
-      {selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
+      {workflowStep === 2 && selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-blue-50 p-3">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">Lecteur BERSA-LM</p>
