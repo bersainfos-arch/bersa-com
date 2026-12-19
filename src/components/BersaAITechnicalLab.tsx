@@ -186,14 +186,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         body: JSON.stringify({ dossierId: corpusDossier, ...(query.trim() ? { query: query.trim().slice(0, 300) } : {}) }),
         cache: "no-store",
       });
-      const discovery = await discoveryResponse.json().catch(() => ({})) as { error?: string; found?: number; total?: number; warnings?: string[] };
+      const discovery = await discoveryResponse.json().catch(() => ({})) as { error?: string; found?: number; total?: number; warnings?: string[]; sourceUrls?: string[] };
       if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
       const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=5000", {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
       const result = await response.json() as { error?: string; candidates?: RightsCandidate[] };
       if (!response.ok) throw new Error(result.error || "Lecture du registre impossible.");
-      const candidates = result.candidates ?? [];
+      const discoveredUrls = new Set(discovery.sourceUrls ?? []);
+      const candidates = (result.candidates ?? []).filter((candidate) => discoveredUrls.has(candidate.canonicalUrl));
       setRightsCandidates(candidates);
       setDocumentSearchSources(candidates.map((candidate) => ({ title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt, provider: candidate.provider as ResearchSource["provider"], contentFetched: false })));
       setDocumentSearchWarnings(discovery.warnings ?? []);
@@ -508,10 +509,28 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         }
       } else {
         setDownloadReady(null);
-        // Fallback sûr : laisser l’utilisateur ouvrir la page source officielle,
-        // vérifier le contenu et télécharger depuis le site éditeur lui-même.
-        setDownloadFallbackUrl(selected.canonicalUrl);
-        setQuarantineMessage("Téléchargement automatique indisponible : " + detail + " Ouvrez la source officielle, vérifiez le document, puis utilisez son propre bouton de téléchargement. Vous pourrez ensuite importer le fichier autorisé dans BERSA.");
+        setDownloadFallbackUrl("");
+        // Si le serveur distant interdit le transfert du fichier, fournir au moins
+        // une copie téléchargeable des informations effectivement disponibles.
+        const information = [
+          selected.title || "Source documentaire BERSA",
+          "",
+          selected.excerpt || "Aucun extrait textuel fourni par le moteur de recherche.",
+          "",
+          "Adresse de la source : " + selected.canonicalUrl,
+          "Téléchargement du fichier original : indisponible depuis BERSA (" + detail + ").",
+        ].join("\\n");
+        const fallbackBlob = new Blob([information], { type: "text/plain;charset=utf-8" });
+        const fallbackUrl = URL.createObjectURL(fallbackBlob);
+        const fallbackAnchor = document.createElement("a");
+        fallbackAnchor.href = fallbackUrl;
+        fallbackAnchor.download = ((selected.title || "information-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "information-bersa") + ".txt";
+        fallbackAnchor.rel = "noopener";
+        document.body.appendChild(fallbackAnchor);
+        fallbackAnchor.click();
+        fallbackAnchor.remove();
+        setDownloadReady({ url: fallbackUrl, name: fallbackAnchor.download });
+        setQuarantineMessage("Les informations disponibles ont été téléchargées en fichier texte. Le document original n’a pas pu être récupéré automatiquement : " + detail + ". Vous pouvez toujours l’ouvrir sur le site d’origine.");
       }
     } finally { setSourceDownloadBusy(false); }
   }
@@ -881,13 +900,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </select>
         </div>
         <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
-          <input aria-label="Rechercher des documents" value={documentSearchQuery} onChange={(event) => setDocumentSearchQuery(event.target.value)} placeholder="Titre, sujet, mémoire, thèse, article…" className="h-12 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+          <input aria-label="Rechercher des documents" value={documentSearchQuery} onChange={(event) => setDocumentSearchQuery(event.target.value)} placeholder="Titre, sujet, mémoire, thèse, article…" maxLength={300} className="h-12 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
           <Button type="submit" disabled={documentSearchBusy || documentSearchQuery.trim().length < 3} className="h-12 w-full bg-blue-700 sm:w-auto">
             {documentSearchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Recherche…</> : <><Search className="mr-2 size-4" />Rechercher</>}
           </Button>
         </form>
         <p className="text-[11px] leading-5 text-slate-500">Les résultats sont des références publiques à vérifier. L’enregistrement place le document original et son extraction dans la quarantaine privée BERSA ; il n’est pas automatiquement admis à l’entraînement.</p>
+        {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
         {documentSearchWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{documentSearchWarnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}
+        {!documentSearchBusy && documentSearchQuery.trim().length >= 3 && documentSearchSources.length === 0 && rightsMessage.includes("0 résultat") && <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-700">Aucun résultat pour cette recherche dans les sources actuellement accessibles. Essayez des mots-clés plus simples ou une formulation différente. Les sources non indexées ne sont pas nécessairement absentes du Web.</div>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-slate-900">Résultats</h2><span className="text-xs text-slate-500">{documentSearchSources.length} source(s)</span></div>
           {documentSearchSources.map((source, index) => {
@@ -898,6 +919,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               {source.excerpt && <p className="mt-1 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant="outline" disabled={!candidate} onClick={() => setRightsSelectedId(candidate?.candidateId ?? "")}><BookOpen className="mr-1 size-3" />Ouvrir dans BERSA</Button>
+                <Button type="button" size="sm" variant="default" disabled={!candidate || sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(candidate!.candidateId, true, true)}><Download className="mr-1 size-3" />Télécharger</Button>
                 <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-9 items-center gap-1 rounded-md border px-3 text-xs font-medium text-slate-700">Site d’origine <ExternalLink className="size-3" /></a>
               </div>
             </article>;
@@ -912,15 +934,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <h2 className="mt-1 break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
             <p className="mt-1 break-all text-[10px] text-slate-500">{selectedWorkflowCandidate.canonicalUrl}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-1">
-            <Button type="button" size="icon" variant="outline" disabled={sourceDownloadBusy} title="Télécharger sur cet appareil" aria-label="Télécharger sur cet appareil" onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}><Download className="size-4" /></Button>
-            <Button type="button" size="icon" variant="outline" disabled={sourceDownloadBusy} title="Enregistrer dans mon espace BERSA" aria-label="Enregistrer dans mon espace BERSA" onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Library className="size-4" /></Button>
-            <Button type="button" size="icon" variant="outline" title="Partager le lien" aria-label="Partager le lien" onClick={() => { const share = { title: selectedWorkflowCandidate.title, url: selectedWorkflowCandidate.canonicalUrl }; if (navigator.share) void navigator.share(share).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(selectedWorkflowCandidate.canonicalUrl).then(() => setQuarantineMessage("Lien copié pour le partager.")); }}><Share2 className="size-4" /></Button>
+          <div className="flex items-center gap-1">
+            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy} title="Télécharger les informations ou le document disponible" aria-label="Télécharger les informations ou le document disponible" onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
+              {sourceDownloadBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Download className="mr-2 size-4" />}
+              Télécharger
+            </Button>
           </div>
         </div>
         <div className="bg-slate-50 p-2">
           {(() => { try { const url = new URL(selectedWorkflowCandidate.canonicalUrl); return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password ? <iframe key={selectedWorkflowCandidate.candidateId} src={url.href} title={"Consultation : " + selectedWorkflowCandidate.title} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-forms allow-scripts allow-popups" className="h-[65vh] min-h-80 w-full rounded-lg border bg-white" /> : <p className="p-3 text-xs text-amber-900">Adresse non sécurisée : aperçu désactivé.</p>; } catch { return <p className="p-3 text-xs text-amber-900">Adresse de document invalide.</p>; } })()}
-          <p className="px-2 py-2 text-[11px] leading-5 text-slate-600">Si l’éditeur bloque l’aperçu intégré, ouvrez le site d’origine. Les boutons en haut à droite permettent de télécharger, d’enregistrer dans l’espace privé BERSA ou de partager le lien.</p>
+          <p className="px-2 py-2 text-[11px] leading-5 text-slate-600">Le bouton Télécharger lance le téléchargement du fichier original lorsqu’il est accessible. Si le transfert direct est impossible, BERSA télécharge un fichier texte contenant les informations disponibles et le lien de la source. Pour consulter la source complète, ouvrez le site d’origine.</p>
         </div>
         <div className="border-t p-3">
           <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-xs font-medium">Ouvrir le site d’origine <ExternalLink className="size-4" /></a>
