@@ -186,14 +186,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         body: JSON.stringify({ dossierId: corpusDossier, ...(query.trim() ? { query: query.trim().slice(0, 300) } : {}) }),
         cache: "no-store",
       });
-      const discovery = await discoveryResponse.json().catch(() => ({})) as { error?: string; found?: number; total?: number; warnings?: string[] };
+      const discovery = await discoveryResponse.json().catch(() => ({})) as { error?: string; found?: number; total?: number; warnings?: string[]; sourceUrls?: string[] };
       if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
       const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=5000", {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
       const result = await response.json() as { error?: string; candidates?: RightsCandidate[] };
       if (!response.ok) throw new Error(result.error || "Lecture du registre impossible.");
-      const candidates = result.candidates ?? [];
+      const discoveredUrls = new Set(discovery.sourceUrls ?? []);
+      const candidates = (result.candidates ?? []).filter((candidate) => discoveredUrls.has(candidate.canonicalUrl));
       setRightsCandidates(candidates);
       setDocumentSearchSources(candidates.map((candidate) => ({ title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt, provider: candidate.provider as ResearchSource["provider"], contentFetched: false })));
       setDocumentSearchWarnings(discovery.warnings ?? []);
