@@ -5,7 +5,7 @@ import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
-import { isAllowedTrustedDocumentRedirect, isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
+import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 14 * 1024 * 1024;
