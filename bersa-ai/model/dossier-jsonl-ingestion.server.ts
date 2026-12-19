@@ -3,7 +3,6 @@
  * This function is never scheduled or exposed as a public HTTP route.
  */
 import { getBersaServerSupabaseArtifactStore } from "./supabase-artifact-store.server";
-import { getServerBersaSourceRightsReviewRegistry } from "./source-rights-review-registry.server";
 import {
   ingestBersaDossierJsonlToStore,
   type BersaJsonlStoreIngestionOptions,
@@ -11,7 +10,7 @@ import {
 
 export type BersaServerJsonlIngestionOptions = Omit<
   BersaJsonlStoreIngestionOptions,
-  "store" | "rightsEvidenceProvider"
+  "store"
 >;
 
 export function ingestBersaDossierJsonlToDedicatedStore(
@@ -22,6 +21,5 @@ export function ingestBersaDossierJsonlToDedicatedStore(
   return ingestBersaDossierJsonlToStore(dossierId, chunks, {
     ...options,
     store: getBersaServerSupabaseArtifactStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
   });
 }
