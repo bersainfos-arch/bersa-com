@@ -452,7 +452,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const dossierId = candidate.dossierId || corpusDossier;
       const readerUrl = "/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(dossierId) +
         (candidate.candidateId ? "&candidateId=" + encodeURIComponent(candidate.candidateId) : "&sourceUrl=" + encodeURIComponent(candidate.canonicalUrl)) +
-        "&quarantine=0";
+        "&quarantine=0&view=1";
       const response = await fetch(readerUrl, {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
