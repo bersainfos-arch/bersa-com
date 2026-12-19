@@ -631,9 +631,9 @@ async function isAllowedByRobots(target: URL): Promise<boolean> {
         const text = await readTextWithLimit(response, 64_000);
         const groups: Array<{ agents: string[]; rules: RobotsRule[] }> = [];
         let group: { agents: string[]; rules: RobotsRule[] } | null = null;
-        for (const raw of text.split(/\\r?\\n/)) {
+        for (const raw of text.split(/\r?\n/)) {
           const line = raw.split("#", 1)[0]?.trim() ?? "";
-          const match = line.match(/^([a-z-]+)\\s*:\\s*(.*)$/i);
+          const match = line.match(/^([a-z-]+)\s*:\s*(.*)$/i);
           if (!match) continue;
           const key = match[1]!.toLowerCase(), value = match[2]!.trim();
           if (key === "user-agent") {
