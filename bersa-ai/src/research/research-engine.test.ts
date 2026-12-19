@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources } from "./research-engine";
+import { OPEN_ACCESS_DISCOVERY_DOMAINS, buildResearchQueries, buildSocialResearchQueries, rankResearchSources } from "./research-engine";
 
 describe("BERSA research engine planning", () => {
   it("builds bounded public social-network searches without implying private access", () => {
@@ -18,7 +18,7 @@ describe("BERSA research engine planning", () => {
 
   it("creates distinct legal research angles", () => {
     const queries = buildResearchQueries("La responsabilité pénale en RDC");
-    expect(queries).toHaveLength(8);
+    expect(queries).toHaveLength(12);
     expect(queries[1]).toContain("jurisprudence");
     expect(queries[2]).toContain("Journal officiel");
     expect(queries[2]).toContain("site:journalofficiel.cd");
@@ -40,11 +40,20 @@ describe("BERSA research engine planning", () => {
   });
   it("adds the current year to time-sensitive searches", () => {
     const queries = buildResearchQueries("Dernières statistiques de la population en RDC");
-    expect(queries.length).toBe(8);
+    expect(queries.length).toBe(12);
     expect(queries[1]).toContain("site:unstats.un.org");
     expect(queries[2]).toContain("site:ins.gouv.cd");
     expect(queries[2]).toContain("site:nsdp.bcc.cd");
     expect(queries[4]).toContain(String(new Date().getUTCFullYear()));
+  });
+
+  it("registers more than fifty public repository domains for open-document discovery", () => {
+    expect(OPEN_ACCESS_DISCOVERY_DOMAINS.length).toBeGreaterThan(50);
+    const queries = buildResearchQueries("étude scientifique");
+    const domainQueries = queries.filter((query) => query.includes("site:"));
+    expect(domainQueries.length).toBeGreaterThanOrEqual(6);
+    expect(domainQueries.join(" ")).toContain("site:repository.uwc.ac.za");
+    expect(domainQueries.join(" ")).toContain("site:wikisource.org");
   });
 
   it("includes more than ten free repositories and institutional document libraries", () => {
