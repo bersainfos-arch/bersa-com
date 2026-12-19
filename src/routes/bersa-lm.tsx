@@ -8,8 +8,8 @@ import { listKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-know
 export const Route = createFileRoute("/bersa-lm")({
   head: () => ({
     meta: [
-      { title: "BERSA-LM — Gestion du corpus | BERSA" },
-      { name: "description", content: "Accès direct à la gestion et au contrôle du corpus BERSA-LM." },
+      { title: "Moteur de recherche BERSA-LM | BERSA" },
+      { name: "description", content: "Recherche documentaire multi-sources, consultation des références et conservation privée des documents dans BERSA-LM." },
     ],
   }),
   component: BersaLMPage,
@@ -31,8 +31,8 @@ function BersaLMPage() {
   return (
     <AppShell>
       <PageHeader
-        title="Espace BERSA-LM"
-        subtitle="Accès direct à la vérification des droits, à la quarantaine privée et à la gestion du corpus scientifique."
+        title="Moteur de recherche BERSA-LM"
+        subtitle="Recherchez des documents scientifiques sur le Web et les catalogues publics, ouvrez les sources originales et enregistrez les documents accessibles dans votre espace BERSA."
       />
       <BersaAITechnicalLab
         owner={owner}
