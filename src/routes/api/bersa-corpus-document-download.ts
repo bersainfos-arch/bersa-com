@@ -53,6 +53,15 @@ async function fetchTrustedDocument(initial: URL) {
   }
   throw new Error("Trop de redirections pour cette source.");
 }
+function isHumanVerificationPage(html: string) {
+  const sample = String(html || "").slice(0, 30_000).toLowerCase();
+  return [
+    "verify you are human", "prove you are human", "checking your browser",
+    "enable javascript and cookies", "unusual traffic from your computer",
+    "complete the security check", "please verify that you are not a robot",
+    "captcha challenge", "human verification required", "access to this page has been denied",
+  ].some((marker) => sample.includes(marker));
+}
 function inspectPublicDownloadLinks(html: string, pageUrl: string) {
   const found = new Map<string, { url: string; label: string; format: string }>();
   // Analyse les liens et attributs explicites de téléchargement. Les actions
@@ -183,8 +192,11 @@ async function handleDownload(request: Request) {
       throw new Error("Type de contenu source invalide.");
     }
     let detectedDownloadLinks: Array<{ url: string; label: string; format: string }> = [];
+    let humanVerificationRequired = false;
     if (contentType === "text/html" || contentType === "application/xhtml+xml") {
-      detectedDownloadLinks = inspectPublicDownloadLinks(new TextDecoder("utf-8", { fatal: false }).decode(bytes), current.toString());
+      const pageHtml = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      detectedDownloadLinks = inspectPublicDownloadLinks(pageHtml, current.toString());
+      humanVerificationRequired = isHumanVerificationPage(pageHtml);
     }
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
@@ -199,7 +211,10 @@ async function handleDownload(request: Request) {
     let quarantineError = "";
     let quarantineDocumentId = "";
     let quarantineSha256 = "";
-    if (url.searchParams.get("quarantine") === "1" && candidateId) {
+    if (humanVerificationRequired && url.searchParams.get("quarantine") === "1") {
+      quarantineStatus = "human-action-required";
+      quarantineError = "Le site demande une vérification humaine. Ouvrez le site original, effectuez le contrôle et importez le fichier téléchargé.";
+    } else if (url.searchParams.get("quarantine") === "1" && candidateId) {
       try {
         let binary = "";
         for (let offset = 0; offset < bytes.length; offset += 0x8000) {
@@ -320,6 +335,7 @@ async function handleDownload(request: Request) {
         "x-bersa-quarantine-error": quarantineError.slice(0, 300),
         "x-bersa-quarantine-document-id": quarantineDocumentId,
         "x-bersa-quarantine-sha256": quarantineSha256,
+        "x-bersa-human-action-required": humanVerificationRequired ? "1" : "0",
       },
     });
   } catch (error) {
