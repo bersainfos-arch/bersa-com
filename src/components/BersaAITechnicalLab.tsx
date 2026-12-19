@@ -899,10 +899,31 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
           </select>
         </div>
-        <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
-          <input aria-label="Rechercher des documents" value={documentSearchQuery} onChange={(event) => setDocumentSearchQuery(event.target.value)} placeholder="Titre, sujet, mémoire, thèse, article…" maxLength={300} className="h-12 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
-          <Button type="submit" disabled={documentSearchBusy || documentSearchQuery.trim().length < 3} className="h-12 w-full bg-blue-700 sm:w-auto">
-            {documentSearchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Recherche…</> : <><Search className="mr-2 size-4" />Rechercher</>}
+        <form role="search" className="relative w-full" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
+          <input
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-label="Rechercher sur le Web"
+            value={documentSearchQuery}
+            onChange={(event) => setDocumentSearchQuery(event.target.value)}
+            placeholder="Rechercher sur le Web ou saisir une URL"
+            maxLength={300}
+            className="h-14 w-full min-w-0 rounded-full border border-slate-300 bg-white py-3 pl-5 pr-16 text-base text-slate-900 shadow-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+          />
+          <Button
+            type="submit"
+            disabled={documentSearchBusy || documentSearchQuery.trim().length < 3}
+            aria-label={documentSearchBusy ? "Recherche en cours" : "Rechercher"}
+            title="Rechercher"
+            className="absolute right-1.5 top-1/2 size-11 -translate-y-1/2 rounded-full bg-blue-700 p-0 text-white shadow-sm hover:bg-blue-800 disabled:opacity-50"
+          >
+            {documentSearchBusy
+              ? <LoaderCircle className="size-5 animate-spin" />
+              : <Search className="size-5" />}
           </Button>
         </form>
         <p className="text-[11px] leading-5 text-slate-500">Les résultats sont des références publiques à vérifier. L’enregistrement place le document original et son extraction dans la quarantaine privée BERSA ; il n’est pas automatiquement admis à l’entraînement.</p>
