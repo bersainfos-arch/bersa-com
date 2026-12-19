@@ -242,7 +242,7 @@ async function archiveQuarantinedDocuments(payload) {
       p_document_id: documentId,
     });
     if (error) throw new Error("Lecture du document " + documentId + " impossible : " + error.message);
-    if (!document || document.trainingEligible !== true || document.extractionStatus !== "quarantined"
+    if (!document || typeof document.trainingEligible !== "boolean" || document.extractionStatus !== "quarantined"
       || document.storageBucket !== BUCKET || typeof document.storagePath !== "string"
       || typeof document.dossierId !== "string" || typeof document.requestedUrl !== "string"
       || !DOSSIERS.has(document.dossierId)
@@ -251,6 +251,7 @@ async function archiveQuarantinedDocuments(payload) {
       throw new Error("Document absent ou non conforme à la quarantaine BERSA : " + documentId);
     }
 
+    // L’indexation technique est indépendante de l’admission au corpus d’entraînement.
     const { data: file, error: fileError } = await supabaseAdmin.storage.from(BUCKET).download(document.storagePath);
     if (fileError || !file) throw new Error("Texte extrait introuvable pour le document " + documentId);
     const content = await file.text();
