@@ -1,9 +1,8 @@
 /**
  * Server-only streaming training composition for a BERSA-controlled filesystem host.
- * The caller cannot replace the artifact store or trusted rights-ledger provider.
+ * The caller cannot replace the artifact store or another storage backend.
  */
 import { createBersaFilesystemArtifactStore } from "./filesystem-artifact-store.server";
-import { getServerBersaSourceRightsReviewRegistry } from "./source-rights-review-registry.server";
 import {
   trainBersaStreamingFromStoredCorpus,
   resumeBersaStreamingFromStoredCorpus,
@@ -30,11 +29,11 @@ function getBersaFilesystemStore() {
 
 export type BersaFilesystemStreamingTrainingOptions = Omit<
   BersaStreamingStoredCorpusTrainingOptions,
-  "store" | "rightsEvidenceProvider"
+  "store"
 >;
 export type BersaFilesystemStreamingResumeOptions = Omit<
   BersaStreamingStoredCorpusResumeOptions,
-  "store" | "rightsEvidenceProvider"
+  "store"
 >;
 
 export interface BersaAdaptiveTrainingCapacity {
@@ -63,8 +62,7 @@ export function trainBersaFromPrivateFilesystemCorpus(
   return trainBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaFilesystemStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
 }
 
 /**
@@ -105,8 +103,7 @@ export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     runtimeMemoryReserveBytes: capacity.runtimeReserveBytes ?? 64 * 1024 * 1024,
     store: getBersaFilesystemStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
   return { ...result, capacityPlan };
 }
 
@@ -223,6 +220,5 @@ export function resumeBersaFromPrivateFilesystemCorpus(
   return resumeBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaFilesystemStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
 }
