@@ -61,10 +61,11 @@ function inspectPublicDownloadLinks(html: string, pageUrl: string) {
   for (const element of elements) {
     const tagName = element.match(/^<\s*([a-z]+)/i)?.[1]?.toLowerCase() || "";
     const attributes = [...element.matchAll(/\b(href|data-download-url|data-url|data-href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)];
-    const target = attributes.find((match) => {
-      const name = (match[1] || "").toLowerCase();
-      return name === "href" ? tagName === "a" || tagName === "area" : true;
-    });
+    const target = attributes.find((match) => (match[1] || "").toLowerCase() === "data-download-url")
+      || attributes.find((match) => {
+        const name = (match[1] || "").toLowerCase();
+        return name === "href" ? tagName === "a" || tagName === "area" : name === "data-url" || name === "data-href";
+      });
     if (!target) continue;
     const rawHref = (target[2] || target[3] || target[4] || "").replace(/&amp;/gi, "&").trim();
     if (!rawHref || rawHref.length > 900 || /^(?:javascript:|data:|mailto:|tel:|#)/i.test(rawHref)) continue;
