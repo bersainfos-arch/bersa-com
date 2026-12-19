@@ -852,14 +852,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-200">BERSA · intelligence scientifique</p>
                 <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">BERSA-LM</h2>
-                <p className="mt-1 max-w-xl text-xs leading-5 text-indigo-100 sm:text-sm">Espace de constitution et de contrôle du corpus documentaire.</p>
+                <p className="mt-1 max-w-xl text-xs leading-5 text-indigo-100 sm:text-sm">Recherche documentaire multi-sources, consultation des références et conservation privée des documents.</p>
               </div>
               <span className="hidden rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold tracking-wide sm:inline-flex">ESPACE SÉCURISÉ</span>
             </div>
           </div>
           <div className="grid grid-cols-2 divide-x sm:grid-cols-4">
-            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Espace</p><p className="mt-1 text-xs font-semibold">Gestion du corpus</p></div>
-            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Recherche</p><p className="mt-1 text-xs font-semibold">Documents par domaine</p></div>
+            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Espace</p><p className="mt-1 text-xs font-semibold">Moteur de recherche</p></div>
+            <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Recherche</p><p className="mt-1 text-xs font-semibold">Web + catalogues scientifiques</p></div>
             <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Conservation</p><p className="mt-1 text-xs font-semibold">Quarantaine privée</p></div>
             <div className="p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Entraînement</p><p className="mt-1 text-xs font-semibold">Admission contrôlée</p></div>
           </div>
@@ -921,7 +921,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     </select>
                   </div>
                   <Button onClick={() => void loadRightsCandidates()} disabled={rightsLoading} className="h-11 w-full sm:w-auto">
-                    {rightsLoading ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Chargement…</> : <><Search className="mr-2 size-4" />Rechercher les documents</>}
+                    {rightsLoading ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Chargement…</> : <><Search className="mr-2 size-4" />Rechercher avec BERSA</>}
                   </Button>
                 </div>
                 <a
@@ -947,7 +947,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   referrerPolicy="no-referrer"
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm font-semibold text-primary underline underline-offset-2"
                 >
-                  <Search className="size-4" /> Ouvrir Google – recherche de documents
+                  <Search className="size-4" /> Compléter avec Google – recherche de documents
                 </a>
                 {rightsMessage && <p hidden={workflowStep !== 1} className="rounded-lg bg-muted/60 px-3 py-2 text-xs" role="status">{rightsMessage}</p>}
                 {rightsCandidates.length > 0 && (
