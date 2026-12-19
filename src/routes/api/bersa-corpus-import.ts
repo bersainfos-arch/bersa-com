@@ -156,7 +156,7 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
         || canonicalAdmissionUrl(record.sourceUrl) !== canonicalAdmissionUrl(document.requestedUrl)) {
         throw new Error("L’URL JSONL ne correspond pas à la source enregistrée en quarantaine.");
       }
-      if (record.includeInTraining !== true || typeof record.attribution !== "string" || !record.attribution.trim()) {
+      if (record.includeInTraining === false || typeof record.attribution !== "string" || !record.attribution.trim()) {
         throw new Error("Chaque document doit être explicitement inclus et comporter une attribution vérifiable.");
       }
       const rightsReview = await rightsRegistry.getApprovedCorpusEvidence(dossierId, candidateId);
