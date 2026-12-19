@@ -229,8 +229,8 @@ export async function assessBersaStoredCorpusAdmission(
   const presentDossiers = Object.keys(dossierCounts).filter((id) => dossierCounts[id]! > 0);
   const effectiveRequiredDossiers = pilotMode ? presentDossiers : requiredDossierIds;
   const requiredTotal = minimum * effectiveRequiredDossiers.length;
-  if (pilotMode && (acceptedRecords !== 1 || presentDossiers.length !== 1)) {
-    failures.push("Le pilote documentaire doit contenir exactement un document dans un seul dossier.");
+  if (pilotMode && (acceptedRecords < 1 || presentDossiers.length < 1)) {
+    failures.push("Le pilote documentaire exige au moins un document admis dans un dossier.");
   }
   for (const dossierId of effectiveRequiredDossiers) {
     if (dossierCounts[dossierId]! < minimum) {
