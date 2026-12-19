@@ -20,7 +20,7 @@ async function document(id: string, authorization = "unknown", sourceUrl?: strin
   return JSON.stringify({
     id,
     title: "Document de recherche",
-    text: "Ce document présente une analyse suffisamment détaillée pour être évaluée et intégrée au corpus scientifique indépendant de BERSA.",
+    text: "Ce document " + id + " présente une analyse suffisamment détaillée pour être évaluée et intégrée au corpus scientifique indépendant de BERSA.",
     language: "fr",
     authorization,
     includeInTraining,
