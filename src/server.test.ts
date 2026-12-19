@@ -90,6 +90,7 @@ describe("BERSA AI Worker binding", () => {
     expect(requested.some((url) => url.includes("site%3Afacebook.com"))).toBe(true);
     expect(requested.some((url) => url.includes("filetype%3Apdf"))).toBe(true);
     expect(payload.sources.some((source) => source.url.includes("reddit.com"))).toBe(true);
+    expect(requested.length).toBeLessThanOrEqual(20);
   });
 
   it("reports unavailable when the AI binding is absent", async () => {
