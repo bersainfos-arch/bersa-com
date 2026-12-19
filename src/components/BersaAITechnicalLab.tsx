@@ -15,7 +15,7 @@ function hasHumanApprovedRights(candidate: RightsCandidate | undefined): boolean
   return candidate?.latestReview?.decision === "approved" && candidate.latestReview.humanReviewed === true;
 }
 type DetectedRightsEvidence = { kind: string; label: string; matchedText: string; scope: string; source: string };
-type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean };
+type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
 
 interface Props {
@@ -1044,7 +1044,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (!response.ok) throw new Error(result.error || "Lecture du dossier " + dossierId + " impossible.");
         return result.documents ?? [];
       }));
-      const documents = responses.flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      const sortedDocuments = responses.flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      // A completed OCR version supersedes the pending placeholder for the same
+      // original file. Keep one visible row while retaining both audit records.
+      const latestByOriginal = new Map<string, QuarantineDocument>();
+      for (const item of sortedDocuments) {
+        const key = item.original_storage_path || item.document_id;
+        if (!latestByOriginal.has(key)) latestByOriginal.set(key, item);
+      }
+      const documents = [...latestByOriginal.values()];
       setQuarantineDocuments(documents);
       if (candidateIdToSelect) {
         const matchingDocument = documents.find((document) => document.candidate_id === candidateIdToSelect);
@@ -1104,10 +1112,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
-  async function retryQuarantinedDocumentOcr(documentId: string) {
+  async function retryQuarantinedDocumentOcr(
+    documentId: string,
+    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "ocr_partial" | "extraction_pending">,
+  ) {
     if (quarantineOcrRetryBusy) return;
-    const source = quarantineDocuments.find((item) => item.document_id === documentId);
-    if (!source || source.ocr_partial !== true
+    const source = sourceOverride || quarantineDocuments.find((item) => item.document_id === documentId);
+    if (!source || (source.ocr_partial !== true && source.extraction_pending !== true)
       || (source.media_type !== "application/pdf" && !source.media_type.startsWith("image/"))) {
       setQuarantineMessage("La reprise OCR est réservée aux PDF et images signalés comme partiels.");
       return;
@@ -1168,8 +1179,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (!retry.ok || !result.document?.documentId) {
         throw new Error(result.error || "Enregistrement du nouvel OCR impossible.");
       }
-      setSelectedQuarantineDocumentIds((current) =>
-        current.includes(result.document!.documentId!) ? current : [...current, result.document!.documentId!]);
+      setSelectedQuarantineDocumentIds((current) => [
+        ...current.filter((id) => id !== documentId),
+        ...(current.includes(result.document!.documentId!) ? [] : [result.document!.documentId!]),
+      ]);
       await loadQuarantinedDocuments(true, source.candidate_id);
       setQuarantineMessage(result.trainingEligible
         ? "Nouvelle extraction complète conservée. Le document peut maintenant passer aux contrôles techniques et de droits."
@@ -1686,7 +1699,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Texte extrait</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Original</Button>
-            {quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.ocr_partial === true && <Button type="button" size="sm" variant="outline" disabled={quarantineOcrRetryBusy} onClick={() => void retryQuarantinedDocumentOcr(quarantinePreview.document.documentId)}>
+            {(quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.ocr_partial === true
+              || quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.extraction_pending === true) && <Button type="button" size="sm" variant="outline" disabled={quarantineOcrRetryBusy} onClick={() => void retryQuarantinedDocumentOcr(quarantinePreview.document.documentId)}>
               {quarantineOcrRetryBusy ? <LoaderCircle className="mr-1 size-3 animate-spin" /> : <RefreshCw className="mr-1 size-3" />}Reprendre OCR
             </Button>}
           </div>
