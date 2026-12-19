@@ -219,7 +219,10 @@ async function* jsonlRecordChunks(records) {
   for (const record of records) yield JSON.stringify(record) + "\n";
 }
 
-async function archiveQuarantinedDocuments(payload) {
+async function archiveQuarantinedDocuments(payload, operatorUserId) {
+  if (payload.humanConfirmed !== true || typeof operatorUserId !== "string" || !operatorUserId) {
+    return Response.json({ error: "Confirmation humaine explicite requise avant l’indexation." }, { status: 403 });
+  }
   const collectionId = typeof payload.collectionId === "string" ? payload.collectionId.trim() : "";
   const documentIds = Array.isArray(payload.documentIds) ? payload.documentIds : [];
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(collectionId) || collectionId.includes("..")) {
@@ -353,6 +356,11 @@ async function archiveQuarantinedDocuments(payload) {
       indexedAt: document.createdAt || document.retrievedAt || new Date().toISOString(),
       trainingEligible: rightsApproved,
       trainingStatus: rightsApproved ? "human-approved" : "not-authorized-for-training",
+      humanIndexConfirmation: {
+        confirmed: true,
+        confirmedBy: operatorUserId,
+        confirmedAt: new Date().toISOString(),
+      },
       text: content,
     };
     const encoded = new TextEncoder().encode(JSON.stringify(indexRecord));
@@ -460,7 +468,7 @@ async function handleQuarantine(request) {
   }
 
   if (payload?.mode === "archive") {
-    try { return await archiveQuarantinedDocuments(payload); }
+    try { return await archiveQuarantinedDocuments(payload, access.identity.userId); }
     catch (error) {
       const message = error instanceof Error ? error.message : "Indexation des documents impossible.";
       return Response.json({ error: message.slice(0, 400) }, { status: 422, headers: { "cache-control": "no-store" } });
