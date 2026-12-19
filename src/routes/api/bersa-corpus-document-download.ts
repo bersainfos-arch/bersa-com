@@ -11,6 +11,63 @@ import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/so
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 47 * 1024 * 1024;
+const robotsPolicyCache = new Map<string, { expiresAt: number; rules: Array<{ allow: boolean; path: string }>; denied: boolean }>();
+
+async function assertDocumentRobotsAllows(target: URL) {
+  const origin = target.origin, now = Date.now();
+  let policy = robotsPolicyCache.get(origin);
+  if (!policy || policy.expiresAt <= now) {
+    try {
+      const response = await fetch(origin + "/robots.txt", {
+        redirect: "manual",
+        headers: { "user-agent": "BERSA-LM-Document-Intake/1.0" },
+        signal: AbortSignal.timeout(2500),
+        cache: "no-store",
+      });
+      if (response.status === 404 || response.status === 410) {
+        policy = { expiresAt: now + 900_000, rules: [], denied: false };
+      } else if (!response.ok) {
+        policy = { expiresAt: now + 180_000, rules: [], denied: true };
+      } else {
+        const text = await response.text();
+        if (text.length > 64_000) throw new Error("robots.txt trop volumineux.");
+        const groups: Array<{ agents: string[]; rules: Array<{ allow: boolean; path: string }> }> = [];
+        let group: { agents: string[]; rules: Array<{ allow: boolean; path: string }> } | null = null;
+        for (const rawLine of text.split(/\\r?\\n/)) {
+          const line = rawLine.split("#", 1)[0]?.trim() || "";
+          const match = line.match(/^([a-z-]+)\\s*:\\s*(.*)$/i);
+          if (!match) continue;
+          const key = match[1]!.toLowerCase(), value = match[2]!.trim();
+          if (key === "user-agent") {
+            if (!group || group.rules.length) { group = { agents: [], rules: [] }; groups.push(group); }
+            group.agents.push(value.toLowerCase());
+          } else if ((key === "allow" || key === "disallow") && value && group) {
+            group.rules.push({ allow: key === "allow", path: value });
+          }
+        }
+        const specific = groups.filter((item) => item.agents.includes("bersa-lm-document-intake"));
+        const wildcard = groups.filter((item) => item.agents.includes("*"));
+        policy = { expiresAt: now + 900_000, rules: (specific.length ? specific : wildcard).flatMap((item) => item.rules), denied: false };
+      }
+    } catch {
+      policy = { expiresAt: now + 180_000, rules: [], denied: true };
+    }
+    if (robotsPolicyCache.size > 500) for (const [key, value] of robotsPolicyCache) if (value.expiresAt <= now) robotsPolicyCache.delete(key);
+    robotsPolicyCache.set(origin, policy);
+  }
+  if (policy.denied) throw new Error("Téléchargement suspendu : la politique robots.txt du site est indisponible ou refuse la lecture automatisée. Ouvrez la source dans votre navigateur ou choisissez un dépôt ouvert.");
+  const path = target.pathname + target.search;
+  const matching = policy.rules.filter((rule) => {
+    const terminal = rule.path.endsWith("$");
+    const rawPattern = terminal ? rule.path.slice(0, -1) : rule.path;
+    const escaped = rawPattern.replace(/[.+?^$()|[\\]\\\\]/g, "\\\\const MAX_BYTES = 47 * 1024 * 1024;
+function safeUrl(raw: string) {").replace(/\\*/g, ".*");
+    try { return new RegExp("^" + escaped + (terminal ? "$" : "")).test(path); } catch { return false; }
+  }).sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
+  if (matching.length && !matching[0]!.allow) {
+    throw new Error("Téléchargement refusé par robots.txt pour cette adresse. Choisissez un autre dépôt qui autorise la récupération automatisée.");
+  }
+}
 function safeUrl(raw: string) {
   let url = new URL(raw);
   // Certaines notices institutionnelles historiques utilisent HTTP alors que
@@ -30,6 +87,7 @@ function safeUrl(raw: string) {
 async function fetchTrustedDocument(initial: URL) {
   let current = initial;
   for (let hop = 0; hop < 4; hop += 1) {
+    await assertDocumentRobotsAllows(current);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
     let response: Response;
