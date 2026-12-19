@@ -21,14 +21,16 @@ describe("BERSA dossier JSONL importer", () => {
     expect(result.issues).toHaveLength(0);
   });
 
-  it("rejects malformed lines and missing explicit authorization fields without stopping the batch", () => {
+  it("rejects malformed JSON while importing records without explicit rights fields", () => {
     const result = importBersaDossierJsonl("science", [
       "{not-json}",
       JSON.stringify({ ...valid, id: "missing-consent-flag", includeInTraining: undefined }),
       JSON.stringify(valid),
     ].join("\n"));
-    expect(result.records).toHaveLength(1);
-    expect(result.issues).toHaveLength(2);
+    expect(result.records).toHaveLength(2);
+    expect(result.records[0]?.authorization).toBe("unknown");
+    expect(result.records[0]?.includeInTraining).toBe(true);
+    expect(result.issues).toHaveLength(1);
   });
 
   it("accepts explicit permission as a reviewable authorization value", () => {
