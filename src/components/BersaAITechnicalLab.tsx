@@ -503,7 +503,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const declaredName = disposition.match(/filename="([^"]+)"/i)?.[1];
       const extension = contentType === "application/pdf" ? ".pdf"
         : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx"
-        : contentType.includes("xml") ? ".xml" : contentType === "text/csv" ? ".csv" : contentType === "text/markdown" ? ".md" : contentType === "text/tab-separated-values" ? ".tsv" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".html";
+        : contentType.includes("xml") ? ".xml" : contentType === "text/csv" ? ".csv" : contentType === "text/markdown" ? ".md" : contentType === "text/tab-separated-values" ? ".tsv" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".bin";
       const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
       downloadedName = fileName;
       if (contentType === "application/pdf" || contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
