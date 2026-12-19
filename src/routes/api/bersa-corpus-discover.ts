@@ -76,23 +76,26 @@ async function handleDiscovery(request: Request) {
       grouped.get(dossierId).push(candidate);
     }
     const sourceUrlsByDossier = {};
-    const reports = [];
     const warnings = [...discovered.warnings];
+    const syncJobs = [];
     for (const dossierId of DOSSIERS) {
       const candidates = grouped.get(dossierId) || [];
       if (!candidates.length) continue;
-      // Search results must remain visible even if the optional metadata
-      // registry is temporarily unavailable. The UI can show these as
-      // unregistered links and the operator can still inspect/download them.
+      // Publish links immediately in the response model. Registry synchronization
+      // is independent per dossier and runs concurrently, never serially.
       sourceUrlsByDossier[dossierId] = candidates.map((source) => canonicalSourceUrl(source.url));
-      try {
-        const report = await syncBersaDiscoveredSourcesWithServer(dossierId, candidates);
-        reports.push(report);
-      } catch (error) {
-        const detail = error instanceof Error ? error.message : "erreur inconnue";
-        warnings.push("Indexation du dossier " + dossierId + " différée : " + detail.slice(0, 180));
+      syncJobs.push(syncBersaDiscoveredSourcesWithServer(dossierId, candidates)
+        .then((report) => ({ dossierId, report }))
+        .catch((error) => ({ dossierId, error })));
+    }
+    const syncResults = await Promise.all(syncJobs);
+    for (const result of syncResults) {
+      if ("error" in result) {
+        const detail = result.error instanceof Error ? result.error.message : "erreur inconnue";
+        warnings.push("Indexation du dossier " + result.dossierId + " différée : " + detail.slice(0, 180));
       }
     }
+    const reports = syncResults.flatMap((result) => "report" in result ? [result.report] : []);
     return Response.json({
       status: "discovery-complete",
       found: discovered.candidates.length,
