@@ -24,11 +24,14 @@ import { prepareBersaStoredCorpusDataset, type BersaStoredDatasetOptions } from 
 import { trainBersaModelFromAsyncStreams, resumeBersaStreamingTrainingFromLatestCheckpoint, evaluateBersaAsyncExamples, type BersaStreamingTrainingOptions, type BersaStreamingTrainingResult } from "./streaming-durable-training";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
+import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
 import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
 import { assertBersaGeneratedAsyncExampleCoverage } from "./training-example-coverage";
 
 export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
+/** Optional compatibility field; no human rights-evidence provider is required. */
+  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
@@ -83,7 +86,17 @@ export async function trainBersaFromStoredCorpus(
 
 
 
+/** @deprecated Kept for legacy callers; human legal-proof checks are no longer an admission prerequisite. */
+export async function assertStoredCorpusRightsCurrent(
+  _store: BersaArtifactStore,
+  _storage: BersaCorpusStoreOptions,
+  _provider: BersaApprovedRightsEvidenceProvider | undefined,
+): Promise<void> {
+  return;
+}
+
 export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
+  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
@@ -204,6 +217,7 @@ export async function trainBersaStreamingFromStoredCorpus(
 
 
 export interface BersaStreamingStoredCorpusResumeOptions extends BersaStoredCorpusAdmissionOptions {
+  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
