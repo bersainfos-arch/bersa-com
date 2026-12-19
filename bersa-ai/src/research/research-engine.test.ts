@@ -17,7 +17,7 @@ describe("BERSA research engine planning", () => {
 
   it("creates distinct legal research angles", () => {
     const queries = buildResearchQueries("La responsabilité pénale en RDC");
-    expect(queries).toHaveLength(6);
+    expect(queries).toHaveLength(8);
     expect(queries[1]).toContain("jurisprudence");
     expect(queries[2]).toContain("Journal officiel");
     expect(queries[2]).toContain("site:journalofficiel.cd");
@@ -39,12 +39,21 @@ describe("BERSA research engine planning", () => {
   });
   it("adds the current year to time-sensitive searches", () => {
     const queries = buildResearchQueries("Dernières statistiques de la population en RDC");
-    expect(queries.length).toBe(6);
+    expect(queries.length).toBe(8);
     expect(queries[1]).toContain("site:unstats.un.org");
     expect(queries[2]).toContain("site:ins.gouv.cd");
     expect(queries[2]).toContain("site:nsdp.bcc.cd");
     expect(queries[4]).toContain(String(new Date().getUTCFullYear()));
   });
+
+  it("includes more than ten free repositories and institutional document libraries", () => {
+    const queries = buildResearchQueries("étude scientifique");
+    const combined = queries.join(" ");
+    for (const domain of ["doaj.org", "ajol.info", "hal.science", "openaire.eu", "zenodo.org", "archive.org", "openknowledge.worldbank.org", "documents.worldbank.org", "unesdoc.unesco.org", "iris.who.int", "fao.org", "unicef.org", "digitallibrary.un.org"]) {
+      expect(combined).toContain("site:" + domain);
+    }
+  });
+
   it("prefers newer evidence for current-events questions without overriding source authority", () => {
     const recent = new Date(Date.now() - 2 * 86_400_000).toISOString();
     const old = new Date(Date.now() - 500 * 86_400_000).toISOString();
