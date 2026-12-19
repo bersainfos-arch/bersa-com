@@ -874,9 +874,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function quarantineSelectedDocument() {
     const registered = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+    const manualSourceUrl = quarantineSourceUrl.trim();
     const selected = registered || (selectedSource ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: selectedSource.url,
       title: selectedSource.title, provider: "URL ouverte manuellement", excerpt: selectedSource.excerpt,
+      status: "discovered", latestReview: null,
+    } as RightsCandidate : (quarantinePdfFile || quarantineContent.trim()) && /^https:\/\//i.test(manualSourceUrl) ? {
+      dossierId: corpusDossier, candidateId: "", canonicalUrl: manualSourceUrl,
+      title: quarantinePdfFile?.name || "Document ajouté manuellement",
+      provider: "Import manuel utilisateur", excerpt: "Document fourni manuellement avec sa provenance déclarée.",
       status: "discovered", latestReview: null,
     } as RightsCandidate : undefined);
     if (!selected || quarantineBusy) return;
@@ -1434,7 +1440,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               </div>
               <p className="w-full text-[10px] leading-4 text-amber-700">Si le site demande une vérification humaine, ouvrez-le dans le navigateur, effectuez la vérification, téléchargez le document, puis importez-le ici.</p>
               <div className="w-full rounded-lg border border-dashed border-blue-300 bg-blue-50 p-2">
-                <label className="block text-xs font-semibold text-slate-800" htmlFor="bersa-manual-source-file">Importer le document obtenu sur le site d’origine</label>
+                <label className="block text-xs font-semibold text-slate-800" htmlFor="bersa-manual-source-url">Ajouter un document manuellement</label>
+                <p className="mt-1 text-[10px] leading-4 text-slate-600">Choisissez un fichier depuis votre téléphone ou ordinateur. Indiquez son URL publique HTTPS d’origine pour conserver sa provenance ; si le document est personnel ou sans URL, cette provenance doit être établie avant son admission.</p>
+                <input id="bersa-manual-source-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="mt-2 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-xs text-slate-800" />
+                <label className="mt-2 block text-xs font-semibold text-slate-800" htmlFor="bersa-manual-source-file">Sélectionner le fichier à ajouter</label>
                 <input id="bersa-manual-source-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="mt-2 block w-full text-xs" onChange={(event) => {
                   const file = event.currentTarget.files?.[0];
                   if (!file) return;
@@ -1449,7 +1458,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 }} />
                 {quarantinePdfFile && <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="min-w-0 break-all text-[11px] text-slate-700">{quarantinePdfFile.name} · {(quarantinePdfFile.size / (1024 * 1024)).toFixed(2)} Mio</span>
-                  <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => void quarantineSelectedDocument()}>
+                  <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim())} onClick={() => void quarantineSelectedDocument()}>
                     {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Enregistrer en quarantaine
                   </Button>
                 </div>}
