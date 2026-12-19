@@ -144,6 +144,13 @@ async function handleDownload(request: Request) {
       if (!candidate || typeof candidate.canonicalUrl !== "string") return Response.json({ error: "Source introuvable." }, { status: 404 });
     } else {
       const directUrl = safeUrl(directSourceUrl);
+      directUrl.hash = "";
+      directUrl.hostname = directUrl.hostname.toLowerCase();
+      if (directUrl.pathname.length > 1) directUrl.pathname = directUrl.pathname.replace(/\/+$/, "");
+      for (const key of [...directUrl.searchParams.keys()]) {
+        if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) directUrl.searchParams.delete(key);
+      }
+      directUrl.searchParams.sort();
       const canonicalUrl = directUrl.toString();
       if (url.searchParams.get("quarantine") === "1") {
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dossierId + "\n" + canonicalUrl));
