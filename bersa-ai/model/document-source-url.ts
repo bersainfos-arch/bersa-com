@@ -1,4 +1,4 @@
-/** Validate that the resolved file URL stays within the registered HTTPS source host family. */
+/** Validate same-family redirects, or a trusted DOI/Handle resolver to an independently trusted repository. */
 export function isSameTrustedHttpsHostFamily(requestedRaw: string, finalRaw: string): boolean {
   try {
     const requested = new URL(requestedRaw);
@@ -38,7 +38,24 @@ const TRUSTED_BERSA_SOURCE_ROOTS = new Set([
   "leganet.cd","droitcongolais.info","gouv.cd","presidence.cd","assemblee-nationale.cd","senat.cd"
 ]);
 
-/** Validate a final publisher URL against the same allowlist used by source download. */
+
+/** DOI and Handle are resolver services: they legitimately redirect to a publisher or repository.
+ * The destination must still be HTTPS and independently present in BERSA's source allowlist.
+ */
+export function isAllowedTrustedDocumentRedirect(requestedRaw: string, finalRaw: string): boolean {
+  if (isSameTrustedHttpsHostFamily(requestedRaw, finalRaw)) return true;
+  try {
+    const requested = new URL(requestedRaw);
+    const resolverHost = requested.hostname.toLowerCase().replace(/\\.$/, "");
+    const isResolver = ["doi.org", "hdl.handle.net"].some((root) =>
+      resolverHost === root || resolverHost.endsWith("." + root));
+    return isResolver && isTrustedBersaSourceUrl(requested.toString())
+      && isTrustedBersaSourceUrl(finalRaw);
+  } catch {
+    return false;
+  }
+}
+\n/** Validate a final publisher URL against the same allowlist used by source download. */
 export function isTrustedBersaSourceUrl(raw: string): boolean {
   try {
     const url = new URL(raw);
