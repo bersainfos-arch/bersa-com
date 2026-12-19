@@ -27,6 +27,9 @@ describe("BERSA AI public web research", () => {
       if (url.includes("api.openalex.org/sources")) {
         return new Response(JSON.stringify({ results: [{ id: "https://openalex.org/S123", display_name: "African Legal Studies", type: "journal", host_organization_name: "Academic Press", homepage_url: null, works_count: 350 }] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
+      if (url.includes("archive.org/advancedsearch.php")) {
+        return new Response(JSON.stringify({ response: { docs: [{ identifier: "example-book", title: "Public research book", creator: "A. Author", year: "2022", description: "Open catalogue record", mediatype: "texts" }] } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
       if (url.includes("api.crossref.org/members")) {
         return new Response(JSON.stringify({ message: { items: [{ id: 123, "primary-name": "Global Academic Press", location: "Belgium", prefixes: ["10.1234"], "total-dois": 4500 }] } }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
@@ -43,11 +46,12 @@ describe("BERSA AI public web research", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const result = await searchPublicWeb("intelligence artificielle");
-    expect(result.sources).toHaveLength(6);
+    expect(result.sources).toHaveLength(7);
     expect(result.sources.some((source) => source.url === "https://doi.org/10.1000/example")).toBe(true);
     expect(result.sources.some((source) => source.provider === "OpenAlex Publishers" && source.title === "Springer Nature" && source.url === "https://openalex.org/P123")).toBe(true);
     expect(result.sources.some((source) => source.provider === "OpenAlex Sources" && source.title === "African Legal Studies" && source.url === "https://openalex.org/S123")).toBe(true);
     expect(result.sources.some((source) => source.provider === "Crossref Members" && source.title === "Global Academic Press")).toBe(true);
+    expect(result.sources.some((source) => source.provider === "Internet Archive" && source.url === "https://archive.org/details/example-book")).toBe(true);
     expect(result.context).toContain("Notice d'annuaire");
     expect(result.context).toContain("https://fr.wikipedia.org/?curid=123");
     expect(result.sources.some((source) => source.url === "https://en.wikipedia.org/?curid=123")).toBe(true);
