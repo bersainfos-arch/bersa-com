@@ -642,12 +642,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         quarantinedSuccessfully = true;
         if (quarantinedDocumentId) setSelectedQuarantineDocumentIds((current) => current.includes(quarantinedDocumentId) ? current : [...current, quarantinedDocumentId]);
         setWorkflowDocumentReady(true);
-        void loadQuarantinedDocuments(true);
-        setQuarantineMessage("Document enregistré dans l’espace privé BERSA. Il reste en quarantaine et n’est pas encore admis à l’entraînement.");
+        const quarantineListLoaded = await loadQuarantinedDocuments(true);
+        setQuarantineMessage(quarantineListLoaded
+          ? "Document téléchargé et enregistré dans la quarantaine privée BERSA. Il est sélectionnable pour vérification et reste exclu de l’entraînement."
+          : "Document téléchargé et enregistré dans la quarantaine privée BERSA, mais l’actualisation de la liste a échoué. Appuyez sur Actualiser pour le retrouver.");
 
       } else {
         setWorkflowDocumentReady(true);
-        setQuarantineMessage("Téléchargement terminé : " + fileName + ".");
+        setQuarantineMessage("Téléchargement terminé : " + fileName + ". Ce téléchargement seul n’a pas ajouté le document à la quarantaine.");
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : "erreur inconnue.";
@@ -1200,8 +1202,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               </Button>
               <div className="grid w-full grid-cols-3 gap-2">
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
-                  onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", false, true)}>
-                  {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}Télécharger
+                  onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", Boolean(selectedWorkflowCandidate), true)}>
+                  {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}{selectedWorkflowCandidate ? "Télécharger + enregistrer" : "Télécharger"}
                 </Button>
                 <Button type="button" size="sm" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedWorkflowCandidate || sourceDownloadBusy}
                   onClick={() => selectedWorkflowCandidate && void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
