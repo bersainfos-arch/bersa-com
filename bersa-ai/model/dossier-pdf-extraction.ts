@@ -187,9 +187,9 @@ export async function extractBersaPdfText(
     return result(text, "insufficient_text", [
       ...warnings,
       "Texte PDF insuffisant : le document peut être numérisé et nécessiter un OCR séparé.",
-    ], document.numPages);
+    ], document?.numPages);
   }
-  const extracted = result(text, "extracted", warnings, document.numPages);
+  const extracted = result(text, "extracted", warnings, document?.numPages);
   return { ...extracted, ...(title ? { title } : {}), authors,
     ...(publicationDate ? { publicationDate } : {}), ...(metadataText ? { metadataText } : {}) };
 }
