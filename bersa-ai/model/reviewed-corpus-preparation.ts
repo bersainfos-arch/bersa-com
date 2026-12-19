@@ -33,13 +33,13 @@ function canonicalSourceUrl(raw: string): string {
     if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) url.searchParams.delete(key);
   }
   url.hostname = url.hostname.toLowerCase();
-  if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
+  if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
   url.searchParams.sort();
   return url.toString();
 }
 
 async function expectedCandidateId(dossierId: string, canonicalUrl: string): Promise<string> {
-  const bytes = new TextEncoder().encode(dossierId + "\\n" + canonicalUrl);
+  const bytes = new TextEncoder().encode(dossierId + "\n" + canonicalUrl);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
