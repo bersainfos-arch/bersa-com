@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBersaDataset, prepareBersaDatasetStream, prepareBersaAsyncDatasetStream, streamBersaDatasetExamples } from "./dataset";
+import { buildBersaDataset, prepareBersaDatasetStream, prepareBersaAsyncDatasetStream, splitBersaSingleDocumentPilotRecord, streamBersaDatasetExamples } from "./dataset";
 import type { PreparedCorpusRecord } from "../src/corpus-preparation";
 import type { BersaTrainingExample } from "./dataset";
 
@@ -25,6 +25,26 @@ describe("BERSA leakage-aware dataset builder", () => {
     expect(dataset.splits.train.examples.length).toBeGreaterThan(0);
     expect(dataset.splits.validation.examples.every((example) => example.recordId === "validation-1")).toBe(true);
     expect(dataset.tokenizer.encode("Ω")).toEqual([dataset.tokenizer.unknownTokenId]);
+  });
+
+  it("splits one pilot document into complete, non-overlapping train, validation and test segments", () => {
+    const text = Array.from({ length: 120 }, (_, index) =>
+      `Section ${index} : la recherche scientifique documente les connaissances et les résultats vérifiables.\\n`).join("");
+    const source = record("pilot-source", text, "train");
+    const segments = splitBersaSingleDocumentPilotRecord(source, 8);
+    expect(segments.map((item) => item.split)).toEqual(["train", "validation", "test"]);
+    expect(segments.map((item) => item.id)).toEqual([
+      "pilot-source::pilot-train", "pilot-source::pilot-validation", "pilot-source::pilot-test",
+    ]);
+    expect(segments.map((item) => item.text).join("")).toBe(text);
+    expect(new Set(segments.map((item) => item.contentFingerprint)).size).toBe(3);
+    expect(segments.every((item) => item.characterCount === item.text.length)).toBe(true);
+  });
+
+  it("refuses a one-document pilot too short to form three real sequence windows", () => {
+    expect(() => splitBersaSingleDocumentPilotRecord(
+      record("short-pilot", "Texte court.".repeat(20), "train"), 32,
+    )).toThrow("requires at least");
   });
 
   it("creates aligned next-token inputs and targets", () => {
