@@ -4,7 +4,8 @@ import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-const MAX_BODY_BYTES = 5 * 1024 * 1024;
+// 4.5M Unicode characters can require up to ~18 MiB in UTF-8; leave JSON overhead headroom.
+const MAX_BODY_BYTES = 20 * 1024 * 1024;
 const MAX_JSONL_CHARACTERS = 4_500_000;
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -37,7 +38,7 @@ function allowImport(userId: string): boolean {
     requests.set(userId, { count: 1, resetAt: now + 60_000 });
     return true;
   }
-  if (current.count >= 3) return false;
+  if (current.count >= 20) return false;
   current.count += 1;
   return true;
 }
@@ -192,7 +193,7 @@ async function handleImport(request: Request): Promise<Response> {
     payload = JSON.parse(await readBoundedBody(request)) as ImportPayload;
   } catch (error) {
     if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
-      return Response.json({ error: "Fichier trop volumineux : maximum 5 Mio par import." }, { status: 413 });
+      return Response.json({ error: "Fichier trop volumineux : maximum 20 Mio par import." }, { status: 413 });
     }
     return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
   }
