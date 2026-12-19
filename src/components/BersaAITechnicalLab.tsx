@@ -562,13 +562,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const detail = error instanceof Error ? error.message : "Ouverture du document impossible.";
       // Même si le proxy BERSA ne peut pas récupérer cette source, tenter son affichage
       // direct dans le lecteur isolé et conserver l'extrait fourni par le moteur.
-      setSourceReader({
-        candidateId: candidate.candidateId,
-        contentType: "text/plain",
-        text: "Le contenu complet n’a pas pu être récupéré par BERSA : " + detail + "\\n\\nExtrait de la notice :\\n" + (candidate.excerpt || "Aucun extrait disponible.") ,
-        url: "",
-      });
-      setQuarantineMessage("Affichage direct du site tenté. Le téléchargement ou l’enregistrement original peut rester indisponible pour cette source : " + detail);
+      // Ne pas remplacer le site original par un faux aperçu composé d'un simple
+      // extrait. Laisser le lecteur afficher l'URL réelle et proposer son ouverture
+      // externe lorsque le serveur distant interdit l'intégration en iframe.
+      setSourceReader(null);
+      setQuarantineMessage("Le chargement intégré a échoué : " + detail + " Utilisez « Ouvrir le site original » pour consulter la page complète.");
     } finally {
       if (requestId === sourceReaderRequestRef.current) setSourceReaderBusy(false);
     }
@@ -656,6 +654,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         downloadAnchor.remove();
         downloadedSuccessfully = true;
         setDownloadReady({ url: objectUrl, name: fileName });
+        // Le parcours reste sur la page source : Suivant apparaît après le téléchargement.
+        setWorkflowDocumentReady(true);
       }
       setDownloadFallbackUrl("");
 
@@ -704,14 +704,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (quarantinedDocumentId) setSelectedQuarantineDocumentIds((current) => current.includes(quarantinedDocumentId) ? current : [...current, quarantinedDocumentId]);
         setWorkflowDocumentReady(true);
         const quarantineListLoaded = await loadQuarantinedDocuments(true, selected.candidateId);
-        setWorkflowStep(2);
         setQuarantineMessage(quarantineListLoaded
-          ? "Document téléchargé et enregistré dans la quarantaine privée BERSA. Il est sélectionnable pour vérification et reste exclu de l’entraînement."
-          : "Document téléchargé et enregistré dans la quarantaine privée BERSA, mais l’actualisation de la liste a échoué. Appuyez sur Actualiser pour le retrouver.");
+          ? "Document original téléchargé et enregistré dans la quarantaine privée BERSA. Le bouton Suivant permet de poursuivre la vérification."
+          : "Document téléchargé et enregistré dans la quarantaine privée BERSA, mais l’actualisation de la liste a échoué. Vous pouvez poursuivre puis actualiser la liste.");
 
       } else {
-        setWorkflowDocumentReady(false);
-        setQuarantineMessage("Téléchargement terminé : " + fileName + ". Pour poursuivre le parcours BERSA, utilisez « Télécharger + enregistrer » afin de placer le document en quarantaine.");
+        setWorkflowDocumentReady(true);
+        setQuarantineMessage("Téléchargement original terminé : " + fileName + ". Vous pouvez poursuivre. Pour l'entraînement, le document devra ensuite être enregistré et vérifié.");
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : "erreur inconnue.";
@@ -1284,7 +1283,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { sourceReaderRequestRef.current += 1; setSourceReaderBusy(false); setSelectedSource(null); setSourceReader(null); setSourceDownloadLinks([]); }}>
                 <X className="size-4" />
               </Button>
-              <div className="grid w-full grid-cols-3 gap-2">
+              <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", Boolean(selectedWorkflowCandidate), true)}>
                   {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}{selectedWorkflowCandidate ? "Télécharger + enregistrer" : "Télécharger"}
@@ -1297,6 +1296,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   onClick={() => void shareSelectedSource(selectedSource)}>
                   <Share2 className="mr-1 size-3.5" />Partager
                 </Button>
+                {workflowDocumentReady && <Button type="button" size="sm" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
+                  onClick={showQuarantineStep}>
+                  Suivant <span aria-hidden="true">→</span>
+                </Button>}
               </div>
               {!selectedWorkflowCandidate && <p className="w-full text-[10px] leading-4 text-amber-700">Cette source doit être inscrite au registre documentaire avant son enregistrement en quarantaine.</p>}
             </div>
@@ -1332,7 +1335,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 src={selectedSource.url}
                 title={"Site externe : " + selectedSource.title}
                 referrerPolicy="no-referrer"
-                sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads"
                 loading="eager"
                 className="h-full min-h-[65vh] w-full flex-1 rounded-lg border bg-white"
               />
