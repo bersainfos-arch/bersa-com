@@ -124,6 +124,15 @@ describe("BERSA research engine planning", () => {
     expect(ranked[0]?.title).toBe("Open PDF");
   });
 
+  it("prioritizes substantive Web pages over bare PDF links when authority and relevance are comparable", () => {
+    const sources = [
+      { title: "Direct PDF", url: "https://example.org/report.pdf", excerpt: "Fichier intégral", provider: "Google Documents" as const, downloadable: true },
+      { title: "Full publication page", url: "https://example.net/publication", excerpt: "Texte intégral de la publication avec analyse, contexte, résultats et informations détaillées sur le sujet recherché.", provider: "Google" as const, contentFetched: true },
+    ];
+    const ranked = rankResearchSources(sources, "publication informations sujet recherché");
+    expect(ranked[0]?.title).toBe("Full publication page");
+  });
+
   it("deduplicates equivalent URLs while preserving the richer excerpt", () => {
     const sources = [
       { title: "Short", url: "https://www.example.com/report?utm_source=google#section", excerpt: "Résumé bref", provider: "Bing" as const },
