@@ -500,8 +500,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         }
       } else {
         setDownloadReady(null);
-        setDownloadFallbackUrl("");
-        setQuarantineMessage("Téléchargement direct indisponible : " + detail + " BERSA ne vous redirige pas vers un site tiers ; choisissez une autre version publique ou fournissez le fichier autorisé.");
+        // Fallback sûr : laisser l’utilisateur ouvrir la page source officielle,
+        // vérifier le contenu et télécharger depuis le site éditeur lui-même.
+        setDownloadFallbackUrl(selected.canonicalUrl);
+        setQuarantineMessage("Téléchargement automatique indisponible : " + detail + " Ouvrez la source officielle, vérifiez le document, puis utilisez son propre bouton de téléchargement. Vous pourrez ensuite importer le fichier autorisé dans BERSA.");
       }
     } finally { setSourceDownloadBusy(false); }
   }
@@ -956,7 +958,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                           {sourceDownloadBusy ? <><LoaderCircle className="mr-2 size-4 shrink-0 animate-spin" />Récupération…</> : <><FileText className="mr-2 size-4 shrink-0" />Télécharger et ajouter le document</>}
                         </Button>
                         
-                        {downloadFallbackUrl && <p className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Le serveur de l’éditeur ne permet pas le transfert automatique de cette ressource.</p>}
+                        {downloadFallbackUrl && <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><p>Le transfert automatique n’est pas disponible pour cette source. Vous pouvez tout de même consulter le contenu et récupérer le fichier directement auprès de son éditeur.</p><a href={downloadFallbackUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="flex min-h-11 items-center justify-center rounded-lg border border-amber-300 bg-white px-3 py-2 text-center font-semibold underline underline-offset-2">Ouvrir la source et télécharger depuis le site ↗</a><p>Après téléchargement, revenez ici et utilisez l’ajout manuel du fichier si nécessaire. BERSA ne contourne ni les protections ni les restrictions du site.</p></div>}
                         {downloadReady && <div className="w-full min-w-0 space-y-2 rounded-lg border border-green-200 bg-green-50 p-3 text-xs text-slate-800" role="status"><p className="break-all font-semibold">Document prêt : {downloadReady.name}</p><a href={downloadReady.url} download={downloadReady.name} onClick={() => setQuarantineMessage("Téléchargement demandé : " + downloadReady.name)} className="flex min-h-12 w-full min-w-0 items-center justify-center rounded-lg bg-slate-900 px-3 py-3 text-center font-semibold leading-5 text-white hover:bg-slate-700">Enregistrer le fichier sur mon téléphone</a><a href={downloadReady.url} target="_blank" rel="noopener noreferrer" className="block break-words text-center font-medium text-slate-700 underline underline-offset-2">Ouvrir le document si l’enregistrement est bloqué</a><p className="break-words text-[11px] leading-4 text-slate-600">Le fichier original et son texte extrait sont conservés automatiquement dans l’espace privé BERSA.</p></div>}
                       </div>
                       <p className="rounded-lg border bg-background p-3 text-xs leading-5 text-muted-foreground">Après le téléchargement, BERSA conserve automatiquement le fichier original et le texte extrait dans la quarantaine privée. Il n’est pas nécessaire de sélectionner ou de téléverser une seconde fois le même document.</p>
