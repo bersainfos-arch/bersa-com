@@ -886,18 +886,18 @@ function BersaAIPage() {
                                 try { domain = new URL(source.url).hostname.replace(/^www\./, ""); } catch { domain = source.provider; }
                                 return (
                                   <div key={source.url + sourceIndex} className="min-w-0 rounded-lg border bg-muted/20 p-2.5">
-                                    <a href={source.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-start gap-2 text-sm font-medium text-primary underline-offset-2 hover:underline">
-                                      <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`} alt="" className="mt-0.5 size-4 shrink-0 rounded-sm" loading="lazy" />
-                                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">[{sourceIndex + 1}]</span>
-                                      <span className="min-w-0 break-words">{source.title}</span>
-                                    </a>
-                                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
-                                      <span>{domain}</span>
-                                      <span>·</span>
+                                    <div className="flex min-w-0 items-center gap-2 text-[10px] text-muted-foreground">
+                                      <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`} alt="" className="size-4 shrink-0 rounded-sm" loading="lazy" />
+                                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-semibold">[{sourceIndex + 1}]</span>
                                       <span>{source.provider}</span>
-                                      {source.publishedAt && <><span>·</span><span>Publié : {source.publishedAt}</span></>}
-                                      {source.contentFetched && <><span>·</span><span>Extrait de page récupéré</span></>}
+                                      {source.downloadable && <span className="font-semibold text-emerald-700">Document direct</span>}
+                                      {source.publishedAt && <span>· Publié : {source.publishedAt}</span>}
                                     </div>
+                                    <h4 className="mt-2 min-w-0 break-words text-sm font-semibold leading-5 text-foreground">{source.title}</h4>
+                                    {source.excerpt && <p className="mt-1.5 min-w-0 break-words text-xs leading-5 text-muted-foreground">{source.excerpt.slice(0, 360)}{source.excerpt.length > 360 ? "…" : ""}</p>}
+                                    <a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-2 block min-w-0 border-t border-border/50 pt-2 text-xs text-primary underline underline-offset-2 break-all">
+                                      {source.url}
+                                    </a>
                                   </div>
                                 );
                               })}
