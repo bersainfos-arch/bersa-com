@@ -20,8 +20,8 @@ function safeUrl(raw: string) {
     httpsUrl.protocol = "https:";
     if (isTrustedBersaSourceUrl(httpsUrl.toString())) url = httpsUrl;
   }
-  if (!isTrustedBersaSourceUrl(url.toString())) {
-    throw new Error("Téléchargement refusé : domaine HTTPS non pris en charge.");
+  if (!isSafeBersaPublicHttpsUrl(url.toString())) {
+    throw new Error("Téléchargement refusé : seule une adresse HTTPS publique valide est acceptée.");
   }
   return url;
 }
@@ -109,8 +109,13 @@ async function handleDownload(request: Request) {
     // Une URL de page HTML doit fournir le texte de cette page, pas être remplacée
     // par un PDF secondaire trouvé dans ses liens. Les URLs PDF/DOCX directes
     // restent téléchargées dans leur format original.
-    const allowedType = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg", "application/octet-stream"];
-    if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");
+    // Recherche et téléchargement généralistes : conserver tout type MIME public.
+    // La quarantaine textuelle reste limitée aux formats que l'extracteur sait traiter.
+    if (!/^[a-z0-9!#    const allowedType = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg", "application/octet-stream"];
+    if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");^_.+-]+\/[a-z0-9!#    const allowedType = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg", "application/octet-stream"];
+    if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");^_.+-]+$/i.test(contentType)) {
+      throw new Error("Type de contenu source invalide.");
+    }
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
     const isDocxSignature = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
@@ -181,7 +186,10 @@ async function handleDownload(request: Request) {
     if ((contentType === "image/png" && !isPngSignature) || (contentType === "image/jpeg" && !isJpegSignature)) {
       throw new Error("Le fichier image reçu ne correspond pas à son format déclaré.");
     }
-    if (contentType === "application/octet-stream") throw new Error("Le serveur a renvoyé un fichier binaire non identifié.");
+    if (contentType === "application/octet-stream" && !isPdfSignature && !isDocxSignature) {
+      // Binaire inconnu : il reste téléchargeable, sans interprétation ni exécution.
+      contentType = "application/octet-stream";
+    }
     const name = (candidate.title || "document-bersa").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "document-bersa";
     return new Response(bytes, {
       headers: {
