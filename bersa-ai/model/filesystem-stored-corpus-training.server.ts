@@ -62,7 +62,7 @@ export function trainBersaFromPrivateFilesystemCorpus(
   return trainBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaFilesystemStore(),
-      });
+  });
 }
 
 /**
@@ -103,7 +103,7 @@ export async function trainBersaAdaptivelyFromPrivateFilesystemCorpus(
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     runtimeMemoryReserveBytes: capacity.runtimeReserveBytes ?? 64 * 1024 * 1024,
     store: getBersaFilesystemStore(),
-      });
+  });
   return { ...result, capacityPlan };
 }
 
@@ -220,5 +220,5 @@ export function resumeBersaFromPrivateFilesystemCorpus(
   return resumeBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaFilesystemStore(),
-      });
+  });
 }
