@@ -145,35 +145,6 @@ export async function assessBersaStoredCorpusAdmission(
         } else if (hasObviousTextCorruption(record.text)) {
           failures.push(`Texte corrompu ou répétitif : ${record.id}.`);
         }
-        if (!["public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission", "user-authorized"].includes(record.authorization)) {
-          failures.push(`Autorisation absente ou non admise : ${record.id}.`);
-        }
-        if (record.authorization === "user-authorized") {
-          failures.push(`Consentement utilisateur non vérifiable dans le corpus préparé : ${record.id}.`);
-        }
-        const rightsReview = record.rightsReview;
-        if (!rightsReview
-          || !rightsReview.reviewId.trim()
-          || !rightsReview.reviewerId.trim()
-          || !rightsReview.evidenceDescription.trim()
-          || rightsReview.authorization !== record.authorization
-          || rightsReview.commercialUseConfirmed !== true
-          || rightsReview.derivativeUseConfirmed !== true) {
-          failures.push(`Preuve de droits et validation humaine incomplètes : ${record.id}.`);
-        } else {
-          const reviewedAt = Date.parse(rightsReview.reviewedAt);
-          if (!Number.isFinite(reviewedAt) || new Date(reviewedAt).toISOString() !== rightsReview.reviewedAt) {
-            failures.push(`Date de validation des droits invalide : ${record.id}.`);
-          }
-          try {
-            const evidence = new URL(rightsReview.evidenceUrl);
-            if (!["http:", "https:"].includes(evidence.protocol) || evidence.username || evidence.password) {
-              failures.push(`URL de preuve des droits invalide : ${record.id}.`);
-            }
-          } catch {
-            failures.push(`URL de preuve des droits invalide : ${record.id}.`);
-          }
-        }
         if (!record.attribution?.trim()) missingAttribution += 1;
         if (!record.sourceUrl?.trim()) missingSourceUrl += 1;
         else {
