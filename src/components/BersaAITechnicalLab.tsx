@@ -492,8 +492,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
   async function downloadSelectedSourceDocument(candidateIdOverride = rightsSelectedId, saveToSpace = true, downloadToDevice = true) {
-    const selected = rightsCandidates.find((item) => item.candidateId === candidateIdOverride);
+    const selectedCandidate = rightsCandidates.find((item) => item.candidateId === candidateIdOverride);
+    const selected = selectedCandidate || (selectedSource ? {
+      dossierId: corpusDossier, candidateId: "", canonicalUrl: selectedSource.url,
+      title: selectedSource.title, provider: "URL directe", excerpt: selectedSource.excerpt,
+      status: "discovered", latestReview: null,
+    } as RightsCandidate : undefined);
     if (!selected || sourceDownloadBusy) return;
+    if (saveToSpace && !selectedCandidate) {
+      setQuarantineMessage("Cette page n’est pas encore inscrite au registre documentaire : le fichier peut être téléchargé, mais son enregistrement dans la quarantaine nécessite d’abord son inscription et la vérification des droits.");
+      return;
+    }
     let downloadedSuccessfully = false;
     let quarantinedSuccessfully = false;
     let quarantinedDocumentId = "";
@@ -506,7 +515,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId) + "&quarantine=" + (saveToSpace ? "1" : "0"), {
+      const downloadUrl = "/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) +
+        (selected.candidateId ? "&candidateId=" + encodeURIComponent(selected.candidateId) : "&sourceUrl=" + encodeURIComponent(selected.canonicalUrl)) +
+        "&quarantine=" + (saveToSpace ? "1" : "0");
+      const response = await fetch(downloadUrl, {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
       if (!response.ok) {
@@ -1152,8 +1164,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-1 block break-all text-[10px] text-blue-700 underline">Ouvrir la page d’origine · {selectedSource.url}</a>
               </div>
               <div className="grid min-w-[210px] grid-cols-2 gap-2">
-                <Button type="button" size="sm" variant="outline" className="min-h-10 w-full whitespace-nowrap" disabled={!selectedWorkflowCandidate || sourceDownloadBusy}
-                  onClick={() => selectedWorkflowCandidate && void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}>
+                <Button type="button" size="sm" variant="outline" className="min-h-10 w-full whitespace-nowrap" disabled={!selectedSource || sourceDownloadBusy}
+                  onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", false, true)}>
                   {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Download className="mr-1 size-4" />}Télécharger
                 </Button>
                 <Button type="button" size="sm" className="min-h-10 w-full whitespace-nowrap" disabled={!selectedWorkflowCandidate || sourceDownloadBusy}
