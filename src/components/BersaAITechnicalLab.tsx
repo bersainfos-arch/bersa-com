@@ -900,7 +900,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (humanActionRequired) {
         setDownloadReady(null);
         setDownloadFallbackUrl("");
-        setQuarantineMessage(detail);
+        // Le téléchargement doit être effectué par l’utilisateur sur le site
+        // source ; il pourra ensuite sélectionner ce fichier à l’étape 2.
+        setWorkflowDocumentReady(true);
+        setQuarantineMessage(detail + " Après le téléchargement depuis le site original, passez à l’étape 2 puis utilisez « Ajouter un document ».");
       } else if (downloadedSuccessfully) {
         setDownloadFallbackUrl("");
         if (quarantinedSuccessfully) {
