@@ -4,6 +4,8 @@ import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
+import { classifyBersaSourceDossier } from "../../../bersa-ai/model/dossier-source-discovery";
+import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
 
@@ -169,12 +171,13 @@ async function handleQuarantine(request) {
     return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
   }
 
-  const dossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
-  const candidateId = typeof payload.candidateId === "string" ? payload.candidateId : "";
+  const sourceDossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
+  let dossierId = sourceDossierId;
+  let candidateId = typeof payload.candidateId === "string" ? payload.candidateId : "";
   const sourceContent = typeof payload.sourceContent === "string" ? payload.sourceContent : "";
   const sourceEncoding = payload.sourceEncoding === "base64" ? "base64" : "text";
   const contentType = typeof payload.contentType === "string" ? payload.contentType.toLowerCase().split(";")[0].trim() : "";
-  if (!DOSSIERS.has(dossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
+  if (!DOSSIERS.has(sourceDossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
     return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
   }
   const isPdf = contentType === "application/pdf";
@@ -209,7 +212,7 @@ async function handleQuarantine(request) {
 
   try {
     const { data: rows, error: candidateError } = await supabaseAdmin.rpc("bersa_list_source_candidates", {
-      p_dossier_id: dossierId, p_limit: 5000,
+      p_dossier_id: sourceDossierId, p_limit: 5000,
     });
     if (candidateError) throw new Error(candidateError.message);
     if (!Array.isArray(rows)) throw new Error("Registre des sources indisponible.");
@@ -277,6 +280,22 @@ async function handleQuarantine(request) {
       : nativeExtraction;
     const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned) ? Math.max(1, Math.min(500, payload.ocrPagesScanned)) : 0;
     const ocrPartial = useOcr && payload.ocrPartial === true;
+
+    // Classer après récupération et extraction du document réel.
+    dossierId = classifyBersaSourceDossier(extracted.title || candidate.title, extracted.text);
+    if (!DOSSIERS.has(dossierId)) dossierId = "general";
+    if (dossierId !== sourceDossierId) {
+      const targetCandidate = {
+        dossierId, title: (extracted.title || candidate.title || "Document sans titre").slice(0, 300),
+        url: candidate.canonicalUrl, provider: candidate.provider || "BERSA-LM",
+        excerpt: extracted.text.slice(0, 2000), publishedAt: candidate.publishedAt || undefined,
+        discoveryStatus: "candidate_only", rightsStatus: "not_assessed",
+        fullTextStatus: "not_retrieved", trainingEligible: false,
+      };
+      await syncBersaDiscoveredSourcesWithServer(dossierId, [targetCandidate]);
+      const candidateDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dossierId + String.fromCharCode(10) + candidate.canonicalUrl));
+      candidateId = [...new Uint8Array(candidateDigest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+    }
 
     const bytes = new TextEncoder().encode(extracted.text);
     const sha256 = await sha256Hex(bytes);

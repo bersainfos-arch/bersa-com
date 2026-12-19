@@ -29,7 +29,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [results, setResults] = useState<TestResult[]>([]);
   const [running, setRunning] = useState(false);
   const [researchQuery, setResearchQuery] = useState("intelligence artificielle et éducation");
-  const [documentSearchQuery, setDocumentSearchQuery] = useState("intelligence artificielle et éducation en Afrique");
+  const [documentSearchQuery, setDocumentSearchQuery] = useState("");
   const [documentSearchSources, setDocumentSearchSources] = useState<ResearchSource[]>([]);
   const [documentSearchWarnings, setDocumentSearchWarnings] = useState<string[]>([]);
   const [documentSearchGoogleUrl, setDocumentSearchGoogleUrl] = useState("");
@@ -46,8 +46,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusId, setCorpusId] = useState("bersa-general-20261216");
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [workflowStep, setWorkflowStep] = useState(1);
-  const [workflowNavigationMessage, setWorkflowNavigationMessage] = useState("");
-  const [, setQuarantineSaved] = useState(false);
+  const [workflowDocumentReady, setWorkflowDocumentReady] = useState(false);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -182,7 +181,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function loadRightsCandidates(query = ""): Promise<boolean> {
     setRightsLoading(true);
-    setRightsMessage("Recherche libre sur le Web, puis classement automatique des résultats…");
+    setRightsMessage("Recherche en cours…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -213,8 +212,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsCandidates(candidates);
       setDocumentSearchSources(candidates.map((candidate) => ({ title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt, provider: candidate.provider as ResearchSource["provider"], contentFetched: false })));
       setDocumentSearchWarnings(discovery.warnings ?? []);
-      setRightsSelectedId(candidates[0]?.candidateId ?? "");
-      setRightsMessage((discovery.found ?? 0) + " résultat(s) trouvés · " + candidates.length + " notice(s) classée(s) automatiquement dans les dossiers BERSA." + (discovery.warnings?.length ? " " + discovery.warnings.slice(0, 2).join(" ") : ""));
+      setRightsSelectedId("");
+      setRightsMessage((discovery.found ?? candidates.length) + " résultat(s).");
       return true;
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
@@ -557,10 +556,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       if (saveToSpace) {
         quarantinedSuccessfully = true;
-        setQuarantineSaved(true);
+        setWorkflowDocumentReady(true);
         void loadQuarantinedDocuments(true);
         setQuarantineMessage("Document enregistré dans l’espace privé BERSA. Il reste en quarantaine et n’est pas encore admis à l’entraînement.");
+
       } else {
+        setWorkflowDocumentReady(true);
         setQuarantineMessage("Téléchargement terminé : " + fileName + ".");
       }
     } catch (error) {
@@ -673,7 +674,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (!retry.ok) throw new Error(result.error || "Mise en quarantaine après OCR impossible.");
         if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
       } else if (!response.ok) throw new Error(result.error || "Mise en quarantaine impossible.");
-      setQuarantineSaved(true);
+      setWorkflowDocumentReady(true);
       void loadQuarantinedDocuments(true);
       setQuarantineMessage(
         "Document conservé en quarantaine privée (" + (result.characterCount ?? 0).toLocaleString() +
@@ -919,87 +920,33 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     "economy-development": "Économie et développement", health: "Santé",
     environment: "Environnement",
   } as Record<string, string>)[id] || "À classer";
-  async function advanceWorkflowStep() {
-    if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsOcrBusy) return;
-    setWorkflowNavigationMessage("");
-    if (workflowStep === 1 && (!rightsCandidates.length || !rightsSelectedId)) {
-      setWorkflowNavigationMessage("Lancez la recherche et sélectionnez un document avant de continuer.");
-      return;
-    }
-    if (workflowStep === 2 || workflowStep === 3) {
-      const { data, error } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (error || !token) {
-        setWorkflowNavigationMessage("Session expirée. Reconnectez-vous puis réessayez.");
-        return;
-      }
-      setQuarantineListBusy(true);
-      try {
-        const selectedCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
-        if (!selectedCandidate) {
-          setWorkflowNavigationMessage("Sélectionnez d’abord un résultat.");
-          return;
-        }
-        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(selectedCandidate.dossierId) + "&limit=100", {
-          headers: { authorization: "Bearer " + token }, cache: "no-store",
-        });
-        const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
-        if (!response.ok) {
-          setWorkflowNavigationMessage(result.error || "Lecture de la quarantaine impossible.");
-          return;
-        }
-        const documents = result.documents ?? [];
-        setQuarantineDocuments(documents);
-        const selectedDocument = documents.find((item) => item.candidate_id === rightsSelectedId);
-        if (!selectedDocument) {
-          setWorkflowNavigationMessage("Téléchargez d’abord le document sélectionné : il sera enregistré automatiquement dans le stockage privé.");
-          return;
-        }
-        if (workflowStep === 3 && selectedDocument.extracted_characters <= 0) {
-          setWorkflowNavigationMessage("Le document est conservé, mais son texte n’est pas encore exploitable. Vérifiez le fichier ou relancez l’extraction.");
-          return;
-        }
-      } catch (error) {
-        setWorkflowNavigationMessage(error instanceof Error ? error.message : "Vérification du document impossible.");
-        return;
-      } finally {
-        setQuarantineListBusy(false);
-      }
-    }
-    setWorkflowNavigationMessage("");
-    setWorkflowStep((step) => Math.min(4, step + 1));
+  function returnToSearchStep() {
+    if (!sourceDownloadBusy) setWorkflowStep(1);
+  }
+
+  function showQuarantineStep() {
+    if (sourceDownloadBusy || quarantineListBusy || !workflowDocumentReady) return;
+    setWorkflowStep(2);
+    void loadQuarantinedDocuments(true);
   }
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 px-3 py-4 sm:px-5">
-      <header className="rounded-2xl bg-gradient-to-br from-[#111a45] via-[#253b86] to-[#5264c8] p-5 text-white">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-200">BERSA · Tests techniques</p>
-        <h1 className="mt-1 text-2xl font-extrabold">Moteur de recherche BERSA-LM</h1>
-        <p className="mt-2 text-sm leading-5 text-indigo-100">Recherchez une ressource, ouvrez sa page, puis téléchargez-la ou enregistrez-la dans votre espace documentaire privé.</p>
-      </header>
-
-      <nav aria-label="Étapes de recherche documentaire" className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <li className="flex min-w-0 items-start gap-2">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800">1</span>
-            <span className="min-w-0"><strong className="block text-xs text-slate-900">Rechercher</strong><span className="block text-[10px] leading-4 text-slate-500">Sujet, mots-clés ou URL</span></span>
-          </li>
-          <li className="flex min-w-0 items-start gap-2">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">2</span>
-            <span className="min-w-0"><strong className="block text-xs text-slate-900">Ouvrir</strong><span className="block text-[10px] leading-4 text-slate-500">Consulter la source</span></span>
-          </li>
-          <li className="flex min-w-0 items-start gap-2">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">3</span>
-            <span className="min-w-0"><strong className="block text-xs text-slate-900">Télécharger</strong><span className="block text-[10px] leading-4 text-slate-500">Ajout automatique en quarantaine</span></span>
-          </li>
-          <li className="flex min-w-0 items-start gap-2">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">4</span>
-            <span className="min-w-0"><strong className="block text-xs text-slate-900">Vérifier</strong><span className="block text-[10px] leading-4 text-slate-500">Droits puis intégration autorisée</span></span>
-          </li>
+      <nav aria-label="Étapes de recherche documentaire" className="rounded-2xl border bg-white p-3 shadow-sm">
+        <ol className="grid grid-cols-2 gap-2">
+          {["Recherche et téléchargement", "Quarantaine"].map((label, index) => {
+            const number = index + 1;
+            const active = workflowStep === number;
+            const complete = workflowStep > number;
+            return <li key={label}><button type="button" aria-current={active ? "step" : undefined}
+              onClick={() => { if (number === 1) returnToSearchStep(); else if (number === 2 && workflowStep === 2) showQuarantineStep(); }}
+              disabled={number === 2 && (workflowStep !== 2 || !workflowDocumentReady)}
+              className={"flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-2 text-xs font-semibold " + (active ? "bg-blue-700 text-white" : complete ? "bg-blue-50 text-blue-800" : "bg-slate-50 text-slate-500")}>
+              <span className={"flex size-6 items-center justify-center rounded-full bg-white text-[11px] " + (active ? "text-blue-700" : "text-slate-600")}>{number}</span>{label}</button></li>;
+          })}
         </ol>
       </nav>
-
-      <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+      {workflowStep === 1 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <form role="search" className="relative w-full" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
           <input
             type="search"
@@ -1033,29 +980,22 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               : <Search className="size-5" />}
           </Button>
         </form>
-        <p className="text-[11px] leading-5 text-slate-500">La recherche couvre les domaines documentaires BERSA. Chaque résultat est classé automatiquement selon son titre et son extrait ; les documents ambigus restent dans « Général ». Vous pourrez corriger le classement si nécessaire. Les sources restent à vérifier : aucun document n’est admis automatiquement à l’entraînement.</p>
         {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
-        {documentSearchWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{documentSearchWarnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}
-        {!documentSearchBusy && documentSearchQuery.trim().length >= 3 && documentSearchSources.length === 0 && rightsMessage.includes("0 résultat") && <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-700">Aucun résultat pour cette recherche dans les sources actuellement accessibles. Essayez des mots-clés plus simples ou une formulation différente. Les sources non indexées ne sont pas nécessairement absentes du Web.</div>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
-          <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-slate-900">Résultats</h2><span className="text-xs text-slate-500">{documentSearchSources.length} source(s)</span></div>
           {documentSearchSources.map((source, index) => {
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
-            return <article key={source.url + index} className="rounded-xl border border-slate-200 p-3">
-              <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700">{source.provider}</span>{candidate && <span className="rounded-md bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-800">Dossier suggéré : {dossierLabel(candidate.dossierId)}</span>}{source.publishedAt && <span className="text-[10px] text-slate-500">{source.publishedAt}</span>}</div>
-              <button type="button" disabled={!candidate || sourceReaderBusy} onClick={() => candidate && void openSourceInReader(candidate)} className="mt-2 block text-left text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2 disabled:opacity-60">{source.title}</button>
-              {source.excerpt && <p className="mt-1 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button type="button" size="sm" variant="outline" disabled={!candidate || sourceReaderBusy} onClick={() => candidate && void openSourceInReader(candidate)}><BookOpen className="mr-1 size-3" />Ouvrir dans BERSA</Button>
-                
-                <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-9 items-center gap-1 rounded-md border px-3 text-xs font-medium text-slate-700">Site d’origine <ExternalLink className="size-3" /></a>
-              </div>
+            return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-2">
+              <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
+                className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title}</a>
+              <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(2); void openSourceInReader(candidate); } }}
+                className="mt-1 block break-all text-[11px] text-slate-500">{source.url}</a>
             </article>;
-          })}
-        </div>}
-      </section>
+          })}        </div>}
+      </section>}
 
-      {selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
+      {workflowStep === 1 && selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-blue-50 p-3">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">Lecteur BERSA-LM</p>
@@ -1063,8 +1003,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <p className="mt-1 break-all text-[10px] text-slate-500">{selectedWorkflowCandidate.canonicalUrl}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy || sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}><Download className="mr-1 size-4" />Télécharger</Button>
-            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy || sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Database className="mr-1 size-4" />Enregistrer</Button>
+            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}><Download className="mr-1 size-4" />Télécharger</Button>
+            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Database className="mr-1 size-4" />Enregistrer</Button>
           </div>
         </div>
         <div className="bg-slate-50 p-2">
@@ -1084,27 +1024,31 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           )}
           {!sourceReaderBusy && sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId && <div className="rounded-lg border bg-white p-4 text-sm leading-6 text-slate-600">Ouvrez ce résultat pour charger son contenu ici. BERSA tente l’affichage du site original et présente aussi le texte récupérable si l’éditeur bloque l’intégration.</div>}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3">
-          <p className="text-[11px] leading-5 text-slate-600">Télécharger récupère le fichier accessible sur le site. Enregistrer conserve automatiquement l’original et son texte extrait dans la quarantaine BERSA, sans admission automatique à l’entraînement.</p>
-          <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-xs font-medium">Site d’origine <ExternalLink className="size-4" /></a>
+
+        <div className="flex items-center justify-between gap-2 border-t p-3">
+          <Button type="button" size="sm" variant="outline" onClick={returnToSearchStep}>Retour à la recherche</Button>
+          <Button type="button" size="sm" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
         </div>
       </section>}
 
       {(sourceDownloadBusy || quarantineMessage) && <p role="status" className="rounded-xl border bg-white p-3 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document en cours…" : quarantineMessage}</p>}
 
-      <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+      {workflowStep === 2 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h2 className="text-sm font-bold text-slate-900">Mon espace documentaire</h2><p className="mt-1 text-[11px] text-slate-500">Documents enregistrés dans la quarantaine privée, tous dossiers confondus.</p></div>
           <Button type="button" size="sm" variant="outline" disabled={quarantineListBusy} onClick={() => void loadQuarantinedDocuments()}>{quarantineListBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Actualiser</Button>
         </div>
         {quarantineDocuments.length === 0 ? <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Aucun document affiché. Enregistrez une source puis actualisez cet espace.</p> : <div className="space-y-2">
           {quarantineDocuments.map((document) => <div key={document.document_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-            <div className="min-w-0"><p className="break-all text-xs font-semibold text-slate-800">{document.document_id}</p><p className="mt-1 text-[10px] text-slate-500">{document.media_type} · {document.extracted_characters.toLocaleString()} caractères extraits · {new Date(document.created_at).toLocaleDateString()}</p></div>
+            <div className="min-w-0"><p className="break-all text-xs font-semibold text-slate-800">{document.document_id}</p><p className="mt-1 text-[10px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères · {new Date(document.created_at).toLocaleDateString()}</p></div>
             <Button type="button" size="sm" variant="outline" disabled={quarantinePreviewBusy} onClick={() => void openQuarantinedDocument(document.document_id)}><BookOpen className="mr-1 size-3" />Consulter</Button>
           </div>)}
         </div>}
         {quarantinePreview && <div className="space-y-2 rounded-xl border bg-slate-50 p-3"><p className="text-xs font-semibold">Aperçu du texte extrait</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-slate-700">{quarantinePreview.content}</pre><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Télécharger le texte extrait</Button><Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Fichier original</Button></div></div>}
-      </section>
+        <div className="border-t pt-3">
+          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(1)}>Retour au document</Button>
+        </div>
+      </section>}
     </main>
   );
 }
