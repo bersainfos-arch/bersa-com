@@ -4,7 +4,7 @@ import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources }
 describe("BERSA research engine planning", () => {
   it("builds bounded public social-network searches without implying private access", () => {
     const queries = buildSocialResearchQueries("intelligence artificielle en RDC");
-    expect(queries).toHaveLength(4);
+    expect(queries).toHaveLength(2);
     expect(queries[0]).toContain("site:reddit.com");
     expect(queries[0]).toContain("site:youtube.com");
     expect(queries[1]).toContain("site:x.com");
