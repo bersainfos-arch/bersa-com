@@ -724,7 +724,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (quarantinedSuccessfully) {
           setQuarantineMessage("Document téléchargé et conservé en quarantaine privée. Le registre n’a pas pu être actualisé automatiquement : utilisez « Charger les sources ». " + detail + " Le fichier téléchargé reste disponible : " + downloadedName + ".");
         } else {
-          setQuarantineMessage("Document téléchargé : " + downloadedName + ". L’importation en quarantaine n’a pas abouti : " + detail + " Le fichier reste disponible au téléchargement ; relancez l’import après correction.");
+          setWorkflowDocumentReady(false);
+          setQuarantineMessage("Document téléchargé : " + downloadedName + ". L’importation en quarantaine n’a pas abouti : " + detail + " Le fichier reste disponible au téléchargement ; corrigez l’erreur puis importez-le en quarantaine.");
         }
       } else if (!downloadToDevice) {
         setDownloadReady(null);
