@@ -18,8 +18,10 @@ export function buildSocialResearchQueries(query: string): string[] {
   const normalized = query.trim().replace(/\s+/g, " ").slice(0, 200);
   if (normalized.length < 3) return [];
   return [
-    normalized + " (site:reddit.com OR site:youtube.com OR site:x.com OR site:twitter.com)",
-    normalized + " (site:facebook.com OR site:linkedin.com OR site:instagram.com OR site:tiktok.com)",
+    normalized + " site:reddit.com OR site:youtube.com OR site:youtu.be",
+    normalized + " site:x.com OR site:twitter.com",
+    normalized + " site:facebook.com OR site:instagram.com OR site:tiktok.com",
+    normalized + " site:linkedin.com",
   ];
 }
 
@@ -55,7 +57,8 @@ export function buildResearchQueries(query: string): string[] {
   queries.push(freshnessSensitive
     ? normalized + " " + year + " dernières données et mises à jour"
     : normalized + " " + year + " publication récente dernière version");
-  return [...new Set(queries)].slice(0, 5);
+  queries.push(normalized + " document PDF dépôt archive bibliothèque numérique open access");
+  return [...new Set(queries)].slice(0, 6);
 }
 
 function domainOf(rawUrl: string): string {
@@ -171,7 +174,7 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
     if ((domainCounts.get(item.host) ?? 0) >= 2) continue;
     selected.push(item.source);
     domainCounts.set(item.host, (domainCounts.get(item.host) ?? 0) + 1);
-    if (selected.length >= Math.max(1, Math.min(20, limit))) break;
+    if (selected.length >= Math.max(1, Math.min(30, limit))) break;
   }
   return selected;
 }
