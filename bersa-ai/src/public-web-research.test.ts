@@ -27,6 +27,15 @@ describe("BERSA AI public web research", () => {
       if (url.includes("api.openalex.org/sources")) {
         return new Response(JSON.stringify({ results: [{ id: "https://openalex.org/S123", display_name: "African Legal Studies", type: "journal", host_organization_name: "Academic Press", homepage_url: null, works_count: 350 }] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
+      if (url.includes("api.hal.science/search")) {
+        return new Response(JSON.stringify({ response: { docs: [{ label_s: "HAL open thesis", uri_s: "https://hal.science/hal-123", fileMain_s: "https://hal.science/hal-123/document", producedDateY_i: 2024, docType_s: "ART" }] } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      if (url.includes("api.openaire.eu/graph")) {
+        return new Response(JSON.stringify({ results: [{ id: "openaire-123", mainTitle: "OpenAIRE full text publication", publicationDate: "2023-01-01", bestAccessRight: { label: "Open Access" }, instances: [{ webresources: [{ url: "https://repository.example/open.pdf", resourceType: { typeName: "fulltext" } }] }] }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      if (url.includes("search.worldbank.org/api/v3/wds")) {
+        return new Response(JSON.stringify({ documents: { "WB-1": { display_title: "World Bank public report", docdt: "2024-01-01", pdfurl: "https://documents.worldbank.org/report.pdf", abstract: "Public report abstract." } } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
       if (url.includes("zenodo.org/api/records")) {
         return new Response(JSON.stringify({ hits: { hits: [{ id: 987, access: { status: "open" }, metadata: { title: "Open research dataset", description: "Publicly downloadable file", publication_date: "2025-01-01" }, files: [{ key: "paper.pdf", links: { download: "https://zenodo.org/api/records/987/files/paper.pdf/content" } }] }] } }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
@@ -49,13 +58,16 @@ describe("BERSA AI public web research", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const result = await searchPublicWeb("intelligence artificielle");
-    expect(result.sources).toHaveLength(8);
+    expect(result.sources).toHaveLength(11);
     expect(result.sources.some((source) => source.url === "https://doi.org/10.1000/example")).toBe(true);
     expect(result.sources.some((source) => source.provider === "OpenAlex Publishers" && source.title === "Springer Nature" && source.url === "https://openalex.org/P123")).toBe(true);
     expect(result.sources.some((source) => source.provider === "OpenAlex Sources" && source.title === "African Legal Studies" && source.url === "https://openalex.org/S123")).toBe(true);
     expect(result.sources.some((source) => source.provider === "Crossref Members" && source.title === "Global Academic Press")).toBe(true);
     expect(result.sources.some((source) => source.provider === "Internet Archive" && source.url === "https://archive.org/details/example-book")).toBe(true);
     expect(result.sources.some((source) => source.provider === "Zenodo" && source.url === "https://zenodo.org/api/records/987/files/paper.pdf/content")).toBe(true);
+    expect(result.sources.some((source) => source.provider === "HAL" && source.url === "https://hal.science/hal-123/document")).toBe(true);
+    expect(result.sources.some((source) => source.provider === "OpenAIRE" && source.url === "https://repository.example/open.pdf")).toBe(true);
+    expect(result.sources.some((source) => source.provider === "World Bank Documents" && source.url === "https://documents.worldbank.org/report.pdf")).toBe(true);
     expect(result.context).toContain("Notice d'annuaire");
     expect(result.context).toContain("https://fr.wikipedia.org/?curid=123");
     expect(result.sources.some((source) => source.url === "https://en.wikipedia.org/?curid=123")).toBe(true);
