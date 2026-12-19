@@ -609,7 +609,6 @@ async function readTextWithLimit(response: Response, maxBytes: number): Promise<
   }
 }
 
-export 
 type RobotsRule = { allow: boolean; path: string };
 const robotsCache = new Map<string, { expiresAt: number; rules: RobotsRule[]; unavailable: boolean }>;
 
@@ -653,14 +652,18 @@ async function isAllowedByRobots(target: URL): Promise<boolean> {
     if (robotsCache.size > 500) for (const [key, value] of robotsCache) if (value.expiresAt <= now) robotsCache.delete(key);
     robotsCache.set(origin, cached);
   }
-  if (cached.unavailable) return false;
+  if (!cached || cached.unavailable) return false;
   const path = target.pathname + target.search;
-  const applicable = cached.rules.filter((rule) => path.startsWith(rule.path))
-    .sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
+  const applicable = cached.rules.filter((rule) => {
+    const terminal = rule.path.endsWith("$");
+    const rawPattern = terminal ? rule.path.slice(0, -1) : rule.path;
+    const escaped = rawPattern.split("").map((character) => ".+?^$()|[]".includes(character) ? "\\" + character : character).join("").replace(/\\*/g, ".*");
+    try { return new RegExp("^" + escaped + (terminal ? "$" : "")).test(path); } catch { return false; }
+  }).sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
   return applicable.length === 0 || applicable[0]!.allow;
 }
 
-async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
+export async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
   let currentUrl = source.url;
   for (let redirectCount = 0; redirectCount <= 3; redirectCount++) {
     if (!isPublicWebUrl(currentUrl)) return source;
