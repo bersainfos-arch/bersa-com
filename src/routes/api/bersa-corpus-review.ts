@@ -185,8 +185,8 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     if (!response || !response.ok) throw new Error("La page source ne répond pas correctement (HTTP " + (response?.status ?? "inconnu") + ").");
     const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     const declared = Number(response.headers.get("content-length") || 0);
-    const maximumDocumentBytes = 50 * 1024 * 1024;
-    if (declared > maximumDocumentBytes) throw new Error("Document supérieur à 50 Mio : analyse automatique refusée.");
+    const maximumDocumentBytes = 47 * 1024 * 1024;
+    if (declared > maximumDocumentBytes) throw new Error("Document supérieur à 47 Mio : analyse automatique refusée.");
     const reader = response.body?.getReader();
     if (!reader) throw new Error("Contenu de la source inaccessible.");
     const chunks: Uint8Array[] = [];
