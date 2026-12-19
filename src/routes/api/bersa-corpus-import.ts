@@ -243,6 +243,7 @@ async function handleImport(request: Request): Promise<Response> {
         maxTotalRecords: 1_000,
         maximumCharactersPerRecord: 500_000,
         requireSourceUrl: true,
+        appendOnly: true,
       },
     );
     return Response.json({
