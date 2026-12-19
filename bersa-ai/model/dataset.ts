@@ -210,7 +210,7 @@ export function splitBersaSingleDocumentPilotRecord(
     const upper = Math.min(maximum, target + 160);
     for (let distance = 0; distance <= 160; distance += 1) {
       for (const index of [target - distance, target + distance]) {
-        if (index >= lower && index <= upper && /\\s/u.test(text[index] ?? "")) return index + 1;
+        if (index >= lower && index <= upper && /\s/u.test(text[index] ?? "")) return index + 1;
       }
     }
     return target;
