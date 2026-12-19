@@ -111,7 +111,7 @@ async function handleOperatorCheck(request) {
       const originalPathParts = typeof document.originalStoragePath === "string" ? document.originalStoragePath.split("/") : [];
       if (originalPathParts.length !== 4 || originalPathParts[0] !== "original"
         || originalPathParts[1] !== document.dossierId || originalPathParts[2] !== document.candidateId
-        || !/^[a-f0-9]{64}\\.bin$/.test(originalPathParts[3])) {
+        || !/^[a-f0-9]{64}\.bin$/.test(originalPathParts[3])) {
         return Response.json({ error: "Référence du fichier original incomplète." }, { status: 409 });
       }
       const { data: originalFile, error: originalError } = await supabaseAdmin.storage.from(BUCKET).download(document.originalStoragePath);
@@ -328,8 +328,8 @@ async function handleQuarantine(request) {
   if (!["base64", "text"].includes(sourceEncoding)) {
     return Response.json({ error: "Encodage du fichier non pris en charge." }, { status: 415 });
   }
-  if (!isPdf && !isImage && !isDocx && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values"].includes(contentType)) {
-    return Response.json({ error: "Formats acceptés : PDF à texte natif, Word DOCX, HTML, XML scientifique, texte brut et images PNG/JPEG." }, { status: 415 });
+  if (!isPdf && !isImage && !isDocx && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "application/json"].includes(contentType)) {
+    return Response.json({ error: "Format non pris en charge. Formats acceptés : PDF, DOCX, HTML, XML, JSON, CSV, TSV, Markdown, texte brut et images PNG/JPEG." }, { status: 415 });
   }
   let sourceBytes: Uint8Array;
   if (sourceEncoding === "base64") {
