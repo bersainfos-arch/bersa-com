@@ -78,13 +78,13 @@ async function runBersaDocumentOcrInternal(
   file: File,
   options: BersaOcrOptions = {},
 ): Promise<BersaOcrResult> {
-  const maximumBytes = options.maximumBytes ?? 8 * 1024 * 1024;
+  const maximumBytes = options.maximumBytes ?? 47 * 1024 * 1024;
   const maximumPdfPages = options.maximumPdfPages ?? 8;
   const maximumDimension = options.maximumImageDimension ?? 1600;
   if (!file || file.size <= 0 || file.size > maximumBytes) {
-    throw new Error("Fichier vide ou supérieur à la limite OCR de 8 Mio.");
+    throw new Error("Fichier vide ou supérieur à la limite OCR configurée.");
   }
-  if (!Number.isSafeInteger(maximumPdfPages) || maximumPdfPages < 1 || maximumPdfPages > 12
+  if (!Number.isSafeInteger(maximumPdfPages) || maximumPdfPages < 1 || maximumPdfPages > 30_000
     || !Number.isSafeInteger(maximumDimension) || maximumDimension < 800 || maximumDimension > 3000) {
     throw new Error("Paramètres OCR BERSA invalides.");
   }
@@ -145,7 +145,21 @@ async function runBersaDocumentOcrInternal(
           if (!context) throw new Error("Canvas indisponible pour l’OCR PDF.");
           await page.render({ canvas, canvasContext: context, viewport }).promise;
           const result = await recognizeWithWorker(worker, canvas);
-          if (result.text) recognized.push("[Page " + pageNumber + "]\n" + result.text);
+          if (result.text) {
+            const pageText = "[Page " + pageNumber + "]\n" + result.text;
+            const currentCharacters = recognized.reduce((total, part) => total + part.length + 2, 0);
+            const remainingCharacters = 40_000_000 - currentCharacters;
+            if (remainingCharacters <= 0) {
+              warnings.push("OCR limité aux 40 000 000 caractères ; le document peut être incomplet.");
+              break;
+            }
+            if (pageText.length > remainingCharacters) {
+              recognized.push(pageText.slice(0, remainingCharacters));
+              warnings.push("OCR limité aux 40 000 000 caractères ; le document peut être incomplet.");
+              break;
+            }
+            recognized.push(pageText);
+          }
           if (result.confidence < 45) warnings.push("Confiance OCR faible à la page " + pageNumber + ".");
           canvas.width = 1;
           canvas.height = 1;
@@ -160,7 +174,7 @@ async function runBersaDocumentOcrInternal(
     activeProgressCallback = undefined;
   }
 
-  const text = recognized.join("\n\n").slice(0, 80_000);
+  const text = recognized.join("\n\n");
   if (text.length < 20) warnings.push("Aucun texte OCR exploitable détecté. Cela ne prouve pas l’absence de mentions de droits.");
   const evidence = scanBersaRightsEvidence(text, { scope: "ocr", source: "OCR local · " + file.name });
   options.onProgress?.(1, "Analyse des mentions de droits terminée");
