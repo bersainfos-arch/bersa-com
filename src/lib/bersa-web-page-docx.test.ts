@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { createBersaWebPageDocx } from "./bersa-web-page-docx";
 
 async function readDocx(blob: Blob): Promise<string> {
-  const bytes = await blob.arrayBuffer();
+  const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => reader.result instanceof ArrayBuffer ? resolve(reader.result) : reject(new Error("Lecture DOCX impossible."));
+    reader.onerror = () => reject(reader.error || new Error("Lecture DOCX impossible."));
+    reader.readAsArrayBuffer(blob);
+  });
   const mammoth = await import("mammoth");
   const result = await mammoth.extractRawText({ arrayBuffer: bytes });
   return result.value;
