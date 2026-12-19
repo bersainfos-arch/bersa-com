@@ -141,30 +141,11 @@ async function handleOperatorCheck(request) {
     });
     if (error) throw new Error(error.message);
     const listedDocuments = Array.isArray(data) ? data : [];
-    // Automatically validate each quarantined item when the operator opens its dossier.
-    // Eligibility is granted only after the same server-side checks used by the explicit
-    // validation action: extracted bytes and preserved original bytes must both match SHA-256.
-    const documents = await Promise.all(listedDocuments.map(async (listedDocument) => {
-      if (listedDocument.training_eligible === true || typeof listedDocument.document_id !== "string"
-        || Number(listedDocument.extracted_characters) < 200 || listedDocument.ocr_partial === true) return listedDocument;
-      try {
-        const verifyUrl = new URL(request.url);
-        verifyUrl.search = "?documentId=" + encodeURIComponent(listedDocument.document_id);
-        const verifiedResponse = await handleOperatorCheck(new Request(verifyUrl, {
-          headers: { authorization: request.headers.get("authorization") || "" },
-        }));
-        const verified = await verifiedResponse.json() as { integrityVerified?: boolean; originalIntegrityVerified?: boolean; content?: string; document?: { finalUrl?: string } };
-        if (!verifiedResponse.ok || verified.integrityVerified !== true || verified.originalIntegrityVerified !== true
-          || isAccessChallengeContent(verified.content, verified.document?.finalUrl)) return listedDocument;
-        const { data: marked, error: markError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
-          p_document_id: listedDocument.document_id,
-        });
-        if (markError || !marked || marked.trainingEligible !== true) return listedDocument;
-        return { ...listedDocument, training_eligible: true };
-      } catch {
-        return listedDocument;
-      }
-    }));
+    // Listing is intentionally read-only and lightweight. Integrity checks are
+    // performed only for the document the operator explicitly validates; hashing
+    // every original and extracted file on each dossier refresh made quarantine
+    // navigation scale with the entire corpus and blocked rapid additions.
+    const documents = listedDocuments;
     return Response.json({
       dossierId,
       documents,
@@ -385,8 +366,8 @@ async function handleQuarantine(request) {
       for (const [key, value] of requests) if (value.resetAt <= now) requests.delete(key);
     }
     requests.set(access.identity.userId, { count: 1, resetAt: now + 60_000 });
-  } else if (current.count >= 3) {
-    return Response.json({ error: "Limite de traitement atteinte. Réessayez dans une minute." }, { status: 429 });
+  } else if (current.count >= 20) {
+    return Response.json({ error: "Limite de 20 ajouts par minute atteinte. Réessayez dans une minute." }, { status: 429 });
   } else {
     current.count += 1;
   }
