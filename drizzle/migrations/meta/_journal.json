@@ -190,6 +190,34 @@
       "when": 1797700000001,
       "tag": "0034_bersa_document_media_type_alignment",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797700000002,
+      "tag": "0035_bersa_extraction_character_ceiling",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797700000003,
+      "tag": "0036_bersa_storage_path_regex",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797700000004,
+      "tag": "0037_bersa_quarantine_acquisition_method",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797700000005,
+      "tag": "0038_bersa_quarantine_acquisition_rpc",
+      "breakpoints": true
     }
   ]
 }
