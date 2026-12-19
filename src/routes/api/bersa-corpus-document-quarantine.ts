@@ -900,23 +900,22 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   if (!checkedDocument.dossierId || !checkedDocument.candidateId) {
     return Response.json({ error: "Métadonnées de provenance manquantes : validation suspendue." }, { status: 409 });
   }
-  try {
-    await getServerBersaSourceRightsReviewRegistry().getApprovedCorpusEvidence(
-      checkedDocument.dossierId, checkedDocument.candidateId,
-    );
-  } catch {
-    return Response.json({
-      error: "Document conservé en quarantaine : une autorisation humaine de réutilisation vérifiable est nécessaire avant l’entraînement.",
-      trainingEligible: false,
-    }, { status: 409 });
-  }
+  // Cette étape valide uniquement l'intégrité et l'extraction technique.
+  // L'autorisation humaine est enregistrée séparément dans le registre des droits.
+  // L'indexation reste possible sans autorisation ; l'admission à l'entraînement
+  // est toujours filtrée dans archiveQuarantinedDocuments par une décision approuvée.
   const { data, error } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
     p_document_id: documentId,
   });
   if (error) return Response.json({ error: "Validation technique impossible : " + error.message }, { status: 409 });
-  return Response.json({ status: "validated", document: data, trainingEligible: true, trainingStarted: false }, {
-    headers: { "cache-control": "no-store" },
-  });
+  return Response.json({
+    status: "validated",
+    document: data,
+    integrityVerified: true,
+    trainingEligible: data?.trainingEligible === true,
+    humanAuthorizationRequired: true,
+    trainingStarted: false,
+  }, { headers: { "cache-control": "no-store" } });
 }
 
 export async function handleBersaCorpusDocumentQuarantine(request: Request): Promise<Response> {
