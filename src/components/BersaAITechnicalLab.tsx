@@ -673,19 +673,24 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function loadQuarantinedDocuments(quiet = false): Promise<boolean> {
     setQuarantineListBusy(true);
-    if (!quiet) setQuarantineMessage("Lecture du registre privé de quarantaine…");
+    if (!quiet) setQuarantineMessage("Lecture de tous les dossiers de quarantaine…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=100", {
-        headers: { authorization: "Bearer " + token }, cache: "no-store",
-      });
-      const result = await response.json() as { error?: string; documents?: QuarantineDocument[] };
-      if (!response.ok) throw new Error(result.error || "Lecture de la quarantaine impossible.");
-      setQuarantineDocuments(result.documents ?? []);
+      const dossierIds = ["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"];
+      const responses = await Promise.all(dossierIds.map(async (dossierId) => {
+        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(dossierId) + "&limit=100", {
+          headers: { authorization: "Bearer " + token }, cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
+        if (!response.ok) throw new Error(result.error || "Lecture du dossier " + dossierId + " impossible.");
+        return result.documents ?? [];
+      }));
+      const documents = responses.flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      setQuarantineDocuments(documents);
       setQuarantinePreview(null);
-      if (!quiet) setQuarantineMessage((result.documents ?? []).length + " document(s) conservé(s) dans ce dossier. Aucun n'est admis à l'entraînement.");
+      if (!quiet) setQuarantineMessage(documents.length + " document(s) conservé(s) dans tous les dossiers. Aucun n'est admis à l'entraînement.");
       return true;
     } catch (error) {
       if (!quiet) setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
@@ -906,7 +911,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       setQuarantineListBusy(true);
       try {
-        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=100", {
+        const selectedCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+        if (!selectedCandidate) {
+          setWorkflowNavigationMessage("Sélectionnez d’abord un résultat.");
+          return;
+        }
+        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(selectedCandidate.dossierId) + "&limit=100", {
           headers: { authorization: "Bearer " + token }, cache: "no-store",
         });
         const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
