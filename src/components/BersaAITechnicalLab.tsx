@@ -172,7 +172,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
 
-  async function loadRightsCandidates(): Promise<boolean> {
+  async function loadRightsCandidates(query = ""): Promise<boolean> {
     setRightsLoading(true);
     setRightsMessage("Préparation de la recherche Internet…");
     try {
@@ -183,7 +183,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const discoveryResponse = await fetch("/api/bersa-corpus-discover", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ dossierId: corpusDossier }),
+        body: JSON.stringify({ dossierId: corpusDossier, ...(query.trim() ? { query: query.trim().slice(0, 300) } : {}) }),
         cache: "no-store",
       });
       const discovery = await discoveryResponse.json().catch(() => ({})) as { error?: string; found?: number; total?: number; warnings?: string[] };
@@ -195,6 +195,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (!response.ok) throw new Error(result.error || "Lecture du registre impossible.");
       const candidates = result.candidates ?? [];
       setRightsCandidates(candidates);
+      setDocumentSearchSources(candidates.map((candidate) => ({ title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt, provider: candidate.provider as ResearchSource["provider"], contentFetched: false })));
+      setDocumentSearchWarnings(discovery.warnings ?? []);
       setRightsSelectedId((current) => candidates.some((item) => item.candidateId === current) ? current : candidates[0]?.candidateId ?? "");
       setRightsMessage((discovery.found ?? 0) + " résultat(s) trouvé(s) sur Internet · " + candidates.length + " document(s) disponible(s) dans ce domaine. Sélectionnez un titre pour ouvrir sa source, puis téléchargez-le pour l’ajouter automatiquement." + (discovery.warnings?.length ? " " + discovery.warnings.slice(0, 2).join(" ") : ""));
       return true;
@@ -388,8 +390,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } finally { setRightsBusy(false); }
   }
 
-  async function downloadSelectedSourceDocument() {
-    const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+  async function downloadSelectedSourceDocument(candidateIdOverride = rightsSelectedId, saveToSpace = true, downloadToDevice = true) {
+    const selected = rightsCandidates.find((item) => item.candidateId === candidateIdOverride);
     if (!selected || sourceDownloadBusy) return;
     let downloadedSuccessfully = false;
     let quarantinedSuccessfully = false;
@@ -402,7 +404,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId) + "&quarantine=1", {
+      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId) + "&quarantine=" + (saveToSpace ? "1" : "0"), {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
       if (!response.ok) {
@@ -438,16 +440,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setQuarantinePdfFile(null);
       }
       const objectUrl = URL.createObjectURL(blob);
-      // Start the actual file download from the user's button action.
-      const downloadAnchor = document.createElement("a");
-      downloadAnchor.href = objectUrl;
-      downloadAnchor.download = fileName;
-      downloadAnchor.rel = "noopener";
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-      downloadedSuccessfully = true;
-      setDownloadReady({ url: objectUrl, name: fileName });
+      if (downloadToDevice) {
+        const downloadAnchor = document.createElement("a");
+        downloadAnchor.href = objectUrl;
+        downloadAnchor.download = fileName;
+        downloadAnchor.rel = "noopener";
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+        downloadedSuccessfully = true;
+        setDownloadReady({ url: objectUrl, name: fileName });
+      }
       setDownloadFallbackUrl("");
 
       // Le serveur conserve l'original et son extraction dans la même requête
@@ -456,7 +459,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const serverQuarantineError = response.headers.get("x-bersa-quarantine-error") || "";
       if (serverQuarantineStatus === "quarantined") {
         quarantinedSuccessfully = true;
-      } else if (serverQuarantineStatus === "ocr-required" && (contentType === "application/pdf" || contentType === "image/png" || contentType === "image/jpeg")) {
+      } else if (saveToSpace && serverQuarantineStatus === "ocr-required" && (contentType === "application/pdf" || contentType === "image/png" || contentType === "image/jpeg")) {
         setQuarantineMessage("Document original téléchargé. OCR des pages nécessaires…");
         const ocr = await runBersaDocumentOcr(new File([blob], fileName, { type: contentType }), {
           maximumBytes: 8 * 1024 * 1024,
@@ -483,17 +486,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (!quarantineResponse.ok) throw new Error(quarantineResult.error || "Conservation après OCR impossible.");
         quarantinedSuccessfully = true;
         if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
-      } else {
+      } else if (saveToSpace) {
         throw new Error(serverQuarantineError || "Le fichier a été téléchargé, mais sa conservation privée n’a pas abouti.");
       }
-      quarantinedSuccessfully = true;
-      setQuarantineSaved(true);
-      void loadQuarantinedDocuments(true);
-      setQuarantineMessage(
-        "Document original téléchargé et conservé en quarantaine privée. La liste se synchronise en arrière-plan." +
-        (response.headers.get("x-bersa-quarantine-sha256") ? " Empreinte : " + response.headers.get("x-bersa-quarantine-sha256") + "." : "") +
-        " Le document reste exclu de l’entraînement."
-      );
+      if (saveToSpace) {
+        quarantinedSuccessfully = true;
+        setQuarantineSaved(true);
+        void loadQuarantinedDocuments(true);
+        setQuarantineMessage("Document enregistré dans l’espace privé BERSA. Il reste en quarantaine et n’est pas encore admis à l’entraînement.");
+      } else {
+        setQuarantineMessage("Téléchargement terminé : " + fileName + ".");
+      }
     } catch (error) {
       const detail = error instanceof Error ? error.message : "erreur inconnue.";
       if (downloadedSuccessfully) {
@@ -768,10 +771,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setDocumentSearchWarnings([]);
     setDocumentSearchGoogleUrl("");
     try {
-      const result = await searchPublicWeb(query);
-      setDocumentSearchSources(result.sources);
-      setDocumentSearchWarnings(result.warnings);
-      setDocumentSearchGoogleUrl(result.googleSearchUrl ?? "");
+      const ok = await loadRightsCandidates(query);
+      if (!ok) setDocumentSearchWarnings(["La recherche n’a pas abouti. Vérifiez votre connexion et votre accès opérateur."]);
     } catch (error) {
       setDocumentSearchWarnings([error instanceof Error ? error.message : "La recherche documentaire est momentanément indisponible."]);
     } finally {
