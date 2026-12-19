@@ -17,6 +17,8 @@ export interface BersaExtractedDocument {
   readonly text: string;
   readonly characterCount: number;
   readonly paragraphCount: number;
+  /** Known physical page count; omitted when the source format does not expose it. */
+  readonly pageCount?: number;
   readonly extractionStatus: "extracted" | "insufficient_text" | "unsupported";
   readonly trainingEligible: false;
   readonly warnings: readonly string[];
