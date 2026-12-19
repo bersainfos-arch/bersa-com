@@ -30,5 +30,5 @@ export function ingestBersaDossierJsonlToPrivateFilesystem(
   return ingestBersaDossierJsonlToStore(dossierId, chunks, {
     ...options,
     store: getBersaFilesystemStore(),
-      });
+  });
 }
