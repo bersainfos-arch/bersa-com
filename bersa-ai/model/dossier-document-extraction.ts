@@ -99,7 +99,7 @@ export function extractBersaDocumentText(
   const maximumOutput = options.maximumOutputCharacters ?? 500_000;
   const minimumText = options.minimumTextCharacters ?? 200;
   if (!Number.isSafeInteger(maximumInput) || maximumInput < 1_000 || maximumInput > 50_000_000
-    || !Number.isSafeInteger(maximumOutput) || maximumOutput < 200 || maximumOutput > 40_000_000
+    || !Number.isSafeInteger(maximumOutput) || maximumOutput < 200 || maximumOutput > 50_000
     || !Number.isSafeInteger(minimumText) || minimumText < 1 || minimumText > maximumOutput) {
     throw new Error("Invalid BERSA document extraction limits.");
   }
