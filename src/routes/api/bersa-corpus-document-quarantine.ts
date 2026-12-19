@@ -260,8 +260,32 @@ async function archiveQuarantinedDocuments(payload) {
     const content = await file.text();
     if (!content.trim() || content.length > 40_000_000
       || isAccessChallengeContent(content, document.finalUrl)
-      || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256) {
-      throw new Error("Le texte ou l’empreinte du document " + documentId + " est invalide.");
+      || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256
+      || content.length !== Number(document.extractedCharacters)
+      || document.ocrPartial === true) {
+      throw new Error("Le texte extrait est incomplet ou son empreinte ne correspond pas pour le document " + documentId + ".");
+    }
+
+    // Recheck the preserved original at archive time as well. A document must
+    // never enter the searchable corpus solely because its extracted text matches.
+    const originalPathParts = typeof document.originalStoragePath === "string"
+      ? document.originalStoragePath.split("/") : [];
+    if (originalPathParts.length !== 4 || originalPathParts[0] !== "original"
+      || originalPathParts[1] !== document.dossierId
+      || originalPathParts[2] !== document.candidateId
+      || !/^[a-f0-9]{64}\\.bin$/.test(originalPathParts[3])) {
+      throw new Error("Le fichier original du document " + documentId + " est absent ou mal référencé.");
+    }
+    const { data: originalFile, error: originalError } = await supabaseAdmin.storage
+      .from(BUCKET).download(document.originalStoragePath);
+    if (originalError || !originalFile) {
+      throw new Error("Le fichier original du document " + documentId + " est introuvable.");
+    }
+    const originalBytes = new Uint8Array(await originalFile.arrayBuffer());
+    const originalDigest = await sha256Hex(originalBytes);
+    if (originalDigest !== originalPathParts[3].slice(0, -4)
+      || originalBytes.byteLength !== Number(document.sourceByteLength)) {
+      throw new Error("L’intégrité du fichier original du document " + documentId + " n’est plus vérifiée.");
     }
 
     if (!candidateCache.has(document.dossierId)) {
