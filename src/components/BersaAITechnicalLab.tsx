@@ -566,46 +566,42 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         sourceUrl: candidate.canonicalUrl,
         sourceContent: btoa(binary),
       };
+      // Store the original first. If OCR is needed, the server creates a durable
+      // pending record and the browser resumes recognition without blocking intake.
       const response = await fetch("/api/bersa-corpus-document-quarantine", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, mode: "store-original" }),
       });
-      let result = await response.json() as {
-        error?: string; characterCount?: number; ocrRequired?: boolean;
-        document?: { documentId?: string; candidateId?: string; sha256?: string };
+      const result = await response.json() as {
+        error?: string; characterCount?: number; extractionPending?: boolean;
+        trainingEligible?: boolean;
+        document?: { documentId?: string; candidateId?: string };
       };
-      if (!response.ok && result.ocrRequired && (contentType === "application/pdf" || contentType.startsWith("image/"))) {
-        const file = new File([blob], "bersa-source-document", { type: contentType });
-        setQuarantineMessage("Document récupéré. OCR intégral en cours avant la conservation…");
-        const ocr = await runBersaDocumentOcr(file, {
-          maximumBytes: 47 * 1024 * 1024,
-          maximumPdfPages: 30_000,
-          onProgress: (progress, status) => setQuarantineMessage(status + " · " + Math.round(progress * 100) + " %"),
-        });
-        if (!ocr.text.trim()) throw new Error("OCR sans texte exploitable ; l’original reste consultable mais n’a pas été enregistré.");
-        const retry = await fetch("/api/bersa-corpus-document-quarantine", {
-          method: "POST",
-          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-          body: JSON.stringify({
-            ...payload, ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
-            ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
-          }),
-        });
-        result = await retry.json() as typeof result;
-        if (!retry.ok) throw new Error(result.error || "Conservation après OCR impossible.");
-        if (ocr.warnings.length) setQuarantineMessage("Document conservé en quarantaine avec avertissement OCR : " + ocr.warnings.join(" "));
-      } else if (!response.ok) {
+      if (!response.ok || !result.document?.documentId) {
         throw new Error(result.error || "Conservation du document en quarantaine impossible.");
       }
+      const documentId = result.document.documentId;
       setWorkflowDocumentReady(true);
-      if (result.document?.documentId) {
-        setSelectedQuarantineDocumentIds((current) => current.includes(result.document!.documentId!)
-          ? current : [...current, result.document!.documentId!]);
+      setSelectedQuarantineDocumentIds((current) =>
+        current.includes(documentId) ? current : [...current, documentId]);
+      void loadQuarantinedDocuments(true, result.document.candidateId || candidate.candidateId);
+      if (result.extractionPending) {
+        setQuarantineMessage("Original conservé immédiatement en quarantaine privée. L’OCR continue en arrière-plan ; vous pouvez passer au document suivant.");
+        void retryQuarantinedDocumentOcr(documentId, {
+          document_id: documentId,
+          dossier_id: payload.dossierId,
+          candidate_id: payload.candidateId,
+          requested_url: candidate.canonicalUrl,
+          final_url: candidate.canonicalUrl,
+          media_type: contentType,
+          ocr_partial: false,
+          extraction_pending: true,
+        });
+      } else {
+        setQuarantineMessage("Original conservé et texte natif extrait (" +
+          (result.characterCount ?? 0).toLocaleString() + " caractères). Vous pouvez poursuivre l’ajout des documents.");
       }
-      void loadQuarantinedDocuments(true, result.document?.candidateId || candidate.candidateId);
-      setQuarantineMessage("Document original conservé automatiquement en quarantaine privée (" +
-        (result.characterCount ?? 0).toLocaleString() + " caractères extraits). Il reste exclu de l’entraînement jusqu’aux contrôles d’intégrité.");
       return true;
     } catch (error) {
       setWorkflowDocumentReady(false);
