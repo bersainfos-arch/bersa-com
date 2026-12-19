@@ -46,7 +46,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusId, setCorpusId] = useState("bersa-general-20261216");
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [workflowStep, setWorkflowStep] = useState(1);
-  const [workflowNavigationMessage, setWorkflowNavigationMessage] = useState("");
   const [, setQuarantineSaved] = useState(false);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
