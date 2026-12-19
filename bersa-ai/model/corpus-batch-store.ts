@@ -1,5 +1,5 @@
 /**
- * Durable, restartable storage for rights-screened BERSA corpus batches.
+ * Durable, restartable storage for provenance-checked BERSA corpus batches.
  *
  * A single writer per corpus prefix is required. Batch payloads are written
  * before the manifest, so an interrupted write cannot publish partial data.
@@ -175,7 +175,7 @@ export async function readBersaCorpusStoreManifest(
 }
 
 /**
- * Persist one already rights-screened batch. The caller must run
+ * Persist one technically prepared batch. The caller must run
  * prepareTrainingCorpus first and pass only its accepted records.
  */
 export async function appendBersaPreparedCorpusBatch(
