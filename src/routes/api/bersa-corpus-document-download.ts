@@ -59,7 +59,7 @@ function inspectPublicDownloadLinks(html: string, pageUrl: string) {
     const href = anchor.match(/\\bhref\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
     if (!href) continue;
     const rawHref = (href[1] || href[2] || href[3] || "").replace(/&amp;/gi, "&").trim();
-    if (!rawHref || /^(?:javascript:|data:|mailto:|tel:|#)/i.test(rawHref)) continue;
+    if (!rawHref || rawHref.length > 900 || /^(?:javascript:|data:|mailto:|tel:|#)/i.test(rawHref)) continue;
     let resolved: URL;
     try { resolved = new URL(rawHref, pageUrl); } catch { continue; }
     if (!isSafeBersaPublicHttpsUrl(resolved.toString())) continue;
@@ -71,7 +71,7 @@ function inspectPublicDownloadLinks(html: string, pageUrl: string) {
     if (!downloadAttr && !ext && !hint) continue;
     const format = ext ? ext.toUpperCase() : /pdf/i.test(label + " " + anchor) ? "PDF" : downloadAttr ? "Fichier" : "Document";
     if (!found.has(resolved.toString())) found.set(resolved.toString(), { url: resolved.toString(), label: label || "Télécharger le document", format });
-    if (found.size >= 40) break;
+    if (found.size >= 8) break;
   }
   return [...found.values()];
 }
