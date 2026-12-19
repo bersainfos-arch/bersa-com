@@ -13,7 +13,7 @@ const requests = new Map();
 function canonicalSourceUrl(raw: string) {
   const url = new URL(raw);
   url.hash = "";
-  if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
+  if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
   for (const key of [...url.searchParams.keys()]) {
     if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) url.searchParams.delete(key);
   }
