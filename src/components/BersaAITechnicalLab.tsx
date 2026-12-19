@@ -543,7 +543,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const downloadUrl = "/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) +
         (selected.candidateId ? "&candidateId=" + encodeURIComponent(selected.candidateId) : "&sourceUrl=" + encodeURIComponent(selected.canonicalUrl)) +
-        "&quarantine=" + (saveToSpace ? "1" : "0");
+        "&quarantine=" + (saveToSpace ? "1" : "0") + "&view=1";
       const response = await fetch(downloadUrl, {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
@@ -562,6 +562,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const declaredName = disposition.match(/filename="([^"]+)"/i)?.[1];
       const extension = contentType === "application/pdf" ? ".pdf"
         : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx"
+        : contentType === "text/html" || contentType === "application/xhtml+xml" ? ".html"
         : contentType.includes("xml") ? ".xml" : contentType === "text/csv" ? ".csv" : contentType === "text/markdown" ? ".md" : contentType === "text/tab-separated-values" ? ".tsv" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".bin";
       const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
       downloadedName = fileName;
@@ -1178,10 +1179,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {documentSearchSources.map((source, index) => {
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { setSelectedSource(source); setWorkflowDocumentReady(false); setRightsSelectedId(rightsCandidates.find((item) => item.canonicalUrl === source.url)?.candidateId || ""); setWorkflowStep(1); }}
+                onClick={() => openSearchResult(source)}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { setSelectedSource(source); setWorkflowDocumentReady(false); setRightsSelectedId(rightsCandidates.find((item) => item.canonicalUrl === source.url)?.candidateId || ""); setWorkflowStep(1); }}
+                onClick={() => openSearchResult(source)}
                 className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
             </article>;
