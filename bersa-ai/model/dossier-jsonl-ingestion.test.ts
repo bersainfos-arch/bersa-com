@@ -66,6 +66,29 @@ describe("BERSA JSONL durable ingestion", () => {
     ]), { store, storage, recordsPerBatch: 1 })).rejects.toThrow("already exists");
   });
 
+  it("appends newly added documents with stable batch numbers and skips exact retries", async () => {
+    const store = new MemoryStore();
+    const storage = { prefix: "corpus", corpusId: "incremental-append" };
+    const first = await document("incremental-one", "cc-by", "https://example.org/incremental-one");
+    const second = await document("incremental-two", "cc-by", "https://example.org/incremental-two");
+    const initial = await ingestBersaDossierJsonlToStore("science", source([first]), {
+      store, storage, recordsPerBatch: 1, appendOnly: true,
+    });
+    const appended = await ingestBersaDossierJsonlToStore("science", source([second]), {
+      store, storage, recordsPerBatch: 1, appendOnly: true,
+    });
+    expect(initial.manifest.acceptedRecords).toBe(1);
+    expect(appended.newlyAcceptedRecords).toBe(1);
+    expect(appended.manifest.acceptedRecords).toBe(2);
+    expect(appended.manifest.batches.map((batch) => batch.batchNumber)).toEqual([1, 2]);
+    const replay = await ingestBersaDossierJsonlToStore("science", source([second]), {
+      store, storage, recordsPerBatch: 1, appendOnly: true,
+    });
+    expect(replay.newlyAcceptedRecords).toBe(0);
+    expect(replay.importedBatches).toBe(0);
+    expect(replay.manifest.batches).toHaveLength(2);
+  });
+
   it("rejects a tampered source identity before persisting the record", async () => {
     const store = new MemoryStore();
     const tampered = JSON.parse(await document(
