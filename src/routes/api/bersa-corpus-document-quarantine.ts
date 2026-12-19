@@ -134,7 +134,8 @@ async function handleOperatorCheck(request) {
       p_dossier_id: dossierId, p_limit: limit,
     });
     if (error) throw new Error(error.message);
-    return Response.json({ dossierId, documents: Array.isArray(data) ? data : [], trainingEligible: false }, {
+    const documents = Array.isArray(data) ? data : [];
+    return Response.json({ dossierId, documents, trainingEligible: documents.length > 0 && documents.every((document) => document.training_eligible === true) }, {
       headers: { "cache-control": "no-store" },
     });
   } catch (error) {
