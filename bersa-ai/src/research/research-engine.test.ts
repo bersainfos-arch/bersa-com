@@ -4,20 +4,20 @@ import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources }
 describe("BERSA research engine planning", () => {
   it("builds bounded public social-network searches without implying private access", () => {
     const queries = buildSocialResearchQueries("intelligence artificielle en RDC");
-    expect(queries).toHaveLength(2);
+    expect(queries).toHaveLength(4);
     expect(queries[0]).toContain("site:reddit.com");
     expect(queries[0]).toContain("site:youtube.com");
-    expect(queries[0]).toContain("site:x.com");
-    expect(queries[1]).toContain("site:facebook.com");
-    expect(queries[1]).toContain("site:linkedin.com");
-    expect(queries[1]).toContain("site:instagram.com");
-    expect(queries[1]).toContain("site:tiktok.com");
+    expect(queries[1]).toContain("site:x.com");
+    expect(queries[2]).toContain("site:facebook.com");
+    expect(queries[2]).toContain("site:instagram.com");
+    expect(queries[2]).toContain("site:tiktok.com");
+    expect(queries[3]).toContain("site:linkedin.com");
     expect(buildSocialResearchQueries("IA")).toEqual([]);
   });
 
   it("creates distinct legal research angles", () => {
     const queries = buildResearchQueries("La responsabilité pénale en RDC");
-    expect(queries).toHaveLength(5);
+    expect(queries).toHaveLength(6);
     expect(queries[1]).toContain("jurisprudence");
     expect(queries[2]).toContain("Journal officiel");
     expect(queries[2]).toContain("site:journalofficiel.cd");
@@ -39,7 +39,7 @@ describe("BERSA research engine planning", () => {
   });
   it("adds the current year to time-sensitive searches", () => {
     const queries = buildResearchQueries("Dernières statistiques de la population en RDC");
-    expect(queries.length).toBe(5);
+    expect(queries.length).toBe(6);
     expect(queries[1]).toContain("site:unstats.un.org");
     expect(queries[2]).toContain("site:ins.gouv.cd");
     expect(queries[2]).toContain("site:nsdp.bcc.cd");
