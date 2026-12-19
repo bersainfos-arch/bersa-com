@@ -97,6 +97,67 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [sourceDownloadLinks, setSourceDownloadLinks] = useState<Array<{ url: string; label: string; format: string }>>([]);
   const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
   const sourceReaderRequestRef = useRef(0);
+  const workflowStorageKey = "bersa-document-workflow:" + (owner || "anonymous");
+  const [workflowRestoreReady, setWorkflowRestoreReady] = useState(false);
+
+  // Restore the operator's active research and workflow after app/browser
+  // suspension or navigation. Binary files and expiring blob URLs are never stored.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(workflowStorageKey);
+      if (raw) {
+        const saved = JSON.parse(raw) as {
+          workflowStep?: number; workflowDocumentReady?: boolean; documentSearchQuery?: string;
+          documentSearchSources?: ResearchSource[]; documentSearchWarnings?: string[];
+          documentSearchGoogleUrl?: string; selectedSource?: ResearchSource | null;
+          selectedQuarantineDocumentIds?: string[]; qualityReport?: Array<{ documentId: string; title: string; valid: boolean; detail: string }>;
+          corpusIntegrationResult?: typeof corpusIntegrationResult; corpusDossier?: string; corpusId?: string;
+          rightsCandidates?: RightsCandidate[]; rightsSelectedId?: string; quarantineMessage?: string;
+        };
+        if (Number.isInteger(saved.workflowStep) && saved.workflowStep! >= 1 && saved.workflowStep! <= 5) setWorkflowStep(saved.workflowStep!);
+        if (typeof saved.workflowDocumentReady === "boolean") setWorkflowDocumentReady(saved.workflowDocumentReady);
+        if (typeof saved.documentSearchQuery === "string") setDocumentSearchQuery(saved.documentSearchQuery);
+        if (Array.isArray(saved.documentSearchSources)) setDocumentSearchSources(saved.documentSearchSources);
+        if (Array.isArray(saved.documentSearchWarnings)) setDocumentSearchWarnings(saved.documentSearchWarnings);
+        if (typeof saved.documentSearchGoogleUrl === "string") setDocumentSearchGoogleUrl(saved.documentSearchGoogleUrl);
+        if (saved.selectedSource) setSelectedSource(saved.selectedSource);
+        if (Array.isArray(saved.selectedQuarantineDocumentIds)) setSelectedQuarantineDocumentIds(saved.selectedQuarantineDocumentIds);
+        if (Array.isArray(saved.qualityReport)) setQualityReport(saved.qualityReport);
+        if (saved.corpusIntegrationResult) setCorpusIntegrationResult(saved.corpusIntegrationResult);
+        if (typeof saved.corpusDossier === "string") setCorpusDossier(saved.corpusDossier);
+        if (typeof saved.corpusId === "string") setCorpusId(saved.corpusId);
+        if (Array.isArray(saved.rightsCandidates)) setRightsCandidates(saved.rightsCandidates);
+        if (typeof saved.rightsSelectedId === "string") setRightsSelectedId(saved.rightsSelectedId);
+        if (typeof saved.quarantineMessage === "string") setQuarantineMessage(saved.quarantineMessage);
+      }
+    } catch {
+      try { localStorage.removeItem(workflowStorageKey); } catch { /* storage may be disabled */ }
+    } finally {
+      setWorkflowRestoreReady(true);
+    }
+  }, [workflowStorageKey]);
+
+  useEffect(() => {
+    if (!workflowRestoreReady) return;
+    try {
+      localStorage.setItem(workflowStorageKey, JSON.stringify({
+        workflowStep, workflowDocumentReady, documentSearchQuery, documentSearchSources,
+        documentSearchWarnings, documentSearchGoogleUrl, selectedSource,
+        selectedQuarantineDocumentIds, qualityReport, corpusIntegrationResult,
+        corpusDossier, corpusId, rightsCandidates, rightsSelectedId, quarantineMessage,
+        savedAt: new Date().toISOString(),
+      }));
+    } catch {
+      // Quota/private browsing must not break the document workflow.
+    }
+  }, [workflowRestoreReady, workflowStorageKey, workflowStep, workflowDocumentReady,
+    documentSearchQuery, documentSearchSources, documentSearchWarnings, documentSearchGoogleUrl,
+    selectedSource, selectedQuarantineDocumentIds, qualityReport, corpusIntegrationResult,
+    corpusDossier, corpusId, rightsCandidates, rightsSelectedId, quarantineMessage]);
+
+  useEffect(() => {
+    if (workflowRestoreReady && workflowStep >= 2) void loadQuarantinedDocuments(true);
+  }, [workflowRestoreReady, workflowStep >= 2 ? "resume" : "search"]);
 
   useEffect(() => {
     if (!sourceReader?.url) return;
@@ -642,14 +703,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         quarantinedSuccessfully = true;
         if (quarantinedDocumentId) setSelectedQuarantineDocumentIds((current) => current.includes(quarantinedDocumentId) ? current : [...current, quarantinedDocumentId]);
         setWorkflowDocumentReady(true);
-        const quarantineListLoaded = await loadQuarantinedDocuments(true);
+        const quarantineListLoaded = await loadQuarantinedDocuments(true, selected.candidateId);
+        setWorkflowStep(2);
         setQuarantineMessage(quarantineListLoaded
           ? "Document téléchargé et enregistré dans la quarantaine privée BERSA. Il est sélectionnable pour vérification et reste exclu de l’entraînement."
           : "Document téléchargé et enregistré dans la quarantaine privée BERSA, mais l’actualisation de la liste a échoué. Appuyez sur Actualiser pour le retrouver.");
 
       } else {
-        setWorkflowDocumentReady(true);
-        setQuarantineMessage("Téléchargement terminé : " + fileName + ". Ce téléchargement seul n’a pas ajouté le document à la quarantaine.");
+        setWorkflowDocumentReady(false);
+        setQuarantineMessage("Téléchargement terminé : " + fileName + ". Pour poursuivre le parcours BERSA, utilisez « Télécharger + enregistrer » afin de placer le document en quarantaine.");
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : "erreur inconnue.";
@@ -776,7 +838,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
-  async function loadQuarantinedDocuments(quiet = false): Promise<boolean> {
+  async function loadQuarantinedDocuments(quiet = false, candidateIdToSelect = ""): Promise<boolean> {
     setQuarantineListBusy(true);
     if (!quiet) setQuarantineMessage("Lecture de tous les dossiers de quarantaine…");
     try {
@@ -794,6 +856,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }));
       const documents = responses.flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
       setQuarantineDocuments(documents);
+      if (candidateIdToSelect) {
+        const matchingDocument = documents.find((document) => document.candidate_id === candidateIdToSelect);
+        if (matchingDocument) setSelectedQuarantineDocumentIds((current) => current.includes(matchingDocument.document_id) ? current : [...current, matchingDocument.document_id]);
+      }
       setQuarantinePreview(null);
       if (!quiet) setQuarantineMessage(documents.length + " document(s) conservé(s) dans tous les dossiers. Aucun n'est admis à l'entraînement.");
       return true;
@@ -1291,10 +1357,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Original</Button>
           </div>
         </div>}
-        <div className="flex items-center justify-between border-t pt-3">
-          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(1)}>Précédent</Button>
-          <Button type="button" size="sm" disabled={!selectedQuarantineDocumentIds.length || quarantineListBusy}
-            onClick={() => { setQualityReport([]); setWorkflowStep(3); }}>Suivant</Button>
+        <div className="grid grid-cols-2 gap-3 border-t pt-3">
+          <Button type="button" size="lg" variant="outline" className="min-h-12 w-full justify-center" onClick={() => setWorkflowStep(1)}>← Précédent</Button>
+          <Button type="button" size="lg" className="min-h-12 w-full justify-center" disabled={!selectedQuarantineDocumentIds.length || quarantineListBusy}
+            onClick={() => { setQualityReport([]); setWorkflowStep(3); }}>Suivant →</Button>
         </div>
       </section>}
 
