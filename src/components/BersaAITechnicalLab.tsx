@@ -509,10 +509,28 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         }
       } else {
         setDownloadReady(null);
-        // Fallback sûr : laisser l’utilisateur ouvrir la page source officielle,
-        // vérifier le contenu et télécharger depuis le site éditeur lui-même.
-        setDownloadFallbackUrl(selected.canonicalUrl);
-        setQuarantineMessage("Téléchargement automatique indisponible : " + detail + " Ouvrez la source officielle, vérifiez le document, puis utilisez son propre bouton de téléchargement. Vous pourrez ensuite importer le fichier autorisé dans BERSA.");
+        setDownloadFallbackUrl("");
+        // Si le serveur distant interdit le transfert du fichier, fournir au moins
+        // une copie téléchargeable des informations effectivement disponibles.
+        const information = [
+          selected.title || "Source documentaire BERSA",
+          "",
+          selected.excerpt || "Aucun extrait textuel fourni par le moteur de recherche.",
+          "",
+          "Adresse de la source : " + selected.canonicalUrl,
+          "Téléchargement du fichier original : indisponible depuis BERSA (" + detail + ").",
+        ].join("\\n");
+        const fallbackBlob = new Blob([information], { type: "text/plain;charset=utf-8" });
+        const fallbackUrl = URL.createObjectURL(fallbackBlob);
+        const fallbackAnchor = document.createElement("a");
+        fallbackAnchor.href = fallbackUrl;
+        fallbackAnchor.download = ((selected.title || "information-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "information-bersa") + ".txt";
+        fallbackAnchor.rel = "noopener";
+        document.body.appendChild(fallbackAnchor);
+        fallbackAnchor.click();
+        fallbackAnchor.remove();
+        setDownloadReady({ url: fallbackUrl, name: fallbackAnchor.download });
+        setQuarantineMessage("Les informations disponibles ont été téléchargées en fichier texte. Le document original n’a pas pu être récupéré automatiquement : " + detail + ". Vous pouvez toujours l’ouvrir sur le site d’origine.");
       }
     } finally { setSourceDownloadBusy(false); }
   }
@@ -915,10 +933,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <h2 className="mt-1 break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
             <p className="mt-1 break-all text-[10px] text-slate-500">{selectedWorkflowCandidate.canonicalUrl}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-1">
-            <Button type="button" size="icon" variant="outline" disabled={sourceDownloadBusy} title="Télécharger sur cet appareil" aria-label="Télécharger sur cet appareil" onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}><Download className="size-4" /></Button>
-            <Button type="button" size="icon" variant="outline" disabled={sourceDownloadBusy} title="Enregistrer dans mon espace BERSA" aria-label="Enregistrer dans mon espace BERSA" onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Library className="size-4" /></Button>
-            <Button type="button" size="icon" variant="outline" title="Partager le lien" aria-label="Partager le lien" onClick={() => { const share = { title: selectedWorkflowCandidate.title, url: selectedWorkflowCandidate.canonicalUrl }; if (navigator.share) void navigator.share(share).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(selectedWorkflowCandidate.canonicalUrl).then(() => setQuarantineMessage("Lien copié pour le partager.")); }}><Share2 className="size-4" /></Button>
+          <div className="flex items-center gap-1">
+            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy} title="Télécharger les informations ou le document disponible" aria-label="Télécharger les informations ou le document disponible" onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}>
+              {sourceDownloadBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Download className="mr-2 size-4" />}
+              Télécharger
+            </Button>
           </div>
         </div>
         <div className="bg-slate-50 p-2">
