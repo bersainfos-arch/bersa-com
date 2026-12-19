@@ -1,5 +1,5 @@
 /**
- * Complete from-scratch BERSA training pipeline for explicitly authorized records.
+ * Complete from-scratch BERSA training pipeline for imported, traceable corpus records.
  * No external AI provider or pretrained weights are called or loaded.
  */
 import {
@@ -45,7 +45,7 @@ export function trainBersaFromAuthorizedCorpus(
 ): BersaFromCorpusResult {
   const corpus = prepareTrainingCorpus(inputs);
   if (corpus.records.length === 0) {
-    throw new Error("No authorized corpus records were accepted for BERSA training.");
+    throw new Error("No usable corpus records were accepted for BERSA training.");
   }
   const dataset = buildBersaDataset(
     corpus.records,
@@ -54,7 +54,7 @@ export function trainBersaFromAuthorizedCorpus(
     options.sequenceStride ?? config.maximumSequenceLength,
   );
   if (dataset.splits.train.examples.length === 0) {
-    throw new Error("The authorized training split did not produce any next-token examples.");
+    throw new Error("The training split did not produce any next-token examples.");
   }
   if (options.minimumGeneratedExamplesPerDossier !== undefined) {
     const minimum = options.minimumGeneratedExamplesPerDossier;
