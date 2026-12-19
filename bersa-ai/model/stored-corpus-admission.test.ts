@@ -323,9 +323,9 @@ describe("BERSA stored corpus admission", () => {
     expect(report.failures.some((failure) => failure.includes("Autorisation humaine"))).toBe(true);
   });
 
-  it("blocks the single-document pilot when more than one source document is present", async () => {
+  it("admits multiple newly approved documents in the incremental pilot", async () => {
     const store = memoryStore();
-    const storage = { prefix: "corpus", corpusId: "single-document-only" };
+    const storage = { prefix: "corpus", corpusId: "multi-document-pilot" };
     const dossier = BERSA_TRAINING_DOSSIERS[0]!;
     const prepared = prepareTrainingCorpus([
       record("pilot-one", dossier.id), record("pilot-two", dossier.id),
@@ -336,13 +336,15 @@ describe("BERSA stored corpus admission", () => {
     });
     const report = await assessBersaStoredCorpusAdmission(store, storage, {
       allowSingleDocumentPilot: true,
+      requireRightsReview: true,
       minimumRecordsPerDossier: 1,
       minimumTrainingRecords: 1,
       minimumValidationRecords: 0,
       minimumTestRecords: 0,
     });
-    expect(report.passed).toBe(false);
-    expect(report.failures.some((failure) => failure.includes("exactement un document"))).toBe(true);
+    expect(report.passed).toBe(true);
+    expect(report.acceptedRecords).toBe(2);
+    expect(report.dossierCounts.general).toBe(2);
   });
 
   it("blocks when a dossier is below threshold", async () => {
