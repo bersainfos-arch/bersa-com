@@ -578,14 +578,44 @@ async function handleQuarantine(request) {
       throw new Error("Registre de quarantaine impossible : " + recordError.message);
     }
 
+    // Automatic admission: re-read both private objects and verify their hashes
+    // before marking the record eligible. No manual rights or licence evidence is
+    // requested; only technical integrity and a usable extracted text are checked.
+    let trainingEligible = false;
+    if (Number(extracted.characterCount) >= 200 && (!useOcr || !ocrPartial)) {
+      try {
+        const [storedOriginal, storedExtracted] = await Promise.all([
+          supabaseAdmin.storage.from(BUCKET).download(originalStoragePath),
+          supabaseAdmin.storage.from(BUCKET).download(storagePath),
+        ]);
+        if (!storedOriginal.error && storedOriginal.data && !storedExtracted.error && storedExtracted.data) {
+          const storedOriginalBytes = new Uint8Array(await storedOriginal.data.arrayBuffer());
+          const storedExtractedBytes = new Uint8Array(await storedExtracted.data.arrayBuffer());
+          const storedText = new TextDecoder().decode(storedExtractedBytes);
+          const hashesMatch = await sha256Hex(storedOriginalBytes) === originalSha256
+            && await sha256Hex(storedExtractedBytes) === sha256
+            && storedOriginalBytes.byteLength === sourceByteLength
+            && storedText.length === extracted.characterCount;
+          if (hashesMatch) {
+            const { data: validated, error: validationError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
+              p_document_id: stored.documentId,
+            });
+            trainingEligible = !validationError && validated?.trainingEligible === true;
+          }
+        }
+      } catch {
+        // Keep the document safely quarantined; the operator can retry validation.
+      }
+    }
+
     return Response.json({
-      status: "quarantined",
+      status: trainingEligible ? "validated" : "quarantined",
       document: stored,
       title: extracted.title ?? candidate.title,
       authors: extracted.authors,
       characterCount: extracted.characterCount,
       paragraphCount: extracted.paragraphCount,
-      trainingEligible: false,
+      trainingEligible,
       trainingStarted: false,
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
