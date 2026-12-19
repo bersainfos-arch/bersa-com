@@ -463,7 +463,7 @@ async function handleQuarantine(request) {
         })()
       : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
-          maximumOutputCharacters: 1_000_000,
+          maximumOutputCharacters: 40_000_000,
           minimumTextCharacters: isPdf || isDocx ? 200 : 1,
         });
     const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 500_000) : "";
