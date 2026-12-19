@@ -41,7 +41,8 @@ describe("BERSA research engine planning", () => {
   it("searches institutional websites and online publications, not only downloadable files", () => {
     const queries = buildResearchQueries("publication scientifique et informations en RDC");
     expect(queries.some((query) => query.includes("site officiel") && query.includes("article en ligne"))).toBe(true);
-    expect(queries.some((query) => query.includes("page officielle") && query.includes("worldbank.org"))).toBe(true);
+    expect(queries.some((query) => query.includes("site:journalofficiel.cd") && query.includes("site:radiookapi.net"))).toBe(true);
+    expect(queries.some((query) => query.includes("article scientifique") && query.includes("site:ajol.info"))).toBe(true);
     expect(queries.some((query) => query.includes("document PDF"))).toBe(true);
   });
 
