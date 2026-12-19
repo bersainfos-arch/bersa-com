@@ -535,7 +535,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       const blob = await response.blob();
       if (requestId !== sourceReaderRequestRef.current) return;
-      if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 10 Mio.");
+      if (!blob.size || blob.size > 50 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 50 Mio.");
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
         const url = URL.createObjectURL(blob);
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
