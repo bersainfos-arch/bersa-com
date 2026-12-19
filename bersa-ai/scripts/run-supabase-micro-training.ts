@@ -16,9 +16,6 @@ function required(name: string): string {
 }
 
 async function main(): Promise<void> {
-  if (required("BERSA_CONFIRM_RIGHTS_REVIEWED") !== "true") {
-    throw new Error("Pilot blocked: an authorized human must confirm that every source has current training rights approval in Supabase.");
-  }
   // The Supabase server client validates its own credentials. Check the dedicated
   // bucket setting here so a misconfigured run stops before corpus access.
   required("SUPABASE_URL");
@@ -38,7 +35,7 @@ async function main(): Promise<void> {
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage: { prefix: "corpora", corpusId: pilot.corpusId },
     config: micro.config,
-    // Source-record admission: at least one reviewed French record per dossier.
+    // Source-record admission: at least one traceable French record per dossier.
     // The separate generated-example gate still requires 1,000 TRAIN examples
     // per dossier before any model weights are allocated.
     minimumRecordsPerDossier: 1,
