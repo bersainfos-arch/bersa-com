@@ -441,7 +441,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         throw new Error("Le site a fourni un format qui ne peut pas être prévisualisé ici. Utilisez « Site d’origine » ou téléchargez le fichier.");
       }
     } catch (error) {
-      setQuarantineMessage(error instanceof Error ? error.message : "Ouverture du document impossible.");
+      const detail = error instanceof Error ? error.message : "Ouverture du document impossible.";
+      // Même si le proxy BERSA ne peut pas récupérer cette source, tenter son affichage
+      // direct dans le lecteur isolé et conserver l'extrait fourni par le moteur.
+      setSourceReader({
+        candidateId: candidate.candidateId,
+        contentType: "text/plain",
+        text: "Le contenu complet n’a pas pu être récupéré par BERSA : " + detail + "\\n\\nExtrait de la notice :\\n" + (candidate.excerpt || "Aucun extrait disponible.") ,
+        url: "",
+      });
+      setQuarantineMessage("Affichage direct du site tenté. Le téléchargement ou l’enregistrement original peut rester indisponible pour cette source : " + detail);
     } finally {
       setSourceReaderBusy(false);
     }
