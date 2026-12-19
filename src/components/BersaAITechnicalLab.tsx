@@ -1592,12 +1592,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {documentSearchSources.map((source, index) => {
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => openSearchResult(source)}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => openSearchResult(source)}
                 className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
+              <div className="mt-2 flex justify-end">
+                <Button type="button" size="sm" variant="outline" className="min-h-9 text-xs"
+                  onClick={() => openSearchResult(source)}>
+                  Importer depuis cette source
+                </Button>
+              </div>
             </article>;
           })}
         </div>}
