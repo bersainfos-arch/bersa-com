@@ -55,11 +55,11 @@ export async function createBersaWebPageDocx(
     ...pageText.split(/\r?\n/).map((line) => new Paragraph({ children: [new TextRun({ text: line || " " })] })),
     ...(imageLines.length
       ? [new Paragraph({ children: [new TextRun({ text: "ILLUSTRATIONS ET DESCRIPTIONS", bold: true })] }),
-        ...imageLines.map((line) => new Paragraph({ children: [new TextRun({ text: line })] })]
+        ...imageLines.map((line) => new Paragraph({ children: [new TextRun({ text: line })] }))]
       : []),
     ...(linkLines.length
       ? [new Paragraph({ children: [new TextRun({ text: "LIENS PRÉSENTS SUR LA PAGE", bold: true })] }),
-        ...linkLines.map((line) => new Paragraph({ children: [new TextRun({ text: line })] })]
+        ...linkLines.map((line) => new Paragraph({ children: [new TextRun({ text: line })] }))]
       : []),
   ];
   return Packer.toBlob(new Document({ sections: [{ properties: {}, children: paragraphs }] }));
