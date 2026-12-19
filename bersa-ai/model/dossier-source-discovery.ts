@@ -48,6 +48,28 @@ function containsWholeRelevanceTerm(text: string, term: string): boolean {
   return normalizedText.includes(" " + normalizedTerm + " ");
 }
 
+export function classifyBersaSourceDossier(title: string, excerpt: string): string {
+  const scores = Object.entries(RELEVANCE_TERMS)
+    .filter(([dossierId]) => dossierId !== "general")
+    .map(([dossierId, terms]) => {
+      const normalizedTitle = normalizeForRelevance(title);
+      const normalizedExcerpt = normalizeForRelevance(excerpt);
+      const score = terms.reduce((total, term) => {
+        const titleHit = containsWholeRelevanceTerm(normalizedTitle, term);
+        const excerptHit = containsWholeRelevanceTerm(normalizedExcerpt, term);
+        return total + (titleHit ? 3 : 0) + (excerptHit ? 1 : 0);
+      }, 0);
+      return { dossierId, score };
+    })
+    .sort((a, b) => b.score - a.score);
+  const best = scores[0];
+  const second = scores[1];
+  // Classer seulement lorsque le titre ou plusieurs indices concordent.
+  // Les résultats ambigus restent dans le dossier général plutôt que d'être mal rangés.
+  if (!best || best.score < 3 || (second && best.score - second.score < 2)) return "general";
+  return best.dossierId;
+}
+
 function isRelevantToDossier(dossierId: string, title: string, excerpt: string): boolean {
   const terms = RELEVANCE_TERMS[dossierId] ?? [];
   const text = normalizeForRelevance(title + " " + excerpt);
