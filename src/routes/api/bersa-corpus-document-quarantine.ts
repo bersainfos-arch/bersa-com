@@ -255,9 +255,9 @@ async function archiveQuarantinedDocuments(payload) {
         || existingRecord?.collectionId !== collectionId) {
         throw new Error("Conflit d’index pour le document " + documentId);
       }
-      alreadyArchived.push({ documentId, title, dossierId: document.dossierId });
+      alreadyArchived.push({ documentId, title, dossierId: document.dossierId, sourceUrl: document.requestedUrl, finalUrl: document.finalUrl });
     } else {
-      archived.push({ documentId, title, dossierId: document.dossierId, sha256: document.sha256 });
+      archived.push({ documentId, title, dossierId: document.dossierId, sha256: document.sha256, sourceUrl: document.requestedUrl, finalUrl: document.finalUrl });
     }
   }
 
