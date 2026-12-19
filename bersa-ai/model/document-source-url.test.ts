@@ -12,7 +12,7 @@ describe("BERSA resolved document source URL", () => {
   it("allows DOI and Handle resolvers to reach independently trusted repositories", () => {
     expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://link.springer.com/article/123")).toBe(true);
     expect(isAllowedTrustedDocumentRedirect("https://hdl.handle.net/1234/1", "https://agritrop.cirad.fr/1234")).toBe(true);
-    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/paper.pdf")).toBe(true);
+    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/paper.pdf")).toBe(false);
   });
   it("rejects redirects between separately trusted source families unless they start at a resolver", () => {
     expect(isSameTrustedHttpsHostFamily("https://hal.science/article/1", "https://doi.org/10.1234/example")).toBe(false);
@@ -57,8 +57,13 @@ describe("BERSA resolved document source URL", () => {
   });
   it("rejects cross-domain redirects from ordinary publishers while permitting resolver destinations", () => {
     expect(isAllowedTrustedDocumentRedirect("https://unlisted-university.edu/article", "https://unrelated-host.org/file.pdf")).toBe(false);
-    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/file.pdf")).toBe(true);
+    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/file.pdf")).toBe(false);
     expect(isAllowedTrustedDocumentRedirect("https://hdl.handle.net/1234/1", "https://repository.edu/file.pdf")).toBe(true);
+  });
+  it("blocks server-side fetching from public but unregistered hosts", () => {
+    expect(isSafeBersaPublicHttpsUrl("https://unlisted-university.edu/paper.pdf")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://unlisted-university.edu/paper.pdf")).toBe(false);
+    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/paper.pdf")).toBe(false);
   });
   it("rejects malformed URLs", () => {
     expect(isSameTrustedHttpsHostFamily("not-a-url", "https://publisher.org/paper.pdf")).toBe(false);
