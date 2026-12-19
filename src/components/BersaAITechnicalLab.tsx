@@ -1197,7 +1197,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   onClick={() => void shareSelectedSource(selectedSource)}>
                   <Share2 className="mr-1 size-4" />Partager la source
                 </Button>
-                {!selectedWorkflowCandidate && <p className="col-span-2 text-[10px] leading-4 text-amber-700">Cette URL s’ouvre directement. Le téléchargement et l’enregistrement BERSA seront disponibles après son ajout au registre documentaire.</p>}
+                {!selectedWorkflowCandidate && <p className="col-span-2 text-[10px] leading-4 text-amber-700">Le téléchargement direct du contenu public est disponible. L’enregistrement dans le corpus BERSA nécessite d’abord l’inscription de la source et la vérification humaine des droits.</p>}
               </div>
             </div>
           </div>
