@@ -10,7 +10,7 @@ import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extract
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
 
 const BUCKET = "bersa-lm-storage";
-const MAX_BODY_BYTES = 66 * 1024 * 1024;
+const MAX_BODY_BYTES = 80 * 1024 * 1024;
 const MAX_SOURCE_BYTES = 47 * 1024 * 1024;
 const requests = new Map();
 const DOSSIERS = new Set([
@@ -466,7 +466,7 @@ async function handleQuarantine(request) {
           maximumOutputCharacters: 40_000_000,
           minimumTextCharacters: isPdf || isDocx ? 200 : 1,
         });
-    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 500_000) : "";
+    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 4_000_000) : "";
     const useOcr = isImage || ((isPdf || isDocx) && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
     if (useOcr && isDocx) {
       return Response.json({
