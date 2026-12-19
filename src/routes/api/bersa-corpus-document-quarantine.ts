@@ -252,7 +252,7 @@ async function archiveQuarantinedDocuments(payload) {
     const { data: file, error: fileError } = await supabaseAdmin.storage.from(BUCKET).download(document.storagePath);
     if (fileError || !file) throw new Error("Texte extrait introuvable pour le document " + documentId);
     const content = await file.text();
-    if (!content.trim() || content.length > 1_000_000
+    if (!content.trim() || content.length > 40_000_000
       || isAccessChallengeContent(content, document.finalUrl)
       || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256) {
       throw new Error("Le texte ou l’empreinte du document " + documentId + " est invalide.");
