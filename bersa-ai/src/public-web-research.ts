@@ -421,9 +421,11 @@ async function searchGeneralWeb(query: string, signal?: AbortSignal): Promise<Wo
   // Worker origin on the server and the current origin in the browser.
   const origin = typeof window === "undefined" ? "https://bersa.comai.workers.dev" : window.location.origin;
   const endpoint = new URL("/api/bersa-ai/research", origin);
+  const timeout = AbortSignal.timeout(9_000);
+  const boundedSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   const response = await fetch(endpoint, {
     method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ query }), ...(signal ? { signal } : {}),
+    body: JSON.stringify({ query }), signal: boundedSignal,
   });
   if (!response.ok) throw new Error("Recherche Web HTTP " + response.status);
   return await response.json() as WorkerSearchResponse;
