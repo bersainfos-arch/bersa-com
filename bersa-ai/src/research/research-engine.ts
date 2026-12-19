@@ -75,11 +75,9 @@ export function buildResearchQueries(query: string): string[] {
   // Les pages Web, articles HTML, publications en ligne et sites institutionnels
   // sont des résultats de premier rang : un fichier PDF n'est qu'une voie d'accès
   // complémentaire et ne doit jamais dominer la recherche générale.
-  queries.push(normalized + " site officiel article publication informations site institutionnel");
-  queries.push(normalized + " article en ligne texte intégral publication HTML analyse");
-  queries.push(normalized + " rapport publication données page officielle");
-  queries.push(normalized + " document PDF dépôt archive bibliothèque numérique open access");
-  queries.push(normalized + " document intégral gratuit PDF (site:doaj.org OR site:ajol.info OR site:hal.science OR site:openaire.eu OR site:zenodo.org OR site:archive.org)");
+  queries.push(normalized + " site officiel article publication informations site institutionnel article en ligne texte intégral");
+  queries.push(normalized + " rapport publication données page officielle (site:openknowledge.worldbank.org OR site:documents.worldbank.org OR site:unesdoc.unesco.org OR site:iris.who.int OR site:fao.org OR site:unicef.org OR site:digitallibrary.un.org)");
+  queries.push(normalized + " document PDF dépôt archive bibliothèque numérique open access (site:doaj.org OR site:ajol.info OR site:hal.science OR site:openaire.eu OR site:zenodo.org OR site:archive.org)");
   for (const domains of OPEN_ACCESS_DOMAIN_BATCHES) {
     queries.push(normalized + " (article OR publication OR information OR rapport OR étude OR full text) (" + domains.map((domain) => "site:" + domain).join(" OR ") + ")");
   }
