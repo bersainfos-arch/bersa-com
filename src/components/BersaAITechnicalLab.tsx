@@ -584,10 +584,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       status: "discovered", latestReview: null,
     } as RightsCandidate : undefined);
     if (!selected || sourceDownloadBusy) return;
-    if (saveToSpace && !selectedCandidate) {
-      setQuarantineMessage("Cette page n’est pas encore inscrite au registre documentaire : le fichier peut être téléchargé, mais son enregistrement en quarantaine nécessite son inscription dans le registre documentaire.");
-      return;
-    }
     let downloadedSuccessfully = false;
     let quarantinedSuccessfully = false;
     let quarantinedDocumentId = "";
@@ -1308,7 +1304,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   Suivant <span aria-hidden="true">→</span>
                 </Button>}
               </div>
-              {!selectedWorkflowCandidate && <p className="w-full text-[10px] leading-4 text-amber-700">Si le site demande une vérification humaine, ouvrez-le dans le navigateur, téléchargez le document, puis importez-le ci-dessous.</p>
+              <p className="w-full text-[10px] leading-4 text-amber-700">Si le site demande une vérification humaine, ouvrez-le dans le navigateur, effectuez la vérification, téléchargez le document, puis importez-le ici.</p>
               <div className="w-full rounded-lg border border-dashed border-blue-300 bg-blue-50 p-2">
                 <label className="block text-xs font-semibold text-slate-800" htmlFor="bersa-manual-source-file">Importer le document obtenu sur le site d’origine</label>
                 <input id="bersa-manual-source-file" type="file" accept=".pdf,.doc,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="mt-2 block w-full text-xs" onChange={(event) => {
@@ -1327,7 +1323,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => void quarantineSelectedDocument()}>
                     {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Enregistrer en quarantaine
                   </Button>
-                </div>}
+                </div>
               </div>}
             </div>
           </div>
