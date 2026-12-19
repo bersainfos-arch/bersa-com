@@ -279,17 +279,29 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       };
       if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
       const dossierIds = ["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"];
-      const lists = await Promise.all(dossierIds.map(async (dossierId) => {
+      const lists = await Promise.all(dossierIds.map(async (dossierId): Promise<{ candidates: RightsCandidate[]; warning?: string }> => {
         const urls = new Set(discovery.sourceUrlsByDossier?.[dossierId] ?? []);
-        if (!urls.size) return [] as RightsCandidate[];
-        const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(dossierId) + "&limit=5000", {
-          headers: { authorization: "Bearer " + token }, cache: "no-store",
-        });
-        const result = await response.json().catch(() => ({})) as { error?: string; candidates?: RightsCandidate[] };
-        if (!response.ok) throw new Error(result.error || "Lecture du registre documentaire impossible.");
-        return (result.candidates ?? []).filter((candidate) => urls.has(candidate.canonicalUrl));
+        if (!urls.size) return { candidates: [] };
+        try {
+          const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(dossierId) + "&limit=5000", {
+            headers: { authorization: "Bearer " + token }, cache: "no-store",
+            signal: AbortSignal.timeout(8_000),
+          });
+          const result = await response.json().catch(() => ({})) as { error?: string; candidates?: RightsCandidate[] };
+          if (!response.ok) return {
+            candidates: [],
+            warning: "Registre " + dossierId + " momentanément indisponible : " + (result.error || "HTTP " + response.status),
+          };
+          return { candidates: (result.candidates ?? []).filter((candidate) => urls.has(candidate.canonicalUrl)) };
+        } catch (error) {
+          return {
+            candidates: [],
+            warning: "Registre " + dossierId + " non chargé : " + (error instanceof Error ? error.message : "erreur réseau"),
+          };
+        }
       }));
-      const candidates = lists.flat();
+      const candidates = lists.flatMap((item) => item.candidates);
+      const registryWarnings = lists.flatMap((item) => item.warning ? [item.warning] : []);
       const candidateUrls = new Set(candidates.map((candidate) => candidate.canonicalUrl));
       const registeredSources: ResearchSource[] = candidates.map((candidate) => ({
         title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt,
@@ -312,9 +324,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       setRightsCandidates(candidates);
       setDocumentSearchSources([...registeredSources, ...unregisteredSources]);
-      setDocumentSearchWarnings(discovery.warnings ?? []);
+      setDocumentSearchWarnings([...(discovery.warnings ?? []), ...registryWarnings].slice(0, 20));
       setRightsSelectedId("");
-      setRightsMessage((discovery.found ?? candidates.length) + " résultat(s).");
+      setRightsMessage((discovery.found ?? candidates.length) + " résultat(s)." +
+        (registryWarnings.length ? " Certains registres seront actualisés ultérieurement." : ""));
       return true;
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
