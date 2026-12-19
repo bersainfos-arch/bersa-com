@@ -31,6 +31,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [researchQuery, setResearchQuery] = useState("intelligence artificielle et éducation");
   const [documentSearchQuery, setDocumentSearchQuery] = useState("");
   const [documentSearchSources, setDocumentSearchSources] = useState<ResearchSource[]>([]);
+  const [selectedSource, setSelectedSource] = useState<ResearchSource | null>(null);
   const [documentSearchWarnings, setDocumentSearchWarnings] = useState<string[]>([]);
   const [documentSearchGoogleUrl, setDocumentSearchGoogleUrl] = useState("");
   const [documentSearchBusy, setDocumentSearchBusy] = useState(false);
@@ -102,9 +103,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }, [sourceReader?.url]);
 
   useEffect(() => {
-    if (sourceReaderBusy || !sourceReader?.candidateId) return;
+    if (sourceReaderBusy || !selectedSource?.url) return;
     sourceReaderSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [sourceReader?.candidateId, sourceReaderBusy]);
+  }, [selectedSource?.url, sourceReaderBusy]);
 
   useEffect(() => {
     if (!downloadReady?.url) return;
@@ -888,6 +889,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setWorkflowStep(1);
     setWorkflowDocumentReady(false);
     setRightsSelectedId("");
+    setSelectedSource(null);
     setSourceReader(null);
     setDownloadReady(null);
     setDownloadFallbackUrl("");
@@ -1034,22 +1036,33 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     if (!sourceDownloadBusy) setWorkflowStep(1);
   }
 
-  async function shareSelectedSource(candidate: RightsCandidate) {
-    const shareData = { title: candidate.title, text: candidate.excerpt || candidate.title, url: candidate.canonicalUrl };
+  async function shareSelectedSource(source: ResearchSource) {
+    const shareData = { title: source.title, text: source.excerpt || source.title, url: source.url };
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         await navigator.share(shareData);
       } else if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(candidate.canonicalUrl);
+        await navigator.clipboard.writeText(source.url);
         setQuarantineMessage("Lien de la source copié.");
       } else {
-        window.open(candidate.canonicalUrl, "_blank", "noopener,noreferrer");
+        window.open(source.url, "_blank", "noopener,noreferrer");
       }
     } catch (error) {
       if (error instanceof Error && error.name !== "AbortError") {
         setQuarantineMessage("Le partage n’a pas abouti. Utilisez le lien de la source.");
       }
     }
+  }
+
+  function openSearchResult(source: ResearchSource) {
+    const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
+    setSelectedSource(source);
+    setWorkflowDocumentReady(false);
+    setSourceReader(null);
+    setQuarantineMessage("");
+    setRightsSelectedId(candidate?.candidateId || "");
+    setWorkflowStep(1);
+    if (candidate) void openSourceInReader(candidate);
   }
 
   function showQuarantineStep() {
@@ -1102,63 +1115,64 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {documentSearchSources.map((source, index) => {
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
-              <a href={source.url} target={candidate ? undefined : "_blank"} rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={(event) => { if (candidate) { event.preventDefault(); setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
-                className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title}</a>
-              <a href={source.url} target={candidate ? undefined : "_blank"} rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={(event) => { if (candidate) { event.preventDefault(); setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
-                className="mt-1 block break-all text-[11px] text-slate-500">{source.url}</a>
+              <a href={source.url} rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={(event) => { event.preventDefault(); openSearchResult(source); }}
+                className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</a>
+              <a href={source.url} rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={(event) => { event.preventDefault(); openSearchResult(source); }}
+                className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
             </article>;
           })}
         </div>}
-        {selectedWorkflowCandidate && <section ref={sourceReaderSectionRef} className="scroll-mt-4 overflow-visible rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
+        {selectedSource && <section ref={sourceReaderSectionRef} className="scroll-mt-4 overflow-visible rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
           <div className="sticky top-0 z-20 border-b bg-white/95 p-2 shadow-sm backdrop-blur">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <h2 className="break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
-                <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block break-all text-[10px] text-blue-700 underline">Ouvrir la page d’origine · {selectedWorkflowCandidate.canonicalUrl}</a>
+                <h2 className="break-words text-sm font-bold text-slate-900">{selectedSource.title}</h2>
+                <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-1 block break-all text-[10px] text-blue-700 underline">Ouvrir la page d’origine · {selectedSource.url}</a>
               </div>
               <div className="grid min-w-[210px] grid-cols-2 gap-2">
-                <Button type="button" size="sm" variant="outline" className="min-h-10 w-full whitespace-nowrap" disabled={sourceDownloadBusy}
-                  onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}>
+                <Button type="button" size="sm" variant="outline" className="min-h-10 w-full whitespace-nowrap" disabled={!selectedWorkflowCandidate || sourceDownloadBusy}
+                  onClick={() => selectedWorkflowCandidate && void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}>
                   {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Download className="mr-1 size-4" />}Télécharger
                 </Button>
-                <Button type="button" size="sm" className="min-h-10 w-full whitespace-nowrap" disabled={sourceDownloadBusy}
-                  onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
+                <Button type="button" size="sm" className="min-h-10 w-full whitespace-nowrap" disabled={!selectedWorkflowCandidate || sourceDownloadBusy}
+                  onClick={() => selectedWorkflowCandidate && void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
                   {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Enregistrer
                 </Button>
                 <Button type="button" size="sm" variant="outline" className="col-span-2 min-h-9 w-full whitespace-nowrap"
-                  onClick={() => void shareSelectedSource(selectedWorkflowCandidate)}>
+                  onClick={() => void shareSelectedSource(selectedSource)}>
                   <Share2 className="mr-1 size-4" />Partager la source
                 </Button>
+                {!selectedWorkflowCandidate && <p className="col-span-2 text-[10px] leading-4 text-amber-700">Cette URL s’ouvre directement. Le téléchargement et l’enregistrement BERSA seront disponibles après son ajout au registre documentaire.</p>}
               </div>
             </div>
           </div>
           <div className="space-y-2 bg-slate-50 p-2">
             <div className="flex items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2">
               <p className="text-xs font-semibold text-slate-800"><Globe2 className="mr-1 inline size-4" />Navigation intégrée BERSA</p>
-              <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+              <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
                 className="inline-flex min-h-9 items-center gap-1 rounded-md border px-2 text-xs font-medium text-blue-700">
                 <ExternalLink className="size-3.5" />Ouvrir le site original
               </a>
             </div>
             <iframe
-              src={selectedWorkflowCandidate.canonicalUrl}
-              title={"Site externe : " + selectedWorkflowCandidate.title}
+              src={selectedSource.url}
+              title={"Site externe : " + selectedSource.title}
               referrerPolicy="no-referrer"
               sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox"
               loading="eager"
               className="h-[72vh] min-h-[420px] w-full rounded-lg border bg-white"
             />
             {sourceReaderBusy && <div className="flex items-center justify-center gap-2 rounded-lg border bg-white p-3 text-xs text-slate-600"><LoaderCircle className="size-4 animate-spin" />Préparation du téléchargement et de l’enregistrement…</div>}
-            {!sourceReaderBusy && sourceReader?.candidateId === selectedWorkflowCandidate.candidateId && sourceReader.text && (
+            {!sourceReaderBusy && selectedWorkflowCandidate && sourceReader?.candidateId === selectedWorkflowCandidate.candidateId && sourceReader.text && (
               <details className="rounded-lg border bg-white p-3">
                 <summary className="cursor-pointer text-xs font-semibold text-slate-700">Afficher aussi le texte récupéré par BERSA</summary>
                 <article className="mt-2 max-h-64 overflow-auto text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
               </details>
             )}
-            <p className="px-1 text-[11px] leading-4 text-slate-500">Certains sites interdisent l’affichage intégré. Dans ce cas, utilisez « Ouvrir le site original » ; les commandes BERSA restent disponibles dans cette barre.</p>
+            <p className="px-1 text-[11px] leading-4 text-slate-500">Si le site bloque l’intégration, utilisez « Ouvrir le site original ». La page reste accessible par son URL ; les restrictions d’affichage imposées par le site ne peuvent pas être contournées par BERSA.</p>
           </div>
           <div className="border-t bg-white p-3">
             <Button type="button" size="sm" variant="outline" className="min-h-11 w-full" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
