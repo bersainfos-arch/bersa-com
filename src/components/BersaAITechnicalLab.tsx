@@ -93,6 +93,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [quarantinePreview, setQuarantinePreview] = useState<QuarantinePreview | null>(null);
   const [quarantinePreviewBusy, setQuarantinePreviewBusy] = useState(false);
   const [quarantineOcrRetryBusy, setQuarantineOcrRetryBusy] = useState(false);
+  const quarantineOcrQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const quarantineOcrQueuedIdsRef = useRef(new Set<string>());
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
   const [sourceDownloadLinks, setSourceDownloadLinks] = useState<Array<{ url: string; label: string; format: string }>>([]);
@@ -588,7 +590,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       void loadQuarantinedDocuments(true, result.document.candidateId || candidate.candidateId);
       if (result.extractionPending) {
         setQuarantineMessage("Original conservé immédiatement en quarantaine privée. L’OCR continue en arrière-plan ; vous pouvez passer au document suivant.");
-        void retryQuarantinedDocumentOcr(documentId, {
+        enqueueQuarantinedDocumentOcr(documentId, {
           document_id: documentId,
           dossier_id: payload.dossierId,
           candidate_id: payload.candidateId,
@@ -1050,6 +1052,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       const documents = [...latestByOriginal.values()];
       setQuarantineDocuments(documents);
+      // Resume every durable pending/partial OCR item in a single-file queue.
+      // If the app was closed, the original is still stored and this list rebuilds the queue.
+      for (const item of documents) {
+        if (item.ocr_partial === true || item.extraction_pending === true) {
+          enqueueQuarantinedDocumentOcr(item.document_id, item);
+        }
+      }
       if (candidateIdToSelect) {
         const matchingDocument = documents.find((document) => document.candidate_id === candidateIdToSelect);
         if (matchingDocument) setSelectedQuarantineDocumentIds((current) => current.includes(matchingDocument.document_id) ? current : [...current, matchingDocument.document_id]);
@@ -1108,11 +1117,24 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
+  function enqueueQuarantinedDocumentOcr(
+    documentId: string,
+    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "ocr_partial" | "extraction_pending">,
+  ) {
+    if (quarantineOcrQueuedIdsRef.current.has(documentId)) return;
+    quarantineOcrQueuedIdsRef.current.add(documentId);
+    const task = quarantineOcrQueueRef.current.then(() =>
+      retryQuarantinedDocumentOcr(documentId, sourceOverride));
+    quarantineOcrQueueRef.current = task.then(
+      () => { quarantineOcrQueuedIdsRef.current.delete(documentId); },
+      () => { quarantineOcrQueuedIdsRef.current.delete(documentId); },
+    );
+  }
+
   async function retryQuarantinedDocumentOcr(
     documentId: string,
     sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "ocr_partial" | "extraction_pending">,
   ) {
-    if (quarantineOcrRetryBusy) return;
     const source = sourceOverride || quarantineDocuments.find((item) => item.document_id === documentId);
     if (!source || (source.ocr_partial !== true && source.extraction_pending !== true)
       || (source.media_type !== "application/pdf" && !source.media_type.startsWith("image/"))) {
@@ -1696,7 +1718,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Texte extrait</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Original</Button>
             {(quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.ocr_partial === true
-              || quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.extraction_pending === true) && <Button type="button" size="sm" variant="outline" disabled={quarantineOcrRetryBusy} onClick={() => void retryQuarantinedDocumentOcr(quarantinePreview.document.documentId)}>
+              || quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.extraction_pending === true) && <Button type="button" size="sm" variant="outline" disabled={quarantineOcrRetryBusy} onClick={() => enqueueQuarantinedDocumentOcr(quarantinePreview.document.documentId)}>
               {quarantineOcrRetryBusy ? <LoaderCircle className="mr-1 size-3 animate-spin" /> : <RefreshCw className="mr-1 size-3" />}Reprendre OCR
             </Button>}
           </div>
