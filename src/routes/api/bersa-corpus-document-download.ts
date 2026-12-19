@@ -54,11 +54,10 @@ async function fetchTrustedDocument(initial: URL) {
 }
 function inspectPublicDownloadLinks(html: string, pageUrl: string) {
   const found = new Map<string, { url: string; label: string; format: string }>();
-  // Inspecter les liens et contrôles HTML déclarés dans la page sans exécuter
-  // le JavaScript du site ni déclencher de formulaire ou de téléchargement.
-  const elements = html.match(/<(?:a|area|button|form)\\b[^>]*>[\\s\\S]*?<\\/(?:a|area|button|form)\\s*>|<(?:a|area|button|form)\\b[^>]*\\/?\\s*>/gi) || [];
+  // Inspection statique : aucune exécution de script ni soumission de formulaire.
+  const elements = html.match(/<(?:a|area|button|form)\b[^>]*>[\s\S]*?<\/(?:a|area|button|form)\s*>|<(?:a|area|button|form)\b[^>]*\/?\s*>/gi) || [];
   for (const element of elements) {
-    const attributes = [...element.matchAll(/\\b(href|data-download-url|data-url|data-href|formaction|action)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/gi)];
+    const attributes = [...element.matchAll(/\b(href|data-download-url|data-url|data-href|formaction|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)];
     const target = attributes.find((match) => /^(?:href|data-download-url|data-url|data-href|formaction|action)$/i.test(match[1] || ""));
     if (!target) continue;
     const rawHref = (target[2] || target[3] || target[4] || "").replace(/&amp;/gi, "&").trim();
@@ -66,12 +65,12 @@ function inspectPublicDownloadLinks(html: string, pageUrl: string) {
     let resolved: URL;
     try { resolved = new URL(rawHref, pageUrl); } catch { continue; }
     if (!isSafeBersaPublicHttpsUrl(resolved.toString())) continue;
-    const label = element.replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\\s+/g, " ").trim().slice(0, 180);
-    const downloadAttr = /\\bdownload(?:\\s|=|>)/i.test(element) || /data-download-url|formaction/i.test(target[1] || "");
+    const label = element.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim().slice(0, 180);
+    const downloadAttr = /\bdownload(?:\s|=|>)/i.test(element) || /data-download-url|formaction/i.test(target[1] || "");
     const path = resolved.pathname.toLowerCase();
-    const ext = path.match(/\\.(pdf|docx?|odt|rtf|epub|xlsx?|pptx?|csv|txt|zip|rar|7z|json|xml|png|jpe?g|gif|webp|mp3|mp4)(?:$)/)?.[1] || "";
-    const hint = /\\b(pdf|télécharger|telecharger|download|document|full.?text|texte intégral|texte integral|fichier|annexe|supplementary)\\b/i.test(label + " " + element);
+    const ext = path.match(/\.(pdf|docx?|odt|rtf|epub|xlsx?|pptx?|csv|txt|zip|rar|7z|json|xml|png|jpe?g|gif|webp|mp3|mp4)(?:$)/)?.[1] || "";
+    const hint = /\b(pdf|télécharger|telecharger|download|document|full.?text|texte intégral|texte integral|fichier|annexe|supplementary)\b/i.test(label + " " + element);
     if (!downloadAttr && !ext && !hint) continue;
     const format = ext ? ext.toUpperCase() : /pdf/i.test(label + " " + element) ? "PDF" : downloadAttr ? "Fichier" : "Document";
     if (!found.has(resolved.toString())) found.set(resolved.toString(), { url: resolved.toString(), label: label || "Télécharger le document", format });
