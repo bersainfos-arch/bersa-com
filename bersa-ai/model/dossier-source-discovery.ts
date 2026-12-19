@@ -143,6 +143,21 @@ export async function discoverBersaDossierSources(
   }));
   const unique = new Map<string, BersaSourceCandidate>();
   const filteredForRelevance = new Set<string>();
+  const directUrl = canonicalHttpUrl(requestedQuery);
+  if (directUrl && isSafeBersaPublicHttpsUrl(directUrl)) {
+    const hostname = new URL(directUrl).hostname;
+    unique.set(directUrl, {
+      dossierId,
+      title: "Source directe — " + hostname,
+      url: directUrl,
+      provider: "URL directe",
+      excerpt: "Adresse HTTPS fournie directement dans le champ de recherche.",
+      discoveryStatus: "candidate_only",
+      rightsStatus: "not_assessed",
+      fullTextStatus: "not_retrieved",
+      trainingEligible: false,
+    });
+  }
   for (const result of results) {
     for (const source of result.sources) {
       const url = canonicalHttpUrl(source.url);
