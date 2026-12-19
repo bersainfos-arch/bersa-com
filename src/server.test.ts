@@ -81,6 +81,7 @@ describe("BERSA AI Worker binding", () => {
     const payload = await response.json() as { sources: Array<{ url: string }> };
     expect(requested.some((url) => url.includes("site%3Areddit.com"))).toBe(true);
     expect(requested.some((url) => url.includes("site%3Afacebook.com"))).toBe(true);
+    expect(requested.some((url) => url.includes("filetype%3Apdf"))).toBe(true);
     expect(payload.sources.some((source) => source.url.includes("reddit.com"))).toBe(true);
   });
 
