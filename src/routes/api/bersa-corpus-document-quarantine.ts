@@ -139,7 +139,8 @@ async function handleOperatorCheck(request) {
     // Eligibility is granted only after the same server-side checks used by the explicit
     // validation action: extracted bytes and preserved original bytes must both match SHA-256.
     const documents = await Promise.all(listedDocuments.map(async (listedDocument) => {
-      if (listedDocument.training_eligible === true || typeof listedDocument.document_id !== "string") return listedDocument;
+      if (listedDocument.training_eligible === true || typeof listedDocument.document_id !== "string"
+        || Number(listedDocument.extracted_characters) < 200 || listedDocument.ocr_partial === true) return listedDocument;
       try {
         const verifyUrl = new URL(request.url);
         verifyUrl.search = "?documentId=" + encodeURIComponent(listedDocument.document_id);
@@ -643,6 +644,10 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   const integrity = await checked.json() as { integrityVerified?: boolean; originalIntegrityVerified?: boolean; document?: unknown; error?: string };
   if (!checked.ok || integrity.integrityVerified !== true || integrity.originalIntegrityVerified !== true) {
     return Response.json({ error: integrity.error || "Le contrôle automatique d'intégrité n'a pas réussi." }, { status: checked.status || 409 });
+  }
+  const checkedDocument = integrity.document as { extractedCharacters?: number; ocrPartial?: boolean } | undefined;
+  if (!checkedDocument || Number(checkedDocument.extractedCharacters) < 200 || checkedDocument.ocrPartial === true) {
+    return Response.json({ error: "Extraction incomplète : au moins 200 caractères exploitables et un OCR non partiel sont nécessaires." }, { status: 422 });
   }
   const { data, error } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
     p_document_id: documentId,
