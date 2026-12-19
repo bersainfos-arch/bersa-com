@@ -121,7 +121,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     void (async () => {
       try {
         const { data, error } = await supabase.auth.getSession();
-      if (requestId !== sourceReaderRequestRef.current) return;
         const token = data.session?.access_token;
         if (error || !token) {
           if (active) setCorpusOperator("signed-out");
@@ -450,6 +449,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setQuarantineMessage("");
     try {
       const { data, error } = await supabase.auth.getSession();
+      if (requestId !== sourceReaderRequestRef.current) return;
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const dossierId = candidate.dossierId || corpusDossier;
