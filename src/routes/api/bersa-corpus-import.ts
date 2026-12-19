@@ -160,7 +160,7 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
         throw new Error("Chaque document doit être explicitement inclus et comporter une attribution vérifiable.");
       }
       const rightsReview = await rightsRegistry.getApprovedCorpusEvidence(dossierId, candidateId);
-      sanitizedRecords.push({
+      return {
         ...record,
         dossierId,
         candidateId,
@@ -170,9 +170,9 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
         authorization: rightsReview.authorization,
         rightsReview,
         includeInTraining: true,
-      });
-      return true;
+      };
     }));
+    sanitizedRecords.push(...results);
     verified += results.length;
   }
   if (verified !== rows.length) throw new Error("Tous les documents doivent être vérifiés avant l’admission.");
