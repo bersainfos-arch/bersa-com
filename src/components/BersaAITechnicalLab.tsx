@@ -1179,7 +1179,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {documentSearchSources.map((source, index) => {
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => openSearchResult(source)}
+                onClick={(event) => { event.preventDefault(); openSearchResult(source); }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
                 onClick={() => openSearchResult(source)}
