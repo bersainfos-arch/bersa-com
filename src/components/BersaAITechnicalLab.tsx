@@ -94,6 +94,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [quarantinePreviewBusy, setQuarantinePreviewBusy] = useState(false);
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
+  const [sourceDownloadLinks, setSourceDownloadLinks] = useState<Array<{ url: string; label: string; format: string }>>([]);
   const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -441,6 +442,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     if (sourceReaderBusy) return;
     setSourceReaderBusy(true);
     setSourceReader(null);
+    setSourceDownloadLinks([]);
     setRightsSelectedId(candidate.candidateId);
     setQuarantineMessage("");
     try {
@@ -456,6 +458,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         throw new Error(failure.error || "Le contenu de cette source ne peut pas être récupéré par BERSA.");
       }
       const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
+      const encodedLinks = response.headers.get("x-bersa-download-links") || "";
+      if (encodedLinks) {
+        try {
+          const decoded = decodeURIComponent(escape(atob(encodedLinks)));
+          setSourceDownloadLinks(JSON.parse(decoded) as Array<{ url: string; label: string; format: string }>);
+        } catch { setSourceDownloadLinks([]); }
+      }
       const blob = await response.blob();
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 10 Mio.");
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
@@ -491,9 +500,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
-  async function downloadSelectedSourceDocument(candidateIdOverride = rightsSelectedId, saveToSpace = true, downloadToDevice = true) {
-    const selectedCandidate = rightsCandidates.find((item) => item.candidateId === candidateIdOverride);
-    const selected = selectedCandidate || (selectedSource ? {
+  async function downloadSelectedSourceDocument(candidateIdOverride = rightsSelectedId, saveToSpace = true, downloadToDevice = true, sourceUrlOverride = "") {
+    const selectedCandidate = sourceUrlOverride ? undefined : rightsCandidates.find((item) => item.candidateId === candidateIdOverride);
+    const selected = selectedCandidate || (sourceUrlOverride ? {
+      dossierId: corpusDossier, candidateId: "", canonicalUrl: sourceUrlOverride,
+      title: sourceUrlOverride.split("/").pop() || "document", provider: "Lien de téléchargement détecté", excerpt: "",
+      status: "discovered", latestReview: null,
+    } as RightsCandidate : selectedSource ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: selectedSource.url,
       title: selectedSource.title, provider: "URL directe", excerpt: selectedSource.excerpt,
       status: "discovered", latestReview: null,
@@ -1213,6 +1226,23 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               />
             )}
             {sourceReaderBusy && <div className="flex items-center justify-center gap-2 rounded-lg border bg-white p-3 text-xs text-slate-600"><LoaderCircle className="size-4 animate-spin" />Récupération du contenu original…</div>}
+            {sourceDownloadLinks.length > 0 && <section className="rounded-lg border bg-white p-3">
+              <h3 className="mb-2 text-sm font-semibold text-slate-900"><Download className="mr-1 inline size-4" />Fichiers et téléchargements détectés ({sourceDownloadLinks.length})</h3>
+              <ul className="space-y-2">
+                {sourceDownloadLinks.map((link) => <li key={link.url} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-xs font-medium text-slate-800">{link.label}</p>
+                    <p className="text-[10px] text-slate-500">{link.format} · {new URL(link.url).hostname}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <a href={link.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="rounded-md border px-2 py-1.5 text-xs text-blue-700">Ouvrir</a>
+                    <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument("", false, true, link.url)}>
+                      <Download className="mr-1 size-3.5" />Télécharger
+                    </Button>
+                  </div>
+                </li>)}
+              </ul>
+            </section>}
             {sourceReader?.text && <p className="rounded-lg border border-blue-100 bg-blue-50 p-2 text-[11px] text-blue-800">BERSA affiche ici le contenu récupéré depuis la source. Le site d’origine peut aussi proposer des fichiers ou boutons de téléchargement supplémentaires ; leur prise en charge dépend de leur accessibilité publique.</p>}
             <p className="px-1 text-[11px] leading-4 text-slate-500">Si le site bloque l’intégration, utilisez « Ouvrir le site original ». La page reste accessible par son URL ; les restrictions d’affichage imposées par le site ne peuvent pas être contournées par BERSA.</p>
           </div>
