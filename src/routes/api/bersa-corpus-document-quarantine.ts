@@ -469,6 +469,10 @@ async function handleQuarantine(request) {
   let candidateId = typeof payload.candidateId === "string" ? payload.candidateId : "";
   const sourceContent = typeof payload.sourceContent === "string" ? payload.sourceContent : "";
   const sourceEncoding = payload.sourceEncoding === "base64" ? "base64" : "text";
+  const requestedAcquisitionMethod = typeof payload.acquisitionMethod === "string" ? payload.acquisitionMethod : "";
+  const acquisitionMethod = ["automatic_download", "manual_file_upload", "manual_text", "automatic_page_capture"].includes(requestedAcquisitionMethod)
+    ? requestedAcquisitionMethod
+    : sourceEncoding === "base64" ? "manual_file_upload" : "manual_text";
   const contentType = typeof payload.contentType === "string" ? payload.contentType.toLowerCase().split(";")[0].trim() : "";
   const suppliedSourceUrl = typeof payload.sourceUrl === "string" ? payload.sourceUrl.trim() : "";
   if (!DOSSIERS.has(sourceDossierId)) {
@@ -726,6 +730,7 @@ async function handleQuarantine(request) {
       sha256,
       originalSha256,
       sourceByteLength,
+      acquisitionMethod,
       capturedAt: new Date().toISOString(),
     };
     const metadataBytes = new TextEncoder().encode(JSON.stringify(metadataRecord));
@@ -766,6 +771,14 @@ async function handleQuarantine(request) {
       // sidecar shared by an earlier successful admission of the same content.
       if (!metadataAlreadyStored) await supabaseAdmin.storage.from(BUCKET).remove([metadataPath]).catch(() => undefined);
       throw new Error("Registre de quarantaine impossible : " + recordError.message);
+    }
+
+    const { error: acquisitionUpdateError } = await supabaseAdmin
+      .from("bersa_ai_extracted_documents")
+      .update({ acquisition_method: acquisitionMethod })
+      .eq("document_id", stored.documentId);
+    if (acquisitionUpdateError) {
+      throw new Error("Document conservé, mais son mode de téléchargement n’a pas pu être enregistré : " + acquisitionUpdateError.message);
     }
 
     // Automatic admission: re-read both private objects and verify their hashes
