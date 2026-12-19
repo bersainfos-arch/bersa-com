@@ -210,7 +210,7 @@ function isAccessChallengeContent(content, sourceUrl = "") {
 }
 
 async function* jsonlRecordChunks(records) {
-  for (const record of records) yield JSON.stringify(record) + "\\n";
+  for (const record of records) yield JSON.stringify(record) + "\n";
 }
 
 async function archiveQuarantinedDocuments(payload) {
