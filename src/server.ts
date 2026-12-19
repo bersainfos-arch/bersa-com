@@ -602,7 +602,7 @@ export async function readSearchPage(source: WebSearchItem): Promise<WebSearchIt
       const response = await fetch(currentUrl, {
         redirect: "manual",
         headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html, text/plain;q=0.9" },
-        signal: AbortSignal.timeout(1800),
+        signal: AbortSignal.timeout(1200),
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get("location");
@@ -685,8 +685,9 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
   // Read only the two strongest pages in parallel: richer evidence without
   // letting slow publisher sites hold up the answer.
-  const enrichedSources = await Promise.all(sources.slice(0, 5).map((source) => readSearchPage(source)));
-  // Keep every ranked result; only the first two carry a fetched page excerpt.
+  const enrichedSources = await Promise.all(sources.slice(0, 2).map((source) => readSearchPage(source)));
+  // Search snippets remain available immediately; only two top results receive
+  // a short, bounded page-read attempt so slow publishers cannot stall discovery.
   const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(5)], query, 30);
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
