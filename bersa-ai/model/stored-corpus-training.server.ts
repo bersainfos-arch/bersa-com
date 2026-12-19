@@ -30,7 +30,7 @@ export function trainBersaFromDedicatedServerCorpus(
   return trainBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaServerSupabaseArtifactStore(),
-      });
+  });
 }
 
 export function resumeBersaFromDedicatedServerCorpus(
@@ -39,7 +39,7 @@ export function resumeBersaFromDedicatedServerCorpus(
   return resumeBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaServerSupabaseArtifactStore(),
-      });
+  });
 }
 
 
@@ -99,7 +99,7 @@ export async function trainAndRegisterBersaCandidateOnDedicatedStore(
   const trained = await trainBersaStreamingFromStoredCorpus({
     ...trainingOptions,
     store,
-      });
+  });
   const checkpointBytes = encodeDifferentiableBersaModelCheckpoint(
     trainingOptions.config,
     trained.weights,
