@@ -597,7 +597,7 @@ describe("BERSA AI Worker binding", () => {
     expect(stream).not.toContain("private-test-token");
   });
 
-  it("uses experimental BERSA chat when private configuration is incomplete", async () => {
+  it("fails closed when private BERSA chat configuration is incomplete", async () => {
     const cloudflareRun = vi.fn();
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/chat", {
@@ -611,10 +611,8 @@ describe("BERSA AI Worker binding", () => {
       },
       {},
     );
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("text/event-stream");
-    await expect(response.text()).resolves.toContain("Je suis BERSA");
-    expect(response.headers.get("x-bersa-engine-mode")).toBe("conversation");
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ error: "La configuration du moteur privé BERSA est incomplète." });
     expect(cloudflareRun).not.toHaveBeenCalled();
   });
 
