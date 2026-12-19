@@ -396,6 +396,13 @@ async function handleQuarantine(request) {
     try {
       const normalizedSourceUrl = new URL(suppliedSourceUrl);
       if (!isSafeBersaPublicHttpsUrl(normalizedSourceUrl.toString())) throw new Error("Adresse source publique HTTPS invalide.");
+      normalizedSourceUrl.hash = "";
+      normalizedSourceUrl.hostname = normalizedSourceUrl.hostname.toLowerCase();
+      if (normalizedSourceUrl.pathname.length > 1) normalizedSourceUrl.pathname = normalizedSourceUrl.pathname.replace(/\/+$/, "");
+      for (const key of [...normalizedSourceUrl.searchParams.keys()]) {
+        if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) normalizedSourceUrl.searchParams.delete(key);
+      }
+      normalizedSourceUrl.searchParams.sort();
       const canonicalUrl = normalizedSourceUrl.toString();
       const digest = await sha256Hex(new TextEncoder().encode(sourceDossierId + "\n" + canonicalUrl));
       await syncBersaDiscoveredSourcesWithServer(sourceDossierId, [{
