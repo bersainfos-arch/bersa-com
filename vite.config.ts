@@ -14,11 +14,15 @@ export default defineConfig({
     // GitHub/Lovable ne doit pas tenter de le résoudre comme une dépendance npm.
     build: { rolldownOptions: { external: ["cloudflare:workers"] } },
   },
-  // Ensure Nitro emits the deployment config from the repository's wrangler.jsonc.
-  // That file already declares the existing Workers AI binding as "AI".
+  // Pin the generated Nitro Wrangler config to the existing production Worker.
+  // The standalone wrangler.jsonc name is not guaranteed to be copied into Nitro's
+  // generated .output/server/wrangler.json unless it is also set here.
   nitro: {
     cloudflare: {
       deployConfig: true,
+      wrangler: {
+        name: "bersa",
+      },
     },
   },
   tanstackStart: {
