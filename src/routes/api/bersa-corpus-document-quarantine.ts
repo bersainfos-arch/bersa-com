@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
+import { ingestBersaDossierJsonlToDedicatedStore } from "../../../bersa-ai/model/dossier-jsonl-ingestion.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { classifyBersaSourceDossier } from "../../../bersa-ai/model/dossier-source-discovery";
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
@@ -207,6 +209,10 @@ function isAccessChallengeContent(content, sourceUrl = "") {
   return markers.some((marker) => sample.includes(marker));
 }
 
+async function* jsonlRecordChunks(records) {
+  for (const record of records) yield JSON.stringify(record) + "\\n";
+}
+
 async function archiveQuarantinedDocuments(payload) {
   const collectionId = typeof payload.collectionId === "string" ? payload.collectionId.trim() : "";
   const documentIds = Array.isArray(payload.documentIds) ? payload.documentIds : [];
@@ -222,6 +228,9 @@ async function archiveQuarantinedDocuments(payload) {
   const candidateCache = new Map();
   const archived = [];
   const alreadyArchived = [];
+  const trainingRecordsByDossier = new Map();
+  const rightsRegistry = getServerBersaSourceRightsReviewRegistry();
+  let trainingPendingRightsCount = 0;
   for (const documentId of documentIds) {
     const { data: document, error } = await supabaseAdmin.rpc("bersa_get_extracted_document", {
       p_document_id: documentId,
@@ -291,6 +300,34 @@ async function archiveQuarantinedDocuments(payload) {
           && parsedMetadata.candidateId === document.candidateId) documentMetadata = parsedMetadata;
       } catch { /* legacy or malformed sidecar: preserve the indexed text and provenance */ }
     }
+    // Search indexing and training admission are separate. Only the current,
+    // human-approved rights ledger entry may create a training-corpus record.
+    const latestRightsReview = await rightsRegistry.getLatest(document.dossierId, document.candidateId);
+    if (latestRightsReview?.decision === "approved" && latestRightsReview.humanReviewed === true) {
+      const rightsReview = await rightsRegistry.getApprovedCorpusEvidence(document.dossierId, document.candidateId);
+      const languageCandidate = typeof documentMetadata.language === "string"
+        ? documentMetadata.language : typeof candidate?.language === "string" ? candidate.language : "und";
+      const language = /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(languageCandidate) ? languageCandidate : "und";
+      const records = trainingRecordsByDossier.get(document.dossierId) || [];
+      records.push({
+        id: "quarantine-" + documentId,
+        title,
+        text: content,
+        language,
+        authorization: rightsReview.authorization,
+        sourceUrl: document.requestedUrl,
+        attribution: title + " — " + document.requestedUrl,
+        dossierId: document.dossierId,
+        candidateId: document.candidateId,
+        quarantineDocumentId: documentId,
+        rightsReview,
+        includeInTraining: true,
+      });
+      trainingRecordsByDossier.set(document.dossierId, records);
+    } else {
+      trainingPendingRightsCount += 1;
+    }
+
     const indexRecord = {
       format: "BERSA-LM-SEARCH-INDEX",
       version: 1,
@@ -340,6 +377,28 @@ async function archiveQuarantinedDocuments(payload) {
     }
   }
 
+  const trainingImports = [];
+  for (const [dossierId, records] of trainingRecordsByDossier.entries()) {
+    const report = await ingestBersaDossierJsonlToDedicatedStore(
+      dossierId,
+      jsonlRecordChunks(records),
+      {
+        storage: { prefix: "corpora", corpusId: collectionId },
+        recordsPerBatch: 25,
+        maxLineCharacters: 500_000,
+        maxTotalRecords: 100_000,
+        maximumCharactersPerRecord: 500_000,
+        requireSourceUrl: true,
+        appendOnly: true,
+      },
+    );
+    trainingImports.push({
+      dossierId,
+      newlyAcceptedRecords: report.newlyAcceptedRecords,
+      totalAcceptedRecords: report.manifest.acceptedRecords,
+    });
+  }
+  const trainingPreparedCount = trainingImports.reduce((total, item) => total + item.newlyAcceptedRecords, 0);
   const dossierCount = new Set([...archived, ...alreadyArchived].map((item) => item.dossierId)).size;
   return Response.json({
     status: "indexed",
@@ -348,6 +407,10 @@ async function archiveQuarantinedDocuments(payload) {
     alreadyIndexedCount: alreadyArchived.length,
     dossierCount,
     documents: [...archived, ...alreadyArchived],
+    trainingPreparedCount,
+    trainingPendingRightsCount,
+    trainingImports,
+    trainingCorpusId: collectionId,
     trainingEligible: true,
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
