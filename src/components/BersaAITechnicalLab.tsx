@@ -182,32 +182,39 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function loadRightsCandidates(query = ""): Promise<boolean> {
     setRightsLoading(true);
-    setRightsMessage("Préparation de la recherche Internet…");
+    setRightsMessage("Recherche libre sur le Web, puis classement automatique des résultats…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      setRightsMessage("Recherche Internet des documents publics et ressources en accès libre dans ce domaine…");
       const discoveryResponse = await fetch("/api/bersa-corpus-discover", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ dossierId: corpusDossier, ...(query.trim() ? { query: query.trim().slice(0, 300) } : {}) }),
+        body: JSON.stringify({ query: query.trim().slice(0, 300) }),
         cache: "no-store",
       });
-      const discovery = await discoveryResponse.json().catch(() => ({})) as { error?: string; found?: number; total?: number; warnings?: string[]; sourceUrls?: string[] };
+      const discovery = await discoveryResponse.json().catch(() => ({})) as {
+        error?: string; found?: number; total?: number; warnings?: string[];
+        sourceUrlsByDossier?: Record<string, string[]>;
+      };
       if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
-      const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(corpusDossier) + "&limit=5000", {
-        headers: { authorization: "Bearer " + token }, cache: "no-store",
-      });
-      const result = await response.json() as { error?: string; candidates?: RightsCandidate[] };
-      if (!response.ok) throw new Error(result.error || "Lecture du registre impossible.");
-      const discoveredUrls = new Set(discovery.sourceUrls ?? []);
-      const candidates = (result.candidates ?? []).filter((candidate) => discoveredUrls.has(candidate.canonicalUrl));
+      const dossierIds = ["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"];
+      const lists = await Promise.all(dossierIds.map(async (dossierId) => {
+        const urls = new Set(discovery.sourceUrlsByDossier?.[dossierId] ?? []);
+        if (!urls.size) return [] as RightsCandidate[];
+        const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(dossierId) + "&limit=5000", {
+          headers: { authorization: "Bearer " + token }, cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({})) as { error?: string; candidates?: RightsCandidate[] };
+        if (!response.ok) throw new Error(result.error || "Lecture du registre documentaire impossible.");
+        return (result.candidates ?? []).filter((candidate) => urls.has(candidate.canonicalUrl));
+      }));
+      const candidates = lists.flat();
       setRightsCandidates(candidates);
       setDocumentSearchSources(candidates.map((candidate) => ({ title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt, provider: candidate.provider as ResearchSource["provider"], contentFetched: false })));
       setDocumentSearchWarnings(discovery.warnings ?? []);
-      setRightsSelectedId((current) => candidates.some((item) => item.candidateId === current) ? current : candidates[0]?.candidateId ?? "");
-      setRightsMessage((discovery.found ?? 0) + " résultat(s) trouvé(s) sur Internet · " + candidates.length + " document(s) disponible(s) dans ce domaine. Sélectionnez un titre pour ouvrir sa source, puis téléchargez-le pour l’ajouter automatiquement." + (discovery.warnings?.length ? " " + discovery.warnings.slice(0, 2).join(" ") : ""));
+      setRightsSelectedId(candidates[0]?.candidateId ?? "");
+      setRightsMessage((discovery.found ?? 0) + " résultat(s) trouvés · " + candidates.length + " notice(s) classée(s) automatiquement dans les dossiers BERSA." + (discovery.warnings?.length ? " " + discovery.warnings.slice(0, 2).join(" ") : ""));
       return true;
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
@@ -992,13 +999,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               : <Search className="size-5" />}
           </Button>
         </form>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="bersa-search-dossier" className="text-xs font-semibold text-slate-700">Domaine de recherche et de classement</label>
-          <select id="bersa-search-dossier" value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setDocumentSearchSources([]); setDocumentSearchWarnings([]); setRightsCandidates([]); setRightsSelectedId(""); setQuarantineDocuments([]); setRightsMessage("Domaine modifié. Relancez la même recherche pour obtenir les résultats orientés vers ce domaine."); }} className="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
-            <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
-          </select>
-        </div>
-        <p className="text-[11px] leading-5 text-slate-500">Une seule recherche est lancée avec le bouton ou la touche « Rechercher » du clavier. Le domaine choisi oriente cette même recherche vers le secteur concerné et détermine le dossier où classer les documents téléchargés. « Général » conserve une recherche large. Ce choix ne lance pas un second moteur. Les résultats restent à vérifier ; les documents téléchargés sont placés en quarantaine et ne sont pas automatiquement admis à l’entraînement.</p>
+        <p className="text-[11px] leading-5 text-slate-500">La recherche couvre les domaines documentaires BERSA. Chaque résultat est classé automatiquement selon son titre et son extrait ; les documents ambigus restent dans « Général ». Vous pourrez corriger le classement si nécessaire. Les sources restent à vérifier : aucun document n’est admis automatiquement à l’entraînement.</p>
         {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
         {documentSearchWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{documentSearchWarnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}
         {!documentSearchBusy && documentSearchQuery.trim().length >= 3 && documentSearchSources.length === 0 && rightsMessage.includes("0 résultat") && <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-700">Aucun résultat pour cette recherche dans les sources actuellement accessibles. Essayez des mots-clés plus simples ou une formulation différente. Les sources non indexées ne sont pas nécessairement absentes du Web.</div>}
