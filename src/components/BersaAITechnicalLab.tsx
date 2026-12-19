@@ -1080,7 +1080,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (matchingDocument) setSelectedQuarantineDocumentIds((current) => current.includes(matchingDocument.document_id) ? current : [...current, matchingDocument.document_id]);
       }
       setQuarantinePreview(null);
-      if (!quiet) setQuarantineMessage(documents.length + " document(s) conservé(s) dans tous les dossiers · " + documents.filter((document) => document.training_eligible).length + " déjà validé(s) et éligible(s) à l’entraînement.");
+      if (!quiet) setQuarantineMessage(documents.length + " document(s) conservé(s) · " + documents.filter((document) => document.extracted_characters >= 200 && document.ocr_partial !== true && document.extraction_pending !== true).length + " extraction(s) techniquement complète(s).");
       return true;
     } catch (error) {
       if (!quiet) setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
@@ -1804,14 +1804,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Intégration terminée</h2></div>
-        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Documents indexés. Les documents dont les droits sont approuvés sont aussi ajoutés automatiquement au corpus d’entraînement ; le calcul du modèle reste une étape distincte.</p>
+        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Confirmation humaine enregistrée. Documents indexés dans le corpus documentaire. Aucun entraînement n’a été lancé.</p>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Nouveaux documents indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà présents dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.alreadyIndexed}</p></div>
           <div className="col-span-2 grid grid-cols-3 gap-2">
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Nouveaux documents préparés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.trainingPrepared}</p></div>
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Total dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.trainingTotal}</p></div>
-            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">En attente de droits</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rightsPending}</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Hors entraînement</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rightsPending}</p></div>
           </div>
           {corpusIntegrationResult.trainingTotal > 0 && <div className="col-span-2 space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3">
             <p className="text-xs leading-5 text-blue-900">Le corpus contient des documents admis. Le précontrôle vérifiera à nouveau l’intégralité des extractions, les droits et les exemples train/validation/test avant toute allocation de poids.</p>
