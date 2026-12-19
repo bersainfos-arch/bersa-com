@@ -162,7 +162,7 @@ export function importBersaDossierJsonl(
       ...(typeof parsed["quarantineDocumentId"] === "string" ? { quarantineDocumentId: parsed["quarantineDocumentId"] } : {}),
       ...(typeof parsed["attribution"] === "string" ? { attribution: parsed["attribution"] } : {}),
       ...(parsed["rightsReview"] && typeof parsed["rightsReview"] === "object" && !Array.isArray(parsed["rightsReview"])
-        ? { rightsReview: parsed["rightsReview"] as CorpusInputRecord["rightsReview"] } : {}),
+        ? { rightsReview: parsed["rightsReview"] as NonNullable<CorpusInputRecord["rightsReview"]> } : {}),
       ...(typeof parsed["userConsent"] === "boolean" ? { userConsent: parsed["userConsent"] } : {}),
     });
   }
