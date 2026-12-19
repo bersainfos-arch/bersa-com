@@ -1761,10 +1761,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Intégration terminée</h2></div>
-        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Documents indexés dans le corpus. Aucun entraînement n’est lancé automatiquement.</p>
+        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Documents indexés. Les documents dont les droits sont approuvés sont aussi ajoutés automatiquement au corpus d’entraînement ; le calcul du modèle reste une étape distincte.</p>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Nouveaux documents indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà présents dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.alreadyIndexed}</p></div>
+          <div className="col-span-2 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Ajoutés au corpus d’entraînement</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.trainingPrepared}</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">En attente de droits approuvés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rightsPending}</p></div>
+          </div>
           <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-3">
               <p className="text-xs font-semibold text-slate-800">{document.title}</p>
               <p className="mt-1 break-all text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p>
