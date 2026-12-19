@@ -210,14 +210,30 @@ async function handleDownload(request: Request) {
     // déclaré admissible à l’entraînement par cette opération.
     if (contentType === "text/html" || contentType === "application/xhtml+xml") {
       const html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-      const extractedPage = extractBersaDocumentText(html, contentType, {
-        maximumInputCharacters: MAX_BYTES,
-        maximumOutputCharacters: 1_000_000,
-        minimumTextCharacters: 1,
-      });
-      if (extractedPage.text.trim()) {
-        bytes = new TextEncoder().encode(extractedPage.text);
-        contentType = "text/plain";
+      if (url.searchParams.get("view") === "1") {
+        // Le lecteur reçoit la page HTML d'origine, pas sa transcription texte.
+        // La balise base permet de résoudre les feuilles CSS, images et liens relatifs.
+        const baseHref = current.toString().replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+        const baseTag = '<base href="' + baseHref + '">';
+        const viewportTag = '<meta name="viewport" content="width=device-width, initial-scale=1">';
+        let displayHtml = html;
+        if (/<head\\b[^>]*>/i.test(displayHtml)) {
+          displayHtml = displayHtml.replace(/<head\\b[^>]*>/i, (head) => head + baseTag + viewportTag);
+        } else {
+          displayHtml = '<head>' + baseTag + viewportTag + '</head>' + displayHtml;
+        }
+        bytes = new TextEncoder().encode(displayHtml);
+        contentType = "text/html";
+      } else {
+        const extractedPage = extractBersaDocumentText(html, contentType, {
+          maximumInputCharacters: MAX_BYTES,
+          maximumOutputCharacters: 1_000_000,
+          minimumTextCharacters: 1,
+        });
+        if (extractedPage.text.trim()) {
+          bytes = new TextEncoder().encode(extractedPage.text);
+          contentType = "text/plain";
+        }
       }
     }
     if ((contentType === "image/png" && !isPngSignature) || (contentType === "image/jpeg" && !isJpegSignature)) {
