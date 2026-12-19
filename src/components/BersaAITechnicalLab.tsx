@@ -1089,7 +1089,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId), {
             headers: { authorization: "Bearer " + token }, cache: "no-store",
           });
-          const result = await response.json() as { error?: string; integrityVerified?: boolean; document?: {
+          const result = await response.json() as { error?: string; integrityVerified?: boolean; originalIntegrityVerified?: boolean; document?: {
             documentId?: string; dossierId?: string; candidateId?: string; requestedUrl?: string; finalUrl?: string;
             mediaType?: string; sha256?: string; extractionStatus?: string; trainingEligible?: boolean;
           }; content?: string };
