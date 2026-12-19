@@ -229,6 +229,8 @@ export interface BersaStreamingStoredCorpusResumeOptions extends BersaStoredCorp
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
   readonly dataset?: BersaStoredDatasetOptions;
+  readonly minimumTrainingExamplesPerDossier?: number;
+  readonly requiredDossierIds?: readonly string[];
   readonly training: Omit<BersaStreamingTrainingOptions,
     "store" | "checkpointPrefix" | "optimizerState" | "startingEpoch" | "beforeEpoch"> & {
       readonly checkpointPrefix: string;
