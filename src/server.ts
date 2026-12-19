@@ -404,7 +404,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
 }
 
 
-export type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google" | "Google News"; publishedAt?: string; updatedAt?: string; contentFetched?: boolean };
+export type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google" | "Google Documents" | "Google News"; publishedAt?: string; updatedAt?: string; contentFetched?: boolean; downloadable?: boolean };
 
 function decodeSearchHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'")
@@ -507,15 +507,30 @@ async function searchGoogleWeb(query: string): Promise<WebSearchItem[]> {
 }
 
 /** Recherche Google ciblée sur les fichiers PDF publics, en complément des résultats Web ordinaires. */
+function isDirectDocumentUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return false;
+    const path = decodeURIComponent(url.pathname).toLowerCase();
+    const query = decodeURIComponent(url.search).toLowerCase();
+    return /\\.(pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)$/i.test(path)
+      || /(?:^|[?&])(?:filename|file|download)=?[^&]*\\.(?:pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)(?:[&]|$)/i.test(query)
+      || /\\/(?:download|downloads|bitstream|attachments?|files?)\\/[^/?#]+\\.(?:pdf|docx?|odt|rtf|pptx?|xlsx?|epub|txt)(?:$|[?#])/i.test(value);
+  } catch { return false; }
+}
+
+/** Recherche les fichiers eux-mêmes, pas les pages d'accueil des éditeurs ou des sites. */
 async function searchGoogleDocuments(query: string): Promise<WebSearchItem[]> {
-  const documentQuery = query.trim().slice(0, 200) + " filetype:pdf";
-  const url = "https://www.google.com/search?gbv=1&num=10&q=" + encodeURIComponent(documentQuery);
+  const documentQuery = query.trim().slice(0, 200) + " (filetype:pdf OR filetype:doc OR filetype:docx)";
+  const url = "https://www.google.com/search?gbv=1&num=20&q=" + encodeURIComponent(documentQuery);
   const response = await fetch(url, {
     headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36", accept: "text/html" },
-    signal: AbortSignal.timeout(3500),
+    signal: AbortSignal.timeout(4000),
   });
   if (!response.ok) throw new Error("Google document search HTTP " + response.status);
-  return parseGoogleResults(await readTextWithLimit(response, 512_000));
+  return parseGoogleResults(await readTextWithLimit(response, 512_000))
+    .filter((source) => isDirectDocumentUrl(source.url))
+    .map((source) => ({ ...source, provider: "Google Documents" as const, downloadable: true }));
 }
 
 /**
@@ -668,11 +683,10 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // Recherche générale, actualités et publications sociales publiques indexées.
   // Les plateformes sociales ne sont consultées que par leurs pages publiques
   // indexées par les moteurs : aucun contournement de connexion ou de confidentialité.
-  // A single search is deliberately bounded: three complementary query
-  // angles across the principal engines, one PDF-focused Google query, news,
-  // and two grouped public-social queries. The previous 30-request burst per
-  // click was prone to provider throttling and slow discovery requests.
-  const primaryQueries = researchQueries.slice(0, 3);
+  // Recherche générale multi-moteurs, plus une recherche séparée qui ne
+  // conserve que les liens directs vers des fichiers documentaires.
+  // Quatre angles de recherche améliorent la couverture sans lancer un burst massif.
+  const primaryQueries = researchQueries.slice(0, 4);
   const settled = await Promise.allSettled([
     ...primaryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
     ...primaryQueries.map((term) => searchGoogleWeb(term)),
