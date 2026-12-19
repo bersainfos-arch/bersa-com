@@ -465,6 +465,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     if (!selected || sourceDownloadBusy) return;
     let downloadedSuccessfully = false;
     let quarantinedSuccessfully = false;
+    let quarantinedDocumentId = "";
     let downloadedName = "document";
     setSourceDownloadBusy(true);
     setDownloadReady(null);
@@ -529,6 +530,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const serverQuarantineError = response.headers.get("x-bersa-quarantine-error") || "";
       if (serverQuarantineStatus === "quarantined") {
         quarantinedSuccessfully = true;
+        quarantinedDocumentId = response.headers.get("x-bersa-quarantine-document-id") || "";
       } else if (saveToSpace && serverQuarantineStatus === "ocr-required" && (contentType === "application/pdf" || contentType === "image/png" || contentType === "image/jpeg")) {
         setQuarantineMessage("Document original téléchargé. OCR des pages nécessaires…");
         const ocr = await runBersaDocumentOcr(new File([blob], fileName, { type: contentType }), {
@@ -552,15 +554,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
           }),
         });
-        const quarantineResult = await quarantineResponse.json() as { error?: string };
+        const quarantineResult = await quarantineResponse.json() as { error?: string; document?: { documentId?: string } };
         if (!quarantineResponse.ok) throw new Error(quarantineResult.error || "Conservation après OCR impossible.");
         quarantinedSuccessfully = true;
+        quarantinedDocumentId = quarantineResult.document?.documentId || "";
         if (ocr.warnings.length) setQuarantineMessage("OCR : " + ocr.warnings.join(" "));
       } else if (saveToSpace) {
         throw new Error(serverQuarantineError || "Le fichier a été téléchargé, mais sa conservation privée n’a pas abouti.");
       }
       if (saveToSpace) {
         quarantinedSuccessfully = true;
+        if (quarantinedDocumentId) setSelectedQuarantineDocumentIds((current) => current.includes(quarantinedDocumentId) ? current : [...current, quarantinedDocumentId]);
         setWorkflowDocumentReady(true);
         void loadQuarantinedDocuments(true);
         setQuarantineMessage("Document enregistré dans l’espace privé BERSA. Il reste en quarantaine et n’est pas encore admis à l’entraînement.");
@@ -1086,7 +1090,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy}
-                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}>
+                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
                 <Download className="mr-1 size-4" />Télécharger
               </Button>
               <Button type="button" size="sm" disabled={sourceDownloadBusy}
