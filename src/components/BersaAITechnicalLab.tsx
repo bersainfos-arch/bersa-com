@@ -1122,6 +1122,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }));
       setQualityReport(report);
       if (report.every((item) => item.valid)) setWorkflowStep(4);
+      else setWorkflowStep(3);
     } catch (cause) {
       setQuarantineMessage(cause instanceof Error ? cause.message : "Vérification documentaire impossible.");
     } finally { setQualityBusy(false); }
@@ -1420,7 +1421,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Intégration terminée</h2></div>
-        {corpusIntegrationResult && <div className="grid grid-cols-2 gap-3">
+        {corpusIntegrationResult && <p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Les documents affichés ci-dessous sont indexés dans le corpus et marqués éligibles à l’entraînement BERSA-LM. Aucun entraînement n’est lancé automatiquement.</p>
+        <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents nouvellement indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rejected}</p></div>
           <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-3">
