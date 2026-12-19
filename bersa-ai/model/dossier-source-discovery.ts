@@ -120,7 +120,7 @@ export async function discoverBersaDossierSources(
     for (const source of result.sources) {
       const url = canonicalHttpUrl(source.url);
       if (!url || !isSafeBersaPublicHttpsUrl(url)) continue;
-      if (!isRelevantToDossier(dossierId, source.title, source.excerpt)) {
+      if (!requestedQuery && !isRelevantToDossier(dossierId, source.title, source.excerpt)) {
         filteredForRelevance.add(url);
         continue;
       }
