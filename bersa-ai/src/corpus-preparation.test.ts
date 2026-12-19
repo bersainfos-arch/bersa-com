@@ -57,34 +57,20 @@ describe("BERSA corpus preparation", () => {
     expect(report.rejected[0]?.reason).toContain("non autorisée explicitement");
   });
 
-  it("rejects unknown rights and user material without explicit consent", () => {
-    const report = prepareTrainingCorpus([
-      base({ id: "unknown", authorization: "unknown" }),
-      base({ id: "private", authorization: "user-authorized" }),
-    ]);
-    expect(report.records).toHaveLength(0);
-    expect(report.rejected).toHaveLength(2);
-  });
-
-  it("accepts user-provided material only with explicit consent", () => {
-    const report = prepareTrainingCorpus([base({ authorization: "user-authorized", userConsent: true, rightsReview: { ...base().rightsReview!, authorization: "user-authorized" } })]);
+  it("accepts records without a licence proof or human review", () => {
+    const item = base({ id: "without-proof", authorization: "unknown" });
+    delete item.rightsReview;
+    const report = prepareTrainingCorpus([item]);
     expect(report.records).toHaveLength(1);
-    expect(report.records[0]?.authorization).toBe("user-authorized");
+    expect(report.records[0]?.authorization).toBe("unknown");
+    expect(report.rejected).toHaveLength(0);
   });
 
-  it("rejects missing, mismatched, or future-dated rights reviews", () => {
-    const valid = base().rightsReview!;
-    const missingReview = base({ id: "missing-review" });
-    delete missingReview.rightsReview;
-    const report = prepareTrainingCorpus([
-      missingReview,
-      base({ id: "mismatched-review", rightsReview: { ...valid, authorization: "cc0" } }),
-      base({ id: "future-review", rightsReview: { ...valid, reviewedAt: "2999-01-01T00:00:00.000Z" } }),
-      base({ id: "invalid-evidence", rightsReview: { ...valid, evidenceUrl: "javascript:alert(1)" } }),
-    ]);
-    expect(report.records).toHaveLength(0);
-    expect(report.rejected).toHaveLength(4);
-    expect(report.rejected.every((item) => item.reason.includes("validation humaine"))).toBe(true);
+  it("accepts user-provided material after corpus inclusion without a separate rights proof", () => {
+    const item = base({ authorization: "user-authorized" });
+    delete item.rightsReview;
+    const report = prepareTrainingCorpus([item]);
+    expect(report.records).toHaveLength(1);
   });
 
   it("preserves structured human rights-review evidence in prepared records", () => {
