@@ -445,8 +445,8 @@ async function handleQuarantine(request) {
       : isPdf
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
-          maximumPages: 12,
-          maximumOutputCharacters: 500_000,
+          maximumPages: 500,
+          maximumOutputCharacters: 1_000_000,
           minimumTextCharacters: 200,
         })
       : isDocx
@@ -487,6 +487,17 @@ async function handleQuarantine(request) {
     const extracted = useOcr
       ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [...(nativeExtraction.warnings || []), "Texte obtenu par OCR navigateur ; contrôle humain obligatoire."] }
       : nativeExtraction;
+    // Refuser explicitement toute extraction plafonnée : un texte tronqué ne doit
+    // jamais devenir admissible à l'entraînement comme s'il était complet.
+    const extractionWarnings = Array.isArray(extracted.warnings) ? extracted.warnings : [];
+    if (extractionWarnings.some((warning) => /limité au plafond configuré|peut être incomplet/i.test(String(warning)))) {
+      return Response.json({
+        error: "Le document dépasse la capacité d'extraction complète configurée. L'original reste téléchargeable, mais ce texte tronqué n'est pas admis en quarantaine d'entraînement.",
+        extractionStatus: extracted.extractionStatus,
+        warnings: extractionWarnings,
+        ocrRequired: false,
+      }, { status: 422 });
+    }
     const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned) ? Math.max(1, Math.min(500, payload.ocrPagesScanned)) : 0;
     const ocrPartial = useOcr && payload.ocrPartial === true;
 
