@@ -304,10 +304,18 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const candidates = lists.flatMap((item) => item.candidates);
       const registryWarnings = lists.flatMap((item) => item.warning ? [item.warning] : []);
       const candidateUrls = new Set(candidates.map((candidate) => candidate.canonicalUrl));
-      const registeredSources: ResearchSource[] = candidates.map((candidate) => ({
-        title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt,
-        provider: candidate.provider as ResearchSource["provider"], contentFetched: false,
-      }));
+      const registeredSources: ResearchSource[] = candidates.flatMap((candidate) => {
+        try {
+          const parsed = new URL(candidate.canonicalUrl);
+          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return [];
+          return [{
+            title: candidate.title, url: parsed.toString(), excerpt: candidate.excerpt,
+            provider: candidate.provider as ResearchSource["provider"], contentFetched: false,
+          }];
+        } catch {
+          return [];
+        }
+      });
       // Ne pas perdre les URLs découvertes simplement parce que leur notice n’est
       // pas encore présente dans le registre de téléchargement/quarantaine.
       const discoveredUrls = [...new Set(Object.values(discovery.sourceUrlsByDossier ?? {}).flat())];
@@ -1602,15 +1610,20 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           {documentSearchSources.map((source, index) => {
-            return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
-              <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { setSelectedSource(source); setSourceContentVisible(false); setWorkflowDocumentReady(false); setQuarantineSourceUrl(source.url); }}
-                className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</a>
-              <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { setSelectedSource(source); setSourceContentVisible(false); setWorkflowDocumentReady(false); setQuarantineSourceUrl(source.url); }}
-                className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</a>
-              {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
-            </article>;
+            return <a key={source.url + index} href={source.url} target="_blank"
+              rel="noopener noreferrer" referrerPolicy="no-referrer"
+              onClick={() => {
+                setSelectedSource(source);
+                setSourceContentVisible(false);
+                setWorkflowDocumentReady(false);
+                setQuarantineSourceUrl(source.url);
+              }}
+              aria-label={"Ouvrir le résultat original : " + (source.title || source.url)}
+              className="block rounded-lg border border-slate-200 px-3 py-3 outline-none transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus-visible:ring-2 focus-visible:ring-blue-600">
+              <span className="block break-words text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</span>
+              <span className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</span>
+              {source.excerpt && <span className="mt-2 block line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</span>}
+            </a>;
           })}
         </div>}
         {selectedSource && <section ref={sourceReaderSectionRef} role="dialog" aria-modal="true" aria-label="Lecteur du site original" className="fixed inset-0 z-[100] flex h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none border-0 bg-white shadow-none">
