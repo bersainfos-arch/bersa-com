@@ -47,6 +47,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [workflowStep, setWorkflowStep] = useState(1);
   const [workflowDocumentReady, setWorkflowDocumentReady] = useState(false);
+  const [selectedQuarantineDocumentIds, setSelectedQuarantineDocumentIds] = useState<string[]>([]);
+  const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
+  const [qualityBusy, setQualityBusy] = useState(false);
+  const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
+  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; rejected: number; groups: number; corpusId: string } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -912,6 +917,93 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     : status === "running" ? <LoaderCircle className="size-4 animate-spin" />
     : <CircleAlert className="size-4 text-amber-600" />;
 
+  async function validateSelectedQuarantineDocuments() {
+    if (!selectedQuarantineDocumentIds.length || qualityBusy) return;
+    setQualityBusy(true);
+    setQualityReport([]);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const report = await Promise.all(selectedQuarantineDocumentIds.map(async (documentId) => {
+        const listed = quarantineDocuments.find((item) => item.document_id === documentId);
+        try {
+          const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId), {
+            headers: { authorization: "Bearer " + token }, cache: "no-store",
+          });
+          const result = await response.json() as { error?: string; document?: any; content?: string };
+          if (!response.ok || !result.document || typeof result.content !== "string") throw new Error(result.error || "Document illisible.");
+          const content = result.content.trim();
+          const valid = content.length >= 40 && result.document.trainingEligible === false
+            && result.document.sha256 === listed?.sha256 && result.document.extractionStatus === "quarantined";
+          return { documentId, title: listed?.document_id || documentId, valid,
+            detail: valid ? content.length.toLocaleString() + " caractères · empreinte confirmée"
+              : content.length < 40 ? "Texte extrait insuffisant" : "Métadonnées ou empreinte non conformes" };
+        } catch (cause) {
+          return { documentId, title: listed?.document_id || documentId, valid: false,
+            detail: cause instanceof Error ? cause.message : "Vérification impossible" };
+        }
+      }));
+      setQualityReport(report);
+      if (report.every((item) => item.valid)) setWorkflowStep(4);
+    } catch (cause) {
+      setQuarantineMessage(cause instanceof Error ? cause.message : "Vérification documentaire impossible.");
+    } finally { setQualityBusy(false); }
+  }
+
+  async function integrateSelectedQuarantineDocuments() {
+    if (corpusIntegrationBusy || !selectedQuarantineDocumentIds.length) return;
+    setCorpusIntegrationBusy(true);
+    setCorpusMessage("");
+    setCorpusIntegrationResult(null);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const selected = quarantineDocuments.filter((item) => selectedQuarantineDocumentIds.includes(item.document_id));
+      const groups = new Map<string, typeof selected>();
+      for (const document of selected) {
+        const group = groups.get(document.dossier_id) || [];
+        group.push(document);
+        groups.set(document.dossier_id, group);
+      }
+      let accepted = 0;
+      let rejected = 0;
+      for (const [dossierId, documents] of groups) {
+        const records = await Promise.all(documents.map(async (document) => {
+          const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(document.document_id), {
+            headers: { authorization: "Bearer " + token }, cache: "no-store",
+          });
+          const result = await response.json() as { error?: string; document?: any; content?: string };
+          if (!response.ok || !result.document || typeof result.content !== "string") throw new Error(result.error || "Lecture du document impossible.");
+          return {
+            quarantineDocumentId: document.document_id,
+            candidateId: result.document.candidateId || document.candidate_id,
+            sourceUrl: result.document.requestedUrl || document.requested_url,
+            title: document.document_id,
+            text: result.content,
+          };
+        }));
+        const jsonl = records.map((record) => JSON.stringify(record)).join("\n");
+        const groupCorpusId = (corpusId.trim() || "bersa-general-20261216").slice(0, 65) + "." + dossierId;
+        const response = await fetch("/api/bersa-corpus-import", {
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify({ dossierId, corpusId: groupCorpusId, jsonl }),
+        });
+        const result = await response.json() as { error?: string; newlyAcceptedRecords?: number; newlyRejectedRecords?: number };
+        if (!response.ok) throw new Error(result.error || "Intégration du dossier " + dossierId + " impossible.");
+        accepted += result.newlyAcceptedRecords || 0;
+        rejected += result.newlyRejectedRecords || 0;
+      }
+      setCorpusIntegrationResult({ accepted, rejected, groups: groups.size, corpusId: corpusId.trim() || "bersa-general-20261216" });
+      setWorkflowStep(5);
+      setCorpusMessage("Intégration terminée.");
+    } catch (cause) {
+      setCorpusMessage(cause instanceof Error ? cause.message : "Intégration au corpus impossible.");
+    } finally { setCorpusIntegrationBusy(false); }
+  }
+
   const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
   const dossierLabel = (id: string) => ({
     general: "Général / à préciser", education: "Éducation", science: "Sciences",
@@ -925,130 +1017,187 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
   function showQuarantineStep() {
-    if (sourceDownloadBusy || quarantineListBusy || !workflowDocumentReady) return;
+    if (sourceDownloadBusy || !workflowDocumentReady) return;
     setWorkflowStep(2);
     void loadQuarantinedDocuments(true);
   }
 
+  const workflowLabels = ["Recherche", "Quarantaine", "Vérification", "Intégration", "Résultat"];
+
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 px-3 py-4 sm:px-5">
-      <nav aria-label="Étapes de recherche documentaire" className="rounded-2xl border bg-white p-3 shadow-sm">
-        <ol className="grid grid-cols-2 gap-2">
-          {["Recherche et téléchargement", "Quarantaine"].map((label, index) => {
+      <nav aria-label="Progression documentaire" className="rounded-2xl border bg-white p-3 shadow-sm">
+        <ol className="grid grid-cols-5 gap-1.5">
+          {workflowLabels.map((label, index) => {
             const number = index + 1;
             const active = workflowStep === number;
             const complete = workflowStep > number;
-            return <li key={label}><button type="button" aria-current={active ? "step" : undefined}
-              onClick={() => { if (number === 1) returnToSearchStep(); else if (number === 2 && workflowStep === 2) showQuarantineStep(); }}
-              disabled={number === 2 && (workflowStep !== 2 || !workflowDocumentReady)}
-              className={"flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-2 text-xs font-semibold " + (active ? "bg-blue-700 text-white" : complete ? "bg-blue-50 text-blue-800" : "bg-slate-50 text-slate-500")}>
-              <span className={"flex size-6 items-center justify-center rounded-full bg-white text-[11px] " + (active ? "text-blue-700" : "text-slate-600")}>{number}</span>{label}</button></li>;
+            return <li key={label}>
+              <button type="button" aria-current={active ? "step" : undefined}
+                onClick={() => { if (number < workflowStep) setWorkflowStep(number); }}
+                disabled={number >= workflowStep}
+                className={"flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold sm:text-xs " + (active ? "bg-blue-700 text-white" : complete ? "bg-blue-50 text-blue-800" : "bg-slate-50 text-slate-400")}>
+                <span className={"flex size-6 items-center justify-center rounded-full bg-white text-[11px] " + (active ? "text-blue-700" : "text-slate-600")}>{complete ? "✓" : number}</span>
+                <span>{label}</span>
+              </button>
+            </li>;
           })}
         </ol>
       </nav>
+
       {workflowStep === 1 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <form role="search" className="relative w-full" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
-          <input
-            type="search"
-            inputMode="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            aria-label="Rechercher sur le Web"
-            value={documentSearchQuery}
+          <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="none" spellCheck={false}
+            aria-label="Rechercher un document" value={documentSearchQuery}
             onChange={(event) => setDocumentSearchQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                void runMainDocumentSearch();
-              }
-            }}
-            placeholder="Rechercher sur le Web ou saisir une URL"
-            maxLength={300}
-            className="h-14 w-full min-w-0 rounded-full border border-slate-300 bg-white py-3 pl-5 pr-16 text-base text-slate-900 shadow-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-          />
-          <Button
-            type="submit"
-            disabled={documentSearchBusy || documentSearchQuery.trim().length < 3}
-            aria-label={documentSearchBusy ? "Recherche en cours" : "Rechercher"}
-            title="Rechercher"
-            className="absolute right-1.5 top-1/2 size-11 -translate-y-1/2 rounded-full bg-blue-700 p-0 text-white shadow-sm hover:bg-blue-800 disabled:opacity-50"
-          >
-            {documentSearchBusy
-              ? <LoaderCircle className="size-5 animate-spin" />
-              : <Search className="size-5" />}
+            placeholder="Rechercher un document ou saisir une URL" maxLength={300}
+            className="h-14 w-full min-w-0 rounded-full border border-slate-300 bg-white py-3 pl-5 pr-16 text-base text-slate-900 shadow-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+          <Button type="submit" disabled={documentSearchBusy || documentSearchQuery.trim().length < 3}
+            aria-label="Rechercher" title="Rechercher"
+            className="absolute right-1.5 top-1/2 size-11 -translate-y-1/2 rounded-full bg-blue-700 p-0 text-white shadow-sm hover:bg-blue-800 disabled:opacity-50">
+            {documentSearchBusy ? <LoaderCircle className="size-5 animate-spin" /> : <Search className="size-5" />}
           </Button>
         </form>
         {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           {documentSearchSources.map((source, index) => {
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
-            return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-2">
+            return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
                 onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(2); void openSourceInReader(candidate); } }}
+                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
                 className="mt-1 block break-all text-[11px] text-slate-500">{source.url}</a>
+              {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
+              {candidate && <Button type="button" size="sm" variant="outline" className="mt-3"
+                disabled={sourceReaderBusy || sourceDownloadBusy}
+                onClick={() => { setRightsSelectedId(candidate.candidateId); void openSourceInReader(candidate); }}>
+                <BookOpen className="mr-1 size-4" />Ouvrir le document
+              </Button>}
             </article>;
-          })}        </div>}
-      </section>}
-
-      {workflowStep === 1 && selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-blue-50 p-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">Lecteur BERSA-LM</p>
-            <h2 className="mt-1 break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
-            <p className="mt-1 break-all text-[10px] text-slate-500">{selectedWorkflowCandidate.canonicalUrl}</p>
+          })}
+        </div>}
+        {selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-blue-50 p-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="break-words text-sm font-bold text-slate-900">{selectedWorkflowCandidate.title}</h2>
+              <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block break-all text-[10px] text-blue-700 underline">{selectedWorkflowCandidate.canonicalUrl}</a>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy}
+                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}>
+                <Download className="mr-1 size-4" />Télécharger
+              </Button>
+              <Button type="button" size="sm" disabled={sourceDownloadBusy}
+                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
+                <Database className="mr-1 size-4" />Enregistrer dans BERSA
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}><Download className="mr-1 size-4" />Télécharger</Button>
-            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Database className="mr-1 size-4" />Enregistrer</Button>
+          <div className="bg-slate-50 p-2">
+            {sourceReaderBusy && <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-600"><LoaderCircle className="size-5 animate-spin" />Chargement…</div>}
+            {!sourceReaderBusy && sourceReader?.candidateId === selectedWorkflowCandidate.candidateId && (
+              sourceReader.url && sourceReader.contentType === "application/pdf"
+                ? <iframe src={sourceReader.url} title={selectedWorkflowCandidate.title} className="h-[70vh] min-h-96 w-full rounded-lg border bg-white" />
+                : sourceReader.url && sourceReader.contentType.startsWith("image/")
+                  ? <img src={sourceReader.url} alt={selectedWorkflowCandidate.title} className="mx-auto max-h-[70vh] max-w-full object-contain" />
+                  : <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
+            )}
           </div>
-        </div>
-        <div className="bg-slate-50 p-2">
-          {sourceReaderBusy && <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-600"><LoaderCircle className="size-5 animate-spin" />Chargement du contenu de la source…</div>}
-          {!sourceReaderBusy && sourceReader?.candidateId === selectedWorkflowCandidate.candidateId && (
-            sourceReader.url && sourceReader.contentType === "application/pdf"
-              ? <iframe src={sourceReader.url} title={"Document : " + selectedWorkflowCandidate.title} className="h-[70vh] min-h-96 w-full rounded-lg border bg-white" />
-              : sourceReader.url && sourceReader.contentType.startsWith("image/")
-                ? <img src={sourceReader.url} alt={selectedWorkflowCandidate.title} className="mx-auto max-h-[70vh] max-w-full object-contain" />
-                : sourceReader.contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  ? <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
-                  : <div className="space-y-2">
-                      <iframe src={selectedWorkflowCandidate.canonicalUrl} title={"Page originale : " + selectedWorkflowCandidate.title} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-forms allow-popups" className="h-[55vh] min-h-72 w-full rounded-lg border bg-white" />
-                      <p className="px-1 text-[10px] text-slate-500">Si le site interdit l’affichage intégré, le texte récupéré reste consultable ci-dessous.</p>
-                      <article className="max-h-[55vh] min-h-48 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
-                    </div>
-          )}
-          {!sourceReaderBusy && sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId && <div className="rounded-lg border bg-white p-4 text-sm leading-6 text-slate-600">Ouvrez ce résultat pour charger son contenu ici. BERSA tente l’affichage du site original et présente aussi le texte récupérable si l’éditeur bloque l’intégration.</div>}
-        </div>
-
-        <div className="flex items-center justify-between gap-2 border-t p-3">
-          <Button type="button" size="sm" variant="outline" onClick={returnToSearchStep}>Retour à la recherche</Button>
-          <Button type="button" size="sm" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
-        </div>
+          <div className="flex items-center justify-end border-t p-3">
+            <Button type="button" size="sm" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
+          </div>
+        </section>}
       </section>}
-
-      {(sourceDownloadBusy || quarantineMessage) && <p role="status" className="rounded-xl border bg-white p-3 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document en cours…" : quarantineMessage}</p>}
 
       {workflowStep === 2 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="text-sm font-bold text-slate-900">Mon espace documentaire</h2><p className="mt-1 text-[11px] text-slate-500">Documents enregistrés dans la quarantaine privée, tous dossiers confondus.</p></div>
-          <Button type="button" size="sm" variant="outline" disabled={quarantineListBusy} onClick={() => void loadQuarantinedDocuments()}>{quarantineListBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Actualiser</Button>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-slate-900">Quarantaine documentaire</h2>
+          <Button type="button" size="sm" variant="outline" disabled={quarantineListBusy} onClick={() => void loadQuarantinedDocuments()}>
+            {quarantineListBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Actualiser
+          </Button>
         </div>
-        {quarantineDocuments.length === 0 ? <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Aucun document affiché. Enregistrez une source puis actualisez cet espace.</p> : <div className="space-y-2">
-          {quarantineDocuments.map((document) => <div key={document.document_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-            <div className="min-w-0"><p className="break-all text-xs font-semibold text-slate-800">{document.document_id}</p><p className="mt-1 text-[10px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères · {new Date(document.created_at).toLocaleDateString()}</p></div>
-            <Button type="button" size="sm" variant="outline" disabled={quarantinePreviewBusy} onClick={() => void openQuarantinedDocument(document.document_id)}><BookOpen className="mr-1 size-3" />Consulter</Button>
-          </div>)}
+        {quarantineDocuments.length === 0 ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">Aucun document enregistré.</p>
+          : <div className="space-y-2">
+            {quarantineDocuments.map((document) => <label key={document.document_id} className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 hover:bg-slate-50">
+              <input type="checkbox" checked={selectedQuarantineDocumentIds.includes(document.document_id)}
+                onChange={(event) => setSelectedQuarantineDocumentIds((current) => event.target.checked ? [...current, document.document_id] : current.filter((id) => id !== document.document_id))}
+                className="mt-1 size-4 accent-blue-700" />
+              <span className="min-w-0 flex-1">
+                <span className="block break-all text-xs font-semibold text-slate-800">{document.document_id}</span>
+                <span className="mt-1 block text-[11px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères</span>
+                <span className="mt-1 block text-[10px] text-slate-400">{document.sha256.slice(0, 18)}…</span>
+              </span>
+              <Button type="button" size="sm" variant="outline" disabled={quarantinePreviewBusy}
+                onClick={(event) => { event.preventDefault(); void openQuarantinedDocument(document.document_id); }}><BookOpen className="size-4" /></Button>
+            </label>)}
+          </div>}
+        {quarantinePreview && <div className="space-y-2 rounded-xl border bg-slate-50 p-3">
+          <p className="text-xs font-semibold">Aperçu du document</p>
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-slate-700">{quarantinePreview.content}</pre>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Texte extrait</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Original</Button>
+          </div>
         </div>}
-        {quarantinePreview && <div className="space-y-2 rounded-xl border bg-slate-50 p-3"><p className="text-xs font-semibold">Aperçu du texte extrait</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-slate-700">{quarantinePreview.content}</pre><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Télécharger le texte extrait</Button><Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Fichier original</Button></div></div>}
-        <div className="border-t pt-3">
-          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(1)}>Retour au document</Button>
+        <div className="flex items-center justify-between border-t pt-3">
+          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(1)}>Précédent</Button>
+          <Button type="button" size="sm" disabled={!selectedQuarantineDocumentIds.length || quarantineListBusy}
+            onClick={() => { setQualityReport([]); setWorkflowStep(3); }}>Suivant</Button>
         </div>
       </section>}
+
+      {workflowStep === 3 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+        <h2 className="text-base font-bold text-slate-900">Vérification des documents</h2>
+        <p className="text-xs text-slate-500">{selectedQuarantineDocumentIds.length} document(s) sélectionné(s)</p>
+        {qualityReport.length > 0 && <div className="space-y-2">
+          {qualityReport.map((item) => <div key={item.documentId} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+            <span className="min-w-0 break-all text-xs text-slate-700">{item.title}</span>
+            <span className={"shrink-0 text-xs font-semibold " + (item.valid ? "text-green-700" : "text-red-700")}>{item.valid ? "Valide" : item.detail}</span>
+          </div>)}
+        </div>}
+        <div className="flex flex-wrap justify-between gap-2 border-t pt-3">
+          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(2)}>Précédent</Button>
+          <Button type="button" size="sm" disabled={qualityBusy || !selectedQuarantineDocumentIds.length}
+            onClick={() => void validateSelectedQuarantineDocuments()}>
+            {qualityBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <CheckCircle2 className="mr-2 size-4" />}Vérifier et continuer
+          </Button>
+        </div>
+      </section>}
+
+      {workflowStep === 4 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+        <h2 className="text-base font-bold text-slate-900">Intégration au corpus BERSA-LM</h2>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-slate-700">Identifiant du corpus</span>
+          <input value={corpusId} onChange={(event) => setCorpusId(event.target.value)} maxLength={65} className="h-11 w-full rounded-lg border px-3 text-sm" />
+        </label>
+        <p className="text-xs text-slate-500">{qualityReport.filter((item) => item.valid).length} document(s) vérifié(s) · {new Set(quarantineDocuments.filter((item) => selectedQuarantineDocumentIds.includes(item.document_id)).map((item) => item.dossier_id)).size} dossier(s)</p>
+        {corpusMessage && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{corpusMessage}</p>}
+        <div className="flex items-center justify-between border-t pt-3">
+          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(3)}>Précédent</Button>
+          <Button type="button" size="sm" disabled={corpusIntegrationBusy || qualityReport.length === 0 || qualityReport.some((item) => !item.valid)}
+            onClick={() => void integrateSelectedQuarantineDocuments()}>
+            {corpusIntegrationBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Intégrer au corpus
+          </Button>
+        </div>
+      </section>}
+
+      {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
+        <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Intégration terminée</h2></div>
+        {corpusIntegrationResult && <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents acceptés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents rejetés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rejected}</p></div>
+          <div className="col-span-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="mt-1 text-xs text-slate-600">Dossiers intégrés : {corpusIntegrationResult.groups}</p><p className="mt-1 text-xs text-slate-500">L’archivage au corpus reste distinct de l’admissibilité à l’entraînement.</p></div>
+        </div>}
+        <div className="flex justify-between border-t pt-3">
+          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>Précédent</Button>
+          <Button type="button" size="sm" onClick={() => { setWorkflowStep(1); setWorkflowDocumentReady(false); setSelectedQuarantineDocumentIds([]); setQualityReport([]); setCorpusIntegrationResult(null); setDocumentSearchSources([]); setRightsSelectedId(""); }}>Nouvelle recherche</Button>
+        </div>
+      </section>}
+
+      {(sourceDownloadBusy || quarantineMessage || corpusMessage) && workflowStep !== 4 && <p role="status" aria-live="polite" className="rounded-xl border bg-white p-3 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document…" : quarantineMessage || corpusMessage}</p>}
     </main>
   );
+}
 }
