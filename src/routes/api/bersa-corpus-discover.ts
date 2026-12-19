@@ -2,7 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
-import { discoverBersaDossierSources } from "../../../bersa-ai/model/dossier-source-discovery";
+import { classifyBersaSourceDossier, discoverBersaDossierSources } from "../../../bersa-ai/model/dossier-source-discovery";
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 
 const DOSSIERS = new Set([
@@ -63,20 +63,33 @@ async function handleDiscovery(request: Request) {
   requests.set(access.identity.userId, now + 20_000);
   try {
     const payload = await readBody(request);
-    const dossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
     const query = typeof payload.query === "string" ? payload.query.trim() : "";
     if (query.length > 300) return Response.json({ error: "La recherche est trop longue (300 caractères maximum)." }, { status: 400 });
-    if (query && query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
-    if (!DOSSIERS.has(dossierId)) return Response.json({ error: "Domaine documentaire inconnu." }, { status: 400 });
-    const discovered = await discoverBersaDossierSources(dossierId, { maximumCandidates: 50, ...(query ? { query } : {}) });
-    const report = await syncBersaDiscoveredSourcesWithServer(dossierId, discovered.candidates);
+    if (query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
+    // Recherche libre unique : le classement intervient après réception de chaque résultat.
+    const discovered = await discoverBersaDossierSources("general", { maximumCandidates: 100, query });
+    const grouped = new Map();
+    for (const source of discovered.candidates) {
+      const dossierId = classifyBersaSourceDossier(source.title, source.excerpt);
+      const candidate = { ...source, dossierId };
+      if (!grouped.has(dossierId)) grouped.set(dossierId, []);
+      grouped.get(dossierId).push(candidate);
+    }
+    const sourceUrlsByDossier = {};
+    const reports = [];
+    for (const dossierId of DOSSIERS) {
+      const candidates = grouped.get(dossierId) || [];
+      if (!candidates.length) continue;
+      const report = await syncBersaDiscoveredSourcesWithServer(dossierId, candidates);
+      reports.push(report);
+      sourceUrlsByDossier[dossierId] = candidates.map((source) => canonicalSourceUrl(source.url));
+    }
     return Response.json({
       status: "discovery-complete",
-      dossierId,
       found: discovered.candidates.length,
-      sourceUrls: discovered.candidates.map((source) => canonicalSourceUrl(source.url)),
-      processed: report.processed,
-      total: report.total,
+      sourceUrlsByDossier,
+      processed: reports.reduce((total, report) => total + report.processed, 0),
+      total: reports.reduce((total, report) => total + report.total, 0),
       warnings: discovered.warnings.slice(0, 12),
       trainingEligible: false,
     }, { headers: { "cache-control": "no-store" } });
