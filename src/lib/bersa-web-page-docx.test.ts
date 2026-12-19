@@ -9,7 +9,7 @@ async function readDocx(blob: Blob): Promise<string> {
     reader.readAsArrayBuffer(blob);
   });
   const mammoth = await import("mammoth");
-  const result = await mammoth.extractRawText({ arrayBuffer: bytes });
+  const result = await mammoth.extractRawText({ buffer: new Uint8Array(bytes) as never });
   return result.value;
 }
 
