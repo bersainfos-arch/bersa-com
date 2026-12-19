@@ -60,10 +60,13 @@ describe("BERSA resolved document source URL", () => {
     expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/file.pdf")).toBe(false);
     expect(isAllowedTrustedDocumentRedirect("https://hdl.handle.net/1234/1", "https://repository.ugent.be/file.pdf")).toBe(true);
   });
-  it("blocks server-side fetching from public but unregistered hosts", () => {
+  it("allows public HTTPS hosts and cross-domain redirects without a publisher allowlist", () => {
     expect(isSafeBersaPublicHttpsUrl("https://unlisted-university.edu/paper.pdf")).toBe(true);
     expect(isTrustedBersaSourceUrl("https://unlisted-university.edu/paper.pdf")).toBe(false);
-    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/paper.pdf")).toBe(false);
+    expect(isAllowedTrustedDocumentRedirect("https://unlisted-university.edu/article", "https://another-public-host.net/files/paper.pdf")).toBe(true);
+    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/paper.pdf")).toBe(true);
+    expect(isAllowedTrustedDocumentRedirect("https://unlisted-university.edu/article", "http://unlisted-university.edu/paper.pdf")).toBe(false);
+    expect(isAllowedTrustedDocumentRedirect("https://unlisted-university.edu/article", "https://127.0.0.1/private")).toBe(false);
   });
   it("rejects malformed URLs", () => {
     expect(isSameTrustedHttpsHostFamily("not-a-url", "https://publisher.org/paper.pdf")).toBe(false);
