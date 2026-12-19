@@ -135,7 +135,7 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
       if (!document || document.dossierId !== dossierId || document.candidateId !== candidateId
         || document.storageBucket !== "bersa-lm-storage" || typeof document.storagePath !== "string"
         || !document.storagePath.startsWith("quarantine/" + dossierId + "/" + candidateId + "/")
-        || document.trainingEligible !== false || document.extractionStatus !== "quarantined"
+        || document.trainingEligible !== true || document.extractionStatus !== "quarantined"
         || typeof document.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(document.sha256)) {
         throw new Error("Document absent, non conforme ou hors de la quarantaine privée de ce dossier.");
       }
