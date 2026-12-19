@@ -4,12 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       corpus_id:
-        description: "Identifiant du corpus déjà importé et admis dans Supabase"
+        description: "Identifiant du corpus préparé depuis la quarantaine BERSA"
         required: true
+        default: "bersa-general-20261216"
         type: string
       version_id:
-        description: "Identifiant neuf et immuable de la version candidate"
-        required: true
+        description: "Optionnel : identifiant neuf (généré automatiquement si vide)"
+        required: false
+        default: ""
         type: string
       epochs:
         description: "Nombre d'époques du pilote"
