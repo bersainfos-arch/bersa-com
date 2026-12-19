@@ -742,7 +742,7 @@ async function handleQuarantine(request) {
     const metadataBytes = new TextEncoder().encode(JSON.stringify(metadataRecord));
     const { error: metadataUploadError } = await supabaseAdmin.storage.from(BUCKET).upload(metadataPath, metadataBytes, {
       contentType: "application/json",
-      upsert: false,
+      upsert: true,
       cacheControl: "0",
     });
     const metadataAlreadyStored = Boolean(metadataUploadError && /already exists|duplicate/i.test(metadataUploadError.message));
