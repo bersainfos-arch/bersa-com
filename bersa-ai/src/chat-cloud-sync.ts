@@ -43,7 +43,7 @@ function cleanResearchSources(value: unknown): ChatResearchSource[] {
     return (item["publishedAt"] === undefined || typeof item["publishedAt"] === "string")
       && (item["updatedAt"] === undefined || typeof item["updatedAt"] === "string")
       && (item["contentFetched"] === undefined || typeof item["contentFetched"] === "boolean");
-  }).slice(0, 12);
+  }).slice(0, 20);
 }
 
 function cleanMessages(value: unknown): ChatMessage[] {
