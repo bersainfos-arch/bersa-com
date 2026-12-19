@@ -221,8 +221,28 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         return (result.candidates ?? []).filter((candidate) => urls.has(candidate.canonicalUrl));
       }));
       const candidates = lists.flat();
+      const candidateUrls = new Set(candidates.map((candidate) => candidate.canonicalUrl));
+      const registeredSources: ResearchSource[] = candidates.map((candidate) => ({
+        title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt,
+        provider: candidate.provider as ResearchSource["provider"], contentFetched: false,
+      }));
+      // Ne pas perdre les URLs découvertes simplement parce que leur notice n’est
+      // pas encore présente dans le registre de téléchargement/quarantaine.
+      const discoveredUrls = [...new Set(Object.values(discovery.sourceUrlsByDossier ?? {}).flat())];
+      const unregisteredSources: ResearchSource[] = discoveredUrls.flatMap((rawUrl) => {
+        if (candidateUrls.has(rawUrl)) return [];
+        try {
+          const parsed = new URL(rawUrl);
+          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return [];
+          return [{
+            title: parsed.hostname, url: parsed.toString(),
+            excerpt: "Source web découverte. Ouvrez le lien pour consulter le contenu original.",
+            provider: "URL directe" as const, contentFetched: false,
+          }];
+        } catch { return []; }
+      });
       setRightsCandidates(candidates);
-      setDocumentSearchSources(candidates.map((candidate) => ({ title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt, provider: candidate.provider as ResearchSource["provider"], contentFetched: false })));
+      setDocumentSearchSources([...registeredSources, ...unregisteredSources]);
       setDocumentSearchWarnings(discovery.warnings ?? []);
       setRightsSelectedId("");
       setRightsMessage((discovery.found ?? candidates.length) + " résultat(s).");
@@ -1113,7 +1133,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           {documentSearchSources.map((source, index) => {
-            const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
               <a href={source.url} rel="noopener noreferrer" referrerPolicy="no-referrer"
                 onClick={(event) => { event.preventDefault(); openSearchResult(source); }}
