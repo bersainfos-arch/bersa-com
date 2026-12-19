@@ -525,7 +525,7 @@ async function handleQuarantine(request) {
       : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
           maximumOutputCharacters: 47_000_000,
-          minimumTextCharacters: isPdf || isDocx ? 200 : 1,
+          minimumTextCharacters: 200,
         });
     const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim() : "";
     const useOcr = isImage || ((isPdf || isDocx) && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
@@ -537,7 +537,7 @@ async function handleQuarantine(request) {
         ocrRequired: false,
       }, { status: 422 });
     }
-    if (useOcr && ((!isPdf && !isImage) || suppliedOcrText.length < 20)) {
+    if (useOcr && ((!isPdf && !isImage) || suppliedOcrText.length < 200)) {
       return Response.json({
         error: "Aucun texte natif détecté. Pour ce PDF scanné, lancez l’OCR intégré avant l’admission.",
         extractionStatus: nativeExtraction.extractionStatus,
@@ -545,14 +545,15 @@ async function handleQuarantine(request) {
         ocrRequired: isPdf || isImage,
       }, { status: 422 });
     }
-    const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned)
-      ? Math.max(1, Math.min(30_000, payload.ocrPagesScanned)) : 0;
+    const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned) && payload.ocrPagesScanned > 0
+      ? Math.min(30_000, payload.ocrPagesScanned) : 0;
     const sourcePdfPages = isPdf && Number.isSafeInteger(nativeExtraction.pageCount)
       ? nativeExtraction.pageCount : 0;
     // Do not trust the browser's partial flag alone: compare the OCR page count
     // with the page count independently read from the original PDF on the server.
+    const expectedOcrPages = isPdf ? sourcePdfPages : (isImage ? 1 : 0);
     const ocrPartial = useOcr && (payload.ocrPartial === true
-      || (isPdf && sourcePdfPages > 0 && ocrPagesScanned < sourcePdfPages));
+      || ocrPagesScanned === 0 || expectedOcrPages === 0 || ocrPagesScanned < expectedOcrPages);
     const extracted = useOcr
       ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [
           ...(nativeExtraction.warnings || []),
