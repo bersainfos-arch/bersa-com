@@ -6,6 +6,7 @@ export type ChatResearchSource = {
   publishedAt?: string;
   updatedAt?: string;
   contentFetched?: boolean;
+  downloadable?: boolean;
 };
 
 export type ChatMessage = {
@@ -46,7 +47,8 @@ function isChatResearchSource(value: unknown): value is ChatResearchSource {
   } catch { return false; }
   return (value["publishedAt"] === undefined || typeof value["publishedAt"] === "string")
     && (value["updatedAt"] === undefined || typeof value["updatedAt"] === "string")
-    && (value["contentFetched"] === undefined || typeof value["contentFetched"] === "boolean");
+    && (value["contentFetched"] === undefined || typeof value["contentFetched"] === "boolean")
+    && (value["downloadable"] === undefined || typeof value["downloadable"] === "boolean");
 }
 
 function isChatMessage(value: unknown): value is ChatMessage {
