@@ -480,14 +480,18 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
       } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
         const mammoth = await import("mammoth");
+        if (requestId !== sourceReaderRequestRef.current) return;
         const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
+        if (requestId !== sourceReaderRequestRef.current) return;
         setSourceReader({ candidateId: candidate.candidateId, contentType: "text/plain", text: extracted.value.slice(0, 1_000_000), url: "" });
       } else if (contentType === "text/html" || contentType === "application/xhtml+xml") {
         const html = await blob.text();
+        if (requestId !== sourceReaderRequestRef.current) return;
         const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
         setSourceReader({ candidateId: candidate.candidateId, contentType: "text/html", text: "", url });
       } else if (contentType.startsWith("text/") || contentType.includes("xml") || contentType.includes("json")) {
         const text = await blob.text();
+        if (requestId !== sourceReaderRequestRef.current) return;
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: text.slice(0, 1_000_000), url: "" });
       } else {
         throw new Error("Le site a fourni un format qui ne peut pas être prévisualisé ici. Utilisez « Site d’origine » ou téléchargez le fichier.");
