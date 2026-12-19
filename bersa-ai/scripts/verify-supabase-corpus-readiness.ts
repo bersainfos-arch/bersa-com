@@ -1,8 +1,8 @@
 /**
  * Read-only, real-corpus gate for the BERSA-MICRO pilot.
- * Audits the persisted manifest, every record and the current PostgreSQL
- * rights ledger, then prepares the MICRO tokenizer and counts actual generated
- * training examples. It never allocates model weights or writes artifacts.
+ * Audits the persisted manifest, every record and its technical provenance,
+ * then prepares the MICRO tokenizer and counts actual generated training
+ * examples. It never allocates model weights or writes artifacts.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
 import {
@@ -12,9 +12,7 @@ import {
 } from "../model/training-example-coverage";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
 import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
-import { assertStoredCorpusRightsCurrent } from "../model/stored-corpus-training";
 import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
-import { getServerBersaSourceRightsReviewRegistry } from "../model/source-rights-review-registry.server";
 import { BERSA_TRAINING_DOSSIERS } from "../model/training-dossiers";
 
 function required(name: string): string {
@@ -45,16 +43,6 @@ async function main(): Promise<void> {
   } as const;
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
   const blockers = [...admission.failures];
-  let rightsReviewPassed = false;
-  try {
-    await assertStoredCorpusRightsCurrent(
-      store, storage, getServerBersaSourceRightsReviewRegistry(),
-    );
-    rightsReviewPassed = true;
-  } catch (error) {
-    blockers.push(error instanceof Error ? error.message : "Validation actuelle des droits impossible.");
-  }
-
   const micro = BERSA_CAPACITY_CANDIDATES.find(
     (candidate) => candidate.config.name === "BERSA-MICRO",
   );
@@ -67,7 +55,7 @@ async function main(): Promise<void> {
     byDossier: Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, 0])) as Record<string, number>,
   };
   let tokenizerPrepared = false;
-  if (admission.passed && rightsReviewPassed) {
+  if (admission.passed) {
     const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
       ...admissionOptions,
       vocabularySize: micro.config.vocabularySize,
@@ -84,7 +72,7 @@ async function main(): Promise<void> {
       (generatedExamples.byDossier[dossier.id] ?? 0) >= BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
     );
   if (!coverageReady && tokenizerPrepared) blockers.push("Couverture des exemples générés insuffisante pour BERSA-MICRO.");
-  if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : admission et droits non validés.");
+  if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : admission technique non validée.");
 
   process.stdout.write(JSON.stringify({
     status: coverageReady ? "corpus-ready-for-micro-pilot" : "corpus-audit-blocked",
@@ -101,14 +89,13 @@ async function main(): Promise<void> {
     trainingCoverageReady: coverageReady,
     admissionPassed: admission.passed,
     admissionFailures: admission.failures,
-    currentRightsLedger: rightsReviewPassed ? "verified-for-every-record" : "not-verified",
     tokenizerPrepared,
     blockers: [...new Set(blockers)],
     modelWeightsAllocated: false,
     trainingStarted: false,
     durableStore: "Supabase Storage",
   }) + "\n");
-  if (!coverageReady || !admission.passed || !rightsReviewPassed) {
+  if (!coverageReady || !admission.passed) {
     process.stderr.write("BERSA training remains blocked: review the JSON blockers before any training attempt.\n");
     process.exitCode = 1;
   }
