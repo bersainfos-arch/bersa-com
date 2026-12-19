@@ -1410,6 +1410,32 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </article>;
           })}
         </div>}
+        <section aria-label="Import manuel depuis la recherche" className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Ajouter manuellement un document déjà téléchargé</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-600">Cette solution reste disponible dès la recherche, notamment si l’enregistrement automatique a échoué. Elle ne désactive jamais la sauvegarde automatique. Le lien d’origine sert à tracer la provenance ; l’ajout en quarantaine ne se fait qu’après votre action.</p>
+          </div>
+          <label htmlFor="bersa-search-manual-url" className="block text-xs font-semibold text-slate-800">Lien d’origine (HTTPS)</label>
+          <input id="bersa-search-manual-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
+          <label htmlFor="bersa-search-manual-file" className="block text-xs font-semibold text-slate-800">Choisir le document téléchargé sur cet appareil</label>
+          <input id="bersa-search-manual-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="block w-full text-xs text-slate-700" onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (!file) return;
+            const ext = file.name.split(".").pop()?.toLowerCase() || "";
+            const types: Record<string, string> = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", html: "text/html", htm: "text/html", xml: "application/xml", json: "application/json", csv: "text/csv", md: "text/markdown", tsv: "text/tab-separated-values", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg" };
+            setQuarantinePdfFile(file);
+            setQuarantineContentType(file.type && file.type !== "application/octet-stream" ? file.type : (types[ext] || "text/plain"));
+            setQuarantineContent("");
+            setQuarantineMessage("Document sélectionné : " + file.name + ". Il n’est pas encore envoyé en quarantaine.");
+          }} />
+          {quarantinePdfFile && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
+            <span className="min-w-0 break-all text-xs text-slate-700">{quarantinePdfFile.name} · {(quarantinePdfFile.size / (1024 * 1024)).toFixed(2)} Mio</span>
+            <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim())} onClick={() => void quarantineSelectedDocument()}>
+              {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Envoyer en quarantaine
+            </Button>
+          </div>}
+          {quarantineMessage && <p role="status" aria-live="polite" className="text-xs text-slate-700">{quarantineMessage}</p>}
+        </section>
         {selectedSource && <section ref={sourceReaderSectionRef} role="dialog" aria-modal="true" aria-label="Lecteur du site original" className="fixed inset-0 z-[100] flex h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none border-0 bg-white shadow-none">
           <div className="sticky top-0 z-30 shrink-0 border-b bg-white p-2 shadow-md">
             <div className="flex flex-wrap items-center gap-2">
