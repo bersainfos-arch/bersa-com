@@ -22,6 +22,20 @@ describe("BERSA generated next-token example coverage", () => {
     expect(() => assertBersaGeneratedExampleCoverage(splits)).toThrow("generated next-token examples");
   });
 
+  it("allows a one-document pilot to require one example in its actual dossier only", async () => {
+    const streams = [async function* () {
+      yield example("law-governance", 1);
+    }];
+    const report = await assertBersaGeneratedAsyncExampleCoverage(streams, 1, ["law-governance"]);
+    expect(report.total).toBe(1);
+    expect(report.byDossier["law-governance"]).toBe(1);
+    expect(() => assertBersaGeneratedExampleCoverage(
+      [Array.from({ length: 1 }, () => example("law-governance", 2))],
+      1,
+      ["general"],
+    )).toThrow("generated next-token examples");
+  });
+
   it("returns partial asynchronous coverage for audit diagnostics without opening the training gate", async () => {
     const streams = BERSA_TRAINING_DOSSIERS.map((dossier) => async function* () {
       const count = dossier.id === "general" ? 7 : 0;
