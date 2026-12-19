@@ -1206,4 +1206,3 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     </main>
   );
 }
-}
