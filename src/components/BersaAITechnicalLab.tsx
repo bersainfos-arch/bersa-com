@@ -182,7 +182,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function loadRightsCandidates(query = ""): Promise<boolean> {
     setRightsLoading(true);
-    setRightsMessage("Recherche libre sur le Web, puis classement automatique des résultats…");
+    setRightsMessage("Recherche en cours…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -213,8 +213,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsCandidates(candidates);
       setDocumentSearchSources(candidates.map((candidate) => ({ title: candidate.title, url: candidate.canonicalUrl, excerpt: candidate.excerpt, provider: candidate.provider as ResearchSource["provider"], contentFetched: false })));
       setDocumentSearchWarnings(discovery.warnings ?? []);
-      setRightsSelectedId(candidates[0]?.candidateId ?? "");
-      setRightsMessage((discovery.found ?? 0) + " résultat(s) trouvés · " + candidates.length + " notice(s) classée(s) automatiquement dans les dossiers BERSA." + (discovery.warnings?.length ? " " + discovery.warnings.slice(0, 2).join(" ") : ""));
+      setRightsSelectedId("");
+      setRightsMessage((discovery.found ?? candidates.length) + " résultat(s).");
       return true;
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
@@ -1007,8 +1007,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </Button>
         </form>
         {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
-        {documentSearchWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{documentSearchWarnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}
-        {!documentSearchBusy && documentSearchQuery.trim().length >= 3 && documentSearchSources.length === 0 && rightsMessage.includes("0 résultat") && <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-700">Aucun résultat pour cette recherche dans les sources actuellement accessibles. Essayez des mots-clés plus simples ou une formulation différente. Les sources non indexées ne sont pas nécessairement absentes du Web.</div>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           {documentSearchSources.map((source, index) => {
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
@@ -1031,7 +1029,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <p className="mt-1 break-all text-[10px] text-slate-500">{selectedWorkflowCandidate.canonicalUrl}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}><Download className="mr-1 size-4" />Télécharger</Button>
+            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}><Download className="mr-1 size-4" />Télécharger</Button>
             <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Database className="mr-1 size-4" />Enregistrer</Button>
           </div>
         </div>
