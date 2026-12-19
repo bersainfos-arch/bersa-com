@@ -439,7 +439,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setQuarantineContent(await blob.text());
         setQuarantinePdfFile(null);
       }
-      const objectUrl = URL.createObjectURL(blob);
+      const objectUrl = downloadToDevice ? URL.createObjectURL(blob) : "";
       if (downloadToDevice) {
         const downloadAnchor = document.createElement("a");
         downloadAnchor.href = objectUrl;
@@ -922,9 +922,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {(() => { try { const url = new URL(selectedWorkflowCandidate.canonicalUrl); return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password ? <iframe key={selectedWorkflowCandidate.candidateId} src={url.href} title={"Consultation : " + selectedWorkflowCandidate.title} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-forms allow-scripts allow-popups" className="h-[65vh] min-h-80 w-full rounded-lg border bg-white" /> : <p className="p-3 text-xs text-amber-900">Adresse non sécurisée : aperçu désactivé.</p>; } catch { return <p className="p-3 text-xs text-amber-900">Adresse de document invalide.</p>; } })()}
           <p className="px-2 py-2 text-[11px] leading-5 text-slate-600">Si l’éditeur bloque l’aperçu intégré, ouvrez le site d’origine. Les boutons en haut à droite permettent de télécharger, d’enregistrer dans l’espace privé BERSA ou de partager le lien.</p>
         </div>
-        <div className="flex flex-wrap gap-2 border-t p-3">
-          <Button type="button" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}><Download className="mr-2 size-4" />Télécharger</Button>
-          <Button type="button" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Library className="mr-2 size-4" />Enregistrer dans mon espace</Button>
+        <div className="border-t p-3">
           <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-xs font-medium">Ouvrir le site d’origine <ExternalLink className="size-4" /></a>
         </div>
       </section>}
