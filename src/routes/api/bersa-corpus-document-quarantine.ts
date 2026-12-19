@@ -309,7 +309,8 @@ async function archiveQuarantinedDocuments(payload) {
     // Search indexing and training admission are separate. Only the current,
     // human-approved rights ledger entry may create a training-corpus record.
     const latestRightsReview = await rightsRegistry.getLatest(document.dossierId, document.candidateId);
-    if (latestRightsReview?.decision === "approved" && latestRightsReview.humanReviewed === true) {
+    const rightsApproved = latestRightsReview?.decision === "approved" && latestRightsReview.humanReviewed === true;
+    if (rightsApproved) {
       const rightsReview = await rightsRegistry.getApprovedCorpusEvidence(document.dossierId, document.candidateId);
       const languageCandidate = typeof documentMetadata.language === "string"
         ? documentMetadata.language : typeof candidate?.language === "string" ? candidate.language : "und";
@@ -349,7 +350,8 @@ async function archiveQuarantinedDocuments(payload) {
       sha256: document.sha256,
       extractedCharacters: content.length,
       indexedAt: document.createdAt || document.retrievedAt || new Date().toISOString(),
-      trainingEligible: true,
+      trainingEligible: rightsApproved,
+      trainingStatus: rightsApproved ? "human-approved" : "not-authorized-for-training",
       text: content,
     };
     const encoded = new TextEncoder().encode(JSON.stringify(indexRecord));
@@ -419,7 +421,8 @@ async function archiveQuarantinedDocuments(payload) {
     trainingPendingRightsCount,
     trainingImports,
     trainingCorpusId: collectionId,
-    trainingEligible: true,
+    indexed: true,
+    trainingEligible: trainingPreparedCount > 0,
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
 }
