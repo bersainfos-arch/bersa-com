@@ -192,7 +192,7 @@ async function handleDownload(request: Request) {
     return new Response(bytes, {
       headers: {
         "content-type": contentType,
-        "content-disposition": 'attachment; filename="' + name + (contentType === "application/pdf" ? ".pdf" : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx" : contentType.includes("xml") ? ".xml" : contentType === "text/csv" ? ".csv" : contentType === "text/markdown" ? ".md" : contentType === "text/tab-separated-values" ? ".tsv" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".html") + '"',
+        "content-disposition": 'attachment; filename="' + name + (contentType === "application/pdf" ? ".pdf" : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx" : contentType.includes("xml") ? ".xml" : contentType === "text/csv" ? ".csv" : contentType === "text/markdown" ? ".md" : contentType === "text/tab-separated-values" ? ".tsv" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".bin") + '"',
         "content-length": String(bytes.byteLength),
         "cache-control": "no-store",
         "x-bersa-source-url": current.toString(),
