@@ -1417,6 +1417,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </div>
           <label htmlFor="bersa-search-manual-url" className="block text-xs font-semibold text-slate-800">Lien d’origine (HTTPS)</label>
           <input id="bersa-search-manual-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
+          <Button type="button" variant="outline" size="sm" disabled={!/^https:\/\//i.test(quarantineSourceUrl.trim())} onClick={() => {
+            const url = new URL(quarantineSourceUrl.trim()).toString();
+            const source: ResearchSource = { title: new URL(url).hostname, url, excerpt: "Lien fourni manuellement. Consultation seule : aucune mise en quarantaine n’est lancée.", provider: "URL directe", contentFetched: false };
+            setSelectedSource(source);
+            setSourceReader(null);
+            setSourceDownloadLinks([]);
+            setWorkflowDocumentReady(false);
+            setQuarantineMessage("Lien ouvert en consultation seule. Aucune sauvegarde en quarantaine n’a été déclenchée.");
+          }}>
+            <ExternalLink className="mr-1 size-3.5" />Consulter le lien sans quarantaine
+          </Button>
           <label htmlFor="bersa-search-manual-file" className="block text-xs font-semibold text-slate-800">Choisir le document téléchargé sur cet appareil</label>
           <input id="bersa-search-manual-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="block w-full text-xs text-slate-700" onChange={(event) => {
             const file = event.currentTarget.files?.[0];
