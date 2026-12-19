@@ -545,6 +545,75 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
+  async function saveRetrievedBinaryToQuarantine(candidate: RightsCandidate, contentType: string, blob: Blob) {
+    try {
+      if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Fichier vide ou supérieur à 47 Mio.");
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée.");
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      const payload = {
+        dossierId: candidate.dossierId || corpusDossier,
+        candidateId: candidate.candidateId || "",
+        contentType,
+        sourceEncoding: "base64",
+        sourceUrl: candidate.canonicalUrl,
+        sourceContent: btoa(binary),
+      };
+      const response = await fetch("/api/bersa-corpus-document-quarantine", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      let result = await response.json() as {
+        error?: string; characterCount?: number; ocrRequired?: boolean;
+        document?: { documentId?: string; candidateId?: string; sha256?: string };
+      };
+      if (!response.ok && result.ocrRequired && (contentType === "application/pdf" || contentType.startsWith("image/"))) {
+        const file = new File([blob], "bersa-source-document", { type: contentType });
+        setQuarantineMessage("Document récupéré. OCR intégral en cours avant la conservation…");
+        const ocr = await runBersaDocumentOcr(file, {
+          maximumBytes: 47 * 1024 * 1024,
+          maximumPdfPages: 30_000,
+          onProgress: (progress, status) => setQuarantineMessage(status + " · " + Math.round(progress * 100) + " %"),
+        });
+        if (!ocr.text.trim()) throw new Error("OCR sans texte exploitable ; l’original reste consultable mais n’a pas été enregistré.");
+        const retry = await fetch("/api/bersa-corpus-document-quarantine", {
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify({
+            ...payload, ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
+            ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
+          }),
+        });
+        result = await retry.json() as typeof result;
+        if (!retry.ok) throw new Error(result.error || "Conservation après OCR impossible.");
+        if (ocr.warnings.length) setQuarantineMessage("Document conservé en quarantaine avec avertissement OCR : " + ocr.warnings.join(" "));
+      } else if (!response.ok) {
+        throw new Error(result.error || "Conservation du document en quarantaine impossible.");
+      }
+      setWorkflowDocumentReady(true);
+      if (result.document?.documentId) {
+        setSelectedQuarantineDocumentIds((current) => current.includes(result.document!.documentId!)
+          ? current : [...current, result.document!.documentId!]);
+      }
+      void loadQuarantinedDocuments(true, result.document?.candidateId || candidate.candidateId);
+      setQuarantineMessage("Document original conservé automatiquement en quarantaine privée (" +
+        (result.characterCount ?? 0).toLocaleString() + " caractères extraits). Il reste exclu de l’entraînement jusqu’aux contrôles d’intégrité.");
+      return true;
+    } catch (error) {
+      setWorkflowDocumentReady(false);
+      setQuarantineMessage("Document consultable, mais conservation automatique impossible : " +
+        (error instanceof Error ? error.message : "erreur inconnue") +
+        ". Le fichier original reste accessible pour un nouvel essai ou un import manuel.");
+      return false;
+    }
+  }
+
   async function openSourceInReader(candidate: RightsCandidate) {
     const requestId = ++sourceReaderRequestRef.current;
     setSourceReaderBusy(true);
@@ -583,12 +652,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
         const url = URL.createObjectURL(blob);
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
+        setQuarantineSourceUrl(candidate.canonicalUrl);
+        await saveRetrievedBinaryToQuarantine(candidate, contentType, blob);
       } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
         const mammoth = await import("mammoth");
         if (requestId !== sourceReaderRequestRef.current) return;
         const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
         if (requestId !== sourceReaderRequestRef.current) return;
         setSourceReader({ candidateId: candidate.candidateId, contentType: "text/plain", text: extracted.value.slice(0, 1_000_000), url: "" });
+        setQuarantineSourceUrl(candidate.canonicalUrl);
+        await saveRetrievedBinaryToQuarantine(candidate, contentType, blob);
       } else if (contentType === "text/html" || contentType === "application/xhtml+xml") {
         const html = await blob.text();
         if (requestId !== sourceReaderRequestRef.current) return;
