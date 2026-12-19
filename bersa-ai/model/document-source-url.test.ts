@@ -54,6 +54,11 @@ describe("BERSA resolved document source URL", () => {
     expect(isSafeBersaPublicHttpsUrl("https://localhost/private")).toBe(false);
     expect(isSafeBersaPublicHttpsUrl("https://unlisted-university.edu:8443/paper.pdf")).toBe(false);
   });
+  it("rejects cross-domain redirects from ordinary publishers while permitting resolver destinations", () => {
+    expect(isAllowedTrustedDocumentRedirect("https://unlisted-university.edu/article", "https://unrelated-host.org/file.pdf")).toBe(false);
+    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/file.pdf")).toBe(true);
+    expect(isAllowedTrustedDocumentRedirect("https://hdl.handle.net/1234/1", "https://repository.edu/file.pdf")).toBe(true);
+  });
   it("rejects malformed URLs", () => {
     expect(isSameTrustedHttpsHostFamily("not-a-url", "https://publisher.org/paper.pdf")).toBe(false);
   });
