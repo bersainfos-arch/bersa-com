@@ -609,7 +609,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       if (response.headers.get("x-bersa-human-action-required") === "1") {
         humanActionRequired = true;
-        setWorkflowDocumentReady(true);
+        setWorkflowDocumentReady(false);
         throw new Error("Ce site exige un clic ou une vérification humaine. Ouvrez « Site original », effectuez le contrôle, téléchargez le vrai document, puis importez-le dans la zone prévue.");
       }
       const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
@@ -1317,7 +1317,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <p className="w-full text-[10px] leading-4 text-amber-700">Si le site demande une vérification humaine, ouvrez-le dans le navigateur, effectuez la vérification, téléchargez le document, puis importez-le ici.</p>
               <div className="w-full rounded-lg border border-dashed border-blue-300 bg-blue-50 p-2">
                 <label className="block text-xs font-semibold text-slate-800" htmlFor="bersa-manual-source-file">Importer le document obtenu sur le site d’origine</label>
-                <input id="bersa-manual-source-file" type="file" accept=".pdf,.doc,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="mt-2 block w-full text-xs" onChange={(event) => {
+                <input id="bersa-manual-source-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="mt-2 block w-full text-xs" onChange={(event) => {
                   const file = event.currentTarget.files?.[0];
                   if (!file) return;
                   const extension = file.name.split(".").pop()?.toLowerCase() || "";
@@ -1343,7 +1343,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
                 {sourceDownloadLinks.map((link) => <li key={link.url} className="flex items-center justify-between gap-2 border-t py-2">
                   <div className="min-w-0 flex-1"><p className="break-words text-xs font-medium text-slate-800">{link.label}</p><p className="text-[10px] text-slate-500">{link.format} · {new URL(link.url).hostname}</p></div>
-                  <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument("", false, true, link.url)}><Download className="mr-1 size-3.5" />Télécharger</Button>
+                  <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument("", true, true, link.url)}><Download className="mr-1 size-3.5" />Télécharger</Button>
                 </li>)}
               </ul>
             </details>}
