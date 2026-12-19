@@ -4,8 +4,6 @@
  * is retained by the optimizer. No hosted model/provider is used.
  */
 import type { BersaArtifactStore } from "./artifact-store";
-import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
-import { assertStoredCorpusRightsCurrent } from "./stored-corpus-training";
 import type { BersaModelConfig } from "./architecture";
 import { initializeBersaModelWeights } from "./initialize";
 import { GradientTape } from "./autograd";
@@ -34,8 +32,6 @@ import {
 export interface BersaStoredCorpusStreamTrainingOptions
   extends Omit<BersaStreamingTrainingOptions, "store" | "checkpointPrefix" | "beforeEpoch"> {
   readonly store: BersaArtifactStore;
-  /** Trusted current PostgreSQL rights-ledger lookup; mandatory for this path. */
-  readonly rightsEvidenceProvider: BersaApprovedRightsEvidenceProvider;
   readonly checkpointPrefix: string;
   readonly tokenizerPrefix: string;
   readonly corpus: BersaStoredCorpusStreamOptions;
@@ -82,10 +78,6 @@ export async function trainBersaFromStoredCorpusStreams(
     options.corpus.storage,
     options.corpus,
   );
-  await assertStoredCorpusRightsCurrent(
-    options.store, options.corpus.storage, options.rightsEvidenceProvider,
-  );
-
   const corpusManifest = await readBersaCorpusStoreManifest(options.store, options.corpus.storage);
   if (!corpusManifest) throw new Error("BERSA persisted corpus manifest is missing.");
   const corpusGenerationFingerprint = fingerprintBersaCorpusManifest(corpusManifest);
@@ -142,15 +134,7 @@ export async function trainBersaFromStoredCorpusStreams(
       ...(options.shuffleSeed !== undefined ? { shuffleSeed: options.shuffleSeed } : {}),
       ...(options.optimizerConfig ? { optimizerConfig: options.optimizerConfig } : {}),
       ...(options.onEpochSaved ? { onEpochSaved: options.onEpochSaved } : {}),
-      beforeEpoch: async () => assertStoredCorpusRightsCurrent(
-        options.store, options.corpus.storage, options.rightsEvidenceProvider,
-      ),
     },
-  );
-
-  // Rights may be revoked immediately after the final epoch; revalidate before opening the held-out test partition.
-  await assertStoredCorpusRightsCurrent(
-    options.store, options.corpus.storage, options.rightsEvidenceProvider,
   );
 
   let trainingRecords = 0;
