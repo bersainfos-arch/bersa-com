@@ -788,6 +788,31 @@ async function handleQuarantine(request) {
         (acquisitionUpdateError?.message || "registre introuvable"));
     }
 
+    if (pendingOcr) {
+      const { data: pendingUpdated, error: pendingError } = await supabaseAdmin.rpc(
+        "bersa_set_extracted_document_extraction_pending",
+        { p_document_id: stored.documentId, p_pending: true },
+      );
+      if (pendingError || pendingUpdated !== true) {
+        throw new Error("Original conservé, mais la reprise OCR n’a pas pu être planifiée : " +
+          (pendingError?.message || "document introuvable"));
+      }
+    } else if (typeof payload.completedPendingDocumentId === "string"
+      && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.completedPendingDocumentId)) {
+      const { data: previousDocument } = await supabaseAdmin.rpc("bersa_get_extracted_document", {
+        p_document_id: payload.completedPendingDocumentId,
+      });
+      if (previousDocument?.dossierId === dossierId && previousDocument?.candidateId === candidateId) {
+        const { error: pendingClearError } = await supabaseAdmin.rpc(
+          "bersa_set_extracted_document_extraction_pending",
+          { p_document_id: payload.completedPendingDocumentId, p_pending: false },
+        );
+        if (pendingClearError) {
+          throw new Error("OCR enregistré, mais l’état de reprise n’a pas pu être actualisé : " + pendingClearError.message);
+        }
+      }
+    }
+
     // Technical integrity is necessary but never sufficient for training.
     // A current human-approved rights review is also required; automatic
     // licence detection remains evidence only and cannot grant reuse permission.
