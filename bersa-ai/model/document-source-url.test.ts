@@ -24,6 +24,16 @@ describe("BERSA resolved document source URL", () => {
     expect(isTrustedBersaSourceUrl("https://www.ajol.info/index.php/journal/article/view/1")).toBe(true);
     expect(isTrustedBersaSourceUrl("https://scielo.org/article/1")).toBe(true);
     expect(isTrustedBersaSourceUrl("https://persee.fr/doc/example")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://hdl.handle.net/1234/5678")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://agritrop.cirad.fr/123456")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://biblio.ugent.be/publication/123")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://dumas.ccsd.cnrs.fr/document/123")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://orbi.uliege.be/handle/123")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://orbi.umons.ac.be/handle/123")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://serval.unil.ch/resource/123")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://scholar.valpo.edu/article/123")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://hal.univ-lorraine.fr/hal-123")).toBe(true);
+    expect(isTrustedBersaSourceUrl("https://www.openbookpublishers.com/book/123")).toBe(true);
     expect(isTrustedBersaSourceUrl("https://untrusted-example.org/paper.pdf")).toBe(false);
     expect(isTrustedBersaSourceUrl("http://hal.science/paper.pdf")).toBe(false);
   });
