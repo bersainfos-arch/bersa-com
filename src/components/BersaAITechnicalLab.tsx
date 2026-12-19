@@ -420,14 +420,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
       const blob = await response.blob();
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 10 Mio.");
-      const url = URL.createObjectURL(blob);
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
+        const url = URL.createObjectURL(blob);
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
       } else if (contentType.startsWith("text/") || contentType.includes("xml") || contentType.includes("json")) {
         const text = await blob.text();
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: text.slice(0, 1_000_000), url: "" });
       } else {
-        URL.revokeObjectURL(url);
         throw new Error("Le site a fourni un format qui ne peut pas être prévisualisé ici. Utilisez « Site d’origine » ou téléchargez le fichier.");
       }
     } catch (error) {
