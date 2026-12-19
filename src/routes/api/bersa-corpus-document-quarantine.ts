@@ -81,6 +81,11 @@ async function handleOperatorCheck(request) {
         }
         const { data: original, error: originalError } = await supabaseAdmin.storage.from(BUCKET).download(document.originalStoragePath);
         if (originalError || !original) throw new Error("Téléchargement du fichier original privé impossible.");
+        const originalBytes = new Uint8Array(await original.arrayBuffer());
+        const originalDigest = await sha256Hex(originalBytes);
+        if (originalPathParts[3] !== originalDigest + ".bin" || originalBytes.byteLength !== Number(document.sourceByteLength)) {
+          return Response.json({ error: "Le fichier original conservé ne correspond pas à son empreinte ou à sa taille enregistrée." }, { status: 409 });
+        }
         const extension = document.mediaType === "application/pdf" ? "pdf"
           : document.mediaType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? "docx"
           : document.mediaType === "text/plain" ? "txt"
@@ -97,11 +102,27 @@ async function handleOperatorCheck(request) {
       if (downloadError || !file) throw new Error("Lecture du fichier privé impossible.");
       const content = await file.text();
       if (content.length > 1_000_000) throw new Error("Le document dépasse la limite de consultation.");
-      const actualSha256 = await sha256Hex(new TextEncoder().encode(content));
-      if (!content.trim() || actualSha256 !== document.sha256) {
-        return Response.json({ error: "L’empreinte du texte conservé ne correspond pas à l’empreinte enregistrée." }, { status: 409 });
+      const contentBytes = new TextEncoder().encode(content);
+      const actualSha256 = await sha256Hex(contentBytes);
+      if (!content.trim() || actualSha256 !== document.sha256 || contentBytes.byteLength > 5_000_000
+        || content.length !== Number(document.extractedCharacters)) {
+        return Response.json({ error: "Le texte extrait ne correspond pas à son empreinte, sa taille ou ses métadonnées." }, { status: 409 });
       }
-      return Response.json({ document, content, integrityVerified: true, trainingEligible: false }, {
+      const originalPathParts = typeof document.originalStoragePath === "string" ? document.originalStoragePath.split("/") : [];
+      if (originalPathParts.length !== 4 || originalPathParts[0] !== "original"
+        || originalPathParts[1] !== document.dossierId || originalPathParts[2] !== document.candidateId
+        || !/^[a-f0-9]{64}\\.bin$/.test(originalPathParts[3])) {
+        return Response.json({ error: "Référence du fichier original incomplète." }, { status: 409 });
+      }
+      const { data: originalFile, error: originalError } = await supabaseAdmin.storage.from(BUCKET).download(document.originalStoragePath);
+      if (originalError || !originalFile) throw new Error("Fichier original privé introuvable.");
+      const originalBytes = new Uint8Array(await originalFile.arrayBuffer());
+      const originalDigest = await sha256Hex(originalBytes);
+      if (originalPathParts[3] !== originalDigest + ".bin"
+        || originalBytes.byteLength !== Number(document.sourceByteLength)) {
+        return Response.json({ error: "Le fichier original ne correspond pas à son empreinte ou à sa taille enregistrée." }, { status: 409 });
+      }
+      return Response.json({ document, content, integrityVerified: true, originalIntegrityVerified: true, trainingEligible: false }, {
         headers: { "cache-control": "no-store" },
       });
     }
@@ -358,7 +379,7 @@ async function handleQuarantine(request) {
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 12,
-          maximumOutputCharacters: 1_000_000,
+          maximumOutputCharacters: 500_000,
           minimumTextCharacters: 200,
         })
       : isDocx
@@ -378,7 +399,7 @@ async function handleQuarantine(request) {
           maximumOutputCharacters: 1_000_000,
           minimumTextCharacters: isPdf || isDocx ? 200 : 1,
         });
-    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 1_000_000) : "";
+    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 500_000) : "";
     const useOcr = isImage || ((isPdf || isDocx) && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
     if (useOcr && isDocx) {
       return Response.json({
