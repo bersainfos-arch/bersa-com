@@ -33,9 +33,9 @@ async function assertDocumentRobotsAllows(target: URL) {
         if (text.length > 64_000) throw new Error("robots.txt trop volumineux.");
         const groups: Array<{ agents: string[]; rules: Array<{ allow: boolean; path: string }> }> = [];
         let group: { agents: string[]; rules: Array<{ allow: boolean; path: string }> } | null = null;
-        for (const rawLine of text.split(/\\r?\\n/)) {
+        for (const rawLine of text.split(/\r?\n/)) {
           const line = rawLine.split("#", 1)[0]?.trim() || "";
-          const match = line.match(/^([a-z-]+)\\s*:\\s*(.*)$/i);
+          const match = line.match(/^([a-z-]+)\s*:\s*(.*)$/i);
           if (!match) continue;
           const key = match[1]!.toLowerCase(), value = match[2]!.trim();
           if (key === "user-agent") {
