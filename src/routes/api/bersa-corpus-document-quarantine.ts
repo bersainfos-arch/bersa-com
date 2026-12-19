@@ -399,6 +399,7 @@ async function archiveQuarantinedDocuments(payload) {
     });
   }
   const trainingPreparedCount = trainingImports.reduce((total, item) => total + item.newlyAcceptedRecords, 0);
+  const trainingCorpusTotalRecords = trainingImports.reduce((maximum, item) => Math.max(maximum, item.totalAcceptedRecords), 0);
   const dossierCount = new Set([...archived, ...alreadyArchived].map((item) => item.dossierId)).size;
   return Response.json({
     status: "indexed",
@@ -408,6 +409,7 @@ async function archiveQuarantinedDocuments(payload) {
     dossierCount,
     documents: [...archived, ...alreadyArchived],
     trainingPreparedCount,
+    trainingCorpusTotalRecords,
     trainingPendingRightsCount,
     trainingImports,
     trainingCorpusId: collectionId,
