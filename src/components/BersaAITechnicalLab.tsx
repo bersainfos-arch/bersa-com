@@ -614,7 +614,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const quarantineSupportedTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg"];
       const canQuarantine = quarantineSupportedTypes.includes(contentType);
       const blob = await response.blob();
-      if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Document vide ou supérieur à 10 Mio.");
+      if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Document vide ou supérieur à 47 Mio.");
       const resolvedSourceUrl = response.headers.get("x-bersa-source-url") || selected.canonicalUrl;
       setQuarantineSourceUrl(resolvedSourceUrl);
       const disposition = response.headers.get("content-disposition") || "";
