@@ -128,3 +128,27 @@ describe("BERSA dossier source discovery", () => {
     expect(results.every((result) => result.candidates.every((candidate) => candidate.trainingEligible === false))).toBe(true);
   });
 });
+
+
+describe("BERSA automatic dossier classification", () => {
+  it("classifies legal sources from title and excerpt", async () => {
+    const { classifyBersaSourceDossier } = await import("./dossier-source-discovery");
+    expect(classifyBersaSourceDossier(
+      "Droit congolais : Constitution et jurisprudence",
+      "Analyse de la législation et de l'administration publique.",
+    )).toBe("law-governance");
+  });
+
+  it("classifies mathematics sources", async () => {
+    const { classifyBersaSourceDossier } = await import("./dossier-source-discovery");
+    expect(classifyBersaSourceDossier(
+      "Statistiques et probabilités appliquées",
+      "Cours universitaire avec exercices.",
+    )).toBe("mathematics");
+  });
+
+  it("keeps ambiguous or weakly described results in the general dossier", async () => {
+    const { classifyBersaSourceDossier } = await import("./dossier-source-discovery");
+    expect(classifyBersaSourceDossier("Rapport annuel 2026", "Publication institutionnelle.")).toBe("general");
+  });
+});
