@@ -27,7 +27,7 @@ export interface BersaDossierCorpusPreparation {
 }
 
 /**
- * Converts folder JSONL payloads into a rights-screened, deduplicated corpus.
+ * Converts folder JSONL payloads into a traceable, deduplicated corpus.
  * A dossier source record is counted only after preparation accepts it.
  * Generated next-token example coverage is enforced separately by the
  * training-example-coverage gate; source-record counts are not example counts.
