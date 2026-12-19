@@ -344,7 +344,7 @@ describe("BERSA stored corpus admission", () => {
     });
     expect(report.passed).toBe(true);
     expect(report.acceptedRecords).toBe(2);
-    expect(report.dossierCounts.general).toBe(2);
+    expect(report.dossierCounts['general']).toBe(2);
   });
 
   it("blocks when a dossier is below threshold", async () => {
