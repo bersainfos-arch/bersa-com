@@ -26,5 +26,5 @@ export function trainBersaFromDedicatedServerCorpusStreams(
     ...options,
     store,
     corpus: { ...options.corpus, store },
-      });
+  });
 }
