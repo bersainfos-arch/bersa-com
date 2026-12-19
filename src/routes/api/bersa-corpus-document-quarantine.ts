@@ -537,6 +537,13 @@ async function handleQuarantine(request) {
         ocrRequired: false,
       }, { status: 422 });
     }
+    if (useOcr && suppliedOcrText.length > 50_000) {
+      return Response.json({
+        error: "Le texte OCR dépasse la limite de 50 000 caractères par document.",
+        extractedCharacters: suppliedOcrText.length,
+        maximumCharacters: 50_000,
+      }, { status: 413 });
+    }
     if (useOcr && ((!isPdf && !isImage) || suppliedOcrText.length < 200)) {
       return Response.json({
         error: "Aucun texte natif détecté. Pour ce PDF scanné, lancez l’OCR intégré avant l’admission.",
