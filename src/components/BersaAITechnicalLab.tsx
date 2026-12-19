@@ -485,7 +485,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId) + "&quarantine=" + (saveToSpace && canQuarantine ? "1" : "0"), {
+      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId) + "&quarantine=" + (saveToSpace ? "1" : "0"), {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
       if (!response.ok) {
