@@ -39,6 +39,7 @@ export function assertBersaTrainingExampleCoverage(
 export function assertBersaGeneratedExampleCoverage(
   splits: readonly (readonly BersaTrainingExample[])[],
   minimumPerDossier = BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+  requiredDossierIds: readonly string[] = BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id),
 ): BersaTrainingExampleCoverage {
   const byDossier: Record<string, number> = Object.fromEntries(BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, 0]));
   let total = 0;
@@ -50,7 +51,7 @@ export function assertBersaGeneratedExampleCoverage(
     byDossier[dossierId] = (byDossier[dossierId] ?? 0) + 1;
     total += 1;
   }
-  return assertBersaTrainingExampleCoverage({ total, byDossier }, minimumPerDossier);
+  return assertBersaTrainingExampleCoverage({ total, byDossier }, minimumPerDossier, requiredDossierIds);
 }
 
 export async function countBersaGeneratedAsyncExamples(
