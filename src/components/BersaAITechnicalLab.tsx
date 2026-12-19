@@ -46,7 +46,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusId, setCorpusId] = useState("bersa-general-20261216");
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [workflowStep, setWorkflowStep] = useState(1);
-  const [, setQuarantineSaved] = useState(false);
+  const [workflowDocumentReady, setWorkflowDocumentReady] = useState(false);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -556,11 +556,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       if (saveToSpace) {
         quarantinedSuccessfully = true;
-        setQuarantineSaved(true);
+        setWorkflowDocumentReady(true);
         void loadQuarantinedDocuments(true);
         setQuarantineMessage("Document enregistré dans l’espace privé BERSA. Il reste en quarantaine et n’est pas encore admis à l’entraînement.");
-        setWorkflowStep(3);
+
       } else {
+        setWorkflowDocumentReady(true);
         setQuarantineMessage("Téléchargement terminé : " + fileName + ".");
       }
     } catch (error) {
@@ -924,22 +925,22 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
   function showQuarantineStep() {
-    if (sourceDownloadBusy || quarantineListBusy) return;
-    setWorkflowStep(3);
+    if (sourceDownloadBusy || quarantineListBusy || !workflowDocumentReady) return;
+    setWorkflowStep(2);
     void loadQuarantinedDocuments(true);
   }
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 px-3 py-4 sm:px-5">
       <nav aria-label="Étapes de recherche documentaire" className="rounded-2xl border bg-white p-3 shadow-sm">
-        <ol className="grid grid-cols-3 gap-2">
-          {["Recherche", "Document", "Quarantaine"].map((label, index) => {
+        <ol className="grid grid-cols-2 gap-2">
+          {["Recherche et téléchargement", "Quarantaine"].map((label, index) => {
             const number = index + 1;
             const active = workflowStep === number;
             const complete = workflowStep > number;
             return <li key={label}><button type="button" aria-current={active ? "step" : undefined}
-              onClick={() => { if (number === 1) returnToSearchStep(); else if (number === 2 && selectedWorkflowCandidate) setWorkflowStep(2); else if (number === 3 && workflowStep === 3) showQuarantineStep(); }}
-              disabled={(number === 2 && !selectedWorkflowCandidate) || (number === 3 && workflowStep !== 3)}
+              onClick={() => { if (number === 1) returnToSearchStep(); else if (number === 2 && workflowStep === 2) showQuarantineStep(); }}
+              disabled={number === 2 && (workflowStep !== 2 || !workflowDocumentReady)}
               className={"flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-2 text-xs font-semibold " + (active ? "bg-blue-700 text-white" : complete ? "bg-blue-50 text-blue-800" : "bg-slate-50 text-slate-500")}>
               <span className={"flex size-6 items-center justify-center rounded-full bg-white text-[11px] " + (active ? "text-blue-700" : "text-slate-600")}>{number}</span>{label}</button></li>;
           })}
@@ -985,7 +986,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-2">
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(2); void openSourceInReader(candidate); } }}
+                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
                 onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(2); void openSourceInReader(candidate); } }}
@@ -994,7 +995,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           })}        </div>}
       </section>}
 
-      {workflowStep === 2 && selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
+      {workflowStep === 1 && selectedWorkflowCandidate && <section className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-blue-50 p-3">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">Lecteur BERSA-LM</p>
@@ -1026,13 +1027,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
         <div className="flex items-center justify-between gap-2 border-t p-3">
           <Button type="button" size="sm" variant="outline" onClick={returnToSearchStep}>Retour à la recherche</Button>
-          {quarantineMessage.includes("Document enregistré dans l’espace privé BERSA") && <Button type="button" size="sm" onClick={showQuarantineStep}>Voir la quarantaine</Button>}
+          <Button type="button" size="sm" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
         </div>
       </section>}
 
       {(sourceDownloadBusy || quarantineMessage) && <p role="status" className="rounded-xl border bg-white p-3 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document en cours…" : quarantineMessage}</p>}
 
-      {workflowStep === 3 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+      {workflowStep === 2 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h2 className="text-sm font-bold text-slate-900">Mon espace documentaire</h2><p className="mt-1 text-[11px] text-slate-500">Documents enregistrés dans la quarantaine privée, tous dossiers confondus.</p></div>
           <Button type="button" size="sm" variant="outline" disabled={quarantineListBusy} onClick={() => void loadQuarantinedDocuments()}>{quarantineListBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Actualiser</Button>
@@ -1045,7 +1046,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </div>}
         {quarantinePreview && <div className="space-y-2 rounded-xl border bg-slate-50 p-3"><p className="text-xs font-semibold">Aperçu du texte extrait</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-slate-700">{quarantinePreview.content}</pre><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Télécharger le texte extrait</Button><Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Fichier original</Button></div></div>}
         <div className="border-t pt-3">
-          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(2)}>Retour au document</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(1)}>Retour au document</Button>
         </div>
       </section>}
     </main>
