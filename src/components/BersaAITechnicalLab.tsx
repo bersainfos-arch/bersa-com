@@ -1184,21 +1184,21 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <h2 className="break-words text-sm font-bold text-slate-900">{selectedSource.title}</h2>
                 <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-1 block break-all text-[10px] text-blue-700 underline">Ouvrir la page d’origine · {selectedSource.url}</a>
               </div>
-              {sourceReader?.contentType !== "application/pdf" && <div className="grid min-w-[210px] grid-cols-2 gap-2">
-                <Button type="button" size="sm" variant="outline" className="min-h-10 w-full whitespace-nowrap" disabled={!selectedSource || sourceDownloadBusy}
+              <div className="grid w-full grid-cols-3 gap-2">
+                <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", false, true)}>
-                  {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Download className="mr-1 size-4" />}Télécharger
+                  {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}Télécharger
                 </Button>
-                <Button type="button" size="sm" className="min-h-10 w-full whitespace-nowrap" disabled={!selectedWorkflowCandidate || sourceDownloadBusy}
+                <Button type="button" size="sm" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedWorkflowCandidate || sourceDownloadBusy}
                   onClick={() => selectedWorkflowCandidate && void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
-                  {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Enregistrer
+                  <Database className="mr-1 size-3.5" />Enregistrer
                 </Button>
-                <Button type="button" size="sm" variant="outline" className="col-span-2 min-h-9 w-full whitespace-nowrap"
+                <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
                   onClick={() => void shareSelectedSource(selectedSource)}>
-                  <Share2 className="mr-1 size-4" />Partager la source
+                  <Share2 className="mr-1 size-3.5" />Partager
                 </Button>
-                {!selectedWorkflowCandidate && <p className="col-span-2 text-[10px] leading-4 text-amber-700">Le téléchargement direct du contenu public est disponible. L’enregistrement dans le corpus BERSA nécessite d’abord l’inscription de la source et la vérification humaine des droits.</p>}
-              </div>}
+              </div>
+              {!selectedWorkflowCandidate && <p className="text-[10px] leading-4 text-amber-700">L’enregistrement dans le corpus nécessite l’inscription de la source et la vérification des droits.</p>}
             </div>
           </div>
           <div className="space-y-2 bg-slate-50 p-2">
@@ -1219,20 +1219,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   loading="eager"
                   className="h-[72vh] min-h-[420px] w-full bg-white"
                 />
-                {sourceReader.contentType === "application/pdf" && <div className="absolute bottom-3 left-2 right-2 z-20 mx-auto grid max-w-md grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white/95 p-2 shadow-xl backdrop-blur">
-                  <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px]" disabled={sourceDownloadBusy}
-                    onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", false, true)}>
-                    {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}Télécharger
-                  </Button>
-                  <Button type="button" size="sm" className="min-h-11 w-full px-1 text-[11px]" disabled={!selectedWorkflowCandidate || sourceDownloadBusy}
-                    onClick={() => selectedWorkflowCandidate && void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
-                    <Database className="mr-1 size-3.5" />Enregistrer
-                  </Button>
-                  <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px]"
-                    onClick={() => void shareSelectedSource(selectedSource)}>
-                    <Share2 className="mr-1 size-3.5" />Partager
-                  </Button>
-                </div>}
               </div>
             ) : sourceReader?.text ? (
               <article className="max-h-[72vh] min-h-[420px] overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800">
