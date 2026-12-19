@@ -1024,11 +1024,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {!sourceReaderBusy && sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId && <div className="rounded-lg border bg-white p-4 text-sm leading-6 text-slate-600">Ouvrez ce résultat pour charger son contenu ici. BERSA tente l’affichage du site original et présente aussi le texte récupérable si l’éditeur bloque l’intégration.</div>}
         </div>
 
+        <div className="flex items-center justify-between gap-2 border-t p-3">
+          <Button type="button" size="sm" variant="outline" onClick={returnToSearchStep}>Retour à la recherche</Button>
+          {quarantineMessage.includes("Document enregistré dans l’espace privé BERSA") && <Button type="button" size="sm" onClick={showQuarantineStep}>Voir la quarantaine</Button>}
+        </div>
       </section>}
 
       {(sourceDownloadBusy || quarantineMessage) && <p role="status" className="rounded-xl border bg-white p-3 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document en cours…" : quarantineMessage}</p>}
 
-      <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+      {workflowStep === 3 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h2 className="text-sm font-bold text-slate-900">Mon espace documentaire</h2><p className="mt-1 text-[11px] text-slate-500">Documents enregistrés dans la quarantaine privée, tous dossiers confondus.</p></div>
           <Button type="button" size="sm" variant="outline" disabled={quarantineListBusy} onClick={() => void loadQuarantinedDocuments()}>{quarantineListBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Actualiser</Button>
