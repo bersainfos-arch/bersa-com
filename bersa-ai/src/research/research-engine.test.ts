@@ -124,6 +124,17 @@ describe("BERSA research engine planning", () => {
     expect(ranked).toHaveLength(1);
     expect(ranked[0]?.title).toBe("Full");
   });
+  it("preserves a direct document link when a richer duplicate search result exists", () => {
+    const sources = [
+      { title: "Direct PDF", url: "https://repository.example.org/report.pdf", excerpt: "Fichier PDF direct", provider: "Google Documents" as const, downloadable: true },
+      { title: "Richer record", url: "https://repository.example.org/report.pdf?utm_source=search", excerpt: "Notice beaucoup plus détaillée du document", provider: "Bing" as const, downloadable: false },
+    ];
+    const ranked = rankResearchSources(sources, "rapport document");
+    expect(ranked).toHaveLength(1);
+    expect(ranked[0]?.downloadable).toBe(true);
+    expect(ranked[0]?.provider).toBe("Google Documents");
+  });
+
   it("rejects non-web and credential-bearing source URLs", () => {
     const sources = [
       { title: "Local", url: "file:///etc/passwd", excerpt: "information utile", provider: "Bing" as const },
