@@ -196,7 +196,8 @@ async function handleDownload(request: Request) {
     if (contentType === "text/html" || contentType === "application/xhtml+xml") {
       const pageHtml = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
       detectedDownloadLinks = inspectPublicDownloadLinks(pageHtml, current.toString());
-      humanVerificationRequired = isHumanVerificationPage(pageHtml);
+      humanVerificationRequired = isHumanVerificationPage(pageHtml)
+        || /verify[_-]?human|captcha|challenge|access[-_]?denied|\/login(?:\/|$)/i.test(current.pathname + current.search);
     }
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
