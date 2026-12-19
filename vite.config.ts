@@ -20,9 +20,6 @@ export default defineConfig({
   nitro: {
     cloudflare: {
       deployConfig: true,
-      wrangler: {
-        name: "bersa",
-      },
     },
   },
   tanstackStart: {
