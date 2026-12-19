@@ -176,7 +176,7 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
     verified += results.length;
   }
   if (verified !== rows.length) throw new Error("Tous les documents doivent être vérifiés avant l’admission.");
-  return { verified, sanitizedJsonl: sanitizedRecords.map((record) => JSON.stringify(record)).join("\\n") };
+  return { verified, sanitizedJsonl: sanitizedRecords.map((record) => JSON.stringify(record)).join("\n") };
 }
 
 async function handleImport(request: Request): Promise<Response> {
