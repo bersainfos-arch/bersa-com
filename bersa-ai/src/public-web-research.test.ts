@@ -13,6 +13,31 @@ describe("BERSA AI public web research", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("uses an absolute canonical Worker URL when search runs server-side", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/bersa-ai/research")) {
+        return new Response(JSON.stringify({ sources: [], warnings: [] }), {
+          status: 200, headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("wikipedia.org")) {
+        return new Response(JSON.stringify({ query: { search: [] } }), {
+          status: 200, headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ message: { items: [] } }), {
+        status: 200, headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await searchPublicWeb("recherche scientifique");
+    const workerCall = fetchMock.mock.calls.find(([input]) =>
+      String(input).includes("/api/bersa-ai/research"));
+    expect(workerCall).toBeDefined();
+    expect(String(workerCall?.[0])).toBe("https://bersa.comai.workers.dev/api/bersa-ai/research");
+  });
+
   it("collects public references and preserves their exact URLs", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
