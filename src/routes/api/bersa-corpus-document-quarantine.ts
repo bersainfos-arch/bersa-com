@@ -89,7 +89,13 @@ async function handleOperatorCheck(request) {
         const extension = document.mediaType === "application/pdf" ? "pdf"
           : document.mediaType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? "docx"
           : document.mediaType === "text/plain" ? "txt"
-          : document.mediaType.includes("xml") ? "xml" : document.mediaType === "image/png" ? "png" : document.mediaType === "image/jpeg" ? "jpg" : "html";
+          : document.mediaType === "text/csv" ? "csv"
+          : document.mediaType === "text/markdown" ? "md"
+          : document.mediaType === "text/tab-separated-values" ? "tsv"
+          : document.mediaType === "application/json" ? "json"
+          : document.mediaType.includes("xml") ? "xml"
+          : document.mediaType === "image/png" ? "png"
+          : document.mediaType === "image/jpeg" ? "jpg" : "html";
         return new Response(original, { headers: {
           "content-type": document.mediaType || "application/octet-stream",
           "content-disposition": 'attachment; filename="bersa-source-original.' + extension + '"',
@@ -515,8 +521,20 @@ async function handleQuarantine(request) {
         ocrRequired: isPdf || isImage,
       }, { status: 422 });
     }
+    const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned)
+      ? Math.max(1, Math.min(30_000, payload.ocrPagesScanned)) : 0;
+    const sourcePdfPages = isPdf && Number.isSafeInteger(nativeExtraction.pageCount)
+      ? nativeExtraction.pageCount : 0;
+    // Do not trust the browser's partial flag alone: compare the OCR page count
+    // with the page count independently read from the original PDF on the server.
+    const ocrPartial = useOcr && (payload.ocrPartial === true
+      || (isPdf && sourcePdfPages > 0 && ocrPagesScanned < sourcePdfPages));
     const extracted = useOcr
-      ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [...(nativeExtraction.warnings || []), "Texte obtenu par OCR navigateur ; contrôle humain obligatoire."] }
+      ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [
+          ...(nativeExtraction.warnings || []),
+          "Texte obtenu par OCR navigateur ; contrôle technique effectué séparément.",
+          ...(ocrPartial ? ["OCR partiel confirmé : " + ocrPagesScanned + " page(s) traitée(s) sur " + (sourcePdfPages || "le nombre total inconnu") + ". Le document reste non éligible à l'entraînement."] : []),
+        ] }
       : nativeExtraction;
     // Refuser explicitement toute extraction plafonnée : un texte tronqué ne doit
     // jamais devenir admissible à l'entraînement comme s'il était complet.
@@ -529,9 +547,6 @@ async function handleQuarantine(request) {
         ocrRequired: false,
       }, { status: 422 });
     }
-    const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned) ? Math.max(1, Math.min(30_000, payload.ocrPagesScanned)) : 0;
-    const ocrPartial = useOcr && payload.ocrPartial === true;
-
     // Classer après récupération et extraction du document réel.
     dossierId = classifyBersaSourceDossier(extracted.title || candidate.title, extracted.text);
     if (!DOSSIERS.has(dossierId)) dossierId = "general";
