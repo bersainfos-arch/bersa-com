@@ -118,10 +118,10 @@ async function runBersaDocumentOcrInternal(
   try {
     if (isImage) {
       const result = await recognizeWithWorker(worker, file);
-      const imageText = result.text.slice(0, 50_000);
+      const imageText = result.text.slice(0, 500_000);
       recognized.push(imageText);
       pagesScanned = 1;
-      if (result.text.length > 50_000) warnings.push("OCR limité au plafond de 50 000 caractères ; le document peut être incomplet.");
+      if (result.text.length > 500_000) warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
       if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
     } else {
       pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -152,14 +152,14 @@ async function runBersaDocumentOcrInternal(
           if (result.text) {
             const pageText = "[Page " + pageNumber + "]\n" + result.text;
             const separatorLength = recognized.length ? 2 : 0;
-            const remainingCharacters = 50_000 - recognizedCharacters - separatorLength;
+            const remainingCharacters = 500_000 - recognizedCharacters - separatorLength;
             if (remainingCharacters <= 0) {
-              warnings.push("OCR limité au plafond de 50 000 caractères ; le document peut être incomplet.");
+              warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
               stopAfterCurrentPage = true;
             } else if (pageText.length > remainingCharacters) {
               recognized.push(pageText.slice(0, remainingCharacters));
               recognizedCharacters += remainingCharacters + separatorLength;
-              warnings.push("OCR limité au plafond de 50 000 caractères ; le document peut être incomplet.");
+              warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
               stopAfterCurrentPage = true;
             } else {
               recognized.push(pageText);
