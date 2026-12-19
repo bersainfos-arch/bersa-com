@@ -1085,21 +1085,31 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const report = await Promise.all(selectedQuarantineDocumentIds.map(async (documentId) => {
-        const listed = quarantineDocuments.find((item) => item.document_id === documentId);
         try {
           const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId), {
             headers: { authorization: "Bearer " + token }, cache: "no-store",
           });
-          const result = await response.json() as { error?: string; document?: any; content?: string };
+          const result = await response.json() as { error?: string; integrityVerified?: boolean; document?: {
+            documentId?: string; dossierId?: string; candidateId?: string; requestedUrl?: string; finalUrl?: string;
+            mediaType?: string; sha256?: string; extractionStatus?: string; trainingEligible?: boolean;
+          }; content?: string };
           if (!response.ok || !result.document || typeof result.content !== "string") throw new Error(result.error || "Document illisible.");
           const content = result.content.trim();
-          const valid = content.length >= 40 && result.document.trainingEligible === false
-            && result.document.sha256 === listed?.sha256 && result.document.extractionStatus === "quarantined";
-          return { documentId, title: listed?.document_id || documentId, valid,
-            detail: valid ? content.length.toLocaleString() + " caractères · empreinte confirmée"
-              : content.length < 40 ? "Texte extrait insuffisant" : "Métadonnées ou empreinte non conformes" };
+          const metadata = result.document;
+          const valid = content.length >= 40 && result.integrityVerified === true
+            && metadata.documentId === documentId
+            && metadata.trainingEligible === false
+            && metadata.extractionStatus === "quarantined"
+            && typeof metadata.dossierId === "string" && metadata.dossierId.length > 0
+            && typeof metadata.candidateId === "string" && /^[a-f0-9]{64}$/.test(metadata.candidateId)
+            && typeof metadata.sha256 === "string" && /^[a-f0-9]{64}$/.test(metadata.sha256)
+            && typeof metadata.requestedUrl === "string" && typeof metadata.finalUrl === "string"
+            && typeof metadata.mediaType === "string";
+          return { documentId, title: documentId, valid,
+            detail: valid ? content.length.toLocaleString() + " caractères · empreinte SHA-256 vérifiée"
+              : content.length < 40 ? "Texte extrait insuffisant" : "Métadonnées du document incohérentes" };
         } catch (cause) {
-          return { documentId, title: listed?.document_id || documentId, valid: false,
+          return { documentId, title: documentId, valid: false,
             detail: cause instanceof Error ? cause.message : "Vérification impossible" };
         }
       }));
