@@ -33,10 +33,11 @@ function scoreText(value: string, terms: readonly string[]): number {
 type SourceClass = "académique" | "encyclopédique" | "institutionnelle à vérifier" | "actualité" | "générale";
 
 function classifySource(source: ResearchSource): SourceClass {
-  if (["Crossref", "OpenAlex", "Europe PMC", "arXiv", "Crossref Members", "OpenAlex Publishers", "OpenAlex Sources", "Internet Archive"].includes(source.provider)) {
+  if (["Crossref", "OpenAlex", "Europe PMC", "arXiv", "Crossref Members", "OpenAlex Publishers", "OpenAlex Sources", "Internet Archive", "Zenodo", "HAL", "OpenAIRE"].includes(source.provider)) {
     return "académique";
   }
   if (["Wikimedia", "Open Library"].includes(source.provider)) return "encyclopédique";
+  if (source.provider === "World Bank Documents") return "institutionnelle à vérifier";
   if (["Google News", "GDELT"].includes(source.provider)) return "actualité";
   try {
     const host = new URL(source.url).hostname.toLowerCase();
