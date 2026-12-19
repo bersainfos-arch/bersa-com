@@ -782,11 +782,18 @@ async function handleQuarantine(request) {
         (acquisitionUpdateError?.message || "registre introuvable"));
     }
 
-    // Automatic admission: re-read both private objects and verify their hashes
-    // before marking the record eligible. No manual rights or licence evidence is
-    // requested; only technical integrity and a usable extracted text are checked.
+    // Technical integrity is necessary but never sufficient for training.
+    // A current human-approved rights review is also required; automatic
+    // licence detection remains evidence only and cannot grant reuse permission.
     let trainingEligible = false;
-    if (Number(extracted.characterCount) >= 200 && (!useOcr || !ocrPartial)
+    let humanRightsApproved = false;
+    try {
+      await getServerBersaSourceRightsReviewRegistry().getApprovedCorpusEvidence(dossierId, candidateId);
+      humanRightsApproved = true;
+    } catch {
+      // Keep the original and extracted text safely quarantined until rights are approved.
+    }
+    if (humanRightsApproved && Number(extracted.characterCount) >= 200 && (!useOcr || !ocrPartial)
       && !isAccessChallengeContent(extracted.text, finalUrl.toString())) {
       try {
         const [storedOriginal, storedExtracted] = await Promise.all([
@@ -852,10 +859,25 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   if (!checked.ok || integrity.integrityVerified !== true || integrity.originalIntegrityVerified !== true) {
     return Response.json({ error: integrity.error || "Le contrôle automatique d'intégrité n'a pas réussi." }, { status: checked.status || 409 });
   }
-  const checkedDocument = integrity.document as { extractedCharacters?: number; ocrPartial?: boolean; finalUrl?: string } | undefined;
+  const checkedDocument = integrity.document as {
+    dossierId?: string; candidateId?: string; extractedCharacters?: number; ocrPartial?: boolean; finalUrl?: string;
+  } | undefined;
   if (!checkedDocument || Number(checkedDocument.extractedCharacters) < 200 || checkedDocument.ocrPartial === true
     || isAccessChallengeContent((integrity as { content?: string }).content, checkedDocument.finalUrl)) {
     return Response.json({ error: "Extraction incomplète : au moins 200 caractères exploitables et un OCR non partiel sont nécessaires." }, { status: 422 });
+  }
+  if (!checkedDocument.dossierId || !checkedDocument.candidateId) {
+    return Response.json({ error: "Métadonnées de provenance manquantes : validation suspendue." }, { status: 409 });
+  }
+  try {
+    await getServerBersaSourceRightsReviewRegistry().getApprovedCorpusEvidence(
+      checkedDocument.dossierId, checkedDocument.candidateId,
+    );
+  } catch {
+    return Response.json({
+      error: "Document conservé en quarantaine : une autorisation humaine de réutilisation vérifiable est nécessaire avant l’entraînement.",
+      trainingEligible: false,
+    }, { status: 409 });
   }
   const { data, error } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
     p_document_id: documentId,
