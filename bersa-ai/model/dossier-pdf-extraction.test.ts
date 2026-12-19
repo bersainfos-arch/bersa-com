@@ -41,6 +41,7 @@ describe("BERSA PDF text extraction", () => {
     expect(result.text).toContain("deuxième page");
     expect(result.title).toBe("Rapport scientifique");
     expect(result.authors).toContain("A. Chercheur");
+    expect(result.pageCount).toBe(2);
     expect(result.trainingEligible).toBe(false);
   });
 
