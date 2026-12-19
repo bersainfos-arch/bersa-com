@@ -15,15 +15,16 @@ type DetectedRightsEvidence = { kind: string; label: string; matchedText: string
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
 
-async function createBersaWebPageDocx(html: string, title: string, sourceUrl: string): Promise<Blob> {
-  const parsed = new DOMParser().parseFromString(html, "text/html");
-  parsed.querySelectorAll("script,style,noscript,svg,form,iframe,template,[hidden],[aria-hidden='true']").forEach((node) => node.remove());
-  const root = parsed.body;
-  const rawText = (root as HTMLElement).innerText || root.textContent || "";
+async function createBersaWebPageDocx(content: string, title: string, sourceUrl: string, contentType: string): Promise<Blob> {
+  const isHtml = contentType === "text/html" || contentType === "application/xhtml+xml";
+  const parsed = isHtml ? new DOMParser().parseFromString(content, "text/html") : null;
+  parsed?.querySelectorAll("script,style,noscript,svg,form,iframe,template,[hidden],[aria-hidden='true']").forEach((node) => node.remove());
+  const root = parsed?.body;
+  const rawText = root ? ((root as HTMLElement).innerText || root.textContent || "") : content;
   const pageText = rawText.replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (pageText.length < 200) throw new Error("La page ne contient pas 200 caractères de texte exploitable. Ouvrez la source originale et vérifiez son contenu avant l'enregistrement.");
   if (pageText.length > 500000) throw new Error("La page dépasse la limite de 500 000 caractères. Aucun contenu tronqué ne sera enregistré.");
-  const linkLines = Array.from(parsed.body.querySelectorAll("a[href]")).flatMap((anchor) => {
+  const linkLines = Array.from(parsed?.body.querySelectorAll("a[href]")).flatMap((anchor) => {
     const label = (anchor.textContent || "").replace(/\s+/g, " ").trim();
     try {
       const target = new URL(anchor.getAttribute("href") || "", sourceUrl);
@@ -35,12 +36,12 @@ async function createBersaWebPageDocx(html: string, title: string, sourceUrl: st
     return alt ? "Illustration : " + alt.slice(0, 500) : "";
   }).filter(Boolean).slice(0, 200);
   const metaLines = ["description", "author", "date", "article:published_time", "article:modified_time"].flatMap((key) => {
-    const value = parsed.querySelector('meta[name="' + key + '"],meta[property="' + key + '"]')?.getAttribute("content")?.trim();
+    const value = parsed?.querySelector('meta[name="' + key + '"],meta[property="' + key + '"]')?.getAttribute("content")?.trim();
     return value ? [key + " : " + value.slice(0, 500)] : [];
   });
   const { Document, Packer, Paragraph, TextRun } = await import("docx");
   const paragraphs = [
-    new Paragraph({ children: [new TextRun({ text: title || parsed.title || "Publication Web", bold: true, size: 32 })] }),
+    new Paragraph({ children: [new TextRun({ text: title || parsed?.title || "Publication Web", bold: true, size: 32 })] }),
     new Paragraph({ children: [new TextRun({ text: "Source originale : " + sourceUrl, italics: true, size: 18 })] }),
     new Paragraph({ children: [new TextRun({ text: "Capture BERSA-LM : " + new Date().toISOString(), size: 16 })] }),
     ...metaLines.map((line) => new Paragraph({ children: [new TextRun({ text: line, italics: true })] })),
@@ -870,9 +871,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       let contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
       let blob = await response.blob();
       const resolvedSourceUrl = response.headers.get("x-bersa-source-url") || selected.canonicalUrl;
-      if (saveToSpace && (contentType === "text/html" || contentType === "application/xhtml+xml")) {
+      if (saveToSpace && (contentType.startsWith("text/") || contentType.includes("xml") || contentType === "application/json")) {
         setQuarantineMessage("Conversion de la page Web en document Word puis enregistrement en quarantaine…");
-        const wordBlob = await createBersaWebPageDocx(await blob.text(), selected.title, resolvedSourceUrl);
+        const wordBlob = await createBersaWebPageDocx(await blob.text(), selected.title, resolvedSourceUrl, contentType);
         const wordBytes = new Uint8Array(await wordBlob.arrayBuffer());
         let binary = "";
         for (let offset = 0; offset < wordBytes.length; offset += 0x8000) binary += String.fromCharCode(...wordBytes.subarray(offset, offset + 0x8000));
