@@ -48,6 +48,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [selectedQuarantineDocumentIds, setSelectedQuarantineDocumentIds] = useState<string[]>([]);
   const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
   const [qualityBusy, setQualityBusy] = useState(false);
+  const [humanIndexApproval, setHumanIndexApproval] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
   const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; rightsPending: number; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
@@ -1399,6 +1400,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     if (!selectedQuarantineDocumentIds.length || qualityBusy) return;
     setQualityBusy(true);
     setQualityReport([]);
+    setHumanIndexApproval(false);
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -1440,6 +1442,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         }
       }));
       setQualityReport(report);
+      setHumanIndexApproval(report.length > 0 && report.every((item) => item.valid));
       setWorkflowStep(3);
     } catch (cause) {
       setQuarantineMessage(cause instanceof Error ? cause.message : "Vérification documentaire impossible.");
@@ -1447,7 +1450,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
   async function integrateSelectedQuarantineDocuments() {
-    if (corpusIntegrationBusy || !selectedQuarantineDocumentIds.length) return;
+    if (corpusIntegrationBusy || !selectedQuarantineDocumentIds.length || !humanIndexApproval || qualityReport.some((item) => !item.valid)) return;
     setCorpusIntegrationBusy(true);
     setCorpusMessage("");
     setCorpusIntegrationResult(null);
@@ -1757,7 +1760,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <Button type="button" size="lg" variant="outline" className="min-h-12 w-full justify-center" onClick={() => setWorkflowStep(1)}>← Précédent</Button>
           <Button type="button" size="lg" className="min-h-12 w-full justify-center" disabled={!selectedQuarantineDocumentIds.length || quarantineListBusy || qualityBusy}
             onClick={() => void validateSelectedQuarantineDocuments()}>
-            {qualityBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <CheckCircle2 className="mr-2 size-4" />}Vérifier automatiquement →
+            {qualityBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <ShieldCheck className="mr-2 size-4" />}Vérifier et approuver →
           </Button>
         </div>
       </section>}
@@ -1772,15 +1775,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <span className="min-w-0 break-words text-xs font-semibold text-slate-800">{item.title}</span>
                 <span className={"text-xs font-semibold " + (item.valid ? "text-green-700" : "text-red-700")}>{item.valid ? "Intégrité vérifiée" : item.detail}</span>
               </div>
-              {item.valid && <p className="text-xs leading-5 text-slate-600">Document techniquement vérifié. La confirmation humaine ci-dessous autorise son indexation dans le corpus documentaire ; elle ne modifie pas son statut d’admission à l’entraînement.</p>}
+              {item.valid && <p className="text-xs leading-5 text-slate-600">Vérification réussie : votre clic sur « Vérifier et approuver » vaut confirmation humaine de l’indexation documentaire. Cette confirmation ne constitue pas une autorisation juridique de réutilisation et ne rend pas le document admissible à l’entraînement.</p>}
             </div>;
           })}
         </div>}
         <div className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-2">
           <Button type="button" size="lg" variant="outline" className="min-h-11 w-full" onClick={() => setWorkflowStep(2)}>← Précédent</Button>
-          <Button type="button" size="lg" className="min-h-12 w-full whitespace-normal" disabled={qualityBusy || !qualityReport.length || qualityReport.some((item) => !item.valid)}
+          <Button type="button" size="lg" className="min-h-12 w-full whitespace-normal" disabled={qualityBusy || !humanIndexApproval || !qualityReport.length || qualityReport.some((item) => !item.valid)}
             onClick={() => setWorkflowStep(4)}>
-            <ShieldCheck className="mr-2 size-4" />Confirmer humainement et autoriser l’intégration →
+            <Database className="mr-2 size-4" />Continuer vers l’intégration →
           </Button>
         </div>
       </section>}
@@ -1795,7 +1798,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         {corpusMessage && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{corpusMessage}</p>}
         <div className="flex items-center justify-between border-t pt-3">
           <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(3)}>Précédent</Button>
-          <Button type="button" size="sm" disabled={corpusIntegrationBusy || qualityReport.length === 0 || qualityReport.some((item) => !item.valid)}
+          <Button type="button" size="sm" disabled={corpusIntegrationBusy || !humanIndexApproval || qualityReport.length === 0 || qualityReport.some((item) => !item.valid)}
             onClick={() => void integrateSelectedQuarantineDocuments()}>
             {corpusIntegrationBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Intégrer au corpus
           </Button>
