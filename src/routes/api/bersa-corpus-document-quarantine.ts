@@ -255,6 +255,12 @@ async function archiveQuarantinedDocuments(payload) {
         || existingRecord?.collectionId !== collectionId) {
         throw new Error("Conflit d’index pour le document " + documentId);
       }
+      // Refresh old index records created before automatic validation was enabled.
+      // Only after matching the stored identity and SHA-256 do we replace the index.
+      const { error: refreshError } = await supabaseAdmin.storage.from(BUCKET).upload(indexPath, encoded, {
+        contentType: "application/json", upsert: true, cacheControl: "0",
+      });
+      if (refreshError) throw new Error("Mise à jour du statut d’index impossible pour " + documentId + " : " + refreshError.message);
       alreadyArchived.push({ documentId, title, dossierId: document.dossierId, sourceUrl: document.requestedUrl, finalUrl: document.finalUrl });
     } else {
       archived.push({ documentId, title, dossierId: document.dossierId, sha256: document.sha256, sourceUrl: document.requestedUrl, finalUrl: document.finalUrl });
