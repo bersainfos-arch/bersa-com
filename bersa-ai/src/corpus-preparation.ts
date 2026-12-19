@@ -1,7 +1,7 @@
 /**
  * BERSA IA — explicit, provenance-preserving corpus preparation.
  *
- * This module prepares authorized text records for a future training pipeline.
+ * This module prepares traceable, technically valid text records for training.
  * It does not train a model, infer licensing rights, or collect user documents.
  */
 
