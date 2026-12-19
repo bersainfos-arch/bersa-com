@@ -1462,14 +1462,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           mode: "archive",
           collectionId: corpusId.trim() || "bersa-general-20261216",
           documentIds: selectedQuarantineDocumentIds,
+          humanConfirmed: true,
         }),
       });
       const result = await response.json() as {
-        error?: string; archivedCount?: number; alreadyIndexedCount?: number;
+        error?: string; humanAuthorizationRecorded?: boolean; archivedCount?: number; alreadyIndexedCount?: number;
         dossierCount?: number; collectionId?: string; trainingEligible?: boolean; indexed?: boolean; trainingPreparedCount?: number;
         trainingPendingRightsCount?: number; trainingCorpusTotalRecords?: number; documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
       };
-      if (!response.ok || result.indexed !== true) {
+      if (!response.ok || result.indexed !== true || result.humanAuthorizationRecorded !== true) {
         throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
       }
       setCorpusIntegrationResult({
