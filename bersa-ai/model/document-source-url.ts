@@ -4,10 +4,10 @@
 export function isSafeBersaPublicHttpsUrl(raw: string): boolean {
   try {
     const url = new URL(raw);
-    const host = url.hostname.toLowerCase().replace(/\\.$/, "");
+    const host = url.hostname.toLowerCase().replace(/\.$/, "");
     const labels = host.split(".");
-    const isIpLiteral = /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host) || host.includes(":") || host.startsWith("[");
-    const reservedSuffix = /\\.(?:localhost|local|internal|test|invalid|example|onion|home|lan|corp|private|intranet|arpa)$/;
+    const isIpLiteral = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":") || host.startsWith("[");
+    const reservedSuffix = /\.(?:localhost|local|internal|test|invalid|example|onion|home|lan|corp|private|intranet|arpa)$/;
     const validHost = Boolean(host) && !isIpLiteral && host.includes(".")
       && host !== "localhost" && !reservedSuffix.test(host)
       && labels.every((label) => label.length > 0 && label.length <= 63
@@ -50,7 +50,7 @@ const TRUSTED_BERSA_SOURCE_ROOTS = new Set([
 /** Check whether a URL belongs to BERSA's curated institutional/source registry. */
 export function isTrustedBersaSourceUrl(raw: string): boolean {
   try {
-    const host = new URL(raw).hostname.toLowerCase().replace(/\\.$/, "");
+    const host = new URL(raw).hostname.toLowerCase().replace(/\.$/, "");
     return isSafeBersaPublicHttpsUrl(raw)
       && [...TRUSTED_BERSA_SOURCE_ROOTS].some((root) => host === root || host.endsWith("." + root));
   } catch {
