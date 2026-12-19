@@ -65,7 +65,7 @@ export function isAllowedTrustedDocumentRedirect(requestedRaw: string, finalRaw:
     const final = new URL(finalRaw);
     if (!isSafeBersaPublicHttpsUrl(requestedRaw) || !isSafeBersaPublicHttpsUrl(finalRaw)) return false;
     if (isSameTrustedHttpsHostFamily(requestedRaw, finalRaw)) return true;
-    const host = requested.hostname.toLowerCase().replace(/\\.$/, "");
+    const host = requested.hostname.toLowerCase().replace(/\.$/, "");
     const isResolver = host === "doi.org" || host.endsWith(".doi.org")
       || host === "hdl.handle.net" || host.endsWith(".hdl.handle.net");
     return isResolver;
