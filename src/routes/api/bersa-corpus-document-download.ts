@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { isSameTrustedHttpsHostFamily, isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
+import { isAllowedTrustedDocumentRedirect, isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
 import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 
@@ -42,7 +42,7 @@ async function fetchTrustedDocument(initial: URL) {
       const location = response.headers.get("location");
       if (!location || hop === 3) throw new Error("Redirection du document impossible à vérifier.");
       const next = safeUrl(new URL(location, current).toString());
-      if (!isSameTrustedHttpsHostFamily(current.toString(), next.toString())) {
+      if (!isAllowedTrustedDocumentRedirect(current.toString(), next.toString())) {
         throw new Error("Redirection vers un autre domaine : vérification des droits du document exact requise.");
       }
       current = next;
