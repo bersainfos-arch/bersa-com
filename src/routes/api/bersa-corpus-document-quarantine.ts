@@ -407,7 +407,7 @@ async function handleQuarantine(request) {
       const digest = await sha256Hex(new TextEncoder().encode(sourceDossierId + "\n" + canonicalUrl));
       await syncBersaDiscoveredSourcesWithServer(sourceDossierId, [{
         dossierId: sourceDossierId, title: canonicalUrl.split('/').filter(Boolean).pop() || normalizedSourceUrl.hostname, url: canonicalUrl,
-        provider: normalizedSourceUrl.hostname, excerpt: "Source ajoutée après ouverture humaine du site d’origine.",
+        provider: "URL directe", excerpt: "Source ajoutée après ouverture humaine du site d’origine.",
         discoveryStatus: "candidate_only", rightsStatus: "not_assessed", fullTextStatus: "not_retrieved",
         trainingEligible: false,
       }]);
