@@ -433,7 +433,7 @@ export function parseDuckDuckGoResults(html: string): WebSearchItem[] {
     } catch { continue; }
     if (!/^https?:\/\//i.test(target)) continue;
     results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(snippet).slice(0, 650), provider: "DuckDuckGo", ...(Number.isFinite(parsedDate) ? { publishedAt: new Date(parsedDate).toISOString() } : {}) });
-    if (results.length >= 5) break;
+    if (results.length >= 10) break;
   }
   return results;
 }
@@ -461,7 +461,7 @@ async function searchBing(query: string): Promise<WebSearchItem[]> {
     const cleanUrl = decodeSearchHtml(link ?? "");
     if (!title || !cleanUrl || !/^https?:\/\//i.test(cleanUrl)) continue;
     results.push({ title: decodeSearchHtml(title[1] ?? title[2] ?? ""), url: cleanUrl, excerpt: decodeSearchHtml(description?.[1] ?? description?.[2] ?? "").slice(0, 650), provider: "Bing", ...(Number.isFinite(publishedTimestamp) ? { publishedAt: new Date(publishedTimestamp).toISOString() } : {}) });
-    if (results.length >= 5) break;
+    if (results.length >= 10) break;
   }
   return results;
 }
@@ -491,13 +491,13 @@ export function parseGoogleResults(html: string): WebSearchItem[] {
     if (/(^|\.)google\.[a-z.]+$/i.test(host) || host === "webcache.googleusercontent.com") continue;
     const excerpt = body.match(/class=["'][^"']*(?:VwiC3b|yXK7lf|IsZvec)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "";
     results.push({ title: decodeSearchHtml(title), url: target, excerpt: decodeSearchHtml(excerpt).slice(0, 900), provider: "Google" });
-    if (results.length >= 5) break;
+    if (results.length >= 10) break;
   }
   return results;
 }
 
 async function searchGoogleWeb(query: string): Promise<WebSearchItem[]> {
-  const url = "https://www.google.com/search?gbv=1&num=5&q=" + encodeURIComponent(query);
+  const url = "https://www.google.com/search?gbv=1&num=10&q=" + encodeURIComponent(query);
   const response = await fetch(url, {
     headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36", accept: "text/html" },
     signal: AbortSignal.timeout(3000),
@@ -509,7 +509,7 @@ async function searchGoogleWeb(query: string): Promise<WebSearchItem[]> {
 /** Recherche Google ciblée sur les fichiers PDF publics, en complément des résultats Web ordinaires. */
 async function searchGoogleDocuments(query: string): Promise<WebSearchItem[]> {
   const documentQuery = query.trim().slice(0, 200) + " filetype:pdf";
-  const url = "https://www.google.com/search?gbv=1&num=8&q=" + encodeURIComponent(documentQuery);
+  const url = "https://www.google.com/search?gbv=1&num=10&q=" + encodeURIComponent(documentQuery);
   const response = await fetch(url, {
     headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36", accept: "text/html" },
     signal: AbortSignal.timeout(3500),
@@ -670,19 +670,23 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // indexées par les moteurs : aucun contournement de connexion ou de confidentialité.
   const settled = await Promise.allSettled([
     ...researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
+    // Google était auparavant interrogé sur la seule formulation initiale.
+    // Interroger aussi plusieurs angles complémentaires afin d'éviter une liste
+    // dominée par deux domaines lorsque la première page est pauvre ou localisée.
+    ...researchQueries.slice(1, 4).map((term) => searchGoogleWeb(term)),
     searchGoogleWeb(query),
     searchGoogleDocuments(query),
     searchGoogleNews(query),
     ...socialQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
   ]);
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
-  const sources = rankResearchSources(results, query, 20);
+  const sources = rankResearchSources(results, query, 30);
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
   // Read only the two strongest pages in parallel: richer evidence without
   // letting slow publisher sites hold up the answer.
   const enrichedSources = await Promise.all(sources.slice(0, 5).map((source) => readSearchPage(source)));
   // Keep every ranked result; only the first two carry a fetched page excerpt.
-  const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(5)], query, 20);
+  const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(5)], query, 30);
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
     headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
