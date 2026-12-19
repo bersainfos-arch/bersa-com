@@ -668,13 +668,14 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // Recherche générale, actualités et publications sociales publiques indexées.
   // Les plateformes sociales ne sont consultées que par leurs pages publiques
   // indexées par les moteurs : aucun contournement de connexion ou de confidentialité.
+  // A single search is deliberately bounded: three complementary query
+  // angles across the principal engines, one PDF-focused Google query, news,
+  // and two grouped public-social queries. The previous 30-request burst per
+  // click was prone to provider throttling and slow discovery requests.
+  const primaryQueries = researchQueries.slice(0, 3);
   const settled = await Promise.allSettled([
-    ...researchQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
-    // Google était auparavant interrogé sur la seule formulation initiale.
-    // Interroger aussi plusieurs angles complémentaires afin d'éviter une liste
-    // dominée par deux domaines lorsque la première page est pauvre ou localisée.
-    ...researchQueries.slice(1, 4).map((term) => searchGoogleWeb(term)),
-    searchGoogleWeb(query),
+    ...primaryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
+    ...primaryQueries.map((term) => searchGoogleWeb(term)),
     searchGoogleDocuments(query),
     searchGoogleNews(query),
     ...socialQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
