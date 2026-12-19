@@ -742,10 +742,12 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // conserve que les liens directs vers des fichiers documentaires.
   // Quatre angles de recherche améliorent la couverture sans lancer un burst massif.
   const primaryQueries = researchQueries.slice(0, 4);
+  const websiteQueries = researchQueries.slice(4, 6);
   const openRepositoryQueries = researchQueries.slice(-4);
   const settled = await Promise.allSettled([
     ...primaryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
     ...primaryQueries.map((term) => searchGoogleWeb(term)),
+    ...websiteQueries.map((term) => searchGoogleWeb(term)),
     ...openRepositoryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
     searchGoogleDocuments(query),
     searchGoogleNews(query),
