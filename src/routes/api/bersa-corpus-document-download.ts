@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl, isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
 import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
+import { resolveBersaDocumentMediaType } from "../../../bersa-ai/model/document-media-type";
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
@@ -183,6 +184,7 @@ async function handleDownload(request: Request) {
     if (!response.ok) throw new Error("Le document source ne répond pas correctement (HTTP " + response.status + ").");
     let contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
     let bytes = await readLimitedBody(response);
+    contentType = resolveBersaDocumentMediaType(contentType, current.toString(), response.headers.get("content-disposition") || "", bytes);
     // Une URL de page HTML doit fournir le texte de cette page, pas être remplacée
     // par un PDF secondaire trouvé dans ses liens. Les URLs PDF/DOCX directes
     // restent téléchargées dans leur format original.
