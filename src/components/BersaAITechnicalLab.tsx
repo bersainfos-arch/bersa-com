@@ -1074,7 +1074,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       // Resume every durable pending/partial OCR item in a single-file queue.
       // If the app was closed, the original is still stored and this list rebuilds the queue.
       for (const item of documents) {
-        if (item.ocr_partial === true || item.extraction_pending === true) {
+        if (item.extraction_pending === true || (item.ocr_partial === true && item.extraction_pending !== false)) {
           enqueueQuarantinedDocumentOcr(item.document_id, item);
         }
       }
@@ -1203,6 +1203,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           acquisitionMethod: source.acquisition_method || "unknown",
           sourceUrl: source.final_url,
           sourceContent: btoa(binary),
+          completedPendingDocumentId: documentId,
           ocrText: ocr.text,
           ocrPagesScanned: ocr.pagesScanned,
           ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
