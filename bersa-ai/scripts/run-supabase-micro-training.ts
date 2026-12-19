@@ -5,7 +5,6 @@
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
 import { parseBersaMicroPilotConfig } from "../model/micro-pilot-config";
-import { BERSA_TRAINING_DOSSIERS } from "../model/training-dossiers";
 import { trainAndRegisterBersaCandidateOnDedicatedStore } from "../model/stored-corpus-training.server";
 import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
 
@@ -35,17 +34,18 @@ async function main(): Promise<void> {
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage: { prefix: "corpora", corpusId: pilot.corpusId },
     config: micro.config,
-    // Source-record admission: at least one traceable French record per dossier.
-    // The separate generated-example gate still requires 1,000 TRAIN examples
-    // per dossier before any model weights are allocated.
+    // First incremental pilot: exactly one rights-approved source document.
+    // Its text is segmented without overlap into train/validation/test before
+    // tokenization. A 32-token context is used to fit the low-cost MICRO profile.
+    allowSingleDocumentPilot: true,
+    requireRightsReview: true,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 1,
-    minimumTestRecords: 1,
-    requiredLanguagesByDossier: Object.fromEntries(
-      BERSA_TRAINING_DOSSIERS.map((dossier) => [dossier.id, ["fr"]]),
-    ),
+    minimumValidationRecords: 0,
+    minimumTestRecords: 0,
+    minimumTrainingExamplesPerDossier: 1,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
+    dataset: { sequenceLength: Math.min(micro.config.maximumSequenceLength, 32) },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
       checkpointPrefix: `training/checkpoints/${pilot.corpusId}/${pilot.versionId}`,
