@@ -1096,18 +1096,25 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           if (!response.ok || !result.document || typeof result.content !== "string") throw new Error(result.error || "Document illisible.");
           const content = result.content.trim();
           const metadata = result.document;
-          const valid = content.length >= 40 && result.integrityVerified === true
+          const metadataValid = content.length >= 40 && result.integrityVerified === true
+            && result.originalIntegrityVerified === true
             && metadata.documentId === documentId
-            && metadata.trainingEligible === false
             && metadata.extractionStatus === "quarantined"
             && typeof metadata.dossierId === "string" && metadata.dossierId.length > 0
             && typeof metadata.candidateId === "string" && /^[a-f0-9]{64}$/.test(metadata.candidateId)
             && typeof metadata.sha256 === "string" && /^[a-f0-9]{64}$/.test(metadata.sha256)
             && typeof metadata.requestedUrl === "string" && typeof metadata.finalUrl === "string"
             && typeof metadata.mediaType === "string";
-          return { documentId, title: documentId, valid,
-            detail: valid ? content.length.toLocaleString() + " caractères · empreinte SHA-256 vérifiée"
-              : content.length < 40 ? "Texte extrait insuffisant" : "Métadonnées du document incohérentes" };
+          if (!metadataValid) return { documentId, title: documentId, valid: false,
+            detail: content.length < 40 ? "Texte extrait insuffisant" : "Métadonnées ou intégrité du document non conformes" };
+          const markResponse = await fetch("/api/bersa-corpus-document-quarantine?action=validate", {
+            method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+            body: JSON.stringify({ documentId }), cache: "no-store",
+          });
+          const marked = await markResponse.json() as { error?: string; trainingEligible?: boolean };
+          if (!markResponse.ok || marked.trainingEligible !== true) throw new Error(marked.error || "Éligibilité à l'entraînement impossible à enregistrer.");
+          return { documentId, title: documentId, valid: true,
+            detail: content.length.toLocaleString() + " caractères · SHA-256 original et extrait vérifiés · éligible à l'entraînement" };
         } catch (cause) {
           return { documentId, title: documentId, valid: false,
             detail: cause instanceof Error ? cause.message : "Vérification impossible" };
