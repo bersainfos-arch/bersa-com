@@ -30,6 +30,8 @@ export interface BersaJsonlStoreIngestionOptions extends BersaStreamingJsonlOpti
   /** Require a traceable source URL before a record can be persisted. Default true. */
   readonly requireSourceUrl?: boolean;
   readonly maximumCharactersPerRecord?: number;
+  /** Append new non-duplicate records with fresh batch numbers; safe for repeated document additions. */
+  readonly appendOnly?: boolean;
 }
 
 export interface BersaJsonlStoreIngestionReport {
@@ -61,6 +63,9 @@ export async function ingestBersaDossierJsonlToStore(
   let newlyRejectedRecords = 0;
   let preparationDuplicates = 0;
   let latest = await readBersaCorpusStoreManifest(options.store, options.storage);
+  let nextAppendBatchNumber = (latest?.batches
+    .filter((item) => item.dossierId === dossierId)
+    .reduce((maximum, item) => Math.max(maximum, item.batchNumber), 0) ?? 0) + 1;
 
   for await (const batch of streamBersaDossierJsonlChunks(dossierId, chunks, options)) {
     const eligible: BersaCorpusImportInput[] = [];
@@ -78,8 +83,9 @@ export async function ingestBersaDossierJsonlToStore(
       ...record,
       dossierId,
     }));
-    const existingBatchIndex = latest?.batches.findIndex((item) =>
-      item.dossierId === dossierId && item.batchNumber === batch.batchNumber) ?? -1;
+    const batchNumber = options.appendOnly ? nextAppendBatchNumber : batch.batchNumber;
+    const existingBatchIndex = options.appendOnly ? -1 : latest?.batches.findIndex((item) =>
+      item.dossierId === dossierId && item.batchNumber === batchNumber) ?? -1;
     let duplicateBaseline = latest;
     if (existingBatchIndex >= 0) {
       // Resume is deliberately limited to the last committed batch: replaying
@@ -105,17 +111,23 @@ export async function ingestBersaDossierJsonlToStore(
     const accepted = duplicateCheck.records;
     const persistentDuplicates = duplicateCheck.duplicates.length;
     const rejectedCount = batch.issues.length + sourceUrlRejected + prepared.rejected.length
-      + prepared.duplicatesRemoved + persistentDuplicates;
+      + prepared.duplicatesRemoved + (options.appendOnly ? 0 : persistentDuplicates);
+    if (options.appendOnly && accepted.length === 0 && rejectedCount === 0) {
+      // Idempotent replay of an already committed document: do not publish an
+      // empty batch or count a duplicate as a failed training record.
+      continue;
+    }
 
     latest = await appendBersaPreparedCorpusBatch(options.store, options.storage, {
       dossierId,
-      batchNumber: batch.batchNumber,
+      batchNumber,
       firstLine: batch.firstLine,
       lastLine: batch.lastLine,
       records: accepted,
       rejectedCount,
     });
     importedBatches += 1;
+    if (options.appendOnly) nextAppendBatchNumber += 1;
     if (existingBatchIndex < 0) {
       newlyAcceptedRecords += accepted.length;
       newlyRejectedRecords += rejectedCount;
