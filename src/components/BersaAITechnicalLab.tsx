@@ -701,6 +701,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       if (saveToSpace) {
         quarantinedSuccessfully = true;
+        setWorkflowDocumentReady(true);
         if (quarantinedDocumentId) setSelectedQuarantineDocumentIds((current) => current.includes(quarantinedDocumentId) ? current : [...current, quarantinedDocumentId]);
         setWorkflowDocumentReady(true);
         const quarantineListLoaded = await loadQuarantinedDocuments(true, selected.candidateId);
