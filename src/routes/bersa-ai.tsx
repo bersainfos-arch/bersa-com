@@ -620,7 +620,7 @@ function BersaAIPage() {
           seenSourceUrls.add(key);
         }
       }
-      const visibleSources = combinedSources.slice(0, 8).filter((source) => {
+      const visibleSources = combinedSources.slice(0, 20).filter((source) => {
         try {
           const url = new URL(source.url);
           return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
