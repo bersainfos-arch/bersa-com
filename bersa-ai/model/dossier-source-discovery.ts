@@ -29,7 +29,7 @@ const RELEVANCE_TERMS: Readonly<Record<string, readonly string[]>> = {
   general: ["langue", "linguistique", "corpus", "français", "lingala", "swahili", "kikongo", "reasoning", "nlp", "language", "grammar", "dialogue", "raisonnement"],
   education: ["éducation", "pédagogie", "didactique", "apprentissage", "learning", "literacy", "alphabétisation", "enseignement", "curriculum", "teacher", "school", "formation"],
   science: ["science", "scientifique", "physique", "chimie", "biologie", "biodiversity", "ecology", "geology", "physics", "chemistry", "biology", "recherche"],
-  mathematics: ["mathématique", "mathematics", "algèbre", "algebra", "géométrie", "geometry", "probabilité", "probability", "statistique", "statistics", "calculus", "équation", "theorem"],
+  mathematics: ["mathématique", "mathematics", "algèbre", "algebra", "géométrie", "geometry", "probabilité", "probabilités", "probability", "statistique", "statistiques", "statistics", "calculus", "équation", "theorem"],
   "law-governance": ["droit", "juridique", "loi", "legal", "law", "constitution", "jurisprudence", "ohada", "gouvernance", "administration publique", "legislation", "regulation", "court"],
   "history-culture": ["histoire", "historique", "culture", "patrimoine", "archive", "oral", "anthropology", "ethnography", "heritage", "tradition", "civilization"],
   technology: ["informatique", "computer", "artificial intelligence", "intelligence artificielle", "software", "programmation", "cybersecurity", "data science", "engineering", "logiciel", "algorithm", "réseau"],
@@ -131,11 +131,9 @@ export async function discoverBersaDossierSources(
   // Une seule action utilisateur déclenche cette recherche. Pour un domaine spécialisé,
 // on conserve d’abord la requête exacte, puis on ajoute une variante thématique
 // issue du profil du domaine. Les résultats sont réunis dans la même liste.
-  const searchQueries = requestedQuery.length >= 3
-    ? dossierId === "general"
-      ? [requestedQuery]
-      : [requestedQuery, requestedQuery + " " + profile.queries[0]]
-    : profile.queries;
+  // Une requête libre doit rester identique quel que soit le dossier de destination.
+  // Le classement thématique intervient après la recherche, jamais en modifiant les mots saisis.
+  const searchQueries = requestedQuery.length >= 3 ? [requestedQuery] : profile.queries;
   const results = await Promise.all(searchQueries.map(async (query) => {
     try { return await searchPublicWeb(query, options.signal); }
     catch (error) {
