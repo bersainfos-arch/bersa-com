@@ -109,7 +109,7 @@ async function readLimitedBody(response: Response) {
       const { value, done } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > MAX_BYTES) { await reader.cancel(); throw new Error("Document supérieur à 10 Mio : téléchargement interrompu."); }
+      if (total > MAX_BYTES) { await reader.cancel(); throw new Error("Document supérieur à 47 Mio : téléchargement interrompu."); }
       chunks.push(value);
     }
   } finally { reader.releaseLock(); }
