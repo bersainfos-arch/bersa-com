@@ -450,7 +450,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const dossierId = candidate.dossierId || corpusDossier;
-      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(dossierId) + "&candidateId=" + encodeURIComponent(candidate.candidateId) + "&quarantine=0", {
+      const readerUrl = "/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(dossierId) +
+        (candidate.candidateId ? "&candidateId=" + encodeURIComponent(candidate.candidateId) : "&sourceUrl=" + encodeURIComponent(candidate.canonicalUrl)) +
+        "&quarantine=0";
+      const response = await fetch(readerUrl, {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
       if (!response.ok) {
@@ -1107,7 +1110,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setQuarantineMessage("");
     setRightsSelectedId(candidate?.candidateId || "");
     setWorkflowStep(1);
-    if (candidate) void openSourceInReader(candidate);
+    const sourceToOpen = candidate || {
+      dossierId: corpusDossier, candidateId: "", canonicalUrl: source.url,
+      title: source.title, provider: "URL directe", excerpt: source.excerpt,
+      status: "discovered", latestReview: null,
+    } as RightsCandidate;
+    void openSourceInReader(sourceToOpen);
   }
 
   function showQuarantineStep() {
