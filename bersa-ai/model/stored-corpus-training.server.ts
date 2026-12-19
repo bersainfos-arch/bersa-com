@@ -1,9 +1,8 @@
 /**
  * Trusted server-only entrypoints for BERSA-LM training and checkpoint resume.
- * Public callers cannot inject a rights provider or select another storage backend.
+ * Public callers cannot select another storage backend.
  */
 import { getBersaServerSupabaseArtifactStore } from "./supabase-artifact-store.server";
-import { getServerBersaSourceRightsReviewRegistry } from "./source-rights-review-registry.server";
 import { getServerBersaModelRegistry } from "./supabase-model-registry.server";
 import { encodeDifferentiableBersaModelCheckpoint } from "./model-checkpoint";
 import { exportBersaCandidateArtifacts } from "./candidate-export";
@@ -18,11 +17,11 @@ import {
 
 export type BersaServerStreamingTrainingOptions = Omit<
   BersaStreamingStoredCorpusTrainingOptions,
-  "store" | "rightsEvidenceProvider"
+  "store"
 >;
 export type BersaServerStreamingResumeOptions = Omit<
   BersaStreamingStoredCorpusResumeOptions,
-  "store" | "rightsEvidenceProvider"
+  "store"
 >;
 
 export function trainBersaFromDedicatedServerCorpus(
@@ -31,8 +30,7 @@ export function trainBersaFromDedicatedServerCorpus(
   return trainBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaServerSupabaseArtifactStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
 }
 
 export function resumeBersaFromDedicatedServerCorpus(
@@ -41,8 +39,7 @@ export function resumeBersaFromDedicatedServerCorpus(
   return resumeBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaServerSupabaseArtifactStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
 }
 
 
@@ -102,8 +99,7 @@ export async function trainAndRegisterBersaCandidateOnDedicatedStore(
   const trained = await trainBersaStreamingFromStoredCorpus({
     ...trainingOptions,
     store,
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
   const checkpointBytes = encodeDifferentiableBersaModelCheckpoint(
     trainingOptions.config,
     trained.weights,
