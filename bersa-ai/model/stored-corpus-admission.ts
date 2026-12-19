@@ -17,6 +17,12 @@ import {
 export interface BersaStoredCorpusAdmissionOptions {
   readonly minimumRecordsPerDossier?: number;
   readonly minimumTrainingRecords?: number;
+  /** Restrict a pilot to one dossier instead of requiring all ten. */
+  readonly requiredDossierIds?: readonly string[];
+  /** A one-document pilot uses document-internal, non-overlapping dataset segments. */
+  readonly allowSingleDocumentPilot?: boolean;
+  /** Training entrypoints set this to require a recorded human authorization review. */
+  readonly requireRightsReview?: boolean;
   readonly minimumValidationRecords?: number;
   readonly minimumTestRecords?: number;
   readonly maximumCharactersPerRecord?: number;
@@ -34,6 +40,7 @@ export interface BersaStoredCorpusAdmissionReport {
   readonly languageCountsByDossier: Readonly<Record<string, Readonly<Record<string, number>>>>;
   readonly missingAttribution: number;
   readonly missingSourceUrl: number;
+  readonly unapprovedRightsRecords: number;
   readonly failures: readonly string[];
 }
 
@@ -52,6 +59,13 @@ export async function assessBersaStoredCorpusAdmission(
   const minimumTraining = options.minimumTrainingRecords ?? 1;
   const minimumValidation = options.minimumValidationRecords ?? 1;
   const minimumTest = options.minimumTestRecords ?? 1;
+  const pilotMode = options.allowSingleDocumentPilot === true;
+  const requiredDossierIds = options.requiredDossierIds ?? (pilotMode ? [] : BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id));
+  if (!Array.isArray(requiredDossierIds) || (!pilotMode && requiredDossierIds.length === 0)
+    || requiredDossierIds.some((id) => !BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === id))
+    || new Set(requiredDossierIds).size !== requiredDossierIds.length) {
+    throw new Error("Invalid BERSA required-dossier configuration.");
+  }
   for (const [name, value] of Object.entries({
     minimumRecordsPerDossier: minimum, maximumCharactersPerRecord: maxChars,
     minimumTrainingRecords: minimumTraining, minimumValidationRecords: minimumValidation,
@@ -98,6 +112,7 @@ export async function assessBersaStoredCorpusAdmission(
   let acceptedRecords = 0;
   let missingAttribution = 0;
   let missingSourceUrl = 0;
+  let unapprovedRightsRecords = 0;
 
   if (!manifest) failures.push("Manifeste du corpus absent.");
   if (manifest) {
@@ -145,6 +160,31 @@ export async function assessBersaStoredCorpusAdmission(
         } else if (hasObviousTextCorruption(record.text)) {
           failures.push(`Texte corrompu ou répétitif : ${record.id}.`);
         }
+        if (options.requireRightsReview) {
+          const review = record.rightsReview;
+          const allowedAuthorization = ["public-domain", "cc0", "cc-by", "cc-by-sa", "user-authorized", "explicit-permission"];
+          let validEvidenceUrl = false;
+          try {
+            const evidence = new URL(review?.evidenceUrl ?? "");
+            validEvidenceUrl = ["http:", "https:"].includes(evidence.protocol)
+              && !evidence.username && !evidence.password;
+          } catch {
+            validEvidenceUrl = false;
+          }
+          const validReview = !!review
+            && !!review.reviewId?.trim()
+            && !!review.reviewerId?.trim()
+            && Number.isFinite(Date.parse(review.reviewedAt))
+            && review.authorization === record.authorization
+            && validEvidenceUrl
+            && !!review.evidenceDescription?.trim()
+            && review.commercialUseConfirmed === true
+            && review.derivativeUseConfirmed === true;
+          if (!allowedAuthorization.includes(record.authorization) || !validReview) {
+            unapprovedRightsRecords += 1;
+            failures.push(`Autorisation humaine ou preuve de droits insuffisante : ${record.id}.`);
+          }
+        }
         if (!record.attribution?.trim()) missingAttribution += 1;
         if (!record.sourceUrl?.trim()) missingSourceUrl += 1;
         else {
@@ -186,27 +226,34 @@ export async function assessBersaStoredCorpusAdmission(
     if (acceptedRecords !== manifest.acceptedRecords) failures.push("Total accepté différent du manifeste.");
   }
 
-  const requiredTotal = minimum * BERSA_TRAINING_DOSSIERS.length;
-  for (const dossier of BERSA_TRAINING_DOSSIERS) {
-    if (dossierCounts[dossier.id]! < minimum) {
-      failures.push(`${dossier.id}: ${minimum - dossierCounts[dossier.id]!} document(s) manquant(s).`);
+  const presentDossiers = Object.keys(dossierCounts).filter((id) => dossierCounts[id]! > 0);
+  const effectiveRequiredDossiers = pilotMode ? presentDossiers : requiredDossierIds;
+  const requiredTotal = minimum * effectiveRequiredDossiers.length;
+  if (pilotMode && (acceptedRecords !== 1 || presentDossiers.length !== 1)) {
+    failures.push("Le pilote documentaire doit contenir exactement un document dans un seul dossier.");
+  }
+  for (const dossierId of effectiveRequiredDossiers) {
+    if (dossierCounts[dossierId]! < minimum) {
+      failures.push(`${dossierId}: ${minimum - dossierCounts[dossierId]!} document(s) manquant(s).`);
     }
-    for (const [language, requiredCount] of Object.entries(languageMinimums[dossier.id] ?? {})) {
-      const actualCount = languageCountsByDossier[dossier.id]![language] ?? 0;
+    for (const [language, requiredCount] of Object.entries(languageMinimums[dossierId] ?? {})) {
+      const actualCount = languageCountsByDossier[dossierId]![language] ?? 0;
       if (actualCount < requiredCount) {
-        failures.push(`${dossier.id}: ${requiredCount - actualCount} document(s) manquant(s) en langue ${language}.`);
+        failures.push(`${dossierId}: ${requiredCount - actualCount} document(s) manquant(s) en langue ${language}.`);
       }
     }
-    const requiredLanguages = requiredLanguagesByDossier[dossier.id] ?? ["fr"];
+    const requiredLanguages = requiredLanguagesByDossier[dossierId] ?? (pilotMode ? [] : ["fr"]);
     for (const language of requiredLanguages) {
-      if (!(languageCountsByDossier[dossier.id]![language] ?? 0)) {
-        failures.push(`Langue ${language} absente du dossier ${dossier.id}.`);
+      if (!(languageCountsByDossier[dossierId]![language] ?? 0)) {
+        failures.push(`Langue ${language} absente du dossier ${dossierId}.`);
       }
     }
   }
-  if (splitCounts.train < minimumTraining) failures.push("Partition d'entraînement insuffisante.");
-  if (splitCounts.validation < minimumValidation) failures.push("Partition de validation insuffisante.");
-  if (splitCounts.test < minimumTest) failures.push("Partition de test insuffisante.");
+  if (!pilotMode) {
+    if (splitCounts.train < minimumTraining) failures.push("Partition d'entraînement insuffisante.");
+    if (splitCounts.validation < minimumValidation) failures.push("Partition de validation insuffisante.");
+    if (splitCounts.test < minimumTest) failures.push("Partition de test insuffisante.");
+  }
   if (missingAttribution) failures.push(`${missingAttribution} document(s) sans attribution.`);
   if (missingSourceUrl) failures.push(`${missingSourceUrl} document(s) sans URL source.`);
 
@@ -220,6 +267,7 @@ export async function assessBersaStoredCorpusAdmission(
     languageCountsByDossier,
     missingAttribution,
     missingSourceUrl,
+    unapprovedRightsRecords,
     failures: [...new Set(failures)],
   };
 }
