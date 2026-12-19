@@ -72,11 +72,16 @@ export function buildResearchQueries(query: string): string[] {
   queries.push(freshnessSensitive
     ? normalized + " " + year + " dernières données et mises à jour"
     : normalized + " " + year + " publication récente dernière version");
+  // Les pages Web, articles HTML, publications en ligne et sites institutionnels
+  // sont des résultats de premier rang : un fichier PDF n'est qu'une voie d'accès
+  // complémentaire et ne doit jamais dominer la recherche générale.
+  queries.push(normalized + " site officiel article publication informations site institutionnel");
+  queries.push(normalized + " article en ligne texte intégral publication HTML analyse");
+  queries.push(normalized + " rapport publication données page officielle");
   queries.push(normalized + " document PDF dépôt archive bibliothèque numérique open access");
   queries.push(normalized + " document intégral gratuit PDF (site:doaj.org OR site:ajol.info OR site:hal.science OR site:openaire.eu OR site:zenodo.org OR site:archive.org)");
-  queries.push(normalized + " rapport livre document gratuit (site:openknowledge.worldbank.org OR site:documents.worldbank.org OR site:unesdoc.unesco.org OR site:iris.who.int OR site:fao.org OR site:unicef.org OR site:digitallibrary.un.org)");
   for (const domains of OPEN_ACCESS_DOMAIN_BATCHES) {
-    queries.push(normalized + " (document OR PDF OR full text OR open access) (" + domains.map((domain) => "site:" + domain).join(" OR ") + ")");
+    queries.push(normalized + " (article OR publication OR information OR rapport OR étude OR full text) (" + domains.map((domain) => "site:" + domain).join(" OR ") + ")");
   }
   return [...new Set(queries)].slice(0, 12);
 }
@@ -195,7 +200,12 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
       // substantive documents as evidence for the user's factual question.
       score: (directoryRecord ? 0 : authorityScore(domainOf(source.url), query) * 2)
         + relevanceScore(source, query) + (directoryRecord ? 0 : freshnessScore(source, query))
-        + (source.url.startsWith("https://") ? 1 : 0) + (source.downloadable === true ? 8 : source.downloadable === false ? -2 : 0),
+        + (source.url.startsWith("https://") ? 1 : 0)
+        // Favor pages whose substantive content was actually retrieved. A direct
+        // PDF link is useful, but its file format alone is not evidence of quality.
+        + (source.contentFetched === true ? 5 : 0)
+        + Math.min(3, Math.floor((source.excerpt?.length || 0) / 500))
+        + (source.downloadable === true ? 1 : 0),
       host: domainOf(source.url),
     };
   }).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
