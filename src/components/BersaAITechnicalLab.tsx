@@ -822,6 +822,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     let quarantinedDocumentId = "";
     let quarantinedOcrPending = false;
     let downloadedName = "document";
+    let pageCapturedAsDocx = false;
+    let pageQuarantineDocumentId = "";
     setSourceDownloadBusy(true);
     setWorkflowDocumentReady(false);
     setDownloadReady(null);
@@ -833,7 +835,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const downloadUrl = "/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) +
         (selected.candidateId ? "&candidateId=" + encodeURIComponent(selected.candidateId) : "&sourceUrl=" + encodeURIComponent(selected.canonicalUrl)) +
-        "&quarantine=" + (saveToSpace ? "1" : "0") + "&view=1";
+        "&quarantine=" + (saveToSpace ? "1" : "0") + "&view=1" + (saveToSpace ? "&capture=docx" : "");
       const response = await fetch(downloadUrl, {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
@@ -846,15 +848,39 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setWorkflowDocumentReady(false);
         throw new Error("Ce site exige un clic ou une vérification humaine. Ouvrez « Site original », effectuez le contrôle, téléchargez le vrai document, puis importez-le dans la zone prévue.");
       }
-      const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
+      let contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
+      let blob = await response.blob();
+      const resolvedSourceUrl = response.headers.get("x-bersa-source-url") || selected.canonicalUrl;
+      if (saveToSpace && (contentType === "text/html" || contentType === "application/xhtml+xml")) {
+        setQuarantineMessage("Conversion de la page Web en document Word puis enregistrement en quarantaine…");
+        const wordBlob = await createBersaWebPageDocx(await blob.text(), selected.title, resolvedSourceUrl);
+        const wordBytes = new Uint8Array(await wordBlob.arrayBuffer());
+        let binary = "";
+        for (let offset = 0; offset < wordBytes.length; offset += 0x8000) binary += String.fromCharCode(...wordBytes.subarray(offset, offset + 0x8000));
+        const { data: authData, error: authError } = await supabase.auth.getSession();
+        const authToken = authData.session?.access_token;
+        if (authError || !authToken) throw new Error("Session expirée avant l'enregistrement du document Word.");
+        const quarantineResponse = await fetch("/api/bersa-corpus-document-quarantine", {
+          method: "POST", headers: { authorization: "Bearer " + authToken, "content-type": "application/json" },
+          body: JSON.stringify({
+            dossierId: selected.dossierId || corpusDossier, candidateId: selected.candidateId || "",
+            sourceUrl: resolvedSourceUrl, contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            sourceEncoding: "base64", sourceContent: btoa(binary), acquisitionMethod: "automatic_page_capture",
+          }),
+        });
+        const quarantineResult = await quarantineResponse.json().catch(() => ({})) as { error?: string; document?: { documentId?: string; document_id?: string } };
+        if (!quarantineResponse.ok) throw new Error(quarantineResult.error || "La conversion Word a réussi, mais la mise en quarantaine a échoué.");
+        pageCapturedAsDocx = true;
+        pageQuarantineDocumentId = quarantineResult.document?.documentId || quarantineResult.document?.document_id || "";
+        blob = wordBlob;
+        contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      }
       const quarantineSupportedTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg"];
       const canQuarantine = quarantineSupportedTypes.includes(contentType);
-      const blob = await response.blob();
       if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Document vide ou supérieur à 47 Mio.");
-      const resolvedSourceUrl = response.headers.get("x-bersa-source-url") || selected.canonicalUrl;
       setQuarantineSourceUrl(resolvedSourceUrl);
       const disposition = response.headers.get("content-disposition") || "";
-      const declaredName = disposition.match(/filename="([^"]+)"/i)?.[1];
+      const declaredName = pageCapturedAsDocx ? "" : disposition.match(/filename="([^"]+)"/i)?.[1];
       const extension = contentType === "application/pdf" ? ".pdf"
         : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx"
         : contentType === "text/html" || contentType === "application/xhtml+xml" ? ".html"
@@ -895,11 +921,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       // Le serveur conserve l'original et son extraction dans la même requête
       // que le téléchargement. Seuls les documents scannés nécessitent un OCR navigateur.
-      const serverQuarantineStatus = response.headers.get("x-bersa-quarantine-status") || "failed";
-      const serverQuarantineError = response.headers.get("x-bersa-quarantine-error") || "";
+      const serverQuarantineStatus = pageCapturedAsDocx ? "quarantined" : response.headers.get("x-bersa-quarantine-status") || "failed";
+      const serverQuarantineError = pageCapturedAsDocx ? "" : response.headers.get("x-bersa-quarantine-error") || "";
       if (serverQuarantineStatus === "quarantined") {
         quarantinedSuccessfully = true;
-        quarantinedDocumentId = response.headers.get("x-bersa-quarantine-document-id") || "";
+        quarantinedDocumentId = pageCapturedAsDocx ? pageQuarantineDocumentId : response.headers.get("x-bersa-quarantine-document-id") || "";
         quarantinedOcrPending = response.headers.get("x-bersa-quarantine-ocr-pending") === "1";
       } else if (saveToSpace && !canQuarantine) {
         throw new Error("Ce fichier a été téléchargé dans son format original. Son type (" + contentType + ") n'est pas encore extractible pour l'archivage documentaire BERSA.");
