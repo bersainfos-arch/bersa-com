@@ -386,8 +386,32 @@ async function handleQuarantine(request) {
   const sourceContent = typeof payload.sourceContent === "string" ? payload.sourceContent : "";
   const sourceEncoding = payload.sourceEncoding === "base64" ? "base64" : "text";
   const contentType = typeof payload.contentType === "string" ? payload.contentType.toLowerCase().split(";")[0].trim() : "";
-  if (!DOSSIERS.has(sourceDossierId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
-    return Response.json({ error: "Dossier ou identifiant de source invalide." }, { status: 400 });
+  const suppliedSourceUrl = typeof payload.sourceUrl === "string" ? payload.sourceUrl.trim() : "";
+  if (!DOSSIERS.has(sourceDossierId)) {
+    return Response.json({ error: "Dossier documentaire invalide." }, { status: 400 });
+  }
+  // Les pages découvertes hors registre peuvent être importées après ouverture
+  // humaine : créer d'abord leur notice de provenance, sans les rendre éligibles.
+  if (!/^[a-f0-9]{64}$/.test(candidateId) && suppliedSourceUrl) {
+    try {
+      const normalizedSourceUrl = new URL(suppliedSourceUrl);
+      if (!isSafeBersaPublicHttpsUrl(normalizedSourceUrl.toString())) throw new Error("Adresse source publique HTTPS invalide.");
+      const canonicalUrl = normalizedSourceUrl.toString();
+      const digest = await sha256Hex(new TextEncoder().encode(sourceDossierId + "\n" + canonicalUrl));
+      await syncBersaDiscoveredSourcesWithServer(sourceDossierId, [{
+        dossierId: sourceDossierId, title: canonicalUrl.split('/').filter(Boolean).pop() || normalizedSourceUrl.hostname, url: canonicalUrl,
+        provider: normalizedSourceUrl.hostname, excerpt: "Source ajoutée après ouverture humaine du site d’origine.",
+        discoveryStatus: "candidate_only", rightsStatus: "not_assessed", fullTextStatus: "not_retrieved",
+        trainingEligible: false,
+      }]);
+      candidateId = digest;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Inscription de la source impossible.";
+      return Response.json({ error: message.slice(0, 300) }, { status: 422 });
+    }
+  }
+  if (!/^[a-f0-9]{64}$/.test(candidateId)) {
+    return Response.json({ error: "Identifiant de source invalide. Ouvrez d’abord la page d’origine ou fournissez son adresse." }, { status: 400 });
   }
   const isPdf = contentType === "application/pdf";
   const isImage = contentType === "image/png" || contentType === "image/jpeg";
