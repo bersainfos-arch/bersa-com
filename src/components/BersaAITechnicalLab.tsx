@@ -1040,7 +1040,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </div>
         {quarantineDocuments.length === 0 ? <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Aucun document affiché. Enregistrez une source puis actualisez cet espace.</p> : <div className="space-y-2">
           {quarantineDocuments.map((document) => <div key={document.document_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-            <div className="min-w-0"><p className="break-all text-xs font-semibold text-slate-800">{document.document_id}</p><p className="mt-1 text-[10px] text-slate-500">{document.media_type} · {document.extracted_characters.toLocaleString()} caractères extraits · {new Date(document.created_at).toLocaleDateString()}</p></div>
+            <div className="min-w-0"><p className="break-all text-xs font-semibold text-slate-800">{document.document_id}</p><p className="mt-1 text-[10px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères · {new Date(document.created_at).toLocaleDateString()}</p></div>
             <Button type="button" size="sm" variant="outline" disabled={quarantinePreviewBusy} onClick={() => void openQuarantinedDocument(document.document_id)}><BookOpen className="mr-1 size-3" />Consulter</Button>
           </div>)}
         </div>}
