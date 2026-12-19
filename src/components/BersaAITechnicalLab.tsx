@@ -1034,6 +1034,24 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     if (!sourceDownloadBusy) setWorkflowStep(1);
   }
 
+  async function shareSelectedSource(candidate: RightsCandidate) {
+    const shareData = { title: candidate.title, text: candidate.excerpt || candidate.title, url: candidate.canonicalUrl };
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share(shareData);
+      } else if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(candidate.canonicalUrl);
+        setQuarantineMessage("Lien de la source copié.");
+      } else {
+        window.open(candidate.canonicalUrl, "_blank", "noopener,noreferrer");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") {
+        setQuarantineMessage("Le partage n’a pas abouti. Utilisez le lien de la source.");
+      }
+    }
+  }
+
   function showQuarantineStep() {
     if (sourceDownloadBusy || !workflowDocumentReady) return;
     setWorkflowStep(2);
@@ -1110,20 +1128,37 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
                   {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Enregistrer
                 </Button>
+                <Button type="button" size="sm" variant="outline" className="col-span-2 min-h-9 w-full whitespace-nowrap"
+                  onClick={() => void shareSelectedSource(selectedWorkflowCandidate)}>
+                  <Share2 className="mr-1 size-4" />Partager la source
+                </Button>
               </div>
             </div>
           </div>
-          <div className="bg-slate-50 p-2">
-            {sourceReaderBusy && <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-600"><LoaderCircle className="size-5 animate-spin" />Chargement…</div>}
-            {!sourceReaderBusy && sourceReader?.candidateId === selectedWorkflowCandidate.candidateId && (
-              sourceReader.url && sourceReader.contentType === "text/html"
-                ? <iframe src={sourceReader.url} title={selectedWorkflowCandidate.title} sandbox="" referrerPolicy="no-referrer" className="h-[70vh] min-h-96 w-full rounded-lg border bg-white" />
-                : sourceReader.url && sourceReader.contentType === "application/pdf"
-                  ? <iframe src={sourceReader.url} title={selectedWorkflowCandidate.title} className="h-[70vh] min-h-96 w-full rounded-lg border bg-white" />
-                  : sourceReader.url && sourceReader.contentType.startsWith("image/")
-                  ? <img src={sourceReader.url} alt={selectedWorkflowCandidate.title} className="mx-auto max-h-[70vh] max-w-full object-contain" />
-                  : <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
+          <div className="space-y-2 bg-slate-50 p-2">
+            <div className="flex items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2">
+              <p className="text-xs font-semibold text-slate-800"><Globe2 className="mr-1 inline size-4" />Navigation intégrée BERSA</p>
+              <a href={selectedWorkflowCandidate.canonicalUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+                className="inline-flex min-h-9 items-center gap-1 rounded-md border px-2 text-xs font-medium text-blue-700">
+                <ExternalLink className="size-3.5" />Ouvrir le site original
+              </a>
+            </div>
+            <iframe
+              src={selectedWorkflowCandidate.canonicalUrl}
+              title={"Site externe : " + selectedWorkflowCandidate.title}
+              referrerPolicy="no-referrer"
+              sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox"
+              loading="eager"
+              className="h-[72vh] min-h-[420px] w-full rounded-lg border bg-white"
+            />
+            {sourceReaderBusy && <div className="flex items-center justify-center gap-2 rounded-lg border bg-white p-3 text-xs text-slate-600"><LoaderCircle className="size-4 animate-spin" />Préparation du téléchargement et de l’enregistrement…</div>}
+            {!sourceReaderBusy && sourceReader?.candidateId === selectedWorkflowCandidate.candidateId && sourceReader.text && (
+              <details className="rounded-lg border bg-white p-3">
+                <summary className="cursor-pointer text-xs font-semibold text-slate-700">Afficher aussi le texte récupéré par BERSA</summary>
+                <article className="mt-2 max-h-64 overflow-auto text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
+              </details>
             )}
+            <p className="px-1 text-[11px] leading-4 text-slate-500">Certains sites interdisent l’affichage intégré. Dans ce cas, utilisez « Ouvrir le site original » ; les commandes BERSA restent disponibles dans cette barre.</p>
           </div>
           <div className="border-t bg-white p-3">
             <Button type="button" size="sm" variant="outline" className="min-h-11 w-full" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
