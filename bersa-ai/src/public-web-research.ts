@@ -11,6 +11,7 @@ export interface ResearchSource {
   publishedAt?: string;
   updatedAt?: string;
   contentFetched?: boolean;
+  downloadable?: boolean;
 }
 
 export interface ResearchResult {
@@ -105,7 +106,7 @@ async function searchZenodo(query: string, signal?: AbortSignal): Promise<Resear
       || (recordId ? "https://zenodo.org/api/records/" + recordId + "/files/" + encodeURIComponent(file.key!) + "/content" : "");
     if (!download || !/^https:\/\//i.test(download)) return [];
     const description = item.metadata?.description ? cleanText(item.metadata.description).slice(0, 800) : "";
-    return [{ title: cleanText(title), url: download, excerpt: ["Fichier déposé sur Zenodo avec accès public ouvert", item.metadata?.publication_date, description].filter(Boolean).join(" · "), provider: "Zenodo" as const, ...(item.metadata?.publication_date ? { publishedAt: item.metadata.publication_date } : {}) }];
+    return [{ title: cleanText(title), url: download, excerpt: ["Fichier déposé sur Zenodo avec accès public ouvert", item.metadata?.publication_date, description].filter(Boolean).join(" · "), provider: "Zenodo" as const, downloadable: true, ...(item.metadata?.publication_date ? { publishedAt: item.metadata.publication_date } : {}) }];
   });
 }
 
@@ -144,7 +145,7 @@ async function searchHal(query: string, signal?: AbortSignal): Promise<ResearchS
     const landing = item.uri_s?.startsWith("http") ? item.uri_s : "";
     const link = file || landing;
     if (!title || !link) return [];
-    return [{ title: cleanText(title), url: link, excerpt: [item.docType_s, item.producedDateY_i ? String(item.producedDateY_i) : "", file ? "Fichier principal déposé dans HAL" : "Notice HAL ; fichier direct non fourni"].filter(Boolean).join(" · "), provider: "HAL" as const, ...(item.producedDateY_i ? { publishedAt: String(item.producedDateY_i) } : {}) }];
+    return [{ title: cleanText(title), url: link, excerpt: [item.docType_s, item.producedDateY_i ? String(item.producedDateY_i) : "", file ? "Fichier principal déposé dans HAL" : "Notice HAL ; fichier direct non fourni"].filter(Boolean).join(" · "), provider: "HAL" as const, downloadable: Boolean(file), ...(item.producedDateY_i ? { publishedAt: String(item.producedDateY_i) } : {}) }];
   });
 }
 
@@ -163,7 +164,7 @@ async function searchOpenAire(query: string, signal?: AbortSignal): Promise<Rese
       || resources.find((entry) => entry.url?.startsWith("http"));
     const link = resource?.url || (item.id ? "https://explore.openaire.eu/search/publication?articleId=" + encodeURIComponent(item.id) : "");
     if (!link) return [];
-    return [{ title: cleanText(title), url: link, excerpt: ["Publication signalée en libre accès par OpenAIRE", resource ? "Lien vers ressource déposée" : "Notice OpenAIRE ; fichier direct non fourni"].join(" · "), provider: "OpenAIRE" as const, ...(item.publicationDate ? { publishedAt: item.publicationDate } : {}) }];
+    return [{ title: cleanText(title), url: link, excerpt: ["Publication signalée en libre accès par OpenAIRE", resource ? "Lien vers ressource déposée" : "Notice OpenAIRE ; fichier direct non fourni"].join(" · "), provider: "OpenAIRE" as const, downloadable: Boolean(resource), ...(item.publicationDate ? { publishedAt: item.publicationDate } : {}) }];
   });
 }
 
@@ -177,7 +178,7 @@ async function searchWorldBankDocuments(query: string, signal?: AbortSignal): Pr
     const title = item.display_title?.trim();
     const link = item.pdfurl || item.url;
     if (!title || !link || !link.startsWith("http")) return [];
-    return [{ title: cleanText(title), url: link, excerpt: [item.docdt, item.abstract ? cleanText(item.abstract).slice(0, 700) : "", item.pdfurl ? "Document PDF public de la Banque mondiale" : "Document public ; lien PDF direct non fourni"].filter(Boolean).join(" · "), provider: "World Bank Documents" as const, ...(item.docdt ? { publishedAt: item.docdt } : {}) }];
+    return [{ title: cleanText(title), url: link, excerpt: [item.docdt, item.abstract ? cleanText(item.abstract).slice(0, 700) : "", item.pdfurl ? "Document PDF public de la Banque mondiale" : "Document public ; lien PDF direct non fourni"].filter(Boolean).join(" · "), provider: "World Bank Documents" as const, downloadable: Boolean(item.pdfurl), ...(item.docdt ? { publishedAt: item.docdt } : {}) }];
   });
 }
 
@@ -194,7 +195,7 @@ async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<Rese
     const link = openPdf || openLanding || item.doi || item.primary_location?.landing_page_url || item.id;
     if (!title || !link) return [];
     const authors = (item.authorships ?? []).slice(0, 3).map((entry) => entry.author?.display_name).filter(Boolean).join(", ");
-    return [{ title, url: link.startsWith("http") ? link : "https://doi.org/" + link.replace("https://doi.org/", ""), excerpt: [authors, item.publication_year ? String(item.publication_year) : "", openPdf ? "PDF en libre accès détecté" : openLanding ? "Version intégrale en libre accès détectée" : "Notice bibliographique OpenAlex ; accès intégral non confirmé."].filter(Boolean).join(" · "), provider: "OpenAlex" as const, ...(item.publication_year ? { publishedAt: String(item.publication_year) } : {}) }];
+    return [{ title, url: link.startsWith("http") ? link : "https://doi.org/" + link.replace("https://doi.org/", ""), excerpt: [authors, item.publication_year ? String(item.publication_year) : "", openPdf ? "PDF en libre accès détecté" : openLanding ? "Version intégrale en libre accès détectée" : "Notice bibliographique OpenAlex ; accès intégral non confirmé."].filter(Boolean).join(" · "), provider: "OpenAlex" as const, downloadable: Boolean(openPdf || openLanding), ...(item.publication_year ? { publishedAt: String(item.publication_year) } : {}) }];
   });
 }
 
@@ -250,7 +251,7 @@ async function searchEuropePmc(query: string, signal?: AbortSignal): Promise<Res
     if (!item.title) return [];
     const link = item.pmcid && item.isOpenAccess === "Y" ? "https://pmc.ncbi.nlm.nih.gov/articles/" + item.pmcid + "/pdf/" : item.doi ? "https://doi.org/" + item.doi : item.pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + item.pmid + "/" : "";
     if (!link) return [];
-    return [{ title: cleanText(item.title), url: link, excerpt: [item.authorString, item.firstPublicationDate, item.pmcid && item.isOpenAccess === "Y" ? "PDF intégral PMC en libre accès" : "Notice Europe PMC ; texte intégral non confirmé", item.abstractText ? cleanText(item.abstractText).slice(0, 650) : ""].filter(Boolean).join(" · "), provider: "Europe PMC" as const, ...(item.firstPublicationDate ? { publishedAt: item.firstPublicationDate } : {}) }];
+    return [{ title: cleanText(item.title), url: link, excerpt: [item.authorString, item.firstPublicationDate, item.pmcid && item.isOpenAccess === "Y" ? "PDF intégral PMC en libre accès" : "Notice Europe PMC ; texte intégral non confirmé", item.abstractText ? cleanText(item.abstractText).slice(0, 650) : ""].filter(Boolean).join(" · "), provider: "Europe PMC" as const, downloadable: Boolean(item.pmcid && item.isOpenAccess === "Y"), ...(item.firstPublicationDate ? { publishedAt: item.firstPublicationDate } : {}) }];
   });
 }
 
@@ -263,11 +264,12 @@ async function searchArxiv(query: string, signal?: AbortSignal): Promise<Researc
   return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)].flatMap((match) => {
     const entry = match[1] ?? "";
     const title = cleanText(entry.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
-    const link = entry.match(/<id>(https?:\/\/arxiv\.org\/abs\/[^<]+)<\/id>/i)?.[1];
+    const abstractLink = entry.match(/<id>(https?:\/\/arxiv\.org\/abs\/[^<]+)<\/id>/i)?.[1];
+    const link = abstractLink?.replace("/abs/", "/pdf/");
     const summary = cleanText(entry.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i)?.[1] ?? "");
     const published = entry.match(/<published>([^<]+)<\/published>/i)?.[1];
     if (!title || !link) return [];
-    return [{ title, url: link, excerpt: summary.slice(0, 900), provider: "arXiv" as const, ...(published ? { publishedAt: published } : {}) }];
+    return [{ title, url: link, excerpt: summary.slice(0, 900), provider: "arXiv" as const, downloadable: true, ...(published ? { publishedAt: published } : {}) }];
   });
 }
 
@@ -385,6 +387,7 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
       "Domaine : " + domain,
       "Adresse de référence (ne pas reproduire dans la réponse) : " + source.url,
       "Nature du contenu : " + (source.provider === "OpenAlex Publishers" || source.provider === "Crossref Members" ? "notice d'annuaire d'un éditeur ou organisme membre, utile pour retrouver son catalogue mais pas une preuve sur le contenu d'une publication" : source.provider === "OpenAlex Sources" ? "notice de répertoire d'une revue, conférence, plateforme ou dépôt, pas une preuve sur le contenu d'une publication" : source.contentFetched ? "extrait récupéré directement sur la page publique (lecture partielle)" : "extrait du moteur ou notice bibliographique, page non confirmée comme consultée"),
+      "Accès au document : " + (source.downloadable === true ? "fichier ou texte intégral en libre accès signalé par la source" : source.downloadable === false ? "document intégral non confirmé ou notice seulement" : "statut de téléchargement non vérifié"),
       "Contenu disponible : " + source.excerpt.slice(0, 2400),
     ].join("\n");
   }).join("\n\n");
