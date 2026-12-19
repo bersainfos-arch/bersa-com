@@ -892,6 +892,27 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         <p className="mt-2 text-sm leading-5 text-indigo-100">Recherchez une ressource, ouvrez sa page, puis téléchargez-la ou enregistrez-la dans votre espace documentaire privé.</p>
       </header>
 
+      <nav aria-label="Étapes de recherche documentaire" className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <li className="flex min-w-0 items-start gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800">1</span>
+            <span className="min-w-0"><strong className="block text-xs text-slate-900">Rechercher</strong><span className="block text-[10px] leading-4 text-slate-500">Sujet, mots-clés ou URL</span></span>
+          </li>
+          <li className="flex min-w-0 items-start gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">2</span>
+            <span className="min-w-0"><strong className="block text-xs text-slate-900">Ouvrir</strong><span className="block text-[10px] leading-4 text-slate-500">Consulter la source</span></span>
+          </li>
+          <li className="flex min-w-0 items-start gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">3</span>
+            <span className="min-w-0"><strong className="block text-xs text-slate-900">Télécharger</strong><span className="block text-[10px] leading-4 text-slate-500">Ajout automatique en quarantaine</span></span>
+          </li>
+          <li className="flex min-w-0 items-start gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">4</span>
+            <span className="min-w-0"><strong className="block text-xs text-slate-900">Vérifier</strong><span className="block text-[10px] leading-4 text-slate-500">Droits puis intégration autorisée</span></span>
+          </li>
+        </ol>
+      </nav>
+
       <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <form role="search" className="relative w-full" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
           <input
