@@ -150,14 +150,14 @@ async function runBersaDocumentOcrInternal(
           if (result.text) {
             const pageText = "[Page " + pageNumber + "]\n" + result.text;
             const separatorLength = recognized.length ? 2 : 0;
-            const remainingCharacters = 40_000_000 - recognizedCharacters - separatorLength;
+            const remainingCharacters = 50_000 - recognizedCharacters - separatorLength;
             if (remainingCharacters <= 0) {
-              warnings.push("OCR limité au plafond de 40 000 000 caractères ; le document peut être incomplet.");
+              warnings.push("OCR limité au plafond de 50 000 caractères ; le document peut être incomplet.");
               stopAfterCurrentPage = true;
             } else if (pageText.length > remainingCharacters) {
               recognized.push(pageText.slice(0, remainingCharacters));
               recognizedCharacters += remainingCharacters + separatorLength;
-              warnings.push("OCR limité au plafond de 40 000 000 caractères ; le document peut être incomplet.");
+              warnings.push("OCR limité au plafond de 50 000 caractères ; le document peut être incomplet.");
               stopAfterCurrentPage = true;
             } else {
               recognized.push(pageText);
