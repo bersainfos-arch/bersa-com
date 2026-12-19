@@ -15,7 +15,7 @@ function hasHumanApprovedRights(candidate: RightsCandidate | undefined): boolean
   return candidate?.latestReview?.decision === "approved" && candidate.latestReview.humanReviewed === true;
 }
 type DetectedRightsEvidence = { kind: string; label: string; matchedText: string; scope: string; source: string };
-type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean };
+type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
 
 interface Props {
@@ -522,6 +522,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           candidateId: candidate.candidateId || "",
           contentType,
           sourceEncoding: "text",
+          acquisitionMethod: "automatic_page_capture",
           sourceUrl: candidate.canonicalUrl,
           sourceContent: content,
         }),
@@ -565,6 +566,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         candidateId: candidate.candidateId || "",
         contentType,
         sourceEncoding: "base64",
+        acquisitionMethod: "automatic_download",
         sourceUrl: candidate.canonicalUrl,
         sourceContent: btoa(binary),
       };
@@ -862,7 +864,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           headers: { authorization: "Bearer " + token, "content-type": "application/json" },
           body: JSON.stringify({
             dossierId: selected.dossierId || corpusDossier, candidateId: selected.candidateId, contentType,
-            sourceEncoding: "base64", sourceUrl: resolvedSourceUrl, sourceContent: btoa(sourceBinary),
+            sourceEncoding: "base64", acquisitionMethod: "automatic_download", sourceUrl: resolvedSourceUrl, sourceContent: btoa(sourceBinary),
             ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
             ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
           }),
@@ -901,7 +903,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         // Le téléchargement doit être effectué par l’utilisateur sur le site
         // source ; il pourra ensuite sélectionner ce fichier à l’étape 2.
         setWorkflowDocumentReady(true);
-        setQuarantineMessage(detail + " Après le téléchargement depuis le site original, passez à l’étape 2 puis utilisez « Ajouter un document ».");
+        setQuarantineMessage("Téléchargement BERSA : non effectué (intervention du site requise). Après téléchargement manuel, ajoutez le fichier à l’étape 2. " + detail);
       } else if (downloadedSuccessfully) {
         setDownloadFallbackUrl("");
         if (quarantinedSuccessfully) {
@@ -910,7 +912,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           // Le téléchargement est réel : autoriser l’étape 2 pour reprendre
           // exactement ce fichier et terminer manuellement sa quarantaine.
           setWorkflowDocumentReady(true);
-          setQuarantineMessage("Document téléchargé : " + downloadedName + ". L’enregistrement automatique a échoué. Passez à l’étape 2 pour ajouter ce fichier à la quarantaine sans le télécharger de nouveau. " + detail);
+          setQuarantineMessage("Téléchargé : " + downloadedName + ". Quarantaine automatique non terminée. Reprise manuelle à l’étape 2. " + detail);
         }
       } else if (!downloadToDevice) {
         setDownloadReady(null);
@@ -978,6 +980,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           candidateId: selected.candidateId,
           contentType: quarantineContentType,
           sourceEncoding: isBinaryFile ? "base64" : "text",
+          acquisitionMethod: isBinaryFile ? "manual_file_upload" : "manual_text",
           sourceUrl: quarantineSourceUrl || selected.canonicalUrl,
           sourceContent,
         }),
@@ -996,6 +999,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const retryPayload = {
           dossierId: selected.dossierId, candidateId: selected.candidateId,
           contentType: quarantineContentType, sourceEncoding: "base64",
+          acquisitionMethod: "manual_file_upload",
           sourceUrl: quarantineSourceUrl || selected.canonicalUrl, sourceContent,
           ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
           ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
@@ -1181,6 +1185,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           candidateId: source.candidate_id,
           contentType: source.media_type,
           sourceEncoding: "base64",
+          acquisitionMethod: source.acquisition_method || "unknown",
           sourceUrl: source.final_url,
           sourceContent: btoa(binary),
           ocrText: ocr.text,
@@ -1662,7 +1667,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         <div className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Ajouter un document téléchargé</h3>
-            <p className="mt-1 text-xs leading-5 text-slate-600">Utilisez cette zone si le fichier téléchargé à l’étape 1 n’a pas été automatiquement placé en quarantaine. Le fichier original sera conservé et son texte sera extrait avant l’ajout.</p>
           </div>
           <label htmlFor="bersa-step2-manual-source-url" className="block text-xs font-semibold text-slate-800">Lien d’origine du document (HTTPS)</label>
           <input id="bersa-step2-manual-source-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
@@ -1678,7 +1682,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             setQuarantinePdfFile(file);
             setQuarantineContentType(file.type && file.type !== "application/octet-stream" ? file.type : inferredType);
             setQuarantineContent("");
-            setQuarantineMessage("Fichier prêt : " + file.name + ". Vérifiez son lien d’origine puis cliquez sur « Ajouter à la quarantaine ».");
+            setQuarantineMessage("Fichier prêt : " + file.name + ".");
           }} />
           {quarantinePdfFile && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
             <span className="min-w-0 break-all text-xs text-slate-700">{quarantinePdfFile.name} · {(quarantinePdfFile.size / (1024 * 1024)).toFixed(2)} Mio</span>
@@ -1704,6 +1708,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <span className="min-w-0 flex-1">
                   <span className="block break-all text-xs font-semibold text-slate-800">{document.document_id}</span>
                   <span className="mt-1 block text-[11px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères</span>
+                  <span className={"mt-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold " + (document.acquisition_method === "automatic_download" ? "bg-emerald-50 text-emerald-800" : document.acquisition_method === "manual_file_upload" ? "bg-blue-50 text-blue-800" : document.acquisition_method === "manual_text" || document.acquisition_method === "automatic_page_capture" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600")}>
+                    {document.acquisition_method === "automatic_download" ? "Fichier téléchargé automatiquement" : document.acquisition_method === "manual_file_upload" ? "Fichier ajouté manuellement · téléchargement externe non vérifié" : document.acquisition_method === "manual_text" ? "Texte seul · aucun fichier téléchargé" : document.acquisition_method === "automatic_page_capture" ? "Page capturée · fichier non téléchargé" : "Téléchargement non tracé"}
+                  </span>
                   <span className="mt-1 block text-[10px] text-slate-400">{document.sha256.slice(0, 18)}…</span>
                 </span>
               </label>
