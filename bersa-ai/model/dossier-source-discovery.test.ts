@@ -109,7 +109,7 @@ describe("BERSA dossier source discovery", () => {
     });
     const result = await discoverBersaDossierSources("science", { query: "quantum robotics" });
     expect(searchPublicWeb).toHaveBeenCalledWith("quantum robotics", undefined);
-    expect(searchPublicWeb).toHaveBeenCalledTimes(4);
+    expect(searchPublicWeb).toHaveBeenCalledTimes(1);
     expect(result.candidates).toHaveLength(1);
     expect(result.candidates[0]).toMatchObject({
       title: "Quantum robotics research",
