@@ -507,7 +507,7 @@ async function handleQuarantine(request) {
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 30_000,
-          maximumOutputCharacters: 50_000,
+          maximumOutputCharacters: 500_000,
           minimumTextCharacters: 200,
         })
       : isDocx
@@ -516,7 +516,7 @@ async function handleQuarantine(request) {
           const extractedDocx = await mammoth.extractRawText({ arrayBuffer: sourceBytes.slice().buffer as ArrayBuffer });
           const parsed = extractBersaDocumentText(extractedDocx.value, "text/plain", {
             maximumInputCharacters: MAX_SOURCE_BYTES,
-            maximumOutputCharacters: 50_000,
+            maximumOutputCharacters: 500_000,
             minimumTextCharacters: 200,
           });
           const warnings = extractedDocx.messages.map((message) => message.message).filter(Boolean);
@@ -524,7 +524,7 @@ async function handleQuarantine(request) {
         })()
       : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
-          maximumOutputCharacters: 50_000,
+          maximumOutputCharacters: 500_000,
           minimumTextCharacters: 200,
         });
     const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim() : "";
@@ -537,11 +537,11 @@ async function handleQuarantine(request) {
         ocrRequired: false,
       }, { status: 422 });
     }
-    if (useOcr && suppliedOcrText.length > 50_000) {
+    if (useOcr && suppliedOcrText.length > 500_000) {
       return Response.json({
-        error: "Le texte OCR dépasse la limite de 50 000 caractères par document.",
+        error: "Le texte OCR dépasse la limite de 500 000 caractères par document.",
         extractedCharacters: suppliedOcrText.length,
-        maximumCharacters: 50_000,
+        maximumCharacters: 500_000,
       }, { status: 413 });
     }
     if (useOcr && ((!isPdf && !isImage) || suppliedOcrText.length < 200)) {
