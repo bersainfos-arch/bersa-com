@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AppShell, PageHeader } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { useAuth } from "@/hooks/use-auth";
 import { listKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
@@ -30,10 +30,6 @@ function BersaLMPage() {
 
   return (
     <AppShell>
-      <PageHeader
-        title="Moteur de recherche BERSA-LM"
-
-      />
       <BersaAITechnicalLab
         owner={owner}
         items={items}
