@@ -1144,7 +1144,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       {workflowStep === 3 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <h2 className="text-base font-bold text-slate-900">Vérification des documents</h2>
-        <p className="text-xs text-slate-500">{selectedQuarantineDocumentIds.length} document(s) sélectionné(s)</p>
+        
         {qualityReport.length > 0 && <div className="space-y-2">
           {qualityReport.map((item) => <div key={item.documentId} className="flex items-center justify-between gap-3 rounded-lg border p-3">
             <span className="min-w-0 break-all text-xs text-slate-700">{item.title}</span>
@@ -1182,7 +1182,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         {corpusIntegrationResult && <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents nouvellement indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rejected}</p></div>
-          <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-2"><p className="text-xs font-semibold text-slate-800">{document.title}</p><p className="mt-1 text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p></div>)}</div><p className="text-[11px] text-slate-500">Indexation privée effectuée. L’éligibilité à l’entraînement reste désactivée.</p></div>
+          <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-2"><p className="text-xs font-semibold text-slate-800">{document.title}</p><p className="mt-1 text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p></div>)}</div></div>
         </div>}
         <div className="flex justify-between border-t pt-3">
           <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>Précédent</Button>
