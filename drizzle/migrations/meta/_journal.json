@@ -183,6 +183,13 @@
       "when": 1797700000000,
       "tag": "0033_bersa_large_document_quarantine_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797700000001,
+      "tag": "0034_bersa_document_media_type_alignment",
+      "breakpoints": true
     }
   ]
 }

@@ -34,12 +34,17 @@ try {
     new URL("../../drizzle/migrations/0033_bersa_large_document_quarantine_limits.sql", import.meta.url),
     "utf8",
   );
+  const migration34 = await readFile(
+    new URL("../../drizzle/migrations/0034_bersa_document_media_type_alignment.sql", import.meta.url),
+    "utf8",
+  );
   await sql.begin(async (transaction) => {
     await transaction.unsafe(migration24);
     await transaction.unsafe(migration25);
     await transaction.unsafe(migration26);
     await transaction.unsafe(migration27);
     await transaction.unsafe(migration33);
+    await transaction.unsafe(migration34);
     const [check] = await transaction`
       select
         to_regclass('public.bersa_ai_extracted_documents')::text as table_name,
@@ -75,12 +80,23 @@ try {
           select 1 from pg_constraint
           where conrelid='public.bersa_ai_extracted_documents'::regclass
             and conname='bersa_ai_extracted_documents_ocr_pages_check'
-        ) as large_ocr_constraint
+        ) as large_ocr_constraint,
+        exists (
+          select 1 from pg_constraint
+          where conrelid='public.bersa_ai_extracted_documents'::regclass
+            and conname='bersa_ai_extracted_documents_media_type_check'
+            and pg_get_constraintdef(oid) like '%application/vnd.openxmlformats-officedocument.wordprocessingml.document%'
+            and pg_get_constraintdef(oid) like '%application/json%'
+        ) as extended_media_types,
+        position('application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          in pg_get_functiondef(to_regprocedure('public.bersa_record_extracted_document_v2(text,text,text,text,text,text,text,text,bigint,integer,timestamp with time zone,text,integer,boolean)'))) > 0
+          as function_media_types_aligned
     `;
     if (!check?.["table_name"] || !check?.["function_name"] ||
         check?.["original_path_column"] !== true || check?.["ocr_metadata_column"] !== true ||
         check?.["large_source_constraint"] !== true || check?.["large_text_constraint"] !== true ||
-        check?.["large_ocr_constraint"] !== true) {
+        check?.["large_ocr_constraint"] !== true || check?.["extended_media_types"] !== true ||
+        check?.["function_media_types_aligned"] !== true) {
       throw new Error("BERSA migrations 0024/0026 verification failed; transaction rolled back.");
     }
     console.log(JSON.stringify({
@@ -92,9 +108,11 @@ try {
       largeSourceConstraint: check["large_source_constraint"],
       largeTextConstraint: check["large_text_constraint"],
       largeOcrConstraint: check["large_ocr_constraint"],
+      extendedMediaTypes: check["extended_media_types"],
+      functionMediaTypesAligned: check["function_media_types_aligned"],
     }));
   });
-  console.log("BERSA migrations 0024, 0025, 0026, 0027 and 0033 applied and verified.");
+  console.log("BERSA migrations 0024, 0025, 0026, 0027, 0033 and 0034 applied and verified.");
 } finally {
   await sql.end({ timeout: 5 });
 }
