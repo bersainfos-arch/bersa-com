@@ -5,7 +5,7 @@ import { checkLocalEngineCapability, streamLocalBersaResponse } from "../../bers
 import { searchPublicWeb, type ResearchSource } from "../../bersa-ai/src/public-web-research";
 import { deleteKnowledge, listKnowledge, rankKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 import { analyzeTabularDocument } from "../../bersa-ai/src/data-analysis";
-import { Activity, BookOpen, CheckCircle2, CircleAlert, Copy, Database, Download, ExternalLink, FileText, Globe2, Library, LoaderCircle, Play, Search, Share2, ShieldCheck, Wrench, X } from "lucide-react";
+import { Activity, BookOpen, CheckCircle2, CircleAlert, Copy, Database, Download, ExternalLink, FileText, Globe2, Library, LoaderCircle, Play, RefreshCw, Search, Share2, ShieldCheck, Wrench, X } from "lucide-react";
 import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
