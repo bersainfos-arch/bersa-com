@@ -985,7 +985,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           };
         }));
         const jsonl = records.map((record) => JSON.stringify(record)).join("\n");
-        const groupCorpusId = (corpusId.trim() || "bersa-general-20261216").slice(0, 65) + "." + dossierId;
+        const groupCorpusId = (corpusId.trim() || "bersa-general-20261216").slice(0, 55) + "." + dossierId;
         const response = await fetch("/api/bersa-corpus-import", {
           method: "POST",
           headers: { authorization: "Bearer " + token, "content-type": "application/json" },
