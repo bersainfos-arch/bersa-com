@@ -15,8 +15,8 @@ function hasHumanApprovedRights(candidate: RightsCandidate | undefined): boolean
   return candidate?.latestReview?.decision === "approved" && candidate.latestReview.humanReviewed === true;
 }
 type DetectedRightsEvidence = { kind: string; label: string; matchedText: string; scope: string; source: string };
-type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: false; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean };
-type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: false }; content: string };
+type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean };
+type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
 
 interface Props {
   owner: string;
@@ -587,7 +587,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } as RightsCandidate : undefined);
     if (!selected || sourceDownloadBusy) return;
     if (saveToSpace && !selectedCandidate) {
-      setQuarantineMessage("Cette page n’est pas encore inscrite au registre documentaire : le fichier peut être téléchargé, mais son enregistrement dans la quarantaine nécessite d’abord son inscription et la vérification des droits.");
+      setQuarantineMessage("Cette page n’est pas encore inscrite au registre documentaire : le fichier peut être téléchargé, mais son enregistrement en quarantaine nécessite son inscription dans le registre documentaire.");
       return;
     }
     let downloadedSuccessfully = false;
@@ -1279,7 +1279,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-sm font-bold text-slate-900">{selectedSource.title}</h2>
-                <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="block truncate text-[10px] text-blue-700 underline">Site original · {selectedSource.url}</a>
+                <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-1 inline-flex min-h-9 max-w-full items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800"><ExternalLink className="size-3.5 shrink-0" />Ouvrir le site original</a><p className="mt-1 truncate text-[10px] text-slate-500">{selectedSource.url}</p>
               </div>
               <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { sourceReaderRequestRef.current += 1; setSourceReaderBusy(false); setSelectedSource(null); setSourceReader(null); setSourceDownloadLinks([]); }}>
                 <X className="size-4" />
@@ -1298,7 +1298,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <Share2 className="mr-1 size-3.5" />Partager
                 </Button>
               </div>
-              {!selectedWorkflowCandidate && <p className="w-full text-[10px] leading-4 text-amber-700">Enregistrement disponible après inscription automatique de la source dans le registre documentaire.</p>}
+              {!selectedWorkflowCandidate && <p className="w-full text-[10px] leading-4 text-amber-700">Cette source doit être inscrite au registre documentaire avant son enregistrement en quarantaine.</p>}
             </div>
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-slate-100 p-2">
