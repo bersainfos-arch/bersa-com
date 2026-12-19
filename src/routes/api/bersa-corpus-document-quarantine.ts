@@ -601,7 +601,7 @@ async function handleQuarantine(request) {
       : isDocx
       ? await (async () => {
           const mammoth = await import("mammoth");
-          const extractedDocx = await mammoth.extractRawText({ arrayBuffer: sourceBytes.slice().buffer as ArrayBuffer });
+          const extractedDocx = await mammoth.extractRawText({ buffer: sourceBytes });
           const parsed = extractBersaDocumentText(extractedDocx.value, "text/plain", {
             maximumInputCharacters: MAX_SOURCE_BYTES,
             maximumOutputCharacters: 500_000,
