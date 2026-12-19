@@ -671,8 +671,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       } else if (saveToSpace && serverQuarantineStatus === "ocr-required" && (contentType === "application/pdf" || contentType === "image/png" || contentType === "image/jpeg")) {
         setQuarantineMessage("Document original téléchargé. OCR des pages nécessaires…");
         const ocr = await runBersaDocumentOcr(new File([blob], fileName, { type: contentType }), {
-          maximumBytes: 8 * 1024 * 1024,
-          maximumPdfPages: 8,
+          maximumBytes: 47 * 1024 * 1024,
+          maximumPdfPages: 30_000,
           onProgress: (progress, status) => setQuarantineMessage(status + " (" + Math.round(progress * 100) + " %)"),
         });
         if (ocr.text.trim().length < 20) throw new Error("OCR terminé sans texte suffisamment fiable. L’original est téléchargé, mais reste hors quarantaine.");
