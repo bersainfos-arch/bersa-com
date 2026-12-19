@@ -1124,18 +1124,20 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </div>
         {quarantineDocuments.length === 0 ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">Aucun document enregistré.</p>
           : <div className="space-y-2">
-            {quarantineDocuments.map((document) => <label key={document.document_id} className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 hover:bg-slate-50">
-              <input type="checkbox" checked={selectedQuarantineDocumentIds.includes(document.document_id)}
-                onChange={(event) => setSelectedQuarantineDocumentIds((current) => event.target.checked ? [...current, document.document_id] : current.filter((id) => id !== document.document_id))}
-                className="mt-1 size-4 accent-blue-700" />
-              <span className="min-w-0 flex-1">
-                <span className="block break-all text-xs font-semibold text-slate-800">{document.document_id}</span>
-                <span className="mt-1 block text-[11px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères</span>
-                <span className="mt-1 block text-[10px] text-slate-400">{document.sha256.slice(0, 18)}…</span>
-              </span>
+            {quarantineDocuments.map((document) => <div key={document.document_id} className="flex items-start gap-3 rounded-xl border p-3 hover:bg-slate-50">
+              <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+                <input type="checkbox" checked={selectedQuarantineDocumentIds.includes(document.document_id)}
+                  onChange={(event) => setSelectedQuarantineDocumentIds((current) => event.target.checked ? [...current, document.document_id] : current.filter((id) => id !== document.document_id))}
+                  className="mt-1 size-4 accent-blue-700" />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-all text-xs font-semibold text-slate-800">{document.document_id}</span>
+                  <span className="mt-1 block text-[11px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères</span>
+                  <span className="mt-1 block text-[10px] text-slate-400">{document.sha256.slice(0, 18)}…</span>
+                </span>
+              </label>
               <Button type="button" size="sm" variant="outline" disabled={quarantinePreviewBusy}
-                onClick={(event) => { event.preventDefault(); void openQuarantinedDocument(document.document_id); }}><BookOpen className="size-4" /></Button>
-            </label>)}
+                onClick={() => void openQuarantinedDocument(document.document_id)}><BookOpen className="size-4" /></Button>
+            </div>)}
           </div>}
         {quarantinePreview && <div className="space-y-2 rounded-xl border bg-slate-50 p-3">
           <p className="text-xs font-semibold">Aperçu du document</p>
