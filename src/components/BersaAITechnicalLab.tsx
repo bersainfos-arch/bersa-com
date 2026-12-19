@@ -1113,17 +1113,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   : <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
             )}
           </div>
-          <div className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 border-t bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.08)] backdrop-blur">
-            <Button type="button" size="sm" variant="outline" className="min-h-11 flex-1" disabled={sourceDownloadBusy}
-              onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
-              {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Download className="mr-1 size-4" />}Télécharger
-            </Button>
-            <Button type="button" size="sm" className="min-h-11 flex-1" disabled={sourceDownloadBusy}
-              onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
-              {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Enregistrer
-            </Button>
-            <Button type="button" size="sm" variant="outline" className="min-h-11" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
-            {(sourceDownloadBusy || quarantineMessage) && <p role="status" aria-live="polite" className="basis-full text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document en cours…" : quarantineMessage}</p>}
+          <div className="border-t bg-white p-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" size="sm" variant="outline" className="min-h-12 w-full whitespace-nowrap" disabled={sourceDownloadBusy}
+                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
+                {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Download className="mr-1 size-4" />}Télécharger
+              </Button>
+              <Button type="button" size="sm" className="min-h-12 w-full whitespace-nowrap" disabled={sourceDownloadBusy}
+                onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}>
+                {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Enregistrer
+              </Button>
+            </div>
+            <Button type="button" size="sm" variant="outline" className="mt-2 min-h-11 w-full" disabled={!workflowDocumentReady || sourceDownloadBusy} onClick={showQuarantineStep}>Suivant</Button>
+            {(sourceDownloadBusy || quarantineMessage) && <p role="status" aria-live="polite" className="mt-2 text-xs leading-5 text-slate-700">{sourceDownloadBusy ? "Traitement du document en cours…" : quarantineMessage}</p>}
           </div>
         </section>}
       </section>}
