@@ -91,6 +91,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
 
   useEffect(() => {
+    if (!sourceReader?.url) return;
+    const url = sourceReader.url;
+    return () => URL.revokeObjectURL(url);
+  }, [sourceReader?.url]);
+
+  useEffect(() => {
     if (!downloadReady?.url) return;
     const url = downloadReady.url;
     return () => URL.revokeObjectURL(url);
@@ -1006,8 +1012,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <button type="button" disabled={!candidate || sourceReaderBusy} onClick={() => candidate && void openSourceInReader(candidate)} className="mt-2 block text-left text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2 disabled:opacity-60">{source.title}</button>
               {source.excerpt && <p className="mt-1 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button type="button" size="sm" variant="outline" disabled={!candidate} onClick={() => setRightsSelectedId(candidate?.candidateId ?? "")}><BookOpen className="mr-1 size-3" />Ouvrir dans BERSA</Button>
-                <Button type="button" size="sm" variant="default" disabled={!candidate || sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(candidate!.candidateId, true, true)}><Download className="mr-1 size-3" />Télécharger</Button>
+                <Button type="button" size="sm" variant="outline" disabled={!candidate || sourceReaderBusy} onClick={() => candidate && void openSourceInReader(candidate)}><BookOpen className="mr-1 size-3" />Ouvrir dans BERSA</Button>
+                
                 <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-9 items-center gap-1 rounded-md border px-3 text-xs font-medium text-slate-700">Site d’origine <ExternalLink className="size-3" /></a>
               </div>
             </article>;
