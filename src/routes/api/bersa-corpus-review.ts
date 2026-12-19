@@ -212,7 +212,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
     if (isPdf || contentType === "application/pdf") {
       const extracted = await extractBersaPdfText(raw, {
         maximumBytes: maximumDocumentBytes, maximumPages: 30_000,
-        maximumOutputCharacters: 50_000, minimumTextCharacters: 40,
+        maximumOutputCharacters: 500_000, minimumTextCharacters: 40,
       });
       if (extracted.extractionStatus === "extracted") {
         inspectionText = [extracted.title, extracted.authors.join(" "), extracted.text].filter(Boolean).join("\n");
@@ -231,7 +231,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       scannedImages = [...sourceText.matchAll(/<img\b/gi)].length;
       embeddedMediaElements = /<(?:iframe|object|embed|video|audio|picture|source|svg)\b/i.test(sourceText) || /url\(\s*https?:/i.test(sourceText) || /background(?:-image)?\s*:/i.test(sourceText) ? 1 : 0;
       const extracted = extractBersaDocumentText(sourceText, contentType.includes("json") ? "text/plain" : contentType, {
-        maximumInputCharacters: maximumDocumentBytes, maximumOutputCharacters: 50_000, minimumTextCharacters: 40,
+        maximumInputCharacters: maximumDocumentBytes, maximumOutputCharacters: 500_000, minimumTextCharacters: 40,
       });
       inspectionText = [sourceText, extracted.title, extracted.abstract, extracted.text].filter(Boolean).join("\n");
     } else {
