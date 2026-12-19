@@ -161,8 +161,10 @@ async function archiveQuarantinedDocuments(payload) {
     });
     if (error) throw new Error("Lecture du document " + documentId + " impossible : " + error.message);
     if (!document || document.trainingEligible !== false || document.extractionStatus !== "quarantined"
-      || typeof document.storagePath !== "string" || typeof document.dossierId !== "string"
-      || !DOSSIERS.has(document.dossierId) || !/^[a-f0-9]{64}$/.test(document.candidateId || "")
+      || document.storageBucket !== BUCKET || typeof document.storagePath !== "string"
+      || typeof document.dossierId !== "string" || typeof document.requestedUrl !== "string"
+      || !DOSSIERS.has(document.dossierId)
+      || !document.storagePath.startsWith("quarantine/" + document.dossierId + "/" + document.candidateId + "/") || !/^[a-f0-9]{64}$/.test(document.candidateId || "")
       || !/^[a-f0-9]{64}$/.test(document.sha256 || "")) {
       throw new Error("Document absent ou non conforme à la quarantaine BERSA : " + documentId);
     }
