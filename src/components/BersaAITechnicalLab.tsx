@@ -51,7 +51,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [selectedQuarantineDocumentIds, setSelectedQuarantineDocumentIds] = useState<string[]>([]);
   const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
   const [qualityBusy, setQualityBusy] = useState(false);
-  const [rightsPanelOpen, setRightsPanelOpen] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
   const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; rightsPending: number; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
@@ -1470,7 +1469,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       const result = await response.json() as {
         error?: string; archivedCount?: number; alreadyIndexedCount?: number;
-        dossierCount?: number; collectionId?: string; trainingEligible?: true; trainingPreparedCount?: number;
+        dossierCount?: number; collectionId?: string; trainingEligible?: boolean; indexed?: boolean; trainingPreparedCount?: number;
         trainingPendingRightsCount?: number; trainingCorpusTotalRecords?: number; documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
       };
       if (!response.ok || result.indexed !== true) {
