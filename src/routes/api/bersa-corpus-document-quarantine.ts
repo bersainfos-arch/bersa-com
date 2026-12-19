@@ -586,6 +586,11 @@ async function handleQuarantine(request) {
           minimumTextCharacters: 200,
         });
     const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim() : "";
+    const suppliedOcrWarnings = Array.isArray(payload.ocrWarnings)
+      ? payload.ocrWarnings.filter((warning) => typeof warning === "string").slice(0, 50).map((warning) => warning.slice(0, 500))
+      : [];
+    const ocrReportsIncomplete = suppliedOcrWarnings.some((warning) =>
+      /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning));
     const useOcr = isImage || ((isPdf || isDocx) && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
     if (useOcr && isDocx) {
       return Response.json({
@@ -618,7 +623,7 @@ async function handleQuarantine(request) {
     // Do not trust the browser's partial flag alone: compare the OCR page count
     // with the page count independently read from the original PDF on the server.
     const expectedOcrPages = isPdf ? sourcePdfPages : (isImage ? 1 : 0);
-    const ocrPartial = pendingOcr ? false : useOcr && (payload.ocrPartial === true
+    const ocrPartial = pendingOcr ? false : useOcr && (payload.ocrPartial === true || ocrReportsIncomplete
       || ocrPagesScanned === 0 || expectedOcrPages === 0 || ocrPagesScanned < expectedOcrPages);
     const extracted = pendingOcr
       ? {
@@ -632,6 +637,7 @@ async function handleQuarantine(request) {
       : useOcr
         ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [
             ...(nativeExtraction.warnings || []),
+            ...suppliedOcrWarnings.map((warning) => "OCR : " + warning),
             "Texte obtenu par OCR navigateur ; contrôle technique effectué séparément.",
             ...(ocrPartial ? ["OCR partiel confirmé : " + ocrPagesScanned + " page(s) traitée(s) sur " + (sourcePdfPages || "le nombre total inconnu") + ". Le document reste non éligible à l'entraînement."] : []),
           ] }
