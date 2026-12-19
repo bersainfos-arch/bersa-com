@@ -485,16 +485,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId) + "&quarantine=" + (saveToSpace ? "1" : "0"), {
+      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) + "&candidateId=" + encodeURIComponent(selected.candidateId) + "&quarantine=" + (saveToSpace && canQuarantine ? "1" : "0"), {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
       if (!response.ok) {
         const failure = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(failure.error || "Téléchargement direct impossible (HTTP " + response.status + ").");
       }
-      const contentType = (response.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
-      const supportedTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg"];
-      if (!supportedTypes.includes(contentType)) throw new Error("Format non pris en charge pour la quarantaine : " + (contentType || "inconnu") + ".");
+      const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
+      const quarantineSupportedTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg"];
+      const canQuarantine = quarantineSupportedTypes.includes(contentType);
       const blob = await response.blob();
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Document vide ou supérieur à 10 Mio.");
       const resolvedSourceUrl = response.headers.get("x-bersa-source-url") || selected.canonicalUrl;
@@ -514,10 +514,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setQuarantineContentType(contentType);
         setQuarantineContent("");
         setQuarantinePdfFile(new File([blob], fileName, { type: contentType }));
-      } else {
+      } else if (canQuarantine) {
         const normalizedType = contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType;
         setQuarantineContentType(normalizedType);
         setQuarantineContent(await blob.text());
+        setQuarantinePdfFile(null);
+      } else {
+        setQuarantineContentType(contentType);
+        setQuarantineContent("");
         setQuarantinePdfFile(null);
       }
       const objectUrl = downloadToDevice ? URL.createObjectURL(blob) : "";
@@ -541,6 +545,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (serverQuarantineStatus === "quarantined") {
         quarantinedSuccessfully = true;
         quarantinedDocumentId = response.headers.get("x-bersa-quarantine-document-id") || "";
+      } else if (saveToSpace && !canQuarantine) {
+        throw new Error("Ce fichier a été téléchargé dans son format original. Son type (" + contentType + ") n'est pas encore extractible pour l'archivage documentaire BERSA.");
       } else if (saveToSpace && serverQuarantineStatus === "ocr-required" && (contentType === "application/pdf" || contentType === "image/png" || contentType === "image/jpeg")) {
         setQuarantineMessage("Document original téléchargé. OCR des pages nécessaires…");
         const ocr = await runBersaDocumentOcr(new File([blob], fileName, { type: contentType }), {
