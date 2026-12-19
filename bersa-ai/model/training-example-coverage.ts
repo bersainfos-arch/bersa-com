@@ -17,11 +17,17 @@ export interface BersaTrainingExampleCoverage {
 export function assertBersaTrainingExampleCoverage(
   coverage: BersaTrainingExampleCoverage,
   minimumPerDossier = BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+  requiredDossierIds: readonly string[] = BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id),
 ): BersaTrainingExampleCoverage {
-  if (!Number.isSafeInteger(minimumPerDossier) || minimumPerDossier < 1) throw new Error("Minimum generated examples per dossier must be a positive safe integer.");
-  const requiredTotal = minimumPerDossier * BERSA_TRAINING_DOSSIERS.length;
-  const shortages = BERSA_TRAINING_DOSSIERS
-    .map((dossier) => ({ id: dossier.id, count: coverage.byDossier[dossier.id] ?? 0 }))
+  if (!Number.isSafeInteger(minimumPerDossier) || minimumPerDossier < 1
+    || !Array.isArray(requiredDossierIds) || requiredDossierIds.length === 0
+    || requiredDossierIds.some((id) => !BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === id))
+    || new Set(requiredDossierIds).size !== requiredDossierIds.length) {
+    throw new Error("Invalid BERSA generated-example coverage configuration.");
+  }
+  const requiredTotal = minimumPerDossier * requiredDossierIds.length;
+  const shortages = requiredDossierIds
+    .map((id) => ({ id, count: coverage.byDossier[id] ?? 0 }))
     .filter((item) => item.count < minimumPerDossier)
     .map((item) => `${item.id}: ${minimumPerDossier - item.count} exemple(s) manquant(s)`);
   if (coverage.total < requiredTotal || shortages.length) {
@@ -68,8 +74,9 @@ export async function countBersaGeneratedAsyncExamples(
 export async function assertBersaGeneratedAsyncExampleCoverage(
   streams: readonly (() => AsyncIterable<BersaTrainingExample>)[],
   minimumPerDossier = BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER,
+  requiredDossierIds: readonly string[] = BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id),
 ): Promise<BersaTrainingExampleCoverage> {
   return assertBersaTrainingExampleCoverage(
-    await countBersaGeneratedAsyncExamples(streams), minimumPerDossier,
+    await countBersaGeneratedAsyncExamples(streams), minimumPerDossier, requiredDossierIds,
   );
 }
