@@ -18,7 +18,7 @@ type QuarantinePreview = { document: { documentId: string; sha256: string; extra
 async function createBersaWebPageDocx(html: string, title: string, sourceUrl: string): Promise<Blob> {
   const parsed = new DOMParser().parseFromString(html, "text/html");
   parsed.querySelectorAll("script,style,noscript,svg,nav,header,footer,form,aside,iframe,template,[hidden],[aria-hidden='true']").forEach((node) => node.remove());
-  const root = parsed.querySelector("article,main,[role='main']") || parsed.body;
+  const root = parsed.body;
   const rawText = (root as HTMLElement).innerText || root.textContent || "";
   const pageText = rawText.replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (pageText.length < 200) throw new Error("La page ne contient pas 200 caractères de texte exploitable. Ouvrez la source originale et vérifiez son contenu avant l'enregistrement.");
