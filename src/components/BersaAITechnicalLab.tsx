@@ -656,8 +656,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         downloadAnchor.remove();
         downloadedSuccessfully = true;
         setDownloadReady({ url: objectUrl, name: fileName });
-        // Le parcours reste sur la page source : Suivant apparaît après le téléchargement.
-        setWorkflowDocumentReady(true);
       }
       setDownloadFallbackUrl("");
 
@@ -713,7 +711,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       } else {
         setWorkflowDocumentReady(true);
-        setQuarantineMessage("Téléchargement original terminé : " + fileName + ". Vous pouvez poursuivre. Pour l'entraînement, le document devra ensuite être enregistré et vérifié.");
+        setQuarantineMessage("Téléchargement original terminé : " + fileName + ". Pour l’entraînement, le document devra ensuite être enregistré et vérifié.");
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : "erreur inconnue.";
@@ -733,29 +731,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setDownloadFallbackUrl("");
         setQuarantineMessage("Enregistrement non effectué : BERSA n’a pas pu récupérer le document original, il n’a donc rien ajouté à la quarantaine. " + detail + " Ouvrez le site d’origine ou réessayez avec une source accessible.");
       } else {
+        setWorkflowDocumentReady(false);
         setDownloadReady(null);
         setDownloadFallbackUrl("");
-        // Le téléchargement de secours contient uniquement les métadonnées et l'extrait
-        // réellement fournis par le moteur ; il n'est jamais présenté comme le document original.
-        const information = [
-          selected.title || "Source documentaire BERSA",
-          "",
-          selected.excerpt || "Aucun extrait textuel fourni par le moteur de recherche.",
-          "",
-          "Adresse de la source : " + selected.canonicalUrl,
-          "Téléchargement du fichier original : indisponible depuis BERSA (" + detail + ").",
-        ].join("\\n");
-        const fallbackBlob = new Blob([information], { type: "text/plain;charset=utf-8" });
-        const fallbackUrl = URL.createObjectURL(fallbackBlob);
-        const fallbackAnchor = document.createElement("a");
-        fallbackAnchor.href = fallbackUrl;
-        fallbackAnchor.download = ((selected.title || "information-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "information-bersa") + ".txt";
-        fallbackAnchor.rel = "noopener";
-        document.body.appendChild(fallbackAnchor);
-        fallbackAnchor.click();
-        fallbackAnchor.remove();
-        setDownloadReady({ url: fallbackUrl, name: fallbackAnchor.download });
-        setQuarantineMessage("Les informations disponibles ont été téléchargées en fichier texte. Le document original n’a pas pu être récupéré automatiquement : " + detail + ". Vous pouvez toujours l’ouvrir sur le site d’origine.");
+        setQuarantineMessage("Le document original n’a pas été téléchargé ni enregistré. " + detail + " Ouvrez le site d’origine ; si une vérification humaine est demandée, téléchargez le vrai fichier puis importez-le dans la zone prévue.");
       }
     } finally { setSourceDownloadBusy(false); }
   }
