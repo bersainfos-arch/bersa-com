@@ -394,7 +394,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     try {
       const result = await runBersaDocumentOcr(rightsOcrFile, {
         maximumBytes: 8 * 1024 * 1024,
-        maximumPdfPages: 8,
+        maximumPdfPages: 30_000,
         onProgress: (progress, status) => {
           setRightsOcrMessage(status + " · " + Math.round(progress * 100) + " %");
         },
