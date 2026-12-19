@@ -53,8 +53,10 @@ async function handleDiscovery(request: Request) {
   try {
     const payload = await readBody(request);
     const dossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
+    const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 300) : "";
+    if (query && query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
     if (!DOSSIERS.has(dossierId)) return Response.json({ error: "Domaine documentaire inconnu." }, { status: 400 });
-    const discovered = await discoverBersaDossierSources(dossierId, { maximumCandidates: 50 });
+    const discovered = await discoverBersaDossierSources(dossierId, { maximumCandidates: 50, ...(query ? { query } : {}) });
     const report = await syncBersaDiscoveredSourcesWithServer(dossierId, discovered.candidates);
     return Response.json({
       status: "discovery-complete",
