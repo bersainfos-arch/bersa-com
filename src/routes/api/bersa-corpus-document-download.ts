@@ -87,16 +87,19 @@ async function fetchTrustedDocument(initial: URL) {
   let current = initial;
   for (let hop = 0; hop < 4; hop += 1) {
     await assertDocumentRobotsAllows(current);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    let response: Response;
-    try {
-      response = await fetch(current.toString(), {
-        redirect: "manual", signal: controller.signal,
-        headers: { accept: "application/pdf,application/xhtml+xml,text/html,application/xml,text/xml,text/plain;q=0.9,*/*;q=0.1", "user-agent": "BERSA-LM-Document-Intake/1.0" },
-        cache: "no-store",
-      });
-    } finally { clearTimeout(timer); }
+    // Keep the timeout signal alive while the response body is streamed,
+    // not only until the server sends its headers. Large public documents can
+    // take longer than a short header timeout without being stalled.
+    const signal = AbortSignal.timeout(45_000);
+    const response = await fetch(current.toString(), {
+      redirect: "manual", signal,
+      headers: {
+        accept: "application/pdf,application/xhtml+xml,text/html,application/xml,text/xml,text/plain;q=0.9,*/*;q=0.1",
+        "accept-encoding": "identity",
+        "user-agent": "BERSA-LM-Document-Intake/1.0",
+      },
+      cache: "no-store",
+    });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
       if (!location || hop === 3) throw new Error("Redirection du document impossible à vérifier.");
@@ -158,6 +161,7 @@ function inspectPublicDownloadLinks(html: string, pageUrl: string) {
 async function readLimitedBody(response: Response) {
   const declared = Number(response.headers.get("content-length") || 0);
   if (declared > MAX_BYTES) throw new Error("Document supérieur à 47 Mio : téléchargement direct refusé.");
+  if (response.status === 204 || response.status === 205) throw new Error("La source a répondu sans contenu documentaire.");
   const reader = response.body?.getReader();
   if (!reader) throw new Error("Contenu du document inaccessible.");
   const chunks: Uint8Array[] = [];
