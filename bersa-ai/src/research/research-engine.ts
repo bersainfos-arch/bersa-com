@@ -8,6 +8,7 @@ export interface RankedResearchSource {
   publishedAt?: string;
   updatedAt?: string;
   downloadable?: boolean;
+  contentFetched?: boolean;
 }
 const LEGAL_TERMS = /droit|jurid|loi|code|constitution|jurisprudence|tribunal|cour|cpi|ohada|rdc|congo|décret|arrêté|ordonnance|législation|responsabilité|infraction|pénal/i;
 const SCIENTIFIC_TERMS = /étude|recherche|scientifique|mémoire|thèse|article|publication|revue|statistique|donnée|santé|économie|climat|intelligence artificielle|science|technologie/i;
