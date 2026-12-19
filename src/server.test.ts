@@ -13,6 +13,13 @@ describe("BERSA AI web search parsers", () => {
     ]);
   });
 
+  it("retains up to ten distinct Google results instead of stopping after five", () => {
+    const html = Array.from({ length: 12 }, (_, index) =>
+      `<a href="https://publisher${index}.org/article"><h3>Résultat ${index}</h3><div class="VwiC3b">Extrait ${index}</div></a>`
+    ).join("");
+    expect(parseGoogleResults(html)).toHaveLength(10);
+  });
+
   it("extracts Google redirect and direct result URLs while excluding Google-owned links", () => {
     const html = `<a href="https://www.google.com/url?q=https%3A%2F%2Fexample.org%2Fdoc%3Fa%3D1%26b%3D2"><h3>Résultat Google</h3><div class="VwiC3b">Extrait Google</div></a><a href="https://example.net/page"><h3>Résultat direct</h3></a><a href="https://www.google.com/search?q=other"><h3>Page Google interne</h3></a>`;
     expect(parseGoogleResults(html)).toMatchObject([
