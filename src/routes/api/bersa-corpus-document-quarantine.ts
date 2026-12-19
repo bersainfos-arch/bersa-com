@@ -895,7 +895,8 @@ async function handleValidateDocument(request: Request): Promise<Response> {
     return Response.json({ error: integrity.error || "Le contrôle automatique d'intégrité n'a pas réussi." }, { status: checked.status || 409 });
   }
   const checkedDocument = integrity.document as {
-    dossierId?: string; candidateId?: string; extractedCharacters?: number; ocrPartial?: boolean; finalUrl?: string;
+    dossierId?: string; candidateId?: string; extractedCharacters?: number; ocrPartial?: boolean;
+    finalUrl?: string; trainingEligible?: boolean;
   } | undefined;
   if (!checkedDocument || Number(checkedDocument.extractedCharacters) < 200 || checkedDocument.ocrPartial === true
     || isAccessChallengeContent((integrity as { content?: string }).content, checkedDocument.finalUrl)) {
@@ -904,19 +905,14 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   if (!checkedDocument.dossierId || !checkedDocument.candidateId) {
     return Response.json({ error: "Métadonnées de provenance manquantes : validation suspendue." }, { status: 409 });
   }
-  // Cette étape valide uniquement l'intégrité et l'extraction technique.
-  // L'autorisation humaine est enregistrée séparément dans le registre des droits.
-  // L'indexation reste possible sans autorisation ; l'admission à l'entraînement
-  // est toujours filtrée dans archiveQuarantinedDocuments par une décision approuvée.
-  const { data, error } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
-    p_document_id: documentId,
-  });
-  if (error) return Response.json({ error: "Validation technique impossible : " + error.message }, { status: 409 });
+  // Cette étape ne modifie jamais l'admissibilité à l'entraînement.
+  // La confirmation humaine autorise uniquement l'indexation documentaire.
+  // Les contrôles d'admission au corpus d'entraînement restent indépendants.
   return Response.json({
     status: "validated",
-    document: data,
+    document: integrity.document,
     integrityVerified: true,
-    trainingEligible: data?.trainingEligible === true,
+    trainingEligible: checkedDocument.trainingEligible === true,
     humanAuthorizationRequired: true,
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
