@@ -92,6 +92,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
   const [quarantinePreview, setQuarantinePreview] = useState<QuarantinePreview | null>(null);
   const [quarantinePreviewBusy, setQuarantinePreviewBusy] = useState(false);
+  const [quarantineOcrRetryBusy, setQuarantineOcrRetryBusy] = useState(false);
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
   const [sourceDownloadLinks, setSourceDownloadLinks] = useState<Array<{ url: string; label: string; format: string }>>([]);
@@ -1093,6 +1094,84 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
+  async function retryQuarantinedDocumentOcr(documentId: string) {
+    if (quarantineOcrRetryBusy) return;
+    const source = quarantineDocuments.find((item) => item.document_id === documentId);
+    if (!source || source.ocr_partial !== true
+      || (source.media_type !== "application/pdf" && !source.media_type.startsWith("image/"))) {
+      setQuarantineMessage("La reprise OCR est réservée aux PDF et images signalés comme partiels.");
+      return;
+    }
+    setQuarantineOcrRetryBusy(true);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const originalResponse = await fetch(
+        "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1",
+        { headers: { authorization: "Bearer " + token }, cache: "no-store" },
+      );
+      if (!originalResponse.ok) {
+        const failure = await originalResponse.json().catch(() => ({})) as { error?: string };
+        throw new Error(failure.error || "Original conservé introuvable.");
+      }
+      const originalBlob = await originalResponse.blob();
+      if (!originalBlob.size || originalBlob.size > 47 * 1024 * 1024) {
+        throw new Error("L’original dépasse la limite de 47 Mio ou est vide.");
+      }
+      const file = new File([originalBlob], "bersa-source-original", { type: source.media_type });
+      const ocr = await runBersaDocumentOcr(file, {
+        maximumBytes: 47 * 1024 * 1024,
+        maximumPdfPages: 30_000,
+        onProgress: (progress, status) =>
+          setQuarantineMessage("Reprise OCR · " + status + " · " + Math.round(progress * 100) + " %"),
+      });
+      if (ocr.text.trim().length < 200 || ocr.pagesScanned < 1) {
+        throw new Error("OCR insuffisant : au moins 200 caractères et une page traitée sont nécessaires.");
+      }
+      const bytes = new Uint8Array(await originalBlob.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      const retry = await fetch("/api/bersa-corpus-document-quarantine", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({
+          dossierId: source.dossier_id,
+          candidateId: source.candidate_id,
+          contentType: source.media_type,
+          sourceEncoding: "base64",
+          sourceUrl: source.final_url,
+          sourceContent: btoa(binary),
+          ocrText: ocr.text,
+          ocrPagesScanned: ocr.pagesScanned,
+          ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
+        }),
+      });
+      const result = await retry.json() as {
+        error?: string;
+        document?: { documentId?: string; candidateId?: string };
+        trainingEligible?: boolean;
+        ocrPartial?: boolean;
+      };
+      if (!retry.ok || !result.document?.documentId) {
+        throw new Error(result.error || "Enregistrement du nouvel OCR impossible.");
+      }
+      setSelectedQuarantineDocumentIds((current) =>
+        current.includes(result.document!.documentId!) ? current : [...current, result.document!.documentId!]);
+      await loadQuarantinedDocuments(true, source.candidate_id);
+      setQuarantineMessage(result.trainingEligible
+        ? "Nouvelle extraction complète conservée. Le document peut maintenant passer aux contrôles techniques et de droits."
+        : "Nouvelle extraction conservée, mais elle reste partielle ou non admissible. L’original précédent a été préservé.");
+      await openQuarantinedDocument(result.document.documentId);
+    } catch (error) {
+      setQuarantineMessage(error instanceof Error ? error.message : "Reprise OCR impossible.");
+    } finally {
+      setQuarantineOcrRetryBusy(false);
+    }
+  }
+
   async function openQuarantinedDocument(documentId: string) {
     if (quarantinePreviewBusy) return;
     setQuarantinePreviewBusy(true);
@@ -1628,6 +1707,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Texte extrait</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Original</Button>
+            {quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.ocr_partial === true && <Button type="button" size="sm" variant="outline" disabled={quarantineOcrRetryBusy} onClick={() => void retryQuarantinedDocumentOcr(quarantinePreview.document.documentId)}>
+              {quarantineOcrRetryBusy ? <LoaderCircle className="mr-1 size-3 animate-spin" /> : <RefreshCw className="mr-1 size-3" />}Reprendre OCR
+            </Button>}
           </div>
         </div>}
         <div className="grid grid-cols-2 gap-3 border-t pt-3">
