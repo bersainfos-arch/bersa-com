@@ -501,6 +501,39 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } finally { setRightsBusy(false); }
   }
 
+  async function saveRetrievedPageToQuarantine(candidate: RightsCandidate, contentType: string, content: string) {
+    if (!content.trim() || new TextEncoder().encode(content).byteLength > 47 * 1024 * 1024) return false;
+    const { data, error } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (error || !token) throw new Error("Session expirée : la page récupérée n’a pas été conservée.");
+    const response = await fetch("/api/bersa-corpus-document-quarantine", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({
+        dossierId: candidate.dossierId || corpusDossier,
+        candidateId: candidate.candidateId || "",
+        contentType,
+        sourceEncoding: "text",
+        sourceUrl: candidate.canonicalUrl,
+        sourceContent: content,
+      }),
+    });
+    const result = await response.json() as {
+      error?: string; characterCount?: number;
+      document?: { sha256?: string; documentId?: string; candidateId?: string };
+    };
+    if (!response.ok) throw new Error(result.error || "La page récupérée n’a pas pu être conservée en quarantaine.");
+    setWorkflowDocumentReady(true);
+    if (result.document?.documentId) {
+      setSelectedQuarantineDocumentIds((current) => current.includes(result.document!.documentId!)
+        ? current : [...current, result.document!.documentId!]);
+    }
+    void loadQuarantinedDocuments(true, result.document?.candidateId || candidate.candidateId);
+    setQuarantineMessage("Contenu de la page récupéré et conservé automatiquement en quarantaine privée (" +
+      (result.characterCount ?? content.length).toLocaleString() + " caractères). Le document reste exclu de l’entraînement jusqu’à validation.");
+    return true;
+  }
+
   async function openSourceInReader(candidate: RightsCandidate) {
     const requestId = ++sourceReaderRequestRef.current;
     setSourceReaderBusy(true);
@@ -550,10 +583,22 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (requestId !== sourceReaderRequestRef.current) return;
         const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
         setSourceReader({ candidateId: candidate.candidateId, contentType: "text/html", text: "", url });
+        setQuarantineSourceUrl(candidate.canonicalUrl);
+        setQuarantineContentType("text/html");
+        setQuarantineContent(html);
+        setQuarantinePdfFile(null);
+        setQuarantineMessage("Page complète récupérée. Conservation automatique en quarantaine…");
+        await saveRetrievedPageToQuarantine(candidate, "text/html", html);
       } else if (contentType.startsWith("text/") || contentType.includes("xml") || contentType.includes("json")) {
         const text = await blob.text();
         if (requestId !== sourceReaderRequestRef.current) return;
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: text.slice(0, 1_000_000), url: "" });
+        setQuarantineSourceUrl(candidate.canonicalUrl);
+        setQuarantineContentType(contentType);
+        setQuarantineContent(text);
+        setQuarantinePdfFile(null);
+        setQuarantineMessage("Contenu complet récupéré. Conservation automatique en quarantaine…");
+        await saveRetrievedPageToQuarantine(candidate, contentType, text);
       } else {
         throw new Error("Le site a fourni un format qui ne peut pas être prévisualisé ici. Utilisez « Site d’origine » ou téléchargez le fichier.");
       }
