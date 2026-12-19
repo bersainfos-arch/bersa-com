@@ -919,55 +919,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     "economy-development": "Économie et développement", health: "Santé",
     environment: "Environnement",
   } as Record<string, string>)[id] || "À classer";
-  async function advanceWorkflowStep() {
-    if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsOcrBusy) return;
-    setWorkflowNavigationMessage("");
-    if (workflowStep === 1 && (!rightsCandidates.length || !rightsSelectedId)) {
-      setWorkflowNavigationMessage("Lancez la recherche et sélectionnez un document avant de continuer.");
-      return;
-    }
-    if (workflowStep === 2 || workflowStep === 3) {
-      const { data, error } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (error || !token) {
-        setWorkflowNavigationMessage("Session expirée. Reconnectez-vous puis réessayez.");
-        return;
-      }
-      setQuarantineListBusy(true);
-      try {
-        const selectedCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
-        if (!selectedCandidate) {
-          setWorkflowNavigationMessage("Sélectionnez d’abord un résultat.");
-          return;
-        }
-        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(selectedCandidate.dossierId) + "&limit=100", {
-          headers: { authorization: "Bearer " + token }, cache: "no-store",
-        });
-        const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
-        if (!response.ok) {
-          setWorkflowNavigationMessage(result.error || "Lecture de la quarantaine impossible.");
-          return;
-        }
-        const documents = result.documents ?? [];
-        setQuarantineDocuments(documents);
-        const selectedDocument = documents.find((item) => item.candidate_id === rightsSelectedId);
-        if (!selectedDocument) {
-          setWorkflowNavigationMessage("Téléchargez d’abord le document sélectionné : il sera enregistré automatiquement dans le stockage privé.");
-          return;
-        }
-        if (workflowStep === 3 && selectedDocument.extracted_characters <= 0) {
-          setWorkflowNavigationMessage("Le document est conservé, mais son texte n’est pas encore exploitable. Vérifiez le fichier ou relancez l’extraction.");
-          return;
-        }
-      } catch (error) {
-        setWorkflowNavigationMessage(error instanceof Error ? error.message : "Vérification du document impossible.");
-        return;
-      } finally {
-        setQuarantineListBusy(false);
-      }
-    }
-    setWorkflowNavigationMessage("");
-    setWorkflowStep((step) => Math.min(4, step + 1));
+  function returnToSearchStep() {
+    if (!sourceDownloadBusy) setWorkflowStep(1);
+  }
+
+  function showQuarantineStep() {
+    if (sourceDownloadBusy || quarantineListBusy) return;
+    setWorkflowStep(3);
+    void loadQuarantinedDocuments(true);
   }
 
   return (
