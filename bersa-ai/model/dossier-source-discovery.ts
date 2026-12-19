@@ -134,18 +134,15 @@ export async function discoverBersaDossierSources(
   // Une requête libre doit rester identique quel que soit le dossier de destination.
   // Le classement thématique intervient après la recherche, jamais en modifiant les mots saisis.
   const directQueryUrl = requestedQuery ? canonicalHttpUrl(requestedQuery) : null;
-  // One user search fans out into complementary variants. This avoids returning
-  // only the first page of one provider while keeping the request bounded.
+  // One user search already fans out across the general engines and
+  // specialist repositories. Do not launch four complete multi-provider
+  // searches for the same click: that multiplies requests, triggers throttling
+  // and can keep the quarantine workflow waiting.
   const searchQueries = directQueryUrl
-    ? [requestedQuery]
+    ? []
     : requestedQuery.length >= 3
-      ? [...new Set([
-          requestedQuery,
-          requestedQuery + " document PDF mémoire thèse article",
-          requestedQuery + " source officielle étude rapport recherche",
-          requestedQuery + " open access repository archive publication",
-        ])]
-      : profile.queries.slice(0, 4);
+      ? [requestedQuery]
+      : profile.queries.slice(0, 2);
   const results = await Promise.all(searchQueries.map(async (query) => {
     try { return await searchPublicWeb(query, options.signal); }
     catch (error) {
