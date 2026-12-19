@@ -7,6 +7,7 @@ export interface RankedResearchSource {
   provider: ResearchProvider | "Wikimedia" | "Crossref" | "URL directe" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT" | "OpenAlex Publishers" | "OpenAlex Sources" | "Crossref Members" | "Internet Archive" | "Zenodo" | "HAL" | "OpenAIRE" | "World Bank Documents";
   publishedAt?: string;
   updatedAt?: string;
+  downloadable?: boolean;
 }
 const LEGAL_TERMS = /droit|jurid|loi|code|constitution|jurisprudence|tribunal|cour|cpi|ohada|rdc|congo|décret|arrêté|ordonnance|législation|responsabilité|infraction|pénal/i;
 const SCIENTIFIC_TERMS = /étude|recherche|scientifique|mémoire|thèse|article|publication|revue|statistique|donnée|santé|économie|climat|intelligence artificielle|science|technologie/i;
@@ -171,7 +172,7 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
       // substantive documents as evidence for the user's factual question.
       score: (directoryRecord ? 0 : authorityScore(domainOf(source.url), query) * 2)
         + relevanceScore(source, query) + (directoryRecord ? 0 : freshnessScore(source, query))
-        + (source.url.startsWith("https://") ? 1 : 0),
+        + (source.url.startsWith("https://") ? 1 : 0) + (source.downloadable === true ? 8 : source.downloadable === false ? -2 : 0),
       host: domainOf(source.url),
     };
   }).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
