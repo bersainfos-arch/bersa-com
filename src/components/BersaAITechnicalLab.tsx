@@ -586,6 +586,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     if (!selected || sourceDownloadBusy) return;
     let downloadedSuccessfully = false;
     let quarantinedSuccessfully = false;
+    let humanActionRequired = false;
     let quarantinedDocumentId = "";
     let downloadedName = "document";
     setSourceDownloadBusy(true);
@@ -605,6 +606,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (!response.ok) {
         const failure = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(failure.error || "Téléchargement direct impossible (HTTP " + response.status + ").");
+      }
+      if (response.headers.get("x-bersa-human-action-required") === "1") {
+        humanActionRequired = true;
+        setWorkflowDocumentReady(true);
+        throw new Error("Ce site exige un clic ou une vérification humaine. Ouvrez « Site original », effectuez le contrôle, téléchargez le vrai document, puis importez-le dans la zone prévue.");
       }
       const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
       const quarantineSupportedTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg"];
@@ -711,7 +717,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : "erreur inconnue.";
-      if (downloadedSuccessfully) {
+      if (humanActionRequired) {
+        setDownloadReady(null);
+        setDownloadFallbackUrl("");
+        setQuarantineMessage(detail);
+      } else if (downloadedSuccessfully) {
         setDownloadFallbackUrl("");
         if (quarantinedSuccessfully) {
           setQuarantineMessage("Document téléchargé et conservé en quarantaine privée. Le registre n’a pas pu être actualisé automatiquement : utilisez « Charger les sources ». " + detail + " Le fichier téléchargé reste disponible : " + downloadedName + ".");
