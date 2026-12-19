@@ -285,7 +285,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         try {
           const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(dossierId) + "&limit=5000", {
             headers: { authorization: "Bearer " + token }, cache: "no-store",
-            signal: AbortSignal.timeout(2_500),
+            signal: AbortSignal.timeout(800),
           });
           const result = await response.json().catch(() => ({})) as { error?: string; candidates?: RightsCandidate[] };
           if (!response.ok) return {
