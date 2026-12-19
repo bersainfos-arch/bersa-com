@@ -47,7 +47,7 @@ export async function createBersaWebPageDocx(
   const root = parsed?.body;
   const rawText = root ? ((root as HTMLElement).innerText || root.textContent || "") : content;
   const pageText = rawText.replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-  const totalExtractedCharacters = pageText.length + structuredDataLines.join("\\n").length;
+  const totalExtractedCharacters = pageText.length + structuredDataLines.join("\n").length;
   if (totalExtractedCharacters < 200) {
     throw new Error("La page ne contient pas 200 caractères de texte exploitable. Ouvrez la source originale et vérifiez son contenu avant l'enregistrement.");
   }
