@@ -50,8 +50,8 @@ export function BersaHomeSearch() {
     try {
       const { data, error } = await supabase.auth.getUser();
       if (error) throw error;
-      const owner = data.user?.id ?? "guest";
-      const saved = await saveResearchSources(owner, [{
+      if (!data.user?.id) throw new Error("Connectez-vous à BERSA pour enregistrer cette référence dans votre espace personnel.");
+      const saved = await saveResearchSources(data.user.id, [{
         title: source.title, url: source.url, excerpt: source.excerpt || source.title,
         provider: source.provider, ...(source.publishedAt ? { publishedAt: source.publishedAt } : {}),
       }]);
