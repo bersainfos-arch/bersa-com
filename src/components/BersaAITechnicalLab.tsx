@@ -237,8 +237,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           authorization: "Bearer " + token,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ dossierId: corpusDossier, corpusId: corpusId.trim(), jsonl }),
-      });
+        body: JSON.stringify({ dossierId: corpusDossier, corpusId: corpusId.trim(), jsonl }),      });
       const result = await response.json() as {
         error?: string; newlyAcceptedRecords?: number; newlyRejectedRecords?: number;
         totalAcceptedRecords?: number; trainingStarted?: boolean;
@@ -477,8 +476,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsMessage("Le brouillon doit être relu dans le champ « Justification préremplie », puis la case de confirmation humaine doit être cochée. Le texte est conservé ci-dessous.");
       setRightsSaveStatus("error");
       document.getElementById("bersa-rights-draft")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      document.getElementById("bersa-rights-draft")?.focus();
-      return;
+      document.getElementById("bersa-rights-draft")?.focus();      return;
     }
     if (rightsDecision === "approved" && (!rightsCommercial || !rightsDerivative)) {
       reject("Échec : confirmez explicitement les droits d’usage commercial et d’adaptation.");
@@ -717,8 +715,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
         setQuarantineSourceUrl(candidate.canonicalUrl);
         await saveRetrievedBinaryToQuarantine(candidate, contentType, blob);
-      } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
-        const mammoth = await import("mammoth");
+      } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {        const mammoth = await import("mammoth");
         if (requestId !== sourceReaderRequestRef.current) return;
         const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
         if (requestId !== sourceReaderRequestRef.current) return;
@@ -758,7 +755,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       // extrait. Laisser le lecteur afficher l'URL réelle et proposer son ouverture
       // externe lorsque le serveur distant interdit l'intégration en iframe.
       setSourceReader(null);
-      setQuarantineMessage("Le chargement intégré a échoué : " + detail + " Utilisez « Ouvrir le site original » pour consulter la page complète.");
+      // L'utilisateur peut consulter le lien original dans un nouvel onglet,
+      // puis revenir ici pour importer manuellement le fichier à l'étape suivante.
+      setWorkflowDocumentReady(true);
+      setQuarantineMessage("Le chargement intégré a échoué : " + detail + " Ouvrez le lien original en un clic, puis revenez ici : Télécharger + enregistrer, Enregistrer et Suivant restent disponibles.");
     } finally {
       if (requestId === sourceReaderRequestRef.current) setSourceReaderBusy(false);
     }
@@ -957,8 +957,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       dossierId: corpusDossier, candidateId: "", canonicalUrl: selectedSource.url,
       title: selectedSource.title, provider: "URL ouverte manuellement", excerpt: selectedSource.excerpt,
       status: "discovered", latestReview: null,
-    } as RightsCandidate : undefined);
-    if (!selected || quarantineBusy) return;
+    } as RightsCandidate : undefined);    if (!selected || quarantineBusy) return;
     const isPdf = quarantineContentType === "application/pdf";
     const isImage = quarantineContentType === "image/png" || quarantineContentType === "image/jpeg";
     const isDocx = quarantineContentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -1197,8 +1196,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({
           dossierId: source.dossier_id,
-          candidateId: source.candidate_id,
-          contentType: source.media_type,
+          candidateId: source.candidate_id,          contentType: source.media_type,
           sourceEncoding: "base64",
           acquisitionMethod: source.acquisition_method || "unknown",
           sourceUrl: source.final_url,
@@ -1437,8 +1435,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         } catch (cause) {
           return { documentId, title: documentId, valid: false,
             detail: cause instanceof Error ? cause.message : "Vérification impossible" };
-        }
-      }));
+        }      }));
       setQualityReport(report);
       if (report.every((item) => item.valid)) setWorkflowStep(4);
       else setWorkflowStep(3);
@@ -1592,8 +1589,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {documentSearchSources.map((source, index) => {
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={() => { setSelectedSource(source); setQuarantineSourceUrl(source.url); setWorkflowDocumentReady(true); }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={() => { setSelectedSource(source); setQuarantineSourceUrl(source.url); setWorkflowDocumentReady(true); }}
                 className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
             </article>;
@@ -1604,7 +1603,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-sm font-bold text-slate-900">{selectedSource.title}</h2>
-                <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-1 inline-flex min-h-9 max-w-full items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800"><ExternalLink className="size-3.5 shrink-0" />Ouvrir le site original</a><p className="mt-1 truncate text-[10px] text-slate-500">{selectedSource.url}</p>
+                <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={() => setWorkflowDocumentReady(true)} className="mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 text-xs font-bold text-blue-900"><ExternalLink className="size-4 shrink-0" />Ouvrir le lien original</a><p className="mt-1 truncate text-[10px] text-slate-500">{selectedSource.url}</p>
               </div>
               <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { sourceReaderRequestRef.current += 1; setSourceReaderBusy(false); setSelectedSource(null); setSourceReader(null); setSourceDownloadLinks([]); }}>
                 <X className="size-4" />
@@ -1677,8 +1676,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             {quarantineListBusy ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Database className="mr-1 size-4" />}Actualiser
           </Button>
         </div>
-        <div className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">
-          <div>
+        <div className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">          <div>
             <h3 className="text-sm font-bold text-slate-900">Ajouter un document téléchargé</h3>
           </div>
           <label htmlFor="bersa-step2-manual-source-url" className="block text-xs font-semibold text-slate-800">Lien d’origine du document (HTTPS)</label>
