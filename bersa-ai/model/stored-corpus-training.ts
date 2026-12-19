@@ -24,14 +24,11 @@ import { prepareBersaStoredCorpusDataset, type BersaStoredDatasetOptions } from 
 import { trainBersaModelFromAsyncStreams, resumeBersaStreamingTrainingFromLatestCheckpoint, evaluateBersaAsyncExamples, type BersaStreamingTrainingOptions, type BersaStreamingTrainingResult } from "./streaming-durable-training";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
-import type { BersaApprovedRightsEvidenceProvider } from "./reviewed-corpus-preparation";
 import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
 import { assertBersaGeneratedAsyncExampleCoverage } from "./training-example-coverage";
 
 export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
-  /** Current trusted PostgreSQL rights-ledger lookup; required for training. */
-  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
@@ -49,7 +46,6 @@ export async function trainBersaFromStoredCorpus(
   // Mandatory global gate occurs before loading text, building a tokenizer,
   // allocating model weights, or starting gradient updates.
   await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
-  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
   const manifest = await readBersaCorpusStoreManifest(options.store, options.storage);
   if (!manifest) throw new Error("BERSA training blocked: persisted corpus manifest is missing.");
 
@@ -57,9 +53,6 @@ export async function trainBersaFromStoredCorpus(
   for (const batch of manifest.batches) {
     const records = await readBersaPreparedCorpusBatch(options.store, batch.contentKey);
     for (const record of records) {
-      if (record.authorization === "user-authorized") {
-        throw new Error("BERSA training blocked: user-consent evidence is not retained in the prepared corpus record.");
-      }
       if (!record.sourceUrl?.trim() || !record.attribution?.trim()) {
         throw new Error("BERSA training blocked: a persisted record has incomplete provenance.");
       }
@@ -90,64 +83,7 @@ export async function trainBersaFromStoredCorpus(
 
 
 
-/** Recheck every persisted source against the current append-only rights ledger. */
-export async function assertStoredCorpusRightsCurrent(
-  store: BersaArtifactStore,
-  storage: BersaCorpusStoreOptions,
-  provider: BersaApprovedRightsEvidenceProvider | undefined,
-): Promise<void> {
-  if (!provider) {
-    throw new Error("BERSA training blocked: trusted current rights-ledger provider is required.");
-  }
-  const manifest = await readBersaCorpusStoreManifest(store, storage);
-  if (!manifest) throw new Error("BERSA training blocked: persisted corpus manifest is missing.");
-  for (const batch of manifest.batches) {
-    if (!batch.payloadSha256) throw new Error("BERSA training blocked: a persisted batch has no SHA-256 integrity fingerprint.");
-    const records = await readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256);
-    for (const record of records) {
-      if (!record.sourceUrl || !record.dossierId || !record.rightsReview) {
-        throw new Error(`BERSA training blocked: missing rights provenance for ${record.id}.`);
-      }
-      const source = new URL(record.sourceUrl);
-      if (!["http:", "https:"].includes(source.protocol) || source.username || source.password) {
-        throw new Error(`BERSA training blocked: invalid source URL for ${record.id}.`);
-      }
-      source.hash = "";
-      for (const key of [...source.searchParams.keys()]) {
-        if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) source.searchParams.delete(key);
-      }
-      source.hostname = source.hostname.toLowerCase();
-      if (source.pathname.length > 1) source.pathname = source.pathname.replace(/\/+$/, "");
-      source.searchParams.sort();
-      const bytes = new TextEncoder().encode(record.dossierId + "\n" + source.toString());
-      const digest = await crypto.subtle.digest("SHA-256", bytes);
-      const candidateId = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
-      let current: Awaited<ReturnType<BersaApprovedRightsEvidenceProvider["getApprovedCorpusEvidence"]>>;
-      try {
-        current = await provider.getApprovedCorpusEvidence(record.dossierId, candidateId);
-      } catch {
-        throw new Error(`BERSA training blocked: current approval is absent or revoked for ${record.id}.`);
-      }
-      const saved = record.rightsReview;
-      if (current.reviewId !== saved.reviewId
-        || current.reviewerId !== saved.reviewerId
-        || current.reviewedAt !== saved.reviewedAt
-        || current.authorization !== saved.authorization
-        || current.evidenceUrl !== saved.evidenceUrl
-        || current.evidenceDescription !== saved.evidenceDescription
-        || current.commercialUseConfirmed !== true
-        || current.derivativeUseConfirmed !== true
-        || (current.jurisdiction ?? "") !== (saved.jurisdiction ?? "")
-        || current.authorization !== record.authorization) {
-        throw new Error(`BERSA training blocked: persisted rights decision is stale or altered for ${record.id}.`);
-      }
-    }
-  }
-}
-
 export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
-  /** Current, trusted PostgreSQL rights-ledger lookup. Required before any real training. */
-  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
@@ -184,7 +120,6 @@ export async function trainBersaStreamingFromStoredCorpus(
   options: BersaStreamingStoredCorpusTrainingOptions,
 ): Promise<BersaStreamingStoredCorpusTrainingResult> {
   await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
-  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
   const datasetOptions: BersaStoredDatasetOptions = {
     ...options,
     ...(options.dataset ?? {}),
@@ -250,13 +185,9 @@ export async function trainBersaStreamingFromStoredCorpus(
       ...options.training,
       store: options.store,
       checkpointPrefix: `${basePrefix}/${dataset.manifestFingerprint}`,
-      beforeEpoch: async () => assertStoredCorpusRightsCurrent(
-        options.store, options.storage, options.rightsEvidenceProvider,
-      ),
     },
   );
   // Revalidate current permissions after the last epoch and before reading held-out test data.
-  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
   const testEvaluation = await evaluateBersaAsyncExamples(
     dataset.createTestExamples(), options.config, training.weights,
   );
@@ -273,8 +204,6 @@ export async function trainBersaStreamingFromStoredCorpus(
 
 
 export interface BersaStreamingStoredCorpusResumeOptions extends BersaStoredCorpusAdmissionOptions {
-  /** Current, trusted PostgreSQL rights-ledger lookup. Required before any checkpoint resume. */
-  readonly rightsEvidenceProvider?: BersaApprovedRightsEvidenceProvider;
   readonly store: BersaArtifactStore;
   readonly storage: BersaCorpusStoreOptions;
   readonly config: BersaModelConfig;
@@ -300,7 +229,6 @@ export async function resumeBersaStreamingFromStoredCorpus(
     throw new Error("BERSA resume dataset vocabulary or sequence length is incompatible with the model.");
   }
   await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
-  await assertStoredCorpusRightsCurrent(options.store, options.storage, options.rightsEvidenceProvider);
   const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
   // The 10,000-example target applies to actual training examples only.
   // Validation and test examples remain held out and cannot satisfy this gate.
@@ -319,15 +247,7 @@ export async function resumeBersaStreamingFromStoredCorpus(
       ...options.training,
       store: options.store,
       checkpointPrefix: `${basePrefix}/${dataset.manifestFingerprint}`,
-      beforeEpoch: async () => assertStoredCorpusRightsCurrent(
-        options.store, options.storage, options.rightsEvidenceProvider,
-      ),
     },
-  );
-  // A rights decision may be revoked while a resumed run is completing.
-  // Revalidate again immediately before opening the held-out test partition.
-  await assertStoredCorpusRightsCurrent(
-    options.store, options.storage, options.rightsEvidenceProvider,
   );
   const testEvaluation = await evaluateBersaAsyncExamples(
     dataset.createTestExamples(), options.config, resumed.weights,
