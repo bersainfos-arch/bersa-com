@@ -52,7 +52,7 @@ function result(
     format: "plain-text", authors: [], text: normalized,
     characterCount: normalized.length,
     paragraphCount: normalized.split(/\n\s*\n/).filter((part) => part.trim().length >= 30).length,
-    ...(Number.isSafeInteger(pageCount) && pageCount! > 0 ? { pageCount } : {}),
+    ...(typeof pageCount === "number" && Number.isSafeInteger(pageCount) && pageCount > 0 ? { pageCount } : {}),
     extractionStatus: status, trainingEligible: false, warnings,
   };
 }
