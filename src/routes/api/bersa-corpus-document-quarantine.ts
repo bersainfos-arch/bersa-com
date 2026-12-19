@@ -518,6 +518,15 @@ async function handleQuarantine(request) {
     }
 
     const bytes = new TextEncoder().encode(extracted.text);
+    // The private Storage bucket may inherit the Free-plan 50 MB global ceiling.
+    // Keep headroom for provider-side metadata and never store a truncated text.
+    if (bytes.byteLength > 47_000_000) {
+      return Response.json({
+        error: "Le texte extrait dépasse 47 Mo après encodage. Le fichier original reste téléchargeable, mais ce texte doit être traité par lots avant son admission.",
+        extractedCharacters: extracted.characterCount,
+        extractedBytes: bytes.byteLength,
+      }, { status: 413 });
+    }
     const sha256 = await sha256Hex(bytes);
     const originalSha256 = await sha256Hex(sourceBytes);
     const storagePath = `quarantine/${dossierId}/${candidateId}/${sha256}.txt`;
