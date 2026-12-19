@@ -609,15 +609,67 @@ async function readTextWithLimit(response: Response, maxBytes: number): Promise<
   }
 }
 
-export async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
+export 
+type RobotsRule = { allow: boolean; path: string };
+const robotsCache = new Map<string, { expiresAt: number; rules: RobotsRule[]; unavailable: boolean }>;
+
+/** Respect robots.txt; never retry a page through a blocked path. */
+async function isAllowedByRobots(target: URL): Promise<boolean> {
+  const origin = target.origin, now = Date.now();
+  let cached = robotsCache.get(origin);
+  if (!cached || cached.expiresAt <= now) {
+    try {
+      const response = await fetch(origin + "/robots.txt", {
+        headers: { "user-agent": "BERSA-AI/1.0 (+https://bersa.comai.workers.dev)" },
+        signal: AbortSignal.timeout(1800), redirect: "manual",
+      });
+      if (response.status === 404 || response.status === 410) {
+        cached = { expiresAt: now + 900_000, rules: [], unavailable: false };
+      } else if (!response.ok) {
+        cached = { expiresAt: now + 180_000, rules: [], unavailable: true };
+      } else {
+        const text = await readTextWithLimit(response, 64_000);
+        const groups: Array<{ agents: string[]; rules: RobotsRule[] }> = [];
+        let group: { agents: string[]; rules: RobotsRule[] } | null = null;
+        for (const raw of text.split(/\\r?\\n/)) {
+          const line = raw.split("#", 1)[0]?.trim() ?? "";
+          const match = line.match(/^([a-z-]+)\\s*:\\s*(.*)$/i);
+          if (!match) continue;
+          const key = match[1]!.toLowerCase(), value = match[2]!.trim();
+          if (key === "user-agent") {
+            if (!group || group.rules.length) { group = { agents: [], rules: [] }; groups.push(group); }
+            group.agents.push(value.toLowerCase());
+          } else if ((key === "allow" || key === "disallow") && value && group) {
+            group.rules.push({ allow: key === "allow", path: value });
+          }
+        }
+        const specific = groups.filter((item) => item.agents.includes("bersa-ai"));
+        const wildcard = groups.filter((item) => item.agents.includes("*"));
+        cached = { expiresAt: now + 900_000, rules: (specific.length ? specific : wildcard).flatMap((item) => item.rules), unavailable: false };
+      }
+    } catch {
+      cached = { expiresAt: now + 180_000, rules: [], unavailable: true };
+    }
+    if (robotsCache.size > 500) for (const [key, value] of robotsCache) if (value.expiresAt <= now) robotsCache.delete(key);
+    robotsCache.set(origin, cached);
+  }
+  if (cached.unavailable) return false;
+  const path = target.pathname + target.search;
+  const applicable = cached.rules.filter((rule) => path.startsWith(rule.path))
+    .sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
+  return applicable.length === 0 || applicable[0]!.allow;
+}
+
+async function readSearchPage(source: WebSearchItem): Promise<WebSearchItem> {
   let currentUrl = source.url;
   for (let redirectCount = 0; redirectCount <= 3; redirectCount++) {
     if (!isPublicWebUrl(currentUrl)) return source;
     try {
+      if (!await isAllowedByRobots(new URL(currentUrl))) return source;
       const response = await fetch(currentUrl, {
         redirect: "manual",
         headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html, text/plain;q=0.9" },
-        signal: AbortSignal.timeout(1200),
+        signal: AbortSignal.timeout(5500),
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get("location");
@@ -631,7 +683,7 @@ export async function readSearchPage(source: WebSearchItem): Promise<WebSearchIt
       if (!response.ok) return source;
       const contentType = response.headers.get("content-type") ?? "";
       if (!contentType.includes("text/html") && !contentType.includes("text/plain")) return source;
-      const html = await readTextWithLimit(response, 220_000);
+      const html = await readTextWithLimit(response, 480_000);
       const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
       const extractDate = (patterns: RegExp[]) => {
         for (const pattern of patterns) {
@@ -699,9 +751,8 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
   // Read only the two strongest pages in parallel: richer evidence without
   // letting slow publisher sites hold up the answer.
-  const enrichedSources = await Promise.all(sources.slice(0, 2).map((source) => readSearchPage(source)));
-  // Search snippets remain available immediately; only two top results receive
-  // a short, bounded page-read attempt so slow publishers cannot stall discovery.
+  const enrichedSources = await Promise.all(sources.slice(0, 8).map((source) => readSearchPage(source)));
+  // Keep search snippets when a host is slow or disallows automated page reading.
   const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(2)], query, 30);
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
