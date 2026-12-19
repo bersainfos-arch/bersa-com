@@ -140,6 +140,105 @@ async function sha256Hex(bytes) {
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function archiveQuarantinedDocuments(payload) {
+  const collectionId = typeof payload.collectionId === "string" ? payload.collectionId.trim() : "";
+  const documentIds = Array.isArray(payload.documentIds) ? payload.documentIds : [];
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(collectionId) || collectionId.includes("..")) {
+    return Response.json({ error: "Identifiant de corpus invalide." }, { status: 400 });
+  }
+  if (!documentIds.length || documentIds.length > 100
+    || documentIds.some((id) => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))
+    || new Set(documentIds).size !== documentIds.length) {
+    return Response.json({ error: "Sélection de documents invalide (1 à 100 documents uniques)." }, { status: 400 });
+  }
+
+  const candidateCache = new Map();
+  const archived = [];
+  const alreadyArchived = [];
+  for (const documentId of documentIds) {
+    const { data: document, error } = await supabaseAdmin.rpc("bersa_get_extracted_document", {
+      p_document_id: documentId,
+    });
+    if (error) throw new Error("Lecture du document " + documentId + " impossible : " + error.message);
+    if (!document || document.trainingEligible !== false || document.extractionStatus !== "quarantined"
+      || typeof document.storagePath !== "string" || typeof document.dossierId !== "string"
+      || !DOSSIERS.has(document.dossierId) || !/^[a-f0-9]{64}$/.test(document.candidateId || "")
+      || !/^[a-f0-9]{64}$/.test(document.sha256 || "")) {
+      throw new Error("Document absent ou non conforme à la quarantaine BERSA : " + documentId);
+    }
+
+    const { data: file, error: fileError } = await supabaseAdmin.storage.from(BUCKET).download(document.storagePath);
+    if (fileError || !file) throw new Error("Texte extrait introuvable pour le document " + documentId);
+    const content = await file.text();
+    if (!content.trim() || content.length > 1_000_000 || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256) {
+      throw new Error("Le texte ou l’empreinte du document " + documentId + " est invalide.");
+    }
+
+    if (!candidateCache.has(document.dossierId)) {
+      const { data: candidates, error: candidateError } = await supabaseAdmin.rpc("bersa_list_source_candidates", {
+        p_dossier_id: document.dossierId, p_limit: 5000,
+      });
+      if (candidateError || !Array.isArray(candidates)) throw new Error("Index des sources indisponible pour " + document.dossierId);
+      candidateCache.set(document.dossierId, candidates);
+    }
+    const candidate = candidateCache.get(document.dossierId).find((item) => item.candidateId === document.candidateId);
+    const title = typeof candidate?.title === "string" && candidate.title.trim()
+      ? candidate.title.trim().slice(0, 300) : "Document BERSA " + documentId.slice(0, 8);
+    const indexRecord = {
+      format: "BERSA-LM-SEARCH-INDEX",
+      version: 1,
+      collectionId,
+      documentId,
+      dossierId: document.dossierId,
+      candidateId: document.candidateId,
+      title,
+      sourceUrl: document.requestedUrl,
+      finalUrl: document.finalUrl,
+      mediaType: document.mediaType,
+      sha256: document.sha256,
+      extractedCharacters: content.length,
+      indexedAt: document.createdAt || document.retrievedAt || new Date().toISOString(),
+      trainingEligible: false,
+      text: content,
+    };
+    const encoded = new TextEncoder().encode(JSON.stringify(indexRecord));
+    if (encoded.byteLength > 5 * 1024 * 1024) throw new Error("Document trop volumineux pour l’index BERSA-LM : " + documentId);
+    const indexPath = "corpora/" + collectionId + "/index/" + document.dossierId + "/" + documentId + ".json";
+    const { error: uploadError } = await supabaseAdmin.storage.from(BUCKET).upload(indexPath, encoded, {
+      contentType: "application/json",
+      upsert: false,
+      cacheControl: "0",
+    });
+    if (uploadError) {
+      if (!/already exists|duplicate|resource already exists/i.test(uploadError.message)) {
+        throw new Error("Indexation impossible pour " + documentId + " : " + uploadError.message);
+      }
+      const { data: existing, error: existingError } = await supabaseAdmin.storage.from(BUCKET).download(indexPath);
+      if (existingError || !existing) throw new Error("Index existant introuvable pour " + documentId);
+      const existingRecord = JSON.parse(await existing.text());
+      if (existingRecord?.sha256 !== document.sha256 || existingRecord?.documentId !== documentId
+        || existingRecord?.collectionId !== collectionId) {
+        throw new Error("Conflit d’index pour le document " + documentId);
+      }
+      alreadyArchived.push({ documentId, title, dossierId: document.dossierId });
+    } else {
+      archived.push({ documentId, title, dossierId: document.dossierId, sha256: document.sha256 });
+    }
+  }
+
+  const dossierCount = new Set([...archived, ...alreadyArchived].map((item) => item.dossierId)).size;
+  return Response.json({
+    status: "indexed",
+    collectionId,
+    archivedCount: archived.length,
+    alreadyIndexedCount: alreadyArchived.length,
+    dossierCount,
+    documents: [...archived, ...alreadyArchived],
+    trainingEligible: false,
+    trainingStarted: false,
+  }, { headers: { "cache-control": "no-store" } });
+}
+
 async function handleQuarantine(request) {
   if (request.method !== "POST") {
     return Response.json({ error: "Méthode non autorisée." }, { status: 405, headers: { Allow: "POST" } });
@@ -169,6 +268,14 @@ async function handleQuarantine(request) {
       return Response.json({ error: "Document trop volumineux : maximum 10 Mio." }, { status: 413 });
     }
     return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
+  }
+
+  if (payload?.mode === "archive") {
+    try { return await archiveQuarantinedDocuments(payload); }
+    catch (error) {
+      const message = error instanceof Error ? error.message : "Indexation des documents impossible.";
+      return Response.json({ error: message.slice(0, 400) }, { status: 422, headers: { "cache-control": "no-store" } });
+    }
   }
 
   const sourceDossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
