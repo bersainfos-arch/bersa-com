@@ -420,6 +420,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
   const dossierCount = new Set([...archived, ...alreadyArchived].map((item) => item.dossierId)).size;
   return Response.json({
     status: "indexed",
+    humanAuthorizationRecorded: true,
     collectionId,
     archivedCount: archived.length,
     alreadyIndexedCount: alreadyArchived.length,
