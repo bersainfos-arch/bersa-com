@@ -158,7 +158,13 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
     const key = canonicalSourceKey(source.url);
     if (!key) continue;
     const existing = unique.get(key);
-    if (!existing || source.excerpt.length > existing.excerpt.length) unique.set(key, source);
+    if (!existing) {
+      unique.set(key, source);
+      continue;
+    }
+    const preferred = source.excerpt.length > existing.excerpt.length ? source : existing;
+    const directDocument = source.downloadable === true ? source : existing.downloadable === true ? existing : undefined;
+    unique.set(key, directDocument ? { ...preferred, downloadable: true, provider: directDocument.provider } as T : preferred);
   }
   const ranked = [...unique.values()].map((source) => {
     const directoryRecord = source.provider === "OpenAlex Publishers"
