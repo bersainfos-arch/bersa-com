@@ -79,7 +79,7 @@ async function runBersaDocumentOcrInternal(
   options: BersaOcrOptions = {},
 ): Promise<BersaOcrResult> {
   const maximumBytes = options.maximumBytes ?? 47 * 1024 * 1024;
-  const maximumPdfPages = options.maximumPdfPages ?? 8;
+  const maximumPdfPages = options.maximumPdfPages ?? 30_000;
   const maximumDimension = options.maximumImageDimension ?? 1600;
   if (!file || file.size <= 0 || file.size > maximumBytes) {
     throw new Error("Fichier vide ou supérieur à la limite OCR configurée.");
@@ -150,9 +150,9 @@ async function runBersaDocumentOcrInternal(
           if (result.text) {
             const pageText = "[Page " + pageNumber + "]\n" + result.text;
             const separatorLength = recognized.length ? 2 : 0;
-            const remainingCharacters = 4_000_000 - recognizedCharacters - separatorLength;
+            const remainingCharacters = 16_000_000 - recognizedCharacters - separatorLength;
             if (remainingCharacters <= 0) {
-              warnings.push("OCR limité aux 4 000 000 caractères ; le document peut être incomplet.");
+              warnings.push("OCR limité aux 16 000 000 caractères ; le document peut être incomplet.");
               stopAfterCurrentPage = true;
             } else if (pageText.length > remainingCharacters) {
               recognized.push(pageText.slice(0, remainingCharacters));
