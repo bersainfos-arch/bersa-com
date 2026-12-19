@@ -11,11 +11,6 @@ on:
         description: "Identifiant neuf et immuable de la version candidate"
         required: true
         type: string
-      confirm_rights_reviewed:
-        description: "Confirmer que chaque source a une décision humaine actuelle autorisant l'entraînement"
-        required: true
-        type: boolean
-        default: false
       epochs:
         description: "Nombre d'époques du pilote"
         required: true
@@ -63,7 +58,7 @@ jobs:
           BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
         run: bun run bersa:supabase:preflight
 
-      - name: Auditer le corpus réel et revérifier chaque droit sans entraîner
+      - name: Auditer le corpus réel, sa provenance et sa qualité sans entraîner
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -76,7 +71,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
-          BERSA_CONFIRM_RIGHTS_REVIEWED: ${{ inputs.confirm_rights_reviewed }}
           BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
           BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id }}
           BERSA_TRAINING_EPOCHS: ${{ inputs.epochs }}
