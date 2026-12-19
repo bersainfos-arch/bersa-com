@@ -10,7 +10,16 @@ import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-docume
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 10 * 1024 * 1024;
 function safeUrl(raw: string) {
-  const url = new URL(raw);
+  let url = new URL(raw);
+  // Certaines notices institutionnelles historiques utilisent HTTP alors que
+  // leur hôte figure déjà dans la liste de confiance. Ne jamais les contacter
+  // en clair : tenter uniquement l'équivalent HTTPS, qui reste soumis à la
+  // validation stricte de l'hôte, du port et des identifiants.
+  if (url.protocol === "http:") {
+    const httpsUrl = new URL(url.toString());
+    httpsUrl.protocol = "https:";
+    if (isTrustedBersaSourceUrl(httpsUrl.toString())) url = httpsUrl;
+  }
   if (!isTrustedBersaSourceUrl(url.toString())) {
     throw new Error("Téléchargement refusé : domaine HTTPS non pris en charge.");
   }
