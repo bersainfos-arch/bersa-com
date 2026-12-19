@@ -7,7 +7,7 @@ export interface ResearchSource {
   title: string;
   url: string;
   excerpt: string;
-  provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing" | "Google" | "Google News" | "URL directe" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT" | "OpenAlex Publishers" | "OpenAlex Sources" | "Crossref Members";
+  provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing" | "Google" | "Google News" | "URL directe" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT" | "OpenAlex Publishers" | "OpenAlex Sources" | "Crossref Members" | "Internet Archive";
   publishedAt?: string;
   updatedAt?: string;
   contentFetched?: boolean;
@@ -45,7 +45,7 @@ async function searchWikipedia(query: string, signal?: AbortSignal): Promise<Res
   const settled = await Promise.allSettled(languages.map(async (language) => {
     const url = new URL("https://" + language + ".wikipedia.org/w/api.php");
     url.search = new URLSearchParams({
-      action: "query", list: "search", srsearch: query, srlimit: "5",
+      action: "query", list: "search", srsearch: query, srlimit: "10",
       format: "json", origin: "*",
     }).toString();
     const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
@@ -80,6 +80,31 @@ function boundedResearchSignal(signal?: AbortSignal, timeoutMs = 4200): AbortSig
 }
 type OpenLibraryResponse = { docs?: Array<{ key?: string; title?: string; first_publish_year?: number; author_name?: string[] }> };
 type EuropePmcResponse = { resultList?: { result?: Array<{ title?: string; authorString?: string; firstPublicationDate?: string; doi?: string; pmid?: string; abstractText?: string }> } };
+
+type InternetArchiveResponse = { response?: { docs?: Array<{ identifier?: string; title?: string; creator?: string | string[]; year?: string; description?: string | string[]; mediatype?: string }> } };
+
+/** Search public Internet Archive catalog records; metadata is not treated as full-text access. */
+async function searchInternetArchive(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+  const url = new URL("https://archive.org/advancedsearch.php");
+  url.search = new URLSearchParams({
+    q: query,
+    fl: "identifier,title,creator,year,description,mediatype",
+    rows: "8",
+    page: "1",
+    output: "json",
+    "sort[]": "downloads desc",
+  }).toString();
+  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Internet Archive HTTP " + response.status);
+  const data = await response.json() as InternetArchiveResponse;
+  return (data.response?.docs ?? []).flatMap((item) => {
+    if (!item.identifier || !item.title) return [];
+    const creators = Array.isArray(item.creator) ? item.creator.slice(0, 3).join(", ") : item.creator ?? "";
+    const description = Array.isArray(item.description) ? item.description[0] ?? "" : item.description ?? "";
+    const excerpt = [creators, item.year, item.mediatype, cleanText(description).slice(0, 500), "Notice de catalogue Internet Archive : vérifier la disponibilité et les conditions d'utilisation du fichier original."].filter(Boolean).join(" · ");
+    return [{ title: cleanText(item.title), url: "https://archive.org/details/" + encodeURIComponent(item.identifier), excerpt, provider: "Internet Archive" as const, ...(item.year ? { publishedAt: item.year } : {}) }];
+  });
+}
 
 async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/works");
@@ -342,6 +367,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     report(searchOpenAlexPublishers(normalized, signal)),
     report(searchOpenAlexSources(normalized, signal)),
     report(searchCrossrefMembers(normalized, signal)),
+    report(searchInternetArchive(normalized, signal)),
   ]);
   if (signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
   const webResult = settled[0]?.status === "fulfilled" ? settled[0].value : null;
@@ -357,6 +383,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...(settled[8]?.status === "fulfilled" ? settled[8].value : []),
     ...(settled[9]?.status === "fulfilled" ? settled[9].value : []),
     ...(settled[10]?.status === "fulfilled" ? settled[10].value : []),
+    ...(settled[11]?.status === "fulfilled" ? settled[11].value : []),
   ];
   const warnings = [
     ...(webResult?.warnings ?? []),
