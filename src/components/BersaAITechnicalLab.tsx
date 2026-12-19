@@ -1123,7 +1123,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   function enqueueQuarantinedDocumentOcr(
     documentId: string,
-    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "ocr_partial" | "extraction_pending">,
+    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "ocr_partial" | "extraction_pending" | "acquisition_method">,
   ) {
     if (quarantineOcrQueuedIdsRef.current.has(documentId)) return;
     quarantineOcrQueuedIdsRef.current.add(documentId);
@@ -1137,7 +1137,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function retryQuarantinedDocumentOcr(
     documentId: string,
-    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "ocr_partial" | "extraction_pending">,
+    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "ocr_partial" | "extraction_pending" | "acquisition_method">,
   ) {
     const source = sourceOverride || quarantineDocuments.find((item) => item.document_id === documentId);
     if (!source || (source.ocr_partial !== true && source.extraction_pending !== true)
