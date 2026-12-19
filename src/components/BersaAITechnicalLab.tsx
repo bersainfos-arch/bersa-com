@@ -270,6 +270,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({ query: query.trim().slice(0, 300) }),
+        signal: AbortSignal.timeout(30_000),
         cache: "no-store",
       });
       const discovery = await discoveryResponse.json().catch(() => ({})) as {
