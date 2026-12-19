@@ -104,6 +104,16 @@ describe("BERSA research engine planning", () => {
     const ranked = rankResearchSources(sources, "étude scientifique sur la santé");
     expect(ranked[0]?.url).toContain("pubmed.ncbi.nlm.nih.gov");
   });
+
+  it("ranks verified downloadable documents above catalogue-only notices", () => {
+    const sources = [
+      { title: "Catalogue notice", url: "https://crossref.org/record", excerpt: "Référence bibliographique", provider: "Crossref" as const, downloadable: false },
+      { title: "Open PDF", url: "https://zenodo.org/records/123/files/report.pdf", excerpt: "Document intégral", provider: "Zenodo" as const, downloadable: true },
+    ];
+    const ranked = rankResearchSources(sources, "document recherche scientifique");
+    expect(ranked[0]?.title).toBe("Open PDF");
+  });
+
   it("deduplicates equivalent URLs while preserving the richer excerpt", () => {
     const sources = [
       { title: "Short", url: "https://www.example.com/report?utm_source=google#section", excerpt: "Résumé bref", provider: "Bing" as const },
