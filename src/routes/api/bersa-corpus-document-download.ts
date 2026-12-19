@@ -165,9 +165,9 @@ async function handleDownload(request: Request) {
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dossierId + "\n" + canonicalUrl));
         const registeredCandidateId = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
         await syncBersaDiscoveredSourcesWithServer(dossierId, [{
-          dossierId, candidateId: registeredCandidateId, canonicalUrl, url: canonicalUrl,
+          dossierId, canonicalUrl, url: canonicalUrl,
           title: canonicalUrl.split("/").filter(Boolean).pop() || directUrl.hostname,
-          provider: directUrl.hostname, excerpt: "Source ajoutée lors de la demande d’enregistrement documentaire.",
+          provider: "URL directe", excerpt: "Source ajoutée lors de la demande d’enregistrement documentaire.",
           discoveryStatus: "candidate_only", rightsStatus: "not_assessed", fullTextStatus: "not_retrieved",
           trainingEligible: false,
         }]);
