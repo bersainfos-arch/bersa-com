@@ -614,6 +614,53 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
+  async function inspectSourceWithoutQuarantine(source: ResearchSource) {
+    const requestId = ++sourceReaderRequestRef.current;
+    setSelectedSource(source);
+    setSourceReaderBusy(true);
+    setSourceReader(null);
+    setSourceDownloadLinks([]);
+    setWorkflowDocumentReady(false);
+    setQuarantineSourceUrl(source.url);
+    setQuarantineMessage("Consultation du lien en lecture seule : aucune mise en quarantaine ne sera lancée…");
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(corpusDossier) +
+        "&sourceUrl=" + encodeURIComponent(source.url) + "&quarantine=0&view=1", {
+        headers: { authorization: "Bearer " + token }, cache: "no-store",
+      });
+      if (requestId !== sourceReaderRequestRef.current) return;
+      if (!response.ok) {
+        const failure = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(failure.error || "Lecture du lien impossible.");
+      }
+      const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase();
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 47 Mio.");
+      if (contentType === "application/pdf" || contentType.startsWith("image/")) {
+        setSourceReader({ candidateId: "", contentType, text: "", url: URL.createObjectURL(blob) });
+      } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+        const mammoth = await import("mammoth");
+        const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
+        setSourceReader({ candidateId: "", contentType: "text/plain", text: extracted.value, url: "" });
+      } else if (contentType === "text/html" || contentType === "application/xhtml+xml") {
+        const html = await blob.text();
+        setSourceReader({ candidateId: "", contentType: "text/html", text: "", url: URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" })) });
+      } else if (contentType.startsWith("text/") || contentType.includes("xml") || contentType.includes("json")) {
+        setSourceReader({ candidateId: "", contentType, text: await blob.text(), url: "" });
+      } else {
+        throw new Error("Format non prévisualisable. Téléchargez le document puis utilisez l’import manuel.");
+      }
+      if (requestId === sourceReaderRequestRef.current) setQuarantineMessage("Lien consulté et contenu affiché en lecture seule. Rien n’a été ajouté à la quarantaine.");
+    } catch (error) {
+      if (requestId === sourceReaderRequestRef.current) setQuarantineMessage("Consultation sans quarantaine impossible : " + (error instanceof Error ? error.message : "erreur inconnue") + ". Vous pouvez ouvrir le site original ou télécharger le document manuellement.");
+    } finally {
+      if (requestId === sourceReaderRequestRef.current) setSourceReaderBusy(false);
+    }
+  }
+
   async function openSourceInReader(candidate: RightsCandidate) {
     const requestId = ++sourceReaderRequestRef.current;
     setSourceReaderBusy(true);
@@ -1420,11 +1467,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <Button type="button" variant="outline" size="sm" disabled={!/^https:\/\//i.test(quarantineSourceUrl.trim())} onClick={() => {
             const url = new URL(quarantineSourceUrl.trim()).toString();
             const source: ResearchSource = { title: new URL(url).hostname, url, excerpt: "Lien fourni manuellement. Consultation seule : aucune mise en quarantaine n’est lancée.", provider: "URL directe", contentFetched: false };
-            setSelectedSource(source);
-            setSourceReader(null);
-            setSourceDownloadLinks([]);
-            setWorkflowDocumentReady(false);
-            setQuarantineMessage("Lien ouvert en consultation seule. Aucune sauvegarde en quarantaine n’a été déclenchée.");
+            void inspectSourceWithoutQuarantine(source);
           }}>
             <ExternalLink className="mr-1 size-3.5" />Consulter le lien sans quarantaine
           </Button>
