@@ -773,12 +773,13 @@ async function handleQuarantine(request) {
       throw new Error("Registre de quarantaine impossible : " + recordError.message);
     }
 
-    const { error: acquisitionUpdateError } = await supabaseAdmin
-      .from("bersa_ai_extracted_documents")
-      .update({ acquisition_method: acquisitionMethod })
-      .eq("document_id", stored.documentId);
-    if (acquisitionUpdateError) {
-      throw new Error("Document conservé, mais son mode de téléchargement n’a pas pu être enregistré : " + acquisitionUpdateError.message);
+    const { data: acquisitionUpdated, error: acquisitionUpdateError } = await supabaseAdmin.rpc(
+      "bersa_set_extracted_document_acquisition_method",
+      { p_document_id: stored.documentId, p_acquisition_method: acquisitionMethod },
+    );
+    if (acquisitionUpdateError || acquisitionUpdated !== true) {
+      throw new Error("Document conservé, mais son mode d’acquisition n’a pas pu être enregistré : " +
+        (acquisitionUpdateError?.message || "registre introuvable"));
     }
 
     // Automatic admission: re-read both private objects and verify their hashes
