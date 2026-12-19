@@ -1348,6 +1348,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setRightsSelectedId("");
     setSelectedSource(null);
     setSourceReader(null);
+    setSourceContentVisible(false);
     setDownloadReady(null);
     setDownloadFallbackUrl("");
     setSelectedQuarantineDocumentIds([]);
@@ -1620,7 +1621,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <h2 className="truncate text-sm font-bold text-slate-900">{selectedSource.title}</h2>
                 <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-1 inline-flex min-h-9 max-w-full items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800"><ExternalLink className="size-3.5 shrink-0" />Ouvrir le site original</a><p className="mt-1 truncate text-[10px] text-slate-500">{selectedSource.url}</p>
               </div>
-              <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { sourceReaderRequestRef.current += 1; setSourceReaderBusy(false); setSelectedSource(null); setSourceReader(null); setSourceDownloadLinks([]); }}>
+              <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { sourceReaderRequestRef.current += 1; setSourceReaderBusy(false); setSelectedSource(null); setSourceReader(null); setSourceContentVisible(false); setWorkflowDocumentReady(false); setSourceDownloadLinks([]); }}>
                 <X className="size-4" />
               </Button>
               {sourceContentVisible && !sourceReaderBusy && <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
