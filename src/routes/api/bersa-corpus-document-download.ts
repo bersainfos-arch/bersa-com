@@ -111,9 +111,7 @@ async function handleDownload(request: Request) {
     // restent téléchargées dans leur format original.
     // Recherche et téléchargement généralistes : conserver tout type MIME public.
     // La quarantaine textuelle reste limitée aux formats que l'extracteur sait traiter.
-    if (!/^[a-z0-9!#    const allowedType = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg", "application/octet-stream"];
-    if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");^_.+-]+\/[a-z0-9!#    const allowedType = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg", "application/octet-stream"];
-    if (!allowedType.includes(contentType)) throw new Error("Format source non pris en charge (" + contentType + ").");^_.+-]+$/i.test(contentType)) {
+    if (!contentType || contentType.indexOf("/") < 1 || contentType.length > 160) {
       throw new Error("Type de contenu source invalide.");
     }
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
