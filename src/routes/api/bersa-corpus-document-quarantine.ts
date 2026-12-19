@@ -193,7 +193,7 @@ async function archiveQuarantinedDocuments(payload) {
       p_document_id: documentId,
     });
     if (error) throw new Error("Lecture du document " + documentId + " impossible : " + error.message);
-    if (!document || document.trainingEligible !== false || document.extractionStatus !== "quarantined"
+    if (!document || document.trainingEligible !== true || document.extractionStatus !== "quarantined"
       || document.storageBucket !== BUCKET || typeof document.storagePath !== "string"
       || typeof document.dossierId !== "string" || typeof document.requestedUrl !== "string"
       || !DOSSIERS.has(document.dossierId)
@@ -233,7 +233,7 @@ async function archiveQuarantinedDocuments(payload) {
       sha256: document.sha256,
       extractedCharacters: content.length,
       indexedAt: document.createdAt || document.retrievedAt || new Date().toISOString(),
-      trainingEligible: false,
+      trainingEligible: true,
       text: content,
     };
     const encoded = new TextEncoder().encode(JSON.stringify(indexRecord));
@@ -269,7 +269,7 @@ async function archiveQuarantinedDocuments(payload) {
     alreadyIndexedCount: alreadyArchived.length,
     dossierCount,
     documents: [...archived, ...alreadyArchived],
-    trainingEligible: false,
+    trainingEligible: true,
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
 }
