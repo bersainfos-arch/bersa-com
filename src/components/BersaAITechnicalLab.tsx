@@ -861,7 +861,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (matchingDocument) setSelectedQuarantineDocumentIds((current) => current.includes(matchingDocument.document_id) ? current : [...current, matchingDocument.document_id]);
       }
       setQuarantinePreview(null);
-      if (!quiet) setQuarantineMessage(documents.length + " document(s) conservé(s) dans tous les dossiers. Aucun n'est admis à l'entraînement.");
+      if (!quiet) setQuarantineMessage(documents.length + " document(s) conservé(s) dans tous les dossiers · " + documents.filter((document) => document.training_eligible).length + " déjà validé(s) et éligible(s) à l’entraînement.");
       return true;
     } catch (error) {
       if (!quiet) setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
