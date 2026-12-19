@@ -430,6 +430,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
         const url = URL.createObjectURL(blob);
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
+      } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+        const mammoth = await import("mammoth");
+        const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
+        setSourceReader({ candidateId: candidate.candidateId, contentType: "text/plain", text: extracted.value.slice(0, 1_000_000), url: "" });
       } else if (contentType.startsWith("text/") || contentType.includes("xml") || contentType.includes("json")) {
         const text = await blob.text();
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: text.slice(0, 1_000_000), url: "" });
@@ -1046,8 +1050,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <p className="mt-1 break-all text-[10px] text-slate-500">{selectedWorkflowCandidate.canonicalUrl}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}><Download className="mr-1 size-4" />Télécharger</Button>
-            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Database className="mr-1 size-4" />Enregistrer</Button>
+            <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy || sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}><Download className="mr-1 size-4" />Télécharger</Button>
+            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy || sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, false)}><Database className="mr-1 size-4" />Enregistrer</Button>
           </div>
         </div>
         <div className="bg-slate-50 p-2">
