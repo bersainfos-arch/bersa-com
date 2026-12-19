@@ -76,8 +76,8 @@ export async function trainBersaFromStoredCorpus(
   }
   return trainBersaFromAuthorizedCorpus(inputs, options.config, {
     ...options.training,
-    minimumGeneratedExamplesPerDossier: 1_000,
-    requiredDossierIds: BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id),
+    minimumGeneratedExamplesPerDossier: options.training.minimumGeneratedExamplesPerDossier ?? 1_000,
+    requiredDossierIds: options.training.requiredDossierIds ?? BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id),
   });
 }
 
@@ -95,6 +95,10 @@ export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCo
   readonly maxEstimatedTrainingBytes?: number;
   /** Conservative upper bound checked against the actual serialized tokenizer before weights are allocated. */
   readonly maximumTokenizerArtifactBytes?: number;
+  /** Minimum generated train examples for each required dossier (default: 1,000). */
+  readonly minimumTrainingExamplesPerDossier?: number;
+  /** Dossiers required for the current training batch; pilot mode infers its sole dossier. */
+  readonly requiredDossierIds?: readonly string[];
   /** Optional live host sampler, called after tokenizer construction and before weight allocation. */
   readonly measureAvailableMemoryBytes?: () => Promise<number>;
   readonly runtimeMemoryReserveBytes?: number;
@@ -119,12 +123,17 @@ export interface BersaStreamingStoredCorpusTrainingResult extends BersaStreaming
 export async function trainBersaStreamingFromStoredCorpus(
   options: BersaStreamingStoredCorpusTrainingOptions,
 ): Promise<BersaStreamingStoredCorpusTrainingResult> {
-  await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
+  const admission = await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
+  const requiredDossierIds = options.requiredDossierIds
+    ?? (options.allowSingleDocumentPilot
+      ? Object.entries(admission.dossierCounts).filter(([, count]) => count > 0).map(([id]) => id)
+      : BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id));
   const datasetOptions: BersaStoredDatasetOptions = {
     ...options,
     ...(options.dataset ?? {}),
     vocabularySize: options.dataset?.vocabularySize ?? options.config.vocabularySize,
     sequenceLength: options.dataset?.sequenceLength ?? options.config.maximumSequenceLength,
+    singleDocumentPilot: options.dataset?.singleDocumentPilot ?? options.allowSingleDocumentPilot ?? false,
   };
   if (datasetOptions.vocabularySize !== options.config.vocabularySize) {
     throw new Error("BERSA tokenizer vocabulary size must match the model vocabulary size.");
@@ -137,9 +146,21 @@ export async function trainBersaStreamingFromStoredCorpus(
   );
   // The 10,000-example target applies to actual training examples only.
   // Validation and test examples remain held out and cannot satisfy this gate.
-  await assertBersaGeneratedAsyncExampleCoverage([
-    dataset.createTrainingExamples,
-  ]);
+  await assertBersaGeneratedAsyncExampleCoverage(
+    [dataset.createTrainingExamples],
+    options.minimumTrainingExamplesPerDossier ?? 1_000,
+    requiredDossierIds,
+  );
+  const countHeldOut = async (source: () => AsyncIterable<import("./dataset").BersaTrainingExample>) => {
+    let count = 0;
+    for await (const _example of source()) count += 1;
+    return count;
+  };
+  const validationExamples = await countHeldOut(dataset.createValidationExamples);
+  const testExamples = await countHeldOut(dataset.createTestExamples);
+  if (validationExamples < 1 || testExamples < 1) {
+    throw new Error("BERSA training blocked before weight allocation: non-empty, non-overlapping validation and test examples are required.");
+  }
   const tokenizerArtifactBytes = encodeBersaTokenizer(dataset.tokenizer);
   if (options.maximumTokenizerArtifactBytes !== undefined) {
     if (!Number.isSafeInteger(options.maximumTokenizerArtifactBytes)
@@ -228,13 +249,28 @@ export async function resumeBersaStreamingFromStoredCorpus(
     || (datasetOptions.sequenceLength ?? options.config.maximumSequenceLength) > options.config.maximumSequenceLength) {
     throw new Error("BERSA resume dataset vocabulary or sequence length is incompatible with the model.");
   }
-  await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
-  const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, datasetOptions);
-  // The 10,000-example target applies to actual training examples only.
-  // Validation and test examples remain held out and cannot satisfy this gate.
-  await assertBersaGeneratedAsyncExampleCoverage([
-    dataset.createTrainingExamples,
-  ]);
+  const admission = await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
+  const requiredDossierIds = options.requiredDossierIds
+    ?? (options.allowSingleDocumentPilot
+      ? Object.entries(admission.dossierCounts).filter(([, count]) => count > 0).map(([id]) => id)
+      : BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id));
+  const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, {
+    ...datasetOptions,
+    singleDocumentPilot: options.dataset?.singleDocumentPilot ?? options.allowSingleDocumentPilot ?? false,
+  });
+  await assertBersaGeneratedAsyncExampleCoverage(
+    [dataset.createTrainingExamples],
+    options.minimumTrainingExamplesPerDossier ?? 1_000,
+    requiredDossierIds,
+  );
+  for (const [label, source] of [
+    ["validation", dataset.createValidationExamples],
+    ["test", dataset.createTestExamples],
+  ] as const) {
+    let count = 0;
+    for await (const _example of source()) count += 1;
+    if (count < 1) throw new Error(`BERSA resume blocked: held-out ${label} examples are missing.`);
+  }
   const basePrefix = options.training.checkpointPrefix.replace(/^\/+|\/+$/g, "");
   if (!basePrefix || basePrefix.length > 150 || basePrefix.includes("..") || basePrefix.includes("\\")) {
     throw new Error("Invalid BERSA stored-corpus checkpoint prefix.");
