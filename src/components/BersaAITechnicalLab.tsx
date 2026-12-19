@@ -15,6 +15,25 @@ type DetectedRightsEvidence = { kind: string; label: string; matchedText: string
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
 
+async function createBersaWebPageDocx(html: string, title: string, sourceUrl: string): Promise<Blob> {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  parsed.querySelectorAll("script,style,noscript,svg,nav,header,footer,form,aside,iframe,template,[hidden],[aria-hidden='true']").forEach((node) => node.remove());
+  const root = parsed.querySelector("article,main,[role='main']") || parsed.body;
+  const rawText = (root as HTMLElement).innerText || root.textContent || "";
+  const pageText = rawText.replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  if (pageText.length < 200) throw new Error("La page ne contient pas 200 caractères de texte exploitable. Ouvrez la source originale et vérifiez son contenu avant l'enregistrement.");
+  const { Document, Packer, Paragraph, TextRun } = await import("docx");
+  const paragraphs = [
+    new Paragraph({ children: [new TextRun({ text: title || parsed.title || "Publication Web", bold: true, size: 32 })] }),
+    new Paragraph({ children: [new TextRun({ text: "Source originale : " + sourceUrl, italics: true, size: 18 })] }),
+    new Paragraph({ children: [new TextRun({ text: "Capture BERSA-LM : " + new Date().toISOString(), size: 16 })] }),
+    new Paragraph({ children: [new TextRun({ text: " " })] }),
+    ...pageText.split(/\r?\n/).map((line) => new Paragraph({ children: [new TextRun({ text: line || " " })] })),
+  ];
+  const document = new Document({ sections: [{ properties: {}, children: paragraphs }] });
+  return Packer.toBlob(document);
+}
+
 interface Props {
   owner: string;
   items: KnowledgeItem[];
