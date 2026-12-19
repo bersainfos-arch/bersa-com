@@ -58,7 +58,9 @@ export function buildResearchQueries(query: string): string[] {
     ? normalized + " " + year + " dernières données et mises à jour"
     : normalized + " " + year + " publication récente dernière version");
   queries.push(normalized + " document PDF dépôt archive bibliothèque numérique open access");
-  return [...new Set(queries)].slice(0, 6);
+  queries.push(normalized + " document intégral gratuit PDF (site:doaj.org OR site:ajol.info OR site:hal.science OR site:openaire.eu OR site:zenodo.org OR site:archive.org)");
+  queries.push(normalized + " rapport livre document gratuit (site:openknowledge.worldbank.org OR site:documents.worldbank.org OR site:unesdoc.unesco.org OR site:iris.who.int OR site:fao.org OR site:unicef.org OR site:digitallibrary.un.org)");
+  return [...new Set(queries)].slice(0, 8);
 }
 
 function domainOf(rawUrl: string): string {
