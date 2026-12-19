@@ -46,12 +46,12 @@ export async function createBersaWebPageDocx(
     .forEach((node) => node.remove());
   const root = parsed?.body;
   const rawText = root ? ((root as HTMLElement).innerText || root.textContent || "") : content;
-  const combinedText = [rawText, ...structuredDataLines].filter(Boolean).join("\\n\\n");
-  const pageText = combinedText.replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-  if (pageText.length < 200) {
+  const pageText = rawText.replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  const totalExtractedCharacters = pageText.length + structuredDataLines.join("\\n").length;
+  if (totalExtractedCharacters < 200) {
     throw new Error("La page ne contient pas 200 caractères de texte exploitable. Ouvrez la source originale et vérifiez son contenu avant l'enregistrement.");
   }
-  if (pageText.length > 500_000) {
+  if (totalExtractedCharacters > 500_000) {
     throw new Error("La page dépasse la limite de 500 000 caractères. Aucun contenu tronqué ne sera enregistré.");
   }
 
