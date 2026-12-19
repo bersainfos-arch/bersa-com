@@ -1177,11 +1177,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           {documentSearchSources.map((source, index) => {
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
-              <a href={source.url} rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={(event) => { event.preventDefault(); openSearchResult(source); }}
+              <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={() => { setSelectedSource(source); setWorkflowDocumentReady(false); setRightsSelectedId(rightsCandidates.find((item) => item.canonicalUrl === source.url)?.candidateId || ""); setWorkflowStep(1); }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</a>
-              <a href={source.url} rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={(event) => { event.preventDefault(); openSearchResult(source); }}
+              <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+                onClick={() => { setSelectedSource(source); setWorkflowDocumentReady(false); setRightsSelectedId(rightsCandidates.find((item) => item.canonicalUrl === source.url)?.candidateId || ""); setWorkflowStep(1); }}
                 className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
             </article>;
