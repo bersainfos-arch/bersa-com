@@ -26,6 +26,24 @@ describe("BERSA corpus import preparation", () => {
     expect(report.records[0]?.rightsReview).toBeUndefined();
   });
 
+  it("preserves server-verified rights evidence for the later training gate", async () => {
+    const rightsReview = {
+      reviewId: "d7b0e6b7-0c88-4b5a-9f1b-08c5d2c3b5a1",
+      reviewerId: "operator-user",
+      reviewedAt: "2026-12-19T12:00:00.000Z",
+      authorization: "cc-by" as const,
+      evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+      evidenceDescription: "Licence consultée et usages vérifiés.",
+      commercialUseConfirmed: true,
+      derivativeUseConfirmed: true,
+    };
+    const report = await prepareBersaCorpusImport([await input({
+      authorization: "cc-by", rightsReview,
+    })]);
+    expect(report.records).toHaveLength(1);
+    expect(report.records[0]?.rightsReview).toEqual(rightsReview);
+  });
+
   it("rejects a source URL that does not hash to the registered candidate ID", async () => {
     const source = await input({ sourceUrl: "https://example.org/other" });
     const report = await prepareBersaCorpusImport([source]);
