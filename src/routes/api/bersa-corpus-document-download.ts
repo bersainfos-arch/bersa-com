@@ -52,6 +52,30 @@ async function fetchTrustedDocument(initial: URL) {
   }
   throw new Error("Trop de redirections pour cette source.");
 }
+function inspectPublicDownloadLinks(html: string, pageUrl: string) {
+  const found = new Map<string, { url: string; label: string; format: string }>();
+  const anchors = html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a\\s*>/gi) || [];
+  for (const anchor of anchors) {
+    const href = anchor.match(/\\bhref\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
+    if (!href) continue;
+    const rawHref = (href[1] || href[2] || href[3] || "").replace(/&amp;/gi, "&").trim();
+    if (!rawHref || /^(?:javascript:|data:|mailto:|tel:|#)/i.test(rawHref)) continue;
+    let resolved: URL;
+    try { resolved = new URL(rawHref, pageUrl); } catch { continue; }
+    if (!isSafeBersaPublicHttpsUrl(resolved.toString())) continue;
+    const label = anchor.replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\\s+/g, " ").trim().slice(0, 180);
+    const downloadAttr = /\\bdownload(?:\\s|=|>)/i.test(anchor);
+    const path = resolved.pathname.toLowerCase();
+    const ext = path.match(/\\.(pdf|docx?|odt|rtf|epub|xlsx?|pptx?|csv|txt|zip)(?:$)/)?.[1] || "";
+    const hint = /\\b(pdf|télécharger|telecharger|download|document|full.?text|texte intégral|texte integral)\\b/i.test(label + " " + anchor);
+    if (!downloadAttr && !ext && !hint) continue;
+    const format = ext ? ext.toUpperCase() : /pdf/i.test(label + " " + anchor) ? "PDF" : downloadAttr ? "Fichier" : "Document";
+    if (!found.has(resolved.toString())) found.set(resolved.toString(), { url: resolved.toString(), label: label || "Télécharger le document", format });
+    if (found.size >= 40) break;
+  }
+  return [...found.values()];
+}
+
 async function readLimitedBody(response: Response) {
   const declared = Number(response.headers.get("content-length") || 0);
   if (declared > MAX_BYTES) throw new Error("Document supérieur à 10 Mio : téléchargement direct refusé.");
@@ -124,6 +148,10 @@ async function handleDownload(request: Request) {
     // La quarantaine textuelle reste limitée aux formats que l'extracteur sait traiter.
     if (!contentType || contentType.indexOf("/") < 1 || contentType.length > 160) {
       throw new Error("Type de contenu source invalide.");
+    }
+    let detectedDownloadLinks: Array<{ url: string; label: string; format: string }> = [];
+    if (contentType === "text/html" || contentType === "application/xhtml+xml") {
+      detectedDownloadLinks = inspectPublicDownloadLinks(new TextDecoder("utf-8", { fatal: false }).decode(bytes), current.toString());
     }
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
@@ -207,6 +235,7 @@ async function handleDownload(request: Request) {
         "content-length": String(bytes.byteLength),
         "cache-control": "no-store",
         "x-bersa-source-url": current.toString(),
+        "x-bersa-download-links": btoa(unescape(encodeURIComponent(JSON.stringify(detectedDownloadLinks)))),
         "x-bersa-quarantine-status": quarantineStatus,
         "x-bersa-quarantine-error": quarantineError.slice(0, 300),
         "x-bersa-quarantine-document-id": quarantineDocumentId,
