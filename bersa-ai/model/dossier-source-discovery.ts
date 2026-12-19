@@ -95,7 +95,7 @@ function canonicalHttpUrl(raw: string): string | null {
  */
 export async function discoverBersaDossierSources(
   dossierId: string,
-  options: { readonly signal?: AbortSignal; readonly maximumCandidates?: number } = {},
+  options: { readonly signal?: AbortSignal; readonly maximumCandidates?: number; readonly query?: string } = {},
 ): Promise<{ dossierId: string; candidates: readonly BersaSourceCandidate[]; warnings: readonly string[] }> {
   const profile = BERSA_DOSSIER_SEARCH_PROFILES.find((item) => item.dossierId === dossierId);
   if (!profile) throw new Error("Unknown BERSA training dossier: " + dossierId);
@@ -104,7 +104,10 @@ export async function discoverBersaDossierSources(
     throw new Error("maximumCandidates must be between 1 and 100.");
   }
 
-  const results = await Promise.all(profile.queries.map(async (query) => {
+  const requestedQuery = typeof options.query === "string" ? options.query.trim().slice(0, 300) : "";
+  if (requestedQuery.length > 300) throw new Error("Search query is too long.");
+  const searchQueries = requestedQuery.length >= 3 ? [requestedQuery] : profile.queries;
+  const results = await Promise.all(searchQueries.map(async (query) => {
     try { return await searchPublicWeb(query, options.signal); }
     catch (error) {
       if (options.signal?.aborted) throw error;
