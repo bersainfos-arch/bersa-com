@@ -279,7 +279,8 @@ async function handleDownload(request: Request) {
     if (humanVerificationRequired && url.searchParams.get("quarantine") === "1") {
       quarantineStatus = "human-action-required";
       quarantineError = "Le site demande une vérification humaine. Ouvrez le site original, effectuez le contrôle et importez le fichier téléchargé.";
-    } else if (url.searchParams.get("quarantine") === "1" && candidate?.candidateId) {
+    } else if (url.searchParams.get("quarantine") === "1" && candidate?.candidateId
+      && !(url.searchParams.get("capture") === "docx" && (contentType === "text/html" || contentType === "application/xhtml+xml"))) {
       try {
         let binary = "";
         for (let offset = 0; offset < bytes.length; offset += 0x8000) {
