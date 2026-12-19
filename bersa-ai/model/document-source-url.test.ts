@@ -48,6 +48,7 @@ describe("BERSA resolved document source URL", () => {
   });
   it("allows unlisted public HTTPS domains while rejecting local and unsafe destinations", () => {
     expect(isSafeBersaPublicHttpsUrl("https://unlisted-university.edu/research/paper.pdf")).toBe(true);
+    expect(isSafeBersaPublicHttpsUrl("https://unlisted-university.edu./research/paper.pdf")).toBe(true);
     expect(isSafeBersaPublicHttpsUrl("https://publisher.example/paper.pdf")).toBe(false);
     expect(isSafeBersaPublicHttpsUrl("http://unlisted-university.edu/paper.pdf")).toBe(false);
     expect(isSafeBersaPublicHttpsUrl("https://10.0.0.1/private")).toBe(false);
