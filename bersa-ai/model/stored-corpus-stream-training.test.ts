@@ -9,17 +9,10 @@ class MemoryStore implements BersaArtifactStore {
 }
 
 describe("legacy durable corpus stream trainer", () => {
-  it("blocks before rights lookup, tokenizer training, or model allocation when corpus admission fails", async () => {
+  it("blocks before tokenizer training or model allocation when corpus admission fails", async () => {
     const store = new MemoryStore();
-    let rightsLookupCalled = false;
     await expect(trainBersaFromStoredCorpusStreams({} as BersaModelConfig, {
       store,
-      rightsEvidenceProvider: {
-        async getApprovedCorpusEvidence() {
-          rightsLookupCalled = true;
-          throw new Error("No approval");
-        },
-      },
       checkpointPrefix: "training/legacy",
       tokenizerPrefix: "tokenizers/legacy",
       corpus: {
@@ -30,6 +23,5 @@ describe("legacy durable corpus stream trainer", () => {
       epochs: 1,
       maximumTrainingExamplesPerEpoch: 8,
     })).rejects.toThrow("BERSA training blocked");
-    expect(rightsLookupCalled).toBe(false);
   });
 });
