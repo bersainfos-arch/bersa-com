@@ -20,7 +20,7 @@ function safeUrl(raw: string) {
     httpsUrl.protocol = "https:";
     if (isSafeBersaPublicHttpsUrl(httpsUrl.toString())) url = httpsUrl;
   }
-  if (!isTrustedBersaSourceUrl(url.toString())) {
+  if (!isSafeBersaPublicHttpsUrl(url.toString())) {
     throw new Error("Téléchargement refusé : domaine HTTPS non pris en charge.");
   }
   return url;
