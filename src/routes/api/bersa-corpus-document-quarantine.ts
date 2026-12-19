@@ -63,7 +63,7 @@ async function handleOperatorCheck(request) {
         p_document_id: documentId,
       });
       if (error) throw new Error(error.message);
-      if (!document || typeof document.storagePath !== "string" || document.trainingEligible !== false
+      if (!document || typeof document.storagePath !== "string" || typeof document.trainingEligible !== "boolean"
         || document.extractionStatus !== "quarantined"
         || document.storageBucket !== BUCKET
         || typeof document.dossierId !== "string" || !DOSSIERS.has(document.dossierId)
@@ -122,7 +122,7 @@ async function handleOperatorCheck(request) {
         || originalBytes.byteLength !== Number(document.sourceByteLength)) {
         return Response.json({ error: "Le fichier original ne correspond pas à son empreinte ou à sa taille enregistrée." }, { status: 409 });
       }
-      return Response.json({ document, content, integrityVerified: true, originalIntegrityVerified: true, trainingEligible: false }, {
+      return Response.json({ document, content, integrityVerified: true, originalIntegrityVerified: true, trainingEligible: document.trainingEligible }, {
         headers: { "cache-control": "no-store" },
       });
     }
@@ -507,14 +507,44 @@ async function handleQuarantine(request) {
   }
 }
 
+async function handleValidateDocument(request: Request): Promise<Response> {
+  const access = await authorize(request);
+  if (access.response) return access.response;
+  let payload: { documentId?: string } = {};
+  try { payload = await request.json() as { documentId?: string }; } catch {
+    return Response.json({ error: "Requête de validation invalide." }, { status: 400 });
+  }
+  const documentId = String(payload.documentId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(documentId)) {
+    return Response.json({ error: "Identifiant de document invalide." }, { status: 400 });
+  }
+  const checkUrl = new URL(request.url);
+  checkUrl.search = "?documentId=" + encodeURIComponent(documentId);
+  const checked = await handleOperatorCheck(new Request(checkUrl, {
+    headers: { authorization: request.headers.get("authorization") || "" },
+  }));
+  const integrity = await checked.json() as { integrityVerified?: boolean; originalIntegrityVerified?: boolean; document?: unknown; error?: string };
+  if (!checked.ok || integrity.integrityVerified !== true || integrity.originalIntegrityVerified !== true) {
+    return Response.json({ error: integrity.error || "Le contrôle automatique d'intégrité n'a pas réussi." }, { status: checked.status || 409 });
+  }
+  const { data, error } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
+    p_document_id: documentId,
+  });
+  if (error) return Response.json({ error: "Validation technique impossible : " + error.message }, { status: 409 });
+  return Response.json({ status: "validated", document: data, trainingEligible: true, trainingStarted: false }, {
+    headers: { "cache-control": "no-store" },
+  });
+}
+
 export async function handleBersaCorpusDocumentQuarantine(request: Request): Promise<Response> {
   if (request.method === "GET" || request.method === "HEAD") return handleOperatorCheck(request);
+  if (request.method === "POST" && new URL(request.url).searchParams.get("action") === "validate") return handleValidateDocument(request);
   return handleQuarantine(request);
 }
 
 export const Route = createFileRoute("/api/bersa-corpus-document-quarantine")({
   server: { handlers: {
     GET: async ({ request }) => handleOperatorCheck(request),
-    POST: async ({ request }) => handleQuarantine(request),
+    POST: async ({ request }) => new URL(request.url).searchParams.get("action") === "validate" ? handleValidateDocument(request) : handleQuarantine(request),
   } },
 });
