@@ -117,6 +117,18 @@ describe("BERSA dossier source discovery", () => {
     });
   });
 
+
+
+  it("keeps a pasted public HTTPS URL as a direct result", async () => {
+    const result = await discoverBersaDossierSources("general", { query: "https://example.org/paper.pdf" });
+    expect(result.candidates[0]).toMatchObject({
+      url: "https://example.org/paper.pdf",
+      provider: "URL directe",
+      discoveryStatus: "candidate_only",
+      trainingEligible: false,
+    });
+  });
+
   it("rejects unknown dossiers and invalid candidate limits", async () => {
     await expect(discoverBersaDossierSources("unknown")).rejects.toThrow("Unknown BERSA");
     await expect(discoverBersaDossierSources("science", { maximumCandidates: 101 })).rejects.toThrow("maximumCandidates");
