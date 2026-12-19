@@ -40,9 +40,9 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Each non-empty line must be one JSON object with id/title/text/language,
- * authorization and includeInTraining. The dossier is supplied by the folder,
- * never trusted from the JSONL payload.
+ * Each non-empty line must contain id/title/text/language. Rights metadata is
+ * optional; imported records are included by default after explicit corpus import.
+ * The dossier is supplied by the folder, never trusted from the JSONL payload.
  */
 export function importBersaDossierJsonl(
   dossierId: string,
@@ -97,8 +97,9 @@ export function importBersaDossierJsonl(
     const title = typeof parsed["title"] === "string" ? parsed["title"].trim() : "";
     const text = typeof parsed["text"] === "string" ? parsed["text"] : "";
     const language = typeof parsed["language"] === "string" ? parsed["language"].trim() : "";
-    const authorization = parsed["authorization"];
-    const includeInTraining = parsed["includeInTraining"];
+    const authorization = typeof parsed["authorization"] === "string" && AUTHORIZATIONS.has(parsed["authorization"] as CorpusAuthorization)
+      ? parsed["authorization"] as CorpusAuthorization : "unknown";
+    const includeInTraining = parsed["includeInTraining"] === undefined ? true : parsed["includeInTraining"];
 
     if (!id || !title || !text.trim() || !language) {
       issues.push({ line, reason: "Champs obligatoires absents : id, title, text ou language.", ...(id ? { recordId: id } : {}) });
@@ -118,10 +119,6 @@ export function importBersaDossierJsonl(
     }
     if (seenIds.has(id)) {
       issues.push({ line, reason: "Identifiant dupliqué dans ce dossier.", recordId: id });
-      continue;
-    }
-    if (typeof authorization !== "string" || !AUTHORIZATIONS.has(authorization as CorpusAuthorization)) {
-      issues.push({ line, reason: "Valeur authorization inconnue.", recordId: id });
       continue;
     }
     if (typeof includeInTraining !== "boolean") {
