@@ -69,7 +69,7 @@ describe("BERSA dossier source discovery", () => {
     const result = await discoverBersaDossierSources("economy-development");
     expect(result.candidates).toHaveLength(1);
     expect(result.candidates[0]?.title).toContain("économie");
-    expect(result.warnings.join(" ")).toContain("1 résultat(s) écarté(s)");
+    expect(result.warnings.join(" ")).toContain("2 résultat(s) écarté(s)");
   });
 
   it("matches relevance terms as whole words instead of substrings", async () => {
