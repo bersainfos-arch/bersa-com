@@ -7,7 +7,7 @@ export interface ResearchSource {
   title: string;
   url: string;
   excerpt: string;
-  provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing" | "Google" | "Google News" | "URL directe" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT" | "OpenAlex Publishers" | "OpenAlex Sources" | "Crossref Members" | "Internet Archive";
+  provider: "Wikimedia" | "Crossref" | "DuckDuckGo" | "Bing" | "Google" | "Google News" | "URL directe" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT" | "OpenAlex Publishers" | "OpenAlex Sources" | "Crossref Members" | "Internet Archive" | "Zenodo";
   publishedAt?: string;
   updatedAt?: string;
   contentFetched?: boolean;
@@ -62,7 +62,7 @@ async function searchWikipedia(query: string, signal?: AbortSignal): Promise<Res
 }
 
 
-type OpenAlexResponse = { results?: Array<{ id?: string; title?: string; doi?: string; publication_year?: number; primary_location?: { landing_page_url?: string | null }; authorships?: Array<{ author?: { display_name?: string } }> }> };
+type OpenAlexResponse = { results?: Array<{ id?: string; title?: string; doi?: string; publication_year?: number; primary_location?: { landing_page_url?: string | null; pdf_url?: string | null; is_oa?: boolean }; best_oa_location?: { landing_page_url?: string | null; pdf_url?: string | null }; open_access?: { is_oa?: boolean; oa_url?: string | null }; authorships?: Array<{ author?: { display_name?: string } }> }> };
 type OpenAlexPublisherResponse = { results?: Array<{ id?: string; display_name?: string; homepage_url?: string | null; country_code?: string | null; works_count?: number }> };
 type OpenAlexSourceResponse = { results?: Array<{ id?: string; display_name?: string; type?: string; host_organization_name?: string | null; homepage_url?: string | null; works_count?: number }> };
 type CrossrefMemberResponse = { message?: { items?: Array<{ id?: number; "primary-name"?: string; location?: string; prefixes?: string[]; "total-dois"?: number }> } };
@@ -79,12 +79,33 @@ function boundedResearchSignal(signal?: AbortSignal, timeoutMs = 4200): AbortSig
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 type OpenLibraryResponse = { docs?: Array<{ key?: string; title?: string; first_publish_year?: number; author_name?: string[] }> };
-type EuropePmcResponse = { resultList?: { result?: Array<{ title?: string; authorString?: string; firstPublicationDate?: string; doi?: string; pmid?: string; abstractText?: string }> } };
+type EuropePmcResponse = { resultList?: { result?: Array<{ title?: string; authorString?: string; firstPublicationDate?: string; doi?: string; pmid?: string; pmcid?: string; isOpenAccess?: string; abstractText?: string }> } };
 
-type InternetArchiveResponse = { response?: { docs?: Array<{ identifier?: string; title?: string; creator?: string | string[]; year?: string; description?: string | string[]; mediatype?: string }> } };
+type InternetArchiveResponse = { response?: { docs?: Array<{ identifier?: string; title?: string; creator?: string | string[]; year?: string; description?: string | string[]; mediatype?: string }> } };\ntype ZenodoResponse = { hits?: { hits?: Array<{ id?: number; metadata?: { title?: string; description?: string; publication_date?: string }; access?: { status?: string }; files?: Array<{ key?: string; links?: { self?: string; download?: string } }> }> } };
 
 /** Search public Internet Archive catalog records; metadata is not treated as full-text access. */
-async function searchInternetArchive(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+
+/** Zenodo exposes public records and direct file endpoints for openly accessible deposits. */
+async function searchZenodo(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+  const url = new URL("https://zenodo.org/api/records");
+  url.search = new URLSearchParams({ q: query, size: "10", sort: "mostrecent" }).toString();
+  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Zenodo HTTP " + response.status);
+  const data = await response.json() as ZenodoResponse;
+  return (data.hits?.hits ?? []).flatMap((item) => {
+    const title = item.metadata?.title?.trim();
+    if (!title || item.access?.status !== "open") return [];
+    const file = (item.files ?? []).find((entry) => entry.key && (entry.links?.download || entry.links?.self));
+    if (!file) return [];
+    const recordId = item.id;
+    const download = file.links?.download || file.links?.self
+      || (recordId ? "https://zenodo.org/api/records/" + recordId + "/files/" + encodeURIComponent(file.key!) + "/content" : "");
+    if (!download || !/^https:\/\//i.test(download)) return [];
+    const description = item.metadata?.description ? cleanText(item.metadata.description).slice(0, 800) : "";
+    return [{ title: cleanText(title), url: download, excerpt: ["Fichier déposé sur Zenodo avec accès public ouvert", item.metadata?.publication_date, description].filter(Boolean).join(" · "), provider: "Zenodo" as const, ...(item.metadata?.publication_date ? { publishedAt: item.metadata.publication_date } : {}) }];
+  });
+}
+\nasync function searchInternetArchive(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://archive.org/advancedsearch.php");
   url.search = new URLSearchParams({
     q: query,
@@ -117,7 +138,7 @@ async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<Rese
     const link = item.doi || item.primary_location?.landing_page_url || item.id;
     if (!title || !link) return [];
     const authors = (item.authorships ?? []).slice(0, 3).map((entry) => entry.author?.display_name).filter(Boolean).join(", ");
-    return [{ title, url: link.startsWith("http") ? link : "https://doi.org/" + link.replace(/^https?:\/\/doi.org\//, ""), excerpt: [authors, item.publication_year ? String(item.publication_year) : "", "Notice bibliographique OpenAlex."].filter(Boolean).join(" · "), provider: "OpenAlex" as const, ...(item.publication_year ? { publishedAt: String(item.publication_year) } : {}) }];
+    return [{ title, url: link.startsWith("http") ? link : "https://doi.org/" + link.replace(/^https?:\/\/doi.org\//, ""), excerpt: [authors, item.publication_year ? String(item.publication_year) : "", openPdf ? "PDF en libre accès détecté" : openLanding ? "Version intégrale en libre accès détectée" : "Notice bibliographique OpenAlex ; accès intégral non confirmé."].filter(Boolean).join(" · "), provider: "OpenAlex" as const, ...(item.publication_year ? { publishedAt: String(item.publication_year) } : {}) }];
   });
 }
 
@@ -171,9 +192,9 @@ async function searchEuropePmc(query: string, signal?: AbortSignal): Promise<Res
   const data = await response.json() as EuropePmcResponse;
   return (data.resultList?.result ?? []).flatMap((item) => {
     if (!item.title) return [];
-    const link = item.doi ? "https://doi.org/" + item.doi : item.pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + item.pmid + "/" : "";
+    const link = item.pmcid && item.isOpenAccess === "Y" ? "https://pmc.ncbi.nlm.nih.gov/articles/" + item.pmcid + "/pdf/" : item.doi ? "https://doi.org/" + item.doi : item.pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + item.pmid + "/" : "";
     if (!link) return [];
-    return [{ title: cleanText(item.title), url: link, excerpt: [item.authorString, item.firstPublicationDate, item.abstractText ? cleanText(item.abstractText).slice(0, 650) : ""].filter(Boolean).join(" · "), provider: "Europe PMC" as const, ...(item.firstPublicationDate ? { publishedAt: item.firstPublicationDate } : {}) }];
+    return [{ title: cleanText(item.title), url: link, excerpt: [item.authorString, item.firstPublicationDate, item.pmcid && item.isOpenAccess === "Y" ? "PDF intégral PMC en libre accès" : "Notice Europe PMC ; texte intégral non confirmé", item.abstractText ? cleanText(item.abstractText).slice(0, 650) : ""].filter(Boolean).join(" · "), provider: "Europe PMC" as const, ...(item.firstPublicationDate ? { publishedAt: item.firstPublicationDate } : {}) }];
   });
 }
 
@@ -367,7 +388,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     report(searchOpenAlexPublishers(normalized, signal)),
     report(searchOpenAlexSources(normalized, signal)),
     report(searchCrossrefMembers(normalized, signal)),
-    report(searchInternetArchive(normalized, signal)),
+    report(searchInternetArchive(normalized, signal)),\n    report(searchZenodo(normalized, signal)),
   ]);
   if (signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
   const webResult = settled[0]?.status === "fulfilled" ? settled[0].value : null;
@@ -383,7 +404,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...(settled[8]?.status === "fulfilled" ? settled[8].value : []),
     ...(settled[9]?.status === "fulfilled" ? settled[9].value : []),
     ...(settled[10]?.status === "fulfilled" ? settled[10].value : []),
-    ...(settled[11]?.status === "fulfilled" ? settled[11].value : []),
+    ...(settled[11]?.status === "fulfilled" ? settled[11].value : []),\n    ...(settled[12]?.status === "fulfilled" ? settled[12].value : []),
   ];
   const warnings = [
     ...(webResult?.warnings ?? []),
