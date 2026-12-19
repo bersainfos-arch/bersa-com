@@ -10,6 +10,17 @@ const DOSSIERS = new Set([
   "history-culture", "technology", "economy-development", "health", "environment",
 ]);
 const requests = new Map();
+function canonicalSourceUrl(raw: string) {
+  const url = new URL(raw);
+  url.hash = "";
+  if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) url.searchParams.delete(key);
+  }
+  url.hostname = url.hostname.toLowerCase();
+  url.searchParams.sort();
+  return url.toString();
+}
 
 async function authorize(request: Request) {
   const origin = request.headers.get("origin");
@@ -63,6 +74,7 @@ async function handleDiscovery(request: Request) {
       status: "discovery-complete",
       dossierId,
       found: discovered.candidates.length,
+      sourceUrls: discovered.candidates.map((source) => canonicalSourceUrl(source.url)),
       processed: report.processed,
       total: report.total,
       warnings: discovered.warnings.slice(0, 12),
