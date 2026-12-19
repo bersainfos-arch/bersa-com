@@ -1482,6 +1482,21 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             setQuarantineContent("");
             setQuarantineMessage("Document sélectionné : " + file.name + ". Il n’est pas encore envoyé en quarantaine.");
           }} />
+          <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2">
+            <label htmlFor="bersa-search-manual-text" className="block text-xs font-semibold text-slate-800">Ou coller le texte visible de la page</label>
+            <p className="text-[11px] leading-4 text-slate-600">Si un site protégé ne permet pas la récupération automatique, ouvrez-le normalement, copiez le texte auquel vous avez accès et collez-le ici. BERSA ne contourne ni connexion, ni CAPTCHA, ni contrôle d’accès.</p>
+            <textarea id="bersa-search-manual-text" rows={5} value={quarantineContent} onChange={(event) => {
+              setQuarantineContent(event.currentTarget.value);
+              setQuarantineContentType("text/plain");
+              setQuarantinePdfFile(null);
+            }} placeholder="Collez ici le texte du document ou de la page…" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-500">{quarantineContent.length.toLocaleString()} caractères · minimum 200</span>
+              {quarantineContent.trim().length > 0 && <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim()) || quarantineContent.trim().length < 200} onClick={() => void quarantineSelectedDocument()}>
+                {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Enregistrer le texte en quarantaine
+              </Button>}
+            </div>
+          </div>
           {quarantinePdfFile && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
             <span className="min-w-0 break-all text-xs text-slate-700">{quarantinePdfFile.name} · {(quarantinePdfFile.size / (1024 * 1024)).toFixed(2)} Mio</span>
             <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim())} onClick={() => void quarantineSelectedDocument()}>
