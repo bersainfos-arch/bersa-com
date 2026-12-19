@@ -1432,7 +1432,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </div>)}</div></div>
         </div></>}
         <div className="flex justify-between border-t pt-3">
-          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>Précédent</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => { setSelectedQuarantineDocumentIds(corpusIntegrationResult?.documents.map((document) => document.documentId) || []); setQualityReport([]); setWorkflowStep(2); void loadQuarantinedDocuments(true); }}>Revalider ces documents</Button>
           <Button type="button" size="sm" onClick={() => { setWorkflowStep(1); setWorkflowDocumentReady(false); setSelectedQuarantineDocumentIds([]); setQualityReport([]); setCorpusIntegrationResult(null); setDocumentSearchSources([]); setRightsSelectedId(""); }}>Nouvelle recherche</Button>
         </div>
       </section>}
