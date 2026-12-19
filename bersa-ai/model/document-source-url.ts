@@ -74,3 +74,21 @@ export function isTrustedBersaSourceUrl(raw: string): boolean {
     return false;
   }
 }
+
+
+/** DOI and Handle are resolver services: they may redirect to a publisher or repository.
+ * The destination must still be HTTPS and independently present in BERSA's source allowlist.
+ */
+export function isAllowedTrustedDocumentRedirect(requestedRaw: string, finalRaw: string): boolean {
+  if (isSameTrustedHttpsHostFamily(requestedRaw, finalRaw)) return true;
+  try {
+    const requested = new URL(requestedRaw);
+    const resolverHost = requested.hostname.toLowerCase().replace(/\\.$/, "");
+    const isResolver = ["doi.org", "hdl.handle.net"].some((root) =>
+      resolverHost === root || resolverHost.endsWith("." + root));
+    return isResolver && isTrustedBersaSourceUrl(requested.toString())
+      && isTrustedBersaSourceUrl(finalRaw);
+  } catch {
+    return false;
+  }
+}
