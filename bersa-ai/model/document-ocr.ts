@@ -118,8 +118,10 @@ async function runBersaDocumentOcrInternal(
   try {
     if (isImage) {
       const result = await recognizeWithWorker(worker, file);
-      recognized.push(result.text);
+      const imageText = result.text.slice(0, 50_000);
+      recognized.push(imageText);
       pagesScanned = 1;
+      if (result.text.length > 50_000) warnings.push("OCR limité au plafond de 50 000 caractères ; le document peut être incomplet.");
       if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
     } else {
       pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
