@@ -1596,12 +1596,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
                 className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
-              <div className="mt-2 flex justify-end">
-                <Button type="button" size="sm" variant="outline" className="min-h-9 text-xs"
-                  onClick={() => openSearchResult(source)}>
-                  Importer depuis cette source
-                </Button>
-              </div>
             </article>;
           })}
         </div>}
