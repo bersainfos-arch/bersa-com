@@ -157,7 +157,7 @@ async function runBersaDocumentOcrInternal(
             } else if (pageText.length > remainingCharacters) {
               recognized.push(pageText.slice(0, remainingCharacters));
               recognizedCharacters += remainingCharacters + separatorLength;
-              warnings.push("OCR limité aux 40 000 000 caractères ; le document peut être incomplet.");
+              warnings.push("OCR limité aux 16 000 000 caractères ; le document peut être incomplet.");
               stopAfterCurrentPage = true;
             } else {
               recognized.push(pageText);
