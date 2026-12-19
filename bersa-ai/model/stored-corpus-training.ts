@@ -151,15 +151,34 @@ export async function trainBersaStreamingFromStoredCorpus(
     options.minimumTrainingExamplesPerDossier ?? 1_000,
     requiredDossierIds,
   );
-  const countHeldOut = async (source: () => AsyncIterable<import("./dataset").BersaTrainingExample>) => {
-    let count = 0;
-    for await (const _example of source()) count += 1;
-    return count;
+  const countByRecord = async (
+    source: () => AsyncIterable<import("./dataset").BersaTrainingExample>,
+  ) => {
+    const counts = new Map<string, number>();
+    for await (const example of source()) {
+      counts.set(example.recordId, (counts.get(example.recordId) ?? 0) + 1);
+    }
+    return counts;
   };
-  const validationExamples = await countHeldOut(dataset.createValidationExamples);
-  const testExamples = await countHeldOut(dataset.createTestExamples);
-  if (validationExamples < 1 || testExamples < 1) {
+  const validationCounts = await countByRecord(dataset.createValidationExamples);
+  const testCounts = await countByRecord(dataset.createTestExamples);
+  if (validationCounts.size === 0 || testCounts.size === 0) {
     throw new Error("BERSA training blocked before weight allocation: non-empty, non-overlapping validation and test examples are required.");
+  }
+  if (datasetOptions.singleDocumentPilot) {
+    const sourceDocumentIds: string[] = [];
+    for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
+    const missingSplits = sourceDocumentIds.filter((id) =>
+      !validationCounts.has(`${id}::pilot-validation`)
+      || !testCounts.has(`${id}::pilot-test`));
+    const trainingCounts = await countByRecord(dataset.createTrainingExamples);
+    const missingTraining = sourceDocumentIds.filter((id) => !trainingCounts.has(`${id}::pilot-train`));
+    if (missingSplits.length || missingTraining.length) {
+      throw new Error(
+        "BERSA training blocked before weight allocation: every approved document must yield at least one independent train, validation and test example. Insufficient documents: "
+        + [...new Set([...missingTraining, ...missingSplits])].join(", "),
+      );
+    }
   }
   const tokenizerArtifactBytes = encodeBersaTokenizer(dataset.tokenizer);
   if (options.maximumTokenizerArtifactBytes !== undefined) {
