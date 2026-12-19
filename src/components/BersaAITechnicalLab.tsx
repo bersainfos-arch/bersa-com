@@ -502,36 +502,47 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
   async function saveRetrievedPageToQuarantine(candidate: RightsCandidate, contentType: string, content: string) {
-    if (!content.trim() || new TextEncoder().encode(content).byteLength > 47 * 1024 * 1024) return false;
-    const { data, error } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    if (error || !token) throw new Error("Session expirée : la page récupérée n’a pas été conservée.");
-    const response = await fetch("/api/bersa-corpus-document-quarantine", {
-      method: "POST",
-      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-      body: JSON.stringify({
-        dossierId: candidate.dossierId || corpusDossier,
-        candidateId: candidate.candidateId || "",
-        contentType,
-        sourceEncoding: "text",
-        sourceUrl: candidate.canonicalUrl,
-        sourceContent: content,
-      }),
-    });
-    const result = await response.json() as {
-      error?: string; characterCount?: number;
-      document?: { sha256?: string; documentId?: string; candidateId?: string };
-    };
-    if (!response.ok) throw new Error(result.error || "La page récupérée n’a pas pu être conservée en quarantaine.");
-    setWorkflowDocumentReady(true);
-    if (result.document?.documentId) {
-      setSelectedQuarantineDocumentIds((current) => current.includes(result.document!.documentId!)
-        ? current : [...current, result.document!.documentId!]);
+    try {
+      if (!content.trim() || new TextEncoder().encode(content).byteLength > 47 * 1024 * 1024) {
+        setQuarantineMessage("Page affichée, mais contenu vide ou supérieur à 47 Mio : conservation automatique impossible.");
+        return false;
+      }
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée.");
+      const response = await fetch("/api/bersa-corpus-document-quarantine", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({
+          dossierId: candidate.dossierId || corpusDossier,
+          candidateId: candidate.candidateId || "",
+          contentType,
+          sourceEncoding: "text",
+          sourceUrl: candidate.canonicalUrl,
+          sourceContent: content,
+        }),
+      });
+      const result = await response.json() as {
+        error?: string; characterCount?: number;
+        document?: { sha256?: string; documentId?: string; candidateId?: string };
+      };
+      if (!response.ok) throw new Error(result.error || "Enregistrement en quarantaine refusé.");
+      setWorkflowDocumentReady(true);
+      if (result.document?.documentId) {
+        setSelectedQuarantineDocumentIds((current) => current.includes(result.document!.documentId!)
+          ? current : [...current, result.document!.documentId!]);
+      }
+      void loadQuarantinedDocuments(true, result.document?.candidateId || candidate.candidateId);
+      setQuarantineMessage("Contenu récupéré et conservé automatiquement en quarantaine privée (" +
+        (result.characterCount ?? content.length).toLocaleString() + " caractères). Exclu de l’entraînement jusqu’à validation.");
+      return true;
+    } catch (error) {
+      setWorkflowDocumentReady(false);
+      setQuarantineMessage("La page reste consultable, mais sa conservation automatique a échoué : " +
+        (error instanceof Error ? error.message : "erreur inconnue") +
+        ". Utilisez le téléchargement ou l’import manuel après avoir ouvert la page.");
+      return false;
     }
-    void loadQuarantinedDocuments(true, result.document?.candidateId || candidate.candidateId);
-    setQuarantineMessage("Contenu de la page récupéré et conservé automatiquement en quarantaine privée (" +
-      (result.characterCount ?? content.length).toLocaleString() + " caractères). Le document reste exclu de l’entraînement jusqu’à validation.");
-    return true;
   }
 
   async function openSourceInReader(candidate: RightsCandidate) {
