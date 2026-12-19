@@ -59,7 +59,7 @@ export interface BersaCorpusCoverageReport {
 }
 
 /**
- * Counts only prepared/authorized records. This prevents empty templates,
+ * Counts only technically prepared records. This prevents empty templates,
  * rejected documents or synthetic filler from being reported as training data.
  */
 export function assessBersaCorpusCoverage(
