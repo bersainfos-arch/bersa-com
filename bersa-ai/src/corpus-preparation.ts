@@ -54,6 +54,8 @@ export interface PreparedCorpusRecord {
   sourceUrl?: string;
   attribution?: string;
   dossierId?: string;
+  /** Optional legacy metadata; never required for corpus admission. */
+  rightsReview?: CorpusInputRecord["rightsReview"];
   contentFingerprint: string;
   split: CorpusSplit;
   characterCount: number;
@@ -209,6 +211,7 @@ export function prepareTrainingCorpus(
       sourceUrl,
       attribution: attribution.slice(0, 500),
       ...(input.dossierId?.trim() ? { dossierId: input.dossierId.trim() } : {}),
+      ...(input.rightsReview ? { rightsReview: { ...input.rightsReview } } : {}),
       contentFingerprint: fingerprint,
       split: selectSplit(corpusSourceGroupFingerprint(sourceUrl)),
       characterCount: text.length,
