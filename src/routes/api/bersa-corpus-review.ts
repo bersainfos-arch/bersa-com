@@ -196,7 +196,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
         const { value, done } = await reader.read();
         if (done) break;
         bytes += value.byteLength;
-        if (bytes > maximumDocumentBytes) { await reader.cancel(); throw new Error("Document supérieur à 10 Mio : analyse interrompue."); }
+        if (bytes > maximumDocumentBytes) { await reader.cancel(); throw new Error("Document supérieur à 47 Mio : analyse interrompue."); }
         chunks.push(value);
       }
     } finally { reader.releaseLock(); }
@@ -231,7 +231,7 @@ async function inspectCandidateLicense(request, dossierId, candidateId) {
       scannedImages = [...sourceText.matchAll(/<img\b/gi)].length;
       embeddedMediaElements = /<(?:iframe|object|embed|video|audio|picture|source|svg)\b/i.test(sourceText) || /url\(\s*https?:/i.test(sourceText) || /background(?:-image)?\s*:/i.test(sourceText) ? 1 : 0;
       const extracted = extractBersaDocumentText(sourceText, contentType.includes("json") ? "text/plain" : contentType, {
-        maximumInputCharacters: maximumDocumentBytes, maximumOutputCharacters: 500_000, minimumTextCharacters: 40,
+        maximumInputCharacters: maximumDocumentBytes, maximumOutputCharacters: 40_000_000, minimumTextCharacters: 40,
       });
       inspectionText = [sourceText, extracted.title, extracted.abstract, extracted.text].filter(Boolean).join("\n");
     } else {
