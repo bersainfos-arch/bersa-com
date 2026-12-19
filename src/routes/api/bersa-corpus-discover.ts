@@ -66,8 +66,8 @@ async function handleDiscovery(request: Request) {
     const query = typeof payload.query === "string" ? payload.query.trim() : "";
     if (query.length > 300) return Response.json({ error: "La recherche est trop longue (300 caractères maximum)." }, { status: 400 });
     if (query.length < 3) return Response.json({ error: "La recherche doit contenir au moins trois caractères." }, { status: 400 });
-    // Recherche libre unique : le classement intervient après réception de chaque résultat.
-    const discovered = await discoverBersaDossierSources("general", { maximumCandidates: 100, query });
+    // Recherche multi-variantes bornée : les doublons sont fusionnés avant classement.
+    const discovered = await discoverBersaDossierSources("general", { maximumCandidates: 300, query });
     const grouped = new Map();
     for (const source of discovered.candidates) {
       const dossierId = classifyBersaSourceDossier(source.title, source.excerpt);
