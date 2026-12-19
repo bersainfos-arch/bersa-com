@@ -11,9 +11,6 @@ import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
 type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string; humanReviewed: boolean } };
-function hasHumanApprovedRights(candidate: RightsCandidate | undefined): boolean {
-  return candidate?.latestReview?.decision === "approved" && candidate.latestReview.humanReviewed === true;
-}
 type DetectedRightsEvidence = { kind: string; label: string; matchedText: string; scope: string; source: string };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
