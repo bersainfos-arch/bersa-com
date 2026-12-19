@@ -97,6 +97,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const quarantineOcrQueuedIdsRef = useRef(new Set<string>());
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
+  const [sourceContentVisible, setSourceContentVisible] = useState(false);
   const [sourceDownloadLinks, setSourceDownloadLinks] = useState<Array<{ url: string; label: string; format: string }>>([]);
   const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
   const sourceReaderRequestRef = useRef(0);
@@ -237,8 +238,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           authorization: "Bearer " + token,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ dossierId: corpusDossier, corpusId: corpusId.trim(), jsonl }),      });
-      const result = await response.json() as {
+        body: JSON.stringify({ dossierId: corpusDossier, corpusId: corpusId.trim(), jsonl }),      });      const result = await response.json() as {
         error?: string; newlyAcceptedRecords?: number; newlyRejectedRecords?: number;
         totalAcceptedRecords?: number; trainingStarted?: boolean;
       };
@@ -477,8 +477,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setRightsSaveStatus("error");
       document.getElementById("bersa-rights-draft")?.scrollIntoView({ behavior: "smooth", block: "center" });
       document.getElementById("bersa-rights-draft")?.focus();      return;
-    }
-    if (rightsDecision === "approved" && (!rightsCommercial || !rightsDerivative)) {
+    }    if (rightsDecision === "approved" && (!rightsCommercial || !rightsDerivative)) {
       reject("Échec : confirmez explicitement les droits d’usage commercial et d’adaptation.");
       return;
     }
@@ -633,6 +632,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setSelectedSource(source);
     setSourceReaderBusy(true);
     setSourceReader(null);
+    setSourceContentVisible(false);
     setSourceDownloadLinks([]);
     setWorkflowDocumentReady(false);
     setQuarantineSourceUrl(source.url);
@@ -655,15 +655,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 47 Mio.");
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
         setSourceReader({ candidateId: "", contentType, text: "", url: URL.createObjectURL(blob) });
+        setSourceContentVisible(true);
       } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
         const mammoth = await import("mammoth");
         const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
         setSourceReader({ candidateId: "", contentType: "text/plain", text: extracted.value, url: "" });
+        setSourceContentVisible(true);
       } else if (contentType === "text/html" || contentType === "application/xhtml+xml") {
         const html = await blob.text();
         setSourceReader({ candidateId: "", contentType: "text/html", text: "", url: URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" })) });
+        setSourceContentVisible(true);
       } else if (contentType.startsWith("text/") || contentType.includes("xml") || contentType.includes("json")) {
         setSourceReader({ candidateId: "", contentType, text: await blob.text(), url: "" });
+        setSourceContentVisible(true);
       } else {
         throw new Error("Format non prévisualisable. Téléchargez le document puis utilisez l’import manuel.");
       }
@@ -679,6 +683,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     const requestId = ++sourceReaderRequestRef.current;
     setSourceReaderBusy(true);
     setSourceReader(null);
+    setSourceContentVisible(false);
+    setWorkflowDocumentReady(false);
     setSourceDownloadLinks([]);
     setRightsSelectedId(candidate.candidateId);
     setQuarantineMessage("");
@@ -713,13 +719,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
         const url = URL.createObjectURL(blob);
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: "", url });
+        setSourceContentVisible(true);
         setQuarantineSourceUrl(candidate.canonicalUrl);
         await saveRetrievedBinaryToQuarantine(candidate, contentType, blob);
       } else if (contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {        const mammoth = await import("mammoth");
         if (requestId !== sourceReaderRequestRef.current) return;
-        const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
-        if (requestId !== sourceReaderRequestRef.current) return;
+        const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });        if (requestId !== sourceReaderRequestRef.current) return;
         setSourceReader({ candidateId: candidate.candidateId, contentType: "text/plain", text: extracted.value.slice(0, 1_000_000), url: "" });
+        setSourceContentVisible(true);
         setQuarantineSourceUrl(candidate.canonicalUrl);
         await saveRetrievedBinaryToQuarantine(candidate, contentType, blob);
       } else if (contentType === "text/html" || contentType === "application/xhtml+xml") {
@@ -727,6 +734,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (requestId !== sourceReaderRequestRef.current) return;
         const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
         setSourceReader({ candidateId: candidate.candidateId, contentType: "text/html", text: "", url });
+        setSourceContentVisible(true);
         setQuarantineSourceUrl(candidate.canonicalUrl);
         setQuarantineContentType("text/html");
         setQuarantineContent(html);
@@ -737,6 +745,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const text = await blob.text();
         if (requestId !== sourceReaderRequestRef.current) return;
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: text.slice(0, 1_000_000), url: "" });
+        setSourceContentVisible(true);
         setQuarantineSourceUrl(candidate.canonicalUrl);
         setQuarantineContentType(contentType);
         setQuarantineContent(text);
@@ -755,10 +764,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       // extrait. Laisser le lecteur afficher l'URL réelle et proposer son ouverture
       // externe lorsque le serveur distant interdit l'intégration en iframe.
       setSourceReader(null);
-      // L'utilisateur peut consulter le lien original dans un nouvel onglet,
-      // puis revenir ici pour importer manuellement le fichier à l'étape suivante.
-      setWorkflowDocumentReady(true);
-      setQuarantineMessage("Le chargement intégré a échoué : " + detail + " Ouvrez le lien original en un clic, puis revenez ici : Télécharger + enregistrer, Enregistrer et Suivant restent disponibles.");
+      // Un échec d'affichage ne vaut ni téléchargement ni enregistrement.
+      // Les boutons d'acquisition restent masqués jusqu'à l'affichage réel du contenu.
+      setSourceContentVisible(false);
+      setWorkflowDocumentReady(false);
+      setQuarantineMessage("Le chargement intégré a échoué : " + detail + " Ouvrez le lien original. Les actions d'acquisition seront proposées lorsque le contenu sera affiché ici.");
     } finally {
       if (requestId === sourceReaderRequestRef.current) setSourceReaderBusy(false);
     }
@@ -782,6 +792,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     let quarantinedDocumentId = "";
     let downloadedName = "document";
     setSourceDownloadBusy(true);
+    setWorkflowDocumentReady(false);
     setDownloadReady(null);
     setDownloadFallbackUrl("");
     setQuarantineMessage("Récupération du document…");
@@ -916,8 +927,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setDownloadFallbackUrl("");
         // Le téléchargement doit être effectué par l’utilisateur sur le site
         // source ; il pourra ensuite sélectionner ce fichier à l’étape 2.
-        setWorkflowDocumentReady(true);
-        setQuarantineMessage("Téléchargement BERSA : non effectué (intervention du site requise). Après téléchargement manuel, ajoutez le fichier à l’étape 2. " + detail);
+        setWorkflowDocumentReady(false);
+        setQuarantineMessage("Téléchargement BERSA : non effectué (intervention du site requise). Après téléchargement manuel, ajoutez le fichier à l’étape 2.");
       } else if (downloadedSuccessfully) {
         setDownloadFallbackUrl("");
         if (quarantinedSuccessfully) {
@@ -929,12 +940,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           setQuarantineMessage("Téléchargé : " + downloadedName + ". Quarantaine automatique non terminée. Reprise manuelle à l’étape 2. " + detail);
         }
       } else if (!downloadToDevice) {
-        setWorkflowDocumentReady(true);
+        setWorkflowDocumentReady(false);
         setDownloadReady(null);
         setDownloadFallbackUrl("");
         setQuarantineMessage("Téléchargement réel : NON. " + detail);
       } else {
-        setWorkflowDocumentReady(true);
+        setWorkflowDocumentReady(false);
         setDownloadReady(null);
         setDownloadFallbackUrl("");
         const requiresManualAccess = /HTTP (?:401|403)|captcha|vérification humaine|login|access denied/i.test(detail);
@@ -957,8 +968,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       dossierId: corpusDossier, candidateId: "", canonicalUrl: selectedSource.url,
       title: selectedSource.title, provider: "URL ouverte manuellement", excerpt: selectedSource.excerpt,
       status: "discovered", latestReview: null,
-    } as RightsCandidate : undefined);    if (!selected || quarantineBusy) return;
-    const isPdf = quarantineContentType === "application/pdf";
+    } as RightsCandidate : undefined);    if (!selected || quarantineBusy) return;    const isPdf = quarantineContentType === "application/pdf";
     const isImage = quarantineContentType === "image/png" || quarantineContentType === "image/jpeg";
     const isDocx = quarantineContentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     const isBinaryFile = Boolean(quarantinePdfFile);
@@ -1197,8 +1207,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         body: JSON.stringify({
           dossierId: source.dossier_id,
           candidateId: source.candidate_id,          contentType: source.media_type,
-          sourceEncoding: "base64",
-          acquisitionMethod: source.acquisition_method || "unknown",
+          sourceEncoding: "base64",          acquisitionMethod: source.acquisition_method || "unknown",
           sourceUrl: source.final_url,
           sourceContent: btoa(binary),
           ocrText: ocr.text,
@@ -1335,6 +1344,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setRightsSelectedId("");
     setSelectedSource(null);
     setSourceReader(null);
+    setSourceContentVisible(false);
     setDownloadReady(null);
     setDownloadFallbackUrl("");
     setSelectedQuarantineDocumentIds([]);
@@ -1437,8 +1447,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             detail: cause instanceof Error ? cause.message : "Vérification impossible" };
         }      }));
       setQualityReport(report);
-      if (report.every((item) => item.valid)) setWorkflowStep(4);
-      else setWorkflowStep(3);
+      if (report.every((item) => item.valid)) setWorkflowStep(4);      else setWorkflowStep(3);
     } catch (cause) {
       setQuarantineMessage(cause instanceof Error ? cause.message : "Vérification documentaire impossible.");
     } finally { setQualityBusy(false); }
@@ -1522,6 +1531,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   function openSearchResult(source: ResearchSource) {
     const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
     setSelectedSource(source);
+    setSourceContentVisible(false);
     setQuarantineSourceUrl(source.url);
     setQuarantinePdfFile(null);
     setQuarantineContent("");
@@ -1589,10 +1599,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {documentSearchSources.map((source, index) => {
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { setSelectedSource(source); setQuarantineSourceUrl(source.url); setWorkflowDocumentReady(true); }}
+                onClick={() => { setSelectedSource(source); setSourceContentVisible(false); setWorkflowDocumentReady(false); setQuarantineSourceUrl(source.url); }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { setSelectedSource(source); setQuarantineSourceUrl(source.url); setWorkflowDocumentReady(true); }}
+                onClick={() => { setSelectedSource(source); setSourceContentVisible(false); setWorkflowDocumentReady(false); setQuarantineSourceUrl(source.url); }}
                 className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
             </article>;
@@ -1603,12 +1613,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-sm font-bold text-slate-900">{selectedSource.title}</h2>
-                <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={() => setWorkflowDocumentReady(true)} className="mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 text-xs font-bold text-blue-900"><ExternalLink className="size-4 shrink-0" />Ouvrir le lien original</a><p className="mt-1 truncate text-[10px] text-slate-500">{selectedSource.url}</p>
+                <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 text-xs font-bold text-blue-900"><ExternalLink className="size-4 shrink-0" />Ouvrir le lien original</a><p className="mt-1 truncate text-[10px] text-slate-500">{selectedSource.url}</p>
               </div>
               <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { sourceReaderRequestRef.current += 1; setSourceReaderBusy(false); setSelectedSource(null); setSourceReader(null); setSourceDownloadLinks([]); }}>
                 <X className="size-4" />
               </Button>
-              <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+              {sourceContentVisible && !sourceReaderBusy && <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", true, true, selectedSource?.url || "")}>
                   {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}Télécharger + enregistrer
@@ -1625,7 +1635,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   onClick={showQuarantineStep}>
                   Suivant <span aria-hidden="true">→</span>
                 </Button>}
-              </div>
+              </div>}
             </div>
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-slate-100 p-2">
@@ -1642,6 +1652,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <div className="relative overflow-hidden rounded-lg border bg-white">
                 <iframe
                   src={sourceReader.url}
+                  onLoad={() => setSourceContentVisible(true)}
                   title={"Contenu original récupéré : " + selectedSource.title}
                   referrerPolicy="no-referrer"
                   sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads"
@@ -1657,6 +1668,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             ) : (
               <iframe
                 src={selectedSource.url}
+                onLoad={() => setSourceContentVisible(true)}
                 title={"Site externe : " + selectedSource.title}
                 referrerPolicy="no-referrer"
                 loading="eager"
@@ -1677,8 +1689,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </Button>
         </div>
         <div className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">          <div>
-            <h3 className="text-sm font-bold text-slate-900">Ajouter un document téléchargé</h3>
-          </div>
+            <h3 className="text-sm font-bold text-slate-900">Ajouter un document téléchargé</h3>          </div>
           <label htmlFor="bersa-step2-manual-source-url" className="block text-xs font-semibold text-slate-800">Lien d’origine du document (HTTPS)</label>
           <input id="bersa-step2-manual-source-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
           <label className="block text-xs font-semibold text-slate-800">Fichier téléchargé (PDF, Word, texte ou image)</label>
