@@ -32,7 +32,7 @@ describe("BERSA AI web search parsers", () => {
 describe("BERSA AI public page retrieval", () => {
   it("follows a limited public redirect and records the final page content", async () => {
     const pageText = "Contenu principal de la page publique. ".repeat(12);
-    const robots = () => new Response(["User-agent: *", "Allow: /"].join("\\n"), { status: 200, headers: { "content-type": "text/plain" } });
+    const robots = () => new Response(["User-agent: *", "Allow: /"].join(String.fromCharCode(10)), { status: 200, headers: { "content-type": "text/plain" } });
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(robots())
       .mockResolvedValueOnce(new Response("", { status: 302, headers: { location: "https://example.org/final" } }))
@@ -51,7 +51,7 @@ describe("BERSA AI public page retrieval", () => {
   });
 
   it("does not read pages disallowed by the site's robots.txt", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(["User-agent: *", "Disallow: /private"].join("\\n"), {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(["User-agent: *", "Disallow: /private"].join(String.fromCharCode(10)), {
       status: 200, headers: { "content-type": "text/plain" },
     }));
     vi.stubGlobal("fetch", fetchMock);
@@ -64,7 +64,7 @@ describe("BERSA AI public page retrieval", () => {
 
   it("refuses redirects to private network addresses", async () => {
     const fetchMock = vi.fn()
-       .mockResolvedValueOnce(new Response(["User-agent: *", "Allow: /"].join("\\n"), { status: 200, headers: { "content-type": "text/plain" } }))
+       .mockResolvedValueOnce(new Response(["User-agent: *", "Allow: /"].join(String.fromCharCode(10)), { status: 200, headers: { "content-type": "text/plain" } }))
       .mockResolvedValueOnce(new Response("", { status: 302, headers: { location: "http://127.0.0.1/private" } }));
     vi.stubGlobal("fetch", fetchMock);
     const source = { title: "Résultat", url: "https://private-redirect.example.net/start", excerpt: "Extrait initial", provider: "Bing" as const };
