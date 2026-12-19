@@ -96,6 +96,7 @@ describe("BERSA dossier source discovery", () => {
 
   it("uses the exact user query and keeps matching public results available as candidates", async () => {
     const { searchPublicWeb } = await import("../src/public-web-research");
+    vi.mocked(searchPublicWeb).mockResolvedValue({ context: "", sources: [], warnings: [] });
     vi.mocked(searchPublicWeb).mockResolvedValueOnce({
       context: "Recherche ciblée.",
       sources: [{
