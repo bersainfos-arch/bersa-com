@@ -104,6 +104,19 @@ describe("BERSA AI public web research", () => {
 
 
 
+  it("uses the Wikimedia REST fallback when the classic search returns no pages", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/bersa-ai/research")) return new Response(JSON.stringify({ sources: [], warnings: [] }), { status: 200 });
+      if (url.includes("/w/api.php")) return new Response(JSON.stringify({ query: { search: [] } }), { status: 200 });
+      if (url.includes("/w/rest.php/v1/search/page")) return new Response(JSON.stringify({ pages: [{ title: "Kinshasa", key: "Kinshasa", excerpt: "Capitale de la République démocratique du Congo.", id: 1 }] }), { status: 200 });
+      return new Response(JSON.stringify({ message: { items: [] }, results: [], docs: [], articles: [] }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await searchPublicWeb("Kinshasa");
+    expect(result.sources.some((source) => source.provider === "Wikimedia" && source.title === "Kinshasa" && source.url === "https://fr.wikipedia.org/wiki/Kinshasa")).toBe(true);
+  });
+
   it("formats source evidence without citation tokens and treats excerpts cautiously", () => {
     const context = buildResearchEvidenceContext([{
       title: "Rapport officiel",
