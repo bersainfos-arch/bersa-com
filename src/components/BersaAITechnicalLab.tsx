@@ -893,12 +893,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       </header>
 
       <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="bersa-search-dossier" className="text-xs font-semibold text-slate-700">Dossier de destination</label>
-          <select id="bersa-search-dossier" value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setDocumentSearchSources([]); setRightsCandidates([]); setRightsSelectedId(""); setQuarantineDocuments([]); }} className="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
-            <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
-          </select>
-        </div>
         <form role="search" className="relative w-full" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
           <input
             type="search"
@@ -910,6 +904,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             aria-label="Rechercher sur le Web"
             value={documentSearchQuery}
             onChange={(event) => setDocumentSearchQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void runMainDocumentSearch();
+              }
+            }}
             placeholder="Rechercher sur le Web ou saisir une URL"
             maxLength={300}
             className="h-14 w-full min-w-0 rounded-full border border-slate-300 bg-white py-3 pl-5 pr-16 text-base text-slate-900 shadow-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
@@ -926,6 +926,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               : <Search className="size-5" />}
           </Button>
         </form>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="bersa-search-dossier" className="text-xs font-semibold text-slate-700">Dossier de destination</label>
+          <select id="bersa-search-dossier" value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setDocumentSearchSources([]); setRightsCandidates([]); setRightsSelectedId(""); setQuarantineDocuments([]); }} className="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+            <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
+          </select>
+        </div>
         <p className="text-[11px] leading-5 text-slate-500">Les résultats sont des références publiques à vérifier. L’enregistrement place le document original et son extraction dans la quarantaine privée BERSA ; il n’est pas automatiquement admis à l’entraînement.</p>
         {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
         {documentSearchWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{documentSearchWarnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}
