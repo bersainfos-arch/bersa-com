@@ -1,25 +1,34 @@
-/** Validate same-family redirects, or a trusted DOI/Handle resolver to an independently trusted repository. */
+/** Validate a public HTTPS URL without restricting BERSA to a fixed publisher allowlist.
+ * Reject credentials, non-standard ports, IP literals and local/reserved hostnames.
+ */
+export function isSafeBersaPublicHttpsUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.toLowerCase().replace(/\\.$/, "");
+    const labels = host.split(".");
+    const isIpLiteral = /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host) || host.includes(":") || host.startsWith("[");
+    const reservedSuffix = /\\.(?:localhost|local|internal|test|invalid|example|onion|home|lan|corp|private|intranet|arpa)$/;
+    const validHost = Boolean(host) && !isIpLiteral && host.includes(".")
+      && host !== "localhost" && !reservedSuffix.test(host)
+      && labels.every((label) => label.length > 0 && label.length <= 63
+        && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label));
+    return url.protocol === "https:" && !url.username && !url.password
+      && (!url.port || url.port === "443") && url.toString().length <= 2048
+      && validHost;
+  } catch {
+    return false;
+  }
+}
+
+/** Validate same-host-family redirects. */
 export function isSameTrustedHttpsHostFamily(requestedRaw: string, finalRaw: string): boolean {
   try {
     const requested = new URL(requestedRaw);
     const resolved = new URL(finalRaw);
-    const validHost = (hostname: string) => {
-      const host = hostname.toLowerCase().replace(/\.$/, "");
-      if (!host || host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)
-        || !host.includes(".") || host === "localhost"
-        || /\.(?:localhost|local|internal|test|invalid|example|onion)$/.test(host)) return false;
-      return host.split(".").every((label) => label.length > 0 && label.length <= 63
-        && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label));
-    };
     const requestedHost = requested.hostname.toLowerCase();
     const resolvedHost = resolved.hostname.toLowerCase();
-    const sameHostFamily = resolvedHost === requestedHost
-      || resolvedHost.endsWith("." + requestedHost);
-    return requested.protocol === "https:" && resolved.protocol === "https:"
-      && !requested.username && !requested.password && !resolved.username && !resolved.password
-      && (!requested.port || requested.port === "443") && (!resolved.port || resolved.port === "443")
-      && requested.toString().length <= 2048 && resolved.toString().length <= 2048
-      && validHost(requestedHost) && validHost(resolvedHost) && sameHostFamily;
+    return isSafeBersaPublicHttpsUrl(requestedRaw) && isSafeBersaPublicHttpsUrl(finalRaw)
+      && (resolvedHost === requestedHost || resolvedHost.endsWith("." + requestedHost));
   } catch {
     return false;
   }
@@ -38,41 +47,18 @@ const TRUSTED_BERSA_SOURCE_ROOTS = new Set([
   "leganet.cd","droitcongolais.info","gouv.cd","presidence.cd","assemblee-nationale.cd","senat.cd"
 ]);
 
-
-
-/** Validate a final publisher URL against the same allowlist used by source download. */
+/** Check whether a URL belongs to BERSA's curated institutional/source registry. */
 export function isTrustedBersaSourceUrl(raw: string): boolean {
   try {
-    const url = new URL(raw);
-    const host = url.hostname.toLowerCase().replace(/\.$/, "");
-    const validHost = Boolean(host) && !host.includes(":")
-      && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)
-      && host.includes(".") && host !== "localhost"
-      && !/\.(?:localhost|local|internal|test|invalid|example|onion)$/.test(host)
-      && host.split(".").every((label) => label.length > 0 && label.length <= 63
-        && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label));
-    const trusted = [...TRUSTED_BERSA_SOURCE_ROOTS].some((root) => host === root || host.endsWith("." + root));
-    return url.protocol === "https:" && !url.username && !url.password
-      && (!url.port || url.port === "443") && url.toString().length <= 2048
-      && validHost && trusted;
+    const host = new URL(raw).hostname.toLowerCase().replace(/\\.$/, "");
+    return isSafeBersaPublicHttpsUrl(raw)
+      && [...TRUSTED_BERSA_SOURCE_ROOTS].some((root) => host === root || host.endsWith("." + root));
   } catch {
     return false;
   }
 }
 
-/** DOI and Handle are resolver services: they may redirect to a publisher or repository.
- * The destination must still be HTTPS and independently present in BERSA's source allowlist.
- */
+/** Redirects may cross domains, but every hop must remain public HTTPS. */
 export function isAllowedTrustedDocumentRedirect(requestedRaw: string, finalRaw: string): boolean {
-  if (isSameTrustedHttpsHostFamily(requestedRaw, finalRaw)) return true;
-  try {
-    const requested = new URL(requestedRaw);
-    const resolverHost = requested.hostname.toLowerCase().replace(/\.$/, "");
-    const isResolver = ["doi.org", "hdl.handle.net"].some((root) =>
-      resolverHost === root || resolverHost.endsWith("." + root));
-    return isResolver && isTrustedBersaSourceUrl(requested.toString())
-      && isTrustedBersaSourceUrl(finalRaw);
-  } catch {
-    return false;
-  }
+  return isSafeBersaPublicHttpsUrl(requestedRaw) && isSafeBersaPublicHttpsUrl(finalRaw);
 }
