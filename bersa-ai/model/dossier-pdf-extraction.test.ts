@@ -72,15 +72,27 @@ describe("BERSA PDF text extraction", () => {
     expect(result.text).toBe("");
   });
 
-  it("supports large reference works up to 30,000 PDF pages", async () => {
-    const pages = Array.from({ length: 30_000 }, (_, index) => "P" + (index + 1));
+  it("supports large reference works up to 30,000 PDF pages within the 500,000-character cap", async () => {
+    const parser: BersaPdfParser = {
+      async load() {
+        return {
+          numPages: 30_000,
+          async getPage(pageNumber) {
+            return {
+              async getTextContent() { return { items: [{ str: "P" + pageNumber, hasEOL: true }] }; },
+            };
+          },
+        };
+      },
+    };
     const result = await extractBersaPdfText(pdfBytes(), {
-      parser: fakeParser(pages), maximumPages: 30_000,
+      parser, maximumPages: 30_000,
       maximumOutputCharacters: 500_000, minimumTextCharacters: 1,
     });
     expect(result.extractionStatus).toBe("extracted");
     expect(result.pageCount).toBe(30_000);
     expect(result.text).toContain("P30000");
+    expect(result.characterCount).toBeLessThanOrEqual(500_000);
   });
 
   it("rejects a configured text ceiling above 500,000 characters", async () => {
