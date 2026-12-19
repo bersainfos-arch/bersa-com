@@ -96,6 +96,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
   const [sourceDownloadLinks, setSourceDownloadLinks] = useState<Array<{ url: string; label: string; format: string }>>([]);
   const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
+  const sourceReaderRequestRef = useRef(0);
 
   useEffect(() => {
     if (!sourceReader?.url) return;
@@ -104,7 +105,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }, [sourceReader?.url]);
 
   useEffect(() => {
-    if (sourceReaderBusy || !selectedSource?.url) return;
+    if (!selectedSource?.url) return;
+    // Aller immédiatement au lecteur dès le clic, puis réaligner après le chargement.
     sourceReaderSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [selectedSource?.url, sourceReaderBusy]);
 
@@ -119,6 +121,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     void (async () => {
       try {
         const { data, error } = await supabase.auth.getSession();
+      if (requestId !== sourceReaderRequestRef.current) return;
         const token = data.session?.access_token;
         if (error || !token) {
           if (active) setCorpusOperator("signed-out");
@@ -439,7 +442,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
   async function openSourceInReader(candidate: RightsCandidate) {
-    if (sourceReaderBusy) return;
+    const requestId = ++sourceReaderRequestRef.current;
     setSourceReaderBusy(true);
     setSourceReader(null);
     setSourceDownloadLinks([]);
@@ -456,6 +459,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const response = await fetch(readerUrl, {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
+      if (requestId !== sourceReaderRequestRef.current) return;
       if (!response.ok) {
         const failure = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(failure.error || "Le contenu de cette source ne peut pas être récupéré par BERSA.");
@@ -469,6 +473,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         } catch { setSourceDownloadLinks([]); }
       }
       const blob = await response.blob();
+      if (requestId !== sourceReaderRequestRef.current) return;
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 10 Mio.");
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
         const url = URL.createObjectURL(blob);
@@ -488,6 +493,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         throw new Error("Le site a fourni un format qui ne peut pas être prévisualisé ici. Utilisez « Site d’origine » ou téléchargez le fichier.");
       }
     } catch (error) {
+      if (requestId !== sourceReaderRequestRef.current) return;
       const detail = error instanceof Error ? error.message : "Ouverture du document impossible.";
       // Même si le proxy BERSA ne peut pas récupérer cette source, tenter son affichage
       // direct dans le lecteur isolé et conserver l'extrait fourni par le moteur.
@@ -499,7 +505,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       setQuarantineMessage("Affichage direct du site tenté. Le téléchargement ou l’enregistrement original peut rester indisponible pour cette source : " + detail);
     } finally {
-      setSourceReaderBusy(false);
+      if (requestId === sourceReaderRequestRef.current) setSourceReaderBusy(false);
     }
   }
 
