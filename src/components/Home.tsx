@@ -26,7 +26,6 @@ import {
   LogOut,
   ChevronRight,
   Upload,
-  X,
 } from "lucide-react";
 import {
   DropdownMenu,
