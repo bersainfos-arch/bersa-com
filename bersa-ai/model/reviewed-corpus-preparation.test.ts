@@ -34,8 +34,8 @@ describe("BERSA corpus import preparation", () => {
       authorization: "cc-by" as const,
       evidenceUrl: "https://creativecommons.org/licenses/by/4.0/",
       evidenceDescription: "Licence consultée et usages vérifiés.",
-      commercialUseConfirmed: true,
-      derivativeUseConfirmed: true,
+      commercialUseConfirmed: true as const,
+      derivativeUseConfirmed: true as const,
     };
     const report = await prepareBersaCorpusImport([await input({
       authorization: "cc-by", rightsReview,
