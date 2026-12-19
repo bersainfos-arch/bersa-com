@@ -7,7 +7,6 @@ const {
   exportCandidate,
   registerVersion,
   createReport,
-  getRights,
   getRegistry,
 } = vi.hoisted(() => ({
   getStore: vi.fn(),
@@ -16,15 +15,11 @@ const {
   exportCandidate: vi.fn(),
   registerVersion: vi.fn(),
   createReport: vi.fn(),
-  getRights: vi.fn(),
   getRegistry: vi.fn(),
 }));
 
 vi.mock("./supabase-artifact-store.server", () => ({
   getBersaServerSupabaseArtifactStore: getStore,
-}));
-vi.mock("./source-rights-review-registry.server", () => ({
-  getServerBersaSourceRightsReviewRegistry: getRights,
 }));
 vi.mock("./supabase-model-registry.server", () => ({
   getServerBersaModelRegistry: getRegistry,
@@ -70,7 +65,7 @@ describe("Supabase-backed BERSA candidate training entrypoint", () => {
     expect(getStore).not.toHaveBeenCalled();
     expect(train).not.toHaveBeenCalled();
   });
-  
+
   it("requires measured memory and a tokenizer bound before touching Supabase", async () => {
     await expect(trainAndRegisterBersaCandidateOnDedicatedStore({
       storage: { prefix: "corpus", corpusId: "pilot" },
