@@ -187,8 +187,8 @@ export interface BersaAsyncDatasetStream {
 }
 
 /**
- * Split one fully admitted source document into three contiguous, non-overlapping
- * segments for a first MICRO pilot. This is an internal pilot evaluation only;
+ * Split each fully admitted source document into three contiguous, non-overlapping
+ * segments for an incremental MICRO pilot. This is an internal pilot evaluation only;
  * it is not a substitute for independent multi-source validation.
  */
 export function splitBersaSingleDocumentPilotRecord(
@@ -269,16 +269,13 @@ export async function prepareBersaAsyncDatasetStream(
   const datasetReadRecords: () => AsyncIterable<PreparedCorpusRecord> = options.singleDocumentPilot
     ? async function* () {
       const sourceRecords: PreparedCorpusRecord[] = [];
-      for await (const record of readRecords()) {
-        sourceRecords.push(record);
-        if (sourceRecords.length > 1) {
-          throw new Error("BERSA single-document pilot accepts exactly one rights-approved source document.");
-        }
+      for await (const record of readRecords()) sourceRecords.push(record);
+      if (sourceRecords.length === 0) {
+        throw new Error("BERSA document-segment pilot requires at least one admitted source document.");
       }
-      if (sourceRecords.length !== 1) {
-        throw new Error("BERSA single-document pilot requires exactly one admitted source document.");
+      for (const record of sourceRecords) {
+        yield* splitBersaSingleDocumentPilotRecord(record, sequenceLength);
       }
-      yield* splitBersaSingleDocumentPilotRecord(sourceRecords[0]!, sequenceLength);
     }
     : readRecords;
   const tokenizer = await trainBersaTokenizerFromAsyncSource(async function* () {
