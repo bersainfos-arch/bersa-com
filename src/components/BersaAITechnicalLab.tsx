@@ -895,6 +895,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     : <CircleAlert className="size-4 text-amber-600" />;
 
   const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+  const dossierLabel = (id: string) => ({
+    general: "Général / à préciser", education: "Éducation", science: "Sciences",
+    mathematics: "Mathématiques", "law-governance": "Droit et gouvernance",
+    "history-culture": "Histoire et culture", technology: "Technologie",
+    "economy-development": "Économie et développement", health: "Santé",
+    environment: "Environnement",
+  } as Record<string, string>)[id] || "À classer";
   async function advanceWorkflowStep() {
     if (sourceDownloadBusy || quarantineBusy || rightsBusy || rightsInspectBusy || quarantineListBusy || rightsLoading || rightsOcrBusy) return;
     setWorkflowNavigationMessage("");
@@ -1018,7 +1025,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {documentSearchSources.map((source, index) => {
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
             return <article key={source.url + index} className="rounded-xl border border-slate-200 p-3">
-              <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700">{source.provider}</span>{source.publishedAt && <span className="text-[10px] text-slate-500">{source.publishedAt}</span>}</div>
+              <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700">{source.provider}</span>{candidate && <span className="rounded-md bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-800">Dossier suggéré : {dossierLabel(candidate.dossierId)}</span>}{source.publishedAt && <span className="text-[10px] text-slate-500">{source.publishedAt}</span>}</div>
               <button type="button" disabled={!candidate || sourceReaderBusy} onClick={() => candidate && void openSourceInReader(candidate)} className="mt-2 block text-left text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2 disabled:opacity-60">{source.title}</button>
               {source.excerpt && <p className="mt-1 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
