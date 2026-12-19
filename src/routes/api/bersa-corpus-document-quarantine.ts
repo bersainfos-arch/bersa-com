@@ -10,8 +10,8 @@ import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extract
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
 
 const BUCKET = "bersa-lm-storage";
-const MAX_BODY_BYTES = 14 * 1024 * 1024;
-const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
+const MAX_BODY_BYTES = 66 * 1024 * 1024;
+const MAX_SOURCE_BYTES = 47 * 1024 * 1024;
 const requests = new Map();
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
@@ -101,10 +101,10 @@ async function handleOperatorCheck(request) {
         .from(BUCKET).download(document.storagePath);
       if (downloadError || !file) throw new Error("Lecture du fichier privé impossible.");
       const content = await file.text();
-      if (content.length > 1_000_000) throw new Error("Le document dépasse la limite de consultation.");
+      if (content.length > 40_000_000) throw new Error("Le document dépasse la limite de consultation.");
       const contentBytes = new TextEncoder().encode(content);
       const actualSha256 = await sha256Hex(contentBytes);
-      if (!content.trim() || actualSha256 !== document.sha256 || contentBytes.byteLength > 5_000_000
+      if (!content.trim() || actualSha256 !== document.sha256 || contentBytes.byteLength > 47_000_000
         || content.length !== Number(document.extractedCharacters)) {
         return Response.json({ error: "Le texte extrait ne correspond pas à son empreinte, sa taille ou ses métadonnées." }, { status: 409 });
       }
@@ -298,7 +298,7 @@ async function archiveQuarantinedDocuments(payload) {
       text: content,
     };
     const encoded = new TextEncoder().encode(JSON.stringify(indexRecord));
-    if (encoded.byteLength > 5 * 1024 * 1024) throw new Error("Document trop volumineux pour l’index BERSA-LM : " + documentId);
+    if (encoded.byteLength > 49_000_000) throw new Error("Document trop volumineux pour l’index BERSA-LM : " + documentId);
     const indexPath = "corpora/" + collectionId + "/index/" + document.dossierId + "/" + documentId + ".json";
     const { error: uploadError } = await supabaseAdmin.storage.from(BUCKET).upload(indexPath, encoded, {
       contentType: "application/json",
@@ -367,7 +367,7 @@ async function handleQuarantine(request) {
     payload = JSON.parse(await readBoundedBody(request));
   } catch (error) {
     if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
-      return Response.json({ error: "Document trop volumineux : maximum 10 Mio." }, { status: 413 });
+      return Response.json({ error: "Document trop volumineux : maximum 47 Mio." }, { status: 413 });
     }
     return Response.json({ error: "Corps JSON invalide." }, { status: 400 });
   }
@@ -402,7 +402,7 @@ async function handleQuarantine(request) {
   if (sourceEncoding === "base64") {
     if (!sourceContent || sourceContent.length > Math.ceil(MAX_SOURCE_BYTES / 3) * 4 + 8
       || !/^[A-Za-z0-9+/]+={0,2}$/.test(sourceContent) || sourceContent.length % 4 !== 0) {
-      return Response.json({ error: "Encodage PDF invalide ou fichier supérieur à 10 Mio." }, { status: 413 });
+      return Response.json({ error: "Encodage PDF invalide ou fichier supérieur à 47 Mio." }, { status: 413 });
     }
     try {
       const binary = atob(sourceContent);
@@ -416,7 +416,7 @@ async function handleQuarantine(request) {
   const sourceText = isPdf ? "" : new TextDecoder("utf-8", { fatal: false }).decode(sourceBytes);
   const sourceByteLength = sourceBytes.byteLength;
   if (!sourceContent.trim() || sourceByteLength > MAX_SOURCE_BYTES) {
-    return Response.json({ error: "Document vide ou supérieur à la limite de 10 Mio." }, { status: 413 });
+    return Response.json({ error: "Document vide ou supérieur à la limite de 47 Mio." }, { status: 413 });
   }
 
   try {
@@ -445,8 +445,8 @@ async function handleQuarantine(request) {
       : isPdf
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
-          maximumPages: 500,
-          maximumOutputCharacters: 1_000_000,
+          maximumPages: 30_000,
+          maximumOutputCharacters: 40_000_000,
           minimumTextCharacters: 200,
         })
       : isDocx
@@ -455,7 +455,7 @@ async function handleQuarantine(request) {
           const extractedDocx = await mammoth.extractRawText({ arrayBuffer: sourceBytes.slice().buffer as ArrayBuffer });
           const parsed = extractBersaDocumentText(extractedDocx.value, "text/plain", {
             maximumInputCharacters: MAX_SOURCE_BYTES,
-            maximumOutputCharacters: 500_000,
+            maximumOutputCharacters: 40_000_000,
             minimumTextCharacters: 200,
           });
           const warnings = extractedDocx.messages.map((message) => message.message).filter(Boolean);
