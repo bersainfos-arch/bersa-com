@@ -183,7 +183,7 @@ async function searchWorldBankDocuments(query: string, signal?: AbortSignal): Pr
 
 async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/works");
-  url.search = new URLSearchParams({ search: query, "per_page": "5", select: "id,doi,title,publication_year,primary_location,authorships" }).toString();
+  url.search = new URLSearchParams({ search: query, "per_page": "5", select: "id,doi,title,publication_year,primary_location,best_oa_location,open_access,authorships" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAlex HTTP " + response.status);
   const data = await response.json() as OpenAlexResponse;
