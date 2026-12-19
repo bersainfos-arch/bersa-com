@@ -34,9 +34,9 @@ async function main(): Promise<void> {
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage: { prefix: "corpora", corpusId: pilot.corpusId },
     config: micro.config,
-    // First incremental pilot: exactly one rights-approved source document.
+    // Incremental pilot: every currently rights-approved source document is included.
     // Its text is segmented without overlap into train/validation/test before
-    // tokenization. A 32-token context is used to fit the low-cost MICRO profile.
+    // tokenization. A short context allows a first pilot from documents meeting the 200-character extraction floor.
     allowSingleDocumentPilot: true,
     requireRightsReview: true,
     minimumRecordsPerDossier: 1,
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
     minimumTestRecords: 0,
     minimumTrainingExamplesPerDossier: 1,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
-    dataset: { sequenceLength: Math.min(micro.config.maximumSequenceLength, 32) },
+    dataset: { sequenceLength: Math.min(micro.config.maximumSequenceLength, 12) },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
       checkpointPrefix: `training/checkpoints/${pilot.corpusId}/${pilot.versionId}`,
