@@ -52,7 +52,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
   const [qualityBusy, setQualityBusy] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
-  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
+  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; rightsPending: number; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -1406,7 +1406,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       const result = await response.json() as {
         error?: string; archivedCount?: number; alreadyIndexedCount?: number;
-        dossierCount?: number; collectionId?: string; trainingEligible?: true; documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
+        dossierCount?: number; collectionId?: string; trainingEligible?: true; trainingPreparedCount?: number;
+        trainingPendingRightsCount?: number; documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
       };
       if (!response.ok || result.trainingEligible !== true) {
         throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
@@ -1416,6 +1417,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         alreadyIndexed: result.alreadyIndexedCount || 0,
         groups: result.dossierCount || 0,
         corpusId: result.collectionId || corpusId.trim() || "bersa-general-20261216",
+        trainingPrepared: result.trainingPreparedCount || 0,
+        rightsPending: result.trainingPendingRightsCount || 0,
         documents: result.documents || [],
       });
       setWorkflowStep(5);
