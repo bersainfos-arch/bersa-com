@@ -108,6 +108,7 @@ describe("BERSA dossier source discovery", () => {
     });
     const result = await discoverBersaDossierSources("science", { query: "quantum robotics" });
     expect(searchPublicWeb).toHaveBeenCalledWith("quantum robotics", undefined);
+    expect(searchPublicWeb).toHaveBeenCalledTimes(4);
     expect(result.candidates).toHaveLength(1);
     expect(result.candidates[0]).toMatchObject({
       title: "Quantum robotics research",
@@ -131,7 +132,7 @@ describe("BERSA dossier source discovery", () => {
 
   it("rejects unknown dossiers and invalid candidate limits", async () => {
     await expect(discoverBersaDossierSources("unknown")).rejects.toThrow("Unknown BERSA");
-    await expect(discoverBersaDossierSources("science", { maximumCandidates: 101 })).rejects.toThrow("maximumCandidates");
+    await expect(discoverBersaDossierSources("science", { maximumCandidates: 301 })).rejects.toThrow("maximumCandidates");
   });
 
   it("discovers sources dossier by dossier with bounded concurrency", async () => {
