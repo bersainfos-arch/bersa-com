@@ -881,13 +881,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </select>
         </div>
         <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void runMainDocumentSearch(); }}>
-          <input aria-label="Rechercher des documents" value={documentSearchQuery} onChange={(event) => setDocumentSearchQuery(event.target.value)} placeholder="Titre, sujet, mémoire, thèse, article…" className="h-12 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+          <input aria-label="Rechercher des documents" value={documentSearchQuery} onChange={(event) => setDocumentSearchQuery(event.target.value)} placeholder="Titre, sujet, mémoire, thèse, article…" maxLength={300} className="h-12 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
           <Button type="submit" disabled={documentSearchBusy || documentSearchQuery.trim().length < 3} className="h-12 w-full bg-blue-700 sm:w-auto">
             {documentSearchBusy ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Recherche…</> : <><Search className="mr-2 size-4" />Rechercher</>}
           </Button>
         </form>
         <p className="text-[11px] leading-5 text-slate-500">Les résultats sont des références publiques à vérifier. L’enregistrement place le document original et son extraction dans la quarantaine privée BERSA ; il n’est pas automatiquement admis à l’entraînement.</p>
+        {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
         {documentSearchWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{documentSearchWarnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}
+        {!documentSearchBusy && documentSearchQuery.trim().length >= 3 && documentSearchSources.length === 0 && rightsMessage.includes("0 résultat") && <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-700">Aucun résultat pour cette recherche dans les sources actuellement accessibles. Essayez des mots-clés plus simples ou une formulation différente. Les sources non indexées ne sont pas nécessairement absentes du Web.</div>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-slate-900">Résultats</h2><span className="text-xs text-slate-500">{documentSearchSources.length} source(s)</span></div>
           {documentSearchSources.map((source, index) => {
