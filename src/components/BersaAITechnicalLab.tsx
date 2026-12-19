@@ -1147,9 +1147,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       const result = await response.json() as {
         error?: string; archivedCount?: number; alreadyIndexedCount?: number;
-        dossierCount?: number; collectionId?: string; trainingEligible?: false; documents?: Array<{ documentId: string; title: string; dossierId: string }>;
+        dossierCount?: number; collectionId?: string; trainingEligible?: true; documents?: Array<{ documentId: string; title: string; dossierId: string }>;
       };
-      if (!response.ok || result.trainingEligible !== false) {
+      if (!response.ok || result.trainingEligible !== true) {
         throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
       }
       setCorpusIntegrationResult({
