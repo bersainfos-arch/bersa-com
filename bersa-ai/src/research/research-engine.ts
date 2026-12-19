@@ -12,6 +12,22 @@ export interface RankedResearchSource {
 const LEGAL_TERMS = /droit|jurid|loi|code|constitution|jurisprudence|tribunal|cour|cpi|ohada|rdc|congo|décret|arrêté|ordonnance|législation|responsabilité|infraction|pénal/i;
 const SCIENTIFIC_TERMS = /étude|recherche|scientifique|mémoire|thèse|article|publication|revue|statistique|donnée|santé|économie|climat|intelligence artificielle|science|technologie/i;
 const CURRENT_TERMS = /actuel|actualité|aujourd'hui|aujourd’hui|récent|récemment|dernier|dernière|202[5-9]|202[0-9]|cette année|en ce moment|situation actuelle/i;
+
+/** Public repository discovery domains; each file still needs its own rights check. */
+export const OPEN_ACCESS_DISCOVERY_DOMAINS = [
+"doaj.org","ajol.info","hal.science","zenodo.org","openaire.eu","core.ac.uk","base-search.net","osf.io","figshare.com","datadryad.org",
+"dataverse.harvard.edu","dataverse.org","repository.uwc.ac.za","wiredspace.wits.ac.za","repository.up.ac.za","ir.uz.ac.zw","repository.udsm.ac.tz","erepository.uonbi.ac.ke","repository.unam.edu.na","repository.unilus.ac.zm",
+"dspace.unza.zm","repository.uneca.org","repository.au.int","digitallibrary.un.org","documents.un.org","unesdoc.unesco.org","iris.who.int","openknowledge.worldbank.org","documents.worldbank.org","afdb.org",
+"imf.org","oecd.org","fao.org","unicef.org","ilo.org","unhcr.org","reliefweb.int","data.un.org","ourworldindata.org","ec.europa.eu",
+"eprints.lse.ac.uk","eprints.soton.ac.uk","eprints.whiterose.ac.uk","eprints.nottingham.ac.uk","repository.cam.ac.uk","ora.ox.ac.uk","etheses.whiterose.ac.uk","escholarship.org","digitalcommons.unl.edu","scholarworks.umass.edu",
+"repository.library.noaa.gov","ntrs.nasa.gov","pubmed.ncbi.nlm.nih.gov","pmc.ncbi.nlm.nih.gov","europepmc.org","arxiv.org","biorxiv.org","medrxiv.org","chemrxiv.org","papers.ssrn.com",
+"openlibrary.org","archive.org","gutenberg.org","standardebooks.org","wikisource.org"
+] as const;
+const OPEN_ACCESS_DOMAIN_BATCHES = [
+OPEN_ACCESS_DISCOVERY_DOMAINS.slice(0,15), OPEN_ACCESS_DISCOVERY_DOMAINS.slice(15,30),
+OPEN_ACCESS_DISCOVERY_DOMAINS.slice(30,45), OPEN_ACCESS_DISCOVERY_DOMAINS.slice(45)
+];
+
 const STATISTICS_TERMS = /statistique|chiffre|taux|population|recensement|indicateur|pourcentage|évolution|données/i;
 
 /** Search public, indexable posts across major social platforms without bypassing login or privacy controls. */
@@ -59,7 +75,10 @@ export function buildResearchQueries(query: string): string[] {
   queries.push(normalized + " document PDF dépôt archive bibliothèque numérique open access");
   queries.push(normalized + " document intégral gratuit PDF (site:doaj.org OR site:ajol.info OR site:hal.science OR site:openaire.eu OR site:zenodo.org OR site:archive.org)");
   queries.push(normalized + " rapport livre document gratuit (site:openknowledge.worldbank.org OR site:documents.worldbank.org OR site:unesdoc.unesco.org OR site:iris.who.int OR site:fao.org OR site:unicef.org OR site:digitallibrary.un.org)");
-  return [...new Set(queries)].slice(0, 8);
+  for (const domains of OPEN_ACCESS_DOMAIN_BATCHES) {
+    queries.push(normalized + " (document OR PDF OR full text OR open access) (" + domains.map((domain) => "site:" + domain).join(" OR ") + ")");
+  }
+  return [...new Set(queries)].slice(0, 12);
 }
 
 function domainOf(rawUrl: string): string {
