@@ -8,6 +8,16 @@ import { supabase } from "@/integrations/supabase/client";
 
 const QUICK_SEARCHES = ["Droit OHADA", "Éducation en Afrique", "Intelligence artificielle", "Santé publique"];
 
+function getSafeSourceUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 export function BersaHomeSearch() {
   const [query, setQuery] = useState("");
   const [sources, setSources] = useState<ResearchSource[]>([]);
@@ -46,7 +56,7 @@ export function BersaHomeSearch() {
         provider: source.provider, ...(source.publishedAt ? { publishedAt: source.publishedAt } : {}),
       }]);
       if (!saved) throw new Error("La source ne contient pas assez d'informations pour être enregistrée.");
-      setActionMessage("Source enregistrée dans la bibliothèque documentaire locale BERSA de cet espace.");
+      setActionMessage("Référence enregistrée dans le stockage local de cet appareil, dans l’espace associé à votre compte. Elle n’est pas encore synchronisée dans le cloud.");
     } catch (error) {
       setActionMessage(error instanceof Error ? error.message : "Enregistrement dans BERSA impossible.");
     } finally {
@@ -158,19 +168,19 @@ export function BersaHomeSearch() {
             </div>
             <div className="bg-slate-50 p-3">
               <p className="mb-2 text-xs font-semibold text-slate-700">Aperçu du contenu externe</p>
-              <iframe key={selectedSource.url} src={selectedSource.url} title={"Aperçu : " + selectedSource.title} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-forms allow-scripts allow-popups" className="h-[55vh] min-h-72 w-full rounded-lg border border-slate-300 bg-white" />
+              {getSafeSourceUrl(selectedSource.url) ? <iframe key={selectedSource.url} src={getSafeSourceUrl(selectedSource.url)!} title={"Aperçu : " + selectedSource.title} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-forms allow-scripts allow-popups" className="h-[55vh] min-h-72 w-full rounded-lg border border-slate-300 bg-white" /> : <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Adresse de source non sécurisée ou invalide : aperçu désactivé.</p>}
               <p className="mt-2 text-[11px] leading-5 text-slate-600">Si le site refuse l’affichage intégré, utilisez « Ouvrir le site d’origine ». Certains éditeurs interdisent l’intégration ou exigent une connexion. BERSA ne prétend pas afficher un texte intégral lorsque la source ne le fournit pas.</p>
             </div>
             <div className="flex flex-wrap gap-2 border-t p-3">
               <button type="button" onClick={() => downloadDisplayedText(selectedSource)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"><Download className="size-3" />Télécharger l’extrait affiché</button>
               <button type="button" onClick={() => void saveSourceInBersa(selectedSource)} disabled={!!savingUrl} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-300 px-3 py-2 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">{savingUrl === selectedSource.url ? <LoaderCircle className="size-3 animate-spin" /> : <Library className="size-3" />}{savingUrl === selectedSource.url ? "Enregistrement…" : "Enregistrer la référence"}</button>
               <button type="button" onClick={() => void shareSource(selectedSource)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"><Share2 className="size-3" />Partager</button>
-              <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-800">Ouvrir le site d’origine <ExternalLink className="size-3" /></a>
+              {getSafeSourceUrl(selectedSource.url) && <a href={getSafeSourceUrl(selectedSource.url)!} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-800">Ouvrir le site d’origine <ExternalLink className="size-3" /></a>}
             </div>
           </section>}
           {googleUrl && <a href={googleUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100">Compléter la recherche avec Google <ExternalLink className="size-3" /></a>}
           {actionMessage && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-[11px] leading-5 text-blue-900">{actionMessage}</p>}
-          <p className="rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">Le lecteur intégré affiche la page uniquement lorsque le site autorise l’intégration. Le téléchargement proposé ici concerne l’extrait et la référence, pas le fichier intégral. L’enregistrement actuel conserve la référence et son extrait dans le stockage local de cet appareil ; il ne s’agit pas encore d’un dépôt cloud Supabase.</p>
+          <p className="rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">Le lecteur intégré affiche la page uniquement lorsque le site autorise l’intégration. Le téléchargement proposé ici concerne l’extrait et la référence, pas le fichier intégral. L’enregistrement exige une connexion et conserve actuellement la référence et son extrait sur cet appareil ; il ne s’agit pas encore d’un dépôt cloud Supabase.</p>
         </div>}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <p className="text-[10px] leading-4 text-slate-500">Web général · Wikimedia · Crossref · OpenAlex · Open Library · Europe PMC · arXiv et autres sources disponibles.</p>
