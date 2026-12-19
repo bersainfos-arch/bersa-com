@@ -3,7 +3,7 @@
  * The tokenizer is trained on the training split only; validation and test texts
  * are encoded with that frozen tokenizer.
  */
-import type { PreparedCorpusRecord, CorpusSplit } from "../src/corpus-preparation";
+import { corpusFingerprint, type PreparedCorpusRecord, type CorpusSplit } from "../src/corpus-preparation";
 import { trainBersaTokenizerFromSource, trainBersaTokenizerFromAsyncSource, type BersaTokenizer, type BersaTokenizerCheckpointAdapter } from "./tokenizer";
 import type { BersaModelConfig } from "./architecture";
 import { BERSA_TRAINING_MEMORY_LIMIT_BYTES, planBersaAdafactorSequenceLength, type BersaTrainingMemoryPlan } from "./adafactor-memory-budget";
@@ -187,6 +187,61 @@ export interface BersaAsyncDatasetStream {
 }
 
 /**
+ * Split one fully admitted source document into three contiguous, non-overlapping
+ * segments for a first MICRO pilot. This is an internal pilot evaluation only;
+ * it is not a substitute for independent multi-source validation.
+ */
+export function splitBersaSingleDocumentPilotRecord(
+  record: PreparedCorpusRecord,
+  sequenceLength: number,
+): readonly PreparedCorpusRecord[] {
+  if (!Number.isSafeInteger(sequenceLength) || sequenceLength <= 0) {
+    throw new Error("BERSA single-document pilot sequence length must be a positive integer.");
+  }
+  const minimumSegmentCharacters = sequenceLength * 4 + 8;
+  const text = record.text;
+  if (text.length < minimumSegmentCharacters * 3) {
+    throw new Error(
+      `BERSA single-document pilot requires at least ${minimumSegmentCharacters * 3} characters for three non-overlapping segments at sequence length ${sequenceLength}; received ${text.length}.`,
+    );
+  }
+  const findBoundary = (target: number, minimum: number, maximum: number): number => {
+    const lower = Math.max(minimum, target - 160);
+    const upper = Math.min(maximum, target + 160);
+    for (let distance = 0; distance <= 160; distance += 1) {
+      for (const index of [target - distance, target + distance]) {
+        if (index >= lower && index <= upper && /\\s/u.test(text[index] ?? "")) return index + 1;
+      }
+    }
+    return target;
+  };
+  const first = findBoundary(Math.floor(text.length / 3), minimumSegmentCharacters,
+    text.length - minimumSegmentCharacters * 2);
+  const second = findBoundary(Math.floor(text.length * 2 / 3), first + minimumSegmentCharacters,
+    text.length - minimumSegmentCharacters);
+  const ranges = [
+    { split: "train" as const, start: 0, end: first },
+    { split: "validation" as const, start: first, end: second },
+    { split: "test" as const, start: second, end: text.length },
+  ];
+  return ranges.map(({ split, start, end }) => {
+    const segment = text.slice(start, end);
+    if (segment.length < minimumSegmentCharacters) {
+      throw new Error("BERSA single-document pilot could not form three sufficiently large independent segments.");
+    }
+    return {
+      ...record,
+      id: `${record.id}::pilot-${split}`,
+      title: `${record.title} [pilot ${split} segment]`,
+      text: segment,
+      contentFingerprint: corpusFingerprint(segment),
+      split,
+      characterCount: segment.length,
+    };
+  });
+}
+
+/**
  * Prepare a repeatable async dataset from durable corpus storage.
  * Tokenizer statistics are built exclusively from train records; validation
  * and test records are encoded only after the tokenizer has been frozen.
@@ -201,6 +256,7 @@ export async function prepareBersaAsyncDatasetStream(
     readonly maximumUniqueSegments?: number;
     readonly tokenizerCheckpoint?: BersaTokenizerCheckpointAdapter;
     readonly corpusFingerprint?: string;
+    readonly singleDocumentPilot?: boolean;
   } = {},
 ): Promise<BersaAsyncDatasetStream> {
   const vocabularySize = options.vocabularySize ?? 32_000;
@@ -210,9 +266,24 @@ export async function prepareBersaAsyncDatasetStream(
     || !Number.isSafeInteger(stride) || stride <= 0) {
     throw new Error("Dataset sequence length and stride must be positive integers.");
   }
+  const datasetReadRecords: () => AsyncIterable<PreparedCorpusRecord> = options.singleDocumentPilot
+    ? async function* () {
+      const sourceRecords: PreparedCorpusRecord[] = [];
+      for await (const record of readRecords()) {
+        sourceRecords.push(record);
+        if (sourceRecords.length > 1) {
+          throw new Error("BERSA single-document pilot accepts exactly one rights-approved source document.");
+        }
+      }
+      if (sourceRecords.length !== 1) {
+        throw new Error("BERSA single-document pilot requires exactly one admitted source document.");
+      }
+      yield* splitBersaSingleDocumentPilotRecord(sourceRecords[0]!, sequenceLength);
+    }
+    : readRecords;
   const tokenizer = await trainBersaTokenizerFromAsyncSource(async function* () {
     let foundTrainingRecord = false;
-    for await (const record of readRecords()) {
+    for await (const record of datasetReadRecords()) {
       if (record.split !== "train") continue;
       foundTrainingRecord = true;
       yield record.text;
@@ -225,7 +296,7 @@ export async function prepareBersaAsyncDatasetStream(
 
   const createSplit = (split: CorpusSplit) => async function* () {
     async function* selectedRecords() {
-      for await (const record of readRecords()) {
+      for await (const record of datasetReadRecords()) {
         if (record.split === split) yield record;
       }
     }
