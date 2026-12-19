@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSameTrustedHttpsHostFamily, isTrustedBersaSourceUrl } from "./document-source-url";
+import { isAllowedTrustedDocumentRedirect, isSameTrustedHttpsHostFamily, isTrustedBersaSourceUrl } from "./document-source-url";
 
 describe("BERSA resolved document source URL", () => {
   it("accepts the registered source and its subdomains", () => {
@@ -9,7 +9,12 @@ describe("BERSA resolved document source URL", () => {
   it("rejects a redirect to a parent host because its registrable boundary cannot be proven", () => {
     expect(isSameTrustedHttpsHostFamily("https://www.publisher.org/article", "https://publisher.org/paper.pdf")).toBe(false);
   });
-  it("rejects redirects between separately trusted source families", () => {
+  it("allows DOI and Handle resolvers to reach independently trusted repositories", () => {
+    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://link.springer.com/article/123")).toBe(true);
+    expect(isAllowedTrustedDocumentRedirect("https://hdl.handle.net/1234/1", "https://agritrop.cirad.fr/1234")).toBe(true);
+    expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://untrusted-example.org/paper.pdf")).toBe(false);
+  });
+  it("rejects redirects between separately trusted source families unless they start at a resolver", () => {
     expect(isSameTrustedHttpsHostFamily("https://hal.science/article/1", "https://doi.org/10.1234/example")).toBe(false);
     expect(isSameTrustedHttpsHostFamily("https://hdl.handle.net/1234/1", "https://agritrop.cirad.fr/1234")).toBe(false);
   });
