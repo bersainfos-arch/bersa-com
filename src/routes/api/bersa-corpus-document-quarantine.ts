@@ -457,6 +457,7 @@ async function handleQuarantine(request) {
     }
   }
 
+  const storeOriginalOnly = payload.mode === "store-original";
   const sourceDossierId = typeof payload.dossierId === "string" ? payload.dossierId : "";
   let dossierId = sourceDossierId;
   let candidateId = typeof payload.candidateId === "string" ? payload.candidateId : "";
@@ -591,9 +592,10 @@ async function handleQuarantine(request) {
         maximumCharacters: 500_000,
       }, { status: 413 });
     }
-    if (useOcr && ((!isPdf && !isImage) || suppliedOcrText.length < 200)) {
+    const pendingOcr = storeOriginalOnly && useOcr && suppliedOcrText.length === 0 && (isPdf || isImage);
+    if (useOcr && !pendingOcr && ((!isPdf && !isImage) || suppliedOcrText.length < 200)) {
       return Response.json({
-        error: "Aucun texte natif détecté. Pour ce PDF scanné, lancez l’OCR intégré avant l’admission.",
+        error: "Aucun texte natif détecté. Le document original peut être conservé séparément, puis l’OCR repris sans bloquer les ajouts.",
         extractionStatus: nativeExtraction.extractionStatus,
         warnings: nativeExtraction.warnings,
         ocrRequired: isPdf || isImage,
@@ -606,15 +608,24 @@ async function handleQuarantine(request) {
     // Do not trust the browser's partial flag alone: compare the OCR page count
     // with the page count independently read from the original PDF on the server.
     const expectedOcrPages = isPdf ? sourcePdfPages : (isImage ? 1 : 0);
-    const ocrPartial = useOcr && (payload.ocrPartial === true
+    const ocrPartial = pendingOcr ? false : useOcr && (payload.ocrPartial === true
       || ocrPagesScanned === 0 || expectedOcrPages === 0 || ocrPagesScanned < expectedOcrPages);
-    const extracted = useOcr
-      ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [
-          ...(nativeExtraction.warnings || []),
-          "Texte obtenu par OCR navigateur ; contrôle technique effectué séparément.",
-          ...(ocrPartial ? ["OCR partiel confirmé : " + ocrPagesScanned + " page(s) traitée(s) sur " + (sourcePdfPages || "le nombre total inconnu") + ". Le document reste non éligible à l'entraînement."] : []),
-        ] }
-      : nativeExtraction;
+    const extracted = pendingOcr
+      ? {
+          ...nativeExtraction,
+          text: "OCR EN ATTENTE",
+          characterCount: "OCR EN ATTENTE".length,
+          paragraphCount: 0,
+          extractionStatus: "insufficient_text",
+          warnings: [...(nativeExtraction.warnings || []), "Original conservé immédiatement ; reconnaissance OCR en attente de traitement."],
+        }
+      : useOcr
+        ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [
+            ...(nativeExtraction.warnings || []),
+            "Texte obtenu par OCR navigateur ; contrôle technique effectué séparément.",
+            ...(ocrPartial ? ["OCR partiel confirmé : " + ocrPagesScanned + " page(s) traitée(s) sur " + (sourcePdfPages || "le nombre total inconnu") + ". Le document reste non éligible à l'entraînement."] : []),
+          ] }
+        : nativeExtraction;
     // Refuser explicitement toute extraction plafonnée : un texte tronqué ne doit
     // jamais devenir admissible à l'entraînement comme s'il était complet.
     const extractionWarnings = Array.isArray(extracted.warnings) ? extracted.warnings : [];
@@ -699,7 +710,8 @@ async function handleQuarantine(request) {
       wordCount: (extracted.text.match(/\S+/gu) || []).length,
       paragraphCount: Number(extracted.paragraphCount) || 0,
       extractedCharacters: extracted.characterCount,
-      extractionMethod: useOcr ? "ocr" : "native",
+      extractionMethod: pendingOcr ? "pending-ocr" : useOcr ? "ocr" : "native",
+      extractionPending: pendingOcr,
       ocrPagesScanned,
       ocrPartial,
       extractionWarnings: Array.isArray(extracted.warnings) ? extracted.warnings.slice(0, 50) : [],
@@ -733,7 +745,7 @@ async function handleQuarantine(request) {
       p_source_byte_length: sourceByteLength,
       p_extracted_characters: extracted.characterCount,
       p_retrieved_at: new Date().toISOString(),
-      p_extraction_method: useOcr ? "ocr" : "native",
+      p_extraction_method: pendingOcr ? "native" : useOcr ? "ocr" : "native",
       p_ocr_pages_scanned: ocrPagesScanned,
       p_ocr_partial: ocrPartial,
     });
@@ -789,6 +801,7 @@ async function handleQuarantine(request) {
       wordCount: (extracted.text.match(/\S+/gu) || []).length,
       paragraphCount: extracted.paragraphCount,
       trainingEligible,
+      extractionPending: pendingOcr,
       trainingStarted: false,
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
