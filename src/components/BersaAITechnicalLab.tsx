@@ -1460,7 +1460,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         <section aria-label="Import manuel depuis la recherche" className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Ajouter manuellement un document déjà téléchargé</h3>
-            <p className="mt-1 text-xs leading-5 text-slate-600">Cette solution reste disponible dès la recherche, notamment si l’enregistrement automatique a échoué. Elle ne désactive jamais la sauvegarde automatique. Le lien d’origine sert à tracer la provenance ; l’ajout en quarantaine ne se fait qu’après votre action.</p>
           </div>
           <label htmlFor="bersa-search-manual-url" className="block text-xs font-semibold text-slate-800">Lien d’origine (HTTPS)</label>
           <input id="bersa-search-manual-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
@@ -1484,7 +1483,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           }} />
           <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2">
             <label htmlFor="bersa-search-manual-text" className="block text-xs font-semibold text-slate-800">Ou coller le texte visible de la page</label>
-            <p className="text-[11px] leading-4 text-slate-600">Si un site protégé ne permet pas la récupération automatique, ouvrez-le normalement, copiez le texte auquel vous avez accès et collez-le ici. BERSA ne contourne ni connexion, ni CAPTCHA, ni contrôle d’accès.</p>
+            <p className="text-[11px] leading-4 text-slate-600">Les contenus protégés restent soumis aux contrôles d’accès du site d’origine.</p>
             <textarea id="bersa-search-manual-text" rows={5} value={quarantineContent} onChange={(event) => {
               setQuarantineContent(event.currentTarget.value);
               setQuarantineContentType("text/plain");
@@ -1533,10 +1532,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   Suivant <span aria-hidden="true">→</span>
                 </Button>}
               </div>
-              <p className="w-full text-[10px] leading-4 text-amber-700">Si le site demande une vérification humaine, ouvrez-le dans le navigateur, effectuez la vérification, téléchargez le document, puis importez-le ici.</p>
               <div className="w-full rounded-lg border border-dashed border-blue-300 bg-blue-50 p-2">
                 <label className="block text-xs font-semibold text-slate-800" htmlFor="bersa-manual-source-url">Ajouter un document manuellement</label>
-                <p className="mt-1 text-[10px] leading-4 text-slate-600">Choisissez un fichier depuis votre téléphone ou ordinateur. Indiquez son URL publique HTTPS d’origine pour conserver sa provenance ; si le document est personnel ou sans URL, cette provenance doit être établie avant son admission.</p>
                 <input id="bersa-manual-source-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="mt-2 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-xs text-slate-800" />
                 <label className="mt-2 block text-xs font-semibold text-slate-800" htmlFor="bersa-manual-source-file">Sélectionner le fichier à ajouter</label>
                 <input id="bersa-manual-source-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="mt-2 block w-full text-xs" onChange={(event) => {
@@ -1679,7 +1676,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Intégration terminée</h2></div>
-        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Tous les documents affichés sont indexés dans le corpus et marqués éligibles à l’entraînement BERSA-LM. Les documents déjà présents ont été reconnus sans créer de doublon. Aucun entraînement n’est lancé automatiquement.</p>
+        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Documents indexés dans le corpus. Aucun entraînement n’est lancé automatiquement.</p>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Nouveaux documents indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà présents dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.alreadyIndexed}</p></div>
