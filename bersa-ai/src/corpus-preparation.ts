@@ -141,7 +141,7 @@ function validLanguage(value: string): boolean {
  */
 export function prepareTrainingCorpus(
   inputs: readonly CorpusInputRecord[],
-  maxCharactersPerRecord = 100_000,
+  maxCharactersPerRecord = 500_000,
 ): CorpusPreparationReport {
   if (!Number.isSafeInteger(maxCharactersPerRecord) || maxCharactersPerRecord < 40) {
     throw new Error("Maximum corpus record length must be a safe integer of at least 40 characters.");
