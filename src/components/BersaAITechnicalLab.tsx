@@ -919,7 +919,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               {source.excerpt && <p className="mt-1 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant="outline" disabled={!candidate} onClick={() => setRightsSelectedId(candidate?.candidateId ?? "")}><BookOpen className="mr-1 size-3" />Ouvrir dans BERSA</Button>
-                <Button type="button" size="sm" variant="default" disabled={!candidate || sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(candidate!.candidateId, false, true)}><Download className="mr-1 size-3" />Télécharger</Button>
+                <Button type="button" size="sm" variant="default" disabled={!candidate || sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(candidate!.candidateId, true, true)}><Download className="mr-1 size-3" />Télécharger</Button>
                 <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-9 items-center gap-1 rounded-md border px-3 text-xs font-medium text-slate-700">Site d’origine <ExternalLink className="size-3" /></a>
               </div>
             </article>;
@@ -935,7 +935,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <p className="mt-1 break-all text-[10px] text-slate-500">{selectedWorkflowCandidate.canonicalUrl}</p>
           </div>
           <div className="flex items-center gap-1">
-            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy} title="Télécharger les informations ou le document disponible" aria-label="Télécharger les informations ou le document disponible" onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, false, true)}>
+            <Button type="button" size="sm" variant="default" disabled={sourceDownloadBusy} title="Télécharger les informations ou le document disponible" aria-label="Télécharger les informations ou le document disponible" onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate.candidateId, true, true)}>
               {sourceDownloadBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Download className="mr-2 size-4" />}
               Télécharger
             </Button>
