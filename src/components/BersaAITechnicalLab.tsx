@@ -215,8 +215,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function importReviewedCorpus() {
     if (!corpusFile || !corpusId.trim() || corpusBusy) return;
-    if (corpusFile.size > 5 * 1024 * 1024) {
-      setCorpusMessage("Fichier trop volumineux : maximum 5 Mio.");
+    if (corpusFile.size > 20 * 1024 * 1024) {
+      setCorpusMessage("Fichier trop volumineux : maximum 20 Mio.");
       return;
     }
     setCorpusBusy(true);
@@ -226,7 +226,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const jsonl = await corpusFile.text();
-      if (new TextEncoder().encode(jsonl).byteLength > 5 * 1024 * 1024) throw new Error("Le fichier dépasse la limite de transport de 5 Mio.");
+      if (new TextEncoder().encode(jsonl).byteLength > 20 * 1024 * 1024) throw new Error("Le fichier dépasse la limite de transport de 20 Mio.");
       const response = await fetch("/api/bersa-corpus-import", {
         method: "POST",
         headers: {
