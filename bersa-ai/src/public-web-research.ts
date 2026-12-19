@@ -363,7 +363,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...settled.slice(1).flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."] : []),
     ...(settled[0]?.status === "rejected" ? ["La recherche Web générale est momentanément indisponible."] : []),
   ];
-  const unique = rankResearchSources(sources, normalized, 20);
+  const unique = rankResearchSources(sources, normalized, 30);
   const context = buildResearchEvidenceContext(unique);
   const googleLink = webResult?.googleSearchUrl ? "\nLien de recherche Google complémentaire : " + webResult.googleSearchUrl : "";
   return { context: context + googleLink, sources: unique, warnings, ...(webResult?.googleSearchUrl ? { googleSearchUrl: webResult.googleSearchUrl } : {}) };
