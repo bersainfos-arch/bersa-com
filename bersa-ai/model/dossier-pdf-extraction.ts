@@ -44,6 +44,7 @@ function result(
   text: string,
   status: BersaExtractedDocument["extractionStatus"],
   warnings: readonly string[],
+  pageCount?: number,
 ): BersaExtractedDocument {
   const normalized = text.replace(/[\u00a0\t ]+/g, " ").replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n").trim();
@@ -51,6 +52,7 @@ function result(
     format: "plain-text", authors: [], text: normalized,
     characterCount: normalized.length,
     paragraphCount: normalized.split(/\n\s*\n/).filter((part) => part.trim().length >= 30).length,
+    ...(Number.isSafeInteger(pageCount) && pageCount! > 0 ? { pageCount } : {}),
     extractionStatus: status, trainingEligible: false, warnings,
   };
 }
@@ -185,9 +187,9 @@ export async function extractBersaPdfText(
     return result(text, "insufficient_text", [
       ...warnings,
       "Texte PDF insuffisant : le document peut être numérisé et nécessiter un OCR séparé.",
-    ]);
+    ], document.numPages);
   }
-  const extracted = result(text, "extracted", warnings);
+  const extracted = result(text, "extracted", warnings, document.numPages);
   return { ...extracted, ...(title ? { title } : {}), authors,
     ...(publicationDate ? { publicationDate } : {}), ...(metadataText ? { metadataText } : {}) };
 }
