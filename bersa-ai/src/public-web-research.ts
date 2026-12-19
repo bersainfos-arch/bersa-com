@@ -81,7 +81,8 @@ function boundedResearchSignal(signal?: AbortSignal, timeoutMs = 4200): AbortSig
 type OpenLibraryResponse = { docs?: Array<{ key?: string; title?: string; first_publish_year?: number; author_name?: string[] }> };
 type EuropePmcResponse = { resultList?: { result?: Array<{ title?: string; authorString?: string; firstPublicationDate?: string; doi?: string; pmid?: string; pmcid?: string; isOpenAccess?: string; abstractText?: string }> } };
 
-type InternetArchiveResponse = { response?: { docs?: Array<{ identifier?: string; title?: string; creator?: string | string[]; year?: string; description?: string | string[]; mediatype?: string }> } };\ntype ZenodoResponse = { hits?: { hits?: Array<{ id?: number; metadata?: { title?: string; description?: string; publication_date?: string }; access?: { status?: string }; files?: Array<{ key?: string; links?: { self?: string; download?: string } }> }> } };
+type InternetArchiveResponse = { response?: { docs?: Array<{ identifier?: string; title?: string; creator?: string | string[]; year?: string; description?: string | string[]; mediatype?: string }> } };
+type ZenodoResponse = { hits?: { hits?: Array<{ id?: number; metadata?: { title?: string; description?: string; publication_date?: string }; access?: { status?: string }; files?: Array<{ key?: string; links?: { self?: string; download?: string } }> }> } };
 
 /** Search public Internet Archive catalog records; metadata is not treated as full-text access. */
 
@@ -105,7 +106,8 @@ async function searchZenodo(query: string, signal?: AbortSignal): Promise<Resear
     return [{ title: cleanText(title), url: download, excerpt: ["Fichier déposé sur Zenodo avec accès public ouvert", item.metadata?.publication_date, description].filter(Boolean).join(" · "), provider: "Zenodo" as const, ...(item.metadata?.publication_date ? { publishedAt: item.metadata.publication_date } : {}) }];
   });
 }
-\nasync function searchInternetArchive(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
+
+async function searchInternetArchive(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://archive.org/advancedsearch.php");
   url.search = new URLSearchParams({
     q: query,
@@ -388,7 +390,8 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     report(searchOpenAlexPublishers(normalized, signal)),
     report(searchOpenAlexSources(normalized, signal)),
     report(searchCrossrefMembers(normalized, signal)),
-    report(searchInternetArchive(normalized, signal)),\n    report(searchZenodo(normalized, signal)),
+    report(searchInternetArchive(normalized, signal)),
+    report(searchZenodo(normalized, signal)),
   ]);
   if (signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
   const webResult = settled[0]?.status === "fulfilled" ? settled[0].value : null;
@@ -404,7 +407,8 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...(settled[8]?.status === "fulfilled" ? settled[8].value : []),
     ...(settled[9]?.status === "fulfilled" ? settled[9].value : []),
     ...(settled[10]?.status === "fulfilled" ? settled[10].value : []),
-    ...(settled[11]?.status === "fulfilled" ? settled[11].value : []),\n    ...(settled[12]?.status === "fulfilled" ? settled[12].value : []),
+    ...(settled[11]?.status === "fulfilled" ? settled[11].value : []),
+    ...(settled[12]?.status === "fulfilled" ? settled[12].value : []),
   ];
   const warnings = [
     ...(webResult?.warnings ?? []),
