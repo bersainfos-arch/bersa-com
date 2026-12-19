@@ -497,7 +497,7 @@ async function handleQuarantine(request) {
           maximumOutputCharacters: 40_000_000,
           minimumTextCharacters: isPdf || isDocx ? 200 : 1,
         });
-    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 4_000_000) : "";
+    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 16_000_000) : "";
     const useOcr = isImage || ((isPdf || isDocx) && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
     if (useOcr && isDocx) {
       return Response.json({
