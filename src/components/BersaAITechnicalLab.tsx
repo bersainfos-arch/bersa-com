@@ -1180,7 +1180,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               src={selectedSource.url}
               title={"Site externe : " + selectedSource.title}
               referrerPolicy="no-referrer"
-              sandbox="allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox"
+              sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"
               loading="eager"
               className="h-[72vh] min-h-[420px] w-full rounded-lg border bg-white"
             />
