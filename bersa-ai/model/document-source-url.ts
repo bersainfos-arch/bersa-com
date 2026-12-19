@@ -39,23 +39,8 @@ const TRUSTED_BERSA_SOURCE_ROOTS = new Set([
 ]);
 
 
-/** DOI and Handle are resolver services: they legitimately redirect to a publisher or repository.
- * The destination must still be HTTPS and independently present in BERSA's source allowlist.
- */
-export function isAllowedTrustedDocumentRedirect(requestedRaw: string, finalRaw: string): boolean {
-  if (isSameTrustedHttpsHostFamily(requestedRaw, finalRaw)) return true;
-  try {
-    const requested = new URL(requestedRaw);
-    const resolverHost = requested.hostname.toLowerCase().replace(/\\.$/, "");
-    const isResolver = ["doi.org", "hdl.handle.net"].some((root) =>
-      resolverHost === root || resolverHost.endsWith("." + root));
-    return isResolver && isTrustedBersaSourceUrl(requested.toString())
-      && isTrustedBersaSourceUrl(finalRaw);
-  } catch {
-    return false;
-  }
-}
-\n/** Validate a final publisher URL against the same allowlist used by source download. */
+
+/** Validate a final publisher URL against the same allowlist used by source download. */
 export function isTrustedBersaSourceUrl(raw: string): boolean {
   try {
     const url = new URL(raw);
@@ -75,7 +60,6 @@ export function isTrustedBersaSourceUrl(raw: string): boolean {
   }
 }
 
-
 /** DOI and Handle are resolver services: they may redirect to a publisher or repository.
  * The destination must still be HTTPS and independently present in BERSA's source allowlist.
  */
@@ -83,7 +67,7 @@ export function isAllowedTrustedDocumentRedirect(requestedRaw: string, finalRaw:
   if (isSameTrustedHttpsHostFamily(requestedRaw, finalRaw)) return true;
   try {
     const requested = new URL(requestedRaw);
-    const resolverHost = requested.hostname.toLowerCase().replace(/\\.$/, "");
+    const resolverHost = requested.hostname.toLowerCase().replace(/\.$/, "");
     const isResolver = ["doi.org", "hdl.handle.net"].some((root) =>
       resolverHost === root || resolverHost.endsWith("." + root));
     return isResolver && isTrustedBersaSourceUrl(requested.toString())
