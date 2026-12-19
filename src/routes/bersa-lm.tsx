@@ -32,7 +32,7 @@ function BersaLMPage() {
     <AppShell>
       <PageHeader
         title="Moteur de recherche BERSA-LM"
-        subtitle="Recherchez des documents scientifiques sur le Web et les catalogues publics, ouvrez les sources originales et enregistrez les documents accessibles dans votre espace BERSA."
+
       />
       <BersaAITechnicalLab
         owner={owner}
