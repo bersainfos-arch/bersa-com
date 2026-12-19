@@ -1065,9 +1065,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               ? <iframe src={sourceReader.url} title={"Document : " + selectedWorkflowCandidate.title} className="h-[70vh] min-h-96 w-full rounded-lg border bg-white" />
               : sourceReader.url && sourceReader.contentType.startsWith("image/")
                 ? <img src={sourceReader.url} alt={selectedWorkflowCandidate.title} className="mx-auto max-h-[70vh] max-w-full object-contain" />
-                : <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
+                : sourceReader.contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  ? <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
+                  : <div className="space-y-2">
+                      <iframe src={selectedWorkflowCandidate.canonicalUrl} title={"Page originale : " + selectedWorkflowCandidate.title} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-forms allow-popups" className="h-[55vh] min-h-72 w-full rounded-lg border bg-white" />
+                      <p className="px-1 text-[10px] text-slate-500">Si le site interdit l’affichage intégré, le texte récupéré reste consultable ci-dessous.</p>
+                      <article className="max-h-[55vh] min-h-48 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
+                    </div>
           )}
-          {!sourceReaderBusy && sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId && <div className="rounded-lg border bg-white p-4 text-sm leading-6 text-slate-600">Ouvrez ce résultat pour charger son contenu ici. Certains éditeurs bloquent l’intégration directe ; BERSA affiche alors le contenu récupérable et conserve le lien vers la source originale.</div>}
+          {!sourceReaderBusy && sourceReader?.candidateId !== selectedWorkflowCandidate.candidateId && <div className="rounded-lg border bg-white p-4 text-sm leading-6 text-slate-600">Ouvrez ce résultat pour charger son contenu ici. BERSA tente l’affichage du site original et présente aussi le texte récupérable si l’éditeur bloque l’intégration.</div>}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3">
           <p className="text-[11px] leading-5 text-slate-600">Télécharger récupère le fichier accessible sur le site. Enregistrer conserve automatiquement l’original et son texte extrait dans la quarantaine BERSA, sans admission automatique à l’entraînement.</p>
@@ -1079,7 +1085,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="text-sm font-bold text-slate-900">Mon espace documentaire</h2><p className="mt-1 text-[11px] text-slate-500">Documents enregistrés dans la quarantaine privée de ce dossier.</p></div>
+          <div><h2 className="text-sm font-bold text-slate-900">Mon espace documentaire</h2><p className="mt-1 text-[11px] text-slate-500">Documents enregistrés dans la quarantaine privée, tous dossiers confondus.</p></div>
           <Button type="button" size="sm" variant="outline" disabled={quarantineListBusy} onClick={() => void loadQuarantinedDocuments()}>{quarantineListBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Actualiser</Button>
         </div>
         {quarantineDocuments.length === 0 ? <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Aucun document affiché. Enregistrez une source puis actualisez cet espace.</p> : <div className="space-y-2">
