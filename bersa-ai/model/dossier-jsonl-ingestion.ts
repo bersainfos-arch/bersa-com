@@ -1,15 +1,14 @@
 /**
  * End-to-end, bounded-batch JSONL ingestion into durable BERSA corpus storage.
  *
- * This is an admission/import step only: it does not download sources, grant
- * licences, or start model training. Every accepted record must explicitly
- * opt in, carry an allowed authorization, attribution and (by default) a URL.
+ * This is an admission/import step only: it does not download sources,
+ * classify licences, or start model training. Each accepted record must be
+ * traceable, attributable and explicitly included in the imported corpus.
  */
 import type { PreparedCorpusRecord } from "../src/corpus-preparation";
 import {
-  prepareBersaReviewedCorpus,
-  type BersaApprovedRightsEvidenceProvider,
-  type BersaReviewedCorpusInput,
+  prepareBersaCorpusImport,
+  type BersaCorpusImportInput,
 } from "./reviewed-corpus-preparation";
 import type { BersaArtifactStore } from "./artifact-store";
 import {
@@ -31,8 +30,6 @@ export interface BersaJsonlStoreIngestionOptions extends BersaStreamingJsonlOpti
   /** Require a traceable source URL before a record can be persisted. Default true. */
   readonly requireSourceUrl?: boolean;
   readonly maximumCharactersPerRecord?: number;
-  /** Trusted server-side lookup into the PostgreSQL human-rights ledger. */
-  readonly rightsEvidenceProvider: BersaApprovedRightsEvidenceProvider;
 }
 
 export interface BersaJsonlStoreIngestionReport {
@@ -44,8 +41,8 @@ export interface BersaJsonlStoreIngestionReport {
 }
 
 /**
- * Streams one JSONL dossier through parsing, rights/provenance screening and
- * durable batch persistence. Only the current parser batch is prepared at a
+ * Streams one JSONL dossier through parsing, provenance/content validation
+ * and durable batch persistence. Only the current parser batch is prepared at a
  * time; no whole source file is assembled in memory.
  */
 export async function ingestBersaDossierJsonlToStore(
@@ -66,7 +63,7 @@ export async function ingestBersaDossierJsonlToStore(
   let latest = await readBersaCorpusStoreManifest(options.store, options.storage);
 
   for await (const batch of streamBersaDossierJsonlChunks(dossierId, chunks, options)) {
-    const eligible: BersaReviewedCorpusInput[] = [];
+    const eligible: BersaCorpusImportInput[] = [];
     let sourceUrlRejected = 0;
     for (const record of batch.records as readonly BersaJsonlCorpusInput[]) {
       if ((requireSourceUrl && !record.sourceUrl?.trim()) || !record.candidateId) {
@@ -76,9 +73,7 @@ export async function ingestBersaDossierJsonlToStore(
       eligible.push(record as BersaReviewedCorpusInput);
     }
 
-    const prepared = await prepareBersaReviewedCorpus(
-      eligible, options.rightsEvidenceProvider, maximumCharacters,
-    );
+    const prepared = await prepareBersaCorpusImport(eligible, maximumCharacters);
     const preparedForDossier: PreparedCorpusRecord[] = prepared.records.map((record) => ({
       ...record,
       dossierId,
