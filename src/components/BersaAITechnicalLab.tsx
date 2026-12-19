@@ -51,7 +51,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
   const [qualityBusy, setQualityBusy] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
-  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; rejected: number; groups: number; corpusId: string } | null>(null);
+  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; rejected: number; groups: number; corpusId: string; documents: Array<{ documentId: string; title: string; dossierId: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -964,48 +964,36 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const selected = quarantineDocuments.filter((item) => selectedQuarantineDocumentIds.includes(item.document_id));
-      const groups = new Map<string, typeof selected>();
-      for (const document of selected) {
-        const group = groups.get(document.dossier_id) || [];
-        group.push(document);
-        groups.set(document.dossier_id, group);
+      const response = await fetch("/api/bersa-corpus-document-quarantine", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({
+          mode: "archive",
+          collectionId: corpusId.trim() || "bersa-general-20261216",
+          documentIds: selectedQuarantineDocumentIds,
+        }),
+      });
+      const result = await response.json() as {
+        error?: string; archivedCount?: number; alreadyIndexedCount?: number;
+        dossierCount?: number; collectionId?: string; trainingEligible?: false; documents?: Array<{ documentId: string; title: string; dossierId: string }>;
+      };
+      if (!response.ok || result.trainingEligible !== false) {
+        throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
       }
-      let accepted = 0;
-      let rejected = 0;
-      for (const [dossierId, documents] of groups) {
-        const records = await Promise.all(documents.map(async (document) => {
-          const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(document.document_id), {
-            headers: { authorization: "Bearer " + token }, cache: "no-store",
-          });
-          const result = await response.json() as { error?: string; document?: any; content?: string };
-          if (!response.ok || !result.document || typeof result.content !== "string") throw new Error(result.error || "Lecture du document impossible.");
-          return {
-            quarantineDocumentId: document.document_id,
-            candidateId: result.document.candidateId || document.candidate_id,
-            sourceUrl: result.document.requestedUrl || document.requested_url,
-            title: document.document_id,
-            text: result.content,
-          };
-        }));
-        const jsonl = records.map((record) => JSON.stringify(record)).join("\n");
-        const groupCorpusId = (corpusId.trim() || "bersa-general-20261216").slice(0, 55) + "." + dossierId;
-        const response = await fetch("/api/bersa-corpus-import", {
-          method: "POST",
-          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-          body: JSON.stringify({ dossierId, corpusId: groupCorpusId, jsonl }),
-        });
-        const result = await response.json() as { error?: string; newlyAcceptedRecords?: number; newlyRejectedRecords?: number };
-        if (!response.ok) throw new Error(result.error || "Intégration du dossier " + dossierId + " impossible.");
-        accepted += result.newlyAcceptedRecords || 0;
-        rejected += result.newlyRejectedRecords || 0;
-      }
-      setCorpusIntegrationResult({ accepted, rejected, groups: groups.size, corpusId: corpusId.trim() || "bersa-general-20261216" });
+      setCorpusIntegrationResult({
+        accepted: result.archivedCount || 0,
+        rejected: result.alreadyIndexedCount || 0,
+        groups: result.dossierCount || 0,
+        corpusId: result.collectionId || corpusId.trim() || "bersa-general-20261216",
+        documents: result.documents || [],
+      });
       setWorkflowStep(5);
-      setCorpusMessage("Intégration terminée.");
+      setCorpusMessage("");
     } catch (cause) {
-      setCorpusMessage(cause instanceof Error ? cause.message : "Intégration au corpus impossible.");
-    } finally { setCorpusIntegrationBusy(false); }
+      setCorpusMessage(cause instanceof Error ? cause.message : "Indexation dans le corpus BERSA-LM impossible.");
+    } finally {
+      setCorpusIntegrationBusy(false);
+    }
   }
 
   const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
@@ -1192,9 +1180,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Intégration terminée</h2></div>
         {corpusIntegrationResult && <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents acceptés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
-          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents rejetés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rejected}</p></div>
-          <div className="col-span-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="mt-1 text-xs text-slate-600">Dossiers intégrés : {corpusIntegrationResult.groups}</p><p className="mt-1 text-xs text-slate-500">L’archivage au corpus reste distinct de l’admissibilité à l’entraînement.</p></div>
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents nouvellement indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rejected}</p></div>
+          <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-2"><p className="text-xs font-semibold text-slate-800">{document.title}</p><p className="mt-1 text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p></div>)}</div><p className="text-[11px] text-slate-500">Indexation privée effectuée. L’éligibilité à l’entraînement reste désactivée.</p></div>
         </div>}
         <div className="flex justify-between border-t pt-3">
           <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>Précédent</Button>
