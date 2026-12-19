@@ -98,7 +98,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
   const sourceReaderRequestRef = useRef(0);
   const workflowStorageKey = "bersa-document-workflow:" + (owner || "anonymous");
-  const [workflowRestoreReady, setWorkflowRestoreReady] = useState(false);
+  const [workflowRestoredFor, setWorkflowRestoredFor] = useState("");
 
   // Restore the operator's active research and workflow after app/browser
   // suspension or navigation. Binary files and expiring blob URLs are never stored.
@@ -133,12 +133,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } catch {
       try { localStorage.removeItem(workflowStorageKey); } catch { /* storage may be disabled */ }
     } finally {
-      setWorkflowRestoreReady(true);
+      setWorkflowRestoredFor(workflowStorageKey);
     }
   }, [workflowStorageKey]);
 
   useEffect(() => {
-    if (!workflowRestoreReady) return;
+    if (workflowRestoredFor !== workflowStorageKey) return;
     try {
       localStorage.setItem(workflowStorageKey, JSON.stringify({
         workflowStep, workflowDocumentReady, documentSearchQuery, documentSearchSources,
@@ -150,14 +150,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } catch {
       // Quota/private browsing must not break the document workflow.
     }
-  }, [workflowRestoreReady, workflowStorageKey, workflowStep, workflowDocumentReady,
+  }, [workflowRestoredFor, workflowStorageKey, workflowStep, workflowDocumentReady,
     documentSearchQuery, documentSearchSources, documentSearchWarnings, documentSearchGoogleUrl,
     selectedSource, selectedQuarantineDocumentIds, qualityReport, corpusIntegrationResult,
     corpusDossier, corpusId, rightsCandidates, rightsSelectedId, quarantineMessage]);
 
   useEffect(() => {
-    if (workflowRestoreReady && workflowStep >= 2) void loadQuarantinedDocuments(true);
-  }, [workflowRestoreReady, workflowStep >= 2 ? "resume" : "search"]);
+    if (workflowRestoredFor === workflowStorageKey && workflowStep >= 2) void loadQuarantinedDocuments(true);
+  }, [workflowRestoredFor, workflowStorageKey, workflowStep >= 2 ? "resume" : "search"]);
 
   useEffect(() => {
     if (!sourceReader?.url) return;
