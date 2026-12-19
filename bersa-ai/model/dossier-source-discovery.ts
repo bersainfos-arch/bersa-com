@@ -5,7 +5,7 @@
  */
 import { searchPublicWeb, type ResearchSource } from "../src/public-web-research";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
-import { isTrustedBersaSourceUrl } from "./document-source-url";
+import { isSafeBersaPublicHttpsUrl } from "./document-source-url";
 
 export interface BersaDossierSearchProfile {
   readonly dossierId: string;
@@ -90,7 +90,7 @@ function canonicalHttpUrl(raw: string): string | null {
 }
 
 /**
- * Search existing public bibliographic/search providers for one dossier.
+ * Search public bibliographic/search providers for one dossier. Keep any valid public HTTPS result as an openable lead; server-side download remains separately allowlisted.
  * Results are leads for human verification, not ready-to-train corpus entries.
  */
 export async function discoverBersaDossierSources(
@@ -116,7 +116,7 @@ export async function discoverBersaDossierSources(
   for (const result of results) {
     for (const source of result.sources) {
       const url = canonicalHttpUrl(source.url);
-      if (!url || !isTrustedBersaSourceUrl(url)) continue;
+      if (!url || !isSafeBersaPublicHttpsUrl(url)) continue;
       if (!isRelevantToDossier(dossierId, source.title, source.excerpt)) {
         filteredForRelevance.add(url);
         continue;
