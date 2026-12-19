@@ -164,6 +164,28 @@ jobs:
           }
           NODE
           echo "Route de recherche documentaire enregistrée et protégée après déploiement."
+          search_response="$(mktemp)"
+          search_status="$(curl --silent --show-error --max-time 35 --output "$search_response" --write-out "%{http_code}" \
+            -H "content-type: application/json" -X POST \
+            --data '{"query":"intelligence artificielle en RDC"}' \
+            https://bersa.comai.workers.dev/api/bersa-ai/research)"
+          if [ "$search_status" != "200" ]; then
+            cat "$search_response"
+            echo "::error::Le moteur de recherche public BERSA a répondu HTTP $search_status après déploiement."
+            exit 1
+          fi
+          node --input-type=module - "$search_response" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const result = JSON.parse(readFileSync(process.argv[2], "utf8"));
+          if (!Array.isArray(result.sources)) throw new Error("Le moteur BERSA n'a pas retourné de liste de sources.");
+          const usable = result.sources.filter((source) => {
+            if (typeof source?.title !== "string" || typeof source?.url !== "string") return false;
+            try { return ["http:", "https:"].includes(new URL(source.url).protocol); }
+            catch { return false; }
+          });
+          if (usable.length === 0) throw new Error("La recherche de production n'a retourné aucune source Web exploitable.");
+          console.log("Recherche de production réussie : " + usable.length + " source(s) exploitable(s).");
+          NODE
           response="$(mktemp)"
           status="$(curl --silent --show-error --max-time 25 --output "$response" --write-out "%{http_code}" https://bersa.comai.workers.dev/api/bersa-ai/health)"
           node --input-type=module - "$response" "$status" <<'NODE'
