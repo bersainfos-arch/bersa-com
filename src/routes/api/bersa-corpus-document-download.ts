@@ -212,6 +212,7 @@ async function handleDownload(request: Request) {
     let quarantineError = "";
     let quarantineDocumentId = "";
     let quarantineSha256 = "";
+    let quarantineOcrPending = false;
     if (humanVerificationRequired && url.searchParams.get("quarantine") === "1") {
       quarantineStatus = "human-action-required";
       quarantineError = "Le site demande une vérification humaine. Ouvrez le site original, effectuez le contrôle et importez le fichier téléchargé.";
@@ -221,29 +222,38 @@ async function handleDownload(request: Request) {
         for (let offset = 0; offset < bytes.length; offset += 0x8000) {
           binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
         }
-        const quarantineRequest = new Request(new URL("/api/bersa-corpus-document-quarantine", request.url), {
+        const quarantineUrl = new URL("/api/bersa-corpus-document-quarantine", request.url);
+        const basePayload = {
+          dossierId, candidateId: candidate.candidateId, contentType,
+          sourceEncoding: "base64", sourceUrl: current.toString(), sourceContent: btoa(binary),
+        };
+        const makeQuarantineRequest = (payload: Record<string, unknown>) => new Request(quarantineUrl, {
           method: "POST",
           headers: {
             authorization: request.headers.get("authorization") || "",
             origin: new URL(request.url).origin,
             "content-type": "application/json",
           },
-          body: JSON.stringify({
-            dossierId, candidateId: candidate.candidateId, contentType,
-            sourceEncoding: "base64",
-            sourceUrl: current.toString(),
-            sourceContent: btoa(binary),
-          }),
+          body: JSON.stringify(payload),
         });
-        const quarantineResponse = await handleBersaCorpusDocumentQuarantine(quarantineRequest);
-        const quarantineResult = await quarantineResponse.json().catch(() => ({}));
+        let quarantineResponse = await handleBersaCorpusDocumentQuarantine(makeQuarantineRequest(basePayload));
+        let quarantineResult = await quarantineResponse.json().catch(() => ({})) as {
+          error?: string; ocrRequired?: boolean; extractionPending?: boolean;
+          document?: { documentId?: string; document_id?: string; sha256?: string };
+        };
+        if (!quarantineResponse.ok && quarantineResponse.status === 422 && quarantineResult.ocrRequired === true) {
+          // Store the original immediately. OCR resumes from the durable private copy
+          // after the client advances; it must not hold up the acquisition workflow.
+          quarantineResponse = await handleBersaCorpusDocumentQuarantine(makeQuarantineRequest({
+            ...basePayload, mode: "store-original",
+          }));
+          quarantineResult = await quarantineResponse.json().catch(() => ({})) as typeof quarantineResult;
+        }
         if (quarantineResponse.ok) {
           quarantineStatus = "quarantined";
           quarantineDocumentId = quarantineResult.document?.documentId || quarantineResult.document?.document_id || "";
           quarantineSha256 = quarantineResult.document?.sha256 || "";
-        } else if (quarantineResponse.status === 422 && quarantineResult.ocrRequired === true) {
-          quarantineStatus = "ocr-required";
-          quarantineError = String(quarantineResult.error || "OCR requis pour ce document.");
+          quarantineOcrPending = quarantineResult.extractionPending === true;
         } else {
           quarantineStatus = "failed";
           quarantineError = String(quarantineResult.error || "Conservation privée impossible.");
@@ -336,6 +346,7 @@ async function handleDownload(request: Request) {
         "x-bersa-quarantine-error": quarantineError.slice(0, 300),
         "x-bersa-quarantine-document-id": quarantineDocumentId,
         "x-bersa-quarantine-sha256": quarantineSha256,
+        "x-bersa-quarantine-ocr-pending": quarantineOcrPending ? "1" : "0",
         "x-bersa-human-action-required": humanVerificationRequired ? "1" : "0",
       },
     });
