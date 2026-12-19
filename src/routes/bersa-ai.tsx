@@ -633,6 +633,7 @@ function BersaAIPage() {
         ...(source.publishedAt ? { publishedAt: source.publishedAt } : {}),
         ...(source.updatedAt ? { updatedAt: source.updatedAt } : {}),
         ...(source.contentFetched ? { contentFetched: true } : {}),
+        ...(source.downloadable === true ? { downloadable: true } : {}),
       }));
       if (visibleSources.length) {
         setChats((previous) => previous.map((chat) => chat.id === chatId
