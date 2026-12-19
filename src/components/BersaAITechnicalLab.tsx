@@ -103,6 +103,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const workflowStorageKey = "bersa-document-workflow:" + (owner || "anonymous");
   const [workflowRestoredFor, setWorkflowRestoredFor] = useState("");
 
+  useEffect(() => {
+    setHumanIndexApproval(false);
+    setQualityReport([]);
+  }, [selectedQuarantineDocumentIds.join("|")]);
+
   // Restore the operator's active research and workflow after app/browser
   // suspension or navigation. Binary files and expiring blob URLs are never stored.
   useEffect(() => {
