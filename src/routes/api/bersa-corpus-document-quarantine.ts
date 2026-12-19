@@ -638,7 +638,9 @@ async function handleQuarantine(request) {
       }, { status: 422 });
     }
     // Classer après récupération et extraction du document réel.
-    dossierId = classifyBersaSourceDossier(extracted.title || candidate.title, extracted.text);
+    dossierId = pendingOcr
+      ? sourceDossierId
+      : classifyBersaSourceDossier(extracted.title || candidate.title, extracted.text);
     if (!DOSSIERS.has(dossierId)) dossierId = "general";
     if (dossierId !== sourceDossierId) {
       const targetCandidate = {
