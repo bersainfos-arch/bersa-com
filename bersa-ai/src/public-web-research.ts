@@ -67,21 +67,34 @@ async function searchWikipedia(query: string, signal?: AbortSignal): Promise<Res
       // Le point d’accès REST prend le relais sans bloquer les autres fournisseurs.
     }
     if (primary.length) return primary;
-    const restUrl = new URL("https://" + language + ".wikipedia.org/w/rest.php/v1/search/page");
-    restUrl.search = new URLSearchParams({ q: query, limit: "15" }).toString();
-    const fallback = await fetch(restUrl, { signal: boundedResearchSignal(signal, 4800), headers: { Accept: "application/json" } });
-    if (!fallback.ok) throw new Error("Wikimedia " + language + " REST HTTP " + fallback.status);
-    const data = await fallback.json() as WikiRestResponse;
-    return (data.pages ?? []).flatMap((item) => {
-      const title = item.title?.trim();
-      const key = item.key?.trim();
+    try {
+      const restUrl = new URL("https://" + language + ".wikipedia.org/w/rest.php/v1/search/page");
+      restUrl.search = new URLSearchParams({ q: query, limit: "15" }).toString();
+      const fallback = await fetch(restUrl, { signal: boundedResearchSignal(signal, 5200), headers: { Accept: "application/json" } });
+      if (fallback.ok) {
+        const data = await fallback.json() as WikiRestResponse;
+        const pages = (data.pages ?? []).flatMap((item) => {
+          const title = item.title?.trim(), key = item.key?.trim();
+          if (!title || !key) return [];
+          return [{ title, url: "https://" + language + ".wikipedia.org/wiki/" + key.split("/").map(encodeURIComponent).join("/"), excerpt: cleanText(item.excerpt || "").slice(0, 700), provider: "Wikimedia" as const }];
+        });
+        if (pages.length) return pages;
+      }
+    } catch {
+      // Try Wikimedia's API gateway as the final public fallback.
+    }
+    const gateway = new URL("https://api.wikimedia.org/core/v1/wikipedia/" + language + "/search/page");
+    gateway.search = new URLSearchParams({ q: query, limit: "15" }).toString();
+    const gatewayResponse = await fetch(gateway, {
+      signal: boundedResearchSignal(signal, 5200),
+      headers: { Accept: "application/json", "Api-User-Agent": "BERSA-AI/1.0 (public research; https://bersa.comai.workers.dev)" },
+    });
+    if (!gatewayResponse.ok) throw new Error("Wikimedia " + language + " gateway HTTP " + gatewayResponse.status);
+    const gatewayData = await gatewayResponse.json() as WikiRestResponse;
+    return (gatewayData.pages ?? []).flatMap((item) => {
+      const title = item.title?.trim(), key = item.key?.trim();
       if (!title || !key) return [];
-      return [{
-        title,
-        url: "https://" + language + ".wikipedia.org/wiki/" + key.split("/").map(encodeURIComponent).join("/"),
-        excerpt: cleanText(item.excerpt || "").slice(0, 700),
-        provider: "Wikimedia" as const,
-      }];
+      return [{ title, url: "https://" + language + ".wikipedia.org/wiki/" + key.split("/").map(encodeURIComponent).join("/"), excerpt: cleanText(item.excerpt || "").slice(0, 700), provider: "Wikimedia" as const }];
     });
   }));
   return settled.flatMap((result) => result.status === "fulfilled" ? result.value : []);
