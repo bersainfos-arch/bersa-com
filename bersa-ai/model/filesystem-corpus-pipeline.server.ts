@@ -38,7 +38,7 @@ export function ingestBersaDossierJsonlToPrivateFilesystem(
   return ingestBersaDossierJsonlToStore(dossierId, chunks, {
     ...options,
     store: getBersaPrivateFilesystemStore(),
-      });
+  });
 }
 
 export type BersaFilesystemStreamingTrainingOptions = Omit<
@@ -52,7 +52,7 @@ export function trainBersaFromPrivateFilesystemCorpus(
   return trainBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaPrivateFilesystemStore(),
-      });
+  });
 }
 
 export type BersaFilesystemStreamingResumeOptions = Omit<
@@ -66,5 +66,5 @@ export function resumeBersaFromPrivateFilesystemCorpus(
   return resumeBersaStreamingFromStoredCorpus({
     ...options,
     store: getBersaPrivateFilesystemStore(),
-      });
+  });
 }
