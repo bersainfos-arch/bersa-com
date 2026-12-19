@@ -11,7 +11,7 @@ import {
   type CorpusPreparationReport,
 } from "../src/corpus-preparation";
 
-export interface BersaCorpusImportInput extends Omit<CorpusInputRecord, "rightsReview"> {
+export interface BersaCorpusImportInput extends CorpusInputRecord {
   readonly candidateId: string;
 }
 
@@ -50,7 +50,7 @@ async function expectedCandidateId(dossierId: string, canonicalUrl: string): Pro
  */
 export async function prepareBersaCorpusImport(
   inputs: readonly BersaCorpusImportInput[],
-  maximumCharactersPerRecord = 100_000,
+  maximumCharactersPerRecord = 500_000,
 ): Promise<CorpusPreparationReport> {
   if (!Number.isSafeInteger(maximumCharactersPerRecord) || maximumCharactersPerRecord < 40) {
     throw new Error("BERSA corpus maximum record length must be at least 40 characters.");
