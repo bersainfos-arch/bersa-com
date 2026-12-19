@@ -52,7 +52,7 @@ export function importBersaDossierJsonl(
   if (!BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === dossierId)) {
     throw new Error(`Unknown BERSA training dossier: ${dossierId}`);
   }
-  const maxLineCharacters = options.maxLineCharacters ?? 250_000;
+  const maxLineCharacters = options.maxLineCharacters ?? 500_000;
   const maxRecords = options.maxRecords ?? 100_000;
   const maxIdCharacters = options.maxIdCharacters ?? 200;
   if (!Number.isSafeInteger(maxLineCharacters) || maxLineCharacters < 1
@@ -161,6 +161,8 @@ export function importBersaDossierJsonl(
       ...(typeof parsed["candidateId"] === "string" ? { candidateId: parsed["candidateId"] } : {}),
       ...(typeof parsed["quarantineDocumentId"] === "string" ? { quarantineDocumentId: parsed["quarantineDocumentId"] } : {}),
       ...(typeof parsed["attribution"] === "string" ? { attribution: parsed["attribution"] } : {}),
+      ...(parsed["rightsReview"] && typeof parsed["rightsReview"] === "object" && !Array.isArray(parsed["rightsReview"])
+        ? { rightsReview: parsed["rightsReview"] as CorpusInputRecord["rightsReview"] } : {}),
       ...(typeof parsed["userConsent"] === "boolean" ? { userConsent: parsed["userConsent"] } : {}),
     });
   }
