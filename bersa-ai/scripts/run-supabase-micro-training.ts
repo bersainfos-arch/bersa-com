@@ -25,7 +25,7 @@ async function main(): Promise<void> {
     corpusId: required("BERSA_TRAINING_CORPUS_ID"),
     versionId: process.env['BERSA_TRAINING_VERSION_ID']?.trim()
       || (process.env['GITHUB_RUN_ID']
-        ? `micro-${process.env.GITHUB_RUN_ID}-${process.env['GITHUB_RUN_ATTEMPT'] || "1"}`
+        ? `micro-${process.env["GITHUB_RUN_ID"]}-${process.env['GITHUB_RUN_ATTEMPT'] || "1"}`
         : required("BERSA_TRAINING_VERSION_ID")),
     epochs: Number(required("BERSA_TRAINING_EPOCHS")),
     maximumTrainingExamplesPerEpoch: Number(required("BERSA_TRAINING_MAX_EXAMPLES")),
