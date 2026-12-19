@@ -7,11 +7,12 @@ describe("BERSA research engine planning", () => {
     expect(queries).toHaveLength(2);
     expect(queries[0]).toContain("site:reddit.com");
     expect(queries[0]).toContain("site:youtube.com");
-    expect(queries[1]).toContain("site:x.com");
-    expect(queries[2]).toContain("site:facebook.com");
-    expect(queries[2]).toContain("site:instagram.com");
-    expect(queries[2]).toContain("site:tiktok.com");
-    expect(queries[3]).toContain("site:linkedin.com");
+    expect(queries[0]).toContain("site:x.com");
+    expect(queries[0]).toContain("site:twitter.com");
+    expect(queries[1]).toContain("site:facebook.com");
+    expect(queries[1]).toContain("site:instagram.com");
+    expect(queries[1]).toContain("site:tiktok.com");
+    expect(queries[1]).toContain("site:linkedin.com");
     expect(buildSocialResearchQueries("IA")).toEqual([]);
   });
 
