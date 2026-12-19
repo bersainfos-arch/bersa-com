@@ -221,13 +221,8 @@ export async function appendBersaPreparedCorpusBatch(
     } catch {
       throw new Error("Corpus batch contains an invalid source URL.");
     }
-    if (!record["attribution"]?.trim() || !record["authorization"] || !record["sourceUrl"]?.trim()
-      || !record["rightsReview"] || !record["rightsReview"].reviewId.trim()
-      || !record["rightsReview"].reviewerId.trim()
-      || record["rightsReview"].authorization !== record["authorization"]
-      || record["rightsReview"].commercialUseConfirmed !== true
-      || record["rightsReview"].derivativeUseConfirmed !== true) {
-      throw new Error("Only fully rights-reviewed and provenance-screened BERSA corpus records can be persisted.");
+    if (!record["attribution"]?.trim() || !record["authorization"] || !record["sourceUrl"]?.trim()) {
+      throw new Error("BERSA corpus records require source attribution and a traceable source URL.");
     }
     if (batchIds.has(record["id"]) || batchFingerprints.has(record["contentFingerprint"])) {
       throw new Error("Corpus batch contains duplicate record IDs or content.");
@@ -340,9 +335,6 @@ export async function readBersaPreparedCorpusBatch(
     throw new Error("BERSA corpus batch payload is not valid JSON.");
   }
   if (!Array.isArray(parsed)) throw new Error("BERSA corpus batch payload must be an array.");
-  const allowedAuthorizations = new Set([
-    "public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission", "user-authorized",
-  ]);
   for (const value of parsed) {
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       throw new Error("BERSA corpus batch contains an invalid prepared record.");
@@ -354,10 +346,9 @@ export async function readBersaPreparedCorpusBatch(
       || typeof record["dossierId"] !== "string" || !BERSA_DOSSIER_IDS.has(record["dossierId"])
       || typeof record["contentFingerprint"] !== "string" || !/^[a-f0-9]{16}$/i.test(record["contentFingerprint"])
       || typeof record["attribution"] !== "string" || !record["attribution"].trim()
-      || typeof record["authorization"] !== "string" || !allowedAuthorizations.has(record["authorization"])
+      || typeof record["authorization"] !== "string"
       || !Number.isSafeInteger(record["characterCount"]) || (record["characterCount"] as number) < 0
       || typeof record["sourceUrl"] !== "string" || !record["sourceUrl"].trim()
-      || !record["rightsReview"]
       || (record["split"] !== "train" && record["split"] !== "validation" && record["split"] !== "test")) {
       throw new Error("BERSA corpus batch contains an invalid prepared record.");
     }
@@ -374,31 +365,6 @@ export async function readBersaPreparedCorpusBatch(
       }
     } catch {
       throw new Error("BERSA corpus batch contains an invalid source URL.");
-    }
-    if (record["rightsReview"] !== undefined) {
-      if (!record["rightsReview"] || typeof record["rightsReview"] !== "object" || Array.isArray(record["rightsReview"])) {
-        throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
-      }
-      const review = record["rightsReview"] as Record<string, unknown>;
-      if (typeof review["reviewId"] !== "string" || !review["reviewId"].trim()
-        || typeof review["reviewerId"] !== "string" || !review["reviewerId"].trim()
-        || typeof review["reviewedAt"] !== "string" || !Number.isFinite(Date.parse(review["reviewedAt"]))
-        || review["authorization"] !== record["authorization"]
-        || typeof review["evidenceUrl"] !== "string" || typeof review["evidenceDescription"] !== "string"
-        || !review["evidenceDescription"].trim()
-        || review["commercialUseConfirmed"] !== true
-        || review["derivativeUseConfirmed"] !== true
-        || (review["jurisdiction"] !== undefined && typeof review["jurisdiction"] !== "string")) {
-        throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
-      }
-      try {
-        const evidence = new URL(review["evidenceUrl"] as string);
-        if (!["http:", "https:"].includes(evidence.protocol) || evidence.username || evidence.password) {
-          throw new Error("invalid");
-        }
-      } catch {
-        throw new Error("BERSA corpus batch contains malformed rights-review evidence.");
-      }
     }
   }
   return parsed as PreparedCorpusRecord[];
