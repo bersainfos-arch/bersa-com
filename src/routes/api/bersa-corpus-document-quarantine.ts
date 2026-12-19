@@ -223,7 +223,7 @@ async function handleQuarantine(request) {
     // and the original URL remains recorded in the audit metadata.
     if (requestedUrl.protocol === "http:") requestedUrl.protocol = "https:";
     const finalUrl = new URL(typeof payload.sourceUrl === "string" && payload.sourceUrl.trim() ? payload.sourceUrl : requestedUrl.toString());
-    if (!isTrustedBersaSourceUrl(requestedUrl.toString()) || !isTrustedBersaSourceUrl(finalUrl.toString())
+    if (!isSafeBersaPublicHttpsUrl(requestedUrl.toString()) || !isSafeBersaPublicHttpsUrl(finalUrl.toString())
       || !isAllowedTrustedDocumentRedirect(requestedUrl.toString(), finalUrl.toString())) {
       return Response.json({ error: "L’URL finale ne correspond pas à un domaine HTTPS d’éditeur autorisé par BERSA." }, { status: 422 });
     }
