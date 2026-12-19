@@ -850,10 +850,23 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             sourceEncoding: "base64", sourceContent: btoa(binary), acquisitionMethod: "automatic_page_capture",
           }),
         });
-        const quarantineResult = await quarantineResponse.json().catch(() => ({})) as { error?: string; document?: { documentId?: string; document_id?: string } };
+        const quarantineResult = await quarantineResponse.json().catch(() => ({})) as {
+          error?: string;
+          status?: string;
+          document?: { documentId?: string; document_id?: string; sha256?: string };
+          characterCount?: number;
+          trainingEligible?: boolean;
+        };
         if (!quarantineResponse.ok) throw new Error(quarantineResult.error || "La conversion Word a réussi, mais la mise en quarantaine a échoué.");
+        const savedDocumentId = quarantineResult.document?.documentId || quarantineResult.document?.document_id || "";
+        const savedSha256 = quarantineResult.document?.sha256 || "";
+        if (!savedDocumentId || !/^[a-f0-9]{64}$/i.test(savedSha256)
+          || !Number.isFinite(quarantineResult.characterCount) || Number(quarantineResult.characterCount) < 200
+          || !["quarantined", "validated"].includes(quarantineResult.status || "")) {
+          throw new Error("Le serveur n’a pas confirmé l’identifiant, l’empreinte SHA-256 et l’extraction complète du document Word. La quarantaine n’est pas déclarée réussie.");
+        }
         pageCapturedAsDocx = true;
-        pageQuarantineDocumentId = quarantineResult.document?.documentId || quarantineResult.document?.document_id || "";
+        pageQuarantineDocumentId = savedDocumentId;
         blob = wordBlob;
         contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
       }
