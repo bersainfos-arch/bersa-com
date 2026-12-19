@@ -1182,7 +1182,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 onClick={(event) => { event.preventDefault(); openSearchResult(source); }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => openSearchResult(source)}
+                onClick={(event) => { event.preventDefault(); openSearchResult(source); }}
                 className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
             </article>;
@@ -1195,7 +1195,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <h2 className="truncate text-sm font-bold text-slate-900">{selectedSource.title}</h2>
                 <a href={selectedSource.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="block truncate text-[10px] text-blue-700 underline">Site original · {selectedSource.url}</a>
               </div>
-              <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { setSelectedSource(null); setSourceReader(null); setSourceDownloadLinks([]); }}>
+              <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { sourceReaderRequestRef.current += 1; setSourceReaderBusy(false); setSelectedSource(null); setSourceReader(null); setSourceDownloadLinks([]); }}>
                 <X className="size-4" />
               </Button>
               <div className="grid w-full grid-cols-3 gap-2">
