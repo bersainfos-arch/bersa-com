@@ -147,8 +147,9 @@ async function handleOperatorCheck(request) {
         const verifiedResponse = await handleOperatorCheck(new Request(verifyUrl, {
           headers: { authorization: request.headers.get("authorization") || "" },
         }));
-        const verified = await verifiedResponse.json() as { integrityVerified?: boolean; originalIntegrityVerified?: boolean };
-        if (!verifiedResponse.ok || verified.integrityVerified !== true || verified.originalIntegrityVerified !== true) return listedDocument;
+        const verified = await verifiedResponse.json() as { integrityVerified?: boolean; originalIntegrityVerified?: boolean; content?: string; document?: { finalUrl?: string } };
+        if (!verifiedResponse.ok || verified.integrityVerified !== true || verified.originalIntegrityVerified !== true
+          || isAccessChallengeContent(verified.content, verified.document?.finalUrl)) return listedDocument;
         const { data: marked, error: markError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
           p_document_id: listedDocument.document_id,
         });
@@ -201,6 +202,24 @@ async function sha256Hex(bytes) {
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/** Reject access-control interstitials masquerading as document text. */
+function isAccessChallengeContent(content, sourceUrl = "") {
+  let urlPath = "";
+  try {
+    const parsed = new URL(sourceUrl);
+    urlPath = (parsed.pathname + parsed.search).toLowerCase();
+  } catch { /* invalid URLs are rejected by the caller's URL validation */ }
+  if (/verify[_-]?human|captcha|challenge|access[-_]?denied|\/login(?:\/|$)/i.test(urlPath)) return true;
+  const sample = String(content || "").slice(0, 20_000).toLowerCase();
+  const markers = [
+    "verify you are human", "prove you are human", "checking your browser",
+    "enable javascript and cookies", "unusual traffic from your computer",
+    "complete the security check", "please verify that you are not a robot",
+    "captcha challenge", "human verification required", "access to this page has been denied",
+  ];
+  return markers.some((marker) => sample.includes(marker));
+}
+
 async function archiveQuarantinedDocuments(payload) {
   const collectionId = typeof payload.collectionId === "string" ? payload.collectionId.trim() : "";
   const documentIds = Array.isArray(payload.documentIds) ? payload.documentIds : [];
@@ -233,7 +252,9 @@ async function archiveQuarantinedDocuments(payload) {
     const { data: file, error: fileError } = await supabaseAdmin.storage.from(BUCKET).download(document.storagePath);
     if (fileError || !file) throw new Error("Texte extrait introuvable pour le document " + documentId);
     const content = await file.text();
-    if (!content.trim() || content.length > 1_000_000 || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256) {
+    if (!content.trim() || content.length > 1_000_000
+      || isAccessChallengeContent(content, document.finalUrl)
+      || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256) {
       throw new Error("Le texte ou l’empreinte du document " + documentId + " est invalide.");
     }
 
@@ -583,7 +604,8 @@ async function handleQuarantine(request) {
     // before marking the record eligible. No manual rights or licence evidence is
     // requested; only technical integrity and a usable extracted text are checked.
     let trainingEligible = false;
-    if (Number(extracted.characterCount) >= 200 && (!useOcr || !ocrPartial)) {
+    if (Number(extracted.characterCount) >= 200 && (!useOcr || !ocrPartial)
+      && !isAccessChallengeContent(extracted.text, finalUrl.toString())) {
       try {
         const [storedOriginal, storedExtracted] = await Promise.all([
           supabaseAdmin.storage.from(BUCKET).download(originalStoragePath),
@@ -645,8 +667,9 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   if (!checked.ok || integrity.integrityVerified !== true || integrity.originalIntegrityVerified !== true) {
     return Response.json({ error: integrity.error || "Le contrôle automatique d'intégrité n'a pas réussi." }, { status: checked.status || 409 });
   }
-  const checkedDocument = integrity.document as { extractedCharacters?: number; ocrPartial?: boolean } | undefined;
-  if (!checkedDocument || Number(checkedDocument.extractedCharacters) < 200 || checkedDocument.ocrPartial === true) {
+  const checkedDocument = integrity.document as { extractedCharacters?: number; ocrPartial?: boolean; finalUrl?: string } | undefined;
+  if (!checkedDocument || Number(checkedDocument.extractedCharacters) < 200 || checkedDocument.ocrPartial === true
+    || isAccessChallengeContent((integrity as { content?: string }).content, checkedDocument.finalUrl)) {
     return Response.json({ error: "Extraction incomplète : au moins 200 caractères exploitables et un OCR non partiel sont nécessaires." }, { status: 422 });
   }
   const { data, error } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
