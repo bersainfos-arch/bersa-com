@@ -438,6 +438,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const mammoth = await import("mammoth");
         const extracted = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
         setSourceReader({ candidateId: candidate.candidateId, contentType: "text/plain", text: extracted.value.slice(0, 1_000_000), url: "" });
+      } else if (contentType === "text/html" || contentType === "application/xhtml+xml") {
+        const html = await blob.text();
+        const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+        setSourceReader({ candidateId: candidate.candidateId, contentType: "text/html", text: "", url });
       } else if (contentType.startsWith("text/") || contentType.includes("xml") || contentType.includes("json")) {
         const text = await blob.text();
         setSourceReader({ candidateId: candidate.candidateId, contentType, text: text.slice(0, 1_000_000), url: "" });
@@ -1088,9 +1092,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <div className="bg-slate-50 p-2">
             {sourceReaderBusy && <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-600"><LoaderCircle className="size-5 animate-spin" />Chargement…</div>}
             {!sourceReaderBusy && sourceReader?.candidateId === selectedWorkflowCandidate.candidateId && (
-              sourceReader.url && sourceReader.contentType === "application/pdf"
-                ? <iframe src={sourceReader.url} title={selectedWorkflowCandidate.title} className="h-[70vh] min-h-96 w-full rounded-lg border bg-white" />
-                : sourceReader.url && sourceReader.contentType.startsWith("image/")
+              sourceReader.url && sourceReader.contentType === "text/html"
+                ? <iframe src={sourceReader.url} title={selectedWorkflowCandidate.title} sandbox="" referrerPolicy="no-referrer" className="h-[70vh] min-h-96 w-full rounded-lg border bg-white" />
+                : sourceReader.url && sourceReader.contentType === "application/pdf"
+                  ? <iframe src={sourceReader.url} title={selectedWorkflowCandidate.title} className="h-[70vh] min-h-96 w-full rounded-lg border bg-white" />
+                  : sourceReader.url && sourceReader.contentType.startsWith("image/")
                   ? <img src={sourceReader.url} alt={selectedWorkflowCandidate.title} className="mx-auto max-h-[70vh] max-w-full object-contain" />
                   : <article className="max-h-[70vh] min-h-64 overflow-auto rounded-lg border bg-white p-4 text-sm leading-7 text-slate-800"><pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre></article>
             )}
