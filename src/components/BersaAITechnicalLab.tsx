@@ -948,7 +948,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </Button>
         </form>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="bersa-search-dossier" className="text-xs font-semibold text-slate-700">Domaine de recherche (facultatif)</label>
+          <label htmlFor="bersa-search-dossier" className="text-xs font-semibold text-slate-700">Domaine de recherche et de classement</label>
           <select id="bersa-search-dossier" value={corpusDossier} onChange={(event) => { setCorpusDossier(event.target.value); setDocumentSearchSources([]); setDocumentSearchWarnings([]); setRightsCandidates([]); setRightsSelectedId(""); setQuarantineDocuments([]); setRightsMessage("Domaine modifié. Relancez la même recherche pour obtenir les résultats orientés vers ce domaine."); }} className="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
             <option value="general">Général</option><option value="education">Éducation</option><option value="science">Sciences</option><option value="mathematics">Mathématiques</option><option value="law-governance">Droit et gouvernance</option><option value="history-culture">Histoire et culture</option><option value="technology">Technologie</option><option value="economy-development">Économie et développement</option><option value="health">Santé</option><option value="environment">Environnement</option>
           </select>
