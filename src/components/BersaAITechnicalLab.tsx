@@ -1252,8 +1252,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               />
             )}
             {sourceReaderBusy && <div className="flex items-center justify-center gap-2 rounded-lg border bg-white p-3 text-xs text-slate-600"><LoaderCircle className="size-4 animate-spin" />Récupération du contenu original…</div>}
-            {sourceReader?.text && <p className="rounded-lg border border-blue-100 bg-blue-50 p-2 text-[11px] text-blue-800">BERSA affiche ici le contenu récupéré depuis la source. Le site d’origine peut aussi proposer des fichiers ou boutons de téléchargement supplémentaires ; leur prise en charge dépend de leur accessibilité publique.</p>}
-            <p className="px-1 text-[11px] leading-4 text-slate-500">Si le site bloque l’intégration, utilisez « Ouvrir le site original ». La page reste accessible par son URL ; les restrictions d’affichage imposées par le site ne peuvent pas être contournées par BERSA.</p>
           </div>
           {(sourceDownloadBusy || quarantineMessage) && <p role="status" aria-live="polite" className="shrink-0 border-t bg-white px-3 py-2 text-xs text-slate-700">{sourceDownloadBusy ? "Téléchargement en cours…" : quarantineMessage}</p>}
         </section>}
