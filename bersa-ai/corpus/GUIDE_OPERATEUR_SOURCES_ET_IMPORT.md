@@ -1,127 +1,77 @@
-# BERSA-LM — guide opérateur pour constituer et importer les sources
+# BERSA-LM — guide opérateur pour rechercher, conserver et importer les documents
 
-Ce guide décrit le chemin réellement implémenté dans la branche `icon-512.png`. Il ne remplace pas la revue humaine et ne lance aucun entraînement.
+Ce guide décrit le flux technique de la branche `icon-512.png`. La recherche et la conservation ne lancent jamais l'entraînement. L'admission repose sur la provenance vérifiable, l'intégrité des fichiers, la qualité de l'extraction et l'absence de doublons. Une revue juridique ou une preuve de licence n'est pas un contrôle technique bloquant dans ce flux ; l'opérateur reste responsable de n'utiliser que des contenus dont l'utilisation par BERSA est légalement permise. Les éventuelles informations d'autorisation sont conservées comme métadonnées facultatives.
 
-## 1. Découvrir les sources candidates
+## 1. Rechercher et ouvrir une source
 
-Le script `bersa-ai/scripts/discover-all-dossiers-to-supabase.ts` utilise les profils de recherche des dix dossiers et synchronise des notices candidates dans Supabase PostgreSQL.
+Dans le Laboratoire BERSA, effectuer la recherche documentaire, puis ouvrir le résultat. Le lecteur affiche le site d'origine et ses liens de fichiers. Les boutons de téléchargement et d'enregistrement conservent les fichiers disponibles. Une source externe qui ne peut pas être ouverte ou téléchargée n'est pas considérée comme un document acquis.
 
-Il enregistre uniquement :
-- titre, URL canonique, fournisseur et extrait court ;
-- identifiant SHA-256 du candidat ;
-- dates de découverte et nombre de redécouvertes ;
-- statut de candidat non évalué.
+Les notices de recherche servent à identifier les sources. Elles ne constituent pas le texte d'entraînement.
 
-Il ne télécharge pas le texte intégral et n'autorise aucune source à l'entraînement. Les résultats doivent rester en attente tant qu'une personne n'a pas consulté le document et sa preuve de droits.
+## 2. Conserver le document en quarantaine
 
-Commande du dépôt : `bun run bersa:corpus:discover-all-supabase`. Elle exige les secrets Supabase côté serveur et peut être lancée depuis un environnement de calcul autorisé. Le workflow correspondant doit être déclenché manuellement si l'on passe par GitHub Actions.
+Le point d'entrée serveur est `POST /api/bersa-corpus-document-quarantine`. L'accès est réservé à une session opérateur BERSA authentifiée.
 
-## 2. Examiner une notice
+- Conserver le document original dans le bucket privé `bersa-lm-storage`.
+- Extraire le texte et les métadonnées disponibles : titre, auteurs, date, DOI, résumé, format, nombre de pages connu, mots, paragraphes et caractères.
+- Conserver l'URL demandée et l'URL finale, le type MIME, la méthode d'extraction, l'empreinte SHA-256, la taille source et les avertissements.
+- Garder le document en quarantaine jusqu'à la vérification technique.
+- Les pages de CAPTCHA, de vérification humaine, d'accès refusé et de connexion ne sont pas des documents.
+- Un texte vide, trop court, corrompu, tronqué ou issu d'un OCR partiel ne devient pas éligible par simple clic.
 
-Pour chaque dossier, l'interface opérateur interroge `GET /api/bersa-corpus-review?dossierId=<ID>&limit=100`. Elle nécessite :
-- une session Supabase valide ;
-- un UUID utilisateur inscrit dans `BERSA_TRAINING_OPERATOR_USER_IDS` sur le Worker ;
-- les migrations du registre de sources et du registre append-only des droits déjà appliquées.
+La validation technique est déclenchée par `POST /api/bersa-corpus-document-quarantine?action=validate`. Elle vérifie le document et son original, les empreintes, les chemins de stockage et les seuils d'extraction. Une preuve de licence ou une décision juridique n'est pas exigée par cette fonction.
 
-Pour chaque candidat :
-1. ouvrir l'URL canonique et vérifier que le document existe et correspond au titre ;
-2. lire le texte intégral, pas seulement l'extrait du moteur de recherche ;
-3. retrouver la licence exacte ou l'autorisation écrite et conserver son URL de preuve ;
-4. vérifier séparément reproduction/extraction, adaptation, entraînement, attribution, usage commercial, droits dérivés et restrictions territoriales ;
-5. vérifier le contenu scientifique, la date, les auteurs, les références et les éventuelles corrections ;
-6. enregistrer une décision `approved`, `rejected` ou `revoked` avec l'identifiant de candidat exact.
+## 3. Préparer le fichier JSONL
 
-Une décision approuvée exige une autorisation reconnue et les confirmations d'usage commercial et dérivé. Le réviseur est identifié par l'UUID de sa session : ne jamais renseigner un faux réviseur. Une licence qui autorise la lecture ou le téléchargement ne suffit pas à prouver tous les usages requis.
+Un fichier JSONL contient un objet JSON par ligne non vide. Chaque enregistrement doit correspondre exactement à un document privé de la quarantaine.
 
-## 3. Extraction et quarantaine des documents intégraux
+Champs requis :
+- `id` : identifiant stable et unique ;
+- `title` : titre du document ;
+- `text` : texte exact extrait et conservé en quarantaine ;
+- `language` : langue, par exemple `fr` ou `en` ;
+- `sourceUrl` : URL HTTPS canonique réellement enregistrée ;
+- `candidateId` : empreinte SHA-256 du candidat ;
+- `quarantineDocumentId` : UUID du document de quarantaine ;
+- `attribution` : auteur ou organisme et référence bibliographique, lorsque disponibles.
 
-Après l'examen humain et uniquement si la dernière décision est `approved`, le Laboratoire technique permet de conserver le contenu original vérifié dans la quarantaine privée BERSA.
+Champs facultatifs : `authorization`, `includeInTraining`, `rightsReview`, `publicationDate`, `doi`, `abstract`, `format`, `pageCount`, `wordCount`, `paragraphCount`, `metadataText`, `warnings`. Les champs d'autorisation hérités peuvent être conservés pour la traçabilité ; ils ne constituent pas une condition d'admission.
 
-- Sélectionner le candidat exact et ouvrir son URL originale.
-- Vérifier que le document consulté correspond au candidat et à la preuve de droits enregistrée.
-- Copier le contenu HTML, XML scientifique (JATS/TEI) ou texte brut réellement obtenu depuis la source autorisée.
-- Dans le panneau « Document intégral — quarantaine privée », choisir le format, coller le contenu et lancer « Extraire et conserver en quarantaine ».
-- Limite actuelle : 2 Mio de contenu source par requête ; l'extraction texte est plafonnée à 500 000 caractères.
-- Le serveur revérifie la décision de droits, le candidat, l'URL HTTPS et l'accès opérateur ; il calcule une empreinte SHA-256 et écrit le texte dans le bucket privé `bersa-lm-storage`.
-- Le registre PostgreSQL conserve les métadonnées et le chemin de stockage. Le texte reste en quarantaine et `trainingEligible=false`.
+Le serveur compare l'identifiant du document, le candidat, le dossier, l'URL et le texte JSONL avec le document privé stocké. Il relit le contenu de Supabase Storage et recalcule SHA-256. Un texte modifié ou une URL qui ne correspond pas à la source enregistrée est rejeté.
 
-Cette fonction ne télécharge pas automatiquement les pages Web et ne traite pas encore les PDF binaires. Les PDF nécessitent un flux d'import binaire dédié. La quarantaine ne vaut pas admission au dataset et ne déclenche jamais l'entraînement. Si une décision est révoquée, le document doit être exclu de toute admission ultérieure.
+## 4. Importer dans Supabase
 
-## 4. Format JSONL exigé à l'import
+L'import s'effectue depuis le Laboratoire BERSA via `POST /api/bersa-corpus-import`.
 
-Un fichier JSONL contient un objet JSON par ligne non vide. Champs attendus :
+- Session Supabase valide et compte opérateur autorisé.
+- Un des dix dossiers techniques connus.
+- Identifiant de corpus stable et commun aux dossiers de la même génération.
+- 5 Mio maximum par requête, 1 000 lignes non vides maximum.
+- Chaque document doit déjà être techniquement validé dans la quarantaine privée.
+- Les lots, manifestes et empreintes sont enregistrés dans Supabase Storage privé sous `corpora/<corpusId>/...`.
+- Le rapport distingue les documents acceptés, rejetés, déjà présents et les doublons.
+- L'import ne démarre jamais l'entraînement.
 
-| Champ | Type | Règle |
-|---|---|---|
-| `id` | chaîne | Identifiant unique, stable, au plus 200 caractères |
-| `title` | chaîne | Titre fidèle, au plus 300 caractères |
-| `text` | chaîne | Texte intégral ou extrait autorisé, minimum 40 caractères après normalisation |
-| `language` | chaîne | Code, par exemple `fr` ou `en` |
-| `authorization` | chaîne | `public-domain`, `cc0`, `cc-by`, `cc-by-sa` ou `explicit-permission` |
-| `includeInTraining` | booléen | Doit être explicitement `true` |
-| `sourceUrl` | chaîne | URL canonique de la source réellement examinée |
-| `candidateId` | chaîne | SHA-256 exact du candidat enregistré dans le registre |
-| `attribution` | chaîne | Auteur/organisme, titre et attribution exigée |
+Les documents ne doivent pas être ajoutés manuellement une seconde fois lorsqu'ils sont déjà conservés dans la quarantaine. Utiliser l'identifiant du document et le même `corpusId` pour reprendre une génération interrompue.
 
-Le client ne transmet pas de champ `rightsReview` : le serveur le relit dans le registre PostgreSQL. N'essayez pas de fabriquer cette preuve dans le JSONL.
+## 5. Préflight et premier entraînement
 
-### Calcul de l'identifiant candidat
+Le workflow manuel `.github/workflows/bersa-corpus-readiness.yml` contrôle le corpus persistant sans allouer les poids du modèle. Il vérifie notamment :
+- l'intégrité du manifeste et de chaque lot ;
+- la provenance, la cohérence des dossiers et les langues requises ;
+- les partitions train, validation et test ;
+- la préparation du tokenizer MICRO ;
+- le nombre réel d'exemples de prédiction du prochain token générés par dossier.
 
-Le registre calcule le candidat avec les octets UTF-8 de :
+Le pilote BERSA-MICRO exige actuellement au moins 1 000 exemples d'entraînement par dossier, soit 10 000 au total, en plus des partitions de validation et de test. Un corpus de quelques documents peut donc être correctement importé sans être encore suffisant pour entraîner le modèle.
 
-```text
-<dossierId>\n<URL canonique>
-```
+Le workflow `.github/workflows/bersa-supabase-micro-training.yml` est manuel. Il utilise un runner temporaire et écrit le corpus, les checkpoints, le tokenizer, les poids et les rapports dans le stockage privé Supabase. Il n'active pas automatiquement le modèle candidat.
 
-puis SHA-256 en hexadécimal minuscule sur 64 caractères. L'URL est normalisée (fragment retiré, paramètres de suivi supprimés, hôte en minuscules, paramètres triés). Utiliser le `candidateId` retourné par le registre plutôt que le recalculer à la main.
+## 6. Contrôles et sécurité
 
-### Exemple de structure — non importable tant que les valeurs sont des placeholders
-
-```json
-{
-  "id": "source-identifiant-interne-unique",
-  "title": "Titre exact du document vérifié",
-  "text": "Texte réellement extrait du document, après contrôle de qualité et dans les limites de l'autorisation.",
-  "language": "fr",
-  "authorization": "cc-by",
-  "includeInTraining": true,
-  "sourceUrl": "https://exemple.org/document",
-  "candidateId": "REMPLACER_PAR_LE_SHA256_RETOURNE_PAR_LE_REGISTRE",
-  "attribution": "Auteur ou organisme, titre, année, attribution imposée"
-}
-```
-
-Ne jamais envoyer cet exemple tel quel : l'URL, l'identifiant et le texte sont illustratifs.
-
-## 5. Import dans le stockage privé Supabase
-
-L'import se fait depuis le Laboratoire technique BERSA avec une session opérateur autorisée :
-- endpoint : `POST /api/bersa-corpus-import` ;
-- identifiant de dossier : l'un des dix identifiants techniques listés dans `README.md` ;
-- identifiant de corpus : le même identifiant stable pour les dix dossiers d'une même génération ;
-- taille : 5 Mio maximum par requête ;
-- lignes non vides : 1 000 maximum par requête ;
-- le serveur re-vérifie chaque décision de droits avant persistance.
-
-Le bucket privé est sélectionné par `BERSA_AI_STORAGE_BUCKET` (valeur attendue : `bersa-lm-storage`). Le texte et les manifestes sont écrits dans Supabase Storage sous le préfixe logique `corpora/<corpusId>/...`. Les décisions et notices restent dans PostgreSQL.
-
-Le rapport d'import distingue les lignes traitées, les acceptations, les rejets, les doublons et les lots. Seuls les documents acceptés comptent pour la préparation du dataset.
-
-## 6. Préflight et entraînement
-
-Une fois les dix dossiers importés, lancer le workflow manuel `.github/workflows/bersa-corpus-readiness.yml` avec l'identifiant exact du corpus. Le contrôle doit :
-- lire le manifeste et les lots du bucket privé ;
-- revalider les droits actuels de chaque source ;
-- vérifier les dix dossiers et le français requis ;
-- préparer le tokenizer MICRO et compter les exemples de prédiction du prochain token réellement générés ;
-- exiger au moins 1 000 exemples d'entraînement par dossier, soit 10 000 au total.
-
-Ce préflight est en lecture seule : aucun poids n'est alloué et aucun entraînement n'est démarré. Si une seule condition échoue, corriger les sources/imports puis relancer le contrôle. Le workflow MICRO n'est déclenché qu'après un préflight réussi et une confirmation humaine.
-
-## 7. Limites et sécurité
-
-- Ne pas mettre les textes, JSONL, secrets, données personnelles, poids ou checkpoints dans GitHub.
-- Ne pas approuver automatiquement les candidats découverts.
-- Ne pas inventer de licence, de preuve, de reviewer, d'auteur, de date ou de source.
-- Ne pas confondre 10 000 lignes JSONL, 10 000 documents et 10 000 exemples de prédiction du prochain token.
-- L'import ne démarre jamais l'entraînement ; le préflight non plus.
+- Ne jamais enregistrer les secrets Supabase dans GitHub, le navigateur ou un fichier JSONL.
+- Ne jamais marquer un document éligible si son original ou son texte ne peut pas être vérifié.
+- Ne jamais transformer une page de protection, un extrait de moteur de recherche ou un résumé très court en document intégral.
+- Ne jamais compter les lignes JSONL comme des documents ni les documents comme des exemples d'entraînement.
+- Les conversations privées, les fichiers personnels et les travaux d'utilisateurs restent exclus sauf consentement explicite et traitement approprié.
+- Les informations d'auteur, de source et d'attribution disponibles doivent être conservées. L'absence d'un champ facultatif ne doit pas conduire à inventer une donnée.
