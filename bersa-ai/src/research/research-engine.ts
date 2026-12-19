@@ -4,7 +4,7 @@ export interface RankedResearchSource {
   title: string;
   url: string;
   excerpt: string;
-  provider: ResearchProvider | "Wikimedia" | "Crossref" | "URL directe" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT" | "OpenAlex Publishers" | "OpenAlex Sources" | "Crossref Members" | "Internet Archive" | "Zenodo";
+  provider: ResearchProvider | "Wikimedia" | "Crossref" | "URL directe" | "OpenAlex" | "Open Library" | "Europe PMC" | "arXiv" | "GDELT" | "OpenAlex Publishers" | "OpenAlex Sources" | "Crossref Members" | "Internet Archive" | "Zenodo" | "HAL" | "OpenAIRE" | "World Bank Documents";
   publishedAt?: string;
   updatedAt?: string;
 }
@@ -107,6 +107,9 @@ function authorityScore(host: string, query: string): number {
   if (isDomain(host, "openlibrary.org")) return 7;
   if (isDomain(host, "archive.org")) return 6;
   if (isDomain(host, "zenodo.org")) return 10;
+  if (isDomain(host, "hal.science")) return scientific ? 10 : 8;
+  if (isDomain(host, "openaire.eu")) return scientific ? 9 : 7;
+  if (isDomain(host, "worldbank.org")) return 10;
   if (isDomain(host, "gdeltproject.org")) return 7;
   if (["doi.org", "crossref.org"].some((domain) => isDomain(host, domain))) return scientific ? 9 : 8;
   if (["worldbank.org", "oecd.org", "imf.org", "afdb.org", "europa.eu"].some((domain) => isDomain(host, domain))) return 9;
