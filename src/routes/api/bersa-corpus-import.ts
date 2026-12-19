@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 
 // 4.5M Unicode characters can require up to ~18 MiB in UTF-8; leave JSON overhead headroom.
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
@@ -112,10 +113,12 @@ function canonicalAdmissionUrl(raw: string): string {
 }
 
 /** Require each JSONL record to be an exact copy of its private quarantined source. */
-async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise<number> {
+async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise<{ verified: number; sanitizedJsonl: string }> {
   const rows = jsonl.split(/\r?\n/).filter((line) => line.trim());
   const seenDocuments = new Set<string>();
   let verified = 0;
+  const sanitizedRecords: Record<string, unknown>[] = [];
+  const rightsRegistry = getServerBersaSourceRightsReviewRegistry();
   for (let offset = 0; offset < rows.length; offset += 8) {
     const results = await Promise.all(rows.slice(offset, offset + 8).map(async (line) => {
       let record: Record<string, unknown>;
@@ -145,19 +148,35 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
       const sourceText = await file.text();
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceText));
       const actualSha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-      if (actualSha256 !== document.sha256 || record.text !== sourceText) {
+      if (actualSha256 !== document.sha256 || record.text !== sourceText
+        || sourceText.length < 200 || sourceText.length > 500_000) {
         throw new Error("Le texte JSONL ne correspond pas exactement au document privé vérifié.");
       }
       if (typeof record.sourceUrl !== "string"
         || canonicalAdmissionUrl(record.sourceUrl) !== canonicalAdmissionUrl(document.requestedUrl)) {
         throw new Error("L’URL JSONL ne correspond pas à la source enregistrée en quarantaine.");
       }
+      if (record.includeInTraining !== true || typeof record.attribution !== "string" || !record.attribution.trim()) {
+        throw new Error("Chaque document doit être explicitement inclus et comporter une attribution vérifiable.");
+      }
+      const rightsReview = await rightsRegistry.getApprovedCorpusEvidence(dossierId, candidateId);
+      sanitizedRecords.push({
+        ...record,
+        dossierId,
+        candidateId,
+        quarantineDocumentId: documentId,
+        sourceUrl: document.requestedUrl,
+        text: sourceText,
+        authorization: rightsReview.authorization,
+        rightsReview,
+        includeInTraining: true,
+      });
       return true;
     }));
     verified += results.length;
   }
   if (verified !== rows.length) throw new Error("Tous les documents doivent être vérifiés avant l’admission.");
-  return verified;
+  return { verified, sanitizedJsonl: sanitizedRecords.map((record) => JSON.stringify(record)).join("\\n") };
 }
 
 async function handleImport(request: Request): Promise<Response> {
@@ -212,17 +231,17 @@ async function handleImport(request: Request): Promise<Response> {
   }
 
   try {
-    const verifiedQuarantineDocuments = await verifyQuarantinedJsonl(dossierId, jsonl);
+    const verification = await verifyQuarantinedJsonl(dossierId, jsonl);
     const { ingestBersaDossierJsonlToDedicatedStore } = await import("../../../bersa-ai/model/dossier-jsonl-ingestion.server");
     const report = await ingestBersaDossierJsonlToDedicatedStore(
       dossierId,
-      jsonlChunks(jsonl),
+      jsonlChunks(verification.sanitizedJsonl),
       {
         storage: { prefix: "corpora", corpusId },
         recordsPerBatch: 25,
-        maxLineCharacters: 100_000,
+        maxLineCharacters: 500_000,
         maxTotalRecords: 1_000,
-        maximumCharactersPerRecord: 100_000,
+        maximumCharactersPerRecord: 500_000,
         requireSourceUrl: true,
       },
     );
@@ -237,7 +256,7 @@ async function handleImport(request: Request): Promise<Response> {
       totalAcceptedRecords: report.manifest.acceptedRecords,
       totalRejectedRecords: report.manifest.rejectedRecords,
       persistentStore: "Supabase private Storage",
-      verifiedQuarantineDocuments,
+      verifiedQuarantineDocuments: verification.verified,
       trainingStarted: false,
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
