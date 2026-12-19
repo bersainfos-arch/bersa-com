@@ -26,7 +26,6 @@ import {
   LogOut,
   ChevronRight,
   Upload,
-  X,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -39,6 +38,7 @@ import {
 import { renderCvHtml, sampleCvFor } from "@/lib/cv-templates";
 import { CV_SLIDE_INTERVAL, HOME_CV_TEMPLATES } from "@/lib/cv-catalog";
 import { CvPreview } from "@/components/CvPreview";
+import { BersaHomeSearch } from "@/components/BersaHomeSearch";
 
 const HOME_CV_SLIDES = HOME_CV_TEMPLATES.map(t => renderCvHtml(t, sampleCvFor(t)));
 import { useAuth } from "@/hooks/use-auth";
@@ -242,21 +242,10 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
           </div>
         </Link>
 
-        {/* Barre de recherche pilule */}
-        <div className="flex-1 min-w-0 relative">
-          <div className="flex items-center bg-muted rounded-full px-3 py-2 text-xs text-muted-foreground gap-1.5 border border-transparent focus-within:border-[#0A84FF] focus-within:bg-card transition-all">
-            <Search className="w-4 h-4 text-muted-foreground shrink-0" />
-            <input
-              type="search"
-              aria-label="Rechercher documents et modèles"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher…"
-              className="bg-transparent border-none outline-none w-full text-xs text-foreground placeholder:text-muted-foreground"
-            />
-            {searchQuery && <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" aria-label="Effacer la recherche" onClick={() => setSearchQuery("")}><X className="h-4 w-4" /></Button>}
-          </div>
-        </div>
+        <Link to="/bersa-lm" className="flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 text-[11px] font-bold text-blue-900 hover:bg-blue-100">
+          <Search className="size-4 shrink-0" />
+          <span className="truncate">Moteur BERSA-LM</span>
+        </Link>
 
         {/* Avatar + Menu Hamburger */}
         <div className="flex items-center gap-1.5 shrink-0">
@@ -370,6 +359,8 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
           </DropdownMenu>
         </div>
       </header>
+
+      {!catalog && <BersaHomeSearch />}
 
       <section className="px-4 mt-4">
         <div className="flex items-start justify-between gap-3 mb-3">
