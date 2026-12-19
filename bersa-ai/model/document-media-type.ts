@@ -8,7 +8,9 @@ export function resolveBersaDocumentMediaType(
   const declared = String(declaredType || "").split(";")[0].trim().toLowerCase();
   if (declared && declared !== "application/octet-stream" && declared !== "binary/octet-stream") return declared;
 
-  const filename = contentDisposition.match(/filename\*?=(?:UTF-8''|")?([^;"\r\n]+)/i)?.[1] ?? "";
+  const filename = contentDisposition.match(/filename\\*=UTF-8''([^;]+)/i)?.[1]
+    ?? contentDisposition.match(/filename="?([^";\\r\\n]+)"?/i)?.[1]
+    ?? "";
   const path = (() => { try { return new URL(sourceUrl).pathname; } catch { return sourceUrl.split(/[?#]/)[0]; } })();
   const extension = (filename || path).toLowerCase().match(/\.([a-z0-9]{1,8})$/)?.[1] ?? "";
 
