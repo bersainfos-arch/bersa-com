@@ -5,13 +5,13 @@ export function resolveBersaDocumentMediaType(
   contentDisposition: string,
   bytes: Uint8Array,
 ): string {
-  const declared = String(declaredType || "").split(";")[0].trim().toLowerCase();
+  const declared = (String(declaredType || "").split(";")[0] ?? "").trim().toLowerCase();
   if (declared && declared !== "application/octet-stream" && declared !== "binary/octet-stream") return declared;
 
   const filename = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
     ?? contentDisposition.match(/filename="?([^";\r\n]+)"?/i)?.[1]
     ?? "";
-  const path = (() => { try { return new URL(sourceUrl).pathname; } catch { return sourceUrl.split(/[?#]/)[0]; } })();
+  const path = (() => { try { return new URL(sourceUrl).pathname; } catch { return (sourceUrl.split(/[?#]/)[0] ?? sourceUrl); } })();
   const extension = (filename || path).toLowerCase().match(/\.([a-z0-9]{1,8})$/)?.[1] ?? "";
 
   if (bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d) return "application/pdf";
