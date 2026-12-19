@@ -147,7 +147,13 @@ async function handleOperatorCheck(request) {
     // performed only for the document the operator explicitly validates; hashing
     // every original and extracted file on each dossier refresh made quarantine
     // navigation scale with the entire corpus and blocked rapid additions.
-    const documents = listedDocuments;
+    const documents = listedDocuments.map((document) => ({
+      ...document,
+      extraction_pending: document.training_eligible !== true
+        && Number(document.extracted_characters) < 200
+        && document.extraction_method === "native"
+        && (document.media_type === "application/pdf" || String(document.media_type).startsWith("image/")),
+    }));
     return Response.json({
       dossierId,
       documents,
