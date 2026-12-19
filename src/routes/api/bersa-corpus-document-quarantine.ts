@@ -310,12 +310,19 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
           && parsedMetadata.candidateId === document.candidateId) documentMetadata = parsedMetadata;
       } catch { /* legacy or malformed sidecar: preserve the indexed text and provenance */ }
     }
-    // Search indexing and training admission are separate. Only the current,
-    // human-approved rights ledger entry may create a training-corpus record.
-    const latestRightsReview = await rightsRegistry.getLatest(document.dossierId, document.candidateId);
-    const rightsApproved = latestRightsReview?.decision === "approved" && latestRightsReview.humanReviewed === true;
-    if (rightsApproved) {
-      const rightsReview = await rightsRegistry.getApprovedCorpusEvidence(document.dossierId, document.candidateId);
+    // The searchable index never depends on a rights-review lookup.
+    // A separate, current human-approved review may additionally prepare a
+    // training record; any ledger read failure leaves the document indexable.
+    let approvedRightsReview = null;
+    try {
+      const latestRightsReview = await rightsRegistry.getLatest(document.dossierId, document.candidateId);
+      if (latestRightsReview?.decision === "approved" && latestRightsReview.humanReviewed === true) {
+        approvedRightsReview = await rightsRegistry.getApprovedCorpusEvidence(document.dossierId, document.candidateId);
+      }
+    } catch {
+      approvedRightsReview = null;
+    }
+    if (approvedRightsReview) {
       const languageCandidate = typeof documentMetadata.language === "string"
         ? documentMetadata.language : typeof candidate?.language === "string" ? candidate.language : "und";
       const language = /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(languageCandidate) ? languageCandidate : "und";
@@ -325,13 +332,13 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         title,
         text: content,
         language,
-        authorization: rightsReview.authorization,
+        authorization: approvedRightsReview.authorization,
         sourceUrl: document.requestedUrl,
         attribution: title + " — " + document.requestedUrl,
         dossierId: document.dossierId,
         candidateId: document.candidateId,
         quarantineDocumentId: documentId,
-        rightsReview,
+        rightsReview: approvedRightsReview,
         includeInTraining: true,
       });
       trainingRecordsByDossier.set(document.dossierId, records);
@@ -395,25 +402,34 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
   }
 
   const trainingImports = [];
+  const trainingImportErrors = [];
   for (const [dossierId, records] of trainingRecordsByDossier.entries()) {
-    const report = await ingestBersaDossierJsonlToDedicatedStore(
-      dossierId,
-      jsonlRecordChunks(records),
-      {
-        storage: { prefix: "corpora", corpusId: collectionId },
-        recordsPerBatch: 25,
-        maxLineCharacters: 500_000,
-        maxTotalRecords: 100_000,
-        maximumCharactersPerRecord: 500_000,
-        requireSourceUrl: true,
-        appendOnly: true,
-      },
-    );
-    trainingImports.push({
-      dossierId,
-      newlyAcceptedRecords: report.newlyAcceptedRecords,
-      totalAcceptedRecords: report.manifest.acceptedRecords,
-    });
+    try {
+      const report = await ingestBersaDossierJsonlToDedicatedStore(
+        dossierId,
+        jsonlRecordChunks(records),
+        {
+          storage: { prefix: "corpora", corpusId: collectionId },
+          recordsPerBatch: 25,
+          maxLineCharacters: 500_000,
+          maxTotalRecords: 100_000,
+          maximumCharactersPerRecord: 500_000,
+          requireSourceUrl: true,
+          appendOnly: true,
+        },
+      );
+      trainingImports.push({
+        dossierId,
+        newlyAcceptedRecords: report.newlyAcceptedRecords,
+        totalAcceptedRecords: report.manifest.acceptedRecords,
+      });
+    } catch (error) {
+      // A training-store failure must never roll back or hide successful search indexing.
+      trainingImportErrors.push({
+        dossierId,
+        error: (error instanceof Error ? error.message : "Préparation du corpus d'entraînement impossible.").slice(0, 300),
+      });
+    }
   }
   const trainingPreparedCount = trainingImports.reduce((total, item) => total + item.newlyAcceptedRecords, 0);
   const trainingCorpusTotalRecords = trainingImports.reduce((maximum, item) => Math.max(maximum, item.totalAcceptedRecords), 0);
@@ -430,6 +446,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     trainingCorpusTotalRecords,
     trainingPendingRightsCount,
     trainingImports,
+    trainingImportErrors,
     trainingCorpusId: collectionId,
     indexed: true,
     trainingEligible: trainingPreparedCount > 0,
