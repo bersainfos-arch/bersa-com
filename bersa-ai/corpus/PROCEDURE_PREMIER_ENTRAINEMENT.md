@@ -17,80 +17,35 @@ Le bucket est sélectionné par `BERSA_AI_STORAGE_BUCKET`. Le serveur utilise `S
 
 **Aucune donnée de corpus, aucun poids, checkpoint ou rapport d'entraînement ne doit être committé dans GitHub.** Les artefacts GitHub Actions ne sont que des sorties temporaires de diagnostic/découverte, jamais le stockage canonique du modèle.
 
-## 2. Sources et autorisation
+## 2. Sources, provenance et admission technique
 
-1. Le workflow `.github/workflows/bersa-corpus-discovery.yml` interroge Crossref pour des métadonnées seulement et les enregistre directement dans le registre PostgreSQL Supabase via `bersa_sync_source_candidates`. Il ne publie plus de fichier JSONL dans les artefacts GitHub. Les notices restent des candidates en attente.
-1 bis. Le workflow `.github/workflows/bersa-multi-provider-discovery.yml` lance une recherche web bornée dans les dix dossiers (jusqu’à 100 notices par dossier) à travers les moteurs et catalogues publics déjà intégrés à BERSA : Wikimedia, DuckDuckGo, Bing, Google/Google News, Crossref, OpenAlex, Open Library, Europe PMC, arXiv et GDELT, selon les résultats disponibles. Il synchronise uniquement les métadonnées dans Supabase via `bersa:corpus:discover-all-supabase`. Les résultats restent `rights_pending`, aucun texte intégral n’est téléchargé et zéro source n’est admise à l’entraînement par cette étape.
-2. Depuis le Laboratoire technique BERSA, l’opérateur ouvre « Examen humain des droits des sources », charge les notices du dossier et examine chaque texte intégral ainsi que la preuve de licence ou d’autorisation : reproduction, extraction, adaptation, entraînement, attribution, usage commercial et juridiction. La route protégée `GET/POST /api/bersa-corpus-review` lit les notices et inscrit les décisions dans le registre ; le serveur utilise l’UUID de la session comme identifiant du réviseur. Une approbation exige une preuve documentée et la confirmation des usages commerciaux et dérivés. Ne jamais approuver sur la seule base d’un indice de licence Crossref.
-3. Les candidats et les décisions sont enregistrés dans le registre Supabase. Les migrations `0021_bersa_ai_transactional_model_registry.sql`, `0022_bersa_ai_transactional_source_registry.sql` et `0023_bersa_ai_source_rights_review_ledger.sql` doivent être vérifiées dans le projet Supabase réel, dans cet ordre. La présence des fichiers SQL dans GitHub ne prouve pas leur application.
-4. Un fichier JSONL ne s'autorise jamais lui-même. Seules les sources avec preuve actuelle et décision humaine approuvée sont préparées pour l'entraînement. Les droits sont revérifiés avant les époques et avant le test tenu à l'écart.
-5. Les conversations privées, mémoires, fichiers personnels et travaux d'utilisateurs sont exclus sans consentement explicite et preuve conservée.
+1. Les workflows de découverte recherchent des notices et les enregistrent dans Supabase. Une notice seule n'est jamais un texte d'entraînement.
+2. Depuis le Laboratoire BERSA, ouvrir la source originale et récupérer le document ou son fichier intégral lorsque le fournisseur le permet.
+3. Conserver le document dans la quarantaine privée via `POST /api/bersa-corpus-document-quarantine`. Le serveur conserve l'original, l'extrait, les métadonnées disponibles et les empreintes.
+4. La validation technique vérifie l'intégrité du fichier original et du texte, les empreintes SHA-256, le chemin privé, la qualité minimale de l'extraction et les indicateurs OCR. Les pages CAPTCHA, vérification humaine, connexion et accès refusé sont exclues.
+5. L'import ne réclame pas de registre juridique, de preuve de licence ou de revue humaine comme condition technique. Les métadonnées d'autorisation héritées restent facultatives et peuvent être conservées lorsqu'elles existent. L'opérateur demeure responsable de n'utiliser que des contenus dont l'utilisation par BERSA est légalement permise.
+6. Les conversations privées, mémoires, fichiers personnels et travaux d'utilisateurs restent exclus sauf consentement explicite et traitement approprié.
 
 ## 3. Import persistant du corpus dans Supabase
 
-Consulter aussi le guide opérateur détaillé : [GUIDE_OPERATEUR_SOURCES_ET_IMPORT.md](./GUIDE_OPERATEUR_SOURCES_ET_IMPORT.md). Il précise le schéma JSONL exact, la vérification des sources, le calcul du candidat et les contrôles avant import.
-
-
-Le point d'entrée serveur existant est `ingestBersaDossierJsonlToDedicatedStore(dossierId, chunks, options)`, dans `bersa-ai/model/dossier-jsonl-ingestion.server.ts`.
+Le point d'entrée serveur est `ingestBersaDossierJsonlToDedicatedStore(dossierId, chunks, options)`, dans `bersa-ai/model/dossier-jsonl-ingestion.server.ts`.
 
 - `chunks` est un `AsyncIterable<string>` de fragments JSONL UTF-8.
-- `options.storage` contient un `prefix` et un `corpusId` neuf et stable.
-- Les options fixent les tailles de lots, les limites de lignes/records et l'exigence de provenance.
-- Le stockage et le registre des droits sont imposés côté serveur : le caller ne peut pas injecter un stockage ni une preuve de droits.
-- Les lots, manifestes et empreintes sont écrits dans le bucket Supabase dédié.
+- Chaque ligne doit référencer `quarantineDocumentId`, `candidateId`, `sourceUrl`, le texte exact et les métadonnées bibliographiques disponibles.
+- La route `POST /api/bersa-corpus-import` relit le document privé, compare son dossier, son identifiant, son URL et son texte puis recalcule SHA-256.
+- Les documents doivent être techniquement éligibles dans la quarantaine. Une décision ou preuve juridique n'est pas demandée par cette admission.
+- Les lots, manifestes et empreintes sont écrits dans le bucket Supabase privé dédié.
+- Le rapport d'import distingue les acceptations, rejets, doublons et lots.
 
-Contrôler le rapport d'import : nombres acceptés, rejetés, doublons, lots et empreintes. Le nombre de lignes lues n'est pas le nombre de textes admis.
+Un fichier JSONL ne peut pas s'auto-déclarer fiable : la correspondance avec le document original de la quarantaine est vérifiée côté serveur. Le texte envoyé doit être strictement identique au texte conservé.
 
-### Import depuis le téléphone (route protégée)
+## 4. Préflight, entraînement et sauvegarde
 
-Les routes `GET` et `POST /api/bersa-corpus-review` permettent à un opérateur autorisé de consulter les candidats et d’enregistrer une décision humaine ; les routes `GET` et `POST /api/bersa-corpus-import` permettent ensuite de vérifier son accès et d’envoyer un lot JSONL depuis l’interface du téléphone. `GET` vérifie la session Supabase et la présence de l'UUID dans la liste des opérateurs ; `POST` effectue l'import. Elles :
+Le workflow de préparation `.github/workflows/bersa-corpus-readiness.yml` lit le corpus réel sans démarrer l'entraînement. Il vérifie les manifestes, les lots, la provenance, les dossiers, les langues, les partitions train/validation/test, le tokenizer et le nombre d'exemples réellement générés.
 
-- vérifie le jeton de session Supabase auprès de Supabase Auth ;
-- n'autorise que les identifiants listés dans `BERSA_TRAINING_OPERATOR_USER_IDS` (UUID utilisateurs séparés par des virgules) ;
-- limite chaque requête à 5 Mio, 1 000 lignes non vides et 4,5 millions de caractères JSONL ;
-- accepte uniquement les dix dossiers connus et un identifiant de corpus sûr ;
-- relit les décisions de droits humaines dans PostgreSQL pour chaque source avant d'enregistrer les textes dans le bucket privé ;
-- limite l'opérateur à trois imports par minute dans une instance Worker (limite locale à l'instance, pas un quota global distribué) ;
-- ne démarre jamais l'entraînement.
+Le workflow manuel `.github/workflows/bersa-supabase-micro-training.yml` utilise le profil BERSA-MICRO. Il exige actuellement au moins 1 000 exemples d'entraînement par dossier (10 000 au total), ainsi que des exemples de validation et de test. Il écrit les checkpoints, tokenizer, poids et rapports dans le stockage privé Supabase. Il n'active jamais automatiquement le modèle candidat.
 
-Configurer `BERSA_TRAINING_OPERATOR_USER_IDS` comme variable serveur Cloudflare (UUID des comptes opérateurs, pas des noms ni adresses e-mail). Ne jamais exposer cette variable ou la clé service-role dans le navigateur. Les documents rejetés ne sont pas admis au corpus ; vérifier le rapport avant de lancer un entraînement. Pour construire le corpus pilote BERSA-MICRO, importez séparément les fichiers JSONL des dix dossiers en conservant exactement le même `corpusId` : le manifeste regroupe les lots par dossier sous cette génération de corpus. Un nouvel identifiant doit être créé pour une nouvelle génération complète du corpus. En cas d’interruption, réutilisez le même `corpusId` et le même contenu pour reprendre le dernier lot du dossier concerné ; ne remplacez jamais un lot déjà validé par un contenu différent. Chaque fichier reste soumis à la limite de 5 Mio par import.
-
-Exemple de requête depuis un client authentifié (le jeton est celui de la session Supabase de l'opérateur) :
-
-```http
-POST /api/bersa-corpus-import
-Authorization: Bearer <access_token_supabase>
-Content-Type: application/json
-
-{
-  "dossierId": "science",
-  "corpusId": "bersa-science-pilot-001",
-  "jsonl": "{\\\"id\\\":...}\\n"
-}
-```
-
-Le corps JSON doit être encodé normalement par le client ; l'exemple abrégé ci-dessus illustre seulement les champs attendus.
-
-## 4. Premier entraînement et sauvegarde complète dans Supabase
-
-Le point d'entrée serveur ajouté est `trainAndRegisterBersaCandidateOnDedicatedStore(options)`, dans `bersa-ai/model/stored-corpus-training.server.ts`.
-
-Il enchaîne :
-1. admission complète du corpus stocké et revalidation des droits actuels ;
-2. préparation du tokenizer et des partitions train/validation/test ;
-3. mesure mémoire réelle après tokenizer, avant allocation des poids ;
-4. entraînement et checkpoints d'époque dans Supabase Storage ;
-5. évaluation validation puis test tenu à l'écart ;
-6. sérialisation du checkpoint final et export du tokenizer et des shards de poids ;
-7. écriture du rapport agrégé et enregistrement du candidat dans le registre Supabase.
-
-Paramètres obligatoires supplémentaires du chemin candidat :
-- `maximumTokenizerArtifactBytes` : borne positive prudente ;
-- `measureAvailableMemoryBytes` : fonction serveur qui mesure réellement la mémoire disponible du processus avant allocation des poids ;
-- `training.checkpointPrefix` : préfixe neuf ;
-- `candidate.versionId` et `candidate.artifactPrefix` : identifiants neufs et immuables.
-
-La fonction renvoie `activationRequired: true`. Elle **n'active jamais automatiquement** le candidat. Une évaluation indépendante et une décision de promotion restent nécessaires.
+Aucun entraînement réel n'est déclaré tant qu'un workflow de formation n'a pas terminé avec succès et qu'une version candidate n'apparaît pas dans le registre Supabase. Le runner GitHub est temporaire ; les données et artefacts canoniques restent dans Supabase Storage.
 
 ## 5. Rôle de GitHub Actions et limites matérielles
 
