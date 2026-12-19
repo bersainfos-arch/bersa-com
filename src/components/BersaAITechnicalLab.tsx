@@ -899,7 +899,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             dossierId: selected.dossierId || corpusDossier, candidateId: selected.candidateId, contentType,
             sourceEncoding: "base64", acquisitionMethod: "automatic_download", sourceUrl: resolvedSourceUrl, sourceContent: btoa(sourceBinary),
             ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
-            ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
+            ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
+            ocrWarnings: ocr.warnings,
           }),
         });
         const quarantineResult = await quarantineResponse.json() as { error?: string; document?: { documentId?: string } };
@@ -1035,7 +1036,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           acquisitionMethod: "manual_file_upload",
           sourceUrl: quarantineSourceUrl || selected.canonicalUrl, sourceContent,
           ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
-          ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
+          ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
+            ocrWarnings: ocr.warnings,
         };
         const retry = await fetch("/api/bersa-corpus-document-quarantine", {
           method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
@@ -1223,7 +1225,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           sourceContent: btoa(binary),
           ocrText: ocr.text,
           ocrPagesScanned: ocr.pagesScanned,
-          ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
+          ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
+            ocrWarnings: ocr.warnings,
         }),
       });
       const result = await retry.json() as {
