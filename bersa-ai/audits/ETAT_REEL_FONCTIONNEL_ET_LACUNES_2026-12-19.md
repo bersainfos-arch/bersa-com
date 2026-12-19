@@ -119,3 +119,38 @@ Aucun serveur, GPU, abonnement de calcul ou secret de raccordement ne doit être
 - Téléchargement réel, OCR intégral, SHA-256 et admission d'un document réel : **NON CERTIFIÉS par ce workflow**.
 
 Ne pas transformer un succès de déploiement en feu vert du modèle.
+
+
+## Mise à jour — recherche Web, capture DOCX et déploiement du 19 décembre 2026
+
+Commit déployé : `a0cbd53297f9352a5933efb66d86774c119e8f8d`. Version Cloudflare : `c5ea9994-62d5-4a94-867f-e96500908337`.
+
+### Travail livré
+- Le plan de recherche donne explicitement une place aux sites institutionnels, aux publications scientifiques et aux articles Web, en plus des dépôts de fichiers PDF.
+- Les requêtes couvrent notamment les institutions congolaises, les médias publics, les organismes internationaux et les revues/dépôts scientifiques.
+- Les pages HTML et les contenus texte/XML/JSON enregistrés par l'opérateur sont convertis en DOCX avant l'envoi vers la quarantaine.
+- La capture DOCX inclut le texte de la page, les métadonnées, les données structurées JSON-LD (dont articleBody), les liens HTTP(S) et les descriptions alternatives des images.
+- Les pages de moins de 200 caractères exploitables sont refusées ; le plafond de 500 000 caractères évite toute troncature silencieuse.
+- La réponse de quarantaine n'est considérée réussie côté interface qu'après confirmation d'un identifiant de document, d'une empreinte SHA-256 de 64 caractères, d'au moins 200 caractères extraits et d'un état serveur `quarantined` ou `validated`.
+- Le serveur conserve le DOCX original et le texte extrait séparément. La validation des droits reste indépendante ; une capture Web ne donne pas automatiquement le droit d'entraînement.
+- L'extraction DOCX serveur utilise désormais l'entrée binaire Mammoth `buffer`, couverte par les tests de lecture du document.
+
+### Vérifications exécutées
+- CI `50536578754` : TypeScript réussi ; 239 tests automatisés réussis ; tests du cœur conversationnel réussis ; tests modèles/entraînement/Image réussis ; build réussi ; contrôle d'indépendance réussi.
+- Déploiement Cloudflare : réussi ; Worker `bersa.comai.workers.dev` version `c5ea9994-62d5-4a94-867f-e96500908337`.
+- Smoke tests après déploiement : page `/bersa-lm` HTTP 200 ; route de découverte protégée HTTP 401 sans session ; recherche publique HTTP 200 avec 30 sources Web exploitables ; contrat de santé du Worker valide.
+- Santé du moteur privé : `privateServerConfigured=false`, HTTP 503 ; test de génération réelle volontairement ignoré.
+
+### Limites qui restent à certifier
+- Le smoke test de recherche confirme 30 URL exploitables, mais ne prouve pas à lui seul la pertinence de chaque résultat ni la diversité effective de formats sur une requête donnée.
+- Aucun test de production authentifié n'a encore ouvert une page réelle, converti cette page en DOCX, vérifié le fichier dans Supabase Storage, relu l'extraction, recalculé les deux empreintes et confirmé sa présence dans la liste de quarantaine. Le circuit logiciel est testé par CI, mais cette preuve bout en bout réelle reste à effectuer.
+- Le moteur natif BERSA-LM reste indisponible : aucun serveur privé d'inférence n'est raccordé. Entraînement réel, évaluation indépendante, activation de poids et génération avec les poids BERSA ne sont pas démontrés.
+
+### Feu vert par périmètre après cette livraison
+- Code, TypeScript, tests automatisés et build : **VERT**.
+- Déploiement Cloudflare et smoke tests des routes : **VERT**.
+- Recherche publique de production : **VERT pour 30 URL exploitables sur le smoke test**.
+- Conversion DOCX et contrôles unitaires : **VERT en tests automatisés**.
+- Capture réelle d'une page et admission vérifiée en quarantaine de production : **À CERTIFIER**.
+- Inférence native, entraînement réel et activation des poids : **BLOQUÉS / NON DÉMONTRÉS**.
+- Feu vert global BERSA-LM : **NON ACCORDÉ** tant que les deux derniers parcours réels ne sont pas démontrés.
