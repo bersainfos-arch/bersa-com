@@ -9,6 +9,10 @@ describe("BERSA resolved document source URL", () => {
   it("rejects a redirect to a parent host because its registrable boundary cannot be proven", () => {
     expect(isSameTrustedHttpsHostFamily("https://www.publisher.org/article", "https://publisher.org/paper.pdf")).toBe(false);
   });
+  it("rejects redirects between separately trusted source families", () => {
+    expect(isSameTrustedHttpsHostFamily("https://hal.science/article/1", "https://doi.org/10.1234/example")).toBe(false);
+    expect(isSameTrustedHttpsHostFamily("https://hdl.handle.net/1234/1", "https://agritrop.cirad.fr/1234")).toBe(false);
+  });
   it("rejects unrelated hosts and unsafe protocols", () => {
     expect(isSameTrustedHttpsHostFamily("https://publisher.org/article", "https://other.org/paper.pdf")).toBe(false);
     expect(isSameTrustedHttpsHostFamily("https://publisher.org/article", "http://publisher.org/paper.pdf")).toBe(false);
