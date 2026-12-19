@@ -54,19 +54,19 @@ async function fetchTrustedDocument(initial: URL) {
 }
 function inspectPublicDownloadLinks(html: string, pageUrl: string) {
   const found = new Map<string, { url: string; label: string; format: string }>();
-  const anchors = html.match(/<a\b[^>]*>[\\s\\S]*?<\\/a\\s*>/gi) || [];
+  const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a\s*>/gi) || [];
   for (const anchor of anchors) {
-    const href = anchor.match(/\bhref\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
+    const href = anchor.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
     if (!href) continue;
     const rawHref = (href[1] || href[2] || href[3] || "").replace(/&amp;/gi, "&").trim();
     if (!rawHref || rawHref.length > 900 || /^(?:javascript:|data:|mailto:|tel:|#)/i.test(rawHref)) continue;
     let resolved: URL;
     try { resolved = new URL(rawHref, pageUrl); } catch { continue; }
     if (!isSafeBersaPublicHttpsUrl(resolved.toString())) continue;
-    const label = anchor.replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\\s+/g, " ").trim().slice(0, 180);
-    const downloadAttr = /\bdownload(?:\\s|=|>)/i.test(anchor);
+    const label = anchor.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim().slice(0, 180);
+    const downloadAttr = /\bdownload(?:\s|=|>)/i.test(anchor);
     const path = resolved.pathname.toLowerCase();
-    const ext = path.match(/\\.(pdf|docx?|odt|rtf|epub|xlsx?|pptx?|csv|txt|zip)(?:$)/)?.[1] || "";
+    const ext = path.match(/\.(pdf|docx?|odt|rtf|epub|xlsx?|pptx?|csv|txt|zip)(?:$)/)?.[1] || "";
     const hint = /\b(pdf|télécharger|telecharger|download|document|full.?text|texte intégral|texte integral)\b/i.test(label + " " + anchor);
     if (!downloadAttr && !ext && !hint) continue;
     const format = ext ? ext.toUpperCase() : /pdf/i.test(label + " " + anchor) ? "PDF" : downloadAttr ? "Fichier" : "Document";
