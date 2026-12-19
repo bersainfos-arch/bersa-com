@@ -55,10 +55,12 @@ describe("BERSA resolved document source URL", () => {
     expect(isSafeBersaPublicHttpsUrl("https://localhost/private")).toBe(false);
     expect(isSafeBersaPublicHttpsUrl("https://unlisted-university.edu:8443/paper.pdf")).toBe(false);
   });
-  it("rejects cross-domain redirects from ordinary publishers while permitting resolver destinations", () => {
-    expect(isAllowedTrustedDocumentRedirect("https://unlisted-university.edu/article", "https://unrelated-host.org/file.pdf")).toBe(false);
+  it("allows safe public HTTPS redirects from ordinary publishers and resolvers", () => {
+    expect(isAllowedTrustedDocumentRedirect("https://unlisted-university.edu/article", "https://unrelated-host.org/file.pdf")).toBe(true);
     expect(isAllowedTrustedDocumentRedirect("https://doi.org/10.1234/example", "https://unlisted-university.edu/file.pdf")).toBe(true);
     expect(isAllowedTrustedDocumentRedirect("https://hdl.handle.net/1234/1", "https://repository.ugent.be/file.pdf")).toBe(true);
+    expect(isAllowedTrustedDocumentRedirect("https://unlisted-university.edu/article", "http://unrelated-host.org/file.pdf")).toBe(false);
+    expect(isAllowedTrustedDocumentRedirect("https://unlisted-university.edu/article", "https://127.0.0.1/private")).toBe(false);
   });
   it("allows public HTTPS hosts and cross-domain redirects without a publisher allowlist", () => {
     expect(isSafeBersaPublicHttpsUrl("https://unlisted-university.edu/paper.pdf")).toBe(true);
