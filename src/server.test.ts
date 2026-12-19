@@ -644,7 +644,8 @@ describe("BERSA AI Worker binding", () => {
     });
     for (let index = 0; index < 30; index++) {
       const response = await worker.fetch(makeRequest(), {}, {});
-      expect(response.status).toBe(503);
+      expect(response.status).toBe(200);
+      await response.body?.cancel();
     }
     const limited = await worker.fetch(makeRequest(), {}, {});
     expect(limited.status).toBe(429);
