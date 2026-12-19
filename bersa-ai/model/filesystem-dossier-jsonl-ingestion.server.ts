@@ -3,7 +3,6 @@
  * Rights evidence is always read from the authoritative PostgreSQL ledger.
  */
 import { createBersaFilesystemArtifactStore } from "./filesystem-artifact-store.server";
-import { getServerBersaSourceRightsReviewRegistry } from "./source-rights-review-registry.server";
 import {
   ingestBersaDossierJsonlToStore,
   type BersaJsonlStoreIngestionOptions,
@@ -19,7 +18,7 @@ function getBersaFilesystemStore() {
 
 export type BersaFilesystemJsonlIngestionOptions = Omit<
   BersaJsonlStoreIngestionOptions,
-  "store" | "rightsEvidenceProvider"
+  "store"
 >;
 
 /** Not exposed as a public route and never accepts a caller-supplied rights provider. */
@@ -31,6 +30,5 @@ export function ingestBersaDossierJsonlToPrivateFilesystem(
   return ingestBersaDossierJsonlToStore(dossierId, chunks, {
     ...options,
     store: getBersaFilesystemStore(),
-    rightsEvidenceProvider: getServerBersaSourceRightsReviewRegistry(),
-  });
+      });
 }
