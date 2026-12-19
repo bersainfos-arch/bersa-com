@@ -924,6 +924,31 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     {rightsLoading ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Chargement…</> : <><Search className="mr-2 size-4" />Rechercher les documents</>}
                   </Button>
                 </div>
+                <a
+                  hidden={workflowStep !== 1}
+                  href={(() => {
+                    const topics: Record<string, string> = {
+                      general: "documents scientifiques linguistique langues Afrique",
+                      education: "éducation pédagogie alphabétisation Afrique",
+                      science: "recherche scientifique sciences Afrique",
+                      mathematics: "mathématiques statistiques enseignement",
+                      "law-governance": "droit congolais RDC législation jurisprudence OHADA",
+                      "history-culture": "histoire culture patrimoine Afrique centrale",
+                      technology: "informatique intelligence artificielle ingénierie",
+                      "economy-development": "économie développement RDC Afrique",
+                      health: "santé publique recherche médicale Afrique",
+                      environment: "environnement biodiversité climat bassin du Congo",
+                    };
+                    const query = (topics[corpusDossier] || "documents scientifiques") + " (filetype:pdf OR filetype:doc OR filetype:docx)";
+                    return "https://www.google.com/search?q=" + encodeURIComponent(query);
+                  })()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  referrerPolicy="no-referrer"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm font-semibold text-primary underline underline-offset-2"
+                >
+                  <Search className="size-4" /> Ouvrir Google – recherche de documents
+                </a>
                 {rightsMessage && <p hidden={workflowStep !== 1} className="rounded-lg bg-muted/60 px-3 py-2 text-xs" role="status">{rightsMessage}</p>}
                 {rightsCandidates.length > 0 && (
                   <div hidden={workflowStep !== 1} className="space-y-3 rounded-xl border bg-slate-50/70 p-3 sm:p-4">
