@@ -1275,7 +1275,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           if (!response.ok || !result.document || typeof result.content !== "string") throw new Error(result.error || "Document illisible.");
           const content = result.content.trim();
           const metadata = result.document;
-          const metadataValid = content.length >= 40 && result.integrityVerified === true
+          const metadataValid = content.length >= 200 && content.length <= 500_000 && result.integrityVerified === true
             && result.originalIntegrityVerified === true
             && metadata.documentId === documentId
             && metadata.extractionStatus === "quarantined"
@@ -1285,7 +1285,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             && typeof metadata.requestedUrl === "string" && typeof metadata.finalUrl === "string"
             && typeof metadata.mediaType === "string";
           if (!metadataValid) return { documentId, title: documentId, valid: false,
-            detail: content.length < 40 ? "Texte extrait insuffisant" : "Métadonnées ou intégrité du document non conformes" };
+            detail: content.length < 200 ? "Texte extrait inférieur au minimum de 200 caractères" : content.length > 500_000 ? "Texte extrait supérieur au plafond de 500 000 caractères" : "Métadonnées ou intégrité du document non conformes" };
           const markResponse = await fetch("/api/bersa-corpus-document-quarantine?action=validate", {
             method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
             body: JSON.stringify({ documentId }), cache: "no-store",
