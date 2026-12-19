@@ -498,7 +498,7 @@ async function handleQuarantine(request) {
         ocrRequired: false,
       }, { status: 422 });
     }
-    const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned) ? Math.max(1, Math.min(500, payload.ocrPagesScanned)) : 0;
+    const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned) ? Math.max(1, Math.min(30_000, payload.ocrPagesScanned)) : 0;
     const ocrPartial = useOcr && payload.ocrPartial === true;
 
     // Classer après récupération et extraction du document réel.
