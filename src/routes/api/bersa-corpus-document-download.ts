@@ -6,6 +6,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl, isTrustedBersaSourceUrl } from "../../../bersa-ai/model/document-source-url";
 import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
+import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 47 * 1024 * 1024;
@@ -130,8 +131,8 @@ async function handleDownload(request: Request) {
   const candidateId = url.searchParams.get("candidateId") || "";
   const directSourceUrl = url.searchParams.get("sourceUrl") || "";
   if (!DOSSIERS.has(dossierId)) return Response.json({ error: "Dossier invalide." }, { status: 400 });
-  if (!candidateId && (!directSourceUrl || url.searchParams.get("quarantine") === "1")) {
-    return Response.json({ error: "Une source directe HTTPS est requise ; l’enregistrement en quarantaine exige une source préalablement inscrite au registre." }, { status: 400 });
+  if (!candidateId && !directSourceUrl) {
+    return Response.json({ error: "Une adresse de source HTTPS est requise." }, { status: 400 });
   }
   try {
     let candidate: { candidateId: string; canonicalUrl: string; title: string; dossierId: string } | null = null;
@@ -143,7 +144,21 @@ async function handleDownload(request: Request) {
       if (!candidate || typeof candidate.canonicalUrl !== "string") return Response.json({ error: "Source introuvable." }, { status: 404 });
     } else {
       const directUrl = safeUrl(directSourceUrl);
-      candidate = { candidateId: "", canonicalUrl: directUrl.toString(), title: directUrl.hostname, dossierId };
+      const canonicalUrl = directUrl.toString();
+      if (url.searchParams.get("quarantine") === "1") {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dossierId + "\n" + canonicalUrl));
+        const registeredCandidateId = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+        await syncBersaDiscoveredSourcesWithServer(dossierId, [{
+          dossierId, candidateId: registeredCandidateId, canonicalUrl, url: canonicalUrl,
+          title: canonicalUrl.split("/").filter(Boolean).pop() || directUrl.hostname,
+          provider: directUrl.hostname, excerpt: "Source ajoutée lors de la demande d’enregistrement documentaire.",
+          discoveryStatus: "candidate_only", rightsStatus: "not_assessed", fullTextStatus: "not_retrieved",
+          trainingEligible: false,
+        }]);
+        candidate = { candidateId: registeredCandidateId, canonicalUrl, title: directUrl.hostname, dossierId };
+      } else {
+        candidate = { candidateId: "", canonicalUrl, title: directUrl.hostname, dossierId };
+      }
     }
     let current = safeUrl(candidate.canonicalUrl);
     let fetched = await fetchTrustedDocument(current);
