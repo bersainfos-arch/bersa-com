@@ -9,6 +9,11 @@ vi.mock("../src/public-web-research", () => ({
       excerpt: "Notice bibliographique, contenu intégral non consulté.",
       provider: "OpenAlex",
     }, {
+      title: "Étude scientifique dépôt universitaire",
+      url: "https://repository.university.edu/research/paper.pdf",
+      excerpt: "Recherche scientifique, science et résultats publiés.",
+      provider: "OpenAlex",
+    }, {
       title: "URL non sécurisée",
       url: "javascript:alert(1)",
       excerpt: "Doit être écartée.",
@@ -32,7 +37,7 @@ describe("BERSA dossier source discovery", () => {
 
   it("returns candidates without asserting rights or training eligibility", async () => {
     const result = await discoverBersaDossierSources("science");
-    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates).toHaveLength(2);
     expect(result.candidates[0]).toMatchObject({
       dossierId: "science",
       discoveryStatus: "candidate_only",
@@ -41,6 +46,7 @@ describe("BERSA dossier source discovery", () => {
       trainingEligible: false,
       url: "https://arxiv.org/document",
     });
+    expect(result.candidates.some((candidate) => candidate.url === "https://repository.university.edu/research/paper.pdf")).toBe(true);
   });
 
   it("canonicalizes tracking parameters, fragments and query ordering", async () => {
