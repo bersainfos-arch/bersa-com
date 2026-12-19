@@ -522,7 +522,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           method: "POST",
           headers: { authorization: "Bearer " + token, "content-type": "application/json" },
           body: JSON.stringify({
-            dossierId: corpusDossier, candidateId: selected.candidateId, contentType,
+            dossierId: selected.dossierId || corpusDossier, candidateId: selected.candidateId, contentType,
             sourceEncoding: "base64", sourceUrl: resolvedSourceUrl, sourceContent: btoa(sourceBinary),
             ocrText: ocr.text, ocrPagesScanned: ocr.pagesScanned,
             ocrPartial: ocr.warnings.some((warning) => /limité aux/i.test(warning)),
