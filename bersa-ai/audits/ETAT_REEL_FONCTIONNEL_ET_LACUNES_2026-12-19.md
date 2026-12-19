@@ -91,3 +91,31 @@ Le téléphone ne télécharge pas de modèle et ne fournit pas de RAM au serveu
 - Une recherche web ou une synthèse de sources n'est pas une réponse générée par BERSA-LM.
 - Le stockage Supabase ne constitue pas une capacité de calcul.
 - Ne jamais afficher le feu vert global avant un test réel de chat avec les poids BERSA actifs.
+
+
+## Contrôle de production après le déploiement du 19 décembre 2026
+
+Commit contrôlé : `faa55d06042a35eda85d749b5a05e165e661f523`.
+
+- CI `50534441853` : TypeScript, tests automatisés, tests conversationnels, tests des modèles/entraînement/Image, build de production et contrôle d'indépendance des moteurs : succès.
+- Déploiement Cloudflare Workers : succès. Les contrôles de route et de recherche publique après déploiement : succès.
+- Surveillance production `50534441858` : Worker joignable, routes chat/recherche/corpus correctement enregistrées et contrôle d'accès actif.
+- Santé réelle du moteur : HTTP 503, `privateServerConfigured=false`, `status=unavailable`. Le workflow a volontairement ignoré le test de génération réelle, car aucun serveur privé n'est raccordé.
+- Aucun résultat de génération à partir de poids BERSA actifs n'est donc certifié. Aucun document réel n'a été suivi de bout en bout par ce contrôle de déploiement.
+
+### Blocage matériel et décision
+
+Le dépôt ne déclare aucun Service Binding d'inférence, aucun endpoint privé, aucun artefact de modèle actif confirmé. Le service natif 110M exige environ 106,1 MiB de poids INT8 ou 424,3 MiB en Float32, avant tokenizer, cache KV, activations et mémoire du runtime. GitHub Actions fournit des runners temporaires de CI/batch ; ils ne constituent pas un serveur permanent de génération. Supabase Storage conserve les artefacts, mais ne calcule pas les tokens. Le Worker applicatif Cloudflare n'est pas le moteur natif et ne doit pas être présenté comme tel.
+
+Aucun serveur, GPU, abonnement de calcul ou secret de raccordement ne doit être inventé. En l'absence d'un exécuteur de calcul distant réellement disponible et d'un modèle entraîné/validé, le feu vert global demeure bloqué. Les fonctionnalités de recherche, de quarantaine et de contrôle documentaire restent indépendantes de ce blocage et doivent continuer à être vérifiées sans contourner les règles d'accès des sources.
+
+### Feu vert par périmètre
+
+- Application et API déployées : **VERT**.
+- CI, build et tests logiciels : **VERT**.
+- Recherche publique et routes protégées : **VERT pour le smoke test effectué** (pas une preuve d'exhaustivité des sources).
+- Moteur génératif BERSA-LM en production : **BLOQUÉ — aucun exécuteur privé raccordé**.
+- Entraînement réel, évaluation indépendante et activation de poids : **NON DÉMONTRÉS**.
+- Téléchargement réel, OCR intégral, SHA-256 et admission d'un document réel : **NON CERTIFIÉS par ce workflow**.
+
+Ne pas transformer un succès de déploiement en feu vert du modèle.
