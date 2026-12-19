@@ -424,7 +424,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const failure = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(failure.error || "Le contenu de cette source ne peut pas être récupéré par BERSA.");
       }
-      const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
+      const contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
       const blob = await response.blob();
       if (!blob.size || blob.size > 10 * 1024 * 1024) throw new Error("Contenu vide ou supérieur à 10 Mio.");
       if (contentType === "application/pdf" || contentType.startsWith("image/")) {
