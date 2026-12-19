@@ -1214,6 +1214,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
     setSelectedSource(source);
     setQuarantineSourceUrl(source.url);
+    setQuarantinePdfFile(null);
+    setQuarantineContent("");
+    setQuarantineContentType("text/html");
     setWorkflowDocumentReady(false);
     setSourceReader(null);
     setQuarantineMessage("");
@@ -1321,9 +1324,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   const file = event.currentTarget.files?.[0];
                   if (!file) return;
                   const extension = file.name.split(".").pop()?.toLowerCase() || "";
-                  const inferredType = file.type || (extension === "pdf" ? "application/pdf" : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : extension === "html" || extension === "htm" ? "text/html" : extension === "xml" ? "application/xml" : extension === "json" ? "application/json" : extension === "csv" ? "text/csv" : extension === "md" ? "text/markdown" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : "text/plain");
+                  const inferredType = extension === "pdf" ? "application/pdf" : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : extension === "html" || extension === "htm" ? "text/html" : extension === "xml" ? "application/xml" : extension === "json" ? "application/json" : extension === "csv" ? "text/csv" : extension === "md" ? "text/markdown" : extension === "tsv" ? "text/tab-separated-values" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : "text/plain";
+                  const resolvedType = file.type && file.type !== "application/octet-stream" ? file.type : inferredType;
                   setQuarantinePdfFile(file);
-                  setQuarantineContentType(inferredType);
+                  setQuarantineContentType(resolvedType);
                   setQuarantineContent("");
                   setQuarantineSourceUrl(selectedSource?.url || "");
                   setQuarantineMessage("Fichier prêt : " + file.name + ". Vous pouvez l’enregistrer en quarantaine.");
