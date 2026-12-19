@@ -106,7 +106,14 @@ export async function discoverBersaDossierSources(
 
   const requestedQuery = typeof options.query === "string" ? options.query.trim().slice(0, 300) : "";
   if (requestedQuery.length > 300) throw new Error("Search query is too long.");
-  const searchQueries = requestedQuery.length >= 3 ? [requestedQuery] : profile.queries;
+  // Une seule action utilisateur déclenche cette recherche. Pour un domaine spécialisé,
+// on conserve d’abord la requête exacte, puis on ajoute une variante thématique
+// issue du profil du domaine. Les résultats sont réunis dans la même liste.
+  const searchQueries = requestedQuery.length >= 3
+    ? dossierId === "general"
+      ? [requestedQuery]
+      : [requestedQuery, requestedQuery + " " + profile.queries[0]]
+    : profile.queries;
   const results = await Promise.all(searchQueries.map(async (query) => {
     try { return await searchPublicWeb(query, options.signal); }
     catch (error) {
