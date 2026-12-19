@@ -154,3 +154,25 @@ Commit déployé : `a0cbd53297f9352a5933efb66d86774c119e8f8d`. Version Cloudflar
 - Capture réelle d'une page et admission vérifiée en quarantaine de production : **À CERTIFIER**.
 - Inférence native, entraînement réel et activation des poids : **BLOQUÉS / NON DÉMONTRÉS**.
 - Feu vert global BERSA-LM : **NON ACCORDÉ** tant que les deux derniers parcours réels ne sont pas démontrés.
+
+
+## Vérification renforcée du caractère non-PDF de la recherche — 19 décembre 2026
+
+Le workflow de déploiement exige maintenant qu'une recherche de production retourne au moins une URL de page Web qui n'est pas un lien direct vers un fichier documentaire. Cela empêche un retour silencieux à un moteur qui ne présenterait que des PDF.
+
+- Commit de contrôle/déploiement : `ffa2af1c5d3ff907eb9c082ae1be1b5aa11c7c38`.
+- CI `50536976348` : succès (TypeScript, tests automatisés, tests conversationnels, tests modèle/entraînement/Image, build et indépendance).
+- Surveillance production `50536975908` : succès.
+- Déploiement Cloudflare : succès.
+- Version Worker : `df263953-3049-4b2f-bc2f-1f6103996735`.
+- Smoke test de recherche réel après déploiement : 20 URL exploitables, dont 20 pages Web et 0 lien direct vers un fichier sur la requête testée. La recherche générale ne se limite donc pas aux PDF.
+- Les requêtes et la voie de recherche documentaire dédiée restent présentes pour retrouver également des fichiers lorsque la requête en retourne.
+
+### État final de cette livraison
+- Recherche publique non limitée aux PDF : **VERT — démontré en production par 20 pages Web**.
+- Code de capture/conversion DOCX : **VERT — TypeScript, tests DOCX et build réussis**.
+- Déploiement Cloudflare et routes de recherche : **VERT**.
+- Mise en quarantaine réelle d'une page authentifiée, avec vérification de son original, extraction et SHA-256 dans le compte opérateur : **À CERTIFIER par un essai authentifié dans l'interface**.
+- Génération native BERSA-LM : **BLOQUÉE — `privateServerConfigured=false`, HTTP 503 ; aucune génération réelle testée**.
+
+Cette vérification confirme la correction demandée sur la recherche Web. Elle ne remplace pas le test authentifié d'enregistrement d'une page réelle, et ne donne pas de feu vert global au modèle natif.
