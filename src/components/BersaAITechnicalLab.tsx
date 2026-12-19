@@ -52,7 +52,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
   const [qualityBusy, setQualityBusy] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
-  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; rejected: number; groups: number; corpusId: string; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
+  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -1155,7 +1155,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       setCorpusIntegrationResult({
         accepted: result.archivedCount || 0,
-        rejected: result.alreadyIndexedCount || 0,
+        alreadyIndexed: result.alreadyIndexedCount || 0,
         groups: result.dossierCount || 0,
         corpusId: result.collectionId || corpusId.trim() || "bersa-general-20261216",
         documents: result.documents || [],
@@ -1421,10 +1421,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Intégration terminée</h2></div>
-        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Les documents affichés ci-dessous sont indexés dans le corpus et marqués éligibles à l’entraînement BERSA-LM. Aucun entraînement n’est lancé automatiquement.</p>
+        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Tous les documents affichés sont indexés dans le corpus et marqués éligibles à l’entraînement BERSA-LM. Les documents déjà présents ont été reconnus sans créer de doublon. Aucun entraînement n’est lancé automatiquement.</p>
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents nouvellement indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
-          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rejected}</p></div>
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Nouveaux documents indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà présents dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.alreadyIndexed}</p></div>
           <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-3">
               <p className="text-xs font-semibold text-slate-800">{document.title}</p>
               <p className="mt-1 break-all text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p>
