@@ -869,6 +869,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   async function runMainDocumentSearch() {
     const query = documentSearchQuery.trim();
     if (query.length < 3 || documentSearchBusy) return;
+    setWorkflowStep(1);
+    setWorkflowDocumentReady(false);
+    setRightsSelectedId("");
+    setSourceReader(null);
+    setDownloadReady(null);
+    setDownloadFallbackUrl("");
+    setSelectedQuarantineDocumentIds([]);
+    setQualityReport([]);
+    setCorpusIntegrationResult(null);
+    setQuarantineMessage("");
     setDocumentSearchBusy(true);
     setDocumentSearchSources([]);
     setDocumentSearchWarnings([]);
@@ -1056,15 +1066,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
             return <article key={source.url + index} className="rounded-lg border border-slate-200 px-3 py-3">
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
+                onClick={() => { if (candidate) { setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
                 className="block text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title}</a>
               <a href={source.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                onClick={() => { if (candidate) { setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
+                onClick={() => { if (candidate) { setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); setWorkflowStep(1); void openSourceInReader(candidate); } }}
                 className="mt-1 block break-all text-[11px] text-slate-500">{source.url}</a>
               {source.excerpt && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</p>}
               {candidate && <Button type="button" size="sm" variant="outline" className="mt-3"
                 disabled={sourceReaderBusy || sourceDownloadBusy}
-                onClick={() => { setRightsSelectedId(candidate.candidateId); void openSourceInReader(candidate); }}>
+                onClick={() => { setWorkflowDocumentReady(false); setSourceReader(null); setRightsSelectedId(candidate.candidateId); void openSourceInReader(candidate); }}>
                 <BookOpen className="mr-1 size-4" />Ouvrir le document
               </Button>}
             </article>;
