@@ -226,7 +226,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const jsonl = await corpusFile.text();
-      if (jsonl.length > 4_500_000) throw new Error("Le fichier dépasse la limite de 4,5 millions de caractères.");
+      if (new TextEncoder().encode(jsonl).byteLength > 5 * 1024 * 1024) throw new Error("Le fichier dépasse la limite de transport de 5 Mio.");
       const response = await fetch("/api/bersa-corpus-import", {
         method: "POST",
         headers: {

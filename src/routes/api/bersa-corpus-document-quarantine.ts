@@ -107,7 +107,7 @@ async function handleOperatorCheck(request) {
         .from(BUCKET).download(document.storagePath);
       if (downloadError || !file) throw new Error("Lecture du fichier privé impossible.");
       const content = await file.text();
-      if (content.length > 40_000_000) throw new Error("Le document dépasse la limite de consultation.");
+      if (new TextEncoder().encode(content).byteLength > 47_000_000) throw new Error("Le document dépasse la capacité de consultation de 47 Mo.");
       const contentBytes = new TextEncoder().encode(content);
       const actualSha256 = await sha256Hex(contentBytes);
       if (!content.trim() || actualSha256 !== document.sha256 || contentBytes.byteLength > 47_000_000
@@ -258,7 +258,7 @@ async function archiveQuarantinedDocuments(payload) {
     const { data: file, error: fileError } = await supabaseAdmin.storage.from(BUCKET).download(document.storagePath);
     if (fileError || !file) throw new Error("Texte extrait introuvable pour le document " + documentId);
     const content = await file.text();
-    if (!content.trim() || content.length > 40_000_000
+    if (!content.trim() || new TextEncoder().encode(content).byteLength > 47_000_000
       || isAccessChallengeContent(content, document.finalUrl)
       || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256
       || content.length !== Number(document.extractedCharacters)
@@ -273,7 +273,7 @@ async function archiveQuarantinedDocuments(payload) {
     if (originalPathParts.length !== 4 || originalPathParts[0] !== "original"
       || originalPathParts[1] !== document.dossierId
       || originalPathParts[2] !== document.candidateId
-      || !/^[a-f0-9]{64}\\.bin$/.test(originalPathParts[3])) {
+      || !/^[a-f0-9]{64}\.bin$/.test(originalPathParts[3])) {
       throw new Error("Le fichier original du document " + documentId + " est absent ou mal référencé.");
     }
     const { data: originalFile, error: originalError } = await supabaseAdmin.storage
@@ -507,7 +507,7 @@ async function handleQuarantine(request) {
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 30_000,
-          maximumOutputCharacters: 40_000_000,
+          maximumOutputCharacters: 47_000_000,
           minimumTextCharacters: 200,
         })
       : isDocx
@@ -527,7 +527,7 @@ async function handleQuarantine(request) {
           maximumOutputCharacters: 40_000_000,
           minimumTextCharacters: isPdf || isDocx ? 200 : 1,
         });
-    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim().slice(0, 16_000_000) : "";
+    const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim() : "";
     const useOcr = isImage || ((isPdf || isDocx) && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
     if (useOcr && isDocx) {
       return Response.json({
