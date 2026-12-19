@@ -51,7 +51,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
   const [qualityBusy, setQualityBusy] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
-  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; rejected: number; groups: number; corpusId: string } | null>(null);
+  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; rejected: number; groups: number; corpusId: string; documents: Array<{ documentId: string; title: string; dossierId: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -975,7 +975,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       const result = await response.json() as {
         error?: string; archivedCount?: number; alreadyIndexedCount?: number;
-        dossierCount?: number; collectionId?: string; trainingEligible?: false;
+        dossierCount?: number; collectionId?: string; trainingEligible?: false; documents?: Array<{ documentId: string; title: string; dossierId: string }>;
       };
       if (!response.ok || result.trainingEligible !== false) {
         throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
@@ -985,6 +985,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         rejected: result.alreadyIndexedCount || 0,
         groups: result.dossierCount || 0,
         corpusId: result.collectionId || corpusId.trim() || "bersa-general-20261216",
+        documents: result.documents || [],
       });
       setWorkflowStep(5);
       setCorpusMessage("");
@@ -1181,7 +1182,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         {corpusIntegrationResult && <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents nouvellement indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rejected}</p></div>
-          <div className="col-span-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="mt-1 text-xs text-slate-600">Dossiers intégrés : {corpusIntegrationResult.groups}</p><p className="mt-1 text-xs text-slate-500">Indexation privée effectuée. L’éligibilité à l’entraînement reste désactivée.</p></div>
+          <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-2"><p className="text-xs font-semibold text-slate-800">{document.title}</p><p className="mt-1 text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p></div>)}</div><p className="text-[11px] text-slate-500">Indexation privée effectuée. L’éligibilité à l’entraînement reste désactivée.</p></div>
         </div>}
         <div className="flex justify-between border-t pt-3">
           <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>Précédent</Button>
