@@ -76,9 +76,9 @@ export function buildResearchQueries(query: string): string[] {
   // Les pages Web, articles HTML, publications en ligne et sites institutionnels
   // sont des résultats de premier rang : un fichier PDF n'est qu'une voie d'accès
   // complémentaire et ne doit jamais dominer la recherche générale.
-  queries.push(normalized + " site officiel article publication informations site institutionnel article en ligne texte intégral");
-  queries.push(normalized + " rapport publication données page officielle (site:openknowledge.worldbank.org OR site:documents.worldbank.org OR site:unesdoc.unesco.org OR site:iris.who.int OR site:fao.org OR site:unicef.org OR site:digitallibrary.un.org)");
-  queries.push(normalized + " document PDF dépôt archive bibliothèque numérique open access (site:doaj.org OR site:ajol.info OR site:hal.science OR site:openaire.eu OR site:zenodo.org OR site:archive.org)");
+  queries.push(normalized + " site officiel article publication informations site institutionnel article en ligne texte intégral (site:journalofficiel.cd OR site:justice.gouv.cd OR site:presidence.cd OR site:assemblee-nationale.cd OR site:senat.cd OR site:un.org OR site:who.int OR site:unesco.org OR site:worldbank.org OR site:afdb.org OR site:radiookapi.net OR site:acp.cd OR site:actualite.cd)");
+  queries.push(normalized + " article scientifique publication revue texte intégral (site:ajol.info OR site:doaj.org OR site:pubmed.ncbi.nlm.nih.gov OR site:pmc.ncbi.nlm.nih.gov OR site:recol.cd OR site:unikin.ac.cd OR site:hal.science OR site:zenodo.org OR site:core.ac.uk OR site:arxiv.org OR site:openalex.org)");
+  queries.push(normalized + " document PDF dépôt archive bibliothèque numérique open access (site:openknowledge.worldbank.org OR site:documents.worldbank.org OR site:unesdoc.unesco.org OR site:iris.who.int OR site:fao.org OR site:unicef.org OR site:digitallibrary.un.org OR site:doaj.org OR site:ajol.info OR site:hal.science OR site:openaire.eu OR site:zenodo.org OR site:archive.org)");
   for (const domains of OPEN_ACCESS_DOMAIN_BATCHES) {
     queries.push(normalized + " (article OR publication OR information OR rapport OR étude OR full text) (" + domains.map((domain) => "site:" + domain).join(" OR ") + ")");
   }
