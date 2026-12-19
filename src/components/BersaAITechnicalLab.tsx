@@ -1700,11 +1700,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <Button type="button" variant="outline" className="w-full justify-center" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => manualQuarantineFileInputRef.current?.click()}>
             <FileText className="mr-2 size-4" />Ajouter un document
           </Button>
-          <input ref={manualQuarantineFileInputRef} id="bersa-step2-manual-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xml,.json,.csv,.md,.tsv,.png,.jpg,.jpeg" className="hidden" onChange={(event) => {
+          <input ref={manualQuarantineFileInputRef} id="bersa-step2-manual-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xhtml,.xml,.json,.csv,.md,.markdown,.tsv,.png,.jpg,.jpeg" className="hidden" onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             if (!file) return;
             const extension = file.name.split(".").pop()?.toLowerCase() || "";
-            const inferredType = extension === "pdf" ? "application/pdf" : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : extension === "html" || extension === "htm" ? "text/html" : extension === "xml" ? "application/xml" : extension === "json" ? "application/json" : extension === "csv" ? "text/csv" : extension === "md" ? "text/markdown" : extension === "tsv" ? "text/tab-separated-values" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : "text/plain";
+            const inferredType = extension === "pdf" ? "application/pdf" : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : extension === "html" || extension === "htm" ? "text/html" : extension === "xhtml" ? "application/xhtml+xml" : extension === "xml" ? "application/xml" : extension === "json" ? "application/json" : extension === "csv" ? "text/csv" : extension === "md" || extension === "markdown" ? "text/markdown" : extension === "tsv" ? "text/tab-separated-values" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : "text/plain";
             setQuarantinePdfFile(file);
             setQuarantineContentType(file.type && file.type !== "application/octet-stream" ? file.type : inferredType);
             setQuarantineContent("");
