@@ -735,7 +735,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         setWorkflowDocumentReady(false);
         setDownloadReady(null);
         setDownloadFallbackUrl("");
-        setQuarantineMessage("Le document original n’a pas été téléchargé ni enregistré. " + detail + " Ouvrez le site d’origine ; si une vérification humaine est demandée, téléchargez le vrai fichier puis importez-le dans la zone prévue.");
+        const requiresManualAccess = /HTTP (?:401|403)|captcha|vérification humaine|login|access denied/i.test(detail);
+        setQuarantineMessage(requiresManualAccess
+          ? "Le site refuse l’accès automatique ou demande une connexion humaine. Ouvrez « Site original », effectuez vous-même le contrôle, téléchargez le vrai document, puis importez-le dans la zone prévue. Aucun faux document n’a été enregistré."
+          : "Le document original n’a pas été téléchargé ni enregistré. " + detail + " Ouvrez le site d’origine ; si une vérification humaine est demandée, téléchargez le vrai fichier puis importez-le dans la zone prévue.");
       }
     } finally { setSourceDownloadBusy(false); }
   }
