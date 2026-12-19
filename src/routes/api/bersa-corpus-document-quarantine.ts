@@ -337,7 +337,7 @@ async function handleQuarantine(request) {
     const finalUrl = new URL(typeof payload.sourceUrl === "string" && payload.sourceUrl.trim() ? payload.sourceUrl : requestedUrl.toString());
     if (!isSafeBersaPublicHttpsUrl(requestedUrl.toString()) || !isSafeBersaPublicHttpsUrl(finalUrl.toString())
       || !isAllowedTrustedDocumentRedirect(requestedUrl.toString(), finalUrl.toString())) {
-      return Response.json({ error: "L’URL finale ne correspond pas à un domaine HTTPS d’éditeur autorisé par BERSA." }, { status: 422 });
+      return Response.json({ error: "La source ou sa redirection ne correspond pas à une adresse HTTPS publique valide." }, { status: 422 });
     }
 
     const nativeExtraction = isImage
