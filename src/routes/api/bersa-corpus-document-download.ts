@@ -253,11 +253,42 @@ async function handleDownload(request: Request) {
       // Binaire inconnu : il reste téléchargeable, sans interprétation ni exécution.
       contentType = "application/octet-stream";
     }
-    const name = (candidate.title || "document-bersa").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "document-bersa";
+    const disposition = response.headers.get("content-disposition") || "";
+    const encodedFilename = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+    const plainFilename = disposition.match(/filename="?([^";]+)"?/i)?.[1];
+    let originalFilename = "";
+    try { originalFilename = encodedFilename ? decodeURIComponent(encodedFilename) : plainFilename || ""; } catch { originalFilename = plainFilename || ""; }
+    const pathExtension = current.pathname.match(/\.[a-z0-9]{1,8}$/i)?.[0] || "";
+    const mimeExtensions: Record<string, string> = {
+      "application/pdf": ".pdf",
+      "application/msword": ".doc",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+      "application/vnd.oasis.opendocument.text": ".odt",
+      "application/rtf": ".rtf",
+      "application/epub+zip": ".epub",
+      "application/vnd.ms-excel": ".xls",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+      "application/vnd.oasis.opendocument.spreadsheet": ".ods",
+      "application/vnd.ms-powerpoint": ".ppt",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+      "application/vnd.oasis.opendocument.presentation": ".odp",
+      "text/html": ".html", "application/xhtml+xml": ".html",
+      "text/plain": ".txt", "text/csv": ".csv", "text/markdown": ".md",
+      "application/xml": ".xml", "text/xml": ".xml", "application/json": ".json",
+      "image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp",
+      "application/zip": ".zip", "application/x-rar-compressed": ".rar", "application/x-7z-compressed": ".7z",
+      "audio/mpeg": ".mp3", "video/mp4": ".mp4",
+    };
+    const extension = contentType === "text/html" || contentType === "application/xhtml+xml"
+      ? ".html" : pathExtension || mimeExtensions[contentType] || "";
+    const fallbackName = (candidate.title || "document-bersa").normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || "document-bersa";
+    const suppliedName = (originalFilename || fallbackName).split(/[\\/]/).pop() || fallbackName;
+    const safeName = suppliedName.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-|-$/g, "").slice(0, 120) || fallbackName;
+    const filename = /\.[a-z0-9]{1,8}$/i.test(safeName) ? safeName : safeName + (extension || ".bin");
     return new Response(bytes, {
       headers: {
         "content-type": contentType,
-        "content-disposition": 'attachment; filename="' + name + (contentType === "application/pdf" ? ".pdf" : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx" : contentType === "text/html" || contentType === "application/xhtml+xml" ? ".html" : contentType.includes("xml") ? ".xml" : contentType === "text/csv" ? ".csv" : contentType === "text/markdown" ? ".md" : contentType === "text/tab-separated-values" ? ".tsv" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".bin") + '"',
+        "content-disposition": 'attachment; filename="' + filename + '"',
         "content-length": String(bytes.byteLength),
         "cache-control": "no-store",
         "x-bersa-source-url": current.toString(),
