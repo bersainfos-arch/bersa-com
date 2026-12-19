@@ -8,7 +8,7 @@ import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-qua
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
-const MAX_BYTES = 50 * 1024 * 1024;
+const MAX_BYTES = 47 * 1024 * 1024;
 function safeUrl(raw: string) {
   let url = new URL(raw);
   // Certaines notices institutionnelles historiques utilisent HTTP alors que
@@ -89,7 +89,7 @@ function inspectPublicDownloadLinks(html: string, pageUrl: string) {
 
 async function readLimitedBody(response: Response) {
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > MAX_BYTES) throw new Error("Document supérieur à 50 Mio : téléchargement direct refusé.");
+  if (declared > MAX_BYTES) throw new Error("Document supérieur à 47 Mio : téléchargement direct refusé.");
   const reader = response.body?.getReader();
   if (!reader) throw new Error("Contenu du document inaccessible.");
   const chunks: Uint8Array[] = [];
