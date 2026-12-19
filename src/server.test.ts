@@ -32,29 +32,44 @@ describe("BERSA AI web search parsers", () => {
 describe("BERSA AI public page retrieval", () => {
   it("follows a limited public redirect and records the final page content", async () => {
     const pageText = "Contenu principal de la page publique. ".repeat(12);
+    const robots = () => new Response("User-agent: *\\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } });
     const fetchMock = vi.fn()
+      .mockResolvedValueOnce(robots())
       .mockResolvedValueOnce(new Response("", { status: 302, headers: { location: "https://example.org/final" } }))
+      .mockResolvedValueOnce(robots())
       .mockResolvedValueOnce(new Response("<html><title>Page finale</title><main>" + pageText + "</main></html>", {
         status: 200, headers: { "content-type": "text/html; charset=utf-8" },
       }));
     vi.stubGlobal("fetch", fetchMock);
     const source = { title: "Résultat", url: "https://example.com/start", excerpt: "Extrait initial", provider: "Bing" as const };
     const result = await readSearchPage(source);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(result.url).toBe("https://example.org/final");
     expect(result.title).toBe("Page finale");
     expect(result.contentFetched).toBe(true);
     expect(result.excerpt).toContain("Contenu principal");
   });
 
-  it("refuses redirects to private network addresses", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(new Response("", {
-      status: 302, headers: { location: "http://127.0.0.1/private" },
+  it("does not read pages disallowed by the site's robots.txt", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response("User-agent: *\\nDisallow: /private", {
+      status: 200, headers: { "content-type": "text/plain" },
     }));
+    vi.stubGlobal("fetch", fetchMock);
+    const source = { title: "Résultat", url: "https://blocked.example.org/private/report", excerpt: "Extrait initial", provider: "Bing" as const };
+    const result = await readSearchPage(source);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(result).toEqual(source);
+    expect(result.contentFetched).toBeUndefined();
+  });
+
+  it("refuses redirects to private network addresses", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response("User-agent: *\\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } }))
+      .mockResolvedValueOnce(new Response("", { status: 302, headers: { location: "http://127.0.0.1/private" } }));
     vi.stubGlobal("fetch", fetchMock);
     const source = { title: "Résultat", url: "https://example.com/start", excerpt: "Extrait initial", provider: "Bing" as const };
     const result = await readSearchPage(source);
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(result.url).toBe(source.url);
     expect(result.contentFetched).toBeUndefined();
   });
@@ -90,7 +105,7 @@ describe("BERSA AI Worker binding", () => {
     expect(requested.some((url) => url.includes("site%3Afacebook.com"))).toBe(true);
     expect(requested.some((url) => url.includes("filetype%3Apdf"))).toBe(true);
     expect(payload.sources.some((source) => source.url.includes("reddit.com"))).toBe(true);
-    expect(requested.length).toBeLessThanOrEqual(20);
+    expect(requested.length).toBeLessThanOrEqual(50);
   });
 
   it("returns direct document files from the dedicated Google document search, not publisher homepages", async () => {
