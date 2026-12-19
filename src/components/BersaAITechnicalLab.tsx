@@ -1765,7 +1765,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <Button type="button" size="lg" variant="outline" className="min-h-12 w-full justify-center" onClick={() => setWorkflowStep(1)}>← Précédent</Button>
           <Button type="button" size="lg" className="min-h-12 w-full justify-center" disabled={!selectedQuarantineDocumentIds.length || quarantineListBusy || qualityBusy}
             onClick={() => void validateSelectedQuarantineDocuments()}>
-            {qualityBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <ShieldCheck className="mr-2 size-4" />}Vérifier et approuver →
+            {qualityBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <ShieldCheck className="mr-2 size-4" />}Vérifier →
           </Button>
         </div>
       </section>}
