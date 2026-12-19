@@ -134,10 +134,36 @@ async function handleOperatorCheck(request) {
       p_dossier_id: dossierId, p_limit: limit,
     });
     if (error) throw new Error(error.message);
-    const documents = Array.isArray(data) ? data : [];
-    return Response.json({ dossierId, documents, trainingEligible: documents.length > 0 && documents.every((document) => document.training_eligible === true) }, {
-      headers: { "cache-control": "no-store" },
-    });
+    const listedDocuments = Array.isArray(data) ? data : [];
+    // Automatically validate each quarantined item when the operator opens its dossier.
+    // Eligibility is granted only after the same server-side checks used by the explicit
+    // validation action: extracted bytes and preserved original bytes must both match SHA-256.
+    const documents = await Promise.all(listedDocuments.map(async (listedDocument) => {
+      if (listedDocument.training_eligible === true || typeof listedDocument.document_id !== "string") return listedDocument;
+      try {
+        const verifyUrl = new URL(request.url);
+        verifyUrl.search = "?documentId=" + encodeURIComponent(listedDocument.document_id);
+        const verifiedResponse = await handleOperatorCheck(new Request(verifyUrl, {
+          headers: { authorization: request.headers.get("authorization") || "" },
+        }));
+        const verified = await verifiedResponse.json() as { integrityVerified?: boolean; originalIntegrityVerified?: boolean };
+        if (!verifiedResponse.ok || verified.integrityVerified !== true || verified.originalIntegrityVerified !== true) return listedDocument;
+        const { data: marked, error: markError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
+          p_document_id: listedDocument.document_id,
+        });
+        if (markError || !marked || marked.trainingEligible !== true) return listedDocument;
+        return { ...listedDocument, training_eligible: true };
+      } catch {
+        return listedDocument;
+      }
+    }));
+    return Response.json({
+      dossierId,
+      documents,
+      trainingEligible: documents.length > 0 && documents.every((document) => document.training_eligible === true),
+      validatedCount: documents.filter((document) => document.training_eligible === true).length,
+      pendingValidationCount: documents.filter((document) => document.training_eligible !== true).length,
+    }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Consultation de la quarantaine impossible.";
     return Response.json({ error: message.slice(0, 400) }, { status: 503, headers: { "cache-control": "no-store" } });
