@@ -563,11 +563,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         } else {
           setQuarantineMessage("Document téléchargé : " + downloadedName + ". L’importation en quarantaine n’a pas abouti : " + detail + " Le fichier reste disponible au téléchargement ; relancez l’import après correction.");
         }
+      } else if (!downloadToDevice) {
+        setDownloadReady(null);
+        setDownloadFallbackUrl("");
+        setQuarantineMessage("Enregistrement non effectué : BERSA n’a pas pu récupérer le document original, il n’a donc rien ajouté à la quarantaine. " + detail + " Ouvrez le site d’origine ou réessayez avec une source accessible.");
       } else {
         setDownloadReady(null);
         setDownloadFallbackUrl("");
-        // Si le serveur distant interdit le transfert du fichier, fournir au moins
-        // une copie téléchargeable des informations effectivement disponibles.
+        // Le téléchargement de secours contient uniquement les métadonnées et l'extrait
+        // réellement fournis par le moteur ; il n'est jamais présenté comme le document original.
         const information = [
           selected.title || "Source documentaire BERSA",
           "",
