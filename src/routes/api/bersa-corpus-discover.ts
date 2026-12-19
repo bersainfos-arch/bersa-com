@@ -77,12 +77,21 @@ async function handleDiscovery(request: Request) {
     }
     const sourceUrlsByDossier = {};
     const reports = [];
+    const warnings = [...discovered.warnings];
     for (const dossierId of DOSSIERS) {
       const candidates = grouped.get(dossierId) || [];
       if (!candidates.length) continue;
-      const report = await syncBersaDiscoveredSourcesWithServer(dossierId, candidates);
-      reports.push(report);
+      // Search results must remain visible even if the optional metadata
+      // registry is temporarily unavailable. The UI can show these as
+      // unregistered links and the operator can still inspect/download them.
       sourceUrlsByDossier[dossierId] = candidates.map((source) => canonicalSourceUrl(source.url));
+      try {
+        const report = await syncBersaDiscoveredSourcesWithServer(dossierId, candidates);
+        reports.push(report);
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : "erreur inconnue";
+        warnings.push("Indexation du dossier " + dossierId + " différée : " + detail.slice(0, 180));
+      }
     }
     return Response.json({
       status: "discovery-complete",
@@ -90,7 +99,7 @@ async function handleDiscovery(request: Request) {
       sourceUrlsByDossier,
       processed: reports.reduce((total, report) => total + report.processed, 0),
       total: reports.reduce((total, report) => total + report.total, 0),
-      warnings: discovered.warnings.slice(0, 12),
+      warnings: warnings.slice(0, 20),
       trainingEligible: false,
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
