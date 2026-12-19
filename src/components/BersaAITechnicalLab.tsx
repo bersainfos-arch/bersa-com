@@ -1044,7 +1044,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           </div>)}
         </div>}
         {quarantinePreview && <div className="space-y-2 rounded-xl border bg-slate-50 p-3"><p className="text-xs font-semibold">Aperçu du texte extrait</p><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-slate-700">{quarantinePreview.content}</pre><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Télécharger le texte extrait</Button><Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Fichier original</Button></div></div>}
-      </section>
+        <div className="border-t pt-3">
+          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(2)}>Retour au document</Button>
+        </div>
+      </section>}
     </main>
   );
 }
