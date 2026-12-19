@@ -24,6 +24,7 @@ export interface ResearchResult {
 type WikiResponse = {
   query?: { search?: Array<{ title: string; snippet: string; pageid: number }> };
 };
+type WikiRestResponse = { pages?: Array<{ title?: string; key?: string; excerpt?: string; id?: number }> };
 type CrossrefResponse = {
   message?: { items?: Array<{
     title?: string[];
@@ -41,23 +42,47 @@ function cleanText(value: string): string {
 }
 
 async function searchWikipedia(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
-  // Recherche bilingue : les corpus francophones et anglophones sont complémentaires.
+  // Deux langues et un endpoint REST de secours si l’API MediaWiki classique
+  // renvoie zéro résultat ou devient momentanément indisponible.
   const languages = ["fr", "en"] as const;
   const settled = await Promise.allSettled(languages.map(async (language) => {
-    const url = new URL("https://" + language + ".wikipedia.org/w/api.php");
-    url.search = new URLSearchParams({
-      action: "query", list: "search", srsearch: query, srlimit: "10",
-      format: "json", origin: "*",
+    const apiUrl = new URL("https://" + language + ".wikipedia.org/w/api.php");
+    apiUrl.search = new URLSearchParams({
+      action: "query", list: "search", srsearch: query, srlimit: "15",
+      srwhat: "text", srprop: "snippet|timestamp", format: "json",
+      formatversion: "2", origin: "*",
     }).toString();
-    const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error("Wikimedia " + language + " HTTP " + response.status);
-    const data = await response.json() as WikiResponse;
-    return (data.query?.search ?? []).map((item) => ({
-      title: item.title,
-      url: "https://" + language + ".wikipedia.org/?curid=" + item.pageid,
-      excerpt: cleanText(item.snippet).slice(0, 700),
-      provider: "Wikimedia" as const,
-    }));
+    let primary: ResearchSource[] = [];
+    try {
+      const response = await fetch(apiUrl, { signal: boundedResearchSignal(signal, 4800), headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("MediaWiki HTTP " + response.status);
+      const data = await response.json() as WikiResponse;
+      primary = (data.query?.search ?? []).map((item) => ({
+        title: item.title,
+        url: "https://" + language + ".wikipedia.org/?curid=" + item.pageid,
+        excerpt: cleanText(item.snippet).slice(0, 700),
+        provider: "Wikimedia" as const,
+      }));
+    } catch {
+      // Le point d’accès REST prend le relais sans bloquer les autres fournisseurs.
+    }
+    if (primary.length) return primary;
+    const restUrl = new URL("https://" + language + ".wikipedia.org/w/rest.php/v1/search/page");
+    restUrl.search = new URLSearchParams({ q: query, limit: "15" }).toString();
+    const fallback = await fetch(restUrl, { signal: boundedResearchSignal(signal, 4800), headers: { Accept: "application/json" } });
+    if (!fallback.ok) throw new Error("Wikimedia " + language + " REST HTTP " + fallback.status);
+    const data = await fallback.json() as WikiRestResponse;
+    return (data.pages ?? []).flatMap((item) => {
+      const title = item.title?.trim();
+      const key = item.key?.trim();
+      if (!title || !key) return [];
+      return [{
+        title,
+        url: "https://" + language + ".wikipedia.org/wiki/" + key.split("/").map(encodeURIComponent).join("/"),
+        excerpt: cleanText(item.excerpt || "").slice(0, 700),
+        provider: "Wikimedia" as const,
+      }];
+    });
   }));
   return settled.flatMap((result) => result.status === "fulfilled" ? result.value : []);
 }
