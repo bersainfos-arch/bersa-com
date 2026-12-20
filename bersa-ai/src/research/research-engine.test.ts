@@ -21,7 +21,7 @@ describe("BERSA research engine planning", () => {
 
   it("creates distinct legal research angles", () => {
     const queries = buildResearchQueries("La responsabilité pénale en RDC");
-    expect(queries).toHaveLength(12);
+    expect(queries).toHaveLength(14);
     expect(queries[1]).toContain("jurisprudence");
     expect(queries[2]).toContain("Journal officiel");
     expect(queries[2]).toContain("site:journalofficiel.cd");
@@ -47,6 +47,8 @@ describe("BERSA research engine planning", () => {
     expect(queries.some((query) => query.includes("site:journalofficiel.cd") && query.includes("site:radiookapi.net"))).toBe(true);
     expect(queries.some((query) => query.includes("article scientifique") && query.includes("site:ajol.info"))).toBe(true);
     expect(queries.some((query) => query.includes("document PDF"))).toBe(true);
+    expect(queries.some((query) => query.includes("site:medium.com") && query.includes("site:radiookapi.net"))).toBe(true);
+    expect(queries.some((query) => query.includes("site:reddit.com") && query.includes("site:quora.com"))).toBe(true);
   });
 
   it("adds the current year to time-sensitive searches", () => {
