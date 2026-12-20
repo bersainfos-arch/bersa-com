@@ -19,6 +19,13 @@ export interface BersaCorpusStoredBatch {
   readonly payloadSha256?: string;
 }
 
+export interface BersaCorpusRejectionDiagnostic {
+  readonly dossierId: string;
+  readonly recordedAt: string;
+  readonly rejectedCount: number;
+  readonly reasons: readonly { readonly reason: string; readonly count: number }[];
+}
+
 export interface BersaCorpusStoreManifest {
   readonly format: "BERSA-CORPUS-BATCHES";
   readonly version: 1;
@@ -28,6 +35,8 @@ export interface BersaCorpusStoreManifest {
   readonly batches: readonly BersaCorpusStoredBatch[];
   readonly acceptedRecords: number;
   readonly rejectedRecords: number;
+  /** Durable diagnostics for rejected records that were not written as empty batches. */
+  readonly rejectionDiagnostics?: readonly BersaCorpusRejectionDiagnostic[];
 }
 
 export interface BersaCorpusStoreOptions {
@@ -87,6 +96,22 @@ function parseManifest(bytes: Uint8Array, corpusId: string, prefix: string): Ber
     || typeof manifest.updatedAt !== "string" || !Number.isFinite(Date.parse(manifest.updatedAt))
     || Date.parse(manifest.updatedAt) < Date.parse(manifest.createdAt)) {
     throw new Error("Invalid BERSA corpus manifest timestamps.");
+  }
+  if (manifest.rejectionDiagnostics !== undefined) {
+    if (!Array.isArray(manifest.rejectionDiagnostics) || manifest.rejectionDiagnostics.length > 100) {
+      throw new Error("Invalid BERSA corpus rejection diagnostics.");
+    }
+    for (const diagnostic of manifest.rejectionDiagnostics) {
+      if (!diagnostic || !BERSA_DOSSIER_IDS.has(diagnostic.dossierId)
+        || typeof diagnostic.recordedAt !== "string" || !Number.isFinite(Date.parse(diagnostic.recordedAt))
+        || !Number.isSafeInteger(diagnostic.rejectedCount) || diagnostic.rejectedCount < 1
+        || !Array.isArray(diagnostic.reasons) || diagnostic.reasons.length > 20
+        || diagnostic.reasons.some((item) => !item || typeof item.reason !== "string"
+          || !item.reason.trim() || item.reason.length > 240
+          || !Number.isSafeInteger(item.count) || item.count < 1)) {
+        throw new Error("Invalid BERSA corpus rejection diagnostic entry.");
+      }
+    }
   }
   const keys = new Set<string>();
   const batchIds = new Set<string>();
@@ -172,6 +197,62 @@ export async function readBersaCorpusStoreManifest(
   const corpusId = safePart(options.corpusId);
   const bytes = await store.get(`${prefix}/${corpusId}/manifest.json`);
   return bytes ? parseManifest(bytes, corpusId, prefix) : null;
+}
+
+/**
+ * Persist rejection-only attempts in the mutable manifest. This records why
+ * quarantine documents did not enter training without fabricating an empty
+ * batch or changing the accepted/rejected batch totals.
+ */
+export async function appendBersaCorpusRejectionDiagnostics(
+  store: BersaArtifactStore,
+  options: BersaCorpusStoreOptions,
+  input: {
+    readonly dossierId: string;
+    readonly rejectedCount: number;
+    readonly reasons: readonly { readonly reason: string; readonly count: number }[];
+  },
+): Promise<BersaCorpusStoreManifest> {
+  const prefix = safePart(options.prefix);
+  const corpusId = safePart(options.corpusId);
+  const dossierId = safePart(input.dossierId);
+  if (!BERSA_DOSSIER_IDS.has(dossierId)
+    || !Number.isSafeInteger(input.rejectedCount) || input.rejectedCount < 1
+    || !Array.isArray(input.reasons) || input.reasons.length > 20
+    || input.reasons.some((item) => !item || typeof item.reason !== "string"
+      || !item.reason.trim() || item.reason.length > 240
+      || !Number.isSafeInteger(item.count) || item.count < 1)) {
+    throw new Error("Invalid BERSA corpus rejection diagnostic input.");
+  }
+  const manifestKey = `${prefix}/${corpusId}/manifest.json`;
+  const current = await readBersaCorpusStoreManifest(store, { prefix, corpusId });
+  const now = new Date().toISOString();
+  const diagnostic: BersaCorpusRejectionDiagnostic = {
+    dossierId,
+    recordedAt: now,
+    rejectedCount: input.rejectedCount,
+    reasons: input.reasons.slice(0, 20).map((item) => ({
+      reason: item.reason.trim().slice(0, 240),
+      count: item.count,
+    })),
+  };
+  const next: BersaCorpusStoreManifest = {
+    format: "BERSA-CORPUS-BATCHES",
+    version: 1,
+    corpusId,
+    createdAt: current?.createdAt ?? now,
+    updatedAt: now,
+    batches: current?.batches ?? [],
+    acceptedRecords: current?.acceptedRecords ?? 0,
+    rejectedRecords: current?.rejectedRecords ?? 0,
+    rejectionDiagnostics: [...(current?.rejectionDiagnostics ?? []), diagnostic].slice(-100),
+  };
+  await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(next)), {
+    "content-type": "application/json",
+    "bersa-format": "corpus-manifest-v1",
+    "bersa-mutable": "true",
+  });
+  return next;
 }
 
 /**
@@ -302,6 +383,7 @@ export async function appendBersaPreparedCorpusBatch(
     batches: [...previous, batch],
     acceptedRecords: (current?.acceptedRecords ?? 0) + batch.recordCount,
     rejectedRecords: (current?.rejectedRecords ?? 0) + batch.rejectedCount,
+    ...(current?.rejectionDiagnostics ? { rejectionDiagnostics: current.rejectionDiagnostics } : {}),
   };
   await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(next)), {
     "content-type": "application/json",
