@@ -175,7 +175,7 @@ export async function trainBersaStreamingFromStoredCorpus(
     const missingTraining = sourceDocumentIds.filter((id) => !trainingCounts.has(`${id}::pilot-train`));
     if (missingSplits.length || missingTraining.length) {
       throw new Error(
-        "BERSA training blocked before weight allocation: every approved document must yield at least one independent train, validation and test example. Insufficient documents: "
+        "BERSA training blocked before weight allocation: every included document must yield at least one independent train, validation and test example. Insufficient documents: "
         + [...new Set([...missingTraining, ...missingSplits])].join(", "),
       );
     }
