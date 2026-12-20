@@ -842,7 +842,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         error?: string; characterCount?: number; extractionPending?: boolean;
         document?: { sha256?: string; documentId?: string; candidateId?: string }; ocrRequired?: boolean;
       };
-      if (!response.ok && result.ocrRequired && (isPdf || isImage) && quarantinePdfFile) {
+      if (result.ocrRequired && (isPdf || isImage) && quarantinePdfFile) {
         let ocrFailure = "";
         try {
           setQuarantineMessage("Reconnaissance du texte du document…");
