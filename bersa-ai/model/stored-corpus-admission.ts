@@ -113,6 +113,9 @@ export async function assessBersaStoredCorpusAdmission(
   const fingerprints = new Set<string>();
   const sourceSplitByFingerprint = new Map<string, string>();
   let acceptedRecords = 0;
+  let storedRecords = 0;
+  const allStoredIds = new Set<string>();
+  const removedRecordIds = new Set(manifest?.removedRecordIds ?? []);
   let missingAttribution = 0;
   let missingSourceUrl = 0;
 
@@ -141,9 +144,12 @@ export async function assessBersaStoredCorpusAdmission(
         failures.push(`Compteur incohérent dans le lot ${batch.contentKey}.`);
       }
       for (const record of records) {
-        acceptedRecords += 1;
+        storedRecords += 1;
         if (record.dossierId !== batch.dossierId) failures.push(`Dossier incohérent : ${record.id}.`);
-        if (!record.id.trim() || ids.has(record.id)) failures.push(`Identifiant vide ou dupliqué : ${record.id || "(vide)"}.`);
+        if (!record.id.trim() || allStoredIds.has(record.id)) failures.push(`Identifiant vide ou dupliqué : ${record.id || "(vide)"}.`);
+        allStoredIds.add(record.id);
+        if (removedRecordIds.has(record.id)) continue;
+        acceptedRecords += 1;
         ids.add(record.id);
         if (!record.contentFingerprint || record.contentFingerprint !== corpusFingerprint(record.text)) {
           failures.push(`Empreinte de contenu incohérente : ${record.id}.`);
@@ -200,7 +206,10 @@ export async function assessBersaStoredCorpusAdmission(
         }
       }
     }
-    if (acceptedRecords !== manifest.acceptedRecords) failures.push("Total accepté différent du manifeste.");
+    if (storedRecords !== manifest.acceptedRecords) failures.push("Total stocké différent du manifeste.");
+    for (const removedId of removedRecordIds) {
+      if (!allStoredIds.has(removedId)) failures.push("Marqueur de suppression sans document correspondant : " + removedId + ".");
+    }
   }
 
   const presentDossiers = Object.keys(dossierCounts).filter((id) => dossierCounts[id]! > 0);
