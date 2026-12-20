@@ -25,7 +25,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [operatorSetupMessage, setOperatorSetupMessage] = useState("");
   const [corpusFile, setCorpusFile] = useState<File | null>(null);
   const [corpusDossier, setCorpusDossier] = useState("general");
-  const [corpusId, setCorpusId] = useState("bersa-general-20261216");
+  const corpusId = "bersa-general-20261216";
   const [corpusBusy, setCorpusBusy] = useState(false);
   const [workflowStep, setWorkflowStep] = useState(1);
   const [workflowDocumentReady, setWorkflowDocumentReady] = useState(false);
@@ -1445,12 +1445,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
 
       {workflowStep === 4 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
         <h2 className="text-base font-bold text-slate-900">Intégration au corpus BERSA-LM</h2>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-700">Identifiant du corpus</span>
-          <input value={corpusId} onChange={(event) => setCorpusId(event.target.value)} maxLength={65} className="h-11 w-full rounded-lg border px-3 text-sm" />
-        </label>
-        <p className="text-xs text-slate-500">{qualityReport.filter((item) => item.valid).length} document(s) vérifié(s) · {qualityReport.filter((item) => !item.valid).length} document(s) à corriger · {new Set(quarantineDocuments.filter((item) => selectedQuarantineDocumentIds.includes(item.document_id)).map((item) => item.dossier_id)).size} dossier(s)</p>
-        {qualityReport.some((item) => !item.valid) && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Vous pouvez poursuivre la navigation. Les documents incomplets restent exclus de l’intégration tant que leur extraction n’est pas corrigée et vérifiée.</p>}
         {corpusMessage && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{corpusMessage}</p>}
         <div className="grid grid-cols-2 gap-2 border-t pt-3">
           <Button type="button" size="lg" variant="outline" onClick={() => setWorkflowStep(3)}>← Précédent</Button>
