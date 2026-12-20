@@ -23,7 +23,7 @@ const DOSSIERS = new Set([
   "history-culture", "technology", "economy-development", "health", "environment",
 ]);
 
-function canonicalSourceUrl(raw: string): string {
+export function canonicalizeBersaCorpusSourceUrl(raw: string): string {
   const url = new URL(raw);
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
     throw new Error("BERSA corpus source must be a public HTTP(S) URL.");
@@ -38,7 +38,7 @@ function canonicalSourceUrl(raw: string): string {
   return url.toString();
 }
 
-async function expectedCandidateId(dossierId: string, canonicalUrl: string): Promise<string> {
+export async function createBersaCorpusCandidateId(dossierId: string, canonicalUrl: string): Promise<string> {
   const bytes = new TextEncoder().encode(dossierId + "\n" + canonicalUrl);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -67,12 +67,12 @@ export async function prepareBersaCorpusImport(
     }
     let canonicalUrl: string;
     try {
-      canonicalUrl = canonicalSourceUrl(input.sourceUrl ?? "");
+      canonicalUrl = canonicalizeBersaCorpusSourceUrl(input.sourceUrl ?? "");
     } catch {
       rejectedBeforePreparation.push({ id, reason: "URL source absente ou invalide." });
       continue;
     }
-    if (await expectedCandidateId(input.dossierId, canonicalUrl) !== input.candidateId) {
+    if (await createBersaCorpusCandidateId(input.dossierId, canonicalUrl) !== input.candidateId) {
       rejectedBeforePreparation.push({ id, reason: "La source ne correspond pas à l'identifiant du candidat enregistré." });
       continue;
     }
