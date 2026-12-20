@@ -15,8 +15,8 @@ function required(name: string): string {
 }
 
 async function main(): Promise<void> {
-  // The Supabase server client validates its own credentials. Check the dedicated
-  // bucket setting here so a misconfigured run stops before corpus access.
+  // The Supabase server client validates its own credentials. The private
+  // BERSA-LM bucket defaults to bersa-lm-storage; no bucket secret is needed.
   required("SUPABASE_URL");
   required("SUPABASE_SERVICE_ROLE_KEY");
 
