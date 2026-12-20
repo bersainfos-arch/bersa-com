@@ -905,7 +905,7 @@ async function handleQuarantine(request) {
       || hasIncompleteExtractionWarnings(nativeExtraction.warnings)));
     if (requiresTextRecovery && suppliedOcrText.length > 1_000_000) {
       return Response.json({
-        error: "Le texte OCR dépasse la limite de 500 000 caractères par document.",
+        error: "Le texte OCR dépasse la limite de 1 000 000 caractères par document.",
         extractedCharacters: suppliedOcrText.length,
         maximumCharacters: 1_000_000,
       }, { status: 413 });
