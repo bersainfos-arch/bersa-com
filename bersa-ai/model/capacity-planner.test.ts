@@ -2,6 +2,21 @@ import { describe, expect, it } from "vitest";
 import { BERSA_CAPACITY_CANDIDATES, planBersaModelCapacity } from "./capacity-planner";
 
 describe("BERSA adaptive model capacity planner", () => {
+  it("keeps the same vocabulary and context envelope across every capacity tier", () => {
+    const reference = BERSA_CAPACITY_CANDIDATES.find(
+      (candidate) => candidate.config.name === "BERSA-LM-110M",
+    )!;
+    for (const candidate of BERSA_CAPACITY_CANDIDATES) {
+      expect(candidate.config.vocabularySize).toBe(reference.config.vocabularySize);
+      expect(candidate.config.maximumSequenceLength).toBe(reference.config.maximumSequenceLength);
+    }
+    const micro = BERSA_CAPACITY_CANDIDATES.find(
+      (candidate) => candidate.config.name === "BERSA-MICRO",
+    )!;
+    expect(micro.config.hiddenSize).toBeLessThan(reference.config.hiddenSize);
+    expect(micro.config.layerCount).toBeLessThan(reference.config.layerCount);
+  });
+
   it("selects the largest candidate that fits measured memory and disk", () => {
     const plan = planBersaModelCapacity({
       measurements: {
