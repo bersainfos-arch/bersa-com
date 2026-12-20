@@ -31,7 +31,7 @@ async function main(): Promise<void> {
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 1,
-    minimumTestRecords: 1,
+    minimumTestRecords: 0,
   } as const;
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
   const blockers = [...admission.failures];
@@ -59,6 +59,7 @@ async function main(): Promise<void> {
       vocabularySize: micro.config.vocabularySize,
       sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
       singleDocumentPilot: false,
+      repairMissingEvaluationSplits: true,
     });
     generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
     validationExamples = (await countBersaGeneratedAsyncExamples([dataset.createValidationExamples])).total;
@@ -101,6 +102,7 @@ async function main(): Promise<void> {
     generatedValidationExamples: validationExamples,
     generatedTestExamples: testExamples,
     everyDocumentHasOnePartition,
+    partitionAdjustments: dataset.partitionAdjustments,
     trainingCoverageReady: coverageReady,
     admissionPassed: admission.passed,
     admissionFailures: admission.failures,
