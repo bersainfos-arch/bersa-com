@@ -104,6 +104,14 @@ async function readVersion(store: BersaArtifactStore, versionId: string): Promis
   return record;
 }
 
+/** Read an immutable candidate/version record for diagnostics without changing registry state. */
+export async function getBersaModelVersionRecord(
+  store: BersaArtifactStore,
+  versionId: string,
+): Promise<BersaModelVersionRecord> {
+  return readVersion(store, validateId(versionId, "versionId"));
+}
+
 async function writeVersion(store: BersaArtifactStore, record: BersaModelVersionRecord): Promise<void> {
   await store.put(keyFor(record.versionId), new TextEncoder().encode(JSON.stringify(record)), {
     "content-type": "application/json",
