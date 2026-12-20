@@ -50,6 +50,17 @@ describe("BERSA public search provider resilience", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("puts a forbidden provider in cooldown instead of calling it repeatedly", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("forbidden", { status: 403 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const url = "https://zenodo-cooldown-test.invalid/api/records";
+    const first = await fetchPublicSearchProvider(url);
+    const second = await fetchPublicSearchProvider(url);
+    expect(first.status).toBe(403);
+    expect(second.status).toBe(503);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("does not retry permanent HTTP 403 responses", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("forbidden", { status: 403 }));
     vi.stubGlobal("fetch", fetchMock);
