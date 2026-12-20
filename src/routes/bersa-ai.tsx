@@ -6,8 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { BersaAIWritingPage } from "@/components/BersaAIWritingPage";
 import { BersaAILibraryPanel } from "@/components/BersaAILibraryPanel";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
-import { searchPublicWeb } from "../../bersa-ai/src/public-web-research";
-import { buildBersaResearchAnswer } from "../../bersa-ai/src/research-answer";
+import { buildResearchEvidenceContext, searchPublicWeb } from "../../bersa-ai/src/public-web-research";
+import { streamHostedBersaResponse } from "../../bersa-ai/src/browser-engine";
 import { cleanAssistantText, toPlainAssistantText } from "../../bersa-ai/src/assistant-text";
 import { shouldResearchBersaMessage } from "../../bersa-ai/src/browser-engine";
 
@@ -641,16 +641,40 @@ function BersaAIPage() {
               : message), updatedAt: Date.now() }
           : chat));
       }
-      answer = buildBersaResearchAnswer({
-        question: text,
-        sources: visibleSources,
-        knowledgeContext: knowledge.context,
-        dataAnalysisContext: dataAnalysis,
-      });
-      if (!answer.trim()) throw new Error("BERSA Recherche n'a pas pu préparer une réponse documentaire.");
-      setChats((previous) => previous.map((chat) => chat.id === chatId
-        ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
-        : chat));
+      // Le chat utilise maintenant le transport serveur BERSA et son moteur
+      // conversationnel expérimental, au lieu de remplacer systématiquement
+      // la réponse par une fiche documentaire préparée dans le navigateur.
+      // Les références web gardent exactement la numérotation affichée (20 max).
+      const externalEvidence = buildResearchEvidenceContext(liveSources.slice(0, 20));
+      const chatResearchContext = [
+        externalEvidence,
+        knowledge.context.trim()
+          ? "CONTEXTE DOCUMENTAIRE PERSONNEL BERSA:\n" + knowledge.context.slice(0, 1_400)
+          : "",
+        dataAnalysis.trim()
+          ? "ANALYSE LOCALE DES DONNÉES:\n" + dataAnalysis.slice(0, 900)
+          : "",
+      ].filter(Boolean).join("\n\n");
+      const engineMessages = history.slice(-8)
+        .filter((message) => (message.role === "user" || message.role === "assistant") && message.content.trim())
+        .map((message) => ({ role: message.role as "user" | "assistant", content: message.content }));
+      for await (const chunk of streamHostedBersaResponse(
+        engineMessages,
+        controller.signal,
+        0,
+        {
+          maxTokens: 1536,
+          temperature: 0.35,
+          research: false,
+          researchContext: chatResearchContext,
+        },
+      )) {
+        answer += chunk;
+        setChats((previous) => previous.map((chat) => chat.id === chatId
+          ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message), updatedAt: Date.now() }
+          : chat));
+      }
+      if (!answer.trim()) throw new Error("Le moteur conversationnel BERSA n'a retourné aucun texte.");
       showResponseStartRef.current = true;
     } catch (error) {
       const wasCancelled = error instanceof DOMException && error.name === "AbortError";
