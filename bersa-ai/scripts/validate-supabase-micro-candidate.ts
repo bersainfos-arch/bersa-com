@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { BERSA_MICRO_CONFIG, countBersaParameters } from "../model/architecture";
-import { BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES } from "../model/micro-pilot-config";
+import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES } from "../model/micro-pilot-config";
 import { decodeBersaArtifactManifest, verifyBersaArtifactShards } from "../model/artifact-store";
 import { createServerBersaModelVersionRegistry } from "../model/model-version-registry.server";
 import type { BersaModelValidationReport, BersaModelVersionRecord } from "../model/model-version-registry";
@@ -160,7 +160,9 @@ async function main(): Promise<void> {
       minimumTestSourceGroups: 1,
       minimumTrainingSourceGroups: 1,
     });
-    await assertBersaGeneratedAsyncExampleCoverage([dataset.createTrainingExamples], 1_000, ["general"]);
+    await assertBersaGeneratedAsyncExampleCoverage(
+      [dataset.createTrainingExamples], BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, ["general"],
+    );
     if (dataset.manifestFingerprint !== trainingReport.corpusFingerprint) {
       throw new Error("BERSA corpus changed after candidate training; validation refused.");
     }
@@ -185,7 +187,7 @@ async function main(): Promise<void> {
     const actualDossierIds = validation.byDossier.map((group) => group.groupId).sort();
     if (validation.overall.examples !== validationReportExamples
       || validation.overall.examples < BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES
-    || test.overall.examples < BERSA_MICRO_MINIMUM_TEST_EXAMPLES
+      || test.overall.examples < BERSA_MICRO_MINIMUM_TEST_EXAMPLES
       || validation.overall.perplexity === null || validation.overall.perplexity > 100
       || test.overall.perplexity === null || test.overall.perplexity > 100
       || !closeEnough(validation.overall.loss, trainingReport.finalValidation.loss)
