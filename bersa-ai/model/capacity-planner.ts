@@ -133,12 +133,20 @@ export function planBersaModelCapacity(options: {
   readonly requiredDiskBytes: number;
   readonly maximumTokenizerBytes: number;
   readonly runtimeReserveBytes?: number;
+  /** When set, assess exactly this tier and never silently fall back to a larger/smaller one. */
+  readonly requestedModelName?: string;
 }): BersaCapacityPlan {
   const rejected: Array<{ name: string; parameterCount: number; blockers: readonly string[] }> = [];
   let selected: BersaCapacityCandidate | null = null;
   let assessment: BersaComputeHostPreflight | null = null;
+  const candidates = options.requestedModelName
+    ? BERSA_CAPACITY_CANDIDATES.filter((candidate) => candidate.config.name === options.requestedModelName)
+    : BERSA_CAPACITY_CANDIDATES;
+  if (options.requestedModelName && candidates.length === 0) {
+    throw new Error(`Unsupported BERSA capacity profile: ${options.requestedModelName}.`);
+  }
 
-  for (const candidate of BERSA_CAPACITY_CANDIDATES) {
+  for (const candidate of candidates) {
     const result = assessBersaComputeHost({
       config: candidate.config,
       measurements: {
