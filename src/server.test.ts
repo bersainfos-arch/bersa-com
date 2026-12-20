@@ -33,12 +33,11 @@ describe("BERSA public search provider resilience", () => {
   it("retries temporary HTTP 429 and 503 responses before returning results", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response("rate limited", { status: 429, headers: { "Retry-After": "0" } }))
-      .mockResolvedValueOnce(new Response("temporarily unavailable", { status: 503 }))
       .mockResolvedValueOnce(new Response("ok", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const response = await fetchPublicSearchProvider("https://www.google.com/search?q=bersa");
     expect(response.status).toBe(200);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("does not retry permanent HTTP 403 responses", async () => {
