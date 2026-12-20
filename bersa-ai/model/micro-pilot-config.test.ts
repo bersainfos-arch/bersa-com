@@ -9,8 +9,8 @@ const valid = {
 };
 
 describe("parseBersaMicroPilotConfig", () => {
-  it("keeps the one-document pilot gate at one real example per dossier", () => {
-    expect(BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER).toBe(1);
+  it("requires at least one thousand real training examples per dossier", () => {
+    expect(BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER).toBe(1_000);
   });
 
   it("accepts the complete-corpus pilot configuration", () => {
