@@ -1,77 +1,60 @@
-# BERSA-LM — guide opérateur pour rechercher, conserver et importer les documents
+# BERSA-LM — parcours opérateur simplifié
 
-Ce guide décrit le flux technique de la branche `icon-512.png`. La recherche et la conservation ne lancent jamais l'entraînement. L'admission repose sur la provenance vérifiable, l'intégrité des fichiers, la qualité de l'extraction et l'absence de doublons. Une revue juridique ou une preuve de licence n'est pas un contrôle technique bloquant dans ce flux ; l'opérateur reste responsable de n'utiliser que des contenus dont l'utilisation par BERSA est légalement permise. Les éventuelles informations d'autorisation sont conservées comme métadonnées facultatives.
+Ce guide correspond au parcours mobile à cinq étapes de la branche `icon-512.png`. La recherche, la quarantaine, la vérification et l'intégration sont distinctes de l'entraînement. Le pipeline ne demande aucune analyse de licence, preuve ou décision juridique comme condition technique ; il conserve toutefois l'URL, le titre et les métadonnées de provenance. Les conditions d'accès des sites ne sont jamais contournées.
 
-## 1. Rechercher et ouvrir une source
+## 1. Recherche
 
-Dans le Laboratoire BERSA, effectuer la recherche documentaire, puis ouvrir le résultat. Le lecteur affiche le site d'origine et ses liens de fichiers. Les boutons de téléchargement et d'enregistrement conservent les fichiers disponibles. Une source externe qui ne peut pas être ouverte ou téléchargée n'est pas considérée comme un document acquis.
+- Rechercher un sujet dans le Laboratoire BERSA.
+- Ouvrir le résultat pour consulter la page originale et ses liens.
+- Télécharger le fichier disponible ou enregistrer la page en DOCX.
+- Une notice de recherche ou un extrait court n'est pas considéré comme un document intégral.
 
-Les notices de recherche servent à identifier les sources. Elles ne constituent pas le texte d'entraînement.
+## 2. Quarantaine
 
-## 2. Conserver le document en quarantaine
+Deux actions documentaires sont disponibles :
+- **Intégrer manuellement** : choisir un fichier local depuis le téléphone si l'enregistrement automatique a échoué.
+- **Enregistrer en quarantaine** : conserver le fichier original et le texte extrait dans le bucket privé `bersa-lm-storage`.
 
-Le point d'entrée serveur est `POST /api/bersa-corpus-document-quarantine`. L'accès est réservé à une session opérateur BERSA authentifiée.
+Le serveur conserve l'URL demandée et finale, le titre disponible, le type MIME, la méthode d'acquisition, la taille, les avertissements et les empreintes SHA-256. Les originaux ne sont pas remplacés par les textes OCR.
 
-- Conserver le document original dans le bucket privé `bersa-lm-storage`.
-- Extraire le texte et les métadonnées disponibles : titre, auteurs, date, DOI, résumé, format, nombre de pages connu, mots, paragraphes et caractères.
-- Conserver l'URL demandée et l'URL finale, le type MIME, la méthode d'extraction, l'empreinte SHA-256, la taille source et les avertissements.
-- Garder le document en quarantaine jusqu'à la vérification technique.
-- Les pages de CAPTCHA, de vérification humaine, d'accès refusé et de connexion ne sont pas des documents.
-- Un texte vide, trop court, corrompu, tronqué ou issu d'un OCR partiel ne devient pas éligible par simple clic.
+## 3. Vérification
 
-La validation technique est déclenchée par `POST /api/bersa-corpus-document-quarantine?action=validate`. Elle vérifie le document et son original, les empreintes, les chemins de stockage et les seuils d'extraction. Une preuve de licence ou une décision juridique n'est pas exigée par cette fonction.
+Le bouton **Vérifier** contrôle :
+- la présence et l'intégrité de l'original ;
+- l'intégrité du texte extrait et les empreintes SHA-256 ;
+- la provenance et les métadonnées nécessaires ;
+- au moins 200 caractères exploitables ;
+- l'absence d'OCR partiel ou d'extraction encore en attente.
 
-## 3. Préparer le fichier JSONL
+Pour les PDF et images incomplets, le bouton **Vérifier** tente d'abord une reprise OCR sur l'original conservé. Les documents incomplets restent exclus de l'intégration jusqu'à réussite des contrôles techniques.
 
-Un fichier JSONL contient un objet JSON par ligne non vide. Chaque enregistrement doit correspondre exactement à un document privé de la quarantaine.
+## 4. Intégration
 
-Champs requis :
-- `id` : identifiant stable et unique ;
-- `title` : titre du document ;
-- `text` : texte exact extrait et conservé en quarantaine ;
-- `language` : langue, par exemple `fr` ou `en` ;
-- `sourceUrl` : URL HTTPS canonique réellement enregistrée ;
-- `candidateId` : empreinte SHA-256 du candidat ;
-- `quarantineDocumentId` : UUID du document de quarantaine ;
-- `attribution` : auteur ou organisme et référence bibliographique, lorsque disponibles.
+Le bouton **Intégrer** effectue directement, depuis les documents sélectionnés en quarantaine :
+- l'indexation documentaire ;
+- la préparation des enregistrements d'entraînement ;
+- l'écriture des lots, manifestes et empreintes dans Supabase Storage privé.
 
-Champs facultatifs : `authorization`, `includeInTraining`, `rightsReview`, `publicationDate`, `doi`, `abstract`, `format`, `pageCount`, `wordCount`, `paragraphCount`, `metadataText`, `warnings`. Les champs d'autorisation hérités peuvent être conservés pour la traçabilité ; ils ne constituent pas une condition d'admission.
+Le stockage d'artefacts utilise le bucket privé existant `bersa-lm-storage`, sous le préfixe `bersa-ai/`. Aucun fichier JSONL intermédiaire ni import manuel séparé n'est nécessaire dans le parcours mobile. Une réintégration d'un document déjà indexé peut compléter la préparation des lots si une précédente tentative n'avait créé que l'index.
 
-Le serveur compare l'identifiant du document, le candidat, le dossier, l'URL et le texte JSONL avec le document privé stocké. Il relit le contenu de Supabase Storage et recalcule SHA-256. Un texte modifié ou une URL qui ne correspond pas à la source enregistrée est rejeté.
+## 5. Résultat et pilote MICRO
 
-## 4. Importer dans Supabase
+L'écran Résultat distingue :
+- les documents indexés ;
+- les nouveaux documents préparés ;
+- le nombre total d'enregistrements durables du corpus ;
+- les éventuelles erreurs d'import.
 
-L'import s'effectue depuis le Laboratoire BERSA via `POST /api/bersa-corpus-import`.
+Lorsque le corpus contient des enregistrements persistés, le lien **Ouvrir le workflow BERSA-MICRO** mène au lancement manuel dans GitHub Actions. Le formulaire utilise par défaut le corpus `bersa-general-20261216`, une époque et un plafond prudent de 128 exemples par époque. Le versionnement est généré automatiquement si aucun identifiant n'est fourni.
 
-- Session Supabase valide et compte opérateur autorisé.
-- Un des dix dossiers techniques connus.
-- Identifiant de corpus stable et commun aux dossiers de la même génération.
-- 5 Mio maximum par requête, 1 000 lignes non vides maximum.
-- Chaque document doit déjà être techniquement validé dans la quarantaine privée.
-- Les lots, manifestes et empreintes sont enregistrés dans Supabase Storage privé sous `corpora/<corpusId>/...`.
-- Le rapport distingue les documents acceptés, rejetés, déjà présents et les doublons.
-- L'import ne démarre jamais l'entraînement.
+Le pilote accepte un seul document techniquement validé : son texte est divisé en segments train, validation et test distincts. Ce pilote vérifie le fonctionnement de la chaîne ; il ne prouve ni la qualité scientifique, ni la représentativité, ni les performances d'un modèle destiné à la production. Le candidat entraîné n'est jamais activé automatiquement.
 
-Les documents ne doivent pas être ajoutés manuellement une seconde fois lorsqu'ils sont déjà conservés dans la quarantaine. Utiliser l'identifiant du document et le même `corpusId` pour reprendre une génération interrompue.
+## 6. Sécurité et limites
 
-## 5. Préflight et premier entraînement
-
-Le workflow manuel `.github/workflows/bersa-corpus-readiness.yml` contrôle le corpus persistant sans allouer les poids du modèle. Il vérifie notamment :
-- l'intégrité du manifeste et de chaque lot ;
-- la provenance, la cohérence des dossiers et les langues requises ;
-- les partitions train, validation et test ;
-- la préparation du tokenizer MICRO ;
-- le nombre réel d'exemples de prédiction du prochain token générés par dossier.
-
-Le pilote BERSA-MICRO exige actuellement au moins 1 000 exemples d'entraînement par dossier, soit 10 000 au total, en plus des partitions de validation et de test. Un corpus de quelques documents peut donc être correctement importé sans être encore suffisant pour entraîner le modèle.
-
-Le workflow `.github/workflows/bersa-supabase-micro-training.yml` est manuel. Il utilise un runner temporaire et écrit le corpus, les checkpoints, le tokenizer, les poids et les rapports dans le stockage privé Supabase. Il n'active pas automatiquement le modèle candidat.
-
-## 6. Contrôles et sécurité
-
-- Ne jamais enregistrer les secrets Supabase dans GitHub, le navigateur ou un fichier JSONL.
-- Ne jamais marquer un document éligible si son original ou son texte ne peut pas être vérifié.
-- Ne jamais transformer une page de protection, un extrait de moteur de recherche ou un résumé très court en document intégral.
-- Ne jamais compter les lignes JSONL comme des documents ni les documents comme des exemples d'entraînement.
-- Les conversations privées, les fichiers personnels et les travaux d'utilisateurs restent exclus sauf consentement explicite et traitement approprié.
-- Les informations d'auteur, de source et d'attribution disponibles doivent être conservées. L'absence d'un champ facultatif ne doit pas conduire à inventer une donnée.
+- Les routes de quarantaine et d'intégration exigent une session opérateur authentifiée.
+- Les originaux, textes, manifestes et lots restent dans le stockage privé.
+- Un document ne devient pas admissible si son original manque, si son empreinte ne correspond pas ou si l'extraction est incomplète.
+- Les CAPTCHA, pages de connexion, accès refusés et protections anti-robot ne sont pas contournés.
+- Les données personnelles sensibles, conversations privées et fichiers personnels restent exclus sans consentement et traitement appropriés.
+- Les métadonnées absentes ne sont jamais inventées.
+- Le pilote MICRO utilise un runner temporaire GitHub Actions pour l'entraînement batch. Il ne constitue pas un serveur permanent d'inférence. Le chat BERSA-LM reste indisponible tant qu'un moteur de calcul privé BERSA n'est pas réellement raccordé.
