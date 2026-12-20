@@ -438,7 +438,9 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     trainingImportErrors,
     trainingCorpusId: collectionId,
     indexed: true,
-    trainingEligible: trainingPreparedCount > 0,
+    // Un corpus déjà importé reste admissible lors d'une réindexation idempotente,
+    // même si aucun nouvel enregistrement n'a été ajouté pendant cette requête.
+    trainingEligible: trainingCorpusTotalRecords > 0 && trainingImportErrors.length === 0,
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
 }
