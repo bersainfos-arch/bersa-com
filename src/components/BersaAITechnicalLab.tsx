@@ -1218,7 +1218,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         dossierCount: new Set(importResults.flatMap((item) => item.documents || []).map((item) => item.dossierId)).size,
         trainingPreparedCount: importResults.reduce((total, item) => total + (item.trainingPreparedCount || 0), 0),
         trainingCorpusTotalRecords: importResults.length
-          ? importResults[importResults.length - 1].trainingCorpusTotalRecords : 0,
+          ? (importResults[importResults.length - 1]?.trainingCorpusTotalRecords ?? 0) : 0,
         trainingImportErrors: importResults.flatMap((item) => item.trainingImportErrors || []),
         trainingImports: importResults.flatMap((item) => item.trainingImports || []),
         documents: importResults.flatMap((item) => item.documents || []),
