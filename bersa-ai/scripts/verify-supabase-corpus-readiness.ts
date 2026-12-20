@@ -63,9 +63,9 @@ async function main(): Promise<void> {
   if (!micro) throw new Error("BERSA-MICRO capacity profile is not registered.");
 
   // Mirror the MICRO runner's vocabulary and context so readiness cannot pass
-  // with a corpus that the actual training path will reject for low coverage.
-  // Every populated dossier participates in training. Held-out evaluation is reported
-  // when present but does not impose a corpus-size quota or block training.
+  // with a corpus that the actual training path or independent validator will reject.
+  // Every populated dossier participates in training; held-out splits must meet
+  // the same independent-example thresholds before CPU weights are allocated.
   const requiredDossierIds = Object.entries(admission.dossierCounts)
     .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
   let generatedExamples = { total: 0, byDossier: {} as Record<string, number> };
@@ -123,6 +123,7 @@ async function main(): Promise<void> {
     trainingDeferrals.push(...trainingAdmission.failures.map((failure) => "Préparation du pilote différée : " + failure));
   }
   const coverageReady = tokenizerPrepared
+    && trainingAdmission?.passed === true
     && requiredDossierIds.length > 0
     && requiredDossierIds.every((dossierId) =>
       (generatedExamples.byDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER)
