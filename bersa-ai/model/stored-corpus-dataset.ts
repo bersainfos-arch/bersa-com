@@ -65,6 +65,7 @@ export interface BersaStoredDatasetOptions extends BersaStoredCorpusAdmissionOpt
   readonly repairMissingEvaluationSplits?: boolean;
   readonly minimumValidationSourceGroups?: number;
   readonly minimumTestSourceGroups?: number;
+  readonly minimumTrainingSourceGroups?: number;
 }
 
 /** Complete admission-to-tokenized-stream bridge for the durable corpus. */
@@ -86,6 +87,7 @@ export async function prepareBersaStoredCorpusDataset(
     ...(options.repairMissingEvaluationSplits ? { repairMissingEvaluationSplits: true } : {}),
     ...(options.minimumValidationSourceGroups !== undefined ? { minimumValidationSourceGroups: options.minimumValidationSourceGroups } : {}),
     ...(options.minimumTestSourceGroups !== undefined ? { minimumTestSourceGroups: options.minimumTestSourceGroups } : {}),
+    ...(options.minimumTrainingSourceGroups !== undefined ? { minimumTrainingSourceGroups: options.minimumTrainingSourceGroups } : {}),
   });
   return { ...source, ...dataset };
 }
