@@ -918,29 +918,45 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (!successfulResponses.length) {
         throw new Error("Aucun dossier de quarantaine n’a pu être actualisé. Vos documents déjà enregistrés restent conservés ; réessayez l’actualisation.");
       }
-      const sortedDocuments = responses.flatMap((item) => item.documents).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-      // A completed OCR version supersedes the pending placeholder for the same
-      // original file. Keep one visible row while retaining both audit records.
+      const fetchedDocuments = responses.flatMap((item) => item.documents)
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      // Keep one visible row per original. A newly extracted text version
+      // supersedes its original-only placeholder without deleting the audit row.
       const latestByOriginal = new Map<string, QuarantineDocument>();
-      for (const item of sortedDocuments) {
+      for (const item of fetchedDocuments) {
         const key = item.original_storage_path || item.document_id;
         if (!latestByOriginal.has(key)) latestByOriginal.set(key, item);
       }
-      const documents = [...latestByOriginal.values()];
+      const fetchedById = new Map([...latestByOriginal.values()].map((item) => [item.document_id, item]));
+      // A failed dossier is not an empty dossier. Preserve its last known rows
+      // so a transient network/API failure cannot make saved documents vanish
+      // from the operator's working list.
+      const failedDossierIds = new Set(failedDossiers.map((item) => item.dossierId));
+      const documentsById = new Map(fetchedById);
+      if (failedDossierIds.size) {
+        for (const previous of quarantineDocuments) {
+          if (failedDossierIds.has(previous.dossier_id) && !documentsById.has(previous.document_id)) {
+            documentsById.set(previous.document_id, previous);
+          }
+        }
+      }
+      const documents = [...documentsById.values()]
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
       setQuarantineDocuments(documents);
       if (!failedDossiers.length) {
         const visibleIds = new Set(documents.map((document) => document.document_id));
         setSelectedQuarantineDocumentIds((current) => current.filter((id) => visibleIds.has(id)));
       }
-      if (failedDossiers.length) {
-        setQuarantineMessage("Liste partiellement actualisée : " + documents.length + " document(s) affiché(s). Dossiers temporairement indisponibles : " +
-          failedDossiers.map((item) => item.dossierId).join(", ") + ". Vos fichiers restent conservés ; utilisez Actualiser pour réessayer.");
-      }
       if (candidateIdToSelect) {
         const matchingDocument = documents.find((document) => document.candidate_id === candidateIdToSelect);
         if (matchingDocument) setSelectedQuarantineDocumentIds((current) => current.includes(matchingDocument.document_id) ? current : [...current, matchingDocument.document_id]);
       }
-      if (!quiet) setQuarantineMessage(documents.length + " document(s) en quarantaine.");
+      if (failedDossiers.length) {
+        setQuarantineMessage("Liste partiellement actualisée : " + documents.length + " document(s) affiché(s). Dossiers temporairement indisponibles : " +
+          failedDossiers.map((item) => item.dossierId).join(", ") + ". Vos fichiers restent conservés ; utilisez Actualiser pour réessayer.");
+      } else if (!quiet) {
+        setQuarantineMessage(documents.length + " document(s) en quarantaine.");
+      }
       return true;
     } catch (error) {
       if (!quiet) setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
