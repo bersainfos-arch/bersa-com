@@ -98,18 +98,18 @@ async function runBersaDocumentOcrInternal(
   activeProgressCallback = options.onProgress;
   activePageIndex = 0;
   activePageCount = 1;
-  options.onProgress?.(0, "Initialisation du moteur OCR français et anglais…");
-  let worker: OcrWorker;
-  try {
-    worker = await getSharedOcrWorker();
-  } catch (error) {
-    // Do not leave a stale callback attached if the first language-model
-    // initialization fails; the next queued document can retry cleanly.
-    activeProgressCallback = undefined;
-    activePageIndex = 0;
-    activePageCount = 1;
-    throw error;
-  }
+  options.onProgress?.(0, isImage
+    ? "Préparation de l’image avant reconnaissance…"
+    : "Lecture du texte PDF intégré…");
+
+  // Load Tesseract only when actual OCR is needed. Text-based PDFs can be
+  // extracted directly by PDF.js and should not pay the language-model startup
+  // cost on a phone. The shared worker remains cached for later scanned pages.
+  let worker: OcrWorker | null = null;
+  const getWorker = async (): Promise<OcrWorker> => {
+    if (!worker) worker = await getSharedOcrWorker();
+    return worker;
+  };
 
   const recognized: string[] = [];
   const warnings: string[] = [];
@@ -137,7 +137,7 @@ async function runBersaDocumentOcrInternal(
             imageInput = resizedCanvas;
           }
         }
-        const result = await recognizeWithWorker(worker, imageInput);
+        const result = await recognizeWithWorker(await getWorker(), imageInput);
         const imageText = result.text.slice(0, 500_000);
         recognized.push(imageText);
         pagesScanned = 1;
@@ -194,7 +194,7 @@ async function runBersaDocumentOcrInternal(
                 const context = canvas.getContext("2d", { alpha: false });
                 if (!context) throw new Error("Canvas indisponible pour l’OCR PDF.");
                 await page.render({ canvas, canvasContext: context, viewport }).promise;
-                const result = await recognizeWithWorker(worker, canvas);
+                const result = await recognizeWithWorker(await getWorker(), canvas);
                 // Preserve short native fragments (page numbers, headings,
                 // footnotes) instead of discarding them when OCR is needed for
                 // the scanned body of the same page. OCR sees the rendered page,
