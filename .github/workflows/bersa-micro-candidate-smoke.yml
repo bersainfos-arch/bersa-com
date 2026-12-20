@@ -1,11 +1,18 @@
 name: BERSA-MICRO — smoke test d'inférence candidat
 
 on:
+  push:
+    branches:
+      - icon-512.png
+    paths:
+      - "bersa-ai/scripts/smoke-test-supabase-micro-candidate.ts"
+      - ".github/workflows/bersa-micro-candidate-smoke.yml"
   workflow_dispatch:
     inputs:
       version_id:
         description: Identifiant exact de la version candidate BERSA-MICRO
         required: true
+        default: micro-50628586366-1
         type: string
 
 permissions:
@@ -21,7 +28,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
-      BERSA_CANDIDATE_VERSION_ID: ${{ inputs.version_id }}
+      BERSA_CANDIDATE_VERSION_ID: ${{ inputs.version_id || 'micro-50628586366-1' }}
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
