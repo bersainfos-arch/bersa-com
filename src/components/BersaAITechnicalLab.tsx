@@ -1065,8 +1065,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
     }
   }
 
-  async function resumeQuarantinedDocument(document: QuarantineDocument) {
-    if (quarantineResumeBusyIds.includes(document.document_id)) return;
+  async function resumeQuarantinedDocument(document: QuarantineDocument): Promise<boolean> {
+    if (quarantineResumeBusyIds.includes(document.document_id)) return false;
     setQuarantineResumeBusyIds((current) => [...current, document.document_id]);
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -1134,7 +1134,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
             const refreshed = await loadQuarantinedDocuments(true);
             setQuarantineMessage("Extraction reprise : " + (recovered.characterCount || ocr.text.length).toLocaleString()
               + " caractères reconnus et conservés. " + (refreshed ? "Liste actualisée." : "Actualisez la liste pour vérifier le nouvel état."));
-            return;
+            return true;
           } catch (error) {
             ocrFailureMessage = error instanceof Error ? error.message : "Reprise OCR impossible.";
             setQuarantineMessage(ocrFailureMessage + " L’original va être téléchargé sans être supprimé.");
@@ -1191,8 +1191,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
           ? "État actualisé. Aucun original ni texte exploitable n'est disponible pour ce document ; l'original reste conservé en quarantaine."
           : "Aucun téléchargement effectué et actualisation impossible. Le document n'a pas été supprimé.");
       }
+      return false;
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Reprise du document impossible.");
+      return false;
     } finally {
       setQuarantineResumeBusyIds((current) => current.filter((id) => id !== document.document_id));
     }
@@ -1252,19 +1254,21 @@ export function BersaAITechnicalLab({ owner }: Props) {
     }
     setPendingOcrRecoveryBusy(true);
     try {
+      let recoveredCount = 0;
+      let failedCount = 0;
       for (let index = 0; index < pendingDocuments.length; index += 1) {
         const document = pendingDocuments[index];
         if (!document) continue;
         setQuarantineMessage("OCR automatique · document " + (index + 1) + "/" + pendingDocuments.length
           + " · " + document.extracted_characters.toLocaleString() + " caractères actuellement reconnus…");
-        await resumeQuarantinedDocument(document);
-        // The per-document handler reports success/failure and preserves the
-        // original. Continue through the queue so one damaged PDF cannot block
-        // recovery of the remaining quarantined files.
+        if (await resumeQuarantinedDocument(document)) recoveredCount += 1;
+        else failedCount += 1;
+        // Continue through the queue so one damaged PDF cannot block recovery
+        // of the remaining documents; count only server-confirmed OCR saves.
       }
       await loadQuarantinedDocuments(true);
-      setQuarantineMessage("Reprise OCR terminée pour " + pendingDocuments.length
-        + " document(s). Actualisez les caractères reconnus dans la liste ; les originaux restent conservés.");
+      setQuarantineMessage("OCR confirmé pour " + recoveredCount + "/" + pendingDocuments.length
+        + " document(s). " + failedCount + " reprise(s) à vérifier. Les originaux restent conservés.");
     } finally {
       setPendingOcrRecoveryBusy(false);
     }
