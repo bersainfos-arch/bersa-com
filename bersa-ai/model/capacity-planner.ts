@@ -32,21 +32,21 @@ export interface BersaCapacityPlan {
 }
 
 /**
- * Conservative, from-scratch decoder-only profiles. Small profiles reduce
- * vocabulary, context and width together; they are not claimed equivalent
- * to the 110M architecture or suitable for production before evaluation.
+ * Capacity tiers share the same language coverage and context contract.
+ * Scaling changes model width/depth/feed-forward capacity, not the features
+ * exposed by the BERSA application or the tokenizer/context envelope.
  */
 export const BERSA_CAPACITY_CANDIDATES: readonly BersaCapacityCandidate[] = Object.freeze([
   {
     config: {
       name: "BERSA-MICRO",
       architecture: "decoder-only-transformer",
-      vocabularySize: 1_024,
+      vocabularySize: BERSA_110M_CONFIG.vocabularySize,
       hiddenSize: 32,
       layerCount: 2,
       attentionHeadCount: 2,
       feedForwardSize: 128,
-      maximumSequenceLength: 64,
+      maximumSequenceLength: BERSA_110M_CONFIG.maximumSequenceLength,
       tiedTokenEmbeddings: true,
       normalization: "layernorm",
       positionEncoding: "learned",
@@ -58,12 +58,12 @@ export const BERSA_CAPACITY_CANDIDATES: readonly BersaCapacityCandidate[] = Obje
     config: {
       name: "BERSA-NANO",
       architecture: "decoder-only-transformer",
-      vocabularySize: 2_048,
+      vocabularySize: BERSA_110M_CONFIG.vocabularySize,
       hiddenSize: 64,
       layerCount: 2,
       attentionHeadCount: 4,
       feedForwardSize: 256,
-      maximumSequenceLength: 128,
+      maximumSequenceLength: BERSA_110M_CONFIG.maximumSequenceLength,
       tiedTokenEmbeddings: true,
       normalization: "layernorm",
       positionEncoding: "learned",
@@ -75,7 +75,7 @@ export const BERSA_CAPACITY_CANDIDATES: readonly BersaCapacityCandidate[] = Obje
     config: {
       name: "BERSA-SMALL",
       architecture: "decoder-only-transformer",
-      vocabularySize: 4_096,
+      vocabularySize: BERSA_110M_CONFIG.vocabularySize,
       hiddenSize: 128,
       layerCount: 4,
       attentionHeadCount: 4,
@@ -92,7 +92,7 @@ export const BERSA_CAPACITY_CANDIDATES: readonly BersaCapacityCandidate[] = Obje
     config: {
       name: "BERSA-BASE",
       architecture: "decoder-only-transformer",
-      vocabularySize: 8_192,
+      vocabularySize: BERSA_110M_CONFIG.vocabularySize,
       hiddenSize: 256,
       layerCount: 4,
       attentionHeadCount: 8,
@@ -109,7 +109,7 @@ export const BERSA_CAPACITY_CANDIDATES: readonly BersaCapacityCandidate[] = Obje
     config: {
       name: "BERSA-PLUS",
       architecture: "decoder-only-transformer",
-      vocabularySize: 16_384,
+      vocabularySize: BERSA_110M_CONFIG.vocabularySize,
       hiddenSize: 256,
       layerCount: 8,
       attentionHeadCount: 8,
