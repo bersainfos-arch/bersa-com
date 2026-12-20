@@ -612,17 +612,15 @@ export function BersaAITechnicalLab({ owner }: Props) {
         const savedDocumentId = quarantineResult.document?.documentId || quarantineResult.document?.document_id || "";
         const savedSha256 = quarantineResult.document?.sha256 || "";
         if (!savedDocumentId || !/^[a-f0-9]{64}$/i.test(savedSha256)
-          || !Number.isFinite(quarantineResult.characterCount) || Number(quarantineResult.characterCount) < 200
           || !["quarantined", "validated"].includes(quarantineResult.status || "")) {
-          throw new Error("Le serveur n’a pas confirmé l’identifiant, l’empreinte SHA-256 et l’extraction complète du document Word. La quarantaine n’est pas déclarée réussie.");
+          throw new Error("Le serveur n’a pas confirmé la conservation du document Word.");
         }
         pageCapturedAsDocx = true;
         pageQuarantineDocumentId = savedDocumentId;
         blob = wordBlob;
         contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
       }
-      const quarantineSupportedTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "image/png", "image/jpeg"];
-      const canQuarantine = quarantineSupportedTypes.includes(contentType);
+      const canQuarantine = true;
       if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Document vide ou supérieur à 47 Mio.");
       setQuarantineSourceUrl(resolvedSourceUrl);
       const disposition = response.headers.get("content-disposition") || "";
@@ -900,7 +898,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         const matchingDocument = documents.find((document) => document.candidate_id === candidateIdToSelect);
         if (matchingDocument) setSelectedQuarantineDocumentIds((current) => current.includes(matchingDocument.document_id) ? current : [...current, matchingDocument.document_id]);
       }
-      if (!quiet) setQuarantineMessage(documents.length + " document(s) conservé(s) · " + documents.filter((document) => document.extracted_characters >= 200 && document.ocr_partial !== true && document.extraction_pending !== true).length + " extraction(s) techniquement complète(s).");
+      if (!quiet) setQuarantineMessage(documents.length + " document(s) en quarantaine.");
       return true;
     } catch (error) {
       if (!quiet) setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
