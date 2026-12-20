@@ -30,6 +30,7 @@ async function main(): Promise<void> {
     requiredDiskBytes,
     maximumTokenizerBytes,
     runtimeReserveBytes,
+    requestedModelName: process.env["BERSA_AI_MODEL"]?.trim() || "BERSA-MICRO",
   });
 
   const report = {
