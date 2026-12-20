@@ -68,13 +68,21 @@ async function assertDocumentRobotsAllows(target: URL) {
   }
 }
 async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | null> {
+  // Le DOI peut être présenté par doi.org, mais aussi intégré à l'URL
+  // d'une notice d'éditeur ou d'un dépôt. Ne pas exiger que le résultat
+  // de recherche soit lui-même un lien doi.org.
   let doi = "";
   try {
     const url = new URL(sourceUrl);
-    if (url.hostname !== "doi.org" && url.hostname !== "dx.doi.org") return null;
-    doi = decodeURIComponent(url.pathname.slice(1)).trim();
+    const decoded = decodeURIComponent(url.pathname + " " + url.search);
+    const resolverPath = url.hostname === "doi.org" || url.hostname === "dx.doi.org"
+      ? decodeURIComponent(url.pathname.slice(1))
+      : "";
+    const match = (resolverPath || decoded).match(/10\.\d{4,9}\/[0-9A-Z._;()/:+-]+/i);
+    doi = (match?.[0] || "").replace(/[.,;:)]+$/, "").trim();
   } catch { return null; }
-  if (!doi.startsWith("10.") || !doi.includes("/") || doi.length < 8) return null;
+  if (!/^10\.\d{4,9}\//i.test(doi) || !doi.includes("/") || doi.length < 8) return null;
+
   const candidates: string[] = [];
   try {
     const endpoint = "https://api.openalex.org/works/https://doi.org/" + doi;
@@ -86,24 +94,28 @@ async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | nul
       const work = await response.json() as { best_oa_location?: { pdf_url?: string | null }; locations?: Array<{ pdf_url?: string | null }> };
       candidates.push(work.best_oa_location?.pdf_url || "", ...(work.locations || []).map((item) => item.pdf_url || ""));
     }
-  } catch { /* Try Crossref metadata next. */ }
-  if (!candidates.some(Boolean)) {
-    try {
-      const response = await fetch("https://api.crossref.org/works/" + encodeURIComponent(doi), {
-        headers: { accept: "application/json", "user-agent": "BERSA-LM-OpenAccessResolver/1.0" },
-        signal: AbortSignal.timeout(5000), cache: "no-store",
-      });
-      if (response.ok) {
-        const result = await response.json() as { message?: { link?: Array<{ URL?: string; "content-type"?: string }> } };
-        candidates.push(...(result.message?.link || [])
-          .filter((item) => (item["content-type"] || "").toLowerCase().includes("pdf") || (item.URL || "").toLowerCase().includes(".pdf"))
-          .map((item) => item.URL || ""));
-      }
-    } catch { /* Metadata lookup never bypasses robots rules. */ }
-  }
+  } catch { /* Crossref remains an independent metadata fallback. */ }
+
+  // Crossref est interrogé même si OpenAlex a retourné une URL inutilisable :
+  // une notice peut référencer un PDF fermé tout en ayant un lien ouvert ailleurs.
+  try {
+    const response = await fetch("https://api.crossref.org/works/" + encodeURIComponent(doi), {
+      headers: { accept: "application/json", "user-agent": "BERSA-LM-OpenAccessResolver/1.0" },
+      signal: AbortSignal.timeout(5000), cache: "no-store",
+    });
+    if (response.ok) {
+      const result = await response.json() as { message?: { link?: Array<{ URL?: string; "content-type"?: string }> } };
+      candidates.push(...(result.message?.link || [])
+        .filter((item) => (item["content-type"] || "").toLowerCase().includes("pdf") || /\.pdf(?:$|[?#])/i.test(item.URL || ""))
+        .map((item) => item.URL || ""));
+    }
+  } catch { /* Public metadata lookup does not bypass source access rules. */ }
+
+  const seen = new Set<string>();
   for (const candidate of candidates) {
-    if (!candidate) continue;
-    try { return safeUrl(candidate); } catch { /* Ignore unsafe provider URLs. */ }
+    if (!candidate || seen.has(candidate)) continue;
+    seen.add(candidate);
+    try { return safeUrl(candidate); } catch { /* Ignore unsafe or malformed provider URLs. */ }
   }
   return null;
 }
