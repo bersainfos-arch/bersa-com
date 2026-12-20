@@ -108,8 +108,8 @@ async function main(): Promise<void> {
       for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
       everyDocumentHasOnePartition = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) => {
         const train = trainByRecord.has(id) || trainByRecord.has(id + "::pilot-train");
-        const validation = validationByRecord.has(id + "::pilot-validation");
-        const test = testByRecord.has(id + "::pilot-test");
+        const validation = validationByRecord.has(id) || validationByRecord.has(id + "::pilot-validation");
+        const test = testByRecord.has(id) || testByRecord.has(id + "::pilot-test");
         // Every source document belongs to exactly one independent split.
         return Number(train) + Number(validation) + Number(test) === 1;
       });
