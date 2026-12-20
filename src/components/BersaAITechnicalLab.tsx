@@ -1836,7 +1836,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <span className="block break-all text-xs font-semibold text-slate-800">{document.document_id}</span>
                   <span className="mt-1 block text-[11px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères</span>
                   <span className={"mt-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold " + (document.acquisition_method === "automatic_download" ? "bg-emerald-50 text-emerald-800" : document.acquisition_method === "manual_file_upload" ? "bg-blue-50 text-blue-800" : document.acquisition_method === "manual_text" || document.acquisition_method === "automatic_page_capture" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600")}>
-                    {document.acquisition_method === "automatic_download" ? "Téléchargement réel : OUI · BERSA" : document.acquisition_method === "manual_file_upload" ? "Fichier local : OUI · téléchargement externe non vérifié" : document.acquisition_method === "manual_text" ? "Téléchargement réel : NON · texte seul" : document.acquisition_method === "automatic_page_capture" ? "Téléchargement réel : NON · page capturée" : "Téléchargement réel : NON TRACÉ"}
+                    {document.acquisition_method === "automatic_download" ? "Fichier source téléchargé par BERSA" : document.acquisition_method === "manual_file_upload" ? "Fichier importé · origine du téléchargement non vérifiée" : document.acquisition_method === "manual_text" ? "Texte seul · aucun fichier source téléchargé" : document.acquisition_method === "automatic_page_capture" ? "Page web capturée et convertie en DOCX" : "Mode d’acquisition non tracé"}
                   </span>
                   <span className={"mt-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold " + (
                     document.extraction_pending === true ? "bg-amber-50 text-amber-800"
@@ -1850,7 +1850,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                       : document.extracted_characters < 200 && document.media_type !== "application/pdf" && !document.media_type.startsWith("image/") ? "Notice ou extrait trop court · texte intégral requis"
                       : document.extracted_characters < 200 ? "Extraction insuffisante · non admissible"
                       : document.training_eligible === true ? "Admissible au précontrôle d’entraînement"
-                      : "Hors entraînement · droits ou intégrité à valider"}
+                      : "Non admissible à l’entraînement · validation finale non acquise"}
                   </span>
                   <span className="mt-1 block text-[10px] text-slate-400">SHA-256 : {document.sha256.slice(0, 18)}…</span>
                 </span>
