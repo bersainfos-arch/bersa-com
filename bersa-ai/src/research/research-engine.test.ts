@@ -230,6 +230,17 @@ describe("BERSA research engine planning", () => {
     expect(ranked.some((source) => source.title === "Social discussion")).toBe(true);
   });
 
+  it("can return more than thirty distinct public sources when requested", () => {
+    const sources = Array.from({ length: 45 }, (_, index) => ({
+      title: "Public source " + index,
+      url: "https://repository" + index + ".example.org/document-" + index,
+      excerpt: "Open research source with relevant information",
+      provider: "Bing" as const,
+    }));
+    const ranked = rankResearchSources(sources, "research information", 60);
+    expect(ranked).toHaveLength(45);
+  });
+
   it("deduplicates URLs and limits duplicate domains", () => {
     const sources = Array.from({ length: 5 }, (_, index) => ({
       title: "Result " + index, url: "https://example.com/page-" + index,
