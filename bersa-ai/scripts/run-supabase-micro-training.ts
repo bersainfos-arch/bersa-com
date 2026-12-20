@@ -28,7 +28,6 @@ async function main(): Promise<void> {
         ? `micro-${process.env["GITHUB_RUN_ID"]}-${process.env['GITHUB_RUN_ATTEMPT'] || "1"}`
         : required("BERSA_TRAINING_VERSION_ID")),
     epochs: Number(required("BERSA_TRAINING_EPOCHS")),
-    maximumTrainingExamplesPerEpoch: Number(required("BERSA_TRAINING_MAX_EXAMPLES")),
     maximumTokenizerArtifactBytes: Number(required("BERSA_TRAINING_MAX_TOKENIZER_BYTES")),
   });
   const micro = BERSA_CAPACITY_CANDIDATES.find((candidate) => candidate.config.name === "BERSA-MICRO");
@@ -54,7 +53,6 @@ async function main(): Promise<void> {
     training: {
       checkpointPrefix: `training/checkpoints/${pilot.corpusId}/${pilot.versionId}`,
       epochs: pilot.epochs,
-      maximumTrainingExamplesPerEpoch: pilot.maximumTrainingExamplesPerEpoch,
     },
     candidate: {
       versionId: pilot.versionId,
@@ -75,7 +73,7 @@ async function main(): Promise<void> {
     candidateStatus: result.version.status,
     completedEpochs: result.training.history.length,
     corpusFingerprint: result.training.corpusFingerprint,
-    trainingExamplesPerEpochCap: pilot.maximumTrainingExamplesPerEpoch,
+    trainingExamplesPerEpoch: result.training.history.map((item) => item.examplesTrained),
     heldOutTest: result.trainingReport.heldOutTest,
     activationRequired: result.activationRequired,
     persistentStore: "Supabase Storage",
