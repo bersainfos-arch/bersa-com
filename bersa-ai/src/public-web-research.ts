@@ -131,6 +131,37 @@ function boundedResearchSignal(signal?: AbortSignal, timeoutMs = 4200): AbortSig
   const timeout = AbortSignal.timeout(timeoutMs);
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
+
+// Shared provider pacing prevents concurrent bursts (especially the three OpenAlex
+// endpoints). Retry only transient responses; permanent 403 responses are not retried.
+const providerRequestQueues = new Map<string, Promise<void>>();
+async function paceResearchProvider(input: RequestInfo | URL): Promise<void> {
+  let host = "";
+  try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch { return; }
+  const delayMs = host === "api.openalex.org" ? 650 : host === "www.ebi.ac.uk" ? 250 : 120;
+  const previous = providerRequestQueues.get(host) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => { release = resolve; });
+  providerRequestQueues.set(host, previous.then(() => current));
+  await previous;
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
+  release();
+}
+async function fetchResearchResponse(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const retryable = new Set([429, 500, 502, 503, 504]);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (init.signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
+    await paceResearchProvider(input);
+    const response = await fetch(input, init);
+    if (!retryable.has(response.status) || attempt === 2) return response;
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
+      ? Math.min(2000, retryAfter * 1000)
+      : [350, 900][attempt];
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
+  throw new Error("Fournisseur temporairement indisponible");
+}
 type OpenLibraryResponse = { docs?: Array<{ key?: string; title?: string; first_publish_year?: number; author_name?: string[] }> };
 type EuropePmcResponse = { resultList?: { result?: Array<{ title?: string; authorString?: string; firstPublicationDate?: string; doi?: string; pmid?: string; pmcid?: string; isOpenAccess?: string; abstractText?: string }> } };
 
@@ -145,7 +176,7 @@ type WorldBankResponse = { documents?: Record<string, { display_title?: string; 
 async function searchZenodo(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://zenodo.org/api/records");
   url.search = new URLSearchParams({ q: query, size: "15", sort: "mostrecent" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Zenodo HTTP " + response.status);
   const data = await response.json() as ZenodoResponse;
   return (data.hits?.hits ?? []).flatMap((item) => {
@@ -172,7 +203,7 @@ async function searchInternetArchive(query: string, signal?: AbortSignal): Promi
     output: "json",
     "sort[]": "downloads desc",
   }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Internet Archive HTTP " + response.status);
   const data = await response.json() as InternetArchiveResponse;
   return (data.response?.docs ?? []).flatMap((item) => {
@@ -188,7 +219,7 @@ async function searchInternetArchive(query: string, signal?: AbortSignal): Promi
 async function searchHal(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.hal.science/search/");
   url.search = new URLSearchParams({ q: query, wt: "json", rows: "15", fl: "label_s,uri_s,fileMain_s,producedDateY_i,docType_s" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("HAL HTTP " + response.status);
   const data = await response.json() as HalResponse;
   return (data.response?.docs ?? []).flatMap((item) => {
@@ -204,7 +235,7 @@ async function searchHal(query: string, signal?: AbortSignal): Promise<ResearchS
 async function searchOpenAire(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openaire.eu/graph/v3/research-products");
   url.search = new URLSearchParams({ search: query, type: "publication", page: "1", pageSize: "15" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAIRE HTTP " + response.status);
   const data = await response.json() as { results?: Array<{ id?: string; mainTitle?: string; title?: string; publicationDate?: string; bestAccessRight?: { label?: string; code?: string }; instances?: Array<{ accessRight?: { label?: string; code?: string }; webresources?: Array<{ url?: string; resourceType?: { typeName?: string } }> }> }> };
   return (data.results ?? []).flatMap((item) => {
@@ -223,7 +254,7 @@ async function searchOpenAire(query: string, signal?: AbortSignal): Promise<Rese
 async function searchWorldBankDocuments(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://search.worldbank.org/api/v3/wds");
   url.search = new URLSearchParams({ format: "json", qterm: query, rows: "15", os: "0", fl: "docdt,count,display_title,url,pdfurl,abstract" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("World Bank Documents HTTP " + response.status);
   const data = await response.json() as WorldBankResponse;
   return Object.values(data.documents ?? {}).flatMap((item) => {
@@ -237,7 +268,7 @@ async function searchWorldBankDocuments(query: string, signal?: AbortSignal): Pr
 async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/works");
   url.search = new URLSearchParams({ search: query, "per_page": "20", select: "id,doi,title,publication_year,abstract_inverted_index,primary_location,best_oa_location,open_access,authorships" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAlex HTTP " + response.status);
   const data = await response.json() as OpenAlexResponse;
   return (data.results ?? []).flatMap((item) => {
@@ -255,7 +286,7 @@ async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<Rese
 async function searchOpenAlexPublishers(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/publishers");
   url.search = new URLSearchParams({ search: query, "per_page": "8", select: "id,display_name,homepage_url,country_code,works_count" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAlex Publishers HTTP " + response.status);
   const data = await response.json() as OpenAlexPublisherResponse;
   return (data.results ?? []).flatMap((item) => {
@@ -270,7 +301,7 @@ async function searchOpenAlexPublishers(query: string, signal?: AbortSignal): Pr
 async function searchOpenAlexSources(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/sources");
   url.search = new URLSearchParams({ search: query, "per_page": "12", select: "id,display_name,type,host_organization_name,homepage_url,works_count" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAlex Sources HTTP " + response.status);
   const data = await response.json() as OpenAlexSourceResponse;
   return (data.results ?? []).flatMap((item) => {
@@ -285,7 +316,7 @@ async function searchOpenAlexSources(query: string, signal?: AbortSignal): Promi
 async function searchOpenLibrary(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://openlibrary.org/search.json");
   url.search = new URLSearchParams({ q: query, limit: "15", fields: "key,title,author_name,first_publish_year" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Open Library HTTP " + response.status);
   const data = await response.json() as OpenLibraryResponse;
   return (data.docs ?? []).flatMap((item) => {
@@ -297,7 +328,7 @@ async function searchOpenLibrary(query: string, signal?: AbortSignal): Promise<R
 async function searchEuropePmc(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://www.ebi.ac.uk/europepmc/webservices/rest/search");
   url.search = new URLSearchParams({ query, format: "json", pageSize: "15", resultType: "core" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Europe PMC HTTP " + response.status);
   const data = await response.json() as EuropePmcResponse;
   return (data.resultList?.result ?? []).flatMap((item) => {
@@ -311,7 +342,7 @@ async function searchEuropePmc(query: string, signal?: AbortSignal): Promise<Res
 async function searchArxiv(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://export.arxiv.org/api/query");
   url.search = new URLSearchParams({ search_query: "all:" + query, start: "0", max_results: "15", sortBy: "relevance" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/atom+xml, application/xml" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/atom+xml, application/xml" } });
   if (!response.ok) throw new Error("arXiv HTTP " + response.status);
   const xml = await response.text();
   return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)].flatMap((match) => {
@@ -329,7 +360,7 @@ async function searchArxiv(query: string, signal?: AbortSignal): Promise<Researc
 async function searchGdelt(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
   url.search = new URLSearchParams({ query, mode: "ArtList", format: "json", maxrecords: "15", sort: "DateDesc" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("GDELT HTTP " + response.status);
   const data = await response.json() as { articles?: Array<{ title?: string; url?: string; domain?: string; seendate?: string; language?: string }> };
   return (data.articles ?? []).flatMap((item) => {
@@ -342,7 +373,7 @@ async function searchGdelt(query: string, signal?: AbortSignal): Promise<Researc
 async function searchCrossref(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.crossref.org/works");
   url.search = new URLSearchParams({ "query.bibliographic": query, rows: "25", select: "title,URL,DOI,abstract,published,author,link" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Crossref HTTP " + response.status);
   const data = await response.json() as CrossrefResponse;
   return (data.message?.items ?? []).flatMap((item) => {
@@ -364,7 +395,7 @@ async function searchCrossref(query: string, signal?: AbortSignal): Promise<Rese
 async function searchCrossrefMembers(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.crossref.org/members");
   url.search = new URLSearchParams({ query, rows: "8" }).toString();
-  const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
+  const response = await fetchResearchResponse(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Crossref Members HTTP " + response.status);
   const data = await response.json() as CrossrefMemberResponse;
   return (data.message?.items ?? []).flatMap((item) => {
@@ -481,7 +512,7 @@ async function searchGeneralWeb(query: string, signal?: AbortSignal): Promise<Wo
   const endpoint = new URL("/api/bersa-ai/research", origin);
   const timeout = AbortSignal.timeout(9_000);
   const boundedSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  const response = await fetch(endpoint, {
+  const response = await fetchResearchResponse(endpoint, {
     method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({ query }), signal: boundedSignal,
   });
@@ -538,11 +569,9 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...(settled[14]?.status === "fulfilled" ? settled[14].value : []),
     ...(settled[15]?.status === "fulfilled" ? settled[15].value : []),
   ];
-  const warnings = [
-    ...(webResult?.warnings ?? []),
-    ...settled.slice(1).flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."] : []),
-    ...(settled[0]?.status === "rejected" ? ["La recherche Web générale est momentanément indisponible."] : []),
-  ];
+  // Provider diagnostics stay in server telemetry; raw HTTP/network errors never reach the UI.
+  // Partial results remain usable even when one or more public providers are unavailable.
+  const warnings: string[] = [];
   const unique = rankResearchSources(sources, normalized, 80);
   // Keep chat context bounded while exposing the full ranked result list to the
   // document-discovery interface, which paginates results on demand.
