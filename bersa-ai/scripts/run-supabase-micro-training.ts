@@ -47,6 +47,9 @@ async function main(): Promise<void> {
     minimumValidationExamples: 100,
     minimumTestExamples: 100,
     minimumTestRecords: 0,
+    minimumFrenchTrainingExamples: 0,
+    minimumFrenchValidationExamples: 0,
+    minimumFrenchTestExamples: 0,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
     // A 256-token training window is a practical first CPU pilot; the model
     // retains the full 2,048-token inference context and shared vocabulary.
