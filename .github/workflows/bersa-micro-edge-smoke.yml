@@ -30,6 +30,11 @@ jobs:
       - name: Charger les vrais poids et mesurer l'inférence sur Supabase Edge
         shell: bash
         run: |
+          payload=$(jq -n \
+            --arg version "$BERSA_CANDIDATE_VERSION_ID" \
+            --arg system "Tu es BERSA-MICRO. Réponds en français, brièvement." \
+            --arg prompt "Explique en une phrase ce qu'est la recherche scientifique." \
+            '{mode: "candidate_smoke", versionId: $version, maxTokens: 32, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
           curl --fail-with-body --silent --show-error \
             --output response.json \
             --write-out "HTTP_STATUS=%{http_code}\nTOTAL_SECONDS=%{time_total}\n" \
@@ -37,14 +42,6 @@ jobs:
             --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
             --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
             --header "Content-Type: application/json" \
-            --data "$(jq -n --arg version "$BERSA_CANDIDATE_VERSION_ID" '{
-              mode: "candidate_smoke",
-              versionId: $version,
-              maxTokens: 32,
-              messages: [
-                {role: "system", content: "Tu es BERSA-MICRO. Réponds en français, brièvement."},
-                {role: "user", content: "Explique en une phrase ce qu'est la recherche scientifique."}
-              ]
-            }')"
+            --data "$payload"
           cat response.json
           test "$(jq -r '.status // empty' response.json)" = "candidate-edge-inference-smoke-passed"
