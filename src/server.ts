@@ -742,12 +742,14 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // conserve que les liens directs vers des fichiers documentaires.
   // Quatre angles de recherche améliorent la couverture sans lancer un burst massif.
   const primaryQueries = researchQueries.slice(0, 4);
-  const websiteQueries = researchQueries.slice(4, 10);
+  const websiteQueries = [...researchQueries.slice(4, 8), researchQueries[9]].filter((term): term is string => Boolean(term));
+  const publisherQuery = researchQueries[8];
   const openRepositoryQueries = researchQueries.slice(-4);
   const settled = await Promise.allSettled([
     ...primaryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
     ...primaryQueries.map((term) => searchGoogleWeb(term)),
     ...websiteQueries.map((term) => searchGoogleWeb(term)),
+    ...(publisherQuery ? [searchDuckDuckGo(publisherQuery), searchBing(publisherQuery), searchGoogleWeb(publisherQuery)] : []),
     ...openRepositoryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
     searchGoogleDocuments(query),
     searchGoogleNews(query),
@@ -758,7 +760,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
   // Read only the two strongest pages in parallel: richer evidence without
   // letting slow publisher sites hold up the answer.
-  const enrichedSources = await Promise.all(sources.slice(0, 8).map((source) => readSearchPage(source)));
+  const enrichedSources = await Promise.all(sources.slice(0, 5).map((source) => readSearchPage(source)));
   // Keep search snippets when a host is slow or disallows automated page reading.
   const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(2)], query, 30);
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
