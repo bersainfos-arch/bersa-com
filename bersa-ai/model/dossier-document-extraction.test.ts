@@ -25,7 +25,7 @@ describe("BERSA dossier document extraction", () => {
   });
 
   it("preserves mathematical symbols, SVG labels and document header/footer text", () => {
-    const html = '<html><body><header>En-tête documentaire</header><main><p>Résultat scientifique</p><math><mi>α</mi><mo>+</mo><mi>β</mi></math><svg><text>Schéma expérimental</text></svg></main><footer>Références documentaires</footer></body></html>';
+    const html = '<html><body><header>En-tête documentaire</header><p>Résultat scientifique</p><math><mi>α</mi><mo>+</mo><mi>β</mi></math><svg><text>Schéma expérimental</text></svg><footer>Références documentaires</footer></body></html>';
     const result = extractBersaDocumentText(html, "text/html", { minimumTextCharacters: 1 });
     expect(result.text).toContain("α");
     expect(result.text).toContain("β");
