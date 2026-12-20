@@ -284,40 +284,23 @@ async function extractDocument(file: File): Promise<string> {
     return result.text;
   }
   if (name.endsWith(".pdf") || file.type === "application/pdf") {
-    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    const data = new Uint8Array(await file.arrayBuffer());
-    const loadingTask = pdfjs.getDocument({ data, useSystemFonts: true });
-    const pdf = await loadingTask.promise;
-    const pages: string[] = [];
-    let nativeCharacters = 0;
-    try {
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-        const page = await pdf.getPage(pageNumber);
-        try {
-          const text = await page.getTextContent();
-          const pageText = text.items.map((item) => ("str" in item && typeof item.str === "string" ? item.str : "")).join(" ").replace(/\s+/g, " ").trim();
-          if (pageText) {
-            pages.push("[Page " + pageNumber + "]\n" + pageText);
-            nativeCharacters += pageText.length;
-            if (nativeCharacters > MAX_ITEM_CHARS) throw new Error("Le texte extrait dépasse la limite locale de 180 000 caractères.");
-          }
-        } finally {
-          page.cleanup();
-        }
-      }
-    } finally {
-      await loadingTask.destroy();
-    }
-    const extracted = pages.join("\n\n").trim();
-    if (nativeCharacters >= 40) return extracted;
-
-    // Reuse the optimized shared OCR engine for scanned PDFs. This avoids
-    // initializing a second Tesseract worker and keeps phone memory bounded.
-    const result = await runBersaDocumentOcr(file, { maximumPdfPages: 8, maximumImageDimension: 1400 });
+    // Use one PDF pipeline for both born-digital and scanned files. The shared
+    // engine reads embedded text page-by-page and invokes OCR only where the
+    // native text layer is insufficient, avoiding a second full PDF parse.
+    // Keep the phone workload bounded, but make any page/quality limitation
+    // explicit so a partial extraction can never look complete.
+    const result = await runBersaDocumentOcr(file, {
+      maximumPdfPages: 300,
+      maximumImageDimension: 1400,
+    });
     if (!result.text.trim()) throw new Error("Aucun texte n'a pu être reconnu dans ce PDF. Vérifiez la qualité du scan.");
-    const pageLimitNote = result.warnings.some((warning) => warning.includes("premières pages"))
-      ? "\n\n[Note : OCR limité aux huit premières pages de ce document.]" : "";
-    return result.text + pageLimitNote;
+    if (result.text.length > MAX_ITEM_CHARS) {
+      throw new Error("Le texte extrait dépasse la limite locale de 180 000 caractères. Le document original est conservé ; utilisez un document plus court ou une version découpée.");
+    }
+    const warnings = result.warnings.length
+      ? "\\n\\n[AVERTISSEMENTS D’EXTRACTION — vérification humaine requise]\\n" + result.warnings.map((warning) => "• " + warning).join("\\n")
+      : "";
+    return result.text + warnings;
   }
   throw new Error("Format non pris en charge. Importez un PDF, DOCX, XLSX, TXT, Markdown, CSV ou JSON.");
 }
