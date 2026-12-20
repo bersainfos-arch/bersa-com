@@ -51,6 +51,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [quarantineDocuments, setQuarantineDocuments] = useState<QuarantineDocument[]>([]);
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
   const [quarantineActionBusyIds, setQuarantineActionBusyIds] = useState<string[]>([]);
+  const [pendingOcrRecoveryBusy, setPendingOcrRecoveryBusy] = useState(false);
   const [visibleResearchResults, setVisibleResearchResults] = useState(20);
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
@@ -1189,6 +1190,37 @@ export function BersaAITechnicalLab({ owner }: Props) {
     }
   }
 
+  async function resumePendingOcrDocuments() {
+    if (pendingOcrRecoveryBusy) return;
+    const pendingDocuments = quarantineDocuments.filter((document) =>
+      (document.extraction_pending === true || document.extraction_incomplete === true || document.ocr_partial === true)
+      && (document.media_type === "application/pdf" || document.media_type.startsWith("image/")),
+    );
+    if (!pendingDocuments.length) {
+      setQuarantineMessage("Aucun PDF ou image en attente d’OCR.");
+      return;
+    }
+    setPendingOcrRecoveryBusy(true);
+    let recovered = 0;
+    try {
+      for (let index = 0; index < pendingDocuments.length; index += 1) {
+        const document = pendingDocuments[index];
+        setQuarantineMessage("OCR automatique · document " + (index + 1) + "/" + pendingDocuments.length
+          + " · " + document.extracted_characters.toLocaleString() + " caractères actuellement reconnus…");
+        await resumeQuarantinedDocument(document);
+        // The per-document handler reports success/failure and preserves the
+        // original. Continue through the queue so one damaged PDF cannot block
+        // recovery of the remaining quarantined files.
+        if (!quarantineActionBusyIds.includes(document.document_id)) recovered += 1;
+      }
+      await loadQuarantinedDocuments(true);
+      setQuarantineMessage("Reprise OCR terminée pour " + pendingDocuments.length
+        + " document(s). Actualisez les caractères reconnus dans la liste ; les originaux restent conservés.");
+    } finally {
+      setPendingOcrRecoveryBusy(false);
+    }
+  }
+
   async function runMainDocumentSearch() {
     const query = documentSearchQuery.trim();
     if (query.length < 3 || documentSearchBusy) return;
@@ -1658,6 +1690,15 @@ export function BersaAITechnicalLab({ owner }: Props) {
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-bold text-slate-900">Quarantaine documentaire</h2>
         </div>
+        {quarantineDocuments.some((document) =>
+          (document.extraction_pending === true || document.extraction_incomplete === true || document.ocr_partial === true)
+          && (document.media_type === "application/pdf" || document.media_type.startsWith("image/"))
+        ) && <Button type="button" variant="outline" className="min-h-11 w-full justify-center"
+          disabled={pendingOcrRecoveryBusy || quarantineActionBusyIds.length > 0 || quarantineListBusy}
+          onClick={() => void resumePendingOcrDocuments()}>
+          {pendingOcrRecoveryBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <FileText className="mr-2 size-4" />}
+          {pendingOcrRecoveryBusy ? "Reconnaissance OCR en cours…" : "Reprendre automatiquement les OCR en attente"}
+        </Button>}
         <div className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Ajouter un document</h3>
