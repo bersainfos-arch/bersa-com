@@ -95,9 +95,9 @@ async function main(): Promise<void> {
     && testExamples >= 100
     && everyDocumentHasOnePartition;
   if (tokenizerPrepared) {
-    if ((generatedExamples.byDossier.general ?? 0) < BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER) {
+    if ((generatedExamples.byDossier["general"] ?? 0) < BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER) {
       blockers.push("Exemples d'entraînement insuffisants dans le dossier general : "
-        + (generatedExamples.byDossier.general ?? 0) + "/"
+        + (generatedExamples.byDossier["general"] ?? 0) + "/"
         + BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER + ".");
     }
     if (validationExamples < 100) blockers.push("Validation indépendante insuffisante : " + validationExamples + "/100 exemples.");
