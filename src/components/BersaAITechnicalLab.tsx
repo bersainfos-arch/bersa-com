@@ -1247,6 +1247,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
     try {
       for (let index = 0; index < pendingDocuments.length; index += 1) {
         const document = pendingDocuments[index];
+        if (!document) continue;
         setQuarantineMessage("OCR automatique · document " + (index + 1) + "/" + pendingDocuments.length
           + " · " + document.extracted_characters.toLocaleString() + " caractères actuellement reconnus…");
         await resumeQuarantinedDocument(document);
