@@ -1240,7 +1240,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         dossierCount?: number; collectionId?: string; trainingEligible?: boolean; indexed?: boolean; trainingPreparedCount?: number;
         trainingCorpusTotalRecords?: number;
         trainingImportErrors?: Array<{ dossierId: string; error: string }>;
-        trainingImports?: Array<{ dossierId: string; newlyRejectedRecords?: number; preparationDuplicates?: number; rejectionReasons?: Array<{ reason: string; count: number }> }>;
+        trainingImports?: Array<{ dossierId: string; newlyRejectedRecords?: number; preparationDuplicates?: number; totalAcceptedRecords?: number; rejectionReasons?: Array<{ reason: string; count: number }> }>;
         documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
         completedDocumentIds?: string[];
       };
@@ -1284,6 +1284,12 @@ export function BersaAITechnicalLab({ owner }: Props) {
         }
         importResults.push(batchResult);
       }
+      const corpusTotalsByDossier = new Map<string, number>();
+      for (const imported of importResults) {
+        for (const dossier of imported.trainingImports || []) {
+          corpusTotalsByDossier.set(dossier.dossierId, Number(dossier.totalAcceptedRecords) || 0);
+        }
+      }
       const result: CorpusImportResult = {
         indexed: importResults.length > 0 && importResults.every((item) => item.indexed === true),
         collectionId: corpusId,
@@ -1291,8 +1297,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         alreadyIndexedCount: importResults.reduce((total, item) => total + (item.alreadyIndexedCount || 0), 0),
         dossierCount: new Set(importResults.flatMap((item) => item.documents || []).map((item) => item.dossierId)).size,
         trainingPreparedCount: importResults.reduce((total, item) => total + (item.trainingPreparedCount || 0), 0),
-        trainingCorpusTotalRecords: importResults.length
-          ? (importResults[importResults.length - 1]?.trainingCorpusTotalRecords ?? 0) : 0,
+        trainingCorpusTotalRecords: [...corpusTotalsByDossier.values()].reduce((total, count) => total + count, 0),
         trainingImportErrors: importResults.flatMap((item) => item.trainingImportErrors || []),
         trainingImports: importResults.flatMap((item) => item.trainingImports || []),
         documents: importResults.flatMap((item) => item.documents || []),
@@ -1310,7 +1315,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       setSelectedQuarantineDocumentIds((current) => current.filter((id) => !completedIds.has(id)));
       setQualityReport((current) => current.filter((item) => !completedIds.has(item.documentId)));
       setCorpusIntegrationResult({
-        accepted: result.archivedCount || 0,
+        accepted: (result.archivedCount || 0) + (result.alreadyIndexedCount || 0),
         alreadyIndexed: result.alreadyIndexedCount || 0,
         groups: result.dossierCount || 0,
         corpusId: result.collectionId || corpusId,
