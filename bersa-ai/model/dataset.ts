@@ -44,13 +44,18 @@ export function* streamBersaDatasetExamples(
   }
   for (const record of records) {
     const ids = tokenizer.encode(record.text, true);
-    for (let offset = 0; offset + sequenceLength < ids.length; offset += stride) {
+    // Short but technically admissible documents still contribute one
+    // variable-length next-token example instead of disappearing below the
+    // configured maximum window. The model context remains unchanged.
+    const windowLength = Math.min(sequenceLength, ids.length - 1);
+    if (windowLength < 1) continue;
+    for (let offset = 0; offset + windowLength < ids.length; offset += stride) {
       yield {
         recordId: record.id,
         language: record.language,
         dossierId: record.dossierId ?? "general",
-        inputTokenIds: ids.slice(offset, offset + sequenceLength),
-        targetTokenIds: ids.slice(offset + 1, offset + sequenceLength + 1),
+        inputTokenIds: ids.slice(offset, offset + windowLength),
+        targetTokenIds: ids.slice(offset + 1, offset + windowLength + 1),
       };
     }
   }
@@ -323,13 +328,18 @@ export async function* streamBersaDatasetExamplesFromAsyncRecords(
   }
   for await (const record of records) {
     const ids = tokenizer.encode(record.text, true);
-    for (let offset = 0; offset + sequenceLength < ids.length; offset += stride) {
+    // Short but technically admissible documents still contribute one
+    // variable-length next-token example instead of disappearing below the
+    // configured maximum window. The model context remains unchanged.
+    const windowLength = Math.min(sequenceLength, ids.length - 1);
+    if (windowLength < 1) continue;
+    for (let offset = 0; offset + windowLength < ids.length; offset += stride) {
       yield {
         recordId: record.id,
         language: record.language,
         dossierId: record.dossierId ?? "general",
-        inputTokenIds: ids.slice(offset, offset + sequenceLength),
-        targetTokenIds: ids.slice(offset + 1, offset + sequenceLength + 1),
+        inputTokenIds: ids.slice(offset, offset + windowLength),
+        targetTokenIds: ids.slice(offset + 1, offset + windowLength + 1),
       };
     }
   }
