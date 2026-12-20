@@ -13,6 +13,7 @@ import {
 } from "./supabase-artifact-store";
 
 const RESERVED_APPLICATION_BUCKETS = new Set(["books", "community"]);
+export const DEFAULT_BERSA_AI_STORAGE_BUCKET = "bersa-lm-storage";
 
 export interface BersaServerSupabaseArtifactStoreOptions {
   readonly bucketName: string;
@@ -48,13 +49,10 @@ export function createBersaServerSupabaseArtifactStore(
  * Resolves the production store lazily. It fails closed when the dedicated
  * bucket is not configured; it never guesses or falls back to an app bucket.
  */
-export function getBersaServerSupabaseArtifactStore(): BersaArtifactStore {
-  const bucketName = process.env["BERSA_AI_STORAGE_BUCKET"];
-  if (!bucketName) {
-    throw new Error(
-      "BERSA_AI_STORAGE_BUCKET is not configured. Create and authorize a dedicated private BERSA AI bucket first.",
-    );
-  }
+export function getBersaServerSupabaseArtifactStore(bucketNameOverride?: string): BersaArtifactStore {
+  const bucketName = bucketNameOverride?.trim()
+    || process.env["BERSA_AI_STORAGE_BUCKET"]?.trim()
+    || DEFAULT_BERSA_AI_STORAGE_BUCKET;
   return createBersaServerSupabaseArtifactStore({
     bucketName,
     storage: supabaseAdmin.storage,
