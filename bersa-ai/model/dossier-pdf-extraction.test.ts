@@ -45,6 +45,19 @@ describe("BERSA PDF text extraction", () => {
     expect(result.trainingEligible).toBe(false);
   });
 
+  it("preserves accented, scientific and non-Latin characters from PDF text layers", async () => {
+    const source = "ÉTUDE — République démocratique du Congo — responsabilité pénale — art. 28 — § 2 — αβγ — العربية — 中文.";
+    const result = await extractBersaPdfText(pdfBytes(), {
+      parser: fakeParser([source]),
+      minimumTextCharacters: 1,
+    });
+    expect(result.extractionStatus).toBe("extracted");
+    for (const fragment of ["ÉTUDE", "République démocratique", "pénale", "§ 2", "αβγ", "العربية", "中文"]) {
+      expect(result.text).toContain(fragment);
+    }
+    expect(result.characterCount).toBe(result.text.length);
+  });
+
   it("accepts a genuinely short text PDF for quarantine instead of imposing a 200-character floor", async () => {
     const result = await extractBersaPdfText(pdfBytes(), {
       parser: fakeParser(["Court texte."]), minimumTextCharacters: 1,
