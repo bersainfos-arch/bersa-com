@@ -251,12 +251,6 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     || new Set(documentIds).size !== documentIds.length) {
     return Response.json({ error: "Sélection de documents invalide : fournissez des identifiants uniques valides." }, { status: 400 });
   }
-  // L'interface envoie des lots techniques successifs ; le nombre total
-  // d'éléments sélectionnés sur l'ensemble du parcours n'est pas plafonné.
-  if (documentIds.length > 100) {
-    return Response.json({ error: "Lot technique trop volumineux. Réessayez avec un lot plus petit." }, { status: 413 });
-  }
-
   const candidateCache = new Map();
   const archived = [];
   const alreadyArchived = [];
