@@ -33,7 +33,7 @@ describe("BERSA PostgreSQL source candidate registry", () => {
     const [name, args] = rpc.mock.calls[0]!;
     expect(name).toBe("bersa_sync_source_candidates");
     expect(args["p_dossier_id"]).toBe("science");
-    expect(args["p_maximum"]).toBe(50_000);
+    expect(args["p_maximum"]).toBe(null);
     const payload = args["p_candidates"] as Array<Record<string, unknown>>;
     expect(payload).toHaveLength(1);
     expect(payload[0]!).toMatchObject({
