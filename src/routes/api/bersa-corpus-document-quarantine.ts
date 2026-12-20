@@ -508,6 +508,9 @@ async function handleQuarantine(request) {
     : sourceEncoding === "base64" ? "manual_file_upload" : "manual_text";
   const contentType = typeof payload.contentType === "string" ? payload.contentType.toLowerCase().split(";")[0].trim() : "";
   const suppliedSourceUrl = typeof payload.sourceUrl === "string" ? payload.sourceUrl.trim() : "";
+  const suppliedSourceTitle = typeof payload.sourceTitle === "string" ? payload.sourceTitle.trim().slice(0, 500) : "";
+  const suppliedSourceProvider = typeof payload.sourceProvider === "string" ? payload.sourceProvider.trim().slice(0, 160) : "";
+  const suppliedSourceExcerpt = typeof payload.sourceExcerpt === "string" ? payload.sourceExcerpt.trim().slice(0, 4000) : "";
   if (!DOSSIERS.has(sourceDossierId)) {
     return Response.json({ error: "Dossier documentaire invalide." }, { status: 400 });
   }
@@ -527,8 +530,8 @@ async function handleQuarantine(request) {
       const canonicalUrl = normalizedSourceUrl.toString();
       const digest = await sha256Hex(new TextEncoder().encode(sourceDossierId + "\n" + canonicalUrl));
       await syncBersaDiscoveredSourcesWithServer(sourceDossierId, [{
-        dossierId: sourceDossierId, title: canonicalUrl.split('/').filter(Boolean).pop() || normalizedSourceUrl.hostname, url: canonicalUrl,
-        provider: "URL directe", excerpt: "Source ajoutée après ouverture humaine du site d’origine.",
+        dossierId: sourceDossierId, title: suppliedSourceTitle || canonicalUrl.split('/').filter(Boolean).pop() || normalizedSourceUrl.hostname, url: canonicalUrl,
+        provider: suppliedSourceProvider || "URL directe", excerpt: suppliedSourceExcerpt || "Source ajoutée après ouverture humaine du site d’origine.",
         discoveryStatus: "candidate_only", rightsStatus: "not_assessed", fullTextStatus: "not_retrieved",
         trainingEligible: false,
       }]);
