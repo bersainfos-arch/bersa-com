@@ -301,3 +301,35 @@ Version Worker Cloudflare : `8f462872-6401-4890-a297-b7a49e1ead51`.
 - Déploiement Cloudflare : succès.
 - Smoke test après déploiement : `/bersa-lm` accessible ; recherche 30 sources dont 25 pages Web et 5 liens de fichiers ; santé Worker valide.
 - Le moteur privé demeure non configuré et la génération native reste indisponible (HTTP 503).
+
+
+## Contrôle croisé Supabase et correction de reprise OCR — 20 décembre 2026
+
+### Constat réel sur les données de production
+Audit en lecture seule du projet Supabase BERSA-LM :
+- 25 documents enregistrés en quarantaine.
+- 25 empreintes SHA-256 au format valide.
+- 25 originaux présents dans le stockage ; 25 fichiers extraits présents.
+- 16 extractions atteignent au moins 200 caractères sans OCR partiel.
+- 9 documents restent bloqués par un critère de qualité (texte trop court ou OCR partiel).
+- 0 document actuellement admissible à l'entraînement.
+- 1 capture automatique de page Web a effectivement été enregistrée comme DOCX ; extraction native complète de 41 984 caractères et original préservé. Elle reste correctement non admissible faute de revue de droits correspondante.
+- 1 document PDF de 37 416 caractères dispose d'une revue humaine CC-BY approuvée et de preuves enregistrées, mais son OCR est partiel (8 pages scannées, indicateur `ocr_partial=true`). Le contrôle SQL de validation l'a refusé comme prévu. Il n'a pas été promu artificiellement.
+- Le registre de versions de modèle et le registre de modèle actif sont vides. Aucun modèle entraîné ou activé n'est démontré.
+
+### Défaut OCR détecté et correction logicielle
+Le document PDF partiellement reconnu pouvait conserver `extraction_pending=NULL`. L'interface relançait déjà les OCR partielles quand la valeur était NULL, mais l'API de liste ne matérialisait pas cet état de reprise de façon explicite. Cela rendait l'état ambigu et l'indication de l'étape moins claire.
+
+Commits :
+- `e35a89079bcad0b5f07d515f57db1a5a1bd289f3` : l'API marque désormais toute OCR partielle PDF/image comme élément nécessitant une reprise, même si l'ancien champ de base de données est NULL.
+- `c69a63651c0e3e6a1c429011f36fe5267279b6be` : libellé mobile explicite « Reprise OCR requise · non admissible ».
+
+### Feu vert actualisé
+- Capture réelle page Web vers DOCX, stockage de l'original, extraction et empreintes : **DÉMONTRÉE sur un document**.
+- Conservation et contrôle d'intégrité du corpus existant : **VERT sur les 25 entrées inspectées**.
+- OCR partielle : **CORRECTION LOGICIELLE DE REPRISE COMMITÉE ; nouvelle exécution réelle à confirmer**.
+- Admission à l'entraînement : **0 document admissible à cet instant** ; la garde juridique et technique fonctionne et a refusé le PDF partiel.
+- Modèle BERSA-LM entraîné/activé : **NON DÉMONTRÉ** ; les tables de registre de modèles et versions sont vides.
+- CI/build/déploiement des deux derniers commits OCR : **NON CONFIRMÉS** ; aucune exécution GitHub Actions n'a été retournée pour le commit `c69a63651c0e3e6a1c429011f36fe5267279b6be`.
+
+Ne pas démarrer l'entraînement tant qu'un document n'a pas franchi tous les contrôles, ni présenter la reprise OCR comme réussie avant une nouvelle extraction complète et une nouvelle validation.
