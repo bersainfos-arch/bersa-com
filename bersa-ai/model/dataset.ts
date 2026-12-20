@@ -215,9 +215,9 @@ export function splitBersaSingleDocumentPilotRecord(
   const minimumSegmentCharacters = sequenceLength * 4 + 8;
   const text = record.text;
   if (text.length < minimumSegmentCharacters * 3) {
-    throw new Error(
-      `BERSA single-document pilot requires at least ${minimumSegmentCharacters * 3} characters for three non-overlapping segments at sequence length ${sequenceLength}; received ${text.length}.`,
-    );
+    // Keep short but valid documents admitted and useful for training. They
+    // contribute only to train; they are never duplicated into held-out splits.
+    return [{ ...record, split: "train" }];
   }
   const findBoundary = (target: number, minimum: number, maximum: number): number => {
     const lower = Math.max(minimum, target - 160);
