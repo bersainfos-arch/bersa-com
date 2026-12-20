@@ -342,7 +342,8 @@ export async function readBersaPreparedCorpusBatch(
     const record = value as Record<string, unknown>;
     if (typeof record["id"] !== "string" || !record["id"].trim()
       || typeof record["title"] !== "string" || typeof record["text"] !== "string"
-      || typeof record["language"] !== "string" || !/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(record["language"])
+      // Preserve the valid BCP 47 "und" tag for undetermined source language.
+      || typeof record["language"] !== "string" || !/^(?:und|[a-z]{2,3}(?:-[A-Z]{2})?)$/u.test(record["language"])
       || typeof record["dossierId"] !== "string" || !BERSA_DOSSIER_IDS.has(record["dossierId"])
       || typeof record["contentFingerprint"] !== "string" || !/^[a-f0-9]{16}$/i.test(record["contentFingerprint"])
       || typeof record["attribution"] !== "string" || !record["attribution"].trim()
