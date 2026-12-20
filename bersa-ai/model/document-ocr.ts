@@ -172,7 +172,13 @@ async function runBersaDocumentOcrInternal(
     } else {
       pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const loadingTask = pdfjs.getDocument({ data: bytes, useSystemFonts: true });
+      // Accept the PDF header within the first 1,024 bytes, matching the
+      // server-side extractor. Some scanners prepend a short marker/BOM.
+      const headerWindow = new TextDecoder("ascii").decode(bytes.subarray(0, Math.min(1024, bytes.byteLength)));
+      const headerOffset = headerWindow.indexOf("%PDF-");
+      if (headerOffset < 0) throw new Error("En-tête PDF introuvable dans les 1 024 premiers octets. L’original reste conservé en quarantaine.");
+      const normalizedPdfBytes = headerOffset === 0 ? bytes : bytes.subarray(headerOffset);
+      const loadingTask = pdfjs.getDocument({ data: normalizedPdfBytes, useSystemFonts: true });
       const pdf = await loadingTask.promise;
       try {
         totalPages = pdf.numPages;
