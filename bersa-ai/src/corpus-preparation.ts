@@ -18,6 +18,8 @@ export type CorpusAuthorization =
 export type CorpusSplit = "train" | "validation" | "test";
 
 export interface BersaCorpusSourceMetadata {
+  originalTitle?: string;
+  language?: string;
   authors?: string[];
   publicationDate?: string;
   doi?: string;
