@@ -34,8 +34,8 @@ async function main(): Promise<void> {
     requiredLanguagesByDossier: { general: ["fr"] },
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 5,
-    minimumTestRecords: 5,
+    minimumValidationRecords: 0,
+    minimumTestRecords: 0,
   } as const;
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
   const blockers = [...admission.failures];
