@@ -1166,7 +1166,7 @@ async function handleQuarantine(request) {
         const storedText = new TextDecoder().decode(storedExtractedBytes);
         const extractedMatches = await sha256Hex(storedExtractedBytes) === sha256
           && storedText.length === extracted.characterCount
-          && Boolean(storedText.trim())
+          && storedText.trim().length >= 200
           && storedText.trim().toUpperCase() !== "OCR EN ATTENTE"
           && payload.extractionPending !== true
           && !extractionIncomplete;
@@ -1251,7 +1251,7 @@ async function handleValidateDocument(request: Request): Promise<Response> {
     return Response.json({ error: "Métadonnées de provenance manquantes : validation suspendue." }, { status: 409 });
   }
   const extractedText = (integrity as { content: string }).content;
-  const hasUsableTrainingText = extractedText.trim().length >= 40
+  const hasUsableTrainingText = extractedText.trim().length >= 200
     && extractedText.trim().toUpperCase() !== "OCR EN ATTENTE"
     && checkedDocument.extractionPending !== true;
   let trainingEligible = false;
@@ -1269,7 +1269,7 @@ async function handleValidateDocument(request: Request): Promise<Response> {
     originalIntegrityVerified: integrity.originalIntegrityVerified === true,
     trainingEligible,
     ...(extractedText.trim().length < 40
-      ? { error: "Texte trop court : au moins 40 caractères extraits sont requis pour l’intégration au corpus." }
+      ? { error: "Texte trop court : au moins 200 caractères extraits sont requis pour l’intégration au corpus." }
       : {}),
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
