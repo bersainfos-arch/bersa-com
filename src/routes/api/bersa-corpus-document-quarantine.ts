@@ -1114,30 +1114,21 @@ async function handleDeleteDocument(request) {
       || originalParts[2] !== document.candidateId || !/^[a-f0-9]{64}\.bin$/.test(originalParts[3])))) {
       return Response.json({ error: "Chemins de stockage non conformes : suppression suspendue pour protéger les autres fichiers." }, { status: 409 });
     }
-    // A document already copied into a corpus index must not be removed from
-    // quarantine alone: doing so would leave stale searchable/training material.
-    // Fail closed if the index inventory cannot be checked.
+    // Une suppression définitive doit aussi retirer chaque copie de l'index
+    // documentaire. On inventorie d'abord les index et on échoue sans toucher
+    // à la fiche si l'inventaire est incomplet.
     const { data: corpusCollections, error: collectionListError } = await supabaseAdmin.storage
       .from(BUCKET).list("corpora", { limit: 1000 });
     if (collectionListError) throw new Error("Vérification des corpus indexés impossible : " + collectionListError.message);
+    const indexedPaths: string[] = [];
     for (const collection of corpusCollections ?? []) {
       if (!collection?.name || collection.id !== null) continue;
       const indexPath = "corpora/" + collection.name + "/index/" + document.dossierId;
       const { data: indexedFiles, error: indexListError } = await supabaseAdmin.storage
         .from(BUCKET).list(indexPath, { search: documentId, limit: 100 });
       if (indexListError) throw new Error("Vérification de l’index documentaire impossible : " + indexListError.message);
-      if ((indexedFiles ?? []).some((item) => item.name === documentId + ".json")) {
-        const { error: hideError } = await supabaseAdmin
-          .from("bersa_ai_extracted_documents")
-          .update({ workflow_completed: true })
-          .eq("document_id", documentId)
-          .eq("extraction_status", "quarantined");
-        if (hideError) throw new Error("Document indexé, mais son retrait des étapes n’a pas été enregistré : " + hideError.message);
-        return Response.json({
-          status: "removed_from_workflow",
-          documentId,
-          retainedInCorpus: true,
-        }, { headers: { "cache-control": "no-store" } });
+      for (const item of indexedFiles ?? []) {
+        if (item.name === documentId + ".json") indexedPaths.push(indexPath + "/" + item.name);
       }
     }
     const [otherExtracted, otherOriginal, otherMetadata] = await Promise.all([
@@ -1154,24 +1145,28 @@ async function handleDeleteDocument(request) {
     for (const result of [otherExtracted, otherOriginal, otherMetadata]) {
       if (result.error) throw new Error("Vérification des fichiers partagés impossible : " + result.error.message);
     }
-    const { data: deletedRows, error: deleteError } = await supabaseAdmin
-      .from("bersa_ai_extracted_documents").delete().eq("document_id", documentId).select("document_id");
-    if (deleteError) throw new Error("Suppression du registre impossible : " + deleteError.message);
-    if (!Array.isArray(deletedRows) || deletedRows.length !== 1) {
-      return Response.json({ error: "Le document a déjà été supprimé ou n’est plus disponible." }, { status: 404 });
-    }
-    const paths = [];
+    const paths = [...indexedPaths];
     if (!otherExtracted.data?.length) paths.push(extractedPath);
     if (originalPath && !otherOriginal.data?.length) paths.push(originalPath);
     if (!otherMetadata.data?.length) paths.push("metadata/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".json");
-    const { error: storageError } = paths.length
-      ? await supabaseAdmin.storage.from(BUCKET).remove(paths)
-      : { error: null };
+    // Nettoyer les objets avant le registre : en cas d'échec, la fiche reste
+    // visible et l'opérateur peut relancer la suppression. Les chemins partagés
+    // ne sont jamais supprimés.
+    if (paths.length) {
+      const { error: storageError } = await supabaseAdmin.storage.from(BUCKET).remove(paths);
+      if (storageError) throw new Error("Suppression du stockage incomplète : " + storageError.message);
+    }
+    const { data: deletedRows, error: deleteError } = await supabaseAdmin
+      .from("bersa_ai_extracted_documents").delete().eq("document_id", documentId).select("document_id");
+    if (deleteError) throw new Error("Fichiers supprimés, mais suppression du registre impossible : " + deleteError.message);
+    if (!Array.isArray(deletedRows) || deletedRows.length !== 1) {
+      return Response.json({ error: "Les fichiers ont été nettoyés, mais la fiche n’est plus disponible dans le registre." }, { status: 404 });
+    }
     return Response.json({
       status: "deleted",
       documentId,
-      storageCleaned: !storageError,
-      ...(storageError ? { warning: "Fiche supprimée ; certains fichiers partagés ou temporaires restent à nettoyer : " + storageError.message } : {}),
+      storageCleaned: true,
+      removedIndexFiles: indexedPaths.length,
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Suppression du document impossible.";
