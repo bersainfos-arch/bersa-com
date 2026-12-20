@@ -961,18 +961,15 @@ export function BersaAITechnicalLab({ owner }: Props) {
           signal: AbortSignal.timeout(60_000),
         });
       };
-      // Reprendre signifie repartir du lien de provenance, pas relire la copie
-      // stockée précédemment. On tente d'abord l'URL demandée, puis l'URL finale
-      // déjà vérifiée si la première est devenue indisponible.
       const requestedSourceUrl = source.requested_url || source.final_url;
-      let downloadResponse = await downloadFromSource(requestedSourceUrl);
-      if (!downloadResponse.ok && source.final_url && source.final_url !== requestedSourceUrl) {
-        downloadResponse = await downloadFromSource(source.final_url);
-      }
+      let downloadResponse: Response;
       let usedManualFallback = false;
-      // Les imports manuels n'ont pas de véritable URL publique à re-télécharger.
-      // Dans ce seul cas, reprendre l'original privé conservé ou le texte manuel.
-      if (!downloadResponse.ok && source.acquisition_method === "manual_file_upload") {
+
+      // A manual upload has a synthetic BERSA provenance URL, not a public
+      // download URL. Always recover its preserved private original first;
+      // otherwise a synthetic URL returning an HTML 200 page can be mistaken
+      // for the PDF and silently bypass OCR.
+      if (source.acquisition_method === "manual_file_upload") {
         const storedOriginal = await fetch(
           "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1",
           { headers: { authorization: "Bearer " + token }, cache: "no-store" },
@@ -980,9 +977,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
         if (storedOriginal.ok) {
           downloadResponse = storedOriginal;
           usedManualFallback = true;
+        } else {
+          downloadResponse = await downloadFromSource(requestedSourceUrl);
         }
-      }
-      if (!downloadResponse.ok && source.acquisition_method === "manual_text") {
+      } else if (source.acquisition_method === "manual_text") {
         const storedText = await fetch(
           "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId),
           { headers: { authorization: "Bearer " + token }, cache: "no-store" },
@@ -993,7 +991,16 @@ export function BersaAITechnicalLab({ owner }: Props) {
             status: 200, headers: { "content-type": "text/plain; charset=utf-8" },
           });
           usedManualFallback = true;
+        } else {
+          downloadResponse = await downloadFromSource(requestedSourceUrl);
         }
+      } else {
+        // For public sources, restart from the provenance URL, then the last
+        // verified redirect URL if the first address is no longer available.
+        downloadResponse = await downloadFromSource(requestedSourceUrl);
+      }
+      if (!downloadResponse.ok && source.final_url && source.final_url !== requestedSourceUrl) {
+        downloadResponse = await downloadFromSource(source.final_url);
       }
       if (!downloadResponse.ok) {
         const failure = await downloadResponse.json().catch(() => ({})) as { error?: string };
