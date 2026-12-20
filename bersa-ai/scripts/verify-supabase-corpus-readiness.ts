@@ -41,8 +41,8 @@ async function main(): Promise<void> {
   // These separate thresholds mirror the actual MICRO runner. Failure here
   // defers training but never reverses the successful document admission.
   const trainingAdmissionOptions = {
-    requiredDossierIds: ["general"],
-    requiredLanguagesByDossier: { general: [] },
+    requiredDossierIds: Object.entries(admission.dossierCounts)
+      .filter(([, count]) => count > 0).map(([dossierId]) => dossierId),
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 0,
@@ -66,7 +66,8 @@ async function main(): Promise<void> {
   // with a corpus that the actual training path will reject for low coverage.
   // Match the incremental MICRO runner: training coverage is required for general.
   // Other admitted dossiers remain included in held-out evaluation and partition checks.
-  const requiredDossierIds = ["general"];
+  const requiredDossierIds = Object.entries(admission.dossierCounts)
+    .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
   let generatedExamples = { total: 0, byDossier: {} as Record<string, number> };
   let validationExamples = 0;
   let testExamples = 0;
@@ -123,10 +124,10 @@ async function main(): Promise<void> {
     && testExamples >= 1
     && everyDocumentHasOnePartition;
   if (tokenizerPrepared) {
-    if ((generatedExamples.byDossier["general"] ?? 0) < BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER) {
-      trainingDeferrals.push("Exemples d'entraînement insuffisants dans le dossier general : "
-        + (generatedExamples.byDossier["general"] ?? 0) + "/"
-        + BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER + ".");
+    for (const dossierId of requiredDossierIds) {
+      if ((generatedExamples.byDossier[dossierId] ?? 0) < BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER) {
+        trainingDeferrals.push("Aucun exemple d'entraînement exploitable dans le dossier " + dossierId + ".");
+      }
     }
     if (validationExamples < 1) trainingDeferrals.push("Aucun exemple réel disponible pour la validation indépendante.");
     if (testExamples < 1) trainingDeferrals.push("Aucun exemple réel disponible pour le test indépendant.");
