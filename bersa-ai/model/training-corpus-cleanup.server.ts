@@ -4,7 +4,7 @@
  * The model weights, tokenizer, report and checkpoints live outside corpora/.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { validateCompletedSourceDocument, type CompletedSourceDocument } from "./training-corpus-cleanup-validation";
+import { validateCompletedSourceDocument } from "./training-corpus-cleanup-validation";
 
 const BUCKET = "bersa-lm-storage";
 
