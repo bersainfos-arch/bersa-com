@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BERSA_MICRO_CONFIG } from "../model/architecture";
 import { resolveBersaPrivateHostModelProfile } from "./private-host-model-profile";
 
 describe("resolveBersaPrivateHostModelProfile", () => {
   it("selects BERSA-MICRO as the default first pilot profile", () => {
-    expect(resolveBersaPrivateHostModelProfile().config.name).toBe(BERSA_MICRO_CONFIG.name);
+    expect(resolveBersaPrivateHostModelProfile().config.name).toBe("BERSA-MICRO");
   });
 
   it("allows an explicitly selected supported larger profile", () => {
