@@ -176,8 +176,8 @@ async function main(): Promise<void> {
       tokenizerCheckpoint,
       singleDocumentPilot: false,
       repairMissingEvaluationSplits: true,
-      minimumValidationSourceGroups: 1,
-      minimumTestSourceGroups: 1,
+      minimumValidationSourceGroups: 3,
+      minimumTestSourceGroups: 3,
       minimumTrainingSourceGroups: 1,
     });
     await assertBersaGeneratedAsyncExampleCoverage(
