@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 // 4.5M Unicode characters can require up to ~18 MiB in UTF-8; leave JSON overhead headroom.
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
-const MAX_JSONL_CHARACTERS = 4_500_000;
+const MAX_JSONL_CHARACTERS = 4_1_000_000;
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
   "history-culture", "technology", "economy-development", "health", "environment",
@@ -147,7 +147,7 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceText));
       const actualSha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
       if (actualSha256 !== document.sha256 || record.text !== sourceText
-        || sourceText.trim().length < 200 || sourceText.length > 500_000) {
+        || sourceText.trim().length < 200 || sourceText.length > 1_000_000) {
         throw new Error("Le texte JSONL ne correspond pas exactement au document privé vérifié.");
       }
       if (typeof record.sourceUrl !== "string"
@@ -241,9 +241,9 @@ async function handleImport(request: Request): Promise<Response> {
       {
         storage: { prefix: "corpora", corpusId },
         recordsPerBatch: 25,
-        maxLineCharacters: 500_000,
+        maxLineCharacters: 1_000_000,
         maxTotalRecords: 1_000,
-        maximumCharactersPerRecord: 500_000,
+        maximumCharactersPerRecord: 1_000_000,
         requireSourceUrl: true,
         appendOnly: true,
       },
