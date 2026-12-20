@@ -739,11 +739,12 @@ export function BersaAITechnicalLab({ owner }: Props) {
   async function quarantineSelectedDocument() {
     const registered = researchCandidates.find((item) => item.candidateId === researchSelectedId);
     const manualSourceUrl = quarantineSourceUrl.trim();
-    const selected = ((quarantinePdfFile || quarantineContent.trim()) && /^https:\/\//i.test(manualSourceUrl) ? {
+    const selected = (quarantinePdfFile || quarantineContent.trim()) ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: manualSourceUrl,
-      title: quarantinePdfFile?.name || "Document ajouté manuellement",
-      provider: "Import manuel utilisateur", excerpt: "Document fourni manuellement avec sa provenance déclarée.",
-    } as ResearchCandidate : registered) || (selectedSource ? {
+      title: quarantineSourceTitle || quarantinePdfFile?.name || "Document ajouté manuellement",
+      provider: quarantineSourceProvider || "Import manuel BERSA",
+      excerpt: quarantineSourceExcerpt || "Document fourni manuellement.",
+    } as ResearchCandidate : registered || (selectedSource ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: selectedSource.url,
       title: selectedSource.title, provider: "URL ouverte manuellement", excerpt: selectedSource.excerpt,
     } as ResearchCandidate : undefined);
@@ -1267,7 +1268,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
     void loadQuarantinedDocuments(true);
   }
 
-  const workflowLabels = ["Recherche", "Quarantaine", "Vérification", "Intégration", "Résultat"];
+  const workflowLabels = ["Recherche", "Fichiers", "Contrôle", "Corpus", "Résultat"];
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 px-3 py-4 sm:px-5">
@@ -1441,8 +1442,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
           <div>
             <h3 className="text-sm font-bold text-slate-900">Ajouter un document</h3>
           </div>
-          <label htmlFor="bersa-step2-manual-source-url" className="block text-xs font-semibold text-slate-800">Source (HTTPS)</label>
-          <input id="bersa-step2-manual-source-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
+          <input aria-label="Titre du document" type="text" maxLength={500} placeholder="Titre du document (facultatif)" value={quarantineSourceTitle} onChange={(event) => setQuarantineSourceTitle(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
+          <input id="bersa-step2-manual-source-url" type="url" inputMode="url" placeholder="Lien d’origine (facultatif)" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
           <label className="block text-xs font-semibold text-slate-800">Fichier</label>
           <Button type="button" variant="outline" className="w-full justify-center" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => manualQuarantineFileInputRef.current?.click()}>
             <FileText className="mr-2 size-4" />Intégrer manuellement
@@ -1457,9 +1458,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
             setQuarantineContent("");
             setQuarantineMessage("Fichier prêt : " + file.name + ".");
           }} />
+          {!quarantinePdfFile && <textarea aria-label="Texte du document" value={quarantineContent} onChange={(event) => { setQuarantineContent(event.currentTarget.value); setQuarantineContentType("text/plain"); }} placeholder="Ou collez ici le texte intégral du document…" rows={4} className="w-full resize-y rounded-lg border border-slate-300 bg-white p-3 text-sm leading-6 text-slate-900" />}
           {(quarantinePdfFile || quarantineContent.trim().length > 0) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
             <span className="min-w-0 break-all text-xs text-slate-700">{quarantinePdfFile ? quarantinePdfFile.name + " · " + (quarantinePdfFile.size / (1024 * 1024)).toFixed(2) + " Mio" : "Texte · " + quarantineContent.length.toLocaleString() + " caractères"}</span>
-            <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim()) || (quarantinePdfFile ? quarantinePdfFile.size === 0 || quarantinePdfFile.size > 47 * 1024 * 1024 : !quarantineContent.trim())} onClick={() => void quarantineSelectedDocument()}>
+            <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || (quarantinePdfFile ? quarantinePdfFile.size === 0 || quarantinePdfFile.size > 47 * 1024 * 1024 : !quarantineContent.trim())} onClick={() => void quarantineSelectedDocument()}>
               {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Enregistrer en quarantaine
             </Button>
           </div>}
