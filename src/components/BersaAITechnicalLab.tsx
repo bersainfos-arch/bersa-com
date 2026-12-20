@@ -1459,29 +1459,23 @@ export function BersaAITechnicalLab({ owner }: Props) {
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Résultat de l’intégration</h2></div>
         {corpusIntegrationResult && <><p className={corpusIntegrationResult.trainingImportErrors.length > 0 || corpusIntegrationResult.trainingTotal === 0 ? "rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900" : "rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900"}>{corpusIntegrationResult.trainingImportErrors.length > 0 ? "Les documents sont indexés, mais la préparation du corpus d’entraînement a rencontré des erreurs. Consultez les détails ci-dessous ; aucun entraînement n’a été lancé." : corpusIntegrationResult.trainingTotal === 0 ? "Les documents sont indexés, mais aucun lot d’entraînement durable n’est confirmé. Le corpus n’est pas encore prêt." : "Le corpus d’entraînement contient des enregistrements persistés. Le contrôle préalable vérifiera les partitions et les exemples avant tout entraînement."}</p>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Nouveaux documents indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
-          <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà présents dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.alreadyIndexed}</p></div>
-          <div className="col-span-2 grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Nouveaux documents préparés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.trainingPrepared}</p></div>
-            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Total dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.trainingTotal}</p></div>
-            </div>
-          {corpusIntegrationResult.trainingImportErrors.length > 0 && <div className="col-span-2 space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
-            <p className="text-xs font-semibold text-red-900">Préparation du corpus d’entraînement incomplète</p>
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Indexés</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Préparés</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.trainingPrepared}</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Total corpus</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.trainingTotal}</p></div>
+          </div>
+          {corpusIntegrationResult.trainingImportErrors.length > 0 && <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
+            <p className="text-xs font-semibold text-red-900">Préparation du corpus incomplète</p>
             {corpusIntegrationResult.trainingImportErrors.map((item, index) => <p key={item.dossierId + "-" + index} className="text-xs leading-5 text-red-800">{dossierLabel(item.dossierId)} : {item.error}</p>)}
-            <p className="text-xs text-red-800">L’indexation documentaire peut avoir réussi, mais les lots d’entraînement signalés ici ne sont pas confirmés. Corrigez la cause puis relancez l’intégration.</p>
           </div>}
-          {corpusIntegrationResult.trainingTotal > 0 && <div className="col-span-2 space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3">
-            <p className="text-xs leading-5 text-blue-900">Le corpus contient des documents admis. Le précontrôle vérifiera à nouveau l’intégralité des extractions, les exemples train/validation/test avant toute allocation de poids.</p>
+          {corpusIntegrationResult.trainingTotal > 0 && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3">
+            <p className="text-xs leading-5 text-blue-900">Le corpus est prêt pour le précontrôle BERSA-MICRO.</p>
             <a href="https://github.com/bersainfos-arch/bersa-com/actions/workflows/bersa-supabase-micro-training.yml" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white">
-              <Play className="size-4" />Ouvrir le workflow d’entraînement BERSA-MICRO
+              <Play className="size-4" />Ouvrir le workflow BERSA-MICRO
             </a>
           </div>}
-          <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-3">
-              <p className="text-xs font-semibold text-slate-800">{document.title}</p>
-              <p className="mt-1 break-all text-[10px] text-slate-500">{dossierLabel(document.dossierId)} · {document.documentId}</p>
-              {document.sourceUrl && <a href={document.sourceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-800 underline"><ExternalLink className="size-3.5" />Ouvrir le site d’origine</a>}
-            </div>)}</div></div>
+          <p className="text-[11px] text-slate-500">Corpus : {corpusIntegrationResult.corpusId} · {corpusIntegrationResult.groups} dossier(s)</p>
         </div></>}
         <div className="flex justify-between border-t pt-3">
           <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>← Précédent</Button>
