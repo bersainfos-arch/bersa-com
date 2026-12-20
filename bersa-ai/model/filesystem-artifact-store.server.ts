@@ -21,9 +21,9 @@ const MUTABLE_REGISTRY_KEYS = [
   /^corpus\/candidate-registry\/(general|education|science|mathematics|law-governance|history-culture|technology|economy-development|health|environment)\.json$/,
   // Corpus IDs are validated separately by safePart(); allow their exact manifest/index paths.
   /^corpus\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\/manifest\.json$/,
-  /^corpus\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\/index\/(?:ids|content)\/[A-Za-z0-9._%-]+\.json$/,
+  /^corpus\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\/index\/(?:ids|content|documents)\/[A-Za-z0-9._%-]+\.json$/,
   /^corpora\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/manifest\.json$/,
-  /^corpora\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content)\/[A-Za-z0-9._%-]+\.json$/,
+  /^corpora\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content|documents)\/[A-Za-z0-9._%-]+\.json$/,
 ];
 
 function validateKey(key: string): string[] {
