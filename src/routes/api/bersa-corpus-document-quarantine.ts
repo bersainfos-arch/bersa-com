@@ -467,9 +467,9 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         capturedAt: typeof documentMetadata.capturedAt === "string" ? documentMetadata.capturedAt : undefined,
         requestedUrl: typeof document.requestedUrl === "string" ? document.requestedUrl : undefined,
       },
-      includeInTraining: true,
+      includeInTraining: document.trainingEligible === true,
     });
-    trainingRecordsByDossier.set(document.dossierId, records);
+    if (document.trainingEligible === true) trainingRecordsByDossier.set(document.dossierId, records);
     const indexRecord = {
       format: "BERSA-LM-SEARCH-INDEX",
       version: 1,
@@ -485,9 +485,10 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       sha256: document.sha256,
       extractedCharacters: content.length,
       indexedAt: document.createdAt || document.retrievedAt || new Date().toISOString(),
-      trainingEligible: Boolean(content.trim()) && content.trim().toUpperCase() !== "OCR EN ATTENTE",
-      trainingStatus: !content.trim() || content.trim().toUpperCase() === "OCR EN ATTENTE"
-        ? "awaiting-extraction" : "technical-validation",
+      trainingEligible: document.trainingEligible === true,
+      trainingStatus: document.trainingEligible === true ? "technical-validation"
+        : !content.trim() || content.trim().toUpperCase() === "OCR EN ATTENTE"
+          ? "awaiting-extraction" : "awaiting-validation",
       text: content,
     };
     const encoded = new TextEncoder().encode(JSON.stringify(indexRecord));
