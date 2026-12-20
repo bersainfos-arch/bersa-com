@@ -152,7 +152,7 @@ async function handleOperatorCheck(request) {
     // performed only for the document the operator explicitly validates; hashing
     // every original and extracted file on each dossier refresh made quarantine
     // navigation scale with the entire corpus and blocked rapid additions.
-    const documents = listedDocuments.map((document) => {
+    const documents = await Promise.all(listedDocuments.map(async (document) => {
       const ocrCapableSource = document.media_type === "application/pdf"
         || String(document.media_type).startsWith("image/");
       const partialOcrNeedsRetry = document.ocr_partial === true
@@ -163,15 +163,40 @@ async function handleOperatorCheck(request) {
         && Number(document.extracted_characters) < 1
         && document.extraction_method === "native"
         && ocrCapableSource;
+
+      // Older manual PDF uploads could persist the literal placeholder
+      // "OCR EN ATTENTE" with extraction_pending=false/null. Its 14 characters
+      // made the old zero-length test miss it forever. Inspect only these tiny
+      // manual PDF records, then resume OCR from the preserved original bytes.
+      let storedOcrPlaceholder = false;
+      if (document.media_type === "application/pdf"
+        && document.acquisition_method === "manual_file_upload"
+        && document.extraction_method === "native"
+        && Number(document.extracted_characters) <= 20
+        && document.training_eligible !== true) {
+        try {
+          const { data: fullDocument } = await supabaseAdmin.rpc("bersa_get_extracted_document", {
+            p_document_id: document.document_id,
+          });
+          if (typeof fullDocument?.storagePath === "string") {
+            const { data: extractedFile } = await supabaseAdmin.storage.from(BUCKET).download(fullDocument.storagePath);
+            if (extractedFile) {
+              storedOcrPlaceholder = (await extractedFile.text()).trim().toUpperCase() === "OCR EN ATTENTE";
+            }
+          }
+        } catch {
+          // A failed optional probe must not block quarantine listing.
+        }
+      }
       return {
         ...document,
-        // A partial OCR result must remain a durable retry item even when the
-        // legacy DB column is NULL. Do not let NULL look like a completed job.
+        // Keep legacy placeholders and partial OCR jobs resumable after reload.
         extraction_pending: document.extraction_pending === true
           || partialOcrNeedsRetry
-          || nativeExtractionNeedsOcr,
+          || nativeExtractionNeedsOcr
+          || storedOcrPlaceholder,
       };
-    });
+    }));
     return Response.json({
       dossierId,
       documents,
