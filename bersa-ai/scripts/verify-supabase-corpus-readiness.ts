@@ -98,8 +98,8 @@ async function main(): Promise<void> {
         singleDocumentPilot: false,
         repairMissingEvaluationSplits: true,
         minimumTrainingSourceGroups: 1,
-        minimumValidationSourceGroups: 1,
-        minimumTestSourceGroups: 1,
+        minimumValidationSourceGroups: 3,
+        minimumTestSourceGroups: 3,
       });
       partitionAdjustments = dataset.partitionAdjustments;
       generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
