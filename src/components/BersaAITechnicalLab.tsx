@@ -1495,19 +1495,23 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           if (!response.ok || !result.document || typeof result.content !== "string") throw new Error(result.error || "Document illisible.");
           const content = result.content.trim();
           const metadata = result.document;
-          const metadataValid = content.length >= 200 && content.length <= 500_000 && result.integrityVerified === true
-            && result.originalIntegrityVerified === true
-            && metadata.documentId === documentId
-            && metadata.extractionStatus === "quarantined"
-            && typeof metadata.dossierId === "string" && metadata.dossierId.length > 0
-            // L’identifiant candidat est une clé de provenance, pas une empreinte.
-            // Le serveur contrôle déjà son format et son chemin de stockage privé.
-            && typeof metadata.candidateId === "string" && metadata.candidateId.trim().length > 0
-            && typeof metadata.sha256 === "string" && /^[a-f0-9]{64}$/i.test(metadata.sha256)
-            && typeof metadata.requestedUrl === "string" && typeof metadata.finalUrl === "string"
-            && typeof metadata.mediaType === "string";
-          if (!metadataValid) return { documentId, title: documentId, valid: false,
-            detail: content.length < 200 ? "Texte extrait inférieur au minimum de 200 caractères" : content.length > 500_000 ? "Texte extrait supérieur au plafond de 500 000 caractères" : "Métadonnées ou intégrité du document non conformes" };
+          const metadataProblems: string[] = [];
+          if (content.length < 200) metadataProblems.push("texte inférieur à 200 caractères");
+          if (content.length > 500_000) metadataProblems.push("texte supérieur à 500 000 caractères");
+          if (result.integrityVerified !== true) metadataProblems.push("empreinte du texte non confirmée par le serveur");
+          if (result.originalIntegrityVerified !== true) metadataProblems.push("empreinte du fichier original non confirmée");
+          if (metadata.documentId !== documentId) metadataProblems.push("identifiant documentaire incohérent");
+          if (metadata.extractionStatus !== "quarantined") metadataProblems.push("état de quarantaine inattendu");
+          if (typeof metadata.dossierId !== "string" || !metadata.dossierId.trim()) metadataProblems.push("dossier absent");
+          // L’identifiant candidat est une clé de provenance, pas une empreinte.
+          // Le serveur contrôle déjà son format et son chemin de stockage privé.
+          if (typeof metadata.candidateId !== "string" || !metadata.candidateId.trim()) metadataProblems.push("référence de provenance absente");
+          if (typeof metadata.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(metadata.sha256)) metadataProblems.push("empreinte SHA-256 mal formée");
+          if (typeof metadata.requestedUrl !== "string" || !metadata.requestedUrl.trim()) metadataProblems.push("source d’origine absente");
+          if (typeof metadata.finalUrl !== "string" || !metadata.finalUrl.trim()) metadataProblems.push("adresse finale absente");
+          if (typeof metadata.mediaType !== "string" || !metadata.mediaType.trim()) metadataProblems.push("type de fichier absent");
+          if (metadataProblems.length) return { documentId, title: documentId, valid: false,
+            detail: metadataProblems.join(" · ") };
           const markResponse = await fetch("/api/bersa-corpus-document-quarantine?action=validate", {
             method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
             body: JSON.stringify({ documentId }), cache: "no-store",
