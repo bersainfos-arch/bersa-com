@@ -16,7 +16,7 @@ BEGIN
   IF p_document_id IS NULL
     OR p_dossier_id IS NULL
     OR p_dossier_id NOT IN ('general','education','science','mathematics','law-governance','history-culture','technology','economy-development','health','environment')
-    OR p_candidate_id IS NULL OR p_candidate_id !~ '^[a-f0-9]{64}
+    OR p_candidate_id IS NULL OR p_candidate_id !~ '^[a-f0-9]{64}$' THEN
     RAISE EXCEPTION 'Invalid BERSA quarantine deletion request';
   END IF;
 
