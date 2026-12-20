@@ -67,9 +67,16 @@ export function shouldResearchBersaMessage(value: string): boolean {
   const query = value.trim();
   if (query.length < 8) return false;
   if (/^(bonjour|bonsoir|salut|merci(?: beaucoup)?|ok|d'accord|au revoir|bonne nuit|ça va|comment vas-tu)[.!?\s]*$/i.test(query)) return false;
-  // BERSA Recherche doit aussi retrouver des sources pour les demandes de rédaction,
-  // de résumé et de correction : ces demandes ne doivent pas retomber sur un moteur distant.
-  return true;
+
+  // Les tâches purement rédactionnelles ou conversationnelles ne déclenchent
+  // pas une recherche Web inutile. Une demande de fond (juridique, scientifique,
+  // historique, institutionnelle, statistique, etc.) continue à être documentée.
+  const explicitResearch = /\b(source|sources|référence|références|bibliographie|actualité|actuel|actuelle|récent|récente|dernière|dernier|en\s+\d{4}|aujourd'hui|texte officiel|loi|décret|ordonnance|arrêt|jurisprudence|statistique|chiffre|donnée|étude|publication|article scientifique|preuve|vérifie|vérifier|recherche|documente|documenter)\b/i.test(query);
+  const pureWritingTask = /^(corrige|corriger|reformule|reformuler|humanise|humaniser|traduis|traduire|améliore la formulation|améliorer la formulation|rends ce texte|rendre ce texte|rédige un message|écris un message|écrire un message)\b/i.test(query);
+  if (pureWritingTask && !explicitResearch) return false;
+
+  const substantiveQuestion = /\b(qui|que|quoi|qu'est-ce|pourquoi|comment|combien|quand|où|quel|quelle|quels|quelles|explique|expliquer|définis|définir|analyse|analyser|compare|comparer|présente|présenter|décris|décrire|conditions|conséquences|causes|effets|fonctionnement|différence|principes|responsabilité|droit|science|histoire|économie|santé|gouvernance|constitution|ohada|rdc|congo)\b/i.test(query);
+  return explicitResearch || substantiveQuestion || query.length >= 28;
 }
 
 export interface HostedBersaGenerationOptions {
