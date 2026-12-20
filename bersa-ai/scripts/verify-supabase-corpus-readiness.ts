@@ -149,10 +149,10 @@ async function main(): Promise<void> {
     durableStore: "Supabase Storage",
   }) + "\n");
   if (!admission.passed) {
-    process.stderr.write("BERSA corpus admission failed: review the JSON diagnostics.\\n");
+    process.stderr.write("BERSA corpus admission failed: review the JSON diagnostics.\n");
     process.exitCode = 1;
   } else if (!coverageReady) {
-    process.stderr.write("BERSA documents are admitted; pilot training is deferred until sufficient independent coverage exists.\\n");
+    process.stderr.write("BERSA documents are admitted; pilot training is deferred until sufficient independent coverage exists.\n");
   }
 }
 
