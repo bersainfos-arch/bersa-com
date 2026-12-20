@@ -176,3 +176,40 @@ Le workflow de déploiement exige maintenant qu'une recherche de production reto
 - Génération native BERSA-LM : **BLOQUÉE — `privateServerConfigured=false`, HTTP 503 ; aucune génération réelle testée**.
 
 Cette vérification confirme la correction demandée sur la recherche Web. Elle ne remplace pas le test authentifié d'enregistrement d'une page réelle, et ne donne pas de feu vert global au modèle natif.
+
+
+## Corrections des contradictions d’interface et de capture — 20 décembre 2026
+
+Commit contrôlé et déployé : `a3ace0066531422941d6e922e643e46a7620ab1b`.
+Version Cloudflare : `c07e4132-d8f4-4128-8776-97b50be56f90`.
+
+### Contradictions corrigées
+1. La vérification technique des documents cochait auparavant automatiquement `humanIndexApproval`. Elle ne vaut plus autorisation : après un rapport technique entièrement valide, l'opérateur doit cliquer sur le bouton distinct « J’autorise l’indexation documentaire ». L'autorisation peut être retirée et la sélection reste bloquée tant qu'elle n'est pas donnée. Le texte précise qu'il s'agit uniquement d'indexation documentaire, pas d'une licence ni d'une autorisation d'entraînement.
+2. L'ouverture d'une nouvelle source réinitialise les attestations, la décision, l'autorisation, les portées commerciales/dérivées, la preuve et les mentions détectées. Une source ne peut plus hériter du brouillon juridique de la précédente.
+3. Une décision juridique déjà approuvée reprend les champs commerciaux et dérivés réellement renvoyés par le registre. Le formulaire ne présume plus une portée plus large.
+4. Le plafond de 500 000 caractères est maintenant appliqué à tout le DOCX construit, y compris les liens, descriptions d'illustrations, métadonnées et données structurées, pas seulement au corps principal. Un test de surcharge par liens a été ajouté.
+
+### Vérification CI et production
+- CI `50577307746` : succès.
+- TypeScript : succès.
+- Tests automatisés : 240 tests dans le lot principal ; 321 tests du cœur conversationnel ; 716 tests du lot modèles/entraînement et intégration (les suites sont séparées et les totaux ne doivent pas être additionnés comme un nombre unique de tests distincts).
+- Build : succès.
+- Contrôle d'indépendance : succès.
+- Déploiement Cloudflare : succès.
+- Version Worker : `c07e4132-d8f4-4128-8776-97b50be56f90`.
+- Route `/bersa-lm` : accessible.
+- Recherche de production : 30 sources exploitables, dont 28 pages Web et 2 liens de fichiers. Le contrôle vérifie explicitement qu'au moins une page Web est présente.
+- Santé moteur privé : `privateServerConfigured=false`, HTTP 503. Aucun test de génération native n'a été exécuté.
+
+### Feu vert par périmètre
+- Contradiction autorisation technique/humaine : **CORRIGÉE — bouton explicite ajouté**.
+- Transfert involontaire des droits entre sources : **CORRIGÉ — réinitialisation à chaque nouvelle source**.
+- Portée des droits déjà approuvés : **CORRIGÉE — portée réelle reprise**.
+- Limite globale DOCX : **CORRIGÉE — plafond appliqué aux éléments annexes et testé**.
+- TypeScript, tests et build : **VERT**.
+- Déploiement Cloudflare et routes : **VERT**.
+- Recherche publique avec pages Web : **VERT**.
+- Essai authentifié réel de la capture DOCX jusqu'à la liste de quarantaine : **À CERTIFIER**.
+- Moteur natif, entraînement réel et activation d'un modèle : **BLOQUÉS / NON DÉMONTRÉS**.
+
+Le feu vert de cette livraison couvre les corrections logicielles et la recherche de production, pas encore le parcours authentifié complet ni le modèle génératif natif.
