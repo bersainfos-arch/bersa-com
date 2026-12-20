@@ -147,7 +147,7 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceText));
       const actualSha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
       if (actualSha256 !== document.sha256 || record.text !== sourceText
-        || sourceText.length < 200 || sourceText.length > 500_000) {
+        || sourceText.trim().length < 40 || sourceText.length > 500_000) {
         throw new Error("Le texte JSONL ne correspond pas exactement au document privé vérifié.");
       }
       if (typeof record.sourceUrl !== "string"
