@@ -1277,23 +1277,37 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   const hasUsableTrainingText = extractedText.trim().length >= 200
     && extractedText.trim().toUpperCase() !== "OCR EN ATTENTE"
     && checkedDocument.extractionPending !== true;
-  let trainingEligible = false;
-  if (hasUsableTrainingText) {
-    const { data: marked, error: markError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
-      p_document_id: documentId,
-    });
-    if (markError) return Response.json({ error: markError.message }, { status: 409 });
-    trainingEligible = marked?.trainingEligible === true;
+  if (!hasUsableTrainingText) {
+    return Response.json({
+      status: "quarantined",
+      document: integrity.document,
+      integrityVerified: true,
+      originalIntegrityVerified: integrity.originalIntegrityVerified === true,
+      trainingEligible: false,
+      error: "Texte trop court : au moins 200 caractères exploitables sont requis pour l’intégration au corpus.",
+      trainingStarted: false,
+    }, { status: 409, headers: { "cache-control": "no-store" } });
+  }
+  const { data: marked, error: markError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
+    p_document_id: documentId,
+  });
+  if (markError) return Response.json({ error: markError.message }, { status: 409 });
+  const trainingEligible = marked?.trainingEligible === true;
+  if (!trainingEligible) {
+    return Response.json({
+      status: "quarantined", document: integrity.document, integrityVerified: true,
+      originalIntegrityVerified: integrity.originalIntegrityVerified === true,
+      trainingEligible: false,
+      error: "Le registre n’a pas confirmé l’admissibilité technique du document.",
+      trainingStarted: false,
+    }, { status: 409, headers: { "cache-control": "no-store" } });
   }
   return Response.json({
     status: "validated",
     document: integrity.document,
     integrityVerified: true,
     originalIntegrityVerified: integrity.originalIntegrityVerified === true,
-    trainingEligible,
-    ...(extractedText.trim().length < 40
-      ? { error: "Texte trop court : au moins 200 caractères extraits sont requis pour l’intégration au corpus." }
-      : {}),
+    trainingEligible: true,
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
 }
