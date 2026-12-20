@@ -842,22 +842,52 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const websiteQueries = [...researchQueries.slice(4, 8), researchQueries[9]].filter((term): term is string => Boolean(term));
   const publisherQuery = researchQueries[8];
   const openRepositoryQueries = researchQueries.slice(-4);
-  const settled = await Promise.allSettled([
-    ...primaryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
-    ...primaryQueries.map((term) => searchGoogleWeb(term)),
-    ...websiteQueries.map((term) => searchGoogleWeb(term)),
-    ...(publisherQuery ? [searchDuckDuckGo(publisherQuery), searchBing(publisherQuery), searchGoogleWeb(publisherQuery)] : []),
-    ...openRepositoryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
-    searchGoogleDocuments(query),
-    searchGoogleNews(query),
-    ...socialQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term), searchGoogleWeb(term)]),
-  ]);
+  // Limiter les sous-requêtes simultanées protège le runtime Workers des
+  // rafales multi-moteurs. Les fournisseurs restent indépendants : un échec
+  // isolé n'empêche jamais les autres résultats d'être exploités.
+  const searchTasks: Array<() => Promise<WebSearchItem[]>> = [
+    ...primaryQueries.slice(0, 3).flatMap((term) => [
+      () => searchDuckDuckGo(term),
+      () => searchBing(term),
+      () => searchGoogleWeb(term),
+    ]),
+    ...websiteQueries.slice(0, 1).map((term) => () => searchGoogleWeb(term)),
+    ...(publisherQuery ? [
+      () => searchDuckDuckGo(publisherQuery),
+      () => searchBing(publisherQuery),
+      () => searchGoogleWeb(publisherQuery),
+    ] : []),
+    ...openRepositoryQueries.slice(-2).flatMap((term) => [
+      () => searchDuckDuckGo(term),
+      () => searchBing(term),
+    ]),
+    () => searchGoogleDocuments(query),
+    () => searchGoogleNews(query),
+    ...socialQueries.slice(0, 2).flatMap((term) => [
+      () => searchDuckDuckGo(term),
+      () => searchBing(term),
+    ]),
+  ];
+  const settled: PromiseSettledResult<WebSearchItem[]>[] = new Array(searchTasks.length);
+  let nextTask = 0;
+  const workers = Array.from({ length: Math.min(5, searchTasks.length) }, async () => {
+    while (true) {
+      const index = nextTask++;
+      if (index >= searchTasks.length) return;
+      try {
+        settled[index] = { status: "fulfilled", value: await searchTasks[index]!() };
+      } catch (reason) {
+        settled[index] = { status: "rejected", reason };
+      }
+    }
+  });
+  await Promise.all(workers);
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = rankResearchSources(results, query, 30);
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
   // Read only the two strongest pages in parallel: richer evidence without
   // letting slow publisher sites hold up the answer.
-  const enrichedSources = await Promise.all(sources.slice(0, 4).map((source) => readSearchPage(source)));
+  const enrichedSources = await Promise.all(sources.slice(0, 2).map((source) => readSearchPage(source)));
   // Keep search snippets when a host is slow or disallows automated page reading.
   const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(2)], query, 30);
   const failedProviderCount = settled.filter((item) => item.status === "rejected").length;
