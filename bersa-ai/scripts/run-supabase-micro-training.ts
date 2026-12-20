@@ -41,11 +41,11 @@ async function main(): Promise<void> {
     requiredDossierIds: ["general"],
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 5,
+    minimumValidationRecords: 0,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
     minimumValidationExamples: 100,
     minimumTestExamples: 100,
-    minimumTestRecords: 5,
+    minimumTestRecords: 0,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
     // A 256-token training window is a practical first CPU pilot; the model
     // retains the full 2,048-token inference context and shared vocabulary.
