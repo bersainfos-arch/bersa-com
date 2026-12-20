@@ -1496,12 +1496,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           const result = await response.json() as { error?: string; integrityVerified?: boolean; originalIntegrityVerified?: boolean; document?: {
             documentId?: string; dossierId?: string; candidateId?: string; requestedUrl?: string; finalUrl?: string;
             mediaType?: string; sha256?: string; extractionStatus?: string; trainingEligible?: boolean;
+            ocrPartial?: boolean; extractionPending?: boolean; extractedCharacters?: number; ocrPagesScanned?: number;
           }; content?: string };
           if (!response.ok || !result.document || typeof result.content !== "string") throw new Error(result.error || "Document illisible.");
           const content = result.content.trim();
           const metadata = result.document;
           const metadataProblems: string[] = [];
-          if (content.length < 200) metadataProblems.push("texte inférieur à 200 caractères");
+          if (content.length < 200) metadataProblems.push("texte inférieur à 200 caractères exploitables");
+          if (metadata.ocrPartial === true) metadataProblems.push("OCR partiel : reprendre la reconnaissance du document original");
+          if (metadata.extractionPending === true) metadataProblems.push("OCR encore en attente : attendre la fin de l’extraction");
           if (content.length > 500_000) metadataProblems.push("texte supérieur à 500 000 caractères");
           if (result.integrityVerified !== true) metadataProblems.push("empreinte du texte non confirmée par le serveur");
           if (result.originalIntegrityVerified !== true) metadataProblems.push("empreinte du fichier original non confirmée");
