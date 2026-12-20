@@ -149,7 +149,7 @@ const BERSA_ENGLISH_STOPWORDS = new Set([
 export function detectBersaDocumentLanguage(value: string): "fr" | "en" | "und" {
   if (typeof value !== "string" || !value.trim()) return "und";
   const sample = value.normalize("NFC").slice(0, 120_000).toLocaleLowerCase();
-  const words = sample.match(/[\\p{L}]+/gu) ?? [];
+  const words = sample.match(/[\p{L}]+/gu) ?? [];
   if (words.length < 30) return "und";
   let french = 0;
   let english = 0;
