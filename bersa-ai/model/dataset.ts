@@ -353,6 +353,8 @@ export async function prepareBersaAsyncDatasetStream(
     readonly singleDocumentPilot?: boolean;
     /** Reassign whole source groups from train only when validation/test partitions are absent. */
     readonly repairMissingEvaluationSplits?: boolean;
+    readonly minimumValidationSourceGroups?: number;
+    readonly minimumTestSourceGroups?: number;
   } = {},
 ): Promise<BersaAsyncDatasetStream> {
   const vocabularySize = options.vocabularySize ?? 32_000;
@@ -366,7 +368,11 @@ export async function prepareBersaAsyncDatasetStream(
     throw new Error("BERSA dataset cannot combine single-document segmentation with document-level partition repair.");
   }
   const partitionRepair = options.repairMissingEvaluationSplits
-    ? await planBersaMissingEvaluationPartitions(readRecords)
+    ? await planBersaMissingEvaluationPartitions(
+      readRecords,
+      options.minimumValidationSourceGroups ?? 1,
+      options.minimumTestSourceGroups ?? 1,
+    )
     : { overrides: new Map<string, "validation" | "test">(), adjustments: [] as BersaDatasetPartitionAdjustment[] };
   const datasetReadRecords: () => AsyncIterable<PreparedCorpusRecord> = options.singleDocumentPilot
     ? async function* () {
