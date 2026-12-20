@@ -1,0 +1,146 @@
+/**
+ * Read-only inference smoke test for an unvalidated BERSA-MICRO candidate.
+ * It loads the exact versioned INT8 weights from private Supabase, verifies
+ * manifest/tokenizer/report hashes, and streams a short response. It never
+ * validates, promotes or activates the candidate.
+ */
+import { countBersaParameters } from "../model/architecture";
+import { decodeBersaArtifactManifest } from "../model/artifact-store";
+import { loadBersaRuntimeFromArtifacts } from "../model/runtime-factory";
+import { decodeBersaTokenizer } from "../model/tokenizer-checkpoint";
+import { getBersaModelVersionRecord } from "../model/model-version-registry";
+import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
+import { estimateBersaModelLoadMemory, assertBersaModelLoadFitsMemoryBudget } from "../model/load-memory-budget";
+import { resolveBersaPrivateHostModelProfile } from "../src/private-host-model-profile";
+import { createNativeBersaProvider } from "../src/native-provider";
+import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
+
+function required(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`Missing required BERSA candidate smoke setting: ${name}.`);
+  return value;
+}
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", copy.buffer);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function main(): Promise<void> {
+  required("SUPABASE_URL");
+  required("SUPABASE_SERVICE_ROLE_KEY");
+  const versionId = required("BERSA_CANDIDATE_VERSION_ID");
+  const profile = resolveBersaPrivateHostModelProfile("BERSA-MICRO");
+  const config = profile.config;
+  const store = getBersaServerSupabaseArtifactStore();
+
+  const version = await getBersaModelVersionRecord(store, versionId);
+  if (version.status !== "candidate" || version.modelName !== config.name) {
+    throw new Error("Smoke test accepts only an unvalidated BERSA-MICRO candidate.");
+  }
+  const expectedManifestKey = `${version.artifactPrefix.replace(/\\/+$/g, "")}/manifest.json`;
+  if (version.artifactManifestKey !== expectedManifestKey) {
+    throw new Error("Candidate manifest key does not match its immutable artifact prefix.");
+  }
+
+  const manifestBytes = await store.get(version.artifactManifestKey);
+  if (!manifestBytes) throw new Error("Candidate artifact manifest is missing.");
+  if (await sha256Hex(manifestBytes) !== version.artifactManifestSha256) {
+    throw new Error("Candidate artifact manifest SHA-256 mismatch.");
+  }
+  const manifest = decodeBersaArtifactManifest(manifestBytes);
+  if (manifest.modelName !== config.name
+    || manifest.totalParameterCount !== countBersaParameters(config).total) {
+    throw new Error("Candidate artifact manifest does not match the BERSA-MICRO architecture.");
+  }
+
+  const tokenizerBytes = await store.get(`${version.artifactPrefix}/tokenizer.json`);
+  if (!tokenizerBytes || tokenizerBytes.byteLength > 8 * 1024 * 1024) {
+    throw new Error("Candidate tokenizer is missing or exceeds the Micro loading limit.");
+  }
+  if (await sha256Hex(tokenizerBytes) !== version.tokenizerSha256) {
+    throw new Error("Candidate tokenizer SHA-256 mismatch.");
+  }
+  const tokenizer = decodeBersaTokenizer(tokenizerBytes);
+  if (tokenizer.tokens.length !== config.vocabularySize) {
+    throw new Error("Candidate tokenizer vocabulary does not match BERSA-MICRO.");
+  }
+
+  let trainingReport: unknown = null;
+  if (version.trainingReportKey && version.trainingReportSha256) {
+    const reportBytes = await store.get(version.trainingReportKey);
+    if (!reportBytes || await sha256Hex(reportBytes) !== version.trainingReportSha256) {
+      throw new Error("Candidate training report is missing or its SHA-256 does not match.");
+    }
+    trainingReport = JSON.parse(new TextDecoder().decode(reportBytes));
+  }
+
+  const maximumTensorBytes = manifest.tensors.reduce(
+    (maximum, tensor) => Math.max(maximum, tensor.byteLength), 0,
+  );
+  const availableMemoryBytes = await measureBersaNodeAvailableMemoryBytes();
+  const memoryEstimate = estimateBersaModelLoadMemory(config, {
+    maximumTensorArtifactBytes: maximumTensorBytes,
+    tokenizerBytes: tokenizerBytes.byteLength,
+    runtimeReserveBytes: 64 * 1024 * 1024,
+  });
+  assertBersaModelLoadFitsMemoryBudget(memoryEstimate, availableMemoryBytes);
+
+  const runtime = await loadBersaRuntimeFromArtifacts(store, config, {
+    prefix: version.artifactPrefix,
+    maximumArtifactBytes: 32 * 1024 * 1024,
+    maximumTensorArtifactBytes: profile.maximumTensorArtifactBytes,
+    maximumFloat32WeightBytes: profile.maximumTensorArtifactBytes,
+    manifestBytes,
+  }, {
+    maximumWeightBytes: profile.maximumTensorArtifactBytes,
+    maximumNewTokens: 48,
+  });
+
+  try {
+    const provider = createNativeBersaProvider({ runtime, tokenizer });
+    if (!await provider.health()) throw new Error("Native BERSA-MICRO runtime did not become healthy.");
+    const startedAt = Date.now();
+    const chunks: string[] = [];
+    for await (const chunk of provider.stream({
+      messages: [
+        { role: "system", content: "Tu es BERSA-MICRO. Réponds en français, brièvement et sans inventer de source." },
+        { role: "user", content: "Bonjour. Explique en une phrase ce qu'est la recherche scientifique." },
+      ],
+      temperature: 0.2,
+      maxTokens: 32,
+    })) chunks.push(chunk);
+    const generatedText = chunks.join("").trim();
+    if (!generatedText) throw new Error("Candidate loaded but produced no streamed text.");
+    process.stdout.write(JSON.stringify({
+      status: "candidate-native-inference-smoke-passed",
+      versionId,
+      modelName: version.modelName,
+      parameterCount: manifest.totalParameterCount,
+      vocabularySize: tokenizer.tokens.length,
+      contextWindow: config.maximumSequenceLength,
+      streamedChunks: chunks.length,
+      generatedCharacters: generatedText.length,
+      generatedText,
+      inferenceMilliseconds: Date.now() - startedAt,
+      availableMemoryBytes,
+      estimatedLoadMemoryBytes: memoryEstimate.totalBytes,
+      candidateStatus: version.status,
+      validationReport: version.validation,
+      trainingReport,
+      activated: false,
+      persistentStore: "Supabase Storage",
+    }) + "\n");
+  } finally {
+    runtime.unload();
+  }
+}
+
+main().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : "Unknown BERSA candidate smoke failure.";
+  process.stderr.write(`BERSA-MICRO candidate smoke failed: ${message}\n`);
+  process.exitCode = 1;
+});
