@@ -148,6 +148,21 @@ describe("BERSA JSONL durable ingestion", () => {
     expect(replay.manifest.batches).toHaveLength(2);
   });
 
+  it("skips an immutable orphan batch left by an interrupted append", async () => {
+    const store = new MemoryStore();
+    const storage = { prefix: "corpora", corpusId: "orphan-recovery" };
+    const orphanKey = "corpora/orphan-recovery/batches/science/00000001.json";
+    const orphanBytes = new TextEncoder().encode(JSON.stringify([{ id: "orphaned-partial-upload" }]));
+    store.values.set(orphanKey, orphanBytes);
+    const report = await ingestBersaDossierJsonlToStore("science", source([
+      await document("after-interruption", "unknown", "https://example.org/after-interruption"),
+    ]), { store, storage, recordsPerBatch: 1, appendOnly: true });
+    expect(report.newlyAcceptedRecords).toBe(1);
+    expect(report.manifest.batches.map((batch) => batch.batchNumber)).toEqual([2]);
+    expect(store.values.get(orphanKey)).toEqual(orphanBytes);
+    expect(store.values.has("corpora/orphan-recovery/batches/science/00000002.json")).toBe(true);
+  });
+
   it("records a tampered source identity without publishing an empty batch", async () => {
     const store = new MemoryStore();
     const tampered = JSON.parse(await document(
