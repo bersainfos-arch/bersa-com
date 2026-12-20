@@ -39,6 +39,7 @@ async function main(): Promise<void> {
     // Each document keeps its preassigned train, validation or test partition;
     // no source is split across partitions and no document-count cap is applied.
     requiredDossierIds: ["general"],
+    requiredLanguagesByDossier: { general: [] },
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 0,
