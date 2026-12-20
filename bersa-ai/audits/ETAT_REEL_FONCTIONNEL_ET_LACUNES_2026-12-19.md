@@ -288,3 +288,16 @@ Version Worker Cloudflare : `bea2c365-facf-4e53-9132-869097d3faea`.
 - Pilote MICRO avec seuil de 1 exemple : **CORRIGÉ ET TESTÉ AU NIVEAU DU CODE** ; aucun entraînement réel exécuté.
 - Corpus d'entraînement réel : **BLOQUÉ — aucun document actuellement admissible**.
 - Entraînement natif et modèle activé : **NON DÉMONTRÉS**.
+
+
+## Dernier contrôle lint ciblé et publication — 20 décembre 2026
+
+Commit déployé : `bad0f82a8682ab87318ec893302413aeeb882f71`.
+Version Worker Cloudflare : `8f462872-6401-4890-a297-b7a49e1ead51`.
+
+- Un lint ciblé est désormais exécuté sur les routes sensibles de téléchargement/quarantaine, le laboratoire technique et le convertisseur DOCX. Le contrôle ignore uniquement les règles de formatage Prettier et l'avertissement historique `@ts-nocheck`, pour ne pas reformater massivement les routes existantes.
+- Les déclarations mutables inutiles dans la route de téléchargement ont été corrigées.
+- CI `50578249379` : succès, y compris lint ciblé, TypeScript, tests automatisés, tests conversationnels, tests modèles/entraînement/Image, build et contrôle d'indépendance.
+- Déploiement Cloudflare : succès.
+- Smoke test après déploiement : `/bersa-lm` accessible ; recherche 30 sources dont 25 pages Web et 5 liens de fichiers ; santé Worker valide.
+- Le moteur privé demeure non configuré et la génération native reste indisponible (HTTP 503).
