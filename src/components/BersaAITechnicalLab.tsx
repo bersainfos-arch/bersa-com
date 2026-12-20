@@ -1625,7 +1625,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
               svg: "image/svg+xml",
             } as Record<string, string>)[extension] || "application/octet-stream";
             setQuarantinePdfFile(file);
-            setQuarantineContentType(file.type && file.type !== "application/octet-stream" ? file.type : inferredType);
+            const genericFileTypes = new Set(["", "application/octet-stream", "binary/octet-stream", "application/zip", "application/x-zip-compressed"]);\n            setQuarantineContentType(genericFileTypes.has(file.type.toLowerCase()) ? inferredType : file.type);
             setQuarantineContent("");
             setQuarantineMessage("Fichier prêt : " + file.name + ".");
           }} />
