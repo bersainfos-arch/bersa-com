@@ -952,36 +952,39 @@ export function BersaAITechnicalLab({ owner }: Props) {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const originalResponse = await fetch(
-        "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1",
-        { headers: { authorization: "Bearer " + token }, cache: "no-store" },
-      );
-      let originalBlob: Blob;
-      let fallbackExtractedText = "";
-      const hasOriginalBinary = originalResponse.ok;
-      if (hasOriginalBinary) {
-        originalBlob = await originalResponse.blob();
-        if (!originalBlob.size || originalBlob.size > 47 * 1024 * 1024) {
-          throw new Error("L’original dépasse la limite de 47 Mio ou est vide.");
-        }
-      } else {
-        // Anciennes fiches sans binaire original : reprendre le texte vérifié
-        // plutôt que rendre le bouton Reprendre inutilisable.
-        const textResponse = await fetch(
-          "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId),
-          { headers: { authorization: "Bearer " + token }, cache: "no-store" },
-        );
-        const textResult = await textResponse.json().catch(() => ({})) as { error?: string; content?: string };
-        if (!textResponse.ok || typeof textResult.content !== "string") {
-          const failure = await originalResponse.json().catch(() => ({})) as { error?: string };
-          throw new Error(textResult.error || failure.error || "Aucun original ni texte vérifiable disponible.");
-        }
-        fallbackExtractedText = textResult.content;
-        originalBlob = new Blob([fallbackExtractedText], { type: "text/plain;charset=utf-8" });
+      const downloadFromSource = async (sourceUrl: string) => {
+        const downloadUrl = new URL("/api/bersa-corpus-document-download", window.location.origin);
+        downloadUrl.searchParams.set("dossierId", source.dossier_id);
+        downloadUrl.searchParams.set("sourceUrl", sourceUrl);
+        return fetch(downloadUrl, {
+          headers: { authorization: "Bearer " + token },
+          cache: "no-store",
+          signal: AbortSignal.timeout(60_000),
+        });
+      };
+      // Reprendre signifie repartir du lien de provenance, pas relire la copie
+      // stockée précédemment. On tente d'abord l'URL demandée, puis l'URL finale
+      // déjà vérifiée si la première est devenue indisponible.
+      const requestedSourceUrl = source.requested_url || source.final_url;
+      let downloadResponse = await downloadFromSource(requestedSourceUrl);
+      if (!downloadResponse.ok && source.final_url && source.final_url !== requestedSourceUrl) {
+        downloadResponse = await downloadFromSource(source.final_url);
       }
+      if (!downloadResponse.ok) {
+        const failure = await downloadResponse.json().catch(() => ({})) as { error?: string };
+        throw new Error(failure.error || "Le document n’a pas pu être téléchargé de nouveau depuis son lien source.");
+      }
+      const originalBlob = await downloadResponse.blob();
+      if (!originalBlob.size || originalBlob.size > 47 * 1024 * 1024) {
+        throw new Error("Le nouveau téléchargement est vide ou dépasse la limite de 47 Mio.");
+      }
+      const downloadedContentType = (downloadResponse.headers.get("content-type") || source.media_type || "application/octet-stream")
+        .split(";")[0].trim().toLowerCase();
+      const downloadedFinalUrl = downloadResponse.headers.get("x-bersa-final-url") || requestedSourceUrl;
+      const requiresOcr = downloadedContentType === "application/pdf" || downloadedContentType.startsWith("image/");
       let ocr: Awaited<ReturnType<typeof runBersaDocumentOcr>> | null = null;
-      if (hasOriginalBinary && requiresOcr) {
-        const file = new File([originalBlob], "bersa-source-original", { type: source.media_type });
+      if (requiresOcr) {
+        const file = new File([originalBlob], "bersa-source-original", { type: downloadedContentType });
         ocr = await runBersaDocumentOcr(file, {
           maximumBytes: 47 * 1024 * 1024,
           maximumPdfPages: 300,
@@ -1006,11 +1009,11 @@ export function BersaAITechnicalLab({ owner }: Props) {
         body: JSON.stringify({
           dossierId: source.dossier_id,
           candidateId: source.candidate_id,
-          contentType: hasOriginalBinary ? source.media_type : "text/plain",
-          sourceEncoding: hasOriginalBinary ? "base64" : "text",
-          acquisitionMethod: hasOriginalBinary ? (source.acquisition_method || "manual_file_upload") : "manual_text",
-          sourceUrl: source.final_url,
-          sourceContent: hasOriginalBinary ? btoa(binary) : fallbackExtractedText,
+          contentType: downloadedContentType,
+          sourceEncoding: "base64",
+          acquisitionMethod: "automatic_download",
+          sourceUrl: requestedSourceUrl,
+          sourceContent: btoa(binary),
           completedPendingDocumentId: documentId,
           ...(ocr ? {
             ocrText: ocr.text,
@@ -1034,6 +1037,20 @@ export function BersaAITechnicalLab({ owner }: Props) {
         ...current.filter((id) => id !== documentId),
         ...(current.includes(result.document!.documentId!) ? [] : [result.document!.documentId!]),
       ]);
+      // La nouvelle copie et sa reconnaissance sont enregistrées avant de
+      // retirer l'ancienne fiche : une panne de reprise ne détruit jamais l'original.
+      if (result.document.documentId !== documentId) {
+        const removeOld = await fetch("/api/bersa-corpus-document-quarantine", {
+          method: "DELETE",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify({ documentId }),
+        });
+        const removed = await removeOld.json().catch(() => ({})) as { error?: string };
+        if (!removeOld.ok) {
+          throw new Error("Nouvelle extraction conservée, mais l’ancienne fiche n’a pas pu être retirée : "
+            + (removed.error || "suppression refusée"));
+        }
+      }
       await loadQuarantinedDocuments(true, source.candidate_id);
       setQuarantineMessage(result.trainingEligible
         ? "Nouvelle extraction complète conservée. Le document peut maintenant passer aux contrôles techniques."
