@@ -1,0 +1,37 @@
+name: BERSA-MICRO — smoke test d'inférence candidat
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_id:
+        description: Identifiant exact de la version candidate BERSA-MICRO
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Charger les vrais poids et tester le streaming natif
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: bersa-training
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
+      BERSA_CANDIDATE_VERSION_ID: ${{ inputs.version_id }}
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+        with:
+          ref: icon-512.png
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+      - name: Vérifier les poids candidats et générer une réponse native en flux
+        run: bun run bersa:smoke:supabase-micro-candidate
