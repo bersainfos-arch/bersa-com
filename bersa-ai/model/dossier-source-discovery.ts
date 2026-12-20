@@ -20,6 +20,7 @@ export interface BersaSourceCandidate {
   readonly excerpt: string;
   readonly publishedAt?: string;
   readonly downloadable?: boolean;
+  readonly openAccess?: boolean;
   readonly contentFetched?: boolean;
   readonly discoveryStatus: "candidate_only";
   readonly rightsStatus: "not_assessed";
@@ -186,6 +187,7 @@ export async function discoverBersaDossierSources(
         excerpt: source.excerpt.slice(0, 2000),
         ...(source.publishedAt ? { publishedAt: source.publishedAt } : {}),
         ...(source.downloadable ? { downloadable: true } : {}),
+        ...(source.openAccess ? { openAccess: true } : {}),
         ...(source.contentFetched ? { contentFetched: true } : {}),
         discoveryStatus: "candidate_only",
         rightsStatus: "not_assessed",
