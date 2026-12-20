@@ -278,6 +278,7 @@ async function handleImport(request: Request): Promise<Response> {
       corpusId,
       dossierId,
       importedBatches: report.importedBatches,
+      documentIndex: report.documentIndex,
       newlyAcceptedRecords: report.newlyAcceptedRecords,
       newlyRejectedRecords: report.newlyRejectedRecords,
       preparationDuplicates: report.preparationDuplicates,
