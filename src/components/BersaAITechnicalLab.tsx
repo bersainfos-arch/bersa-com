@@ -3,8 +3,7 @@ import { createBersaWebPageDocx } from "@/lib/bersa-web-page-docx";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import type { ResearchSource } from "../../bersa-ai/src/public-web-research";
-import { CheckCircle2, Database, Download, ExternalLink, FileText, LoaderCircle, Play, Search, Share2, ShieldCheck, X, RotateCcw, Trash2 } from "lucide-react";
-import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
+import { CheckCircle2, Database, Download, ExternalLink, FileText, LoaderCircle, Play, Search, Share2, ShieldCheck, X, Trash2 } from "lucide-react";
 
 type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; downloadable?: boolean; openAccess?: boolean; contentFetched?: boolean };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; extraction_incomplete?: boolean; acquisition_method?: string };
@@ -53,8 +52,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
   const [quarantineActionBusyIds, setQuarantineActionBusyIds] = useState<string[]>([]);
   const [visibleResearchResults, setVisibleResearchResults] = useState(20);
-  const quarantineOcrQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const quarantineOcrQueuedIdsRef = useRef(new Set<string>());
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
   const [sourceReaderBlocked, setSourceReaderBlocked] = useState(false);
@@ -736,7 +733,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         setQuarantineContent("");
         const quarantineListLoaded = await loadQuarantinedDocuments(true, selected.candidateId);
         setQuarantineMessage(quarantinedOcrPending
-          ? "Original conservé. OCR en arrière-plan ; vous pouvez continuer."
+          ? "Original conservé en quarantaine ; les textes disponibles sont extraits sans OCR."
           : quarantineListLoaded
             ? "Document conservé en quarantaine."
             : "Document conservé. Actualisez la liste si nécessaire.");
@@ -953,197 +950,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
     } finally { setQuarantineListBusy(false); }
   }
 
-  function enqueueQuarantinedDocumentOcr(
-    documentId: string,
-    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "extracted_characters" | "ocr_partial" | "extraction_pending" | "acquisition_method">,
-  ) {
-    if (quarantineOcrQueuedIdsRef.current.has(documentId)) return;
-    quarantineOcrQueuedIdsRef.current.add(documentId);
-    const task = quarantineOcrQueueRef.current.then(() =>
-      retryQuarantinedDocumentOcr(documentId, sourceOverride));
-    quarantineOcrQueueRef.current = task.then(
-      () => { quarantineOcrQueuedIdsRef.current.delete(documentId); },
-      () => { quarantineOcrQueuedIdsRef.current.delete(documentId); },
-    );
-  }
-
-  async function retryQuarantinedDocumentOcr(
-    documentId: string,
-    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "extracted_characters" | "ocr_partial" | "extraction_pending" | "acquisition_method">,
-  ): Promise<string | null> {
-    const source = sourceOverride || quarantineDocuments.find((item) => item.document_id === documentId);
-    if (!source) {
-      setQuarantineMessage("Document introuvable dans la liste de quarantaine. Actualisez la liste.");
-      return null;
-    }
-    try {
-      const { data, error } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const downloadFromSource = async (sourceUrl: string) => {
-        const downloadUrl = new URL("/api/bersa-corpus-document-download", window.location.origin);
-        downloadUrl.searchParams.set("dossierId", source.dossier_id);
-        downloadUrl.searchParams.set("sourceUrl", sourceUrl);
-        return fetch(downloadUrl, {
-          headers: { authorization: "Bearer " + token },
-          cache: "no-store",
-          signal: AbortSignal.timeout(60_000),
-        });
-      };
-      const requestedSourceUrl = source.requested_url || source.final_url;
-      let downloadResponse: Response;
-      let usedManualFallback = false;
-
-      // A manual upload has a synthetic BERSA provenance URL, not a public
-      // download URL. Always recover its preserved private original first;
-      // otherwise a synthetic URL returning an HTML 200 page can be mistaken
-      // for the PDF and silently bypass OCR.
-      if (source.acquisition_method === "manual_file_upload") {
-        const storedOriginal = await fetch(
-          "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1",
-          { headers: { authorization: "Bearer " + token }, cache: "no-store" },
-        );
-        if (storedOriginal.ok) {
-          downloadResponse = storedOriginal;
-          usedManualFallback = true;
-        } else {
-          downloadResponse = await downloadFromSource(requestedSourceUrl);
-        }
-      } else if (source.acquisition_method === "manual_text") {
-        const storedText = await fetch(
-          "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId),
-          { headers: { authorization: "Bearer " + token }, cache: "no-store" },
-        );
-        const storedResult = await storedText.json().catch(() => ({})) as { error?: string; content?: string };
-        if (storedText.ok && typeof storedResult.content === "string") {
-          downloadResponse = new Response(storedResult.content, {
-            status: 200, headers: { "content-type": "text/plain; charset=utf-8" },
-          });
-          usedManualFallback = true;
-        } else {
-          downloadResponse = await downloadFromSource(requestedSourceUrl);
-        }
-      } else {
-        // For public sources, restart from the provenance URL, then the last
-        // verified redirect URL if the first address is no longer available.
-        downloadResponse = await downloadFromSource(requestedSourceUrl);
-      }
-      if (!downloadResponse.ok && source.final_url && source.final_url !== requestedSourceUrl) {
-        downloadResponse = await downloadFromSource(source.final_url);
-      }
-      const responseMediaType = (downloadResponse.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
-      const unexpectedChallenge = (responseMediaType === "text/html" && source.media_type !== "text/html")
-        || (responseMediaType === "application/json" && source.media_type !== "application/json");
-      if (source.acquisition_method !== "manual_text" && !usedManualFallback
-        && (!downloadResponse.ok || unexpectedChallenge)) {
-        // If the public URL has expired or returned an access page, resume from
-        // the private original already stored in quarantine instead of failing.
-        const storedOriginal = await fetch(
-          "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1",
-          { headers: { authorization: "Bearer " + token }, cache: "no-store" },
-        );
-        if (storedOriginal.ok) {
-          downloadResponse = storedOriginal;
-          usedManualFallback = true;
-        } else if (unexpectedChallenge) {
-          throw new Error("La source publique ne fournit plus le document ; la copie originale privée n’est pas disponible.");
-        }
-      }
-      if (!downloadResponse.ok) {
-        const failure = await downloadResponse.json().catch(() => ({})) as { error?: string };
-        throw new Error(failure.error || "Le document n’a pas pu être téléchargé de nouveau depuis son lien source.");
-      }
-      const originalBlob = await downloadResponse.blob();
-      if (!originalBlob.size || originalBlob.size > 47 * 1024 * 1024) {
-        throw new Error("Le nouveau téléchargement est vide ou dépasse la limite de 47 Mio.");
-      }
-      const downloadedContentType = (downloadResponse.headers.get("content-type") || source.media_type || "application/octet-stream")
-        .split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
-      const requiresOcr = downloadedContentType === "application/pdf" || (downloadedContentType.startsWith("image/") && downloadedContentType !== "image/svg+xml");
-      let ocr: Awaited<ReturnType<typeof runBersaDocumentOcr>> | null = null;
-      if (requiresOcr) {
-        const file = new File([originalBlob], "bersa-source-original", { type: downloadedContentType });
-        ocr = await runBersaDocumentOcr(file, {
-          maximumBytes: 47 * 1024 * 1024,
-          maximumPdfPages: 30_000,
-          maximumImageDimension: 1400,
-          // Extract embedded text first; OCR only scanned or sparse pages.
-          // Forcing OCR on every page needlessly rasterized born-digital PDFs
-          // and made large manual uploads extremely slow on mobile devices.
-          forceOcrAllPages: false,
-          onProgress: (progress, status) =>
-            setQuarantineMessage("Reprise OCR · " + status + " · " + Math.round(progress * 100) + " %"),
-        });
-        if (!ocr.text.trim()) {
-          throw new Error("Aucun caractère n’a pu être reconnu. L’original reste conservé ; réessayez avec une meilleure numérisation.");
-        }
-      } else {
-        setQuarantineMessage("Reprise de l’extraction native du fichier original…");
-      }
-      const bytes = new Uint8Array(await originalBlob.arrayBuffer());
-      let binary = "";
-      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-      }
-      const retry = await fetch("/api/bersa-corpus-document-quarantine", {
-        method: "POST",
-        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({
-          dossierId: source.dossier_id,
-          candidateId: source.candidate_id,
-          contentType: downloadedContentType,
-          sourceEncoding: "base64",
-          acquisitionMethod: usedManualFallback ? (source.acquisition_method || "manual_file_upload") : "automatic_download",
-          sourceUrl: requestedSourceUrl,
-          sourceContent: btoa(binary),
-          completedPendingDocumentId: documentId,
-          ...(ocr ? {
-            ocrText: ocr.text,
-            ocrPagesScanned: ocr.pagesScanned,
-            ocrTotalPages: ocr.totalPages,
-            ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
-            ocrWarnings: ocr.warnings,
-          } : { ocrPartial: false }),
-        }),
-      });
-      const result = await retry.json() as {
-        error?: string;
-        document?: { documentId?: string; candidateId?: string };
-        trainingEligible?: boolean;
-        ocrPartial?: boolean;
-      };
-      if (!retry.ok || !result.document?.documentId) {
-        throw new Error(result.error || "Enregistrement du nouvel OCR impossible.");
-      }
-      setSelectedQuarantineDocumentIds((current) => [
-        ...current.filter((id) => id !== documentId),
-        ...(current.includes(result.document!.documentId!) ? [] : [result.document!.documentId!]),
-      ]);
-      // La nouvelle copie et sa reconnaissance sont enregistrées avant de
-      // retirer l'ancienne fiche : une panne de reprise ne détruit jamais l'original.
-      if (result.document.documentId !== documentId) {
-        const removeOld = await fetch("/api/bersa-corpus-document-quarantine", {
-          method: "DELETE",
-          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-          body: JSON.stringify({ documentId }),
-        });
-        const removed = await removeOld.json().catch(() => ({})) as { error?: string };
-        if (!removeOld.ok) {
-          throw new Error("Nouvelle extraction conservée, mais l’ancienne fiche n’a pas pu être retirée : "
-            + (removed.error || "suppression refusée"));
-        }
-      }
-      await loadQuarantinedDocuments(true, source.candidate_id);
-      setQuarantineMessage(result.trainingEligible
-        ? "Nouvelle extraction complète conservée. Le document peut maintenant passer aux contrôles techniques."
-        : "Nouvelle extraction conservée, mais elle reste partielle ou non admissible. L’original précédent a été préservé.");
-      return result.document.documentId;
-    } catch (error) {
-      setQuarantineMessage(error instanceof Error ? error.message : "Reprise OCR impossible.");
-      return null;
-    }
-  }
-
   async function deleteQuarantinedDocument(document: QuarantineDocument) {
     if (quarantineActionBusyIds.includes(document.document_id)) return;
     const confirmed = window.confirm("Supprimer définitivement ce document de BERSA ? Son original, son texte extrait et ses index seront supprimés ; les fichiers réellement partagés avec un autre document seront préservés.");
@@ -1237,13 +1043,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      await quarantineOcrQueueRef.current;
       const idsToVerify = [...selectedQuarantineDocumentIds];
-      // Le bouton « Vérifier » relance automatiquement les PDF/images dont l'OCR
-      // est partiel ou trop court ; aucune action supplémentaire n'encombre l'étape 2.
-      // Le contrôle vérifie l'intégrité du fichier et du texte, pas un seuil
-      // arbitraire de longueur ni le caractère complet/partiel d'un OCR.
-      // La reprise OCR reste une action explicite dans la quarantaine.
       const report: Array<{ documentId: string; title: string; valid: boolean; detail: string }> = [];
       const verificationChunkSize = 20;
       for (let start = 0; start < idsToVerify.length; start += verificationChunkSize) {
@@ -1738,16 +1538,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 </span>
               </label>
               <div className="flex shrink-0 flex-col gap-2">
-                <Button type="button" size="sm" variant="outline" className="min-h-10 px-2 text-[11px]"
-                  disabled={quarantineActionBusyIds.includes(document.document_id) || quarantineBusy || sourceDownloadBusy}
-                  onClick={() => {
-                    setQuarantineActionBusyIds((current) => current.includes(document.document_id) ? current : [...current, document.document_id]);
-                    void retryQuarantinedDocumentOcr(document.document_id, document).finally(() =>
-                      setQuarantineActionBusyIds((current) => current.filter((id) => id !== document.document_id)));
-                  }}>
-                  {quarantineActionBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <RotateCcw className="mr-1 size-3.5" />}
-                  Reprendre
-                </Button>
                 <Button type="button" size="sm" variant="outline" className="min-h-10 border-red-200 px-2 text-[11px] text-red-700 hover:bg-red-50"
                   disabled={quarantineActionBusyIds.includes(document.document_id)}
                   onClick={() => void deleteQuarantinedDocument(document)}>
