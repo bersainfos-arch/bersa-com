@@ -424,6 +424,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         newlyAcceptedRecords: report.newlyAcceptedRecords,
         newlyRejectedRecords: report.newlyRejectedRecords,
         preparationDuplicates: report.preparationDuplicates,
+        rejectionReasons: report.rejectionReasons,
         totalAcceptedRecords: report.manifest.acceptedRecords,
       });
     } catch (error) {
