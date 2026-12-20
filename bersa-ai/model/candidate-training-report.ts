@@ -1,7 +1,8 @@
 /**
  * Produces a privacy-preserving, aggregate-only training report for a BERSA
  * candidate. It records measured held-out metrics but never declares quality
- * passed; independent review remains mandatory before promotion.
+ * passed; independent review remains mandatory before promotion. Its 16-hex
+ * corpusFingerprint is the manifest generation ID, not a payload SHA-256.
  */
 import type { BersaStreamingStoredCorpusTrainingResult } from "./stored-corpus-training";
 
