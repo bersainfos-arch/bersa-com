@@ -13,6 +13,7 @@ import {
 import type { BersaArtifactStore } from "./artifact-store";
 import {
   appendBersaPreparedCorpusBatch,
+  appendBersaCorpusRejectionDiagnostics,
   filterBersaCorpusDuplicates,
   readBersaCorpusStoreManifest,
   type BersaCorpusStoreManifest,
@@ -74,6 +75,12 @@ export async function ingestBersaDossierJsonlToStore(
     .reduce((maximum, item) => Math.max(maximum, item.batchNumber), 0) ?? 0) + 1;
 
   for await (const batch of streamBersaDossierJsonlChunks(dossierId, chunks, options)) {
+    const batchReasonCounts = new Map<string, number>();
+    const recordBatchReason = (reason: string, count = 1) => {
+      addRejectionReason(reason, count);
+      const normalized = reason.trim().slice(0, 240) || "Rejet technique non détaillé.";
+      batchReasonCounts.set(normalized, (batchReasonCounts.get(normalized) ?? 0) + count);
+    };
     const eligible: BersaCorpusImportInput[] = [];
     let sourceUrlRejected = 0;
     let candidateIdRejected = 0;
@@ -90,12 +97,12 @@ export async function ingestBersaDossierJsonlToStore(
       eligible.push(record as BersaCorpusImportInput);
     }
 
-    for (const issue of batch.issues) addRejectionReason(issue.reason);
-    if (sourceUrlRejected > 0) addRejectionReason("URL de provenance absente : une source traçable est obligatoire.", sourceUrlRejected);
-    if (candidateIdRejected > 0) addRejectionReason("Identifiant de candidat absent : la source ne peut pas être reliée au registre.", candidateIdRejected);
+    for (const issue of batch.issues) recordBatchReason(issue.reason);
+    if (sourceUrlRejected > 0) recordBatchReason("URL de provenance absente : une source traçable est obligatoire.", sourceUrlRejected);
+    if (candidateIdRejected > 0) recordBatchReason("Identifiant de candidat absent : la source ne peut pas être reliée au registre.", candidateIdRejected);
     const prepared = await prepareBersaCorpusImport(eligible, maximumCharacters);
-    for (const rejection of prepared.rejected) addRejectionReason(rejection.reason);
-    if (prepared.duplicatesRemoved > 0) addRejectionReason("Contenu identique à un autre document de ce lot.", prepared.duplicatesRemoved);
+    for (const rejection of prepared.rejected) recordBatchReason(rejection.reason);
+    if (prepared.duplicatesRemoved > 0) recordBatchReason("Contenu identique à un autre document de ce lot.", prepared.duplicatesRemoved);
     const preparedForDossier: PreparedCorpusRecord[] = prepared.records.map((record) => ({
       ...record,
       dossierId,
@@ -127,7 +134,7 @@ export async function ingestBersaDossierJsonlToStore(
     );
     const accepted = duplicateCheck.records;
     const persistentDuplicates = duplicateCheck.duplicates.length;
-    if (persistentDuplicates > 0) addRejectionReason("Document déjà présent dans le corpus durable.", persistentDuplicates);
+    if (persistentDuplicates > 0) recordBatchReason("Document déjà présent dans le corpus durable.", persistentDuplicates);
     const rejectedCount = batch.issues.length + rejectedSourceRecords + prepared.rejected.length
       + prepared.duplicatesRemoved + (options.appendOnly ? 0 : persistentDuplicates);
     if (options.appendOnly && accepted.length === 0 && rejectedCount === 0) {
@@ -144,6 +151,13 @@ export async function ingestBersaDossierJsonlToStore(
         newlyRejectedRecords += rejectedCount;
         preparationDuplicates += prepared.duplicatesRemoved + persistentDuplicates;
       }
+      if (rejectedCount > 0 && batchReasonCounts.size > 0) {
+        latest = await appendBersaCorpusRejectionDiagnostics(options.store, options.storage, {
+          dossierId,
+          rejectedCount,
+          reasons: [...batchReasonCounts.entries()].map(([reason, count]) => ({ reason, count })),
+        });
+      }
       continue;
     }
 
@@ -156,6 +170,13 @@ export async function ingestBersaDossierJsonlToStore(
       rejectedCount,
     });
     importedBatches += 1;
+    if (rejectedCount > 0 && batchReasonCounts.size > 0) {
+      latest = await appendBersaCorpusRejectionDiagnostics(options.store, options.storage, {
+        dossierId,
+        rejectedCount,
+        reasons: [...batchReasonCounts.entries()].map(([reason, count]) => ({ reason, count })),
+      });
+    }
     if (options.appendOnly) nextAppendBatchNumber += 1;
     if (existingBatchIndex < 0) {
       newlyAcceptedRecords += accepted.length;
