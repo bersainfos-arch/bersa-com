@@ -13,6 +13,7 @@ export interface BersaOcrOptions {
   readonly maximumBytes?: number;
   readonly maximumPdfPages?: number;
   readonly maximumImageDimension?: number;
+  readonly forceOcrAllPages?: boolean;
   readonly onProgress?: (progress: number, status: string) => void;
 }
 
@@ -197,7 +198,7 @@ async function runBersaDocumentOcrInternal(
               .replace(/\s+/g, " ")
               .trim();
             let confidence = 100;
-            if (nativeText.length >= 200) {
+            if (!options.forceOcrAllPages && nativeText.length >= 200) {
               pageText = nativeText;
               if (nativeText.length < 200) shortNativePages.push({ pageNumber, text: nativeText });
               options.onProgress?.(pageNumber / count, "Texte PDF natif extrait · page " + pageNumber + "/" + count);
