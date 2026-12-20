@@ -1097,7 +1097,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
             const { runBersaDocumentOcr } = await import("../../bersa-ai/model/document-ocr");
             const ocr = await runBersaDocumentOcr(file, {
               maximumPdfPages: 30_000,
-              maximumImageDimension: 1600,
+              maximumImageDimension: 2000,
               onProgress: (progress, status) => {
                 setQuarantineMessage(status + " · " + Math.round(progress * 100) + "%");
               },
@@ -1820,7 +1820,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
                     : document.training_eligible === true ? "bg-emerald-50 text-emerald-800"
                     : "bg-slate-100 text-slate-700"
                   )}>
-                    {document.extraction_pending === true ? "Original conservé · aucun texte natif"
+                    {document.extraction_pending === true && document.extracted_characters <= 20 ? "Original conservé · OCR à reprendre"
+                      : document.extraction_pending === true ? "Texte OCR partiel ou en attente · original conservé"
                       : document.extraction_incomplete === true ? "Extraction incomplète · original conservé"
                       : document.training_eligible === true ? "Prêt pour intégration"
                       : document.ocr_partial === true ? "Texte partiel · original conservé"
