@@ -1243,22 +1243,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
           </Button>
         </form>
         {researchMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{researchMessage}</p>}
-        <div className="sticky bottom-2 z-20 rounded-xl border border-blue-200 bg-white/95 p-2 shadow-lg backdrop-blur">
-          <Button type="button" variant="outline" className="min-h-12 w-full justify-center border-blue-300 text-sm font-semibold text-blue-800"
-            onClick={() => {
-              // Keep the selected source URL and title as provenance when the
-              // operator bypasses page capture and uploads the file manually.
-              if (selectedSource?.url) setQuarantineSourceUrl(selectedSource.url);
-              setWorkflowStep(2);
-              setQuarantineMessage(selectedSource
-                ? "Source et lien d’origine conservés. Choisissez le fichier téléchargé pour l’ajouter manuellement."
-                : "Ajoutez le lien d’origine, puis choisissez le fichier à placer en quarantaine.");
-              void loadQuarantinedDocuments(true);
-            }}>
-            <Database className="mr-2 size-4" />Passer à la quarantaine · Ajouter manuellement
-          </Button>
-          <p className="mt-1 text-center text-[10px] leading-4 text-slate-500">Le titre et le lien de la source sélectionnée sont transmis à l’étape suivante.</p>
-        </div>
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           {documentSearchSources.map((source, index) => {
             return <a key={source.url + index} href={source.url} target="_blank"
@@ -1288,7 +1272,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
               <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { sourceReaderRequestRef.current += 1; setSourceReaderBusy(false); setSelectedSource(null); setSourceReader(null); setSourceContentVisible(false); setWorkflowDocumentReady(false); setSourceDownloadLinks([]); }}>
                 <X className="size-4" />
               </Button>
-              {selectedSource && !sourceReaderBusy && <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+              {selectedSource && !sourceReaderBusy && <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-5">
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", true, true, selectedSource?.url || "")}>
                   {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}Télécharger
@@ -1296,6 +1280,15 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 <Button type="button" size="sm" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", true, false, selectedSource?.url || "")}>
                   <Database className="mr-1 size-3.5" />Enregistrer
+                </Button>
+                <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
+                  onClick={() => {
+                    setQuarantineSourceUrl(selectedSource.url);
+                    setWorkflowStep(2);
+                    setQuarantineMessage("Source, titre et lien d’origine conservés. Choisissez le fichier téléchargé pour l’ajouter manuellement.");
+                    void loadQuarantinedDocuments(true);
+                  }}>
+                  <Database className="mr-1 size-3.5" />Transmettre à la quarantaine
                 </Button>
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
                   onClick={() => void shareSelectedSource(selectedSource)}>
