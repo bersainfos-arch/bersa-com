@@ -87,6 +87,15 @@ describe("BERSA dossier JSONL importer", () => {
     expect(badLanguage.issues[0]?.reason).toContain("Code de langue invalide");
   });
 
+  it("accepts the BCP 47 undetermined-language tag", () => {
+    const result = importBersaDossierJsonl("science", JSON.stringify({
+      ...valid, id: "undetermined-language", language: "und",
+    }));
+    expect(result.records).toHaveLength(1);
+    expect(result.records[0]?.language).toBe("und");
+    expect(result.issues).toHaveLength(0);
+  });
+
   it("rejects unsupported importer identifier limits", () => {
     expect(() => importBersaDossierJsonl("science", JSON.stringify(valid), { maxIdCharacters: 1_001 }))
       .toThrow("within supported bounds");
