@@ -464,6 +464,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
 
   const trainingImports = [];
   const trainingImportErrors = [];
+  const completedDocumentIds = new Set<string>();
   for (const [dossierId, records] of trainingRecordsByDossier.entries()) {
     try {
       const report = await ingestBersaDossierJsonlToDedicatedStore(
@@ -480,20 +481,23 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         },
         BUCKET,
       );
-      if (report.newlyRejectedRecords === 0) {
-        const completedDocumentIds = records
-          .map((record) => typeof record.quarantineDocumentId === "string" ? record.quarantineDocumentId : "")
-          .filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-        if (completedDocumentIds.length) {
-          const { error: completionError } = await supabaseAdmin
-            .from("bersa_ai_extracted_documents")
-            .update({ workflow_completed: true })
-            .in("document_id", completedDocumentIds)
-            .eq("extraction_status", "quarantined");
-          if (completionError) {
-            throw new Error("Lot durable accepté, mais la sortie des étapes documentaires n’a pas été enregistrée : " + completionError.message);
-          }
+      const quarantineIdsByRecordId = new Map(records.map((record) => [
+        record.id,
+        typeof record.quarantineDocumentId === "string" ? record.quarantineDocumentId : "",
+      ]));
+      const completedForThisDossier = report.processedRecordIds
+        .map((recordId) => quarantineIdsByRecordId.get(recordId) || "")
+        .filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+      if (completedForThisDossier.length) {
+        const { error: completionError } = await supabaseAdmin
+          .from("bersa_ai_extracted_documents")
+          .update({ workflow_completed: true })
+          .in("document_id", completedForThisDossier)
+          .eq("extraction_status", "quarantined");
+        if (completionError) {
+          throw new Error("Lot durable accepté, mais la sortie des documents admis n’a pas été enregistrée : " + completionError.message);
         }
+        for (const id of completedForThisDossier) completedDocumentIds.add(id);
       }
       trainingImports.push({
         dossierId,
@@ -525,6 +529,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     trainingCorpusTotalRecords,
     trainingImports,
     trainingImportErrors,
+    completedDocumentIds: [...completedDocumentIds],
     trainingCorpusId: collectionId,
     indexed: true,
     // Un corpus déjà importé reste admissible lors d'une réindexation idempotente,
