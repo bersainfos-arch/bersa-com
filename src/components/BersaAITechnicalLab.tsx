@@ -1446,7 +1446,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           <input id="bersa-step2-manual-source-url" type="url" inputMode="url" placeholder="Lien d’origine (facultatif)" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
           <label className="block text-xs font-semibold text-slate-800">Fichier</label>
           <Button type="button" variant="outline" className="w-full justify-center" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => manualQuarantineFileInputRef.current?.click()}>
-            <FileText className="mr-2 size-4" />Intégrer manuellement
+            <FileText className="mr-2 size-4" />Choisir un fichier
           </Button>
           <input ref={manualQuarantineFileInputRef} id="bersa-step2-manual-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xhtml,.xml,.json,.csv,.md,.markdown,.tsv,.png,.jpg,.jpeg" className="hidden" onChange={(event) => {
             const file = event.currentTarget.files?.[0];
@@ -1462,7 +1462,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           {(quarantinePdfFile || quarantineContent.trim().length > 0) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
             <span className="min-w-0 break-all text-xs text-slate-700">{quarantinePdfFile ? quarantinePdfFile.name + " · " + (quarantinePdfFile.size / (1024 * 1024)).toFixed(2) + " Mio" : "Texte · " + quarantineContent.length.toLocaleString() + " caractères"}</span>
             <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || (quarantinePdfFile ? quarantinePdfFile.size === 0 || quarantinePdfFile.size > 47 * 1024 * 1024 : !quarantineContent.trim())} onClick={() => void quarantineSelectedDocument()}>
-              {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Enregistrer en quarantaine
+              {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Enregistrer
             </Button>
           </div>}
           {quarantineMessage && <p role="status" aria-live="polite" className="text-xs leading-5 text-slate-700">{quarantineMessage}</p>}
@@ -1477,24 +1477,18 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 <span className="min-w-0 flex-1">
                   <span className="block break-all text-xs font-semibold text-slate-800">{document.document_id}</span>
                   <span className="mt-1 block text-[11px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères</span>
-                  <span className={"mt-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold " + (document.acquisition_method === "automatic_download" ? "bg-emerald-50 text-emerald-800" : document.acquisition_method === "manual_file_upload" ? "bg-blue-50 text-blue-800" : document.acquisition_method === "manual_text" || document.acquisition_method === "automatic_page_capture" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600")}>
-                    {document.acquisition_method === "automatic_download" ? "Fichier source téléchargé par BERSA" : document.acquisition_method === "manual_file_upload" ? "Fichier importé · origine du téléchargement non vérifiée" : document.acquisition_method === "manual_text" ? "Texte seul · aucun fichier source téléchargé" : document.acquisition_method === "automatic_page_capture" ? "Page web capturée et convertie en DOCX" : "Mode d’acquisition non tracé"}
-                  </span>
                   <span className={"mt-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold " + (
                     document.extraction_pending === true ? "bg-amber-50 text-amber-800"
                     : document.ocr_partial === true || document.extracted_characters < 200 ? "bg-red-50 text-red-800"
                     : document.training_eligible === true ? "bg-emerald-50 text-emerald-800"
-                    : "bg-amber-50 text-amber-800"
+                    : "bg-slate-100 text-slate-700"
                   )}>
-                    {document.extraction_pending === true && document.ocr_partial === true ? "Reprise OCR requise · non admissible"
-                      : document.extraction_pending === true ? "OCR en attente · non admissible"
-                      : document.ocr_partial === true ? "OCR partiel · non admissible"
-                      : document.extracted_characters < 200 && document.media_type !== "application/pdf" && !document.media_type.startsWith("image/") ? "Notice ou extrait trop court · texte intégral requis"
-                      : document.extracted_characters < 200 ? "Extraction insuffisante · non admissible"
-                      : document.training_eligible === true ? "Admissible au précontrôle d’entraînement"
-                      : "Non admissible à l’entraînement · validation finale non acquise"}
+                    {document.extraction_pending === true ? "Extraction en cours"
+                      : document.ocr_partial === true ? "OCR à reprendre"
+                      : document.extracted_characters < 200 ? "Texte insuffisant"
+                      : document.training_eligible === true ? "Précontrôle réussi"
+                      : "Prêt pour vérification"}
                   </span>
-                  <span className="mt-1 block text-[10px] text-slate-400">SHA-256 : {document.sha256.slice(0, 18)}…</span>
                 </span>
               </label>
               <div className="flex shrink-0 flex-col gap-2">
@@ -1524,7 +1518,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       </section>}
 
       {workflowStep === 3 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
-        <h2 className="text-base font-bold text-slate-900">Vérification des documents</h2>
+        <h2 className="text-base font-bold text-slate-900">Contrôle des documents</h2>
         
         {qualityReport.length > 0 && <div className="space-y-2">
           {qualityReport.map((item) => {
@@ -1552,7 +1546,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       </section>}
 
       {workflowStep === 4 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
-        <h2 className="text-base font-bold text-slate-900">Intégration au corpus BERSA-LM</h2>
+        <h2 className="text-base font-bold text-slate-900">Corpus BERSA-LM</h2>
         {corpusMessage && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{corpusMessage}</p>}
         <div className="grid grid-cols-2 gap-2 border-t pt-3">
           <Button type="button" size="lg" variant="outline" onClick={() => setWorkflowStep(3)}>← Précédent</Button>
