@@ -543,6 +543,7 @@ async function handleQuarantine(request) {
   const suppliedSourceTitle = typeof payload.sourceTitle === "string" ? payload.sourceTitle.trim().slice(0, 500) : "";
   const suppliedSourceProvider = typeof payload.sourceProvider === "string" ? payload.sourceProvider.trim().slice(0, 160) : "";
   const suppliedSourceExcerpt = typeof payload.sourceExcerpt === "string" ? payload.sourceExcerpt.trim().slice(0, 4000) : "";
+  const suppliedSourceFileName = typeof payload.sourceFileName === "string" ? payload.sourceFileName.trim().slice(0, 240) : "";
   if (!DOSSIERS.has(sourceDossierId)) {
     return Response.json({ error: "Dossier documentaire invalide." }, { status: 400 });
   }
@@ -811,6 +812,9 @@ async function handleQuarantine(request) {
       originalSha256,
       sourceByteLength,
       acquisitionMethod,
+      provider: typeof candidate.provider === "string" ? candidate.provider.slice(0, 160) : suppliedSourceProvider,
+      sourceExcerpt: typeof candidate.excerpt === "string" ? candidate.excerpt.slice(0, 4000) : suppliedSourceExcerpt,
+      originalFileName: suppliedSourceFileName || null,
       capturedAt: new Date().toISOString(),
     };
     const metadataBytes = new TextEncoder().encode(JSON.stringify(metadataRecord));
