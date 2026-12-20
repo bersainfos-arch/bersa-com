@@ -5,6 +5,7 @@ import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { ingestBersaDossierJsonlToDedicatedStore } from "../../../bersa-ai/model/dossier-jsonl-ingestion.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
+import { decodeBersaDocumentBytes } from "../../../bersa-ai/model/document-byte-decoding";
 import { classifyBersaSourceDossier } from "../../../bersa-ai/model/dossier-source-discovery";
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
@@ -545,7 +546,8 @@ async function handleQuarantine(request) {
   const acquisitionMethod = ["automatic_download", "manual_file_upload", "manual_text", "automatic_page_capture"].includes(requestedAcquisitionMethod)
     ? requestedAcquisitionMethod
     : sourceEncoding === "base64" ? "manual_file_upload" : "manual_text";
-  const contentType = typeof payload.contentType === "string" ? payload.contentType.toLowerCase().split(";")[0].trim() : "";
+  const declaredContentType = typeof payload.contentType === "string" ? payload.contentType.toLowerCase().trim() : "";
+  const contentType = declaredContentType.split(";")[0].trim();
   const suppliedSourceUrl = typeof payload.sourceUrl === "string" ? payload.sourceUrl.trim() : "";
   const suppliedSourceTitle = typeof payload.sourceTitle === "string" ? payload.sourceTitle.trim().slice(0, 500) : "";
   const suppliedSourceProvider = typeof payload.sourceProvider === "string" ? payload.sourceProvider.trim().slice(0, 160) : "";
@@ -608,7 +610,7 @@ async function handleQuarantine(request) {
   } else {
     sourceBytes = new TextEncoder().encode(sourceContent);
   }
-  const sourceText = isPdf ? "" : new TextDecoder("utf-8", { fatal: false }).decode(sourceBytes);
+  const sourceText = isPdf || isImage || isDocx ? "" : decodeBersaDocumentBytes(sourceBytes, declaredContentType || contentType).text;
   const sourceByteLength = sourceBytes.byteLength;
   if (!sourceContent.trim() || sourceByteLength > MAX_SOURCE_BYTES) {
     return Response.json({ error: "Document vide ou supérieur à la limite de 47 Mio." }, { status: 413 });
