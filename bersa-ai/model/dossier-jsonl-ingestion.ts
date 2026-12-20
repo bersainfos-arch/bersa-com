@@ -40,6 +40,7 @@ export interface BersaJsonlStoreIngestionReport {
   readonly newlyAcceptedRecords: number;
   readonly newlyRejectedRecords: number;
   readonly preparationDuplicates: number;
+  readonly rejectionReasons: readonly { reason: string; count: number }[];
 }
 
 /**
@@ -62,6 +63,11 @@ export async function ingestBersaDossierJsonlToStore(
   let newlyAcceptedRecords = 0;
   let newlyRejectedRecords = 0;
   let preparationDuplicates = 0;
+  const rejectionReasonCounts = new Map<string, number>();
+  const addRejectionReason = (reason: string, count = 1) => {
+    const normalized = reason.trim().slice(0, 240) || "Rejet technique non détaillé.";
+    rejectionReasonCounts.set(normalized, (rejectionReasonCounts.get(normalized) ?? 0) + count);
+  };
   let latest = await readBersaCorpusStoreManifest(options.store, options.storage);
   let nextAppendBatchNumber = (latest?.batches
     .filter((item) => item.dossierId === dossierId)
@@ -78,7 +84,11 @@ export async function ingestBersaDossierJsonlToStore(
       eligible.push(record as BersaCorpusImportInput);
     }
 
+    for (const issue of batch.issues) addRejectionReason(issue.reason);
+    if (sourceUrlRejected > 0) addRejectionReason("URL source ou identifiant de candidat absent.", sourceUrlRejected);
     const prepared = await prepareBersaCorpusImport(eligible, maximumCharacters);
+    for (const rejection of prepared.rejected) addRejectionReason(rejection.reason);
+    if (prepared.duplicatesRemoved > 0) addRejectionReason("Contenu identique à un autre document de ce lot.", prepared.duplicatesRemoved);
     const preparedForDossier: PreparedCorpusRecord[] = prepared.records.map((record) => ({
       ...record,
       dossierId,
@@ -110,6 +120,7 @@ export async function ingestBersaDossierJsonlToStore(
     );
     const accepted = duplicateCheck.records;
     const persistentDuplicates = duplicateCheck.duplicates.length;
+    if (persistentDuplicates > 0) addRejectionReason("Document déjà présent dans le corpus durable.", persistentDuplicates);
     const rejectedCount = batch.issues.length + sourceUrlRejected + prepared.rejected.length
       + prepared.duplicatesRemoved + (options.appendOnly ? 0 : persistentDuplicates);
     if (options.appendOnly && accepted.length === 0 && rejectedCount === 0) {
@@ -144,5 +155,9 @@ export async function ingestBersaDossierJsonlToStore(
     newlyAcceptedRecords,
     newlyRejectedRecords,
     preparationDuplicates,
+    rejectionReasons: [...rejectionReasonCounts.entries()]
+      .sort((left, right) => right[1] - left[1])
+      .slice(0, 12)
+      .map(([reason, count]) => ({ reason, count })),
   };
 }
