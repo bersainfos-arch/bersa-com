@@ -372,7 +372,19 @@ export async function appendBersaPreparedCorpusBatch(
   if (existingPayload) {
     const identical = existingPayload.length === encoded.length
       && existingPayload.every((byte, index) => byte === encoded[index]);
-    if (!identical) throw new Error("BERSA corpus batch payload already exists with different content.");
+    if (!identical) {
+      // The manifest has no entry for this batch identity (checked above), so
+      // this object is an unpublished orphan left by an interrupted ingestion.
+      // A committed payload is immutable; only this unreferenced object may be
+      // replaced so a corrected/replayed source can resume at the same batch key.
+      if (current?.batches.some((batch) => batch.contentKey === contentKey)) {
+        throw new Error("BERSA corpus batch payload is referenced by the manifest and cannot be replaced.");
+      }
+      await store.put(contentKey, encoded, {
+        "content-type": "application/json",
+        "bersa-format": "prepared-corpus-batch-v1",
+      });
+    }
   } else {
     await store.put(contentKey, encoded, {
       "content-type": "application/json",
