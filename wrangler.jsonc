@@ -12,7 +12,8 @@
   },
   "vars": {
     "VITE_SUPABASE_URL": "https://ccjpusegbsguqczyinuu.supabase.co",
-    "SUPABASE_URL": "https://ccjpusegbsguqczyinuu.supabase.co"
+    "SUPABASE_URL": "https://ccjpusegbsguqczyinuu.supabase.co",
+    "BERSA_AI_EDGE_ENABLED": "false"
   },
   "previews": {},
   "observability": {
