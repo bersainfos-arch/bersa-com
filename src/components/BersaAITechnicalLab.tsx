@@ -1201,7 +1201,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
       return;
     }
     setPendingOcrRecoveryBusy(true);
-    let recovered = 0;
     try {
       for (let index = 0; index < pendingDocuments.length; index += 1) {
         const document = pendingDocuments[index];
@@ -1211,7 +1210,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
         // The per-document handler reports success/failure and preserves the
         // original. Continue through the queue so one damaged PDF cannot block
         // recovery of the remaining quarantined files.
-        if (!quarantineActionBusyIds.includes(document.document_id)) recovered += 1;
       }
       await loadQuarantinedDocuments(true);
       setQuarantineMessage("Reprise OCR terminée pour " + pendingDocuments.length
