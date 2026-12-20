@@ -1109,10 +1109,17 @@ async function handleDeleteDocument(request) {
         .from(BUCKET).list(indexPath, { search: documentId, limit: 100 });
       if (indexListError) throw new Error("Vérification de l’index documentaire impossible : " + indexListError.message);
       if ((indexedFiles ?? []).some((item) => item.name === documentId + ".json")) {
+        const { error: hideError } = await supabaseAdmin
+          .from("bersa_ai_extracted_documents")
+          .update({ workflow_completed: true })
+          .eq("document_id", documentId)
+          .eq("extraction_status", "quarantined");
+        if (hideError) throw new Error("Document indexé, mais son retrait des étapes n’a pas été enregistré : " + hideError.message);
         return Response.json({
-          error: "Ce document est déjà indexé dans un corpus BERSA. Retirez-le d’abord du corpus et de ses lots d’entraînement avant de supprimer sa quarantaine.",
-          indexed: true,
-        }, { status: 409 });
+          status: "removed_from_workflow",
+          documentId,
+          retainedInCorpus: true,
+        }, { headers: { "cache-control": "no-store" } });
       }
     }
     const [otherExtracted, otherOriginal, otherMetadata] = await Promise.all([
