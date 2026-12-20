@@ -1064,10 +1064,10 @@ async function handleDeleteDocument(request) {
     const extractedPath = String(document.storagePath || "");
     const originalPath = String(document.originalStoragePath || "");
     const expectedExtracted = "quarantine/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".txt";
-    const originalParts = originalPath.split("/");
-    if (extractedPath !== expectedExtracted || originalParts.length !== 4
+    const originalParts = originalPath ? originalPath.split("/") : [];
+    if (extractedPath !== expectedExtracted || (originalPath && (originalParts.length !== 4
       || originalParts[0] !== "original" || originalParts[1] !== document.dossierId
-      || originalParts[2] !== document.candidateId || !/^[a-f0-9]{64}\.bin$/.test(originalParts[3])) {
+      || originalParts[2] !== document.candidateId || !/^[a-f0-9]{64}\.bin$/.test(originalParts[3])))) {
       return Response.json({ error: "Chemins de stockage non conformes : suppression suspendue pour protéger les autres fichiers." }, { status: 409 });
     }
     // A document already copied into a corpus index must not be removed from
@@ -1092,8 +1092,10 @@ async function handleDeleteDocument(request) {
     const [otherExtracted, otherOriginal, otherMetadata] = await Promise.all([
       supabaseAdmin.from("bersa_ai_extracted_documents").select("document_id")
         .eq("storage_path", extractedPath).neq("document_id", documentId).limit(1),
-      supabaseAdmin.from("bersa_ai_extracted_documents").select("document_id")
-        .eq("original_storage_path", originalPath).neq("document_id", documentId).limit(1),
+      originalPath
+        ? supabaseAdmin.from("bersa_ai_extracted_documents").select("document_id")
+            .eq("original_storage_path", originalPath).neq("document_id", documentId).limit(1)
+        : Promise.resolve({ data: [], error: null }),
       supabaseAdmin.from("bersa_ai_extracted_documents").select("document_id")
         .eq("candidate_id", document.candidateId).eq("sha256", document.sha256)
         .neq("document_id", documentId).limit(1),
@@ -1109,7 +1111,7 @@ async function handleDeleteDocument(request) {
     }
     const paths = [];
     if (!otherExtracted.data?.length) paths.push(extractedPath);
-    if (!otherOriginal.data?.length) paths.push(originalPath);
+    if (originalPath && !otherOriginal.data?.length) paths.push(originalPath);
     if (!otherMetadata.data?.length) paths.push("metadata/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".json");
     const { error: storageError } = paths.length
       ? await supabaseAdmin.storage.from(BUCKET).remove(paths)
