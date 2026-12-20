@@ -3,6 +3,7 @@ import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelRegistryControlPlane } from "./model-version-registry";
 import {
   getActiveBersaModelVersion,
+  getBersaModelVersionRecord,
   promoteBersaModelVersion,
   registerBersaModelVersion,
   reconcileBersaModelVersionRegistry,
@@ -103,6 +104,21 @@ async function candidate(store: MemoryStore, versionId: string) {
 }
 
 describe("BERSA model version registry", () => {
+  it("reads an immutable candidate record without validating or activating it", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "candidate-read-only");
+    await registerBersaModelVersion(store, {
+      versionId: "candidate-read-only",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
+    });
+    const version = await getBersaModelVersionRecord(store, "candidate-read-only");
+    expect(version.status).toBe("candidate");
+    expect(version.validation).toBeNull();
+    expect(await getActiveBersaModelVersion(store, "BERSA-LM-110M")).toBeNull();
+  });
+
   it("requires a passing validation report before promotion", async () => {
     const store = new MemoryStore();
     const artifacts = await publishTestArtifacts(store, "candidate-001");
