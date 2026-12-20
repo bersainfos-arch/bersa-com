@@ -1192,9 +1192,32 @@ async function handleQuarantine(request) {
       // Le document reste conservé ; l'opérateur peut relancer le contrôle.
     }
 
+    let responseDocument = stored;
+    if (completedPendingRetry && typeof payload.completedPendingDocumentId === "string") {
+      const { data: merged, error: mergeError } = await supabaseAdmin.rpc(
+        "bersa_merge_recovered_quarantine_document",
+        {
+          p_pending_document_id: payload.completedPendingDocumentId,
+          p_replacement_document_id: stored.documentId,
+        },
+      );
+      if (mergeError || merged?.merged !== true || merged?.documentId !== payload.completedPendingDocumentId) {
+        throw new Error("Le texte OCR est conservé, mais la fiche initiale n’a pas pu être actualisée : "
+          + (mergeError?.message || "liaison de reprise non confirmée"));
+      }
+      const { data: refreshedDocument, error: refreshedDocumentError } = await supabaseAdmin.rpc(
+        "bersa_get_extracted_document",
+        { p_document_id: payload.completedPendingDocumentId },
+      );
+      if (refreshedDocumentError || !refreshedDocument) {
+        throw new Error("Le document OCR a été fusionné, mais sa fiche actualisée ne peut pas être relue.");
+      }
+      responseDocument = refreshedDocument;
+    }
+
     return Response.json({
       status: trainingEligible ? "validated" : "quarantined",
-      document: stored,
+      document: responseDocument,
       title: extracted.title ?? candidate.title,
       authors: extracted.authors,
       characterCount: extracted.characterCount,
