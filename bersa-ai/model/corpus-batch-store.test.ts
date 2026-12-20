@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBersaFilesystemArtifactStore } from "./filesystem-artifact-store.server";
-import { appendBersaCorpusRejectionDiagnostics, appendBersaPreparedCorpusBatch, filterBersaCorpusDuplicates, markBersaCorpusRecordsRemoved, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
+import { appendBersaCorpusRejectionDiagnostics, appendBersaPreparedCorpusBatch, filterBersaCorpusDuplicates, markBersaCorpusRecordsRemoved, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch, rebuildBersaCorpusDocumentIndexes } from "./corpus-batch-store";
 import type { BersaArtifactStore } from "./artifact-store";
 import { corpusFingerprint, type PreparedCorpusRecord } from "../src/corpus-preparation";
 
