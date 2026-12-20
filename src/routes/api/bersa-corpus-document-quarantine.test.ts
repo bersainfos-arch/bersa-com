@@ -116,7 +116,7 @@ describe("BERSA corpus archive subrequest budget", () => {
       },
     ));
     expect(response.status).toBe(400);
-    expect((await response.json()).error).toContain("deux documents maximum");
+    expect((await response.json()).error).toContain("un document maximum");
     expect(fixtures.rpc).not.toHaveBeenCalled();
   });
 });
