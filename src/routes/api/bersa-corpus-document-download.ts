@@ -71,10 +71,10 @@ async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | nul
   let doi = "";
   try {
     const url = new URL(sourceUrl);
-    if (!/(^|\\.)doi\\.org$/i.test(url.hostname)) return null;
-    doi = decodeURIComponent(url.pathname.replace(/^\\//, "")).trim();
+    if (!/(^|\.)doi\.org$/i.test(url.hostname)) return null;
+    doi = decodeURIComponent(url.pathname.replace(/^\//, "")).trim();
   } catch { return null; }
-  if (!/^10\\.\\d{4,9}\\/[a-z0-9._;()/:+-]+$/i.test(doi)) return null;
+  if (!/^10\.\d{4,9}\/[a-z0-9._;()/:+-]+$/i.test(doi)) return null;
   const candidates: string[] = [];
   try {
     const endpoint = "https://api.openalex.org/works/https://doi.org/" + doi;
