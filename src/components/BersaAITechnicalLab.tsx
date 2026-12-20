@@ -1289,6 +1289,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         trainingImportErrors: importResults.flatMap((item) => item.trainingImportErrors || []),
         trainingImports: importResults.flatMap((item) => item.trainingImports || []),
         documents: importResults.flatMap((item) => item.documents || []),
+        completedDocumentIds: importResults.flatMap((item) => item.completedDocumentIds || []),
       };
       if (result.indexed !== true) {
         throw new Error("Aucun lot documentaire n'a été confirmé par le corpus.");
