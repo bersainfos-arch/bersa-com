@@ -342,10 +342,10 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     return Response.json({ error: "Identifiant de corpus invalide." }, { status: 400 });
   }
   if (!documentIds.length
-    || documentIds.length > 2
+    || documentIds.length > 1
     || documentIds.some((id) => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))
     || new Set(documentIds).size !== documentIds.length) {
-    return Response.json({ error: "Sélection invalide : l’indexation traite automatiquement deux documents maximum par opération pour respecter la capacité du Worker." }, { status: 400 });
+    return Response.json({ error: "Sélection invalide : l’indexation traite automatiquement un document maximum par opération pour respecter la capacité du Worker." }, { status: 400 });
   }
   const candidateCache = new Map();
   const archived = [];
