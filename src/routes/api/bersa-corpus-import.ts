@@ -256,6 +256,7 @@ async function handleImport(request: Request): Promise<Response> {
       newlyAcceptedRecords: report.newlyAcceptedRecords,
       newlyRejectedRecords: report.newlyRejectedRecords,
       preparationDuplicates: report.preparationDuplicates,
+      rejectionReasons: report.rejectionReasons,
       totalAcceptedRecords: report.manifest.acceptedRecords,
       totalRejectedRecords: report.manifest.rejectedRecords,
       persistentStore: "Supabase private Storage",
