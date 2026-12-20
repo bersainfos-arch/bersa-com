@@ -33,6 +33,7 @@ type CrossrefResponse = {
     abstract?: string;
     published?: { "date-parts"?: number[][] };
     author?: Array<{ family?: string; given?: string }>;
+    link?: Array<{ URL?: string; "content-type"?: string }>;
   }> };
 };
 
@@ -201,7 +202,7 @@ async function searchHal(query: string, signal?: AbortSignal): Promise<ResearchS
 
 async function searchOpenAire(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openaire.eu/graph/v3/research-products");
-  url.search = new URLSearchParams({ search: query, type: "publication", page: "1", pageSize: "10" }).toString();
+  url.search = new URLSearchParams({ search: query, type: "publication", page: "1", pageSize: "15" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAIRE HTTP " + response.status);
   const data = await response.json() as { results?: Array<{ id?: string; mainTitle?: string; title?: string; publicationDate?: string; bestAccessRight?: { label?: string; code?: string }; instances?: Array<{ accessRight?: { label?: string; code?: string }; webresources?: Array<{ url?: string; resourceType?: { typeName?: string } }> }> }> };
@@ -220,7 +221,7 @@ async function searchOpenAire(query: string, signal?: AbortSignal): Promise<Rese
 
 async function searchWorldBankDocuments(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://search.worldbank.org/api/v3/wds");
-  url.search = new URLSearchParams({ format: "json", qterm: query, rows: "8", os: "0", fl: "docdt,count,display_title,url,pdfurl,abstract" }).toString();
+  url.search = new URLSearchParams({ format: "json", qterm: query, rows: "15", os: "0", fl: "docdt,count,display_title,url,pdfurl,abstract" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("World Bank Documents HTTP " + response.status);
   const data = await response.json() as WorldBankResponse;
@@ -282,7 +283,7 @@ async function searchOpenAlexSources(query: string, signal?: AbortSignal): Promi
 
 async function searchOpenLibrary(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://openlibrary.org/search.json");
-  url.search = new URLSearchParams({ q: query, limit: "5", fields: "key,title,author_name,first_publish_year" }).toString();
+  url.search = new URLSearchParams({ q: query, limit: "15", fields: "key,title,author_name,first_publish_year" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Open Library HTTP " + response.status);
   const data = await response.json() as OpenLibraryResponse;
@@ -294,7 +295,7 @@ async function searchOpenLibrary(query: string, signal?: AbortSignal): Promise<R
 
 async function searchEuropePmc(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://www.ebi.ac.uk/europepmc/webservices/rest/search");
-  url.search = new URLSearchParams({ query, format: "json", pageSize: "5", resultType: "core" }).toString();
+  url.search = new URLSearchParams({ query, format: "json", pageSize: "15", resultType: "core" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Europe PMC HTTP " + response.status);
   const data = await response.json() as EuropePmcResponse;
@@ -308,7 +309,7 @@ async function searchEuropePmc(query: string, signal?: AbortSignal): Promise<Res
 
 async function searchArxiv(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://export.arxiv.org/api/query");
-  url.search = new URLSearchParams({ search_query: "all:" + query, start: "0", max_results: "5", sortBy: "relevance" }).toString();
+  url.search = new URLSearchParams({ search_query: "all:" + query, start: "0", max_results: "15", sortBy: "relevance" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/atom+xml, application/xml" } });
   if (!response.ok) throw new Error("arXiv HTTP " + response.status);
   const xml = await response.text();
@@ -326,7 +327,7 @@ async function searchArxiv(query: string, signal?: AbortSignal): Promise<Researc
 
 async function searchGdelt(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
-  url.search = new URLSearchParams({ query, mode: "ArtList", format: "json", maxrecords: "5", sort: "DateDesc" }).toString();
+  url.search = new URLSearchParams({ query, mode: "ArtList", format: "json", maxrecords: "15", sort: "DateDesc" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("GDELT HTTP " + response.status);
   const data = await response.json() as { articles?: Array<{ title?: string; url?: string; domain?: string; seendate?: string; language?: string }> };
@@ -339,19 +340,23 @@ async function searchGdelt(query: string, signal?: AbortSignal): Promise<Researc
 
 async function searchCrossref(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.crossref.org/works");
-  url.search = new URLSearchParams({ query, rows: "5", select: "title,URL,DOI,abstract,published,author" }).toString();
+  url.search = new URLSearchParams({ "query.bibliographic": query, rows: "25", select: "title,URL,DOI,abstract,published,author,link" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Crossref HTTP " + response.status);
   const data = await response.json() as CrossrefResponse;
   return (data.message?.items ?? []).flatMap((item) => {
     const title = item.title?.[0]?.trim();
-    const link = item.URL || (item.DOI ? "https://doi.org/" + item.DOI : "");
+    const pdfLink = item.link?.find((entry) => /pdf/i.test(entry["content-type"] || "") && /^https:\/\//i.test(entry.URL || ""));
+    const link = pdfLink?.URL || item.URL || (item.DOI ? "https://doi.org/" + item.DOI : "");
     if (!title || !link) return [];
     const authors = (item.author ?? []).slice(0, 3).map((author) => [author.given, author.family].filter(Boolean).join(" ")).join(", ");
     const year = item.published?.["date-parts"]?.[0]?.[0];
     const abstract = item.abstract ? cleanText(item.abstract).slice(0, 1600) : "";
-    const excerpt = [authors, year ? String(year) : "", abstract].filter(Boolean).join(" · ");
-    return [{ title, url: link, excerpt, provider: "Crossref" as const, contentFetched: abstract.length >= 100 }];
+    const excerpt = [authors, year ? String(year) : "", item.DOI ? "DOI : " + item.DOI : "",
+      pdfLink ? "Lien PDF fourni par l’éditeur via Crossref ; accessibilité à vérifier au téléchargement." : "",
+      abstract].filter(Boolean).join(" · ");
+    return [{ title, url: link, excerpt, provider: "Crossref" as const,
+      contentFetched: abstract.length >= 100, ...(pdfLink ? { downloadable: true } : {}) }];
   });
 }
 
@@ -537,7 +542,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...settled.slice(1).flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."] : []),
     ...(settled[0]?.status === "rejected" ? ["La recherche Web générale est momentanément indisponible."] : []),
   ];
-  const unique = rankResearchSources(sources, normalized, 30);
+  const unique = rankResearchSources(sources, normalized, 60);
   const context = buildResearchEvidenceContext(unique);
   const googleLink = webResult?.googleSearchUrl ? "\nLien de recherche Google complémentaire : " + webResult.googleSearchUrl : "";
   return { context: context + googleLink, sources: unique, warnings, ...(webResult?.googleSearchUrl ? { googleSearchUrl: webResult.googleSearchUrl } : {}) };
