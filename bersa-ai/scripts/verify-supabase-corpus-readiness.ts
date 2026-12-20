@@ -53,6 +53,7 @@ async function main(): Promise<void> {
   let testExamples = 0;
   let tokenizerPrepared = false;
   let everyDocumentHasOnePartition = false;
+  let partitionAdjustments: readonly import("../model/dataset").BersaDatasetPartitionAdjustment[] = [];
   if (admission.passed) {
     const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
       ...admissionOptions,
@@ -61,6 +62,7 @@ async function main(): Promise<void> {
       singleDocumentPilot: false,
       repairMissingEvaluationSplits: true,
     });
+    partitionAdjustments = dataset.partitionAdjustments;
     generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
     validationExamples = (await countBersaGeneratedAsyncExamples([dataset.createValidationExamples])).total;
     testExamples = (await countBersaGeneratedAsyncExamples([dataset.createTestExamples])).total;
