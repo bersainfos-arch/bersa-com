@@ -100,7 +100,6 @@
     "docx": "^9.15.4",
     "embla-carousel-react": "^8.6.0",
     "eventsource-parser": "^4.1.1",
-    "fflate": "^0.8.4",
     "jszip": "^3.10.2",
     "html-to-image": "^1.11.13",
     "input-otp": "^1.4.2",
