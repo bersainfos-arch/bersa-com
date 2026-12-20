@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBersaFilesystemArtifactStore } from "./filesystem-artifact-store.server";
-import { appendBersaCorpusRejectionDiagnostics, appendBersaPreparedCorpusBatch, filterBersaCorpusDuplicates, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
+import { appendBersaCorpusRejectionDiagnostics, appendBersaPreparedCorpusBatch, filterBersaCorpusDuplicates, markBersaCorpusRecordsRemoved, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
 import type { BersaArtifactStore } from "./artifact-store";
 import { corpusFingerprint, type PreparedCorpusRecord } from "../src/corpus-preparation";
 
@@ -176,6 +176,32 @@ describe("BERSA durable corpus batch store", () => {
     }]);
     expect(crossDossier.records).toHaveLength(0);
     expect(crossDossier.duplicates.map((item) => item.id)).toEqual(["same-content-in-education"]);
+  });
+
+  it("removes a deleted document from future training without rewriting immutable batches", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "delete-tombstone" };
+    const first = await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    });
+    expect(first.acceptedRecords).toBe(1);
+
+    await expect(markBersaCorpusRecordsRemoved(store, options, ["record-1"])).resolves.toBe(1);
+    const removedManifest = await readBersaCorpusStoreManifest(store, options);
+    expect(removedManifest?.removedRecordIds).toEqual(["record-1"]);
+
+    const reimported: PreparedCorpusRecord = { ...record, id: "record-2" };
+    const deduplicated = await filterBersaCorpusDuplicates(store, options, [reimported]);
+    expect(deduplicated.records.map((item) => item.id)).toEqual(["record-2"]);
+    expect(deduplicated.duplicates).toHaveLength(0);
+
+    const second = await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 2, firstLine: 2, lastLine: 2,
+      records: deduplicated.records, rejectedCount: 0,
+    });
+    expect(second.acceptedRecords).toBe(2);
+    expect(second.removedRecordIds).toEqual(["record-1"]);
   });
 
   it("recovers an identical orphan payload after an interrupted manifest publish", async () => {
