@@ -1161,7 +1161,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           const marked = await markResponse.json() as { error?: string; integrityVerified?: boolean };
           if (!markResponse.ok || marked.integrityVerified !== true) throw new Error(marked.error || "Validation technique impossible.");
           return { documentId, title: documentId, valid: true,
-            detail: content.length.toLocaleString() + " caractères · original conservé · empreintes SHA-256 vérifiées · extraction complète" };
+            detail: content.length.toLocaleString() + " caractères conservés · empreintes SHA-256 vérifiées" };
         } catch (cause) {
           return { documentId, title: documentId, valid: false,
             detail: cause instanceof Error ? cause.message : "Vérification impossible" };
@@ -1596,7 +1596,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
                                   setWorkflowStep(2);
                   }}>Retirer ce document de la sélection pour le corriger</Button>}
               </div>
-              {item.valid && <p className="text-xs leading-5 text-slate-600">Contrôle technique réussi : texte intégral extrait, fichier original conservé et empreintes vérifiées.</p>}
+              {item.valid && <p className="text-xs leading-5 text-slate-600">Contrôle technique réussi : contenu conservé et empreintes vérifiées.</p>}
             </div>;
           })}
         </div>}
