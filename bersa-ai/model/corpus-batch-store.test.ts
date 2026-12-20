@@ -218,6 +218,24 @@ describe("BERSA durable corpus batch store", () => {
     expect(manifest.batches).toHaveLength(1);
   });
 
+  it("replaces changed orphan payloads only when no committed manifest references them", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "changed-orphan-recovery" };
+    const key = "corpus/changed-orphan-recovery/batches/science/00000001.json";
+    const staleText = "Ancien contenu orphelin provenant d'une préparation interrompue.";
+    store.values.set(key, new TextEncoder().encode(JSON.stringify([{
+      ...record, text: staleText, characterCount: staleText.length,
+      contentFingerprint: corpusFingerprint(staleText),
+    }])));
+    const manifest = await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    });
+    expect(manifest.acceptedRecords).toBe(1);
+    const restored = await readBersaPreparedCorpusBatch(store, key, manifest.batches[0]!.payloadSha256);
+    expect(restored).toEqual([record]);
+  });
+
   it("ignores orphan index markers until the batch manifest is committed", async () => {
     const values = new Map<string, Uint8Array>();
     let failManifestOnce = true;
