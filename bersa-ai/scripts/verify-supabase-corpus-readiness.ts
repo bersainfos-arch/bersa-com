@@ -85,7 +85,7 @@ async function main(): Promise<void> {
     && validationExamples > 0
     && testExamples > 0
     && everyDocumentHasOnePartition;
-  if (!coverageReady && tokenizerPrepared) blockers.push("Chaque document doit produire des exemples dans sa partition train, validation ou test déjà attribuée, sans apparaître dans plusieurs partitions ; les trois partitions et chaque dossier présent doivent être couverts.");
+  if (!coverageReady && tokenizerPrepared) blockers.push("Chaque document doit produire des exemples dans une seule partition au niveau de sa source ; les trois partitions et chaque dossier présent doivent être couverts.");
   if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
 
   process.stdout.write(JSON.stringify({
@@ -104,7 +104,7 @@ async function main(): Promise<void> {
     generatedValidationExamples: validationExamples,
     generatedTestExamples: testExamples,
     everyDocumentHasOnePartition,
-    partitionAdjustments: dataset.partitionAdjustments,
+    partitionAdjustments,
     trainingCoverageReady: coverageReady,
     admissionPassed: admission.passed,
     admissionFailures: admission.failures,
