@@ -13,7 +13,7 @@ Architecture cible : **GitHub = code et pilotage ; Supabase = données et résul
 | Calcul pendant une tâche | Runner GitHub Actions temporaire ou hôte de calcul réellement disponible |
 | Secrets de connexion | Secrets d'environnement GitHub ou secrets du serveur, jamais dans le code |
 
-Le bucket est sélectionné par `BERSA_AI_STORAGE_BUCKET`. Le serveur utilise `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` exclusivement côté serveur. Le bucket doit être privé, dédié à BERSA AI et distinct des buckets applicatifs `books` et `community`. Le chemin logique BERSA est préfixé par `bersa-ai/`.
+Le bucket privé déjà créé et vérifié est `bersa-lm-storage`. Le code l'utilise par défaut ; `BERSA_AI_STORAGE_BUCKET` reste un remplacement facultatif. Le serveur utilise `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` exclusivement côté serveur. Le bucket doit rester privé et distinct des buckets applicatifs `books` et `community`. Le chemin logique des artefacts est préfixé par `bersa-ai/`.
 
 **Aucune donnée de corpus, aucun poids, checkpoint ou rapport d'entraînement ne doit être committé dans GitHub.** Les artefacts GitHub Actions ne sont que des sorties temporaires de diagnostic/découverte, jamais le stockage canonique du modèle.
 
@@ -51,7 +51,7 @@ Aucun entraînement réel n'est déclaré tant qu'un workflow de formation n'a p
 
 GitHub Actions peut lire les scripts et paramètres versionnés, exécuter le code, puis envoyer les résultats directement dans Supabase Storage. Le runner est temporaire : son disque local disparaît après le job. C'est pourquoi le corpus et chaque checkpoint doivent être écrits dans Supabase au fil du traitement, pas à la fin seulement.
 
-Le workflow de découverte Crossref reste limité aux métadonnées et utilise `.github/workflows/bersa-corpus-discovery.yml` avec `bersa:corpus:discover-crossref-supabase`. Le contrôle `bersa:supabase:preflight` vérifie en lecture seule le bucket privé et les RPC des migrations 0021 et 0022. Le workflow manuel `.github/workflows/bersa-supabase-micro-training.yml` utilise le profil BERSA-MICRO, un délai maximal de 60 minutes, l'environnement GitHub `bersa-training` et les secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `BERSA_AI_STORAGE_BUCKET`. Il n'est jamais lancé automatiquement par un push. Il exige un corpus déjà préparé et un identifiant de version neuf ; aucune décision, preuve ou analyse de licence n'est demandée par le pipeline. Le script `bersa-ai/scripts/run-supabase-micro-training.ts` conserve le corpus et les sorties dans Supabase.
+Le workflow de découverte Crossref reste limité aux métadonnées et utilise `.github/workflows/bersa-corpus-discovery.yml` avec `bersa:corpus:discover-crossref-supabase`. Le contrôle `bersa:supabase:preflight` vérifie en lecture seule le bucket privé et les RPC des migrations 0021 et 0022. Le workflow manuel `.github/workflows/bersa-supabase-micro-training.yml` utilise le profil BERSA-MICRO, un délai maximal de 60 minutes, l'environnement GitHub `bersa-training` et les secrets `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`. Le bucket `bersa-lm-storage` est sélectionné automatiquement. Il n'est jamais lancé automatiquement par un push. Il exige un corpus déjà préparé et un identifiant de version neuf ; aucune décision, preuve ou analyse de licence n'est demandée par le pipeline. Le script `bersa-ai/scripts/run-supabase-micro-training.ts` conserve le corpus et les sorties dans Supabase.
 
 Un runner CPU ne devient pas un GPU. La mesure mémoire ne prouve ni le débit d'entraînement, ni la qualité du modèle, ni la faisabilité d'un grand profil. Le premier pilote doit commencer par BERSA-MICRO sur un corpus réel techniquement validé et un benchmark de durée.
 
@@ -60,7 +60,7 @@ Un runner CPU ne devient pas un GPU. La mesure mémoire ne prouve ni le débit d
 Variables serveur attendues :
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY` — secret serveur uniquement
-- `BERSA_AI_STORAGE_BUCKET` — nom du bucket privé dédié\n- `BERSA_TRAINING_OPERATOR_USER_IDS` — UUID Supabase des opérateurs autorisés à importer (Cloudflare uniquement)
+- `BERSA_AI_STORAGE_BUCKET` — remplacement facultatif du bucket par défaut `bersa-lm-storage`\n- `BERSA_TRAINING_OPERATOR_USER_IDS` — UUID Supabase des opérateurs autorisés à importer (Cloudflare uniquement)
 
 Ne jamais mettre la clé service-role dans `VITE_*`, dans un commit, un artefact téléchargeable ou les logs. Ne pas lancer le workflow d'entraînement depuis une contribution externe non fiable. Ne pas appliquer de migration ni modifier les politiques de stockage sans autorisation explicite.
 
@@ -130,7 +130,7 @@ L'interface d'import actuelle accepte un fichier JSONL d'au plus 5 Mio par envoi
 
 Aucune commande locale ni installation sur le téléphone n'est nécessaire pour piloter les workflows. Le téléphone sert à préparer et importer les fichiers JSONL ; GitHub Actions fournit le calcul temporaire.
 
-1. Dans le dépôt GitHub, ouvrir **Settings → Environments** et vérifier l'environnement `bersa-training`. Ajouter les trois secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `BERSA_AI_STORAGE_BUCKET`. Le nom du bucket doit correspondre à un bucket Supabase déjà créé, privé et dédié. Ne jamais coller ces valeurs dans une issue, un commit ou un chat.
+1. Dans le dépôt GitHub, ouvrir **Settings → Environments** et vérifier l'environnement `bersa-training`. Ajouter les deux secrets `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`. Le bucket privé existant `bersa-lm-storage` est sélectionné automatiquement ; aucun troisième secret n'est nécessaire. Ne jamais coller ces valeurs dans une issue, un commit ou un chat.
 2. Dans Supabase, vérifier que les migrations 0021 et 0022 sont appliquées et que le bucket privé existe. La CI GitHub ne peut pas les appliquer à ta place.
 3. Dans Cloudflare, configurer côté serveur `BERSA_TRAINING_OPERATOR_USER_IDS` avec l'UUID du compte Supabase autorisé à importer. Seul cet opérateur peut accéder au panneau d'import.
 4. Dans l'application BERSA, ouvrir le Laboratoire technique : rechercher une source, l'ouvrir, l'enregistrer en quarantaine, puis lancer la vérification technique. Aucun formulaire de licence ou de preuve n'est requis.
