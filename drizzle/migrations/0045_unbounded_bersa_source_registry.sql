@@ -12,8 +12,8 @@ SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_item jsonb;
-  v_processed integer := 0;
-  v_count integer; -- Report-only count; no fixed capacity is enforced.
+  v_processed bigint := 0;
+  v_count bigint; -- Report-only count; no fixed capacity is enforced.
   v_candidate_id text;
   v_url text;
   v_title text;
