@@ -885,18 +885,35 @@ export default {
       const nativeCompute = bindings["BERSA_NATIVE_COMPUTE"] as BersaServiceBinding | undefined;
       const nativeComputeConfigured = Boolean(nativeCompute && typeof nativeCompute.fetch === "function");
       const privateHttpConfigured = hasAuthenticatedBersaInferenceConfig(baseUrl, model, token);
-      const configured = nativeComputeConfigured || privateHttpConfigured;
+      const edgeEnabled = bindings["BERSA_AI_EDGE_ENABLED"] === true
+        || (typeof bindings["BERSA_AI_EDGE_ENABLED"] === "string" && String(bindings["BERSA_AI_EDGE_ENABLED"]).trim().toLowerCase() === "true");
+      const edgeUrl = typeof bindings["SUPABASE_URL"] === "string"
+        ? String(bindings["SUPABASE_URL"]).trim()
+        : typeof bindings["VITE_SUPABASE_URL"] === "string" ? String(bindings["VITE_SUPABASE_URL"]).trim() : "";
+      const edgeKey = typeof bindings["SUPABASE_PUBLISHABLE_KEY"] === "string"
+        ? String(bindings["SUPABASE_PUBLISHABLE_KEY"]).trim()
+        : typeof bindings["VITE_SUPABASE_PUBLISHABLE_KEY"] === "string"
+          ? String(bindings["VITE_SUPABASE_PUBLISHABLE_KEY"]).trim()
+          : typeof bindings["SUPABASE_ANON_KEY"] === "string" ? String(bindings["SUPABASE_ANON_KEY"]).trim() : "";
+      const edgeConfigured = edgeEnabled && Boolean(edgeUrl && edgeKey);
+      const configured = nativeComputeConfigured || privateHttpConfigured || edgeConfigured;
       let available = false;
       if (configured) {
         try {
           const provider = nativeComputeConfigured
             ? createBersaServiceBindingProvider({ service: nativeCompute!, requestTimeoutMs: 8_000 })
-            : createLocalBersaProvider({
-                baseUrl,
-                model,
-                ...(token ? { internalToken: token } : {}),
-                requestTimeoutMs: 8_000,
-              });
+            : privateHttpConfigured
+              ? createLocalBersaProvider({
+                  baseUrl,
+                  model,
+                  ...(token ? { internalToken: token } : {}),
+                  requestTimeoutMs: 8_000,
+                })
+              : createBersaSupabaseEdgeProvider({
+                  supabaseUrl: edgeUrl,
+                  publishableKey: edgeKey,
+                  requestTimeoutMs: 8_000,
+                });
           available = await provider.health();
         } catch {
           available = false;
@@ -906,7 +923,7 @@ export default {
         {
           status: available ? "ready" : "unavailable",
           worker: "bersa",
-          inference: "self-hosted",
+          inference: edgeConfigured ? "supabase-edge-micro" : "self-hosted",
           privateServerConfigured: configured,
         },
         { status: available ? 200 : 503, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
