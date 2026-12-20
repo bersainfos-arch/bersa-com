@@ -68,7 +68,7 @@ export async function cleanupBersaTrainingCorpusSources(corpusId: string): Promi
       || !/^[a-f0-9]{64}$/.test(document.candidateId || "")
       || !/^[a-f0-9]{64}$/.test(document.sha256 || "")
       || document.storagePath !== "quarantine/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".txt"
-      || (document.originalStoragePath && document.originalStoragePath !== "original/" + document.dossierId + "/" + document.candidateId + "/" + document.originalStoragePath.split("/").at(-1))) {
+      || (document.originalStoragePath && !new RegExp("^original/" + document.dossierId + "/" + document.candidateId + "/[a-f0-9]{64}\\\\.bin$").test(document.originalStoragePath))) {
       throw new Error("Métadonnées d'un document entraîné incohérentes : nettoyage suspendu pour protéger les fichiers.");
     }
   }
