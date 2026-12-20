@@ -29,6 +29,30 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
     .map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * A non-empty stream is not enough: random or collapsed token output must
+ * never be reported as a successful conversational inference test.
+ * This conservative lexical gate checks length, word diversity and relevance
+ * to the exact French prompt. Human review is still required for activation.
+ */
+function assertUsefulFrenchAnswer(text: string): void {
+  const normalized = text.normalize("NFKC").toLocaleLowerCase("fr")
+    .replace(/[^\p{L}\p{N}'’-]+/gu, " ").trim();
+  const words = normalized.split(/\s+/).filter(Boolean);
+  const uniqueWords = new Set(words);
+  const relevantTerms = /\b(recherche|scientifique|science|méthode|méthod|connaissance|question|observation|hypothèse|preuve|donnée|résultat|étude|savoir)\b/u;
+
+  if (text.length < 45 || words.length < 8) {
+    throw new Error("Generated answer is too short to demonstrate a useful French response.");
+  }
+  if (uniqueWords.size / words.length < 0.55) {
+    throw new Error("Generated answer shows excessive repetition; candidate inference is not usable.");
+  }
+  if (!relevantTerms.test(normalized)) {
+    throw new Error("Generated answer does not address the scientific-research prompt in French.");
+  }
+}
+
 async function main(): Promise<void> {
   required("SUPABASE_URL");
   required("SUPABASE_SERVICE_ROLE_KEY");
@@ -41,7 +65,7 @@ async function main(): Promise<void> {
   if (version.status !== "candidate" || version.modelName !== config.name) {
     throw new Error("Smoke test accepts only an unvalidated BERSA-MICRO candidate.");
   }
-  const expectedManifestKey = `${version.artifactPrefix.replace(/\/+$/g, "")}/manifest.json`;
+  const expectedManifestKey = `${version.artifactPrefix.replace(/\\/+$/g, "")}/manifest.json`;
   if (version.artifactManifestKey !== expectedManifestKey) {
     throw new Error("Candidate manifest key does not match its immutable artifact prefix.");
   }
@@ -111,10 +135,11 @@ async function main(): Promise<void> {
         { role: "user", content: "Bonjour. Explique en une phrase ce qu'est la recherche scientifique." },
       ],
       temperature: 0.2,
-      maxTokens: 32,
+      maxTokens: 48,
     })) chunks.push(chunk);
     const generatedText = chunks.join("").trim();
     if (!generatedText) throw new Error("Candidate loaded but produced no streamed text.");
+    assertUsefulFrenchAnswer(generatedText);
     process.stdout.write(JSON.stringify({
       status: "candidate-native-inference-smoke-passed",
       versionId,
@@ -133,6 +158,8 @@ async function main(): Promise<void> {
       trainingReport,
       activated: false,
       persistentStore: "Supabase Storage",
+      qualityGate: "minimum French length, lexical diversity and prompt relevance",
+      humanReviewRequiredBeforeActivation: true,
     }) + "\n");
   } finally {
     runtime.unload();
