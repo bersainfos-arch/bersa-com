@@ -856,9 +856,6 @@ async function handleQuarantine(request) {
       provider: suppliedSourceProvider || (typeof candidate.provider === "string" ? candidate.provider.slice(0, 160) : "Source non renseignée"),
       sourceExcerpt: suppliedSourceExcerpt || (typeof candidate.excerpt === "string" ? candidate.excerpt.slice(0, 4000) : ""),
       originalFileName: suppliedSourceFileName || null,
-      sourceEncoding: decodedSource.encoding,
-      sourceByteLength,
-      originalSha256,
       capturedAt: new Date().toISOString(),
     };
     const metadataBytes = new TextEncoder().encode(JSON.stringify(metadataRecord));
