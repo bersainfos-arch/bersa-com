@@ -115,7 +115,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
     }
   }, [workflowRestoredFor, workflowStorageKey, workflowStep, workflowDocumentReady,
     documentSearchQuery, documentSearchSources, documentSearchWarnings, documentSearchGoogleUrl,
-    selectedSource, selectedQuarantineDocumentIds, qualityReport, corpusIntegrationResult,
+    selectedSource, selectedQuarantineDocumentIds, qualityReport, corpusIntegrationResult]);
 
   useEffect(() => {
     if (workflowRestoredFor === workflowStorageKey && workflowStep >= 2) void loadQuarantinedDocuments(true);
