@@ -262,6 +262,34 @@ jobs:
             }
             console.log("Chat BERSA testé en production : réponse SSE reçue et terminée.");
           NODE
+            evidence_response="$(mktemp)"
+            evidence_headers="$(mktemp)"
+            evidence_status="$(curl --silent --show-error --max-time 20 --dump-header "$evidence_headers" --output "$evidence_response" --write-out "%{http_code}" \\
+              -H "content-type: application/json" -H "accept: text/event-stream" -X POST \\
+              --data '{"messages":[{"role":"user","content":"Quelles sont les bases de la gouvernance publique ?"}],"researchContext":"DOCUMENT 1\\nTitre : Gouvernance publique\\nContenu disponible : La gouvernance publique repose sur la transparence et la responsabilité des institutions. La participation citoyenne améliore le contrôle de l’action publique et la qualité des décisions."}' \\
+              https://bersa.comai.workers.dev/api/bersa-ai/chat)"
+            if [ "$evidence_status" != "200" ]; then
+              cat "$evidence_response"
+              echo "::error::Le moteur BERSA n'a pas répondu à une question documentaire (HTTP $evidence_status)."
+              exit 1
+            fi
+            node --input-type=module - "$evidence_response" "$evidence_headers" <<'NODE'
+            import { readFileSync } from "node:fs";
+            const [bodyFile, headersFile] = process.argv.slice(2);
+            const body = readFileSync(bodyFile, "utf8");
+            const headers = readFileSync(headersFile, "utf8").toLowerCase();
+            const events = body.split(/\\r?\\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim());
+            const text = events.filter((event) => event !== "[DONE]").map((event) => {
+              try { return JSON.parse(event).choices?.[0]?.delta?.content ?? ""; } catch { return ""; }
+            }).join("");
+            if (!events.includes("[DONE]") || !text.includes("transparence") || !text.includes("[1]")) {
+              throw new Error("La réponse documentaire BERSA ne cite pas le passage qui la soutient.");
+            }
+            if (!headers.includes("x-bersa-engine-mode: evidence-synthesis")) {
+              throw new Error("Le Worker n'a pas confirmé le mode de synthèse documentaire.");
+            }
+            console.log("Question documentaire BERSA testée en production : réponse fondée et sourcée.");
+            NODE
           fi
 
       - name: Signaler le déploiement différé
