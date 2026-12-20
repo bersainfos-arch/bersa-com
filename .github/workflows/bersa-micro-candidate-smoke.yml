@@ -31,7 +31,7 @@ jobs:
       BERSA_CANDIDATE_VERSION_ID: ${{ inputs.version_id || 'micro-50628586366-1' }}
     steps:
       - name: Récupérer le code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: icon-512.png
       - name: Installer Bun
