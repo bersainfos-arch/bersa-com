@@ -1254,17 +1254,17 @@ export function BersaAITechnicalLab({ owner }: Props) {
         // Le serveur protège les opérations d'administration par une limite
         // temporelle. Une intégration volumineuse attend automatiquement son
         // renouvellement au lieu d'abandonner après le vingtième lot.
-        for (let attempt = 0; attempt < 3; attempt += 1) {
+        while (true) {
           response = await fetch("/api/bersa-corpus-document-quarantine", {
             method: "POST",
             headers: { authorization: "Bearer " + token, "content-type": "application/json" },
             body: requestBody,
           });
           batchResult = await response.json().catch(() => ({})) as CorpusImportResult;
-          if (response.status !== 429 || attempt === 2) break;
+          if (response.status !== 429) break;
           const retryAfterHeader = Number(response.headers.get("retry-after"));
           const retryAfterSeconds = Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
-            ? Math.min(65, Math.ceil(retryAfterHeader))
+            ? Math.max(1, Math.ceil(retryAfterHeader))
             : 60;
           setCorpusMessage("Protection temporaire du serveur · reprise automatique dans "
             + retryAfterSeconds + " s…");
