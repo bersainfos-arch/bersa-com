@@ -126,7 +126,7 @@ describe("active BERSA model loader", () => {
     await validateBersaModelVersion(store, "test-manifest-swap", {
       passed: true,
       evaluatedAt: new Date().toISOString(),
-      validationExamples: 12,
+      validationExamples: 100,
       validationLoss: 1.2,
       validationPerplexity: Math.exp(1.2),
       languageCoverage: ["fr"],
@@ -172,7 +172,7 @@ describe("active BERSA model loader", () => {
     await validateBersaModelVersion(store, "test-version-2", {
       passed: true,
       evaluatedAt: new Date().toISOString(),
-      validationExamples: 12,
+      validationExamples: 100,
       validationLoss: 1.2,
       validationPerplexity: Math.exp(1.2),
       languageCoverage: ["fr"],
@@ -231,7 +231,7 @@ describe("active BERSA model loader", () => {
     await validateBersaModelVersion(store, "test-version-arch", {
       passed: true,
       evaluatedAt: new Date().toISOString(),
-      validationExamples: 12,
+      validationExamples: 100,
       validationLoss: 1.2,
       validationPerplexity: Math.exp(1.2),
       languageCoverage: ["fr"],
@@ -278,7 +278,7 @@ describe("active BERSA model loader", () => {
     await validateBersaModelVersion(store, "test-invalid-report", {
       passed: true,
       evaluatedAt: new Date().toISOString(),
-      validationExamples: 12,
+      validationExamples: 100,
       validationLoss: 1.2,
       validationPerplexity: Math.exp(1.2),
       languageCoverage: ["fr"],
@@ -326,7 +326,7 @@ describe("active BERSA model loader", () => {
     await validateBersaModelVersion(store, "test-tokenizer-tamper", {
       passed: true,
       evaluatedAt: new Date().toISOString(),
-      validationExamples: 12,
+      validationExamples: 100,
       validationLoss: 1.2,
       validationPerplexity: Math.exp(1.2),
       languageCoverage: ["fr"],
@@ -367,7 +367,7 @@ describe("active BERSA model loader", () => {
     await validateBersaModelVersion(store, "test-manifest-tamper", {
       passed: true,
       evaluatedAt: new Date().toISOString(),
-      validationExamples: 12,
+      validationExamples: 100,
       validationLoss: 1.2,
       validationPerplexity: Math.exp(1.2),
       languageCoverage: ["fr"],
