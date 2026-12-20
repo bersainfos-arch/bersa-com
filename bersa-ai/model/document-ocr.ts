@@ -189,6 +189,7 @@ async function runBersaDocumentOcrInternal(
           options.onProgress?.(activePageIndex / count, "Préparation de la page " + pageNumber + "/" + count);
           const page = await pdf.getPage(pageNumber);
           let stopAfterCurrentPage = false;
+          let pageSucceeded = false;
           try {
             let pageText = "";
             // Fast path: use the embedded PDF text layer first. Born-digital PDFs
@@ -251,11 +252,17 @@ async function runBersaDocumentOcrInternal(
               }
             }
             if (confidence < 45) warnings.push("Confiance OCR faible à la page " + pageNumber + ".");
+            pageSucceeded = true;
+          } catch (error) {
+            // One damaged page must not cancel text already recovered from the
+            // rest of a long PDF. Keep the original and mark the result partial.
+            const detail = error instanceof Error ? error.message.slice(0, 180) : "erreur de lecture inconnue";
+            warnings.push("Page " + pageNumber + " ignorée après une erreur PDF/OCR : " + detail);
           } finally {
             // PDF.js page resources are released even if extraction or OCR fails.
             page.cleanup();
           }
-          pagesScanned += 1;
+          if (pageSucceeded) pagesScanned += 1;
           if (stopAfterCurrentPage) break;
         }
 
