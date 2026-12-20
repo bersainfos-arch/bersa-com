@@ -11,6 +11,7 @@ import { decodeBersaTrainingCheckpoint } from "../model/training-checkpoint";
 import { GradientTape } from "../model/autograd";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
 import { evaluateBersaAsyncExamplesWithGroups } from "../model/streaming-durable-training";
+import { assertBersaGeneratedAsyncExampleCoverage } from "../model/training-example-coverage";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -142,7 +143,7 @@ async function main(): Promise<void> {
     };
     const sequenceLength = Math.min(BERSA_MICRO_CONFIG.maximumSequenceLength, 256);
     const dataset = await prepareBersaStoredCorpusDataset(store, { prefix: "corpora", corpusId }, {
-      allowSingleDocumentPilot: true,
+      requiredDossierIds: ["general"],
       minimumRecordsPerDossier: 1,
       minimumTrainingRecords: 1,
       minimumValidationRecords: 5,
@@ -157,6 +158,7 @@ async function main(): Promise<void> {
       minimumTestSourceGroups: 5,
       minimumTrainingSourceGroups: 20,
     });
+    await assertBersaGeneratedAsyncExampleCoverage([dataset.createTrainingExamples], 1_000, ["general"]);
     if (dataset.manifestFingerprint !== trainingReport.corpusFingerprint) {
       throw new Error("BERSA corpus changed after candidate training; validation refused.");
     }
