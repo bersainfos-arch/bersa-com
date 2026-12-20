@@ -149,6 +149,13 @@ export function importBersaDossierJsonl(
       issues.push({ line, reason: "attribution doit être une chaîne de caractères.", recordId: id });
       continue;
     }
+    if (parsed["sourceMetadata"] !== undefined) {
+      const metadata = parsed["sourceMetadata"];
+      if (!isObject(metadata) || JSON.stringify(metadata).length > 20_000) {
+        issues.push({ line, reason: "sourceMetadata doit être un objet JSON valide de 20 000 caractères maximum.", recordId: id });
+        continue;
+      }
+    }
 
     seenIds.add(id);
     records.push({
@@ -163,6 +170,7 @@ export function importBersaDossierJsonl(
       ...(typeof parsed["candidateId"] === "string" ? { candidateId: parsed["candidateId"] } : {}),
       ...(typeof parsed["quarantineDocumentId"] === "string" ? { quarantineDocumentId: parsed["quarantineDocumentId"] } : {}),
       ...(typeof parsed["attribution"] === "string" ? { attribution: parsed["attribution"] } : {}),
+      ...(isObject(parsed["sourceMetadata"]) ? { sourceMetadata: parsed["sourceMetadata"] as CorpusInputRecord["sourceMetadata"] } : {}),
       ...(parsed["rightsReview"] && typeof parsed["rightsReview"] === "object" && !Array.isArray(parsed["rightsReview"])
         ? { rightsReview: parsed["rightsReview"] as NonNullable<CorpusInputRecord["rightsReview"]> } : {}),
       ...(typeof parsed["userConsent"] === "boolean" ? { userConsent: parsed["userConsent"] } : {}),
