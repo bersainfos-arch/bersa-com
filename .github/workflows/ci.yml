@@ -165,10 +165,15 @@ jobs:
             exit 1
           fi
           route_response="$(mktemp)"
-          route_status="$(curl --silent --show-error --location --max-time 25 --output "$route_response" --write-out "%{http_code}" https://bersa.comai.workers.dev/bersa-lm)"
+          route_status="000"
+          for attempt in 1 2 3 4 5; do
+            route_status="$(curl --silent --show-error --location --max-time 25 --output "$route_response" --write-out "%{http_code}" https://bersa.comai.workers.dev/bersa-lm || true)"
+            if [ "$route_status" = "200" ] && [ -s "$route_response" ]; then break; fi
+            sleep 2
+          done
           if [ "$route_status" != "200" ] || [ ! -s "$route_response" ]; then
             cat "$route_response"
-            echo "::error::La page /bersa-lm n’est pas accessible après déploiement (HTTP $route_status)."
+            echo "::error::La page /bersa-lm reste inaccessible après 5 tentatives (HTTP $route_status)."
             exit 1
           fi
           echo "Route /bersa-lm accessible après déploiement."
