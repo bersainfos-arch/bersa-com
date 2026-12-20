@@ -115,6 +115,8 @@ async function runBersaDocumentOcrInternal(
   const warnings: string[] = [];
   let pagesScanned = 0;
   let recognizedCharacters = 0;
+  const shortNativePages: Array<{ pageNumber: number; text: string }> = [];
+  const recognizedPageIndexes = new Map<number, number>();
   try {
     if (isImage) {
       let imageInput: File | HTMLCanvasElement = file;
@@ -180,6 +182,7 @@ async function runBersaDocumentOcrInternal(
             let confidence = 100;
             if (nativeText.length >= 40) {
               pageText = nativeText;
+              if (nativeText.length < 200) shortNativePages.push({ pageNumber, text: nativeText });
               options.onProgress?.(pageNumber / count, "Texte PDF natif extrait · page " + pageNumber + "/" + count);
             } else {
               const base = page.getViewport({ scale: 1 });
@@ -221,6 +224,7 @@ async function runBersaDocumentOcrInternal(
                 warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
                 stopAfterCurrentPage = true;
               } else {
+                recognizedPageIndexes.set(pageNumber, recognized.length);
                 recognized.push(labelledPageText);
                 recognizedCharacters += labelledPageText.length + separatorLength;
               }
@@ -232,6 +236,54 @@ async function runBersaDocumentOcrInternal(
           }
           pagesScanned += 1;
           if (stopAfterCurrentPage) break;
+        }
+
+        // A PDF can expose a short selectable-text fragment on every page.
+        // Those fragments must not suppress OCR when the complete document
+        // still falls below the 200-character usable-text threshold.
+        if (recognizedCharacters < 200 && shortNativePages.length > 0) {
+          for (const nativePage of shortNativePages) {
+            activePageIndex = nativePage.pageNumber - 1;
+            options.onProgress?.(activePageIndex / count, "Complément OCR de la page " + nativePage.pageNumber + "/" + count);
+            const page = await pdf.getPage(nativePage.pageNumber);
+            try {
+              const base = page.getViewport({ scale: 1 });
+              const scale = Math.max(0.5, Math.min(1.75, Math.min(1400, maximumDimension) / Math.max(base.width, base.height)));
+              const viewport = page.getViewport({ scale });
+              const canvas = document.createElement("canvas");
+              let ocrText = "";
+              try {
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                const context = canvas.getContext("2d", { alpha: false });
+                if (!context) throw new Error("Canvas indisponible pour le complément OCR PDF.");
+                await page.render({ canvas, canvasContext: context, viewport }).promise;
+                const result = await recognizeWithWorker(await getWorker(), canvas);
+                ocrText = result.text;
+                if (result.confidence < 45) warnings.push("Confiance OCR faible à la page " + nativePage.pageNumber + ".");
+              } finally {
+                canvas.width = 1;
+                canvas.height = 1;
+              }
+              const index = recognizedPageIndexes.get(nativePage.pageNumber);
+              if (index !== undefined && ocrText.trim()) {
+                const combined = "[Page " + nativePage.pageNumber + "]\n" + nativePage.text + "\n" + ocrText.trim();
+                const otherLength = recognized.reduce((total, item, itemIndex) => total + (itemIndex === index ? 0 : item.length), 0)
+                  + Math.max(0, recognized.length - 1) * 2;
+                const remaining = Math.max(0, 500_000 - otherLength);
+                recognized[index] = combined.slice(0, remaining);
+                recognizedCharacters = recognized.reduce((total, item) => total + item.length, 0)
+                  + Math.max(0, recognized.length - 1) * 2;
+                if (combined.length > remaining) {
+                  warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
+                  break;
+                }
+              }
+            } finally {
+              page.cleanup();
+            }
+            if (recognizedCharacters >= 200) break;
+          }
         }
       } finally {
         await loadingTask.destroy();
