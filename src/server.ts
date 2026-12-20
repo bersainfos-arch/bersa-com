@@ -634,7 +634,7 @@ async function searchCrossref(query: string): Promise<WebSearchItem[]> {
     signal: AbortSignal.timeout(4200),
   });
   if (!response.ok) throw new Error("Crossref HTTP " + response.status);
-  const payload = await response.json() as { message?: { items?: Array<{ DOI?: string; title?: string[]; URL?: string; abstract?: string; published?: { date-parts?: number[][] }; type?: string }> } };
+  const payload = await response.json() as { message?: { items?: Array<{ DOI?: string; title?: string[]; URL?: string; abstract?: string; published?: { "date-parts"?: number[][] }; type?: string }> } };
   return (payload.message?.items ?? []).flatMap((work): WebSearchItem[] => {
     const title = work.title?.[0]?.trim() || "";
     const excerpt = (work.abstract || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -839,7 +839,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // conserve que les liens directs vers des fichiers documentaires.
   // Quatre angles de recherche améliorent la couverture sans lancer un burst massif.
   const primaryQueries = researchQueries.slice(0, 4);
-  const websiteQueries = researchQueries.slice(5, 7);
+  const websiteQueries = researchQueries.slice(4, 8);
   const openRepositoryQueries = researchQueries.slice(-4);
   const settled = await Promise.allSettled([
     ...primaryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
@@ -848,7 +848,11 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
     ...openRepositoryQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
     searchGoogleDocuments(query),
     searchGoogleNews(query),
-    ...socialQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term)]),
+    ...socialQueries.flatMap((term) => [searchDuckDuckGo(term), searchBing(term), searchGoogleWeb(term)]),
+    searchWikimedia(query),
+    searchOpenAlex(query),
+    searchCrossref(query),
+    searchGdelt(query),
   ]);
   const results = settled.flatMap((item) => item.status === "fulfilled" ? item.value : []);
   const sources = rankResearchSources(results, query, 30);
