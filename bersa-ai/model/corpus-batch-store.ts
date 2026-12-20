@@ -510,12 +510,15 @@ export async function rebuildBersaCorpusDocumentIndexes(
   let scannedRecords = 0;
   let indexedRecords = 0;
   let removedRecords = 0;
+  let unverifiedRecords = 0;
   const seenIds = new Set<string>();
   const seenFingerprints = new Set<string>();
 
   for (const batch of manifest.batches) {
     if (!batch.payloadSha256) {
-      throw new Error("Cannot rebuild BERSA indexes: a committed batch has no trusted SHA-256.");
+      // Legacy batch is retained but skipped: never index unverified bytes.
+      unverifiedRecords += batch.recordCount;
+      continue;
     }
     const records = await readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256);
     if (records.length !== batch.recordCount) {
@@ -561,10 +564,10 @@ export async function rebuildBersaCorpusDocumentIndexes(
       else removedRecords += 1;
     }
   }
-  if (scannedRecords !== manifest.acceptedRecords) {
+  if (scannedRecords + unverifiedRecords !== manifest.acceptedRecords) {
     throw new Error("Cannot rebuild BERSA indexes: scanned total differs from the authoritative manifest.");
   }
-  return { scannedRecords, indexedRecords, removedRecords };
+  return { scannedRecords, indexedRecords, removedRecords, unverifiedRecords };
 }
 
 /** Mark already-persisted source records as removed without mutating immutable batch payloads. */
