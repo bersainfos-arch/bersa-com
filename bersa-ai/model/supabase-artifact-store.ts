@@ -90,7 +90,7 @@ export function createBersaSupabaseArtifactStore(
         // content-addressed shard after our initial read. Treat Storage's
         // 409 "resource already exists" as success only after byte-for-byte
         // verification; never enable upsert for immutable model/corpus data.
-        if (!mutableRegistryRecord && /already exists|duplicate|\\b409\\b/i.test(error.message)) {
+        if (!mutableRegistryRecord && /already exists|duplicate/i.test(error.message)) {
           const { data: existing, error: readError } = await options.bucket.download(path);
           if (!readError && existing) {
             const persisted = new Uint8Array(await existing.arrayBuffer());
