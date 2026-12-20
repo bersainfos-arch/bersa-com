@@ -898,7 +898,10 @@ async function handleQuarantine(request) {
       : [];
     const ocrReportsIncomplete = suppliedOcrWarnings.some((warning) =>
       /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning));
-    const useOcr = isImage || (isPdf && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200 || hasIncompleteExtractionWarnings(nativeExtraction.warnings)));
+    // Quarantine never invokes OCR. For mixed PDFs, keep only the native text layer:
+    // photographs, illustrations and other raster elements are ignored. Scanned-only
+    // PDFs/images are preserved as originals with extraction pending, never mislabelled as text.
+    const useOcr = isImage || (isPdf && nativeExtraction.extractionStatus !== "extracted");
     if (useOcr && suppliedOcrText.length > 500_000) {
       return Response.json({
         error: "Le texte OCR dépasse la limite de 500 000 caractères par document.",
