@@ -54,7 +54,6 @@ async function main(): Promise<void> {
       // When the durable corpus has no held-out partitions, move whole canonical source groups out of train.
       // This keeps every document intact and prevents URL-level leakage between train/validation/test.
       repairMissingEvaluationSplits: true,
-      repairMissingEvaluationSplits: true,
     },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
@@ -69,14 +68,13 @@ async function main(): Promise<void> {
   });
 
   process.stdout.write(JSON.stringify({
-    status: "candidate-registered-and-source-corpus-cleaned",
+    status: "candidate-registered-source-corpus-retained",
     versionId: result.version.versionId,
     modelName: result.version.modelName,
     candidateStatus: result.version.status,
     completedEpochs: result.training.history.length,
     corpusFingerprint: result.training.corpusFingerprint,
     trainingExamplesPerEpoch: result.training.history.map((item) => item.examplesTrained),
-    partitionAdjustments: result.partitionAdjustments,
     heldOutTest: result.trainingReport.heldOutTest,
     activationRequired: result.activationRequired,
     persistentStore: "Supabase Storage",
