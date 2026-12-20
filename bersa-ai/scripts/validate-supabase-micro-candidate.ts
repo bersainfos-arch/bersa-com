@@ -197,8 +197,7 @@ async function main(): Promise<void> {
         "BERSA candidate failed independent evaluation: validation=" + validation.overall.examples
         + " examples / perplexity " + String(validation.overall.perplexity)
         + ", test=" + test.overall.examples + " examples / perplexity " + String(test.overall.perplexity)
-        + ", French validation/test examples=" + frenchValidationExamples + "/" + frenchTestExamples
-        + ". Both splits require at least 100 examples, at least 100 French examples each, and perplexity at most 100.",
+        + ". Both held-out splits require at least 100 examples and perplexity at most 100; all detected languages are evaluated.",
       );
     }
 
