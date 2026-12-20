@@ -4,7 +4,7 @@
  * A reverse proxy/tunnel must provide TLS and private network access.
  * The active model loader fails closed if no validated active model exists.
  */
-import { BERSA_110M_CONFIG } from "../model/architecture";
+import { resolveBersaPrivateHostModelProfile } from "../src/private-host-model-profile";
 import { createBersaLMPrivateHostService } from "../src/bersa-lm-private-host.server";
 
 declare const Bun: {
@@ -33,22 +33,21 @@ function readPort(): number {
 }
 
 async function main(): Promise<void> {
-  const modelId = process.env["BERSA_AI_MODEL"]?.trim() || BERSA_110M_CONFIG.name;
-  if (modelId !== BERSA_110M_CONFIG.name) {
-    throw new Error("BERSA_AI_MODEL must match the configured BERSA-110M architecture.");
-  }
+  const profile = resolveBersaPrivateHostModelProfile(process.env["BERSA_AI_MODEL"]);
+  const modelId = profile.config.name;
+  const maximumWeightBytes = profile.maximumTensorArtifactBytes;
 
   const service = createBersaLMPrivateHostService({
     modelId,
     model: {
-      modelName: BERSA_110M_CONFIG.name,
-      config: BERSA_110M_CONFIG,
+      modelName: profile.config.name,
+      config: profile.config,
       artifacts: {
         maximumArtifactBytes: 512 * 1024 * 1024,
-        maximumTensorArtifactBytes: 256 * 1024 * 1024,
-        maximumFloat32WeightBytes: 512 * 1024 * 1024,
+        maximumTensorArtifactBytes: profile.maximumTensorArtifactBytes,
+        maximumFloat32WeightBytes: maximumWeightBytes,
       },
-      runtime: { maximumWeightBytes: 512 * 1024 * 1024, maximumNewTokens: 512 },
+      runtime: { maximumWeightBytes, maximumNewTokens: 512 },
     },
   });
 
