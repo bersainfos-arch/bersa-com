@@ -3,15 +3,15 @@
  * Tensors are fetched and dequantized one at a time, then placed directly in
  * the final model matrices/vectors without an extra Float32 copy.
  */
-import { countBersaParameters, validateBersaModelConfig, type BersaModelConfig } from "./architecture";
+import { countBersaParameters, validateBersaModelConfig, type BersaModelConfig } from "./architecture.ts";
 import {
   loadBersaQuantizedArtifacts,
   type BersaArtifactLoadOptions,
   type BersaArtifactStore,
-} from "./artifact-store";
-import { matrix } from "./tensor";
-import type { BersaModelWeights } from "./model";
-import type { BersaTransformerBlockWeights } from "./transformer-block";
+} from "./artifact-store.ts";
+import { matrix } from "./tensor.ts";
+import type { BersaModelWeights } from "./model.ts";
+import type { BersaTransformerBlockWeights } from "./transformer-block.ts";
 
 export interface BersaArtifactModelLoadOptions extends BersaArtifactLoadOptions {
   /** Explicit cap for the final resident Float32 model weights. */
