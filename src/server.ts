@@ -856,7 +856,16 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    const bindings = (env && typeof env === "object" ? env : {}) as Record<string, unknown>;
+    // Cloudflare exposes bindings through the fetch env argument. Some Nitro
+    // adapters invoke the entry with an empty env object while nodejs_compat
+    // exposes the same bindings through process.env; merge both safely.
+    const processBindings = typeof process !== "undefined" && process.env
+      ? process.env as Record<string, unknown>
+      : {};
+    const workerBindings = env && typeof env === "object"
+      ? env as Record<string, unknown>
+      : {};
+    const bindings = { ...processBindings, ...workerBindings };
     const pathname = new URL(request.url).pathname;
     if (pathname === "/api/bersa-corpus-document-quarantine") {
       const { handleBersaCorpusDocumentQuarantine } = await import("./routes/api/bersa-corpus-document-quarantine");
