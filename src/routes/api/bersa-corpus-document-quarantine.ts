@@ -307,10 +307,6 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       candidateCache.set(document.dossierId, candidates);
     }
     const candidate = candidateCache.get(document.dossierId).find((item) => item.candidateId === document.candidateId);
-    const title = typeof documentMetadata.title === "string" && documentMetadata.title.trim()
-      ? documentMetadata.title.trim().slice(0, 300)
-      : typeof candidate?.title === "string" && candidate.title.trim()
-        ? candidate.title.trim().slice(0, 300) : "Document BERSA " + documentId.slice(0, 8);
     const metadataPath = `metadata/${document.dossierId}/${document.candidateId}/${document.sha256}.json`;
     let documentMetadata = {};
     const { data: metadataFile, error: metadataReadError } = await supabaseAdmin.storage.from(BUCKET).download(metadataPath);
@@ -322,6 +318,10 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
           && parsedMetadata.candidateId === document.candidateId) documentMetadata = parsedMetadata;
       } catch { /* legacy or malformed sidecar: preserve the indexed text and provenance */ }
     }
+    const title = typeof documentMetadata.title === "string" && documentMetadata.title.trim()
+      ? documentMetadata.title.trim().slice(0, 300)
+      : typeof candidate?.title === "string" && candidate.title.trim()
+        ? candidate.title.trim().slice(0, 300) : "Document BERSA " + documentId.slice(0, 8);
     // Admission au corpus documentaire et préparation des exemples d'entraînement
     // reposent uniquement sur les contrôles techniques. Aucune analyse de licence,
     // preuve ou décision n'est appelée dans ce parcours.
