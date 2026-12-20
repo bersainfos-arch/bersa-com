@@ -149,7 +149,7 @@ Le pilote prouvera que le pipeline peut lire un corpus techniquement admis, entr
 - **Époques :** 1 par défaut, maximum 3.
 - **Nombre de documents et d'exemples :** aucun plafond applicatif ; tous les exemples du corpus admis sont parcourus à chaque époque.
 - **Tokenizer :** 8 Mio par défaut, maximum 16 Mio.
-- **Durée du job :** 60 minutes au maximum dans le workflow actuel.
+- **Durée du job :** jusqu'à 360 minutes (limite du runner hébergé).
 - **Profil :** `BERSA-MICRO`, sans activation automatique.
 
 Le premier lancement doit mesurer le temps réel, la mémoire utilisée, la stabilité des checkpoints et les métriques sur validation/test. Si le corpus complet dépasse la durée du runner, le job échouera sans valider ni activer le candidat ; il faudra alors ajouter une reprise durable à l'intérieur des époques ou augmenter la capacité de calcul, sans réduire silencieusement le corpus.
