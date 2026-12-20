@@ -128,6 +128,11 @@ export async function ingestBersaDossierJsonlToStore(
     if (persistentDuplicates > 0) addRejectionReason("Document déjà présent dans le corpus durable.", persistentDuplicates);
     const rejectedCount = batch.issues.length + sourceUrlRejected + candidateIdRejected + prepared.rejected.length
       + prepared.duplicatesRemoved + (options.appendOnly ? 0 : persistentDuplicates);
+    if (options.appendOnly && accepted.length === 0 && rejectedCount === 0) {
+      // Idempotent replay of an already committed document: no empty batch,
+      // rejection counter or duplicate warning is published.
+      continue;
+    }
     if (accepted.length === 0) {
       // Rejections are diagnostics, never empty training examples. Do not write
       // a JSON [] batch: it looks like a persisted dataset although it contains
