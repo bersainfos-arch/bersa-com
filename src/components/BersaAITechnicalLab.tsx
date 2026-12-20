@@ -1235,6 +1235,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         trainingImportErrors?: Array<{ dossierId: string; error: string }>;
         trainingImports?: Array<{ dossierId: string; newlyRejectedRecords?: number; preparationDuplicates?: number; rejectionReasons?: Array<{ reason: string; count: number }> }>;
         documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
+        completedDocumentIds?: string[];
       };
       const selectedIds = [...new Set(selectedQuarantineDocumentIds)];
       const chunkSize = 50;
@@ -1292,13 +1293,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (result.indexed !== true) {
         throw new Error("Aucun lot documentaire n'a été confirmé par le corpus.");
       }
-      const failedDossiers = new Set([
-        ...(result.trainingImportErrors || []).map((item) => item.dossierId),
-        ...(result.trainingImports || []).filter((item) => Number(item.newlyRejectedRecords) > 0).map((item) => item.dossierId),
-      ]);
-      const completedIds = new Set((result.documents || [])
-        .filter((item) => !failedDossiers.has(item.dossierId))
-        .map((item) => item.documentId));
+      const completedIds = new Set(Array.isArray(result.completedDocumentIds)
+        ? result.completedDocumentIds
+        : []);
       // Seuls les documents indexés ET admis sans rejet au lot durable quittent
       // le parcours. Les autres restent visibles et peuvent être repris.
       setQuarantineDocuments((current) => current.filter((item) => !completedIds.has(item.document_id)));
