@@ -52,7 +52,7 @@ export function importBersaDossierJsonl(
   if (!BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === dossierId)) {
     throw new Error(`Unknown BERSA training dossier: ${dossierId}`);
   }
-  const maxLineCharacters = options.maxLineCharacters ?? 500_000;
+  const maxLineCharacters = options.maxLineCharacters ?? 1_000_000;
   const maxRecords = options.maxRecords ?? 100_000;
   const maxIdCharacters = options.maxIdCharacters ?? 200;
   if (!Number.isSafeInteger(maxLineCharacters) || maxLineCharacters < 1
