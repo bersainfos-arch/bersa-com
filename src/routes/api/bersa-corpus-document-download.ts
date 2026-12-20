@@ -60,7 +60,7 @@ async function assertDocumentRobotsAllows(target: URL) {
   const matching = policy.rules.filter((rule) => {
     const terminal = rule.path.endsWith("$");
     const rawPattern = terminal ? rule.path.slice(0, -1) : rule.path;
-    const escaped = rawPattern.split("").map((character) => ".+?^$()|[]".includes(character) ? "\" + character : character).join("").replace(/\*/g, ".*");
+    const escaped = rawPattern.split("").map((character) => ".+?^$()|[]".includes(character) ? "\\" + character : character).join("").replace(/\*/g, ".*");
     try { return new RegExp("^" + escaped + (terminal ? "$" : "")).test(path); } catch { return false; }
   }).sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
   if (matching.length && !matching[0]!.allow) {
