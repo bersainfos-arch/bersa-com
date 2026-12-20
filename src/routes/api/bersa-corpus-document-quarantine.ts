@@ -593,7 +593,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
           recordsPerBatch: 25,
           maxLineCharacters: 1_000_000,
           maxTotalRecords: 100_000,
-          maximumCharactersPerRecord: 500_000,
+          maximumCharactersPerRecord: 1_000_000,
           requireSourceUrl: true,
           appendOnly: true,
         },
@@ -858,7 +858,7 @@ async function handleQuarantine(request) {
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 30_000,
-          maximumOutputCharacters: 500_000,
+          maximumOutputCharacters: 1_000_000,
           minimumTextCharacters: 1,
         })
       : isDocx
@@ -867,7 +867,7 @@ async function handleQuarantine(request) {
           const extractedDocx = await mammoth.extractRawText({ buffer: sourceBytes });
           const parsed = extractBersaDocumentText(extractedDocx.value, "text/plain", {
             maximumInputCharacters: MAX_SOURCE_BYTES,
-            maximumOutputCharacters: 500_000,
+            maximumOutputCharacters: 1_000_000,
             minimumTextCharacters: 1,
           });
           const warnings = extractedDocx.messages.map((message) => message.message).filter(Boolean);
@@ -879,7 +879,7 @@ async function handleQuarantine(request) {
       ? extractBersaRtfText(sourceText)
       : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
-          maximumOutputCharacters: 500_000,
+          maximumOutputCharacters: 1_000_000,
           minimumTextCharacters: 1,
         });
     // A PDF parser failure is not a reason to reject the source file before
@@ -903,11 +903,11 @@ async function handleQuarantine(request) {
     // PDFs/images are preserved as originals with extraction pending, never mislabelled as text.
     const requiresTextRecovery = isImage || (isPdf && (nativeExtraction.extractionStatus !== "extracted"
       || hasIncompleteExtractionWarnings(nativeExtraction.warnings)));
-    if (requiresTextRecovery && suppliedOcrText.length > 500_000) {
+    if (requiresTextRecovery && suppliedOcrText.length > 1_000_000) {
       return Response.json({
         error: "Le texte OCR dépasse la limite de 500 000 caractères par document.",
         extractedCharacters: suppliedOcrText.length,
-        maximumCharacters: 500_000,
+        maximumCharacters: 1_000_000,
       }, { status: 413 });
     }
     const pendingOcr = storeOriginalOnly && requiresTextRecovery && suppliedOcrText.length === 0 && (isPdf || isImage);
