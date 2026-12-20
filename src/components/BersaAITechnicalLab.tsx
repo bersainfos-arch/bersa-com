@@ -8,7 +8,6 @@ import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
-type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
 
 interface Props { owner: string }
 
@@ -52,9 +51,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [quarantineMessage, setQuarantineMessage] = useState("");
   const [quarantineDocuments, setQuarantineDocuments] = useState<QuarantineDocument[]>([]);
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
-  const [quarantinePreview, setQuarantinePreview] = useState<QuarantinePreview | null>(null);
-  const [quarantinePreviewBusy, setQuarantinePreviewBusy] = useState(false);
-  const [quarantineOcrRetryBusy, setQuarantineOcrRetryBusy] = useState(false);
   const quarantineOcrQueueRef = useRef<Promise<void>>(Promise.resolve());
   const quarantineOcrQueuedIdsRef = useRef(new Set<string>());
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
@@ -893,58 +889,12 @@ export function BersaAITechnicalLab({ owner }: Props) {
         const matchingDocument = documents.find((document) => document.candidate_id === candidateIdToSelect);
         if (matchingDocument) setSelectedQuarantineDocumentIds((current) => current.includes(matchingDocument.document_id) ? current : [...current, matchingDocument.document_id]);
       }
-      setQuarantinePreview(null);
       if (!quiet) setQuarantineMessage(documents.length + " document(s) conservé(s) · " + documents.filter((document) => document.extracted_characters >= 200 && document.ocr_partial !== true && document.extraction_pending !== true).length + " extraction(s) techniquement complète(s).");
       return true;
     } catch (error) {
       if (!quiet) setQuarantineMessage(error instanceof Error ? error.message : "Lecture de la quarantaine impossible.");
       return false;
     } finally { setQuarantineListBusy(false); }
-  }
-
-  function downloadQuarantinedText() {
-    if (!quarantinePreview?.content) return;
-    const blob = new Blob([quarantinePreview.content], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const name = "bersa-texte-extrait-" + quarantinePreview.document.sha256.slice(0, 12) + ".txt";
-    if (downloadReady?.url) URL.revokeObjectURL(downloadReady.url);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name;
-    link.rel = "noopener";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setDownloadReady({ url, name });
-  }
-
-  async function downloadQuarantinedOriginal(documentId: string) {
-    try {
-      const { data, error } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1", {
-        headers: { authorization: "Bearer " + token }, cache: "no-store",
-      });
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({})) as { error?: string };
-        throw new Error(result.error || "Fichier original indisponible.");
-      }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const disposition = response.headers.get("content-disposition") || "";
-      const originalName = disposition.match(/filename="([^"]+)"/i)?.[1] || "bersa-document-original";
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = originalName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setQuarantineMessage("Fichier original récupéré depuis le stockage privé.");
-    } catch (error) {
-      setQuarantineMessage(error instanceof Error ? error.message : "Téléchargement du fichier original impossible.");
-    }
   }
 
   function enqueueQuarantinedDocumentOcr(
@@ -971,7 +921,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
       setQuarantineMessage("La reprise OCR est réservée aux PDF et images signalés comme partiels.");
       return;
     }
-    setQuarantineOcrRetryBusy(true);
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -1040,33 +989,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
       setQuarantineMessage(result.trainingEligible
         ? "Nouvelle extraction complète conservée. Le document peut maintenant passer aux contrôles techniques."
         : "Nouvelle extraction conservée, mais elle reste partielle ou non admissible. L’original précédent a été préservé.");
-      await openQuarantinedDocument(result.document.documentId);
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Reprise OCR impossible.");
     } finally {
-      setQuarantineOcrRetryBusy(false);
     }
-  }
-
-  async function openQuarantinedDocument(documentId: string) {
-    if (quarantinePreviewBusy) return;
-    setQuarantinePreviewBusy(true);
-    setQuarantinePreview(null);
-    try {
-      const { data, error } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId), {
-        headers: { authorization: "Bearer " + token }, cache: "no-store",
-      });
-      const result = await response.json() as { error?: string; document?: QuarantinePreview["document"]; content?: string };
-      if (!response.ok || !result.document || typeof result.content !== "string") {
-        throw new Error(result.error || "Consultation du document impossible.");
-      }
-      setQuarantinePreview({ document: result.document, content: result.content });
-    } catch (error) {
-      setQuarantineMessage(error instanceof Error ? error.message : "Consultation du document impossible.");
-    } finally { setQuarantinePreviewBusy(false); }
   }
 
   async function validateSelectedQuarantineDocuments() {
