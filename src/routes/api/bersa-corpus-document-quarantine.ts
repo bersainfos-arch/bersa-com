@@ -665,11 +665,17 @@ async function handleQuarantine(request) {
       ? Math.min(30_000, payload.ocrPagesScanned) : 0;
     const sourcePdfPages = isPdf && Number.isSafeInteger(nativeExtraction.pageCount)
       ? nativeExtraction.pageCount : 0;
-    // Do not trust the browser's partial flag alone: compare the OCR page count
-    // with the page count independently read from the original PDF on the server.
-    const expectedOcrPages = isPdf ? sourcePdfPages : (isImage ? 1 : 0);
+    const reportedOcrTotalPages = Number.isSafeInteger(payload.ocrTotalPages)
+      && payload.ocrTotalPages > 0 && payload.ocrTotalPages <= 30_000
+      ? payload.ocrTotalPages : 0;
+    // Prefer the server's independent page count. If the edge PDF parser cannot
+    // expose it, use the browser PDF.js count supplied with the OCR result; when
+    // both counts exist they must agree before the extraction can be complete.
+    const expectedOcrPages = isPdf ? (sourcePdfPages || reportedOcrTotalPages) : (isImage ? 1 : 0);
+    const pageCountMismatch = sourcePdfPages > 0 && reportedOcrTotalPages > 0
+      && sourcePdfPages !== reportedOcrTotalPages;
     const ocrPartial = pendingOcr ? false : useOcr && (payload.ocrPartial === true || ocrReportsIncomplete
-      || ocrPagesScanned === 0 || expectedOcrPages === 0 || ocrPagesScanned < expectedOcrPages);
+      || ocrPagesScanned === 0 || expectedOcrPages === 0 || ocrPagesScanned < expectedOcrPages || pageCountMismatch);
     const extracted = pendingOcr
       ? {
           ...nativeExtraction,
