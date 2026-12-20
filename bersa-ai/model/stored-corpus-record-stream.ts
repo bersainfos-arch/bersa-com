@@ -53,6 +53,7 @@ export async function* streamBersaStoredCorpusRecords(
   }
 
   let yielded = 0;
+  const removedRecordIds = new Set(manifest.removedRecordIds ?? []);
   for (const batch of manifest.batches) {
     const expectedKey = expectedBatchKey(options.storage, batch.dossierId, batch.batchNumber);
     if (batch.contentKey !== expectedKey) {
@@ -64,6 +65,7 @@ export async function* streamBersaStoredCorpusRecords(
       throw new Error("BERSA corpus batch count changed after admission.");
     }
     for (const record of records) {
+      if (removedRecordIds.has(record.id)) continue;
       if (record.dossierId !== batch.dossierId || !record.text?.trim()
         || !record.id?.trim() || !record.attribution?.trim() || !record.sourceUrl?.trim()
         || !["public-domain", "cc0", "cc-by", "cc-by-sa", "explicit-permission"].includes(record.authorization)) {
