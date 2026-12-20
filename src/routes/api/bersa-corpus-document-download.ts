@@ -432,7 +432,7 @@ async function handleDownload(request: Request) {
       } else {
         const extractedPage = extractBersaDocumentText(html, contentType, {
           maximumInputCharacters: MAX_BYTES,
-          maximumOutputCharacters: 500_000,
+          maximumOutputCharacters: 1_000_000,
           minimumTextCharacters: 1,
         });
         if (extractedPage.text.trim()) {
