@@ -404,7 +404,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
 }
 
 
-export type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google" | "Google Documents" | "Google News"; publishedAt?: string; updatedAt?: string; contentFetched?: boolean; downloadable?: boolean };
+export type WebSearchItem = { title: string; url: string; excerpt: string; provider: "DuckDuckGo" | "Bing" | "Google" | "Google Documents" | "Google News" | "Wikimedia" | "OpenAlex" | "Crossref" | "GDELT"; publishedAt?: string; updatedAt?: string; contentFetched?: boolean; downloadable?: boolean };
 
 function decodeSearchHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'")
@@ -568,6 +568,103 @@ async function searchGoogleNews(query: string): Promise<WebSearchItem[]> {
   return results;
 }
 
+
+/** Recherche directe dans Wikipédia en français, anglais et espagnol via l'API Wikimedia. */
+async function searchWikimedia(query: string): Promise<WebSearchItem[]> {
+  const languages = ["fr", "en", "es"];
+  const batches = await Promise.allSettled(languages.map(async (language) => {
+    const endpoint = new URL(`https://${language}.wikipedia.org/w/api.php`);
+    endpoint.search = new URLSearchParams({
+      action: "query", generator: "search", gsrsearch: query, gsrnamespace: "0",
+      gsrlimit: "5", prop: "extracts", exintro: "1", explaintext: "1",
+      exchars: "1800", format: "json", formatversion: "2",
+    }).toString();
+    const response = await fetch(endpoint, {
+      headers: { "user-agent": "BERSA-LM/1.0 (public research; contact: support@bersa.comai.workers.dev)", accept: "application/json" },
+      signal: AbortSignal.timeout(3800),
+    });
+    if (!response.ok) throw new Error("Wikimedia " + language + " HTTP " + response.status);
+    const payload = await response.json() as { query?: { pages?: Array<{ title?: string; fullurl?: string; extract?: string; touched?: string }> } };
+    return (payload.query?.pages ?? []).flatMap((page): WebSearchItem[] => {
+      const title = page.title?.trim() || "";
+      const url = page.fullurl || (title ? `https://${language}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}` : "");
+      const excerpt = (page.extract || "").replace(/\s+/g, " ").trim();
+      if (!title || !isPublicWebUrl(url) || excerpt.length < 80) return [];
+      return [{ title: "Wikipédia (" + language + ") — " + title, url, excerpt: excerpt.slice(0, 1800), provider: "Wikimedia", contentFetched: true, ...(page.touched ? { updatedAt: page.touched } : {}) }];
+    });
+  }));
+  return batches.flatMap((batch) => batch.status === "fulfilled" ? batch.value : []);
+}
+
+function decodeOpenAlexAbstract(index: Record<string, number[]> | undefined): string {
+  if (!index || typeof index !== "object") return "";
+  const words: string[] = [];
+  for (const [word, positions] of Object.entries(index)) {
+    for (const position of positions) if (Number.isInteger(position) && position >= 0 && position < 100_000) words[position] = word;
+  }
+  return words.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+}
+
+/** Recherche de publications académiques et de résumés via l'API ouverte OpenAlex. */
+async function searchOpenAlex(query: string): Promise<WebSearchItem[]> {
+  const endpoint = new URL("https://api.openalex.org/works");
+  endpoint.search = new URLSearchParams({ search: query, "per-page": "10", select: "id,doi,display_name,publication_date,publication_year,abstract_inverted_index,primary_location,best_oa_location,open_access" }).toString();
+  const response = await fetch(endpoint, {
+    headers: { "user-agent": "BERSA-LM/1.0 (mailto:support@bersa.comai.workers.dev)", accept: "application/json" },
+    signal: AbortSignal.timeout(4200),
+  });
+  if (!response.ok) throw new Error("OpenAlex HTTP " + response.status);
+  const payload = await response.json() as { results?: Array<{ id?: string; doi?: string | null; display_name?: string; publication_date?: string; publication_year?: number; abstract_inverted_index?: Record<string, number[]>; primary_location?: { landing_page_url?: string | null; source?: { display_name?: string } | null }; best_oa_location?: { landing_page_url?: string | null; pdf_url?: string | null }; open_access?: { is_oa?: boolean } }> };
+  return (payload.results ?? []).flatMap((work): WebSearchItem[] => {
+    const title = work.display_name?.trim() || "";
+    const excerpt = decodeOpenAlexAbstract(work.abstract_inverted_index);
+    const url = work.best_oa_location?.landing_page_url || work.primary_location?.landing_page_url || work.doi || work.id || "";
+    if (!title || !isPublicWebUrl(url) || excerpt.length < 80) return [];
+    const pdf = work.best_oa_location?.pdf_url;
+    return [{ title, url, excerpt: excerpt.slice(0, 2400), provider: "OpenAlex", contentFetched: true, ...(work.publication_date ? { publishedAt: work.publication_date } : work.publication_year ? { publishedAt: String(work.publication_year) } : {}), ...(pdf && isPublicWebUrl(pdf) ? { downloadable: true } : {}) }];
+  });
+}
+
+/** Recherche de notices et résumés scientifiques déposés dans Crossref. */
+async function searchCrossref(query: string): Promise<WebSearchItem[]> {
+  const endpoint = new URL("https://api.crossref.org/works");
+  endpoint.search = new URLSearchParams({ "query.bibliographic": query, rows: "10", select: "DOI,title,URL,abstract,published,published-print,published-online,type" }).toString();
+  const response = await fetch(endpoint, {
+    headers: { "user-agent": "BERSA-LM/1.0 (mailto:support@bersa.comai.workers.dev)", accept: "application/json" },
+    signal: AbortSignal.timeout(4200),
+  });
+  if (!response.ok) throw new Error("Crossref HTTP " + response.status);
+  const payload = await response.json() as { message?: { items?: Array<{ DOI?: string; title?: string[]; URL?: string; abstract?: string; published?: { date-parts?: number[][] }; type?: string }> } };
+  return (payload.message?.items ?? []).flatMap((work): WebSearchItem[] => {
+    const title = work.title?.[0]?.trim() || "";
+    const excerpt = (work.abstract || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    const url = work.URL || (work.DOI ? "https://doi.org/" + work.DOI : "");
+    if (!title || !isPublicWebUrl(url) || excerpt.length < 80) return [];
+    const dateParts = work.published?.["date-parts"]?.[0];
+    const publishedAt = dateParts?.length ? dateParts.map((part) => String(part).padStart(2, "0")).join("-") : undefined;
+    return [{ title, url, excerpt: excerpt.slice(0, 2200), provider: "Crossref", contentFetched: true, ...(publishedAt ? { publishedAt } : {}) }];
+  });
+}
+
+/** Flux d'articles internationaux GDELT, complément aux moteurs Web et aux discussions publiques. */
+async function searchGdelt(query: string): Promise<WebSearchItem[]> {
+  const endpoint = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
+  endpoint.search = new URLSearchParams({ query, mode: "ArtList", format: "json", maxrecords: "10", sort: "HybridRel", timespan: "5y" }).toString();
+  const response = await fetch(endpoint, {
+    headers: { "user-agent": "BERSA-LM/1.0", accept: "application/json" },
+    signal: AbortSignal.timeout(4200),
+  });
+  if (!response.ok) throw new Error("GDELT HTTP " + response.status);
+  const payload = await response.json() as { articles?: Array<{ title?: string; url?: string; seendate?: string; domain?: string; language?: string }> };
+  return (payload.articles ?? []).flatMap((article): WebSearchItem[] => {
+    const title = article.title?.trim() || "", url = article.url || "";
+    if (!title || !isPublicWebUrl(url)) return [];
+    const timestamp = article.seendate && /^\d{14}$/.test(article.seendate)
+      ? article.seendate.slice(0, 4) + "-" + article.seendate.slice(4, 6) + "-" + article.seendate.slice(6, 8) + "T" + article.seendate.slice(8, 10) + ":" + article.seendate.slice(10, 12) + ":" + article.seendate.slice(12, 14) + "Z"
+      : undefined;
+    return [{ title, url, excerpt: [article.domain, article.language].filter(Boolean).join(" · "), provider: "GDELT", ...(timestamp ? { publishedAt: timestamp } : {}) }];
+  });
+}
 
 function isPublicWebUrl(value: string): boolean {
   try {
