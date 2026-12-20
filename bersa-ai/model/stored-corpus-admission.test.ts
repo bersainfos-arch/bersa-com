@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { corpusFingerprint, prepareTrainingCorpus, type CorpusInputRecord } from "../src/corpus-preparation";
 import type { BersaArtifactStore } from "./artifact-store";
-import { appendBersaPreparedCorpusBatch } from "./corpus-batch-store";
+import { appendBersaCorpusRejectionDiagnostics, appendBersaPreparedCorpusBatch } from "./corpus-batch-store";
 import { assertBersaStoredCorpusAdmitted, assessBersaStoredCorpusAdmission } from "./stored-corpus-admission";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
 
@@ -48,6 +48,27 @@ describe("BERSA stored corpus admission", () => {
     expect(report.requiredRecords).toBe(10);
     await expect(assertBersaStoredCorpusAdmitted(store, storage, options)).resolves.toMatchObject({ passed: true });
   });
+  it("returns durable rejection diagnostics when the corpus has no accepted batches", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "rejection-audit" };
+    await appendBersaCorpusRejectionDiagnostics(store, storage, {
+      dossierId: "general",
+      rejectedCount: 1,
+      reasons: [{ reason: "Texte corrompu : caractère de remplacement.", count: 1 }],
+    });
+    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+      allowSingleDocumentPilot: true,
+      minimumRecordsPerDossier: 1,
+      minimumTrainingRecords: 0,
+      minimumValidationRecords: 0,
+      minimumTestRecords: 0,
+    });
+    expect(report.acceptedRecords).toBe(0);
+    expect(report.rejectionDiagnostics[0]?.reasons[0]?.reason)
+      .toContain("Texte corrompu");
+    expect(report.failures).toContain("Le pilote documentaire exige au moins un document admis dans un dossier.");
+  });
+
   it("enforces configurable minimum record counts for each language in each dossier", async () => {
     const store = memoryStore();
     const storage = { prefix: "corpus", corpusId: "language-balance" };
