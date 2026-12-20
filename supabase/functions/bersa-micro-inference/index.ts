@@ -161,6 +161,7 @@ async function loadEngine(versionId: string, expectedStatus: "candidate" | "acti
     maximumTensorArtifactBytes: MAX_TENSOR_BYTES,
     maximumFloat32WeightBytes: MAX_WEIGHT_BYTES,
     manifestBytes,
+    maximumConcurrentTensors: 8,
   }, {
     maximumWeightBytes: MAX_WEIGHT_BYTES,
     maximumNewTokens: MAX_NEW_TOKENS,
