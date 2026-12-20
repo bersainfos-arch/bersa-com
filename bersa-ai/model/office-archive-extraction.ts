@@ -95,11 +95,10 @@ async function readEntry(zip: JSZip, path: string): Promise<string> {
   if (size > MAX_SELECTED_UNCOMPRESSED_BYTES) {
     throw new Error("Une partie du fichier compressé dépasse la limite de décompression BERSA de 32 Mio.");
   }
-  const value = await file.async("string");
-  if (value.length > MAX_EXTRACTED_CHARACTERS) {
-    throw new Error("Le texte interne du fichier compressé dépasse la capacité d'extraction BERSA.");
-  }
-  return value;
+  // XML/HTML markup counts toward the decompression safety budget, not the
+  // extracted-text ceiling. A valid archive may contain more than 1M source
+  // characters of markup while yielding <=1M readable characters.
+  return file.async("string");
 }
 
 function sortedFiles(zip: JSZip, pattern: RegExp): string[] {
