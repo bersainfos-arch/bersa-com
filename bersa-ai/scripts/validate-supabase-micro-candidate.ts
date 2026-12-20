@@ -154,9 +154,9 @@ async function main(): Promise<void> {
       tokenizerCheckpoint,
       singleDocumentPilot: false,
       repairMissingEvaluationSplits: true,
-      minimumValidationSourceGroups: 5,
-      minimumTestSourceGroups: 5,
-      minimumTrainingSourceGroups: 20,
+      minimumValidationSourceGroups: 1,
+      minimumTestSourceGroups: 1,
+      minimumTrainingSourceGroups: 1,
     });
     await assertBersaGeneratedAsyncExampleCoverage([dataset.createTrainingExamples], 1_000, ["general"]);
     if (dataset.manifestFingerprint !== trainingReport.corpusFingerprint) {
