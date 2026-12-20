@@ -15,12 +15,12 @@ function client(overrides: Partial<BersaSupabaseReadinessClient> = {}): BersaSup
 }
 
 describe("BERSA Supabase readiness", () => {
-  it("verifies private bucket and all three database RPCs without mutation", async () => {
+  it("verifies private bucket and the two required database RPCs without mutation", async () => {
     const api = client();
     const result = await verifyBersaSupabaseReadiness(api, "bersa-ai-private");
     expect(result.ready).toBe(true);
-    expect(result.verifiedMigrations).toEqual(["0021", "0022", "0023"]);
-    expect(api.rpc).toHaveBeenCalledTimes(3);
+    expect(result.verifiedMigrations).toEqual(["0021", "0022"]);
+    expect(api.rpc).toHaveBeenCalledTimes(2);
   });
 
   it("rejects a missing dedicated bucket", async () => {
@@ -45,11 +45,11 @@ describe("BERSA Supabase readiness", () => {
     const api = client({
       rpc: vi.fn(async (name: string) => ({
         data: name === "bersa_list_source_candidates" ? [] : null,
-        error: name === "bersa_get_source_rights_review" ? { message: "function missing" } : null,
+        error: name === "bersa_list_source_candidates" ? { message: "function missing" } : null,
       })),
     });
     await expect(verifyBersaSupabaseReadiness(api, "bersa-ai-private"))
-      .rejects.toThrow("0021–0023");
+      .rejects.toThrow("0021–0022");
   });
 
   it("rejects application buckets and unsafe names", async () => {
