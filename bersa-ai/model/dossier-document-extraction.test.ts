@@ -33,7 +33,7 @@ describe("BERSA dossier document extraction", () => {
   });
 
   it("preserves Unicode text in JSON documents", () => {
-    const json = JSON.stringify({ title: "Étude scientifique", body: "العربية हिन्दी 中文 — Kinshasa" });
+    const json = JSON.stringify({ title: "Étude scientifique", body: "العربية हिन्दी 中文 — Kinshasa ".repeat(15) });
     const result = extractBersaDocumentText(json, "application/json");
     expect(result.extractionStatus).toBe("extracted");
     expect(result.text).toContain("Étude scientifique");
