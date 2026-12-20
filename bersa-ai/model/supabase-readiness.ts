@@ -20,7 +20,7 @@ export interface BersaSupabaseReadinessReport {
   readonly ready: true;
   readonly bucketName: string;
   readonly bucketPrivate: true;
-  readonly verifiedMigrations: readonly ["0021", "0022", "0023"];
+  readonly verifiedMigrations: readonly ["0021", "0022"];
   readonly checks: readonly string[];
 }
 
@@ -31,7 +31,7 @@ async function requireRpc(
 ): Promise<unknown> {
   const result = await client.rpc(name, args);
   if (result.error) {
-    throw new Error(`BERSA Supabase readiness: RPC ${name} unavailable (${result.error.message}). Apply/check migrations 0021–0023.`);
+    throw new Error(`BERSA Supabase readiness: RPC ${name} unavailable (${result.error.message}). Apply/check migrations 0021–0022.`);
   }
   return result.data;
 }
@@ -68,24 +68,15 @@ export async function verifyBersaSupabaseReadiness(
     throw new Error("BERSA Supabase readiness: source candidate registry RPC returned an invalid response.");
   }
 
-  const rightsReview = await requireRpc(client, "bersa_get_source_rights_review", {
-    p_dossier_id: "general",
-    p_candidate_id: "0".repeat(64),
-  });
-  if (rightsReview !== null && (typeof rightsReview !== "object" || Array.isArray(rightsReview))) {
-    throw new Error("BERSA Supabase readiness: rights-review ledger RPC returned an invalid response.");
-  }
-
   return {
     ready: true,
     bucketName,
     bucketPrivate: true,
-    verifiedMigrations: ["0021", "0022", "0023"],
+    verifiedMigrations: ["0021", "0022"],
     checks: [
       "dedicated-private-storage-bucket",
       "model-version-registry-0021",
       "source-candidate-registry-0022",
-      "source-rights-review-ledger-0023",
     ],
   };
 }
