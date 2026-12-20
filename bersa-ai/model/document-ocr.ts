@@ -156,7 +156,7 @@ async function runBersaDocumentOcrInternal(
         recognized.push(imageText);
         pagesScanned = 1;
         totalPages = 1;
-        if (result.text.length > 1_000_000) warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
+        if (result.text.length > 1_000_000) warnings.push("OCR limité au plafond de 1 000 000 caractères ; le document peut être incomplet.");
         if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
       } finally {
         bitmap?.close();
@@ -238,12 +238,12 @@ async function runBersaDocumentOcrInternal(
               const separatorLength = recognized.length ? 2 : 0;
               const remainingCharacters = 1_000_000 - recognizedCharacters - separatorLength;
               if (remainingCharacters <= 0) {
-                warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
+                warnings.push("OCR limité au plafond de 1 000 000 caractères ; le document peut être incomplet.");
                 stopAfterCurrentPage = true;
               } else if (labelledPageText.length > remainingCharacters) {
                 recognized.push(labelledPageText.slice(0, remainingCharacters));
                 recognizedCharacters += remainingCharacters + separatorLength;
-                warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
+                warnings.push("OCR limité au plafond de 1 000 000 caractères ; le document peut être incomplet.");
                 stopAfterCurrentPage = true;
               } else {
                 recognizedPageIndexes.set(pageNumber, recognized.length);
@@ -303,7 +303,7 @@ async function runBersaDocumentOcrInternal(
                 recognizedCharacters = recognized.reduce((total, item) => total + item.length, 0)
                   + Math.max(0, recognized.length - 1) * 2;
                 if (combined.length > remaining) {
-                  warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
+                  warnings.push("OCR limité au plafond de 1 000 000 caractères ; le document peut être incomplet.");
                   break;
                 }
               }
