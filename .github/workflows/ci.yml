@@ -289,7 +289,7 @@ jobs:
               throw new Error("Le Worker n'a pas confirmé le mode de synthèse documentaire.");
             }
             console.log("Question documentaire BERSA testée en production : réponse fondée et sourcée.");
-            NODE
+          NODE
           fi
 
       - name: Signaler le déploiement différé
