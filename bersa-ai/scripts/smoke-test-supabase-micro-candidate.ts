@@ -65,7 +65,7 @@ async function main(): Promise<void> {
   if (version.status !== "candidate" || version.modelName !== config.name) {
     throw new Error("Smoke test accepts only an unvalidated BERSA-MICRO candidate.");
   }
-  const expectedManifestKey = `${version.artifactPrefix.replace(/\\/+$/g, "")}/manifest.json`;
+  const expectedManifestKey = `${version.artifactPrefix.replace(/\/+$/g, "")}/manifest.json`;
   if (version.artifactManifestKey !== expectedManifestKey) {
     throw new Error("Candidate manifest key does not match its immutable artifact prefix.");
   }
