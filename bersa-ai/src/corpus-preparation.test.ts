@@ -25,6 +25,22 @@ describe("BERSA corpus preparation", () => {
     expect(normalizeCorpusText("  Bonjour\r\n\r\n monde   ici  ")).toBe("Bonjour\n\nmonde ici");
   });
 
+  it("preserves exact source text and structured extraction metadata", () => {
+    const sourceText = "  ÉTUDE scientifique — accents : é, à, œ.\r\nDeuxième ligne avec espaces conservés.  ";
+    const sourceMetadata = {
+      authors: ["Auteur principal"],
+      doi: "10.1234/bersa.2026",
+      mediaType: "application/pdf",
+      pageCount: 12,
+      originalSha256: "a".repeat(64),
+    };
+    const report = prepareTrainingCorpus([base({ text: sourceText, sourceMetadata })]);
+    expect(report.records).toHaveLength(1);
+    expect(report.records[0]?.text).toBe(sourceText);
+    expect(report.records[0]?.characterCount).toBe(sourceText.length);
+    expect(report.records[0]?.sourceMetadata).toEqual(sourceMetadata);
+  });
+
   it("creates stable 64-bit fingerprints and splits", () => {
     expect(corpusFingerprint("École et savoir")).toMatch(/^[0-9a-f]{16}$/);
     expect(corpusFingerprint("École et savoir")).toBe(corpusFingerprint("École   et savoir"));
