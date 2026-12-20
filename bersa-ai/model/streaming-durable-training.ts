@@ -1,6 +1,6 @@
 /**
  * Bounded-memory native BERSA training over repeatable async dataset streams.
- * Only a bounded per-epoch reservoir and one validation example are retained.
+ * Every admitted example is trained; only one example's working tensors are live.
  */
 import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
