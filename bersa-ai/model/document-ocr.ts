@@ -152,11 +152,11 @@ async function runBersaDocumentOcrInternal(
           }
         }
         const result = await recognizeWithWorker(await getWorker(), imageInput);
-        const imageText = result.text.slice(0, 500_000);
+        const imageText = result.text.slice(0, 1_000_000);
         recognized.push(imageText);
         pagesScanned = 1;
         totalPages = 1;
-        if (result.text.length > 500_000) warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
+        if (result.text.length > 1_000_000) warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
         if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
       } finally {
         bitmap?.close();
@@ -236,7 +236,7 @@ async function runBersaDocumentOcrInternal(
             if (pageText) {
               const labelledPageText = "[Page " + pageNumber + "]\n" + pageText;
               const separatorLength = recognized.length ? 2 : 0;
-              const remainingCharacters = 500_000 - recognizedCharacters - separatorLength;
+              const remainingCharacters = 1_000_000 - recognizedCharacters - separatorLength;
               if (remainingCharacters <= 0) {
                 warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
                 stopAfterCurrentPage = true;
@@ -298,7 +298,7 @@ async function runBersaDocumentOcrInternal(
                 const combined = "[Page " + nativePage.pageNumber + "]\n" + nativePage.text + "\n" + ocrText.trim();
                 const otherLength = recognized.reduce((total, item, itemIndex) => total + (itemIndex === index ? 0 : item.length), 0)
                   + Math.max(0, recognized.length - 1) * 2;
-                const remaining = Math.max(0, 500_000 - otherLength);
+                const remaining = Math.max(0, 1_000_000 - otherLength);
                 recognized[index] = combined.slice(0, remaining);
                 recognizedCharacters = recognized.reduce((total, item) => total + item.length, 0)
                   + Math.max(0, recognized.length - 1) * 2;
