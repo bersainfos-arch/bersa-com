@@ -199,7 +199,7 @@ async function runBersaDocumentOcrInternal(
                 // footnotes) instead of discarding them when OCR is needed for
                 // the scanned body of the same page. OCR sees the rendered page,
                 // not the PDF text layer, so the two representations are distinct.
-                pageText = [nativeText, result.text].filter(Boolean).join("\\n");
+                pageText = [nativeText, result.text].filter(Boolean).join("\n");
                 confidence = result.confidence;
               } finally {
                 // Release large phone canvas backing stores even when rendering
@@ -209,7 +209,7 @@ async function runBersaDocumentOcrInternal(
               }
             }
             if (pageText) {
-              const labelledPageText = "[Page " + pageNumber + "]\\n" + pageText;
+              const labelledPageText = "[Page " + pageNumber + "]\n" + pageText;
               const separatorLength = recognized.length ? 2 : 0;
               const remainingCharacters = 500_000 - recognizedCharacters - separatorLength;
               if (remainingCharacters <= 0) {
