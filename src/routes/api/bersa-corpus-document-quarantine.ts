@@ -465,7 +465,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     const languageMetadata = typeof documentMetadata.language === "string"
       ? documentMetadata.language : typeof candidate?.language === "string" ? candidate.language : "und";
     const normalizedLanguageMetadata = /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(languageMetadata)
-      ? languageMetadata : "und";
+      ? languageMetadata.split("-")[0].toLowerCase() : "und";
     const language = normalizedLanguageMetadata !== "und"
       ? normalizedLanguageMetadata : detectBersaDocumentLanguage(content);
     const records = trainingRecordsByDossier.get(document.dossierId) || [];
