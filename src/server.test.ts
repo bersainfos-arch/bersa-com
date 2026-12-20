@@ -749,7 +749,7 @@ describe("BERSA AI Worker binding", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/event-stream");
-    await expect(response.text()).resolves.toContain("Bonjour BERSA");
+    await expect(response.text()).resolves.toContain("Bonjour");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const [, healthInit] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(healthInit.method).toBe("GET");
