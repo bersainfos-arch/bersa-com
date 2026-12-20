@@ -263,7 +263,7 @@ async function sha256Hex(bytes) {
 /** A capped, partial or low-confidence extraction must never enter training as complete text. */
 function hasIncompleteExtractionWarnings(warnings) {
   return Array.isArray(warnings) && warnings.some((warning) =>
-    typeof warning === "string" && /limité au plafond|limité aux? \d+|peut être incomplet|ocr partiel|confiance OCR faible|confiance faible|interrompu/i.test(warning));
+    typeof warning === "string" && /limité au plafond|limité aux? \d+|peut être incomplet|ocr partiel|ocr requis|confiance OCR faible|confiance faible|interrompu/i.test(warning));
 }
 
 /** Reject access-control interstitials masquerading as document text. */
