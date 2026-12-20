@@ -239,8 +239,8 @@ async function handleDownload(request: Request) {
       }
     }
     let current = safeUrl(candidate.canonicalUrl);
-    let fetched = await fetchTrustedDocument(current);
-    let response = fetched.response;
+    const fetched = await fetchTrustedDocument(current);
+    const response = fetched.response;
     current = fetched.url;
     if (!response.ok) throw new Error("Le document source ne répond pas correctement (HTTP " + response.status + ").");
     let contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
