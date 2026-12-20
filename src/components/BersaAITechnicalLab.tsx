@@ -66,7 +66,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
   // This must work before the first import as well as after partial imports.
   const unintegratedEligibleDocumentIds = quarantineDocuments.filter((document) =>
     document.training_eligible === true
-    && document.extracted_characters >= 40
+    && document.extracted_characters >= 200
     && document.extraction_pending !== true
     && document.extraction_incomplete !== true
     && document.ocr_partial !== true,
