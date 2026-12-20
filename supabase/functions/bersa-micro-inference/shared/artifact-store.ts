@@ -358,4 +358,5 @@ export async function* loadBersaQuantizedArtifacts(
     const batch = manifest.tensors.slice(offset, offset + maximumConcurrentTensors);
     const loaded = await Promise.all(batch.map(loadTensor));
     for (const tensor of loaded) yield tensor;
-  }}
+  }
+}
