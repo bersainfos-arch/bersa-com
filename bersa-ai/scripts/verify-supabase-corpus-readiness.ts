@@ -57,7 +57,7 @@ async function main(): Promise<void> {
     const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
       ...admissionOptions,
       vocabularySize: micro.config.vocabularySize,
-      sequenceLength: Math.min(micro.config.maximumSequenceLength, 12),
+      sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
       singleDocumentPilot: true,
     });
     generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
