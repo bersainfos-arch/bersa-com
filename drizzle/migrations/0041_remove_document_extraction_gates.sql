@@ -20,10 +20,12 @@ BEGIN
     AND d.extraction_status = 'quarantined'
     AND d.sha256 ~ '^[a-f0-9]{64}$'
     AND d.storage_path IS NOT NULL
+    AND d.extracted_characters > 0
+    AND d.extraction_pending IS NOT TRUE
   RETURNING d.* INTO v_document;
 
   IF v_document.document_id IS NULL THEN
-    RAISE EXCEPTION 'Document introuvable ou empreinte technique invalide.';
+    RAISE EXCEPTION 'Document introuvable, texte vide ou extraction encore en attente.';
   END IF;
 
   RETURN jsonb_build_object(
