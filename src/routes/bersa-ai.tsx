@@ -626,7 +626,7 @@ function BersaAIPage() {
           seenSourceUrls.add(key);
         }
       }
-      const visibleSources = combinedSources.slice(0, 20).filter((source) => {
+      const visibleSources = combinedSources.slice(0, 5).filter((source) => {
         try {
           const url = new URL(source.url);
           return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
@@ -651,8 +651,8 @@ function BersaAIPage() {
       // Le chat utilise maintenant le transport serveur BERSA et son moteur
       // conversationnel expérimental, au lieu de remplacer systématiquement
       // la réponse par une fiche documentaire préparée dans le navigateur.
-      // Les références web gardent exactement la numérotation affichée (20 max).
-      const externalEvidence = buildResearchEvidenceContext(liveSources.slice(0, 20));
+      // Le chat ne transmet que les cinq références les plus pertinentes.
+      const externalEvidence = buildResearchEvidenceContext(liveSources.slice(0, 5));
       const chatResearchContext = [
         externalEvidence,
         knowledge.context.trim()
