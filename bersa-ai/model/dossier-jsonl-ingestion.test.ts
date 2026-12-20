@@ -47,6 +47,9 @@ describe("BERSA JSONL durable ingestion", () => {
 
     expect(report.newlyAcceptedRecords).toBe(2);
     expect(report.newlyRejectedRecords).toBe(1);
+    expect(report.processedRecordIds).toContain("cc-by-source");
+    expect(report.processedRecordIds).toContain("unknown-source");
+    expect(report.processedRecordIds).not.toContain("missing-source");
     expect(report.manifest.acceptedRecords).toBe(2);
     expect(report.manifest.rejectedRecords).toBe(1);
     expect(report.rejectionReasons).toContainEqual({
