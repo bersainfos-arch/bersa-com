@@ -6,7 +6,7 @@ import type { ResearchSource } from "../../bersa-ai/src/public-web-research";
 import { CheckCircle2, Database, Download, ExternalLink, FileText, LoaderCircle, Play, Search, Share2, ShieldCheck, X, RotateCcw, Trash2 } from "lucide-react";
 import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
-type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string };
+type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; downloadable?: boolean; contentFetched?: boolean };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 
 interface Props { owner: string }
@@ -229,7 +229,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       });
       const discovery = await discoveryResponse.json().catch(() => ({})) as {
         error?: string; found?: number; total?: number; warnings?: string[];
-        sources?: Array<{ dossierId: string; title: string; url: string; provider: string; excerpt: string; publishedAt?: string }>;
+        sources?: Array<{ dossierId: string; title: string; url: string; provider: string; excerpt: string; publishedAt?: string; downloadable?: boolean; contentFetched?: boolean }>;
       };
       if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
       const sources = (discovery.sources ?? []).flatMap((source): ResearchCandidate[] => {
@@ -243,6 +243,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
             title: source.title.slice(0, 300),
             provider: source.provider || parsed.hostname,
             excerpt: (source.excerpt || "").slice(0, 2000),
+            ...(source.downloadable ? { downloadable: true } : {}),
+            ...(source.contentFetched ? { contentFetched: true } : {}),
           }];
         } catch {
           return [];
@@ -263,6 +265,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
         url: candidate.canonicalUrl,
         excerpt: candidate.excerpt,
         provider: candidate.provider as ResearchSource["provider"],
+        ...(candidate.downloadable ? { downloadable: true } : {}),
+        ...(candidate.contentFetched ? { contentFetched: true } : {}),
       })));
       setDocumentSearchWarnings((discovery.warnings ?? []).slice(0, 20));
       setResearchSelectedId("");
