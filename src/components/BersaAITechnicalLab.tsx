@@ -1502,7 +1502,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           const content = result.content.trim();
           const metadata = result.document;
           const metadataProblems: string[] = [];
-          if (content.length < 200) metadataProblems.push("texte inférieur à 200 caractères exploitables");
+          if (content.length < 200) metadataProblems.push(
+            metadata.mediaType === "text/html" || metadata.mediaType === "application/xhtml+xml"
+              ? "page HTML trop courte : notice ou redirection, récupérer le texte intégral"
+              : "texte inférieur à 200 caractères exploitables",
+          );
           if (metadata.ocrPartial === true) metadataProblems.push("OCR partiel : reprendre la reconnaissance du document original");
           if (metadata.extractionPending === true) metadataProblems.push("OCR encore en attente : attendre la fin de l’extraction");
           if (content.length > 500_000) metadataProblems.push("texte supérieur à 500 000 caractères");
@@ -1843,6 +1847,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     {document.extraction_pending === true && document.ocr_partial === true ? "Reprise OCR requise · non admissible"
                       : document.extraction_pending === true ? "OCR en attente · non admissible"
                       : document.ocr_partial === true ? "OCR partiel · non admissible"
+                      : document.extracted_characters < 200 && document.media_type !== "application/pdf" && !document.media_type.startsWith("image/") ? "Notice ou extrait trop court · texte intégral requis"
                       : document.extracted_characters < 200 ? "Extraction insuffisante · non admissible"
                       : document.training_eligible === true ? "Admissible au précontrôle d’entraînement"
                       : "Hors entraînement · droits ou intégrité à valider"}
