@@ -829,7 +829,7 @@ async function handleQuarantine(request) {
       : [];
     const ocrReportsIncomplete = suppliedOcrWarnings.some((warning) =>
       /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning));
-    const useOcr = isImage || (isPdf && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
+    const useOcr = isImage || (isPdf && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200 || hasIncompleteExtractionWarnings(nativeExtraction.warnings)));
     if (useOcr && suppliedOcrText.length > 500_000) {
       return Response.json({
         error: "Le texte OCR dépasse la limite de 500 000 caractères par document.",
@@ -878,7 +878,7 @@ async function handleQuarantine(request) {
         }
       : useOcr
         ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [
-            ...(nativeExtraction.warnings || []),
+            ...(nativeExtraction.warnings || []).filter((warning) => !/OCR requis|OCR obligatoire/i.test(warning)),
             ...suppliedOcrWarnings.map((warning) => "OCR : " + warning),
             "Texte obtenu par OCR navigateur ; contrôle technique effectué séparément.",
             ...(ocrPartial ? ["OCR partiel confirmé : " + ocrPagesScanned + " page(s) traitée(s) sur " + (sourcePdfPages || "le nombre total inconnu") + ". Le document reste non éligible à l'entraînement."] : []),
