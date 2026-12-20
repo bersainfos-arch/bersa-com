@@ -144,7 +144,7 @@ type WorldBankResponse = { documents?: Record<string, { display_title?: string; 
 /** Zenodo exposes public records and direct file endpoints for openly accessible deposits. */
 async function searchZenodo(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://zenodo.org/api/records");
-  url.search = new URLSearchParams({ q: query, size: "10", sort: "mostrecent" }).toString();
+  url.search = new URLSearchParams({ q: query, size: "15", sort: "mostrecent" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Zenodo HTTP " + response.status);
   const data = await response.json() as ZenodoResponse;
@@ -158,7 +158,7 @@ async function searchZenodo(query: string, signal?: AbortSignal): Promise<Resear
       || (recordId ? "https://zenodo.org/api/records/" + recordId + "/files/" + encodeURIComponent(file.key!) + "/content" : "");
     if (!download || !/^https:\/\//i.test(download)) return [];
     const description = item.metadata?.description ? cleanText(item.metadata.description).slice(0, 800) : "";
-    return [{ title: cleanText(title), url: download, excerpt: ["Fichier déposé sur Zenodo avec accès public ouvert", item.metadata?.publication_date, description].filter(Boolean).join(" · "), provider: "Zenodo" as const, downloadable: true, ...(item.metadata?.publication_date ? { publishedAt: item.metadata.publication_date } : {}) }];
+    return [{ title: cleanText(title), url: download, excerpt: ["Fichier déposé sur Zenodo avec accès public ouvert", item.metadata?.publication_date, description].filter(Boolean).join(" · "), provider: "Zenodo" as const, downloadable: true, openAccess: true, ...(item.metadata?.publication_date ? { publishedAt: item.metadata.publication_date } : {}) }];
   });
 }
 
@@ -187,7 +187,7 @@ async function searchInternetArchive(query: string, signal?: AbortSignal): Promi
 
 async function searchHal(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.hal.science/search/");
-  url.search = new URLSearchParams({ q: query, wt: "json", rows: "8", fl: "label_s,uri_s,fileMain_s,producedDateY_i,docType_s" }).toString();
+  url.search = new URLSearchParams({ q: query, wt: "json", rows: "15", fl: "label_s,uri_s,fileMain_s,producedDateY_i,docType_s" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("HAL HTTP " + response.status);
   const data = await response.json() as HalResponse;
@@ -197,7 +197,7 @@ async function searchHal(query: string, signal?: AbortSignal): Promise<ResearchS
     const landing = item.uri_s?.startsWith("http") ? item.uri_s : "";
     const link = landing || file;
     if (!title || !link) return [];
-    return [{ title: cleanText(title), url: link, excerpt: [item.docType_s, item.producedDateY_i ? String(item.producedDateY_i) : "", file ? "Fichier principal déposé dans HAL" : "Notice HAL ; fichier direct non fourni"].filter(Boolean).join(" · "), provider: "HAL" as const, downloadable: Boolean(file), ...(item.producedDateY_i ? { publishedAt: String(item.producedDateY_i) } : {}) }];
+    return [{ title: cleanText(title), url: link, excerpt: [item.docType_s, item.producedDateY_i ? String(item.producedDateY_i) : "", file ? "Fichier principal déposé dans HAL" : "Notice HAL ; fichier direct non fourni"].filter(Boolean).join(" · "), provider: "HAL" as const, downloadable: Boolean(file), openAccess: Boolean(file), ...(item.producedDateY_i ? { publishedAt: String(item.producedDateY_i) } : {}) }];
   });
 }
 
@@ -216,7 +216,7 @@ async function searchOpenAire(query: string, signal?: AbortSignal): Promise<Rese
       || resources.find((entry) => entry.url?.startsWith("http"));
     const link = resource?.url || (item.id ? "https://explore.openaire.eu/search/publication?articleId=" + encodeURIComponent(item.id) : "");
     if (!link) return [];
-    return [{ title: cleanText(title), url: link, excerpt: ["Publication signalée en libre accès par OpenAIRE", resource ? "Lien vers ressource déposée" : "Notice OpenAIRE ; fichier direct non fourni"].join(" · "), provider: "OpenAIRE" as const, downloadable: Boolean(resource), ...(item.publicationDate ? { publishedAt: item.publicationDate } : {}) }];
+    return [{ title: cleanText(title), url: link, excerpt: ["Publication signalée en libre accès par OpenAIRE", resource ? "Lien vers ressource déposée" : "Notice OpenAIRE ; fichier direct non fourni"].join(" · "), provider: "OpenAIRE" as const, downloadable: Boolean(resource), openAccess: true, ...(item.publicationDate ? { publishedAt: item.publicationDate } : {}) }];
   });
 }
 
@@ -269,7 +269,7 @@ async function searchOpenAlexPublishers(query: string, signal?: AbortSignal): Pr
 
 async function searchOpenAlexSources(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/sources");
-  url.search = new URLSearchParams({ search: query, "per_page": "8", select: "id,display_name,type,host_organization_name,homepage_url,works_count" }).toString();
+  url.search = new URLSearchParams({ search: query, "per_page": "12", select: "id,display_name,type,host_organization_name,homepage_url,works_count" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAlex Sources HTTP " + response.status);
   const data = await response.json() as OpenAlexSourceResponse;
@@ -543,7 +543,7 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...settled.slice(1).flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : "Une source publique est momentanément indisponible."] : []),
     ...(settled[0]?.status === "rejected" ? ["La recherche Web générale est momentanément indisponible."] : []),
   ];
-  const unique = rankResearchSources(sources, normalized, 60);
+  const unique = rankResearchSources(sources, normalized, 80);
   const context = buildResearchEvidenceContext(unique);
   const googleLink = webResult?.googleSearchUrl ? "\nLien de recherche Google complémentaire : " + webResult.googleSearchUrl : "";
   return { context: context + googleLink, sources: unique, warnings, ...(webResult?.googleSearchUrl ? { googleSearchUrl: webResult.googleSearchUrl } : {}) };
