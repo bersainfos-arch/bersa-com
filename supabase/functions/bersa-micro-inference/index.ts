@@ -397,16 +397,16 @@ Deno.serve(async (request: Request): Promise<Response> => {
               }
             });
             if (!request.signal.aborted && !cancelled) {
-              controller.enqueue(new TextEncoder().encode("data: [DONE]\\n\\n"));
+              controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
               controller.close();
             }
           } catch (error) {
             console.error("BERSA-MICRO candidate stream smoke failed:", error);
             if (!request.signal.aborted && !cancelled) {
               controller.enqueue(new TextEncoder().encode(
-                "data: " + JSON.stringify({ error: "BERSA-MICRO candidate stream failed." }) + "\\n\\n",
+                "data: " + JSON.stringify({ error: "BERSA-MICRO candidate stream failed." }) + "\n\n",
               ));
-              controller.enqueue(new TextEncoder().encode("data: [DONE]\\n\\n"));
+              controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
               controller.close();
             }
           } finally {
