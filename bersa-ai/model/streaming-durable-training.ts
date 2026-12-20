@@ -27,7 +27,6 @@ export interface BersaStreamingTrainingOptions {
   readonly store: BersaArtifactStore;
   readonly checkpointPrefix: string;
   readonly epochs: number;
-  readonly maximumTrainingExamplesPerEpoch: number;
   readonly shuffleSeed?: number;
   readonly optimizerConfig?: AdamWConfig;
   readonly optimizerState?: AdamWState;
@@ -316,10 +315,8 @@ export async function trainBersaModelFromAsyncStreams(
   weights: DifferentiableBersaModelWeights,
   options: BersaStreamingTrainingOptions,
 ): Promise<BersaStreamingTrainingResult> {
-  if (!Number.isSafeInteger(options.epochs) || options.epochs <= 0
-    || !Number.isSafeInteger(options.maximumTrainingExamplesPerEpoch)
-    || options.maximumTrainingExamplesPerEpoch <= 0) {
-    throw new Error("Streaming training epochs and per-epoch example cap must be positive integers.");
+  if (!Number.isSafeInteger(options.epochs) || options.epochs <= 0) {
+    throw new Error("Streaming training epochs must be a positive integer.");
   }
   const prefix = validatePrefix(options.checkpointPrefix);
   const start = options.startingEpoch ?? 0;
@@ -332,23 +329,22 @@ export async function trainBersaModelFromAsyncStreams(
   for (let epochIndex = 0; epochIndex < options.epochs; epochIndex += 1) {
     const epoch = start + epochIndex;
     await options.beforeEpoch?.(epoch + 1);
-    const sampled = await sampleBalancedBersaExamplesFromAsyncStream(
-      createTrainingStream,
-      options.maximumTrainingExamplesPerEpoch,
-      (options.shuffleSeed ?? 1) + epoch,
-      config,
-    );
-    if (!sampled.seen) throw new Error("Streaming BERSA training source yielded no examples.");
-    const selected = sampled.examples;
+    // Train directly from the repeatable durable stream. Every admitted
+    // example is consumed exactly once per epoch; only one example's working
+    // tensors are live at a time, so corpus size is not an in-memory cap.
+    let seenExamples = 0;
     let weightedLoss = 0;
     let tokenCount = 0;
-    for (const example of selected) {
+    for await (const example of createTrainingStream()) {
+      validateExample(example, config);
       const result = trainBersaSequenceStep(
         example.inputTokenIds, example.targetTokenIds, config, weights, optimizerState, optimizerConfig,
       );
       weightedLoss += result.loss * result.tokenCount;
       tokenCount += result.tokenCount;
+      seenExamples += 1;
     }
+    if (!seenExamples) throw new Error("Streaming BERSA training source yielded no examples.");
     if (tokenCount === 0 || !Number.isFinite(weightedLoss)) {
       throw new Error("Streaming BERSA epoch produced invalid loss or no target tokens.");
     }
@@ -363,7 +359,7 @@ export async function trainBersaModelFromAsyncStreams(
       trainingLoss: weightedLoss / tokenCount,
       validationLoss: validation.tokens ? validation.loss : null,
       validationPerplexity: validation.perplexity,
-      examplesTrained: selected.length,
+      examplesTrained: seenExamples,
       optimizerStep: optimizerState.step,
       validationByLanguage,
       validationByDossier,
@@ -384,7 +380,7 @@ export async function trainBersaModelFromAsyncStreams(
       checkpointKey,
       metrics,
       updatedAt: new Date().toISOString(),
-      sampling: { method: "reservoir", seenExamples: sampled.seen, retainedExamples: sampled.examples.length },
+      sampling: { method: "full-stream", seenExamples, retainedExamples: 0 },
     };
     await options.store.put(`${prefix}/latest.json`, new TextEncoder().encode(JSON.stringify(journal)), {
       "content-type": "application/json",
