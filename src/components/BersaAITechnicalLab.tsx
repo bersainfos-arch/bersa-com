@@ -1004,7 +1004,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         throw new Error("Le nouveau téléchargement est vide ou dépasse la limite de 47 Mio.");
       }
       const downloadedContentType = (downloadResponse.headers.get("content-type") || source.media_type || "application/octet-stream")
-        .split(";")[0].trim().toLowerCase();
+        .split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
       const requiresOcr = downloadedContentType === "application/pdf" || downloadedContentType.startsWith("image/");
       let ocr: Awaited<ReturnType<typeof runBersaDocumentOcr>> | null = null;
       if (requiresOcr) {
