@@ -157,7 +157,7 @@ describe("BERSA JSONL durable ingestion", () => {
       },
     )).rejects.toThrow("La source ne correspond pas à l'identifiant du candidat enregistré");
     expect(store.values.size).toBe(0);
-  });;
+  });
 
   it("still respects an explicit exclusion from training without an empty batch", async () => {
     const store = new MemoryStore();
@@ -169,5 +169,5 @@ describe("BERSA JSONL durable ingestion", () => {
       recordsPerBatch: 10,
     })).rejects.toThrow("Inclusion dans l'entraînement non autorisée explicitement");
     expect(store.values.size).toBe(0);
-  });;
+  });
 });
