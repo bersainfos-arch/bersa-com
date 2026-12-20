@@ -69,7 +69,7 @@ function makeResult(text: string, format: string, warnings: string[] = []): Bers
   const truncated = clean.length > MAX_EXTRACTED_CHARACTERS;
   const output = clean.slice(0, MAX_EXTRACTED_CHARACTERS);
   const finalWarnings = [...warnings];
-  if (truncated) finalWarnings.push("Texte limité à 500 000 caractères ; le document original reste conservé et l'extraction est signalée comme incomplète.");
+  if (truncated) finalWarnings.push("Texte limité à 1 000 000 caractères ; le document original reste conservé et l'extraction est signalée comme incomplète.");
   return {
     format: "plain-text",
     authors: [],
