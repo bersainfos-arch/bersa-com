@@ -19,6 +19,8 @@ export interface BersaSourceCandidate {
   readonly provider: ResearchSource["provider"];
   readonly excerpt: string;
   readonly publishedAt?: string;
+  readonly downloadable?: boolean;
+  readonly contentFetched?: boolean;
   readonly discoveryStatus: "candidate_only";
   readonly rightsStatus: "not_assessed";
   readonly fullTextStatus: "not_retrieved";
@@ -183,6 +185,8 @@ export async function discoverBersaDossierSources(
         provider: source.provider,
         excerpt: source.excerpt.slice(0, 2000),
         ...(source.publishedAt ? { publishedAt: source.publishedAt } : {}),
+        ...(source.downloadable ? { downloadable: true } : {}),
+        ...(source.contentFetched ? { contentFetched: true } : {}),
         discoveryStatus: "candidate_only",
         rightsStatus: "not_assessed",
         fullTextStatus: "not_retrieved",
