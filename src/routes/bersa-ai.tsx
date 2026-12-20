@@ -569,7 +569,14 @@ function BersaAIPage() {
       const knowledge = knowledgeResult.status === "fulfilled" ? knowledgeResult.value : { context: "" };
       const dataAnalysis = dataAnalysisResult.status === "fulfilled" ? dataAnalysisResult.value : "";
 
-      const shouldResearch = shouldResearchBersaMessage(text);
+      const previousUserQuestion = [...history.slice(0, -1)].reverse()
+        .find((message) => message.role === "user")?.content.trim() ?? "";
+      const isShortFollowUp = previousUserQuestion.length > 0
+        && (text.length <= 70 || /^(et |pourquoi|comment|qu'en est-il|qu'en est il|précise|precise|développe|developpe|donne un exemple|un exemple|continue)/i.test(text));
+      const researchQuery = isShortFollowUp
+        ? previousUserQuestion + "\nPrécision demandée : " + text
+        : text;
+      const shouldResearch = shouldResearchBersaMessage(researchQuery);
       if (shouldResearch) {
         setChats((previous) => previous.map((chat) => chat.id === chatId
           ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id ? { ...message, researching: true, researchProviders: [] } : message), updatedAt: Date.now() }
@@ -578,7 +585,7 @@ function BersaAIPage() {
       let researchResult = null;
       if (shouldResearch) {
         try {
-          researchResult = await searchPublicWeb(text, controller.signal, (providers) => {
+          researchResult = await searchPublicWeb(researchQuery, controller.signal, (providers) => {
             setChats((previous) => previous.map((chat) => chat.id === chatId
               ? { ...chat, messages: chat.messages.map((message) => message.id === assistantMessage.id && message.researching
                   ? { ...message, researchProviders: [...new Set([...(message.researchProviders ?? []), ...providers])] }
