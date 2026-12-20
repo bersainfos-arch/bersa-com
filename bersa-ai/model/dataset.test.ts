@@ -165,6 +165,43 @@ describe("BERSA leakage-aware dataset builder", () => {
     }
   });
 
+
+  it("repairs missing held-out partitions by moving whole canonical source groups", async () => {
+    const records = [
+      { ...record("source-a", "La recherche scientifique décrit les méthodes et les résultats du premier dossier.", "train"), sourceUrl: "https://example.org/a", dossierId: "general" },
+      { ...record("source-b", "La connaissance juridique repose sur les textes et les décisions du deuxième dossier.", "train"), sourceUrl: "https://example.org/b", dossierId: "general" },
+      { ...record("source-c", "L'innovation pédagogique favorise la transmission des connaissances du troisième dossier.", "train"), sourceUrl: "https://example.org/c", dossierId: "general" },
+    ];
+    async function* readRecords() {
+      for (const item of records) yield item;
+    }
+    const prepared = await prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128,
+      sequenceLength: 8,
+      stride: 8,
+      repairMissingEvaluationSplits: true,
+    });
+    expect(prepared.partitionAdjustments).toHaveLength(2);
+    expect(prepared.partitionAdjustments.every((item) =>
+      item.from === "train" && ["validation", "test"].includes(item.to),
+    )).toBe(true);
+    const collectIds = async (source: AsyncIterable<BersaTrainingExample>) => {
+      const ids = new Set<string>();
+      for await (const example of source) ids.add(example.recordId);
+      return ids;
+    };
+    const [train, validation, test] = await Promise.all([
+      collectIds(prepared.createTrainingExamples()),
+      collectIds(prepared.createValidationExamples()),
+      collectIds(prepared.createTestExamples()),
+    ]);
+    expect(train.size).toBe(1);
+    expect(validation.size).toBe(1);
+    expect(test.size).toBe(1);
+    expect([...train].some((id) => validation.has(id) || test.has(id))).toBe(false);
+    expect([...validation].some((id) => test.has(id))).toBe(false);
+  });
+
   it("prepares independent repeatable train, validation and test streams", () => {
     const records = [
       record("train-stream", "La science développe le savoir par observation.", "train"),
