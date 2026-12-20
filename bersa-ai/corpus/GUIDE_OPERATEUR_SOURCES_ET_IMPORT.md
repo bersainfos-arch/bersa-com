@@ -45,9 +45,9 @@ L'écran Résultat distingue :
 - le nombre total d'enregistrements durables du corpus ;
 - les éventuelles erreurs d'import.
 
-Lorsque le corpus contient des enregistrements persistés, le lien **Ouvrir le workflow BERSA-MICRO** mène au lancement manuel dans GitHub Actions. Le formulaire utilise par défaut le corpus `bersa-general-20261216`, une époque et un plafond prudent de 128 exemples par époque. Le versionnement est généré automatiquement si aucun identifiant n'est fourni.
+Lorsque le corpus contient des enregistrements persistés, le lien **Ouvrir le workflow BERSA-MICRO** mène au lancement manuel dans GitHub Actions. Le formulaire utilise par défaut le corpus `bersa-general-20261216` et une époque. Aucun plafond du nombre de documents ou d'exemples n'est appliqué : chaque exemple du flux d'entraînement est consommé une fois par époque, sans charger tout le corpus en mémoire. Le versionnement est généré automatiquement si aucun identifiant n'est fourni.
 
-Le pilote accepte un seul document techniquement validé : son texte est divisé en segments train, validation et test distincts. Ce pilote vérifie le fonctionnement de la chaîne ; il ne prouve ni la qualité scientifique, ni la représentativité, ni les performances d'un modèle destiné à la production. Le candidat entraîné n'est jamais activé automatiquement.
+Le mode pilote découpe chaque document admis en segments train, validation et test distincts afin de pouvoir tester la chaîne même avec un petit corpus. Ce découpage technique ne constitue pas une évaluation scientifique définitive : il ne prouve ni la qualité scientifique, ni la représentativité, ni les performances d'un modèle destiné à la production. Le candidat entraîné n'est jamais activé automatiquement.
 
 ## 6. Sécurité et limites
 
