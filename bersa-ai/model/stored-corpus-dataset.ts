@@ -62,6 +62,7 @@ export interface BersaStoredDatasetOptions extends BersaStoredCorpusAdmissionOpt
   readonly maximumUniqueSegments?: number;
   readonly tokenizerCheckpoint?: BersaTokenizerCheckpointAdapter;
   readonly singleDocumentPilot?: boolean;
+  readonly repairMissingEvaluationSplits?: boolean;
 }
 
 /** Complete admission-to-tokenized-stream bridge for the durable corpus. */
@@ -80,6 +81,7 @@ export async function prepareBersaStoredCorpusDataset(
     ...(options.tokenizerCheckpoint ? { tokenizerCheckpoint: options.tokenizerCheckpoint } : {}),
     corpusFingerprint: source.manifestFingerprint,
     ...(options.singleDocumentPilot ? { singleDocumentPilot: true } : {}),
+    ...(options.repairMissingEvaluationSplits ? { repairMissingEvaluationSplits: true } : {}),
   });
   return { ...source, ...dataset };
 }
