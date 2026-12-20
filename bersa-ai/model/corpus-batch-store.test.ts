@@ -53,6 +53,19 @@ describe("BERSA durable corpus batch store", () => {
     expect((await readBersaCorpusStoreManifest(store, { prefix: "corpus", corpusId: "run-001" }))?.batches).toHaveLength(1);
   });
 
+  it("persists records with an undetermined-language tag", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "undetermined-language" };
+    const undetermined: PreparedCorpusRecord = { ...record, id: "record-und", language: "und" };
+    const manifest = await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [undetermined], rejectedCount: 0,
+    });
+    const restored = await readBersaPreparedCorpusBatch(store, manifest.batches[0]!.contentKey);
+    expect(restored[0]?.language).toBe("und");
+    expect(manifest.acceptedRecords).toBe(1);
+  });
+
   it("appends successive batches through the private filesystem artifact store", async () => {
     const root = await mkdtemp(join(tmpdir(), "bersa-corpus-filesystem-"));
     try {
