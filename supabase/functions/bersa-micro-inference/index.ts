@@ -106,15 +106,19 @@ async function authenticateUser(request: Request): Promise<string | null> {
 
 async function getActiveVersionId(): Promise<string | null> {
   const response = await fetch(
-    `${supabaseUrl}/rest/v1/bersa_ai_model_registry?model_name=eq.${encodeURIComponent(MODEL_NAME)}&select=active_version_id`,
+    `${supabaseUrl}/rest/v1/rpc/bersa_get_active_model_version`,
     {
-      headers: serviceHeaders,
+      method: "POST",
+      headers: { ...serviceHeaders, "content-type": "application/json" },
+      body: JSON.stringify({ p_model_name: MODEL_NAME }),
       cache: "no-store",
     },
   );
-  if (!response.ok) throw new Error(`BERSA model registry returned HTTP ${response.status}.`);
-  const rows = await response.json() as Array<{ active_version_id?: unknown }>;
-  const versionId = rows[0]?.active_version_id;
+  if (!response.ok) throw new Error(`BERSA active-model RPC returned HTTP ${response.status}.`);
+  const result = await response.json() as {
+    pointer?: { versionId?: unknown } | null;
+  };
+  const versionId = result?.pointer?.versionId;
   return typeof versionId === "string" && versionId.trim() ? versionId : null;
 }
 
