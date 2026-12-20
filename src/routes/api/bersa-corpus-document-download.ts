@@ -459,7 +459,7 @@ async function handleDownload(request: Request) {
       "application/msword": ".doc",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
       "application/vnd.oasis.opendocument.text": ".odt",
-      "application/rtf": ".rtf",
+      "application/rtf": ".rtf", "text/rtf": ".rtf",
       "application/epub+zip": ".epub",
       "application/vnd.ms-excel": ".xls",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
@@ -468,10 +468,10 @@ async function handleDownload(request: Request) {
       "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
       "application/vnd.oasis.opendocument.presentation": ".odp",
       "text/html": ".html", "application/xhtml+xml": ".html",
-      "text/plain": ".txt", "text/csv": ".csv", "text/markdown": ".md",
+      "text/plain": ".txt", "text/csv": ".csv", "text/markdown": ".md", "text/tab-separated-values": ".tsv",
       "application/xml": ".xml", "text/xml": ".xml", "application/json": ".json",
-      "image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp",
-      "application/zip": ".zip", "application/x-rar-compressed": ".rar", "application/x-7z-compressed": ".7z",
+      "image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp", "image/bmp": ".bmp", "image/tiff": ".tiff", "image/svg+xml": ".svg",
+      "application/zip": ".zip", "application/x-zip-compressed": ".zip", "application/x-rar-compressed": ".rar", "application/x-7z-compressed": ".7z",
       "audio/mpeg": ".mp3", "video/mp4": ".mp4",
     };
     const extension = contentType === "text/html" || contentType === "application/xhtml+xml"
