@@ -1024,6 +1024,24 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (!downloadResponse.ok && source.final_url && source.final_url !== requestedSourceUrl) {
         downloadResponse = await downloadFromSource(source.final_url);
       }
+      const responseMediaType = (downloadResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      const unexpectedChallenge = (responseMediaType === "text/html" && source.media_type !== "text/html")
+        || (responseMediaType === "application/json" && source.media_type !== "application/json");
+      if (source.acquisition_method !== "manual_text" && !usedManualFallback
+        && (!downloadResponse.ok || unexpectedChallenge)) {
+        // If the public URL has expired or returned an access page, resume from
+        // the private original already stored in quarantine instead of failing.
+        const storedOriginal = await fetch(
+          "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1",
+          { headers: { authorization: "Bearer " + token }, cache: "no-store" },
+        );
+        if (storedOriginal.ok) {
+          downloadResponse = storedOriginal;
+          usedManualFallback = true;
+        } else if (unexpectedChallenge) {
+          throw new Error("La source publique ne fournit plus le document ; la copie originale privée n’est pas disponible.");
+        }
+      }
       if (!downloadResponse.ok) {
         const failure = await downloadResponse.json().catch(() => ({})) as { error?: string };
         throw new Error(failure.error || "Le document n’a pas pu être téléchargé de nouveau depuis son lien source.");
