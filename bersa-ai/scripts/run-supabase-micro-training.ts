@@ -7,6 +7,7 @@ import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
 import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, parseBersaMicroPilotConfig } from "../model/micro-pilot-config";
 import { trainAndRegisterBersaCandidateOnDedicatedStore } from "../model/stored-corpus-training.server";
 import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
+import { cleanupBersaTrainingCorpusSources } from "../model/training-corpus-cleanup.server";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -60,8 +61,13 @@ async function main(): Promise<void> {
     },
   });
 
+  // Source documents are purged only after the complete training candidate,
+  // tokenizer, checkpoints and report have all been persisted and registered.
+  // A failed training run never reaches this point and keeps its corpus intact.
+  const cleanup = await cleanupBersaTrainingCorpusSources(pilot.corpusId);
+
   process.stdout.write(JSON.stringify({
-    status: "candidate-registered",
+    status: "candidate-registered-and-source-corpus-cleaned",
     versionId: result.version.versionId,
     modelName: result.version.modelName,
     candidateStatus: result.version.status,
@@ -71,6 +77,7 @@ async function main(): Promise<void> {
     heldOutTest: result.trainingReport.heldOutTest,
     activationRequired: result.activationRequired,
     persistentStore: "Supabase Storage",
+    sourceCleanup: cleanup,
   }) + "\n");
 }
 
