@@ -47,6 +47,29 @@ describe("BERSA leakage-aware dataset builder", () => {
     )).toThrow("requires at least");
   });
 
+  it("keeps short admissible records with a variable-length training window", async () => {
+    const short = record(
+      "short-admissible",
+      "La recherche scientifique documente les résultats et les connaissances utiles.",
+      "train",
+    );
+    const sync = buildBersaDataset([short], 128, 256, 256);
+    expect(sync.splits.train.examples).toHaveLength(1);
+    expect(sync.splits.train.examples[0]!.inputTokenIds.length).toBeGreaterThan(0);
+    expect(sync.splits.train.examples[0]!.inputTokenIds.length).toBeLessThan(256);
+
+    async function* readRecords() { yield short; }
+    const asyncDataset = await prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128,
+      sequenceLength: 256,
+      stride: 256,
+    });
+    const examples: BersaTrainingExample[] = [];
+    for await (const example of asyncDataset.createTrainingExamples()) examples.push(example);
+    expect(examples).toHaveLength(1);
+    expect(examples[0]!.inputTokenIds.length).toBe(sync.splits.train.examples[0]!.inputTokenIds.length);
+  });
+
   it("creates aligned next-token inputs and targets", () => {
     const dataset = buildBersaDataset([
       record("train-1", "La recherche scientifique produit des connaissances vérifiables.", "train"),
