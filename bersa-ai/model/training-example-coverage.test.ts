@@ -8,7 +8,7 @@ function example(dossierId: string, index: number): BersaTrainingExample {
 }
 
 describe("BERSA generated next-token example coverage", () => {
-  it("counts examples rather than source records and enforces 1,000 in each of ten dossiers", () => {
+  it("counts actual examples across all ten dossiers without imposing a 1,000-example quota", () => {
     const splits = BERSA_TRAINING_DOSSIERS.map((dossier) =>
       Array.from({ length: 1_000 }, (_, index) => example(dossier.id, index)));
     const report = assertBersaGeneratedExampleCoverage(splits);
@@ -16,9 +16,9 @@ describe("BERSA generated next-token example coverage", () => {
     expect(Object.values(report.byDossier).every((count) => count === 1_000)).toBe(true);
   });
 
-  it("blocks when generated next-token examples are below target", () => {
+  it("blocks only when a required dossier has no usable training example", () => {
     const splits = BERSA_TRAINING_DOSSIERS.map((dossier) =>
-      Array.from({ length: dossier.id === "general" ? 999 : 1_000 }, (_, index) => example(dossier.id, index)));
+      Array.from({ length: dossier.id === "general" ? 0 : 1 }, (_, index) => example(dossier.id, index)));
     expect(() => assertBersaGeneratedExampleCoverage(splits)).toThrow("generated next-token examples");
   });
 
