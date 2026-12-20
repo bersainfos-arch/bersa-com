@@ -72,8 +72,11 @@ describe("BERSA streaming durable trainer", () => {
     const initialized = initializeBersaModelWeights(config, { seed: 21, maxEstimatedTrainingBytes: 1_000_000 });
     const initialEmbeddingValues = initialized.weights.tokenEmbeddings.value.data.slice();
     const trainExamples: BersaTrainingExample[] = [
-      { recordId: "train-fr", language: "fr", dossierId: "general", inputTokenIds: [1, 2], targetTokenIds: [2, 3] },
-      { recordId: "train-ln", language: "ln", dossierId: "education", inputTokenIds: [1, 3], targetTokenIds: [3, 2] },
+      { recordId: "train-fr-1", language: "fr", dossierId: "general", inputTokenIds: [1, 2], targetTokenIds: [2, 3] },
+      { recordId: "train-ln-1", language: "ln", dossierId: "education", inputTokenIds: [1, 3], targetTokenIds: [3, 2] },
+      { recordId: "train-fr-2", language: "fr", dossierId: "general", inputTokenIds: [1, 2], targetTokenIds: [2, 3] },
+      { recordId: "train-ln-2", language: "ln", dossierId: "education", inputTokenIds: [1, 3], targetTokenIds: [3, 2] },
+      { recordId: "train-fr-3", language: "fr", dossierId: "general", inputTokenIds: [1, 2], targetTokenIds: [2, 3] },
     ];
     const validationExamples: BersaTrainingExample[] = [
       { recordId: "valid-fr", language: "fr", dossierId: "general", inputTokenIds: [1, 2], targetTokenIds: [2, 3] },
@@ -89,6 +92,8 @@ describe("BERSA streaming durable trainer", () => {
       },
     );
     expect(result.weights).toBe(initialized.weights);
+    expect(result.history[0]?.examplesTrained).toBe(5);
+    expect(result.optimizerState.step).toBe(5);
     expect(Array.from(result.weights.tokenEmbeddings.value.data)).not.toEqual(Array.from(initialEmbeddingValues));
     expect(result.history[0]?.validationByLanguage?.map((item) => item.groupId)).toEqual(["fr", "ln"]);
     expect(result.history[0]?.validationByDossier?.map((item) => item.groupId)).toEqual(["education", "general"]);
