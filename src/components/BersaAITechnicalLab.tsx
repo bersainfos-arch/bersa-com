@@ -1873,18 +1873,18 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <span className="block w-full min-w-0 break-all font-mono text-[11px] font-semibold leading-5 text-slate-800">{item.title}</span>
                 <span className={"block w-full min-w-0 whitespace-normal break-words text-xs font-semibold leading-5 " + (item.valid ? "text-green-700" : "text-red-700")}>{item.valid ? "Intégrité vérifiée" : item.detail}</span>
               </div>
-              {item.valid && <p className="text-xs leading-5 text-slate-600">Contrôle technique réussi. Aucune autorisation humaine n’est encore enregistrée : vous devrez l’accorder séparément avant l’indexation. Cette autorisation documentaire ne constitue pas une licence de réutilisation et ne rend pas le document admissible à l’entraînement.</p>}
+              {item.valid && <p className="text-xs leading-5 text-slate-600">Contrôle technique réussi. La licence et une preuve de droits ne sont pas demandées pour conserver le document dans la quarantaine ni pour l’indexer dans le corpus documentaire. Une confirmation humaine distincte sert uniquement à valider son classement dans votre corpus BERSA.</p>}
             </div>;
           })}
         </div>}
         {qualityReport.length > 0 && qualityReport.every((item) => item.valid) && <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
-          <p className="text-xs font-semibold text-amber-950">Autorisation humaine obligatoire</p>
-          <p className="text-xs leading-5 text-amber-900">En autorisant, vous confirmez uniquement l’indexation de ces documents dans le corpus documentaire BERSA. Vous n’accordez aucun droit d’auteur, aucune licence de réutilisation et aucune autorisation d’entraînement.</p>
+          <p className="text-xs font-semibold text-slate-900">Confirmation du classement documentaire</p>
+          <p className="text-xs leading-5 text-slate-700">Aucune licence ni preuve de droits n’est exigée pour cette étape d’indexation documentaire. Cette confirmation indique simplement que vous souhaitez classer les documents sélectionnés dans votre corpus BERSA. Elle ne lance pas l’entraînement du modèle.</p>
           <Button type="button" size="lg" variant={humanIndexApproval ? "outline" : "default"} className="min-h-12 w-full whitespace-normal"
             onClick={() => setHumanIndexApproval((current) => !current)}>
-            <ShieldCheck className="mr-2 size-4" />{humanIndexApproval ? "Retirer mon autorisation" : "J’autorise l’indexation documentaire"}
+            <ShieldCheck className="mr-2 size-4" />{humanIndexApproval ? "Annuler ma confirmation" : "Confirmer le classement documentaire"}
           </Button>
-          <p className="text-xs font-medium text-amber-950" role="status">{humanIndexApproval ? "Autorisation humaine donnée pour cette sélection." : "En attente de votre autorisation explicite."}</p>
+          <p className="text-xs font-medium text-amber-950" role="status">{humanIndexApproval ? "Classement confirmé pour cette sélection." : "Confirmation de classement en attente."}</p>
         </div>}
         <div className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-2">
           <Button type="button" size="lg" variant="outline" className="min-h-11 w-full" onClick={() => setWorkflowStep(2)}>← Précédent</Button>
@@ -1914,14 +1914,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Intégration terminée</h2></div>
-        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Confirmation humaine enregistrée. Documents indexés dans le corpus documentaire. Aucun entraînement n’a été lancé.</p>
+        {corpusIntegrationResult && <><p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900">Classement documentaire confirmé. Les documents sont indexés dans votre corpus BERSA. Aucun justificatif de licence n’a été demandé pour cette indexation ; aucun entraînement n’a été lancé.</p>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Nouveaux documents indexés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
           <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Documents déjà présents dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.alreadyIndexed}</p></div>
           <div className="col-span-2 grid grid-cols-3 gap-2">
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Nouveaux documents préparés</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.trainingPrepared}</p></div>
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Total dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.trainingTotal}</p></div>
-            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Hors entraînement</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rightsPending}</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Non préparés pour l’entraînement</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rightsPending}</p></div>
           </div>
           {corpusIntegrationResult.trainingImportErrors.length > 0 && <div className="col-span-2 space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
             <p className="text-xs font-semibold text-red-900">Préparation du corpus d’entraînement incomplète</p>
