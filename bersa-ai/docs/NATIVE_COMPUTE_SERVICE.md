@@ -47,20 +47,24 @@ Deux nouveaux modules permettent de préparer un hôte Node/Bun contrôlé par B
 Exemple de composition côté processus privé BERSA :
 
 ```ts
-import { BERSA_110M_CONFIG } from "../model/architecture";
+import { resolveBersaPrivateHostModelProfile } from "./private-host-model-profile";
 import { createBersaLMPrivateHostService } from "./bersa-lm-private-host.server";
 
+const profile = resolveBersaPrivateHostModelProfile(process.env["BERSA_AI_MODEL"]);
 const service = createBersaLMPrivateHostService({
-  modelId: process.env["BERSA_AI_MODEL"]?.trim() || BERSA_110M_CONFIG.name,
+  modelId: profile.config.name,
   model: {
-    modelName: BERSA_110M_CONFIG.name,
-    config: BERSA_110M_CONFIG,
+    modelName: profile.config.name,
+    config: profile.config,
     artifacts: {
-      maximumArtifactBytes: 512 * 1024 * 1024,
-      maximumTensorArtifactBytes: 256 * 1024 * 1024,
-      maximumFloat32WeightBytes: 512 * 1024 * 1024,
+      maximumArtifactBytes: 32 * 1024 * 1024,
+      maximumTensorArtifactBytes: profile.maximumTensorArtifactBytes,
+      maximumFloat32WeightBytes: profile.maximumTensorArtifactBytes,
     },
-    runtime: { maximumWeightBytes: 512 * 1024 * 1024, maximumNewTokens: 512 },
+    runtime: {
+      maximumWeightBytes: profile.maximumTensorArtifactBytes,
+      maximumNewTokens: 128,
+    },
   },
 });
 
