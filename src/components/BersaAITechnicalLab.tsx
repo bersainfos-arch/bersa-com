@@ -1045,12 +1045,14 @@ export function BersaAITechnicalLab({ owner }: Props) {
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({ documentId: document.document_id }),
       });
-      const result = await response.json().catch(() => ({})) as { error?: string; warning?: string };
+      const result = await response.json().catch(() => ({})) as { error?: string; warning?: string; retainedInCorpus?: boolean };
       if (!response.ok) throw new Error(result.error || "Suppression impossible.");
       setQuarantineDocuments((current) => current.filter((item) => item.document_id !== document.document_id));
       setSelectedQuarantineDocumentIds((current) => current.filter((id) => id !== document.document_id));
       setQualityReport((current) => current.filter((item) => item.documentId !== document.document_id));
-      setQuarantineMessage(result.warning || "Document supprimé de la quarantaine.");
+      setQuarantineMessage(result.retainedInCorpus
+        ? "Document retiré des étapes ; sa copie déjà indexée est conservée dans le corpus."
+        : result.warning || "Document supprimé de la quarantaine.");
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Suppression du document impossible.");
     } finally {
