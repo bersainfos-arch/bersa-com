@@ -170,7 +170,8 @@ export async function filterBersaCorpusDuplicates(
   // Validate storage namespace even when a caller supplies a cached manifest.
   const safeOptions = { prefix: safePart(options.prefix), corpusId: safePart(options.corpusId) };
   const current = manifest === undefined ? await readBersaCorpusStoreManifest(store, safeOptions) : manifest;
-  const committedKeys = new Set((current?.batches ?? []).map((batch) => batch.contentKey));
+  const committedBatches = new Map((current?.batches ?? []).map((batch) => [batch.contentKey, batch]));
+  const committedKeys = new Set(committedBatches.keys());
   const removedRecordIds = new Set(current?.removedRecordIds ?? []);
   const activeRecordsByKey = new Map<string, readonly PreparedCorpusRecord[]>();
   const accepted: PreparedCorpusRecord[] = [];
@@ -201,7 +202,7 @@ export async function filterBersaCorpusDuplicates(
       if (committedKeys.has(contentKey)) {
         let batchRecords = activeRecordsByKey.get(contentKey);
         if (!batchRecords) {
-          batchRecords = await readBersaPreparedCorpusBatch(store, contentKey);
+          batchRecords = await readBersaPreparedCorpusBatch(store, contentKey, committedBatches.get(contentKey)?.payloadSha256);
           activeRecordsByKey.set(contentKey, batchRecords);
         }
         if (batchRecords.some((existing) => !removedRecordIds.has(existing.id)
