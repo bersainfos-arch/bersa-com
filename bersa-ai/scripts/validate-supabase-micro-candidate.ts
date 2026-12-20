@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { BERSA_MICRO_CONFIG, countBersaParameters } from "../model/architecture";
+import { BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES } from "../model/micro-pilot-config";
 import { decodeBersaArtifactManifest, verifyBersaArtifactShards } from "../model/artifact-store";
 import { createServerBersaModelVersionRegistry } from "../model/model-version-registry.server";
 import type { BersaModelValidationReport, BersaModelVersionRecord } from "../model/model-version-registry";
@@ -183,7 +184,8 @@ async function main(): Promise<void> {
     const actualLanguageIds = validation.byLanguage.map((group) => group.groupId).sort();
     const actualDossierIds = validation.byDossier.map((group) => group.groupId).sort();
     if (validation.overall.examples !== validationReportExamples
-      || validation.overall.examples < 100 || test.overall.examples < 100
+      || validation.overall.examples < BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES
+    || test.overall.examples < BERSA_MICRO_MINIMUM_TEST_EXAMPLES
       || validation.overall.perplexity === null || validation.overall.perplexity > 100
       || test.overall.perplexity === null || test.overall.perplexity > 100
       || !closeEnough(validation.overall.loss, trainingReport.finalValidation.loss)
@@ -197,7 +199,9 @@ async function main(): Promise<void> {
         "BERSA candidate failed independent evaluation: validation=" + validation.overall.examples
         + " examples / perplexity " + String(validation.overall.perplexity)
         + ", test=" + test.overall.examples + " examples / perplexity " + String(test.overall.perplexity)
-        + ". Both held-out splits require at least 100 examples and perplexity at most 100; all detected languages are evaluated.",
+        + ". Held-out splits require at least " + BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES
+        + " validation and " + BERSA_MICRO_MINIMUM_TEST_EXAMPLES
+        + " test examples, with perplexity at most 100; all detected languages are evaluated.",
       );
     }
 
