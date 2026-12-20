@@ -958,8 +958,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
           onProgress: (progress, status) =>
             setQuarantineMessage("Reprise OCR · " + status + " · " + Math.round(progress * 100) + " %"),
         });
-        if (ocr.text.trim().length < 200 || ocr.pagesScanned < 1) {
-          throw new Error("OCR insuffisant : au moins 200 caractères et une page traitée sont nécessaires.");
+        if (!ocr.text.trim()) {
+          throw new Error("Aucun caractère n’a pu être reconnu. L’original reste conservé ; réessayez avec une meilleure numérisation.");
         }
       } else {
         setQuarantineMessage("Reprise de l’extraction native du fichier original…");
@@ -1083,20 +1083,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
       const idsToVerify = [...selectedQuarantineDocumentIds];
       // Le bouton « Vérifier » relance automatiquement les PDF/images dont l'OCR
       // est partiel ou trop court ; aucune action supplémentaire n'encombre l'étape 2.
-      const retryCandidates = quarantineDocuments.filter((document) =>
-        idsToVerify.includes(document.document_id)
-        && document.extraction_pending !== true
-        && (document.ocr_partial === true || document.extracted_characters < 200)
-        && (document.media_type === "application/pdf" || document.media_type.startsWith("image/")),
-      );
-      for (const document of retryCandidates) {
-        const replacementId = await retryQuarantinedDocumentOcr(document.document_id, document);
-        if (replacementId) {
-          const index = idsToVerify.indexOf(document.document_id);
-          if (index >= 0) idsToVerify[index] = replacementId;
-        }
-      }
-      setSelectedQuarantineDocumentIds(idsToVerify);
+      // Le contrôle vérifie l'intégrité du fichier et du texte, pas un seuil
+      // arbitraire de longueur ni le caractère complet/partiel d'un OCR.
+      // La reprise OCR reste une action explicite dans la quarantaine.
       const report = await Promise.all(idsToVerify.map(async (documentId) => {
         try {
           const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId), {
@@ -1111,14 +1100,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           const content = result.content.trim();
           const metadata = result.document;
           const metadataProblems: string[] = [];
-          if (content.length < 200) metadataProblems.push(
-            metadata.mediaType === "text/html" || metadata.mediaType === "application/xhtml+xml"
-              ? "page HTML trop courte : notice ou redirection, récupérer le texte intégral"
-              : "texte inférieur à 200 caractères exploitables",
-          );
-          if (metadata.ocrPartial === true) metadataProblems.push("OCR partiel : reprendre la reconnaissance du document original");
-          if (metadata.extractionPending === true) metadataProblems.push("OCR encore en attente : attendre la fin de l’extraction");
-          if (content.length > 500_000) metadataProblems.push("texte supérieur à 500 000 caractères");
+          if (!content.trim()) metadataProblems.push("aucun texte extrait ; reprendre le document original");
           if (result.integrityVerified !== true) metadataProblems.push("empreinte du texte non confirmée par le serveur");
           if (result.originalIntegrityVerified !== true) metadataProblems.push("empreinte du fichier original non confirmée");
           if (metadata.documentId !== documentId) metadataProblems.push("identifiant documentaire incohérent");
@@ -1183,6 +1165,12 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (!response.ok || result.indexed !== true) {
         throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
       }
+      const completedIds = new Set((result.documents || []).map((item) => item.documentId));
+      // Les documents intégrés quittent le flux de travail : leur original et
+      // leur index restent conservés dans le corpus durable.
+      setQuarantineDocuments((current) => current.filter((item) => !completedIds.has(item.document_id)));
+      setSelectedQuarantineDocumentIds((current) => current.filter((id) => !completedIds.has(id)));
+      setQualityReport((current) => current.filter((item) => !completedIds.has(item.documentId)));
       setCorpusIntegrationResult({
         accepted: result.archivedCount || 0,
         alreadyIndexed: result.alreadyIndexedCount || 0,
@@ -1448,7 +1436,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           <Button type="button" variant="outline" className="w-full justify-center" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => manualQuarantineFileInputRef.current?.click()}>
             <FileText className="mr-2 size-4" />Choisir un fichier
           </Button>
-          <input ref={manualQuarantineFileInputRef} id="bersa-step2-manual-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xhtml,.xml,.json,.csv,.md,.markdown,.tsv,.png,.jpg,.jpeg" className="hidden" onChange={(event) => {
+          <input ref={manualQuarantineFileInputRef} id="bersa-step2-manual-file" type="file" accept="*/*" className="hidden" onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             if (!file) return;
             const extension = file.name.split(".").pop()?.toLowerCase() || "";
