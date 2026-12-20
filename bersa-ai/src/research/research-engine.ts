@@ -211,14 +211,14 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
         // PDF link is useful, but its file format alone is not evidence of quality.
         + (source.contentFetched === true ? 5 : 0)
         + Math.min(3, Math.floor((source.excerpt?.length || 0) / 500))
-        + (source.downloadable === true ? 1 : 0),
+        + (source.downloadable === true ? 4 : 0),
       host: domainOf(source.url),
     };
   }).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
   const selected: T[] = [];
   const selectedKeys = new Set<string>();
   const domainCounts = new Map<string, number>();
-  const maxResults = Math.max(1, Math.min(30, limit));
+  const maxResults = Math.max(1, Math.min(100, limit));
   const category = (item: (typeof ranked)[number]): string => {
     const host = item.host;
     if (["reddit.com", "quora.com", "stackexchange.com", "stackoverflow.com", "youtube.com", "youtu.be", "x.com", "twitter.com", "facebook.com", "instagram.com", "tiktok.com", "linkedin.com", "medium.com", "substack.com", "wordpress.com", "blogspot.com", "researchgate.net", "academia.edu"].some((domain) => isDomain(host, domain))) return "discussion";
