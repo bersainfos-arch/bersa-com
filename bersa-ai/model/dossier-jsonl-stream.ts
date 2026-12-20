@@ -35,7 +35,7 @@ export async function* streamBersaDossierJsonlChunks(
 ): AsyncGenerator<BersaStreamingJsonlBatch, void, undefined> {
   const recordsPerBatch = options.recordsPerBatch ?? 500;
   const maxLineCharacters = options.maxLineCharacters ?? 1_000_000;
-  const maxTotalRecords = options.maxTotalRecords ?? 10_000_000;
+  const maxTotalRecords = options.maxTotalRecords ?? Number.MAX_SAFE_INTEGER;
   for (const [name, value] of Object.entries({ recordsPerBatch, maxLineCharacters, maxTotalRecords })) {
     if (!Number.isSafeInteger(value) || value < 1) throw new Error(`${name} must be a positive safe integer.`);
   }
