@@ -9,7 +9,6 @@ import {
 } from "./postgres-source-candidate-registry";
 
 export function getServerBersaPostgresSourceCandidateRegistry(options: {
-  readonly maximumCandidatesPerDossier?: number;
   readonly now?: () => Date;
 } = {}) {
   return createBersaPostgresSourceCandidateRegistry(
