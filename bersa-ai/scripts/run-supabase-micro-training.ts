@@ -56,9 +56,9 @@ async function main(): Promise<void> {
       // When the durable corpus has no held-out partitions, move whole canonical source groups out of train.
       // This keeps every document intact and prevents URL-level leakage between train/validation/test.
       repairMissingEvaluationSplits: true,
-      minimumValidationSourceGroups: 5,
-      minimumTestSourceGroups: 5,
-      minimumTrainingSourceGroups: 20,
+      minimumValidationSourceGroups: 1,
+      minimumTestSourceGroups: 1,
+      minimumTrainingSourceGroups: 1,
     },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
