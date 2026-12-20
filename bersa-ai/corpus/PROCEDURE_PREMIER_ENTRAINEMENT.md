@@ -9,7 +9,7 @@ Architecture cible : **GitHub = code et pilotage ; Supabase = données et résul
 |---|---|
 | Code, scripts, tests, workflows, paramètres versionnés et procédures | GitHub |
 | Candidats de sources, registre des versions et pointeur actif | Supabase PostgreSQL |
-| Textes approuvés, lots JSONL, manifestes, empreintes, checkpoints par époque, tokenizer, shards de poids et rapports | Supabase Storage, bucket privé dédié |
+| Textes techniquement validés, lots JSONL, manifestes, empreintes, checkpoints par époque, tokenizer, shards de poids et rapports | Supabase Storage, bucket privé dédié |
 | Calcul pendant une tâche | Runner GitHub Actions temporaire ou hôte de calcul réellement disponible |
 | Secrets de connexion | Secrets d'environnement GitHub ou secrets du serveur, jamais dans le code |
 
@@ -53,7 +53,7 @@ GitHub Actions peut lire les scripts et paramètres versionnés, exécuter le co
 
 Le workflow de découverte Crossref reste limité aux métadonnées et utilise `.github/workflows/bersa-corpus-discovery.yml` avec `bersa:corpus:discover-crossref-supabase`. Le contrôle `bersa:supabase:preflight` vérifie en lecture seule le bucket privé et les RPC des migrations 0021 et 0022. Le workflow manuel `.github/workflows/bersa-supabase-micro-training.yml` utilise le profil BERSA-MICRO, un délai maximal de 60 minutes, l'environnement GitHub `bersa-training` et les secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `BERSA_AI_STORAGE_BUCKET`. Il n'est jamais lancé automatiquement par un push. Il exige un corpus déjà préparé et un identifiant de version neuf ; aucune décision, preuve ou analyse de licence n'est demandée par le pipeline. Le script `bersa-ai/scripts/run-supabase-micro-training.ts` conserve le corpus et les sorties dans Supabase.
 
-Un runner CPU ne devient pas un GPU. La mesure mémoire ne prouve ni le débit d'entraînement, ni la qualité du modèle, ni la faisabilité d'un grand profil. Le premier pilote doit commencer par BERSA-MICRO sur un corpus réel approuvé et un benchmark de durée.
+Un runner CPU ne devient pas un GPU. La mesure mémoire ne prouve ni le débit d'entraînement, ni la qualité du modèle, ni la faisabilité d'un grand profil. Le premier pilote doit commencer par BERSA-MICRO sur un corpus réel techniquement validé et un benchmark de durée.
 
 ## 6. Secrets et sécurité
 
@@ -77,7 +77,7 @@ Ne jamais mettre la clé service-role dans `VITE_*`, dans un commit, un artefact
 - Aucun entraînement réel ni aucune version de modèle BERSA-LM n'est confirmé.
 - Le Worker Cloudflare répond, mais le moteur privé BERSA renvoie HTTP 503 et n'est pas raccordé ; la génération réelle est donc indisponible.
 
-**Conclusion :** la destination durable des données et des résultats est Supabase ; GitHub conserve les instructions, les paramètres non secrets et le code d'exécution. Le lancement réel reste bloqué tant que bucket, migrations, corpus approuvé et capacité du runner ne sont pas vérifiés.
+**Conclusion :** la destination durable des données et des résultats est Supabase ; GitHub conserve les instructions, les paramètres non secrets et le code d'exécution. Le lancement réel reste bloqué tant que bucket, migrations, corpus techniquement prêt et capacité du runner ne sont pas vérifiés.
 
 ### Précontrôle du corpus réel avant le pilote
 
@@ -141,7 +141,7 @@ Aucune commande locale ni installation sur le téléphone n'est nécessaire pour
 
 ### Ce que le succès du pilote prouvera — et ne prouvera pas
 
-Le pilote prouvera que le pipeline peut lire un corpus approuvé, entraîner un petit candidat sur le runner temporaire et sauvegarder les résultats dans Supabase. Il ne prouvera pas que BERSA-LM est déjà un modèle généraliste, qu'il rivalise avec les grands modèles, qu'il possède une connaissance complète du droit congolais ou qu'il peut être entraîné à grande échelle sans GPU. Pour cela, il faudra augmenter fortement le corpus, établir des évaluations indépendantes et disposer d'une capacité de calcul adaptée.
+Le pilote prouvera que le pipeline peut lire un corpus techniquement admis, entraîner un petit candidat sur le runner temporaire et sauvegarder les résultats dans Supabase. Il ne prouvera pas que BERSA-LM est déjà un modèle généraliste, qu'il rivalise avec les grands modèles, qu'il possède une connaissance complète du droit congolais ou qu'il peut être entraîné à grande échelle sans GPU. Pour cela, il faudra augmenter fortement le corpus, établir des évaluations indépendantes et disposer d'une capacité de calcul adaptée.
 
 ### Valeurs prudentes du premier lancement MICRO
 
