@@ -10,6 +10,8 @@ import { classifyBersaSourceDossier } from "../../../bersa-ai/model/dossier-sour
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { extractBersaOfficeArchiveText, extractBersaRtfText } from "../../../bersa-ai/model/office-archive-extraction";
+import { getBersaServerSupabaseArtifactStore } from "../../../bersa-ai/model/supabase-artifact-store.server";
+import { markBersaCorpusRecordsRemoved } from "../../../bersa-ai/model/corpus-batch-store";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
 
 const BUCKET = "bersa-lm-storage";
@@ -1230,6 +1232,14 @@ async function handleDeleteDocument(request) {
     }
     const extractedPath = String(document.storagePath || "");
     const originalPath = String(document.originalStoragePath || "");
+    // A durable JSONL batch is immutable. A deletion therefore publishes a
+    // manifest tombstone before removing quarantine files, so future training
+    // excludes this document even if its earlier import had lost its status update.
+    const removedFromTrainingCorpus = await markBersaCorpusRecordsRemoved(
+      getBersaServerSupabaseArtifactStore(),
+      { prefix: "corpora", corpusId: "bersa-general-20261216" },
+      [documentId],
+    );
     const expectedExtracted = "quarantine/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".txt";
     const originalParts = originalPath ? originalPath.split("/") : [];
     if (extractedPath !== expectedExtracted || (originalPath && (originalParts.length !== 4
@@ -1284,10 +1294,13 @@ async function handleDeleteDocument(request) {
       const { error: storageError } = await supabaseAdmin.storage.from(BUCKET).remove(paths);
       if (storageError) throw new Error("Suppression du stockage incomplète : " + storageError.message);
     }
-    const { data: deletedRows, error: deleteError } = await supabaseAdmin
-      .from("bersa_ai_extracted_documents").delete().eq("document_id", documentId).select("document_id");
+    const { data: deleteResult, error: deleteError } = await supabaseAdmin.rpc("bersa_delete_quarantined_document", {
+      p_document_id: documentId,
+      p_dossier_id: document.dossierId,
+      p_candidate_id: document.candidateId,
+    });
     if (deleteError) throw new Error("Fichiers supprimés, mais suppression du registre impossible : " + deleteError.message);
-    if (!Array.isArray(deletedRows) || deletedRows.length !== 1) {
+    if (!deleteResult || deleteResult.deleted !== true) {
       return Response.json({ error: "Les fichiers ont été nettoyés, mais la fiche n’est plus disponible dans le registre." }, { status: 404 });
     }
     return Response.json({
@@ -1295,6 +1308,8 @@ async function handleDeleteDocument(request) {
       documentId,
       storageCleaned: true,
       removedIndexFiles: indexedPaths.length,
+      removedFromTrainingCorpus: removedFromTrainingCorpus > 0,
+      candidateMetadataDeleted: deleteResult.candidateDeleted === true,
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Suppression du document impossible.";
