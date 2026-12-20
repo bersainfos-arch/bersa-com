@@ -1083,6 +1083,55 @@ export function BersaAITechnicalLab({ owner }: Props) {
         const disposition = originalResponse.headers.get("content-disposition") || "";
         const fileName = disposition.match(/filename="([^"]+)"/i)?.[1]
           || ("bersa-original-" + document.document_id.slice(0, 8));
+        const needsOcrRecovery = document.extraction_pending === true
+          || document.extraction_incomplete === true || document.ocr_partial === true;
+        const ocrCapableOriginal = document.media_type === "application/pdf"
+          || document.media_type.startsWith("image/");
+        if (needsOcrRecovery && ocrCapableOriginal) {
+          try {
+            setQuarantineMessage("Reprise de l’extraction du document conservé…");
+            const file = new File([blob], fileName, { type: document.media_type });
+            const { runBersaDocumentOcr } = await import("../../bersa-ai/model/document-ocr");
+            const ocr = await runBersaDocumentOcr(file, {
+              maximumPdfPages: 30_000,
+              maximumImageDimension: 1400,
+              onProgress: (progress, status) => {
+                setQuarantineMessage(status + " · " + Math.round(progress * 100) + "%");
+              },
+            });
+            if (!ocr.text.trim()) throw new Error("Aucun texte lisible reconnu ; l’original reste conservé.");
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            let binary = "";
+            for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+              binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+            }
+            const retry = await fetch("/api/bersa-corpus-document-quarantine", {
+              method: "POST",
+              headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+              body: JSON.stringify({
+                dossierId: document.dossier_id, candidateId: document.candidate_id,
+                sourceUrl: document.requested_url, sourceTitle: fileName,
+                sourceProvider: "BERSA-LM · reprise OCR",
+                sourceExcerpt: "Texte extrait de l’original conservé en quarantaine.",
+                sourceFileName: fileName, contentType: document.media_type,
+                sourceEncoding: "base64", acquisitionMethod: document.acquisition_method || "manual_file_upload",
+                sourceContent: btoa(binary), ocrText: ocr.text,
+                ocrPagesScanned: ocr.pagesScanned, ocrTotalPages: ocr.totalPages,
+                ocrPartial: ocr.pagesScanned < ocr.totalPages, ocrWarnings: ocr.warnings,
+                completedPendingDocumentId: document.document_id,
+              }),
+            });
+            const recovered = await retry.json() as { error?: string; extractionPending?: boolean; characterCount?: number };
+            if (!retry.ok) throw new Error(recovered.error || "Enregistrement du texte reconnu impossible.");
+            const refreshed = await loadQuarantinedDocuments(true);
+            setQuarantineMessage("Extraction reprise : " + (recovered.characterCount || ocr.text.length).toLocaleString()
+              + " caractères reconnus et conservés. " + (refreshed ? "Liste actualisée." : "Actualisez la liste pour vérifier le nouvel état."));
+            return;
+          } catch (error) {
+            setQuarantineMessage((error instanceof Error ? error.message : "Reprise OCR impossible.")
+              + " L’original va être téléchargé sans être supprimé.");
+          }
+        }
         const objectUrl = URL.createObjectURL(blob);
         const link = window.document.createElement("a");
         link.href = objectUrl;
