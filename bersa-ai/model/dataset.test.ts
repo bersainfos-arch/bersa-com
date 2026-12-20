@@ -240,9 +240,9 @@ describe("BERSA leakage-aware dataset builder", () => {
     const short = record("short-pilot-document", "Un texte court mais exploitable pour le pilote BERSA.", "validation");
     const result = splitBersaSingleDocumentPilotRecord(short, 64);
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe(short.id);
-    expect(result[0].split).toBe("train");
-    expect(result[0].text).toBe(short.text);
+    expect(result[0]?.id).toBe(short.id);
+    expect(result[0]?.split).toBe("train");
+    expect(result[0]?.text).toBe(short.text);
   });
 
   it("repairs missing held-out partitions by moving whole canonical source groups", async () => {
