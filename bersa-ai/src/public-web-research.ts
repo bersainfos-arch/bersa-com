@@ -22,7 +22,7 @@ export interface ResearchResult {
 }
 
 type WikiResponse = {
-  query?: { search?: Array<{ title: string; snippet: string; pageid: number }> };
+  query?: { pages?: Array<{ title?: string; pageid?: number; extract?: string; touched?: string }> };
 };
 type WikiRestResponse = { pages?: Array<{ title?: string; key?: string; excerpt?: string; id?: number }> };
 type CrossrefResponse = {
@@ -48,21 +48,24 @@ async function searchWikipedia(query: string, signal?: AbortSignal): Promise<Res
   const settled = await Promise.allSettled(languages.map(async (language) => {
     const apiUrl = new URL("https://" + language + ".wikipedia.org/w/api.php");
     apiUrl.search = new URLSearchParams({
-      action: "query", list: "search", srsearch: query, srlimit: "15",
-      srwhat: "text", srprop: "snippet|timestamp", format: "json",
-      formatversion: "2", origin: "*",
+      action: "query", generator: "search", gsrsearch: query, gsrlimit: "12",
+      prop: "extracts", exintro: "1", explaintext: "1", exchars: "1800",
+      format: "json", formatversion: "2", origin: "*",
     }).toString();
     let primary: ResearchSource[] = [];
     try {
       const response = await fetch(apiUrl, { signal: boundedResearchSignal(signal, 4800), headers: { Accept: "application/json" } });
       if (!response.ok) throw new Error("MediaWiki HTTP " + response.status);
       const data = await response.json() as WikiResponse;
-      primary = (data.query?.search ?? []).map((item) => ({
-        title: item.title,
-        url: "https://" + language + ".wikipedia.org/?curid=" + item.pageid,
-        excerpt: cleanText(item.snippet).slice(0, 700),
-        provider: "Wikimedia" as const,
-      }));
+      primary = (data.query?.pages ?? []).flatMap((item) => {
+        const title = item.title?.trim() || "";
+        const excerpt = cleanText(item.extract || "");
+        if (!title || excerpt.length < 80) return [];
+        return [{ title: "Wikipédia (" + language + ") — " + title,
+          url: "https://" + language + ".wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_")),
+          excerpt: excerpt.slice(0, 1800), provider: "Wikimedia" as const,
+          contentFetched: true, ...(item.touched ? { updatedAt: item.touched } : {}) }];
+      });
     } catch {
       // Le point d’accès REST prend le relais sans bloquer les autres fournisseurs.
     }
@@ -101,12 +104,21 @@ async function searchWikipedia(query: string, signal?: AbortSignal): Promise<Res
 }
 
 
-type OpenAlexResponse = { results?: Array<{ id?: string; title?: string; doi?: string; publication_year?: number; primary_location?: { landing_page_url?: string | null; pdf_url?: string | null; is_oa?: boolean }; best_oa_location?: { landing_page_url?: string | null; pdf_url?: string | null }; open_access?: { is_oa?: boolean; oa_url?: string | null }; authorships?: Array<{ author?: { display_name?: string } }> }> };
+type OpenAlexResponse = { results?: Array<{ id?: string; title?: string; doi?: string; publication_year?: number; abstract_inverted_index?: Record<string, number[]>; primary_location?: { landing_page_url?: string | null; pdf_url?: string | null; is_oa?: boolean }; best_oa_location?: { landing_page_url?: string | null; pdf_url?: string | null }; open_access?: { is_oa?: boolean; oa_url?: string | null }; authorships?: Array<{ author?: { display_name?: string } }> }> };
 type OpenAlexPublisherResponse = { results?: Array<{ id?: string; display_name?: string; homepage_url?: string | null; country_code?: string | null; works_count?: number }> };
 type OpenAlexSourceResponse = { results?: Array<{ id?: string; display_name?: string; type?: string; host_organization_name?: string | null; homepage_url?: string | null; works_count?: number }> };
 type CrossrefMemberResponse = { message?: { items?: Array<{ id?: number; "primary-name"?: string; location?: string; prefixes?: string[]; "total-dois"?: number }> } };
 
 /** OpenAlex IDs are normally absolute URLs; tolerate short IDs from older API fixtures. */
+function decodeOpenAlexAbstract(index?: Record<string, number[]>): string {
+  if (!index || typeof index !== "object") return "";
+  const words: string[] = [];
+  for (const [word, positions] of Object.entries(index)) {
+    for (const position of positions) if (Number.isInteger(position) && position >= 0 && position < 100_000) words[position] = word;
+  }
+  return words.filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
+}
+
 function openAlexRecordUrl(id: string): string {
   const value = id.trim();
   if (/^https:\/\/openalex\.org\/[A-Z][0-9A-Za-z]+$/i.test(value)) return value;
@@ -230,10 +242,11 @@ async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<Rese
     const title = item.title?.trim();
     const openPdf = item.best_oa_location?.pdf_url || item.primary_location?.pdf_url;
     const openLanding = item.open_access?.is_oa ? (item.open_access.oa_url || item.best_oa_location?.landing_page_url || item.primary_location?.landing_page_url) : undefined;
-    const link = openPdf || openLanding || item.doi || item.primary_location?.landing_page_url || item.id;
+    const link = openLanding || item.primary_location?.landing_page_url || item.doi || openPdf || item.id;
     if (!title || !link) return [];
     const authors = (item.authorships ?? []).slice(0, 3).map((entry) => entry.author?.display_name).filter(Boolean).join(", ");
-    return [{ title, url: link.startsWith("http") ? link : "https://doi.org/" + link.replace("https://doi.org/", ""), excerpt: [authors, item.publication_year ? String(item.publication_year) : "", openPdf ? "PDF en libre accès détecté" : openLanding ? "Version intégrale en libre accès détectée" : "Notice bibliographique OpenAlex ; accès intégral non confirmé."].filter(Boolean).join(" · "), provider: "OpenAlex" as const, downloadable: Boolean(openPdf || openLanding), ...(item.publication_year ? { publishedAt: String(item.publication_year) } : {}) }];
+    const abstract = decodeOpenAlexAbstract(item.abstract_inverted_index);
+    return [{ title, url: link.startsWith("http") ? link : "https://doi.org/" + link.replace("https://doi.org/", ""), excerpt: [authors, item.publication_year ? String(item.publication_year) : "", abstract, openPdf ? "PDF en libre accès détecté" : openLanding ? "Page intégrale en libre accès détectée" : "Notice bibliographique OpenAlex ; accès intégral non confirmé."].filter(Boolean).join(" · ").slice(0, 2400), provider: "OpenAlex" as const, contentFetched: abstract.length >= 100, downloadable: Boolean(openPdf), ...(item.publication_year ? { publishedAt: String(item.publication_year) } : {}) }];
   });
 }
 
