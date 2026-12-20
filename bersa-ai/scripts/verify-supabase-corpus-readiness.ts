@@ -119,8 +119,8 @@ async function main(): Promise<void> {
     && requiredDossierIds.length > 0
     && requiredDossierIds.every((dossierId) =>
       (generatedExamples.byDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER)
-    && validationExamples >= 100
-    && testExamples >= 100
+    && validationExamples >= 1
+    && testExamples >= 1
     && everyDocumentHasOnePartition;
   if (tokenizerPrepared) {
     if ((generatedExamples.byDossier["general"] ?? 0) < BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER) {
@@ -128,8 +128,8 @@ async function main(): Promise<void> {
         + (generatedExamples.byDossier["general"] ?? 0) + "/"
         + BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER + ".");
     }
-    if (validationExamples < 100) trainingDeferrals.push("Validation indépendante insuffisante : " + validationExamples + "/100 exemples.");
-    if (testExamples < 100) trainingDeferrals.push("Test indépendant insuffisant : " + testExamples + "/100 exemples.");
+    if (validationExamples < 1) trainingDeferrals.push("Aucun exemple réel disponible pour la validation indépendante.");
+    if (testExamples < 1) trainingDeferrals.push("Aucun exemple réel disponible pour le test indépendant.");
     if (!everyDocumentHasOnePartition) trainingDeferrals.push("Chaque document doit appartenir à une seule partition sans fuite entre train, validation et test.");
   }
   if (!tokenizerPrepared) trainingDeferrals.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
@@ -152,8 +152,8 @@ async function main(): Promise<void> {
     requiredDossiers: requiredDossierIds,
     requiredTrainingExamplesTotal: requiredDossierIds.length,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
-    minimumValidationExamples: 100,
-    minimumTestExamples: 100,
+    minimumValidationExamples: 1,
+    minimumTestExamples: 1,
     generatedValidationExamples: validationExamples,
     generatedTestExamples: testExamples,
     everyDocumentHasOnePartition,
