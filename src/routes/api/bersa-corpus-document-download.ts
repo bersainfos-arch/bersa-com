@@ -71,27 +71,40 @@ async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | nul
   let doi = "";
   try {
     const url = new URL(sourceUrl);
-    if (!/(^|\.)doi\.org$/i.test(url.hostname)) return null;
-    doi = decodeURIComponent(url.pathname.replace(/^\//, "")).trim();
+    if (!/(^|\\.)doi\\.org$/i.test(url.hostname)) return null;
+    doi = decodeURIComponent(url.pathname.replace(/^\\//, "")).trim();
   } catch { return null; }
-  if (!/^10\.\d{4,9}\/[a-z0-9._;()/:+-]+$/i.test(doi)) return null;
+  if (!/^10\\.\\d{4,9}\\/[a-z0-9._;()/:+-]+$/i.test(doi)) return null;
+  const candidates: string[] = [];
   try {
     const endpoint = "https://api.openalex.org/works/https://doi.org/" + doi;
     const response = await fetch(endpoint, {
       headers: { accept: "application/json", "user-agent": "BERSA-LM-OpenAccessResolver/1.0" },
       signal: AbortSignal.timeout(5000), cache: "no-store",
     });
-    if (!response.ok) return null;
-    const work = await response.json() as { best_oa_location?: { pdf_url?: string | null }; locations?: Array<{ pdf_url?: string | null }> };
-    const candidates = [work.best_oa_location?.pdf_url, ...(work.locations || []).map((item) => item.pdf_url)];
-    for (const candidate of candidates) {
-      if (typeof candidate !== "string" || !candidate.trim()) continue;
-      try {
-        const pdfUrl = safeUrl(candidate);
-        if (/\.pdf(?:$|[?#])/i.test(pdfUrl.pathname + pdfUrl.search)) return pdfUrl;
-      } catch { /* Ignore unsafe or malformed provider URLs. */ }
+    if (response.ok) {
+      const work = await response.json() as { best_oa_location?: { pdf_url?: string | null }; locations?: Array<{ pdf_url?: string | null }> };
+      candidates.push(work.best_oa_location?.pdf_url || "", ...(work.locations || []).map((item) => item.pdf_url || ""));
     }
-  } catch { /* Provider failures never bypass source access policies. */ }
+  } catch { /* Try Crossref metadata next. */ }
+  if (!candidates.some(Boolean)) {
+    try {
+      const response = await fetch("https://api.crossref.org/works/" + encodeURIComponent(doi), {
+        headers: { accept: "application/json", "user-agent": "BERSA-LM-OpenAccessResolver/1.0" },
+        signal: AbortSignal.timeout(5000), cache: "no-store",
+      });
+      if (response.ok) {
+        const result = await response.json() as { message?: { link?: Array<{ URL?: string; "content-type"?: string }> } };
+        candidates.push(...(result.message?.link || [])
+          .filter((item) => /pdf/i.test((item["content-type"] || "") + " " + (item.URL || "")))
+          .map((item) => item.URL || ""));
+      }
+    } catch { /* Metadata lookup is best-effort and never bypasses robots rules. */ }
+  }
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try { return safeUrl(candidate); } catch { /* Ignore unsafe provider URLs. */ }
+  }
   return null;
 }
 function safeUrl(raw: string) {
@@ -266,6 +279,7 @@ async function handleDownload(request: Request) {
       }
     }
     const originalSourceUrl = candidate.canonicalUrl;
+    let resolvedOpenAccessPdf = false;
     let current = safeUrl(candidate.canonicalUrl);
     let fetched;
     try {
@@ -278,6 +292,7 @@ async function handleDownload(request: Request) {
       const openPdf = await resolveOpenAccessPdfFromDoi(originalSourceUrl);
       if (!openPdf) throw new Error("La page DOI bloque la lecture automatisée et aucun PDF en accès ouvert n’a été trouvé dans les métadonnées publiques. Vous pouvez ajouter manuellement le PDF depuis votre navigateur.");
       current = openPdf;
+      resolvedOpenAccessPdf = true;
       fetched = await fetchTrustedDocument(current);
     }
     let response = fetched.response;
@@ -286,6 +301,7 @@ async function handleDownload(request: Request) {
       const openPdf = await resolveOpenAccessPdfFromDoi(originalSourceUrl);
       if (openPdf) {
         current = openPdf;
+        resolvedOpenAccessPdf = true;
         fetched = await fetchTrustedDocument(current);
         response = fetched.response;
         current = fetched.url;
@@ -312,6 +328,7 @@ async function handleDownload(request: Request) {
         || /verify[_-]?human|captcha|challenge|access[-_]?denied|\/login(?:\/|$)/i.test(current.pathname + current.search);
     }
     const isPdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+    if (resolvedOpenAccessPdf && !isPdfSignature) throw new Error("Le dépôt public annoncé comme PDF n’a pas fourni un fichier PDF valide.");
     if (contentType === "application/octet-stream" && isPdfSignature) contentType = "application/pdf";
     const isDocxSignature = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
     const docxFileName = /\.docx(?:$|[?#])/i.test(current.pathname) || /\.docx\b/i.test(response.headers.get("content-disposition") || "");
