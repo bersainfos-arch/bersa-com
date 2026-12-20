@@ -130,17 +130,26 @@ export async function* streamHostedBersaResponse(
     boundedMessages.unshift({ role: message.role, content });
     remainingBytes -= encoder.encode(content).byteLength;
   }
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-  const accessToken = sessionData.session?.access_token;
-  if (sessionError || !accessToken) {
-    throw new Error("Connectez-vous à votre compte BERSA pour utiliser le chat.");
+  // Le moteur documentaire expérimental peut répondre aux visiteurs sans compte.
+  // Si une session existe, son jeton est transmis pour les services privés ; sinon
+  // le Worker n'autorise que son mode public borné, jamais une inférence privée.
+  let accessToken = "";
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    accessToken = sessionData.session?.access_token ?? "";
+  } catch {
+    // Une session absente ne bloque pas le mode public expérimental.
   }
   for (let attempt = 0; attempt < 2; attempt++) {
     if (signal?.aborted) throw new DOMException("Génération annulée", "AbortError");
     try {
       response = await fetch("/api/bersa-ai/chat", {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "text/event-stream", authorization: "Bearer " + accessToken },
+        headers: {
+          "content-type": "application/json",
+          accept: "text/event-stream",
+          ...(accessToken ? { authorization: "Bearer " + accessToken } : {}),
+        },
         body: JSON.stringify({
           messages: boundedMessages,
           ...(options.researchContext ? { researchContext: truncateUtf8(options.researchContext, 10_000) } : researchContext ? { researchContext: truncateUtf8(researchContext, 10_000) } : {}),
