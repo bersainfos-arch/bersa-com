@@ -440,8 +440,8 @@ export async function markBersaCorpusRecordsRemoved(
   const requested = new Set(recordIds);
   const found = new Set<string>();
   const batchByKey = new Map(current.batches.map((batch) => [batch.contentKey, batch]));
-  // The ID index normally locates the single batch directly. Fall back to a
-  // full manifest scan only for legacy or interrupted index publications.
+  // A batch is published to the manifest only after its per-record ID
+  // pointers are stored, so a missing pointer means the record was not committed.
   for (const recordId of requested) {
     const markerBytes = await store.get(indexKey(prefix, corpusId, "ids", recordId));
     if (!markerBytes) continue;
@@ -455,13 +455,6 @@ export async function markBersaCorpusRecordsRemoved(
     if (!batch) continue;
     const records = await readBersaPreparedCorpusBatch(store, contentKey, batch.payloadSha256);
     if (records.some((record) => record.id === recordId)) found.add(recordId);
-  }
-  if (found.size < requested.size) {
-    for (const batch of current.batches) {
-      const records = await readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256);
-      for (const record of records) if (requested.has(record.id)) found.add(record.id);
-      if (found.size === requested.size) break;
-    }
   }
   if (!found.size) return 0;
   const removedRecordIds = [...new Set([...(current.removedRecordIds ?? []), ...found])].sort();
