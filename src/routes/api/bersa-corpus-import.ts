@@ -257,7 +257,7 @@ async function handleImport(request: Request): Promise<Response> {
       newlyRejectedRecords: report.newlyRejectedRecords,
       preparationDuplicates: report.preparationDuplicates,
       rejectionReasons: report.rejectionReasons,
-      totalAcceptedRecords: report.manifest.acceptedRecords,
+      totalAcceptedRecords: Math.max(0, report.manifest.acceptedRecords - (report.manifest.removedRecordIds?.length || 0)),
       totalRejectedRecords: report.manifest.rejectedRecords,
       persistentStore: "Supabase private Storage",
       verifiedQuarantineDocuments: verification.verified,
