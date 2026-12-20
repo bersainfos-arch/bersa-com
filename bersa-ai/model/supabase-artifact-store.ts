@@ -77,7 +77,7 @@ export function createBersaSupabaseArtifactStore(
           // The filesystem/test corpus namespace is singular; keep only BERSA IDs mutable.
           || /^corpus\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/manifest\.json$/.test(key)
           || /^corpus\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content)\/[A-Za-z0-9._%-]+\.json$/.test(key)
-          || /^training-sessions\/[a-zA-Z0-9][a-zA-Z0-9_-]{2,79}\/session\.json$/.test(key));
+          || /^training-sessions\/[a-zA-Z0-9][a-zA-Z0-9_-]{2,79}\/session\.json$/.test(key)\n          // The latest checkpoint journal is a mutable pointer; epoch checkpoint blobs remain immutable.\n          || /^training\/checkpoints\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/micro-[a-zA-Z0-9._-]{3,72}\/[a-f0-9]{16}\/latest\.json$/.test(key));
       if (metadata["bersa-mutable"] === "true" && !mutableRegistryRecord) {
         throw new Error("Only explicitly allowlisted BERSA model or corpus registry control records may be updated.");
       }
