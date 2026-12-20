@@ -96,6 +96,31 @@ vi.mock("../../../bersa-ai/model/document-source-url", () => ({
 
 import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
 
+describe("BERSA corpus archive subrequest budget", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("rejects oversized archive requests before reading any document", async () => {
+    const ids = [
+      "8a3b5c7d-1234-4234-9234-123456789abc",
+      "8a3b5c7d-1234-4234-9234-123456789abd",
+      "8a3b5c7d-1234-4234-9234-123456789abe",
+    ];
+    const response = await handleBersaCorpusDocumentQuarantine(new Request(
+      "https://bersa.test/api/bersa-corpus-document-quarantine",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer test", "content-type": "application/json" },
+        body: JSON.stringify({ mode: "archive", collectionId: "collection-a", documentIds: ids }),
+      },
+    ));
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain("deux documents maximum");
+    expect(fixtures.rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("BERSA quarantine permanent deletion", () => {
   beforeEach(() => {
     vi.clearAllMocks();
