@@ -37,8 +37,8 @@ async function main(): Promise<void> {
     storage: { prefix: "corpora", corpusId: pilot.corpusId },
     config: micro.config,
     // Incremental pilot: every technically validated source document is included.
-    // Its text is segmented without overlap into train/validation/test before
-    // tokenization. A short context allows a first pilot from documents meeting the 200-character extraction floor.
+    // Each document keeps its preassigned train, validation or test partition;
+    // no source is split across partitions and no document-count cap is applied.
     allowSingleDocumentPilot: true,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
