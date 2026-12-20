@@ -123,7 +123,10 @@ export async function extractBersaPdfText(
   if (headerOffset < 0) {
     return result("", "unsupported", ["Signature PDF introuvable dans les 1 024 premiers octets."]);
   }
-  const pdfInput = headerOffset === 0 ? input : input.subarray(headerOffset);
+  // Keep the original byte offsets intact. PDF cross-reference tables store
+  // absolute offsets from the beginning of the file; stripping a scanner
+  // prefix before parsing can invalidate an otherwise readable PDF.
+  const pdfInput = input;
 
   const parser = options.parser ?? await defaultPdfParser();
   let document: BersaPdfDocument | undefined;
