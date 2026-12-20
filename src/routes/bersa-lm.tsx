@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { BersaAITechnicalLab } from "@/components/BersaAITechnicalLab";
 import { useAuth } from "@/hooks/use-auth";
-import { listKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
 
 export const Route = createFileRoute("/bersa-lm")({
   head: () => ({
@@ -18,24 +16,9 @@ export const Route = createFileRoute("/bersa-lm")({
 function BersaLMPage() {
   const { user } = useAuth();
   const owner = user?.id ?? "guest";
-  const [items, setItems] = useState<KnowledgeItem[]>([]);
-
-  useEffect(() => {
-    let active = true;
-    void listKnowledge(owner)
-      .then((result) => { if (active) setItems(result); })
-      .catch(() => { if (active) setItems([]); });
-    return () => { active = false; };
-  }, [owner]);
-
   return (
     <AppShell>
-      <BersaAITechnicalLab
-        owner={owner}
-        items={items}
-        engineReady={false}
-        onActivateEngine={() => undefined}
-      />
+      <BersaAITechnicalLab owner={owner} />
     </AppShell>
   );
 }
