@@ -60,7 +60,8 @@ Un runner CPU ne devient pas un GPU. La mesure mémoire ne prouve ni le débit d
 Variables serveur attendues :
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY` — secret serveur uniquement
-- `BERSA_AI_STORAGE_BUCKET` — remplacement facultatif du bucket par défaut `bersa-lm-storage`\n- `BERSA_TRAINING_OPERATOR_USER_IDS` — UUID Supabase des opérateurs autorisés à importer (Cloudflare uniquement)
+- `BERSA_AI_STORAGE_BUCKET` — remplacement facultatif du bucket par défaut `bersa-lm-storage`
+- `BERSA_TRAINING_OPERATOR_USER_IDS` — UUID Supabase des opérateurs autorisés à importer (Cloudflare uniquement)
 
 Ne jamais mettre la clé service-role dans `VITE_*`, dans un commit, un artefact téléchargeable ou les logs. Ne pas lancer le workflow d'entraînement depuis une contribution externe non fiable. Ne pas appliquer de migration ni modifier les politiques de stockage sans autorisation explicite.
 
