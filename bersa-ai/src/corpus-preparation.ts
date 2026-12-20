@@ -17,6 +17,35 @@ export type CorpusAuthorization =
 
 export type CorpusSplit = "train" | "validation" | "test";
 
+export interface BersaCorpusSourceMetadata {
+  authors?: string[];
+  publicationDate?: string;
+  doi?: string;
+  abstract?: string;
+  metadataText?: string;
+  provider?: string;
+  publisher?: string;
+  finalUrl?: string;
+  mediaType?: string;
+  format?: string;
+  pageCount?: number;
+  wordCount?: number;
+  paragraphCount?: number;
+  extractedCharacters?: number;
+  extractionMethod?: string;
+  extractionPending?: boolean;
+  ocrPagesScanned?: number;
+  ocrPartial?: boolean;
+  extractionWarnings?: string[];
+  sourceByteLength?: number;
+  sha256?: string;
+  originalSha256?: string;
+  acquisitionMethod?: string;
+  capturedAt?: string;
+  requestedUrl?: string;
+  originalFileName?: string;
+}
+
 export interface CorpusInputRecord {
   id: string;
   title: string;
@@ -25,6 +54,8 @@ export interface CorpusInputRecord {
   authorization: CorpusAuthorization;
   sourceUrl?: string;
   attribution?: string;
+  /** Full extraction and provenance metadata retained with the training record. */
+  sourceMetadata?: BersaCorpusSourceMetadata;
   /** Logical training dossier; defaults to the shared general corpus. */
   dossierId?: string;
   /** Must be explicitly true for user-provided material. */
@@ -53,6 +84,7 @@ export interface PreparedCorpusRecord {
   authorization: CorpusAuthorization;
   sourceUrl?: string;
   attribution?: string;
+  sourceMetadata?: BersaCorpusSourceMetadata;
   dossierId?: string;
   /** Optional legacy metadata; never required for corpus admission. */
   rightsReview?: CorpusInputRecord["rightsReview"];
@@ -158,12 +190,14 @@ export function prepareTrainingCorpus(
   for (const input of inputs) {
     const id = input.id.trim();
     const title = input.title.trim().slice(0, 300);
-    const text = normalizeCorpusText(input.text);
+    // Preserve the exact extracted text in durable records. Normalization is
+    // reserved for fingerprints; it must not rewrite accents, spacing or lines.
+    const text = typeof input.text === "string" ? input.text : "";
     const language = input.language.trim();
 
     if (!id) { rejected.push({ id: "(sans identifiant)", reason: "Identifiant absent." }); continue; }
     if (!input.includeInTraining) { rejected.push({ id, reason: "Inclusion dans l'entraînement non autorisée explicitement." }); continue; }
-    if (!title || text.length < 40) { rejected.push({ id, reason: "Titre absent ou texte trop court (minimum 40 caractères)." }); continue; }
+    if (!title || text.trim().length < 40) { rejected.push({ id, reason: "Titre absent ou texte trop court (minimum 40 caractères)." }); continue; }
     if (text.length > maxCharactersPerRecord) {
       rejected.push({ id, reason: `Texte trop long (${text.length} caractères ; maximum ${maxCharactersPerRecord}) : découpage documentaire requis.` });
       continue;
@@ -213,6 +247,13 @@ export function prepareTrainingCorpus(
       authorization: input.authorization as PreparedCorpusRecord["authorization"],
       sourceUrl,
       attribution: attribution.slice(0, 500),
+      ...(input.sourceMetadata ? {
+        sourceMetadata: {
+          ...input.sourceMetadata,
+          ...(Array.isArray(input.sourceMetadata.authors) ? { authors: [...input.sourceMetadata.authors] } : {}),
+          ...(Array.isArray(input.sourceMetadata.extractionWarnings) ? { extractionWarnings: [...input.sourceMetadata.extractionWarnings] } : {}),
+        },
+      } : {}),
       ...(input.dossierId?.trim() ? { dossierId: input.dossierId.trim() } : {}),
       ...(input.rightsReview ? { rightsReview: { ...input.rightsReview } } : {}),
       contentFingerprint: fingerprint,
