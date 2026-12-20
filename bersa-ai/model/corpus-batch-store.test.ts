@@ -467,6 +467,27 @@ describe("BERSA durable corpus batch store", () => {
     expect(index.contentKey).toBe("corpus/document-index/batches/science/00000001.json");
   });
 
+  it("rebuilds all missing document indexes from checksum-verified committed batches", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "document-index-rebuild" };
+    const input = {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [{ ...record, sourceMetadata: { mediaType: "application/pdf" } }],
+      rejectedCount: 0,
+    };
+    await appendBersaPreparedCorpusBatch(store, options, input);
+    store.values.delete("corpus/document-index-rebuild/index/documents/record-1.json");
+    store.values.delete("corpus/document-index-rebuild/index/ids/record-1.json");
+    store.values.delete("corpus/document-index-rebuild/index/content/" + encodeURIComponent(record.contentFingerprint) + ".json");
+
+    const report = await rebuildBersaCorpusDocumentIndexes(store, options);
+    expect(report).toEqual({ scannedRecords: 1, indexedRecords: 1, removedRecords: 0 });
+    const bytes = await store.get("corpus/document-index-rebuild/index/documents/record-1.json");
+    expect(JSON.parse(new TextDecoder().decode(bytes!))).toMatchObject({
+      documentId: "record-1", mediaType: "application/pdf", active: true,
+    });
+  });
+
   it("repairs malformed deduplication pointers instead of blocking a valid document", async () => {
     const store = new MemoryStore();
     const options = { prefix: "corpus", corpusId: "repair-index" };
