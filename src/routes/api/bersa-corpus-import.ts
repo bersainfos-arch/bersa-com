@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 // 4.5M Unicode characters can require up to ~18 MiB in UTF-8; leave JSON overhead headroom.
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
-const MAX_JSONL_CHARACTERS = 4_1_000_000;
+const MAX_JSONL_CHARACTERS = 4_500_000;
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
   "history-culture", "technology", "economy-development", "health", "environment",
@@ -112,73 +112,89 @@ function canonicalAdmissionUrl(raw: string): string {
 }
 
 /** Require each JSONL record to be an exact copy of its private quarantined source. */
-async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise<{ verified: number; sanitizedJsonl: string }> {
+async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise<{
+  verified: number;
+  rejected: Array<{ documentId: string; reason: string }>;
+  sanitizedJsonl: string;
+}> {
   const rows = jsonl.split(/\r?\n/).filter((line) => line.trim());
   const seenDocuments = new Set<string>();
-  let verified = 0;
   const sanitizedRecords: Record<string, unknown>[] = [];
+  const rejected: Array<{ documentId: string; reason: string }> = [];
   for (let offset = 0; offset < rows.length; offset += 8) {
     const results = await Promise.all(rows.slice(offset, offset + 8).map(async (line) => {
-      let record: Record<string, unknown>;
+      let documentId = "";
       try {
         const parsed: unknown = JSON.parse(line);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid");
-        record = parsed as Record<string, unknown>;
-      } catch { throw new Error("JSONL invalide : provenance impossible à vérifier."); }
-      const documentId = typeof record.quarantineDocumentId === "string" ? record.quarantineDocumentId : "";
-      const candidateId = typeof record.candidateId === "string" ? record.candidateId : "";
-      if (!/^[0-9a-f-]{36}$/i.test(documentId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
-        throw new Error("Chaque document doit fournir quarantineDocumentId et candidateId valides.");
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("JSONL invalide.");
+        const record = parsed as Record<string, unknown>;
+        documentId = typeof record.quarantineDocumentId === "string" ? record.quarantineDocumentId : "";
+        const candidateId = typeof record.candidateId === "string" ? record.candidateId : "";
+        if (!/^[0-9a-f-]{36}$/i.test(documentId) || !/^[a-f0-9]{64}$/.test(candidateId)) {
+          throw new Error("Identifiants de document ou de candidat invalides.");
+        }
+        if (seenDocuments.has(documentId)) throw new Error("Document déjà présent dans cette demande.");
+        seenDocuments.add(documentId);
+        const { data: document, error } = await supabaseAdmin.rpc("bersa_get_extracted_document", { p_document_id: documentId });
+        if (error) throw new Error("Vérification du document privé impossible : " + error.message);
+        if (!document || document.dossierId !== dossierId || document.candidateId !== candidateId
+          || document.storageBucket !== "bersa-lm-storage" || typeof document.storagePath !== "string"
+          || !document.storagePath.startsWith("quarantine/" + dossierId + "/" + candidateId + "/")
+          || document.trainingEligible !== true || document.extractionStatus !== "quarantined"
+          || typeof document.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(document.sha256)) {
+          throw new Error("Document absent, non conforme ou non éligible dans la quarantaine de ce dossier.");
+        }
+        const { data: file, error: downloadError } = await supabaseAdmin.storage.from("bersa-lm-storage").download(document.storagePath);
+        if (downloadError || !file) throw new Error("Fichier privé lié à la source introuvable.");
+        const sourceText = await file.text();
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceText));
+        const actualSha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+        if (actualSha256 !== document.sha256 || record.text !== sourceText
+          || sourceText.trim().length < 200 || sourceText.length > 1_000_000) {
+          throw new Error("Texte extrait différent de l'original vérifié, trop court ou supérieur à 1 000 000 caractères.");
+        }
+        if (typeof record.sourceUrl !== "string"
+          || canonicalAdmissionUrl(record.sourceUrl) !== canonicalAdmissionUrl(document.requestedUrl)) {
+          throw new Error("URL de provenance différente de celle enregistrée en quarantaine.");
+        }
+        if (record.includeInTraining === false) throw new Error("Document explicitement exclu du corpus.");
+        const attribution = typeof record.attribution === "string" && record.attribution.trim()
+          ? record.attribution.trim().slice(0, 1000)
+          : (typeof record.title === "string" && record.title.trim()
+            ? record.title.trim().slice(0, 500) + " — " + document.requestedUrl
+            : document.requestedUrl);
+        return {
+          ok: true as const,
+          record: {
+            ...record,
+            dossierId,
+            candidateId,
+            quarantineDocumentId: documentId,
+            sourceUrl: document.requestedUrl,
+            text: sourceText,
+            authorization: "unknown",
+            attribution,
+            includeInTraining: true,
+          },
+        };
+      } catch (error) {
+        return {
+          ok: false as const,
+          documentId: documentId || "unknown",
+          reason: (error instanceof Error ? error.message : "Vérification impossible.").slice(0, 300),
+        };
       }
-      if (seenDocuments.has(documentId)) throw new Error("Un document de quarantaine ne peut être admis deux fois.");
-      seenDocuments.add(documentId);
-      const { data: document, error } = await supabaseAdmin.rpc("bersa_get_extracted_document", { p_document_id: documentId });
-      if (error) throw new Error("Vérification du document privé impossible : " + error.message);
-      if (!document || document.dossierId !== dossierId || document.candidateId !== candidateId
-        || document.storageBucket !== "bersa-lm-storage" || typeof document.storagePath !== "string"
-        || !document.storagePath.startsWith("quarantine/" + dossierId + "/" + candidateId + "/")
-        || document.trainingEligible !== true || document.extractionStatus !== "quarantined"
-        || typeof document.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(document.sha256)) {
-        throw new Error("Document absent, non conforme ou hors de la quarantaine privée de ce dossier.");
-      }
-      const { data: file, error: downloadError } = await supabaseAdmin.storage.from("bersa-lm-storage").download(document.storagePath);
-      if (downloadError || !file) throw new Error("Fichier privé lié à la source introuvable.");
-      const sourceText = await file.text();
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceText));
-      const actualSha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-      if (actualSha256 !== document.sha256 || record.text !== sourceText
-        || sourceText.trim().length < 200 || sourceText.length > 1_000_000) {
-        throw new Error("Le texte JSONL ne correspond pas exactement au document privé vérifié.");
-      }
-      if (typeof record.sourceUrl !== "string"
-        || canonicalAdmissionUrl(record.sourceUrl) !== canonicalAdmissionUrl(document.requestedUrl)) {
-        throw new Error("L’URL JSONL ne correspond pas à la source enregistrée en quarantaine.");
-      }
-      if (record.includeInTraining === false) {
-        throw new Error("Ce document a été explicitement exclu du corpus.");
-      }
-      const attribution = typeof record.attribution === "string" && record.attribution.trim()
-        ? record.attribution.trim().slice(0, 1000)
-        : (typeof record.title === "string" && record.title.trim()
-          ? record.title.trim().slice(0, 500) + " — " + document.requestedUrl
-          : document.requestedUrl);
-      return {
-        ...record,
-        dossierId,
-        candidateId,
-        quarantineDocumentId: documentId,
-        sourceUrl: document.requestedUrl,
-        text: sourceText,
-        authorization: "unknown",
-        attribution,
-        includeInTraining: true,
-      };
     }));
-    sanitizedRecords.push(...results);
-    verified += results.length;
+    for (const result of results) {
+      if (result.ok) sanitizedRecords.push(result.record);
+      else rejected.push({ documentId: result.documentId, reason: result.reason });
+    }
   }
-  if (verified !== rows.length) throw new Error("Tous les documents doivent être vérifiés avant l’admission.");
-  return { verified, sanitizedJsonl: sanitizedRecords.map((record) => JSON.stringify(record)).join("\n") };
+  return {
+    verified: sanitizedRecords.length,
+    rejected,
+    sanitizedJsonl: sanitizedRecords.map((record) => JSON.stringify(record)).join("\n"),
+  };
 }
 
 async function handleImport(request: Request): Promise<Response> {
@@ -234,6 +250,15 @@ async function handleImport(request: Request): Promise<Response> {
 
   try {
     const verification = await verifyQuarantinedJsonl(dossierId, jsonl);
+    if (verification.verified === 0) {
+      return Response.json({
+        status: "no-document-admitted",
+        corpusId, dossierId,
+        verifiedQuarantineDocuments: 0,
+        verificationRejectedDocuments: verification.rejected,
+        trainingStarted: false,
+      }, { status: 422, headers: { "cache-control": "no-store" } });
+    }
     const { ingestBersaDossierJsonlToDedicatedStore } = await import("../../../bersa-ai/model/dossier-jsonl-ingestion.server");
     const report = await ingestBersaDossierJsonlToDedicatedStore(
       dossierId,
@@ -261,6 +286,7 @@ async function handleImport(request: Request): Promise<Response> {
       totalRejectedRecords: report.manifest.rejectedRecords,
       persistentStore: "Supabase private Storage",
       verifiedQuarantineDocuments: verification.verified,
+      verificationRejectedDocuments: verification.rejected,
       trainingStarted: false,
     }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
