@@ -368,6 +368,10 @@ async function handleDownload(request: Request) {
         const basePayload = {
           dossierId, candidateId: candidate.candidateId, contentType,
           sourceEncoding: "base64", sourceUrl: current.toString(), sourceContent: btoa(binary),
+          sourceTitle: candidate.title || "",
+          sourceProvider: candidate.provider || "BERSA-LM",
+          sourceExcerpt: candidate.excerpt || "",
+          sourceFileName: current.pathname.split("/").filter(Boolean).pop() || "",
         };
         const makeQuarantineRequest = (payload: Record<string, unknown>) => new Request(quarantineUrl, {
           method: "POST",
