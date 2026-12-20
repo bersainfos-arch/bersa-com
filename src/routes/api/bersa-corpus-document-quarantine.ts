@@ -1038,7 +1038,7 @@ async function handleDeleteDocument(request) {
     const originalParts = originalPath.split("/");
     if (extractedPath !== expectedExtracted || originalParts.length !== 4
       || originalParts[0] !== "original" || originalParts[1] !== document.dossierId
-      || originalParts[2] !== document.candidateId || !/^[a-f0-9]{64}\\.bin$/.test(originalParts[3])) {
+      || originalParts[2] !== document.candidateId || !/^[a-f0-9]{64}\.bin$/.test(originalParts[3])) {
       return Response.json({ error: "Chemins de stockage non conformes : suppression suspendue pour protéger les autres fichiers." }, { status: 409 });
     }
     const [otherExtracted, otherOriginal, otherMetadata] = await Promise.all([
