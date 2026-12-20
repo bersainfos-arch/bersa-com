@@ -31,9 +31,10 @@ sources réitérables plutôt que des tableaux contenant tout le corpus.
 - L'utilitaire `sampleBalancedBersaExamplesFromAsyncStream` reste disponible
   pour des diagnostics ou des expériences d'échantillonnage explicites, mais
   il n'est plus utilisé par le chemin d'entraînement complet.
-- Le registre des droits est revérifié avant chaque époque dans le parcours
-  d'entraînement depuis le corpus persistant ; une autorisation révoquée bloque
-  les époques suivantes. La révision initiale des droits reste obligatoire.
+- Aucun registre de droits, contrôle de licence ou preuve juridique n'est
+  consulté dans le parcours d'entraînement depuis le corpus persistant.
+  Les contrôles portent sur l'intégrité des lots, la provenance descriptive,
+  la complétude, la langue, les doublons et les partitions.
 - Chaque lot JSONL publié porte une empreinte SHA-256 des octets exacts. Les
   lecteurs de production vérifient cette empreinte avant de parser le lot. Un
   lot historique sans empreinte reste lisible pour diagnostic, mais ne peut pas
