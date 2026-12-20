@@ -4,17 +4,10 @@
  * The model weights, tokenizer, report and checkpoints live outside corpora/.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { validateCompletedSourceDocument, type CompletedSourceDocument } from "./training-corpus-cleanup-validation";
 
 const BUCKET = "bersa-lm-storage";
 
-interface CompletedSourceDocument {
-  documentId: string;
-  dossierId: string;
-  candidateId: string;
-  sha256: string;
-  storagePath: string;
-  originalStoragePath?: string | null;
-}
 
 async function listFilesRecursively(prefix: string): Promise<string[]> {
   const files: string[] = [];
@@ -61,39 +54,9 @@ export async function cleanupBersaTrainingCorpusSources(corpusId: string): Promi
     p_corpus_id: corpusId,
   });
   if (error) throw new Error("Lecture des documents entraînés impossible : " + error.message);
-  const documents = Array.isArray(data) ? data as unknown as CompletedSourceDocument[] : [];
-  for (const document of documents) {
-    const documentId = typeof document.documentId === "string" ? document.documentId : "";
-    const dossierId = typeof document.dossierId === "string" ? document.dossierId : "";
-    const candidateId = typeof document.candidateId === "string" ? document.candidateId : "";
-    const sha256 = typeof document.sha256 === "string" ? document.sha256 : "";
-    const storagePath = typeof document.storagePath === "string" ? document.storagePath : "";
-    const originalStoragePath = typeof document.originalStoragePath === "string"
-      ? document.originalStoragePath
-      : null;
-    const originalParts = originalStoragePath?.split("/") ?? [];
-    const originalFilename = originalParts[3] ?? "";
-    const validOriginalPath = originalStoragePath === null || (
-      originalParts.length === 4
-      && originalParts[0] === "original"
-      && originalParts[1] === dossierId
-      && originalParts[2] === candidateId
-      && originalFilename.endsWith(".bin")
-      && /^[a-f0-9]{64}$/.test(originalFilename.slice(0, -4))
-    );
-    const validMetadata = /^[0-9a-f-]{36}$/i.test(documentId)
-      && /^[a-z-]+$/.test(dossierId)
-      && /^[a-f0-9]{64}$/.test(candidateId)
-      && /^[a-f0-9]{64}$/.test(sha256)
-      && storagePath === "quarantine/" + dossierId + "/" + candidateId + "/" + sha256 + ".txt"
-      && validOriginalPath;
-    if (!validMetadata) {
-      throw new Error(
-        "Métadonnées d'un document entraîné incohérentes : nettoyage suspendu pour protéger les fichiers (document "
-        + (documentId || "sans identifiant") + ").",
-      );
-    }
-  }
+  const documents = Array.isArray(data)
+    ? data.map((document) => validateCompletedSourceDocument(document))
+    : [];
 
   const [corporaFiles, nestedCorpusFiles] = await Promise.all([
     listFilesRecursively("corpora/" + corpusId),
