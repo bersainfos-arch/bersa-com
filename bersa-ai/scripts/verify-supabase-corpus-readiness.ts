@@ -27,17 +27,30 @@ async function main(): Promise<void> {
 
   const store = getBersaServerSupabaseArtifactStore();
   const storage = { prefix: "corpora", corpusId };
-  // These admission thresholds intentionally mirror the real training runner.
-  // A readiness check must never pass a corpus that the trainer will reject.
+  // Document admission is independent from pilot readiness. A single technically
+  // valid document (or any dossier/group) must remain admitted even when it cannot
+  // yet form independent train/validation/test partitions.
   const admissionOptions = {
+    allowSingleDocumentPilot: true,
+    minimumRecordsPerDossier: 1,
+    minimumTrainingRecords: 0,
+    minimumValidationRecords: 0,
+    minimumTestRecords: 0,
+  } as const;
+  const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
+  // These separate thresholds mirror the actual MICRO runner. Failure here
+  // defers training but never reverses the successful document admission.
+  const trainingAdmissionOptions = {
     requiredDossierIds: ["general"],
-    
+    requiredLanguagesByDossier: { general: [] },
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 0,
     minimumTestRecords: 0,
   } as const;
-  const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
+  const trainingAdmission = admission.passed
+    ? await assessBersaStoredCorpusAdmission(store, storage, trainingAdmissionOptions)
+    : null;
   const trainingDeferrals: string[] = [];
   const warnings: string[] = [];
   for (const diagnostic of admission.rejectionDiagnostics.slice(-5)) {
@@ -94,7 +107,7 @@ async function main(): Promise<void> {
       trainingDeferrals.push("Préparation du jeu de données différée : " + datasetPreparationError);
     }
   }
-  const coverageReady = tokenizerPrepared
+  if (admission.passed && trainingAdmission && !trainingAdmission.passed) {\n    trainingDeferrals.push(...trainingAdmission.failures.map((failure) => "Préparation du pilote différée : " + failure));\n  }\n  const coverageReady = tokenizerPrepared
     && requiredDossierIds.length > 0
     && requiredDossierIds.every((dossierId) =>
       (generatedExamples.byDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER)
@@ -139,7 +152,7 @@ async function main(): Promise<void> {
     partitionAdjustments,
     trainingCoverageReady: coverageReady,
     admissionPassed: admission.passed,
-    admissionFailures: admission.failures,
+    admissionFailures: admission.failures,\n    trainingAdmissionFailures: trainingAdmission?.failures ?? [],
     rejectionDiagnostics: admission.rejectionDiagnostics,
     tokenizerPrepared,
     blockers: [...new Set(admission.failures)],
