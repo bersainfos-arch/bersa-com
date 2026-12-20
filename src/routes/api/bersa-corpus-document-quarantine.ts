@@ -1041,6 +1041,25 @@ async function handleDeleteDocument(request) {
       || originalParts[2] !== document.candidateId || !/^[a-f0-9]{64}\.bin$/.test(originalParts[3])) {
       return Response.json({ error: "Chemins de stockage non conformes : suppression suspendue pour protéger les autres fichiers." }, { status: 409 });
     }
+    // A document already copied into a corpus index must not be removed from
+    // quarantine alone: doing so would leave stale searchable/training material.
+    // Fail closed if the index inventory cannot be checked.
+    const { data: corpusCollections, error: collectionListError } = await supabaseAdmin.storage
+      .from(BUCKET).list("corpora", { limit: 1000 });
+    if (collectionListError) throw new Error("Vérification des corpus indexés impossible : " + collectionListError.message);
+    for (const collection of corpusCollections ?? []) {
+      if (!collection?.name || collection.id !== null) continue;
+      const indexPath = "corpora/" + collection.name + "/index/" + document.dossierId;
+      const { data: indexedFiles, error: indexListError } = await supabaseAdmin.storage
+        .from(BUCKET).list(indexPath, { search: documentId, limit: 100 });
+      if (indexListError) throw new Error("Vérification de l’index documentaire impossible : " + indexListError.message);
+      if ((indexedFiles ?? []).some((item) => item.name === documentId + ".json")) {
+        return Response.json({
+          error: "Ce document est déjà indexé dans un corpus BERSA. Retirez-le d’abord du corpus et de ses lots d’entraînement avant de supprimer sa quarantaine.",
+          indexed: true,
+        }, { status: 409 });
+      }
+    }
     const [otherExtracted, otherOriginal, otherMetadata] = await Promise.all([
       supabaseAdmin.from("bersa_ai_extracted_documents").select("document_id")
         .eq("storage_path", extractedPath).neq("document_id", documentId).limit(1),
