@@ -20,7 +20,7 @@ Cette arborescence décrit les dix domaines requis pour constituer le corpus. Le
 
 - **GitHub** : code, instructions, schémas, critères de qualité et documentation de collecte. Cette arborescence est la documentation de préparation.
 - **Supabase PostgreSQL** : notices de sources, décisions humaines de droits et registre de revue.
-- **Supabase Storage** : textes documentaires approuvés, lots JSONL, manifestes, empreintes et résultats d'entraînement dans le bucket privé `bersa-lm-storage` (via `BERSA_AI_STORAGE_BUCKET`).
+- **Supabase Storage** : textes documentaires techniquement validés, lots JSONL, manifestes, empreintes et résultats d'entraînement dans le bucket privé existant `bersa-lm-storage` (par défaut ; `BERSA_AI_STORAGE_BUCKET` peut le remplacer).
 
 Ne pas déposer les textes intégraux, les données privées, les poids ou les checkpoints dans GitHub. Le modèle de fiche `MODELE_FICHE_SOURCE.md` doit être rempli et vérifié avant toute admission.
 
