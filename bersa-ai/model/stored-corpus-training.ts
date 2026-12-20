@@ -104,6 +104,10 @@ export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCo
   /** Minimum independently held-out next-token examples in each evaluation split. */
   readonly minimumValidationExamples?: number;
   readonly minimumTestExamples?: number;
+  /** Minimum French next-token examples required in each split before allocating model weights. */
+  readonly minimumFrenchTrainingExamples?: number;
+  readonly minimumFrenchValidationExamples?: number;
+  readonly minimumFrenchTestExamples?: number;
   /** Dossiers required for the current training batch; pilot mode infers its sole dossier. */
   readonly requiredDossierIds?: readonly string[];
   /** Optional live host sampler, called after tokenizer construction and before weight allocation. */
@@ -178,6 +182,38 @@ export async function trainBersaStreamingFromStoredCorpus(
     options.minimumValidationExamples ?? 1,
     options.minimumTestExamples ?? 1,
   );
+
+  // Language coverage is a hard training gate, not a post-hoc report.
+  // A corpus tagged only "und" cannot produce a French BERSA candidate.
+  const countFrenchExamples = async (
+    source: () => AsyncIterable<import("./dataset").BersaTrainingExample>,
+  ): Promise<number> => {
+    let count = 0;
+    for await (const example of source()) {
+      if (example.language.trim().toLowerCase() === "fr") count += 1;
+    }
+    return count;
+  };
+  const [frenchTrainingExamples, frenchValidationExamples, frenchTestExamples] = await Promise.all([
+    countFrenchExamples(dataset.createTrainingExamples),
+    countFrenchExamples(dataset.createValidationExamples),
+    countFrenchExamples(dataset.createTestExamples),
+  ]);
+  const minimumFrenchTrainingExamples = options.minimumFrenchTrainingExamples ?? 1_000;
+  const minimumFrenchValidationExamples = options.minimumFrenchValidationExamples ?? 100;
+  const minimumFrenchTestExamples = options.minimumFrenchTestExamples ?? 100;
+  if (frenchTrainingExamples < minimumFrenchTrainingExamples
+    || frenchValidationExamples < minimumFrenchValidationExamples
+    || frenchTestExamples < minimumFrenchTestExamples) {
+    throw new Error(
+      "BERSA training blocked: French-language coverage is insufficient. "
+      + "French train/validation/test examples="
+      + frenchTrainingExamples + "/" + frenchValidationExamples + "/" + frenchTestExamples
+      + "; required="
+      + minimumFrenchTrainingExamples + "/" + minimumFrenchValidationExamples + "/" + minimumFrenchTestExamples
+      + ". Reclassify the source documents from their actual extracted text and rebuild the corpus before training.",
+    );
+  }
   if (datasetOptions.singleDocumentPilot) {
     const sourceDocumentIds: string[] = [];
     for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
