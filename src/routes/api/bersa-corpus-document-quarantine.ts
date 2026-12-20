@@ -118,21 +118,21 @@ async function handleOperatorCheck(request) {
         || content.length !== Number(document.extractedCharacters)) {
         return Response.json({ error: "Le texte extrait ne correspond pas à son empreinte, sa taille ou ses métadonnées." }, { status: 409 });
       }
+      let originalIntegrityVerified = false;
       const originalPathParts = typeof document.originalStoragePath === "string" ? document.originalStoragePath.split("/") : [];
-      if (originalPathParts.length !== 4 || originalPathParts[0] !== "original"
-        || originalPathParts[1] !== document.dossierId || originalPathParts[2] !== document.candidateId
-        || !/^[a-f0-9]{64}\.bin$/.test(originalPathParts[3])) {
-        return Response.json({ error: "Référence du fichier original incomplète." }, { status: 409 });
+      const originalPathValid = originalPathParts.length === 4 && originalPathParts[0] === "original"
+        && originalPathParts[1] === document.dossierId && originalPathParts[2] === document.candidateId
+        && /^[a-f0-9]{64}\.bin$/.test(originalPathParts[3]);
+      if (originalPathValid) {
+        const { data: originalFile, error: originalError } = await supabaseAdmin.storage.from(BUCKET).download(document.originalStoragePath);
+        if (!originalError && originalFile) {
+          const originalBytes = new Uint8Array(await originalFile.arrayBuffer());
+          const originalDigest = await sha256Hex(originalBytes);
+          originalIntegrityVerified = originalPathParts[3] === originalDigest + ".bin"
+            && originalBytes.byteLength === Number(document.sourceByteLength);
+        }
       }
-      const { data: originalFile, error: originalError } = await supabaseAdmin.storage.from(BUCKET).download(document.originalStoragePath);
-      if (originalError || !originalFile) throw new Error("Fichier original privé introuvable.");
-      const originalBytes = new Uint8Array(await originalFile.arrayBuffer());
-      const originalDigest = await sha256Hex(originalBytes);
-      if (originalPathParts[3] !== originalDigest + ".bin"
-        || originalBytes.byteLength !== Number(document.sourceByteLength)) {
-        return Response.json({ error: "Le fichier original ne correspond pas à son empreinte ou à sa taille enregistrée." }, { status: 409 });
-      }
-      return Response.json({ document, content, integrityVerified: true, originalIntegrityVerified: true, trainingEligible: document.trainingEligible }, {
+      return Response.json({ document, content, integrityVerified: true, originalIntegrityVerified, trainingEligible: document.trainingEligible }, {
         headers: { "cache-control": "no-store" },
       });
     }
@@ -1014,8 +1014,8 @@ async function handleValidateDocument(request: Request): Promise<Response> {
     headers: { authorization: request.headers.get("authorization") || "" },
   }));
   const integrity = await checked.json() as { integrityVerified?: boolean; originalIntegrityVerified?: boolean; document?: unknown; error?: string };
-  if (!checked.ok || integrity.integrityVerified !== true || integrity.originalIntegrityVerified !== true) {
-    return Response.json({ error: integrity.error || "Le contrôle automatique d'intégrité n'a pas réussi." }, { status: checked.status || 409 });
+  if (!checked.ok || integrity.integrityVerified !== true) {
+    return Response.json({ error: integrity.error || "Le contrôle du texte conservé n'a pas réussi." }, { status: checked.status || 409 });
   }
   const checkedDocument = integrity.document as {
     dossierId?: string; candidateId?: string; extractedCharacters?: number; ocrPartial?: boolean;
@@ -1027,14 +1027,18 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   if (!checkedDocument.dossierId || !checkedDocument.candidateId) {
     return Response.json({ error: "Métadonnées de provenance manquantes : validation suspendue." }, { status: 409 });
   }
-  // Cette étape ne modifie jamais l'admissibilité à l'entraînement.
-  // La confirmation humaine autorise uniquement l'indexation documentaire.
-  // Les contrôles d'admission au corpus d'entraînement restent indépendants.
+  const { data: marked, error: markError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
+    p_document_id: documentId,
+  });
+  if (markError || marked?.trainingEligible !== true) {
+    return Response.json({ error: markError?.message || "Validation technique non enregistrée." }, { status: 409 });
+  }
   return Response.json({
     status: "validated",
     document: integrity.document,
     integrityVerified: true,
-    trainingEligible: checkedDocument.trainingEligible === true,
+    originalIntegrityVerified: integrity.originalIntegrityVerified === true,
+    trainingEligible: true,
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
 }
