@@ -12,7 +12,7 @@ export interface ExperimentalBersaAnswer {
   readonly evidenceCount: number;
 }
 interface EvidenceDocument {
-  readonly number: number;
+  readonly reference: string;
   readonly title: string;
   readonly content: string;
 }
@@ -41,9 +41,24 @@ function parseEvidence(context: string): EvidenceDocument[] {
     const title = (match[2] ?? "").trim();
     const content = (match[3] ?? "").replace(/\s+/g, " ").trim();
     if (Number.isSafeInteger(number) && number > 0 && title && content) {
-      documents.push({ number, title, content: content.slice(0, 2400) });
+      documents.push({ reference: String(number), title, content: content.slice(0, 2400) });
     }
   }
+  // Les données privées de l'utilisateur ne sont pas des sources Web.
+  // Elles sont clairement identifiées et citées comme espace BERSA, jamais
+  // comme une publication externe.
+  const privateKnowledge = context.match(/CONTEXTE DOCUMENTAIRE PERSONNEL BERSA\s*:\s*([\s\S]*?)(?=\n\s*ANALYSE LOCALE DES DONNÉES\s*:|$)/i)?.[1]?.trim();
+  if (privateKnowledge) documents.push({
+    reference: "Espace BERSA",
+    title: "Documents personnels de l'espace BERSA",
+    content: privateKnowledge.replace(/\s+/g, " ").slice(0, 1800),
+  });
+  const localAnalysis = context.match(/ANALYSE LOCALE DES DONNÉES\s*:\s*([\s\S]*?)$/i)?.[1]?.trim();
+  if (localAnalysis) documents.push({
+    reference: "Analyse locale",
+    title: "Résultat d'analyse locale",
+    content: localAnalysis.replace(/\s+/g, " ").slice(0, 1200),
+  });
   return documents;
 }
 function splitSentences(value: string): string[] {
@@ -89,7 +104,7 @@ export function buildExperimentalBersaAnswer(
     text: "Je peux traiter cette question, mais les éléments actuellement disponibles ne suffisent pas à formuler une réponse factuelle fiable. La recherche BERSA n’a pas fourni de passage suffisamment pertinent dans les documents transmis. Je préfère vous le signaler plutôt que d’inventer des faits ou des références. Vous pouvez préciser le pays, la période ou l’aspect exact à examiner, ou joindre un document.",
     mode: "insufficient-evidence", evidenceCount: documents.length,
   };
-  const selected: Array<{ sentence: string; documentNumber: number }> = [];
+  const selected: Array<{ sentence: string; documentReference: string }> = [];
   const seen = new Set<string>();
   for (const candidate of candidates) {
     const key = normalize(candidate.sentence);
