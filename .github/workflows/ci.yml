@@ -144,8 +144,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          bunx wrangler versions upload --config .output/server/wrangler.json \\
-            --tag "bersa-${GITHUB_SHA}" \\
+          bunx wrangler versions upload --config .output/server/wrangler.json \
+            --tag "bersa-${GITHUB_SHA}" \
             --message "BERSA validated commit ${GITHUB_SHA}"
 
       - name: Raccorder les secrets Supabase à la version téléversée
@@ -160,9 +160,9 @@ jobs:
             echo "::error::La clé publique Supabase est absente ; le Worker Edge ne peut pas être raccordé."
             exit 1
           fi
-          node --input-type=module -e 'process.stdout.write(JSON.stringify({SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY}))' \\
-            | bunx wrangler versions secret bulk --config .output/server/wrangler.json \\
-              --tag "bersa-${GITHUB_SHA}-secrets" \\
+          node --input-type=module -e 'process.stdout.write(JSON.stringify({SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY}))' \
+            | bunx wrangler versions secret bulk --config .output/server/wrangler.json \
+              --tag "bersa-${GITHUB_SHA}-secrets" \
               --message "BERSA Supabase secrets for ${GITHUB_SHA}"
 
       - name: Déployer la version Worker avec ses secrets
@@ -172,7 +172,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          bunx wrangler versions deploy --config .output/server/wrangler.json \\
+          bunx wrangler versions deploy --config .output/server/wrangler.json \
             --version-tag "bersa-${GITHUB_SHA}-secrets" --yes
 
       - name: Vérifier le Worker après déploiement
