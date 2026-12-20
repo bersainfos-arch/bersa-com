@@ -964,8 +964,13 @@ async function handleQuarantine(request) {
     // Une extraction plafonnée, partielle ou de faible confiance est conservée,
     // mais explicitement exclue de l'admission au corpus jusqu'à reprise.
 
-    // Classer après récupération et extraction du document réel.
-    dossierId = pendingOcr
+    // Une reprise OCR doit rester rattachée au dossier et à l'identité
+    // du document original. Reclasser le texte reconnu pouvait changer le
+    // candidateId/dossierId, empêcher la fusion transactionnelle avec la fiche
+    // en attente et laisser indéfiniment « reconnaissance à poursuivre ».
+    const isPendingOcrRecovery = typeof payload.completedPendingDocumentId === "string"
+      && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.completedPendingDocumentId);
+    dossierId = pendingOcr || isPendingOcrRecovery
       ? sourceDossierId
       : classifyBersaSourceDossier(extracted.title || candidate.title, extracted.text);
     if (!DOSSIERS.has(dossierId)) dossierId = "general";
