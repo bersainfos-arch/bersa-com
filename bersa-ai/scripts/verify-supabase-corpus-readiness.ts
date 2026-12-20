@@ -51,8 +51,9 @@ async function main(): Promise<void> {
 
   // Mirror the MICRO runner's vocabulary and context so readiness cannot pass
   // with a corpus that the actual training path will reject for low coverage.
-  const requiredDossierIds = Object.entries(admission.dossierCounts)
-    .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
+  // Match the incremental MICRO runner: training coverage is required for general.
+  // Other admitted dossiers remain included in held-out evaluation and partition checks.
+  const requiredDossierIds = ["general"];
   let generatedExamples = { total: 0, byDossier: {} as Record<string, number> };
   let validationExamples = 0;
   let testExamples = 0;
