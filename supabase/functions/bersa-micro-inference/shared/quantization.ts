@@ -74,7 +74,7 @@ export function estimateBersaQuantizedBytes(parameterCount: number): number {
 }
 
 
-import type { BersaCheckpoint, BersaCheckpointTensor } from "./checkpoint";
+import type { BersaCheckpoint, BersaCheckpointTensor } from "./checkpoint.ts";
 
 export interface BersaQuantizedCheckpoint {
   readonly formatVersion: 1;
