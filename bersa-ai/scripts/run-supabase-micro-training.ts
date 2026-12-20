@@ -47,7 +47,6 @@ async function main(): Promise<void> {
     minimumValidationRecords: 0,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
     minimumTestRecords: 0,
-    minimumTrainingExamplesPerDossier: 1,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
     dataset: { sequenceLength: Math.min(micro.config.maximumSequenceLength, 12) },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
