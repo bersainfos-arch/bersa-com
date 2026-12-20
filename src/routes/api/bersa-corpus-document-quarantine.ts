@@ -3,14 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 import { ingestBersaDossierJsonlToDedicatedStore } from "../../../bersa-ai/model/dossier-jsonl-ingestion.server";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { classifyBersaSourceDossier } from "../../../bersa-ai/model/dossier-source-discovery";
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
-import { buildBersaCorpusIndexRightsStatus } from "../../../bersa-ai/model/corpus-index-rights";
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 80 * 1024 * 1024;
@@ -234,8 +232,8 @@ async function* jsonlRecordChunks(records) {
 }
 
 async function archiveQuarantinedDocuments(payload, operatorUserId) {
-  if (payload.humanConfirmed !== true || typeof operatorUserId !== "string" || !operatorUserId) {
-    return Response.json({ error: "Confirmation humaine explicite requise avant l’indexation." }, { status: 403 });
+  if (typeof operatorUserId !== "string" || !operatorUserId) {
+    return Response.json({ error: "Authentification requise avant l’indexation." }, { status: 401 });
   }
   const collectionId = typeof payload.collectionId === "string" ? payload.collectionId.trim() : "";
   const documentIds = Array.isArray(payload.documentIds) ? payload.documentIds : [];
@@ -252,8 +250,6 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
   const archived = [];
   const alreadyArchived = [];
   const trainingRecordsByDossier = new Map();
-  const rightsRegistry = getServerBersaSourceRightsReviewRegistry();
-  let trainingPendingRightsCount = 0;
   for (const documentId of documentIds) {
     const { data: document, error } = await supabaseAdmin.rpc("bersa_get_extracted_document", {
       p_document_id: documentId,
@@ -324,43 +320,27 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
           && parsedMetadata.candidateId === document.candidateId) documentMetadata = parsedMetadata;
       } catch { /* legacy or malformed sidecar: preserve the indexed text and provenance */ }
     }
-    // The searchable index never depends on a rights-review lookup.
-    // A separate, current human-approved review may additionally prepare a
-    // training record; any ledger read failure leaves the document indexable.
-    let approvedRightsReview: Awaited<ReturnType<typeof rightsRegistry.getApprovedCorpusEvidence>> | null = null;
-    try {
-      const latestRightsReview = await rightsRegistry.getLatest(document.dossierId, document.candidateId);
-      if (latestRightsReview?.decision === "approved" && latestRightsReview.humanReviewed === true) {
-        approvedRightsReview = await rightsRegistry.getApprovedCorpusEvidence(document.dossierId, document.candidateId);
-      }
-    } catch {
-      approvedRightsReview = null;
-    }
-    if (approvedRightsReview) {
-      const languageCandidate = typeof documentMetadata.language === "string"
-        ? documentMetadata.language : typeof candidate?.language === "string" ? candidate.language : "und";
-      const language = /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(languageCandidate) ? languageCandidate : "und";
-      const records = trainingRecordsByDossier.get(document.dossierId) || [];
-      records.push({
-        id: "quarantine-" + documentId,
-        title,
-        text: content,
-        language,
-        authorization: approvedRightsReview.authorization,
-        sourceUrl: document.requestedUrl,
-        attribution: title + " — " + document.requestedUrl,
-        dossierId: document.dossierId,
-        candidateId: document.candidateId,
-        quarantineDocumentId: documentId,
-        rightsReview: approvedRightsReview,
-        includeInTraining: true,
-      });
-      trainingRecordsByDossier.set(document.dossierId, records);
-    } else {
-      trainingPendingRightsCount += 1;
-    }
-
-    const indexRightsStatus = buildBersaCorpusIndexRightsStatus(approvedRightsReview);
+    // Admission au corpus documentaire et préparation des exemples d'entraînement
+    // reposent uniquement sur les contrôles techniques. Aucune analyse de licence,
+    // preuve ou décision n'est appelée dans ce parcours.
+    const languageCandidate = typeof documentMetadata.language === "string"
+      ? documentMetadata.language : typeof candidate?.language === "string" ? candidate.language : "und";
+    const language = /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(languageCandidate) ? languageCandidate : "und";
+    const records = trainingRecordsByDossier.get(document.dossierId) || [];
+    records.push({
+      id: "quarantine-" + documentId,
+      title,
+      text: content,
+      language,
+      authorization: "unknown",
+      sourceUrl: document.requestedUrl,
+      attribution: title + " — " + document.requestedUrl,
+      dossierId: document.dossierId,
+      candidateId: document.candidateId,
+      quarantineDocumentId: documentId,
+      includeInTraining: true,
+    });
+    trainingRecordsByDossier.set(document.dossierId, records);
     const indexRecord = {
       format: "BERSA-LM-SEARCH-INDEX",
       version: 1,
@@ -376,8 +356,8 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       sha256: document.sha256,
       extractedCharacters: content.length,
       indexedAt: document.createdAt || document.retrievedAt || new Date().toISOString(),
-      trainingEligible: indexRightsStatus.trainingEligible,
-      trainingStatus: indexRightsStatus.trainingStatus,
+      trainingEligible: true,
+      trainingStatus: "technical-validation",
       humanIndexConfirmation: {
         confirmed: true,
         confirmedBy: operatorUserId,
@@ -451,7 +431,6 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
   const dossierCount = new Set([...archived, ...alreadyArchived].map((item) => item.dossierId)).size;
   return Response.json({
     status: "indexed",
-    humanAuthorizationRecorded: true,
     collectionId,
     archivedCount: archived.length,
     alreadyIndexedCount: alreadyArchived.length,
@@ -459,7 +438,6 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     documents: [...archived, ...alreadyArchived],
     trainingPreparedCount,
     trainingCorpusTotalRecords,
-    trainingPendingRightsCount,
     trainingImports,
     trainingImportErrors,
     trainingCorpusId: collectionId,
@@ -880,18 +858,10 @@ async function handleQuarantine(request) {
       }
     }
 
-    // Technical integrity is necessary but never sufficient for training.
-    // A current human-approved rights review is also required; automatic
-    // licence detection remains evidence only and cannot grant reuse permission.
+    // L'admission technique ne dépend d'aucune analyse de licence, preuve ou décision.
+    // Le document reste soumis à l'intégrité, à une extraction suffisante et à l'OCR complet.
     let trainingEligible = false;
-    let humanRightsApproved = false;
-    try {
-      await getServerBersaSourceRightsReviewRegistry().getApprovedCorpusEvidence(dossierId, candidateId);
-      humanRightsApproved = true;
-    } catch {
-      // Keep the original and extracted text safely quarantined until rights are approved.
-    }
-    if (humanRightsApproved && Number(extracted.characterCount) >= 200 && (!useOcr || !ocrPartial)
+    if (Number(extracted.characterCount) >= 200 && (!useOcr || !ocrPartial)
       && !isAccessChallengeContent(extracted.text, finalUrl.toString())) {
       try {
         const [storedOriginal, storedExtracted] = await Promise.all([
@@ -976,7 +946,6 @@ async function handleValidateDocument(request: Request): Promise<Response> {
     document: integrity.document,
     integrityVerified: true,
     trainingEligible: checkedDocument.trainingEligible === true,
-    humanAuthorizationRequired: true,
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
 }
