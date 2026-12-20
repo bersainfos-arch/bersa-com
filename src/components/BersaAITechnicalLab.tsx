@@ -1850,8 +1850,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <span className="mt-1 block text-[10px] text-slate-400">SHA-256 : {document.sha256.slice(0, 18)}…</span>
                 </span>
               </label>
-              <Button type="button" size="sm" variant="outline" disabled={quarantinePreviewBusy}
-                onClick={() => void openQuarantinedDocument(document.document_id)}><BookOpen className="size-4" /></Button>
+              <div className="flex shrink-0 flex-col gap-1">
+                {(document.ocr_partial === true || document.extraction_pending === true || document.extracted_characters < 200)
+                  && (document.media_type === "application/pdf" || document.media_type.startsWith("image/"))
+                  && <Button type="button" size="sm" variant="outline" className="min-h-9 px-2 text-[10px]"
+                    disabled={quarantineOcrRetryBusy}
+                    onClick={() => enqueueQuarantinedDocumentOcr(document.document_id, document)}>
+                    {quarantineOcrRetryBusy ? <LoaderCircle className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}OCR
+                  </Button>}
+                <Button type="button" size="sm" variant="outline" disabled={quarantinePreviewBusy}
+                  onClick={() => void openQuarantinedDocument(document.document_id)}><BookOpen className="size-4" /></Button>
+              </div>
             </div>)}
           </div>}
         {quarantinePreview && <div className="space-y-2 rounded-xl border bg-slate-50 p-3">
