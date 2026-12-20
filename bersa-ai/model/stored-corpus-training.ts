@@ -81,7 +81,7 @@ export async function trainBersaFromStoredCorpus(
   return trainBersaFromAuthorizedCorpus(inputs, options.config, {
     ...options.training,
     minimumGeneratedExamplesPerDossier: options.training.minimumGeneratedExamplesPerDossier ?? 1,
-    requiredDossierIds: options.training.requiredDossierIds ?? BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id),
+    requiredDossierIds: options.training.requiredDossierIds ?? [...new Set(inputs.map((record) => record.dossierId ?? "general"))],
   });
 }
 
@@ -137,9 +137,7 @@ export async function trainBersaStreamingFromStoredCorpus(
 ): Promise<BersaStreamingStoredCorpusTrainingResult> {
   const admission = await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
   const requiredDossierIds = options.requiredDossierIds
-    ?? (options.allowSingleDocumentPilot
-      ? Object.entries(admission.dossierCounts).filter(([, count]) => count > 0).map(([id]) => id)
-      : BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id));
+    ?? Object.entries(admission.dossierCounts).filter(([, count]) => count > 0).map(([id]) => id);
   const datasetOptions: BersaStoredDatasetOptions = {
     ...options,
     ...(options.dataset ?? {}),
