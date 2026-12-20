@@ -16,13 +16,13 @@ export function validateCompletedSourceDocument(input: unknown): CompletedSource
     throw new Error("Métadonnées d'un document entraîné incohérentes : nettoyage suspendu pour protéger les fichiers.");
   }
   const value = input as Record<string, unknown>;
-  const documentId = typeof value.documentId === "string" ? value.documentId : "";
-  const dossierId = typeof value.dossierId === "string" ? value.dossierId : "";
-  const candidateId = typeof value.candidateId === "string" ? value.candidateId : "";
-  const sha256 = typeof value.sha256 === "string" ? value.sha256 : "";
-  const storagePath = typeof value.storagePath === "string" ? value.storagePath : "";
-  const originalStoragePath = typeof value.originalStoragePath === "string"
-    ? value.originalStoragePath
+  const documentId = typeof value["documentId"] === "string" ? value["documentId"] : "";
+  const dossierId = typeof value["dossierId"] === "string" ? value["dossierId"] : "";
+  const candidateId = typeof value["candidateId"] === "string" ? value["candidateId"] : "";
+  const sha256 = typeof value["sha256"] === "string" ? value["sha256"] : "";
+  const storagePath = typeof value["storagePath"] === "string" ? value["storagePath"] : "";
+  const originalStoragePath = typeof value["originalStoragePath"] === "string"
+    ? value["originalStoragePath"]
     : null;
   const originalParts = originalStoragePath?.split("/") ?? [];
   const originalFilename = originalParts[3] ?? "";
