@@ -45,6 +45,9 @@ export interface BersaCorpusSourceMetadata {
   capturedAt?: string;
   requestedUrl?: string;
   originalFileName?: string;
+  documentId?: string;
+  candidateId?: string;
+  quarantineDocumentId?: string;
 }
 
 export interface CorpusInputRecord {
