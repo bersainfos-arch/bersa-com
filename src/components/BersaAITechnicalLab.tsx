@@ -23,7 +23,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [corpusOperatorEmail, setCorpusOperatorEmail] = useState("");
   const [operatorAccessReason, setOperatorAccessReason] = useState<"operator_list_missing" | "identity_not_listed" | "unknown">("unknown");
   const [operatorSetupMessage, setOperatorSetupMessage] = useState("");
-  const [corpusDossier, setCorpusDossier] = useState("general");
+  const corpusDossier = "general";
   const corpusId = "bersa-general-20261216";
   const [workflowStep, setWorkflowStep] = useState(1);
   const [workflowDocumentReady, setWorkflowDocumentReady] = useState(false);
@@ -76,7 +76,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           documentSearchSources?: ResearchSource[]; documentSearchWarnings?: string[];
           documentSearchGoogleUrl?: string; selectedSource?: ResearchSource | null;
           selectedQuarantineDocumentIds?: string[]; qualityReport?: Array<{ documentId: string; title: string; valid: boolean; detail: string }>;
-          corpusIntegrationResult?: typeof corpusIntegrationResult; corpusDossier?: string;
+          corpusIntegrationResult?: typeof corpusIntegrationResult;
           researchCandidates?: ResearchCandidate[]; researchSelectedId?: string; quarantineMessage?: string;
         };
         if (Number.isInteger(saved.workflowStep) && saved.workflowStep! >= 1 && saved.workflowStep! <= 5) setWorkflowStep(saved.workflowStep!);
@@ -89,7 +89,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
         if (Array.isArray(saved.selectedQuarantineDocumentIds)) setSelectedQuarantineDocumentIds(saved.selectedQuarantineDocumentIds);
         if (Array.isArray(saved.qualityReport)) setQualityReport(saved.qualityReport);
         if (saved.corpusIntegrationResult) setCorpusIntegrationResult(saved.corpusIntegrationResult);
-        if (typeof saved.corpusDossier === "string") setCorpusDossier(saved.corpusDossier);
         if (Array.isArray(saved.researchCandidates)) setResearchCandidates(saved.researchCandidates);
         if (typeof saved.researchSelectedId === "string") setResearchSelectedId(saved.researchSelectedId);
         if (typeof saved.quarantineMessage === "string") setQuarantineMessage(saved.quarantineMessage);
