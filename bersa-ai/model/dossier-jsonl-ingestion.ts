@@ -57,7 +57,7 @@ export async function ingestBersaDossierJsonlToStore(
   options: BersaJsonlStoreIngestionOptions,
 ): Promise<BersaJsonlStoreIngestionReport> {
   const requireSourceUrl = options.requireSourceUrl ?? true;
-  const maximumCharacters = options.maximumCharactersPerRecord ?? 500_000;
+  const maximumCharacters = options.maximumCharactersPerRecord ?? 1_000_000;
   if (!Number.isSafeInteger(maximumCharacters) || maximumCharacters < 40) {
     throw new Error("maximumCharactersPerRecord must be an integer of at least 40.");
   }
