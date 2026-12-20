@@ -21,7 +21,17 @@ export function resolveBersaDocumentMediaType(
   const byExtension: Record<string, string> = {
     html: "text/html", htm: "text/html", xhtml: "application/xhtml+xml",
     txt: "text/plain", md: "text/markdown", markdown: "text/markdown",
-    csv: "text/csv", xml: "application/xml", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    csv: "text/csv", xml: "application/xml", rtf: "application/rtf",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    odt: "application/vnd.oasis.opendocument.text",
+    ods: "application/vnd.oasis.opendocument.spreadsheet",
+    odp: "application/vnd.oasis.opendocument.presentation",
+    epub: "application/epub+zip",
+    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
+    webp: "image/webp", gif: "image/gif", bmp: "image/bmp", tif: "image/tiff", tiff: "image/tiff",
+    svg: "image/svg+xml",
   };
   const inferred = byExtension[extension];
   if (inferred === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
