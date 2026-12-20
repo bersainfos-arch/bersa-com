@@ -548,7 +548,11 @@ async function handleQuarantine(request) {
     }
     requests.set(access.identity.userId, { count: 1, resetAt: now + 60_000 });
   } else if (current.count >= 20) {
-    return Response.json({ error: "Limite de 20 ajouts par minute atteinte. Réessayez dans une minute." }, { status: 429 });
+    const retryAfter = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+    return Response.json(
+      { error: "Limite temporaire de 20 opérations par minute atteinte. La reprise automatique est possible." },
+      { status: 429, headers: { "retry-after": String(retryAfter), "cache-control": "no-store" } },
+    );
   } else {
     current.count += 1;
   }
