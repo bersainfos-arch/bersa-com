@@ -351,6 +351,8 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       candidateId: document.candidateId,
       quarantineDocumentId: documentId,
       sourceMetadata: {
+        originalTitle: typeof documentMetadata.title === "string" ? documentMetadata.title : undefined,
+        language: typeof documentMetadata.language === "string" ? documentMetadata.language : language,
         authors: Array.isArray(documentMetadata.authors) ? documentMetadata.authors.slice(0, 30) : [],
         publicationDate: typeof documentMetadata.publicationDate === "string" ? documentMetadata.publicationDate : undefined,
         doi: typeof documentMetadata.doi === "string" ? documentMetadata.doi : undefined,
@@ -798,6 +800,8 @@ async function handleQuarantine(request) {
       finalUrl: finalUrl.toString(),
       mediaType: contentType,
       title: (extracted.title || candidate.title || "Document sans titre").slice(0, 500),
+      language: typeof candidate.language === "string" ? candidate.language : "und",
+      publisher: typeof candidate.publisher === "string" ? candidate.publisher.slice(0, 240) : null,
       authors: Array.isArray(extracted.authors) ? extracted.authors.slice(0, 30) : [],
       publicationDate: extracted.publicationDate || candidate.publishedAt || null,
       doi: extracted.doi || null,
