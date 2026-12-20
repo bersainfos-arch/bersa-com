@@ -905,36 +905,7 @@ function BersaAIPage() {
                     <article ref={message.role === "assistant" && index === activeChat.messages.length - 1 ? responseStartRef : undefined} key={message.id} className={`group flex min-w-0 w-full max-w-full ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`min-w-0 ${message.role === "user" ? "w-fit max-w-[min(92%,38rem)] break-words rounded-2xl bg-muted/90 px-3.5 py-2.5 sm:px-4 sm:py-3" : "w-full max-w-full overflow-hidden rounded-2xl border bg-card px-3 py-3 shadow-sm sm:px-4 sm:py-4"}`}>
                         <div className="w-full max-w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] [word-break:break-word] text-sm leading-7 text-foreground sm:text-[15px]">{(message.role === "assistant" ? cleanAssistantText(message.content) : message.content) || (busy && index === activeChat.messages.length - 1 ? <span className="inline-flex min-h-5 items-center gap-2 text-muted-foreground">{message.researching && (message.researchProviders?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1.5">{message.researchProviders!.map((provider) => { const domains: Record<string, string> = { Wikimedia: "wikipedia.org", Crossref: "crossref.org", "Google News": "news.google.com", "Google Documents": "google.com", OpenAlex: "openalex.org", "Open Library": "openlibrary.org", "Europe PMC": "europepmc.org", arXiv: "arxiv.org", GDELT: "gdeltproject.org", "OpenAlex Publishers": "openalex.org", "OpenAlex Sources": "openalex.org", "Crossref Members": "crossref.org", "Internet Archive": "archive.org", Zenodo: "zenodo.org", HAL: "hal.science", OpenAIRE: "openaire.eu", "World Bank Documents": "worldbank.org", DuckDuckGo: "duckduckgo.com", Bing: "bing.com", Google: "google.com" }; const domain = domains[provider] ?? "wikipedia.org"; return <img key={provider} src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`} alt={provider} title={provider} className="size-4 rounded-sm" />; })}</span> : <span className="size-2 animate-pulse rounded-full bg-primary" />} Réflexion en cours…</span> : "")}</div>
-                        {message.role === "assistant" && (message.researchSources?.length ?? 0) > 0 && (
-                          <section className="mt-4 border-t border-border/50 pt-3" aria-label="Références documentaires">
-                            <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-                              <BookOpen className="size-3.5" />
-                              Références documentaires ({message.researchSources!.length})
-                            </h3>
-                            <div className="grid min-w-0 gap-2">
-                              {message.researchSources!.map((source, sourceIndex) => {
-                                let domain = "";
-                                try { domain = new URL(source.url).hostname.replace(/^www\./, ""); } catch { domain = source.provider; }
-                                return (
-                                  <div key={source.url + sourceIndex} className="min-w-0 rounded-lg border bg-muted/20 p-2.5">
-                                    <div className="flex min-w-0 items-center gap-2 text-[10px] text-muted-foreground">
-                                      <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`} alt="" className="size-4 shrink-0 rounded-sm" loading="lazy" />
-                                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-semibold">[{sourceIndex + 1}]</span>
-                                      <span>{source.provider}</span>
-                                      {source.downloadable && <span className="font-semibold text-emerald-700">Document direct</span>}
-                                      {source.publishedAt && <span>· Publié : {source.publishedAt}</span>}
-                                    </div>
-                                    <h4 className="mt-2 min-w-0 break-words text-sm font-semibold leading-5 text-foreground">{source.title}</h4>
-                                    {source.excerpt && <p className="mt-1.5 min-w-0 break-words text-xs leading-5 text-muted-foreground">{source.excerpt.slice(0, 360)}{source.excerpt.length > 360 ? "…" : ""}</p>}
-                                    <a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-2 block min-w-0 border-t border-border/50 pt-2 text-xs text-primary underline underline-offset-2 break-all">
-                                      {source.url}
-                                    </a>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </section>
-                        )}
+                        {/* Les sources restent en arrière-plan, sauf demande explicite de l'utilisateur. */}
                         {message.role === "user" && (
                           <div className="mt-1 flex min-w-0 justify-end">
                             <Button type="button" variant="ghost" size="icon" className="size-8 rounded-full border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground" onClick={() => editUserMessage(message)} disabled={busy} aria-label="Modifier votre demande" title="Modifier votre demande">
