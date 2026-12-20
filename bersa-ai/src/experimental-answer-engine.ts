@@ -99,7 +99,7 @@ export function buildExperimentalBersaAnswer(
     const titleMatches = queryTerms.filter((term) => terms(document.title).includes(term));
     return { sentence, document, score: matches.length * 3 + titleMatches.length * 2, matches: matches.length };
   })).filter((item) => item.matches > 0)
-    .sort((left, right) => right.score - left.score || left.document.number - right.document.number);
+    .sort((left, right) => right.score - left.score || left.document.reference.localeCompare(right.document.reference));
   if (!candidates.length) return {
     text: "Je peux traiter cette question, mais les éléments actuellement disponibles ne suffisent pas à formuler une réponse factuelle fiable. La recherche BERSA n’a pas fourni de passage suffisamment pertinent dans les documents transmis. Je préfère vous le signaler plutôt que d’inventer des faits ou des références. Vous pouvez préciser le pays, la période ou l’aspect exact à examiner, ou joindre un document.",
     mode: "insufficient-evidence", evidenceCount: documents.length,
@@ -110,14 +110,14 @@ export function buildExperimentalBersaAnswer(
     const key = normalize(candidate.sentence);
     if (seen.has(key)) continue;
     seen.add(key);
-    selected.push({ sentence: candidate.sentence, documentNumber: candidate.document.number });
+    selected.push({ sentence: candidate.sentence, documentReference: candidate.document.reference });
     if (selected.length >= 5) break;
   }
-  const sourceNumbers = [...new Set(selected.map((item) => item.documentNumber))];
+  const sourceReferences = [...new Set(selected.map((item) => item.documentReference))];
   const synthesis = selected.map((item) => {
     const sentence = item.sentence.replace(/\s+/g, " ").trim();
     return sentence.endsWith(".") || sentence.endsWith("!") || sentence.endsWith("?")
-      ? sentence + " [" + item.documentNumber + "]"
+      ? sentence + " [" + item.documentReference + "]"
       : sentence + ". [" + item.documentNumber + "]";
   });
   return {
@@ -125,9 +125,9 @@ export function buildExperimentalBersaAnswer(
       "Voici une première synthèse des éléments retrouvés sur votre question :", "",
       ...synthesis.map((sentence) => "- " + sentence), "",
       "À retenir : ces éléments proviennent des extraits disponibles. Ils orientent la réponse, mais ne remplacent pas la vérification des documents complets, de leur date et de leur contexte.",
-      "Sources mobilisées : " + sourceNumbers.map((number) => "[" + number + "]").join(", ") + ".",
+      "Sources mobilisées : " + sourceReferences.map((reference) => "[" + reference + "]").join(", ") + ".",
     ].join("\n"),
-    mode: "evidence-synthesis", evidenceCount: sourceNumbers.length,
+    mode: "evidence-synthesis", evidenceCount: sourceReferences.length,
   };
 }
 export function createExperimentalBersaStreamResponse(
