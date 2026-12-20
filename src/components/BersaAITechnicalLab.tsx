@@ -3,7 +3,7 @@ import { createBersaWebPageDocx } from "@/lib/bersa-web-page-docx";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import type { ResearchSource } from "../../bersa-ai/src/public-web-research";
-import { CheckCircle2, Database, Download, ExternalLink, FileText, LoaderCircle, Play, Search, Share2, ShieldCheck, X } from "lucide-react";
+import { CheckCircle2, Database, Download, ExternalLink, FileText, LoaderCircle, Play, Search, Share2, ShieldCheck, X, RotateCcw, Trash2 } from "lucide-react";
 import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string };
@@ -51,6 +51,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [quarantineMessage, setQuarantineMessage] = useState("");
   const [quarantineDocuments, setQuarantineDocuments] = useState<QuarantineDocument[]>([]);
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
+  const [quarantineActionBusyIds, setQuarantineActionBusyIds] = useState<string[]>([]);
+  const [visibleResearchResults, setVisibleResearchResults] = useState(20);
   const quarantineOcrQueueRef = useRef<Promise<void>>(Promise.resolve());
   const quarantineOcrQueuedIdsRef = useRef(new Set<string>());
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
@@ -255,6 +257,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         catch { return candidate.canonicalUrl; }
       }));
       setResearchCandidates(candidates);
+      setVisibleResearchResults(20);
       setDocumentSearchSources(candidates.map((candidate) => ({
         title: candidate.title,
         url: candidate.canonicalUrl,
@@ -917,11 +920,11 @@ export function BersaAITechnicalLab({ owner }: Props) {
     sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "extracted_characters" | "ocr_partial" | "extraction_pending" | "acquisition_method">,
   ): Promise<string | null> {
     const source = sourceOverride || quarantineDocuments.find((item) => item.document_id === documentId);
-    if (!source || (source.ocr_partial !== true && source.extraction_pending !== true && Number(source.extracted_characters) >= 200)
-      || (source.media_type !== "application/pdf" && !source.media_type.startsWith("image/"))) {
-      setQuarantineMessage("La reprise OCR est réservée aux PDF et images signalés comme partiels.");
+    if (!source) {
+      setQuarantineMessage("Document introuvable dans la liste de quarantaine. Actualisez la liste.");
       return null;
     }
+    const requiresOcr = source.media_type === "application/pdf" || source.media_type.startsWith("image/");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -938,16 +941,21 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (!originalBlob.size || originalBlob.size > 47 * 1024 * 1024) {
         throw new Error("L’original dépasse la limite de 47 Mio ou est vide.");
       }
-      const file = new File([originalBlob], "bersa-source-original", { type: source.media_type });
-      const ocr = await runBersaDocumentOcr(file, {
-        maximumBytes: 47 * 1024 * 1024,
-        maximumPdfPages: 300,
-        maximumImageDimension: 1400,
-        onProgress: (progress, status) =>
-          setQuarantineMessage("Reprise OCR · " + status + " · " + Math.round(progress * 100) + " %"),
-      });
-      if (ocr.text.trim().length < 200 || ocr.pagesScanned < 1) {
-        throw new Error("OCR insuffisant : au moins 200 caractères et une page traitée sont nécessaires.");
+      let ocr: Awaited<ReturnType<typeof runBersaDocumentOcr>> | null = null;
+      if (requiresOcr) {
+        const file = new File([originalBlob], "bersa-source-original", { type: source.media_type });
+        ocr = await runBersaDocumentOcr(file, {
+          maximumBytes: 47 * 1024 * 1024,
+          maximumPdfPages: 300,
+          maximumImageDimension: 1400,
+          onProgress: (progress, status) =>
+            setQuarantineMessage("Reprise OCR · " + status + " · " + Math.round(progress * 100) + " %"),
+        });
+        if (ocr.text.trim().length < 200 || ocr.pagesScanned < 1) {
+          throw new Error("OCR insuffisant : au moins 200 caractères et une page traitée sont nécessaires.");
+        }
+      } else {
+        setQuarantineMessage("Reprise de l’extraction native du fichier original…");
       }
       const bytes = new Uint8Array(await originalBlob.arrayBuffer());
       let binary = "";
@@ -966,11 +974,13 @@ export function BersaAITechnicalLab({ owner }: Props) {
           sourceUrl: source.final_url,
           sourceContent: btoa(binary),
           completedPendingDocumentId: documentId,
-          ocrText: ocr.text,
-          ocrPagesScanned: ocr.pagesScanned,
-          ocrTotalPages: ocr.totalPages,
-          ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
+          ...(ocr ? {
+            ocrText: ocr.text,
+            ocrPagesScanned: ocr.pagesScanned,
+            ocrTotalPages: ocr.totalPages,
+            ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
             ocrWarnings: ocr.warnings,
+          } : { ocrPartial: false }),
         }),
       });
       const result = await retry.json() as {
@@ -994,6 +1004,33 @@ export function BersaAITechnicalLab({ owner }: Props) {
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Reprise OCR impossible.");
       return null;
+    }
+  }
+
+  async function deleteQuarantinedDocument(document: QuarantineDocument) {
+    if (quarantineActionBusyIds.includes(document.document_id)) return;
+    const confirmed = window.confirm("Supprimer définitivement ce document de la quarantaine BERSA ? Le fichier original et le texte extrait seront supprimés s’ils ne sont pas partagés avec un autre document.");
+    if (!confirmed) return;
+    setQuarantineActionBusyIds((current) => [...current, document.document_id]);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch("/api/bersa-corpus-document-quarantine", {
+        method: "DELETE",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({ documentId: document.document_id }),
+      });
+      const result = await response.json().catch(() => ({})) as { error?: string; warning?: string };
+      if (!response.ok) throw new Error(result.error || "Suppression impossible.");
+      setQuarantineDocuments((current) => current.filter((item) => item.document_id !== document.document_id));
+      setSelectedQuarantineDocumentIds((current) => current.filter((id) => id !== document.document_id));
+      setQualityReport((current) => current.filter((item) => item.documentId !== document.document_id));
+      setQuarantineMessage(result.warning || "Document supprimé de la quarantaine.");
+    } catch (error) {
+      setQuarantineMessage(error instanceof Error ? error.message : "Suppression du document impossible.");
+    } finally {
+      setQuarantineActionBusyIds((current) => current.filter((id) => id !== document.document_id));
     }
   }
 
@@ -1265,7 +1302,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         </form>
         {researchMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{researchMessage}</p>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
-          {documentSearchSources.map((source, index) => {
+          {documentSearchSources.slice(0, visibleResearchResults).map((source, index) => {
             return <a key={source.url + index} href={source.url} target="_blank"
               rel="noopener noreferrer" referrerPolicy="no-referrer"
               onClick={() => {
@@ -1286,6 +1323,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
             </a>;
           })}
         </div>}
+        {documentSearchSources.length > visibleResearchResults && <Button type="button" variant="outline" className="min-h-11 w-full"
+          onClick={() => setVisibleResearchResults((current) => Math.min(documentSearchSources.length, current + 20))}>
+          Afficher 20 résultats supplémentaires ({documentSearchSources.length - visibleResearchResults} restants)
+        </Button>}
         {selectedSource && <section ref={sourceReaderSectionRef} role="dialog" aria-modal="true" aria-label="Lecteur du site original" className="fixed inset-0 z-[100] flex h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none border-0 bg-white shadow-none">
           <div className="sticky top-0 z-30 shrink-0 border-b bg-white p-2 shadow-md">
             <div className="flex flex-wrap items-center gap-2">
@@ -1445,6 +1486,24 @@ export function BersaAITechnicalLab({ owner }: Props) {
                   <span className="mt-1 block text-[10px] text-slate-400">SHA-256 : {document.sha256.slice(0, 18)}…</span>
                 </span>
               </label>
+              <div className="flex shrink-0 flex-col gap-2">
+                <Button type="button" size="sm" variant="outline" className="min-h-10 px-2 text-[11px]"
+                  disabled={quarantineActionBusyIds.includes(document.document_id) || quarantineBusy || sourceDownloadBusy}
+                  onClick={() => {
+                    setQuarantineActionBusyIds((current) => current.includes(document.document_id) ? current : [...current, document.document_id]);
+                    void retryQuarantinedDocumentOcr(document.document_id, document).finally(() =>
+                      setQuarantineActionBusyIds((current) => current.filter((id) => id !== document.document_id)));
+                  }}>
+                  {quarantineActionBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <RotateCcw className="mr-1 size-3.5" />}
+                  Reprendre
+                </Button>
+                <Button type="button" size="sm" variant="outline" className="min-h-10 border-red-200 px-2 text-[11px] text-red-700 hover:bg-red-50"
+                  disabled={quarantineActionBusyIds.includes(document.document_id)}
+                  onClick={() => void deleteQuarantinedDocument(document)}>
+                  {quarantineActionBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Trash2 className="mr-1 size-3.5" />}
+                  Supprimer
+                </Button>
+              </div>
             </div>)}
           </div>}
         <div className="grid grid-cols-2 gap-3 border-t pt-3">
