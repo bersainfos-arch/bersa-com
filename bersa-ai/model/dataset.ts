@@ -265,6 +265,7 @@ async function planBersaMissingEvaluationPartitions(
   readRecords: () => AsyncIterable<PreparedCorpusRecord>,
   minimumValidationSourceGroups = 1,
   minimumTestSourceGroups = 1,
+  minimumTrainingSourceGroups = 1,
 ): Promise<{
   readonly overrides: ReadonlyMap<string, "validation" | "test">;
   readonly adjustments: readonly BersaDatasetPartitionAdjustment[];
@@ -272,6 +273,7 @@ async function planBersaMissingEvaluationPartitions(
   for (const [label, value] of [
     ["minimumValidationSourceGroups", minimumValidationSourceGroups],
     ["minimumTestSourceGroups", minimumTestSourceGroups],
+    ["minimumTrainingSourceGroups", minimumTrainingSourceGroups],
   ] as const) {
     if (!Number.isSafeInteger(value) || value < 1 || value > 1_000) {
       throw new Error(`${label} must be an integer between 1 and 1000.`);
@@ -355,6 +357,15 @@ async function planBersaMissingEvaluationPartitions(
       existingGroups += 1;
     }
   }
+  const remainingTrainingGroups = [...groups.entries()].filter(([fingerprint, group]) =>
+    group.split === "train" && !overrides.has(fingerprint),
+  ).length;
+  if (remainingTrainingGroups < minimumTrainingSourceGroups) {
+    throw new Error(
+      "BERSA corpus has only " + remainingTrainingGroups + " independent training source groups; "
+      + minimumTrainingSourceGroups + " are required.",
+    );
+  }
   return { overrides, adjustments };
 }
 
@@ -378,6 +389,7 @@ export async function prepareBersaAsyncDatasetStream(
     readonly repairMissingEvaluationSplits?: boolean;
     readonly minimumValidationSourceGroups?: number;
     readonly minimumTestSourceGroups?: number;
+    readonly minimumTrainingSourceGroups?: number;
   } = {},
 ): Promise<BersaAsyncDatasetStream> {
   const vocabularySize = options.vocabularySize ?? 32_000;
@@ -395,6 +407,7 @@ export async function prepareBersaAsyncDatasetStream(
       readRecords,
       options.minimumValidationSourceGroups ?? 1,
       options.minimumTestSourceGroups ?? 1,
+      options.minimumTrainingSourceGroups ?? 1,
     )
     : { overrides: new Map<string, "validation" | "test">(), adjustments: [] as BersaDatasetPartitionAdjustment[] };
   const datasetReadRecords: () => AsyncIterable<PreparedCorpusRecord> = options.singleDocumentPilot
