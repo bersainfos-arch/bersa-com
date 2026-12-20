@@ -50,9 +50,11 @@ export async function trainBersaFromStoredCorpus(
   if (!manifest) throw new Error("BERSA training blocked: persisted corpus manifest is missing.");
 
   const inputs: CorpusInputRecord[] = [];
+  const removedRecordIds = new Set(manifest.removedRecordIds ?? []);
   for (const batch of manifest.batches) {
     const records = await readBersaPreparedCorpusBatch(options.store, batch.contentKey);
     for (const record of records) {
+      if (removedRecordIds.has(record.id)) continue;
       if (!record.sourceUrl?.trim() || !record.attribution?.trim()) {
         throw new Error("BERSA training blocked: a persisted record has incomplete provenance.");
       }
@@ -72,7 +74,7 @@ export async function trainBersaFromStoredCorpus(
       });
     }
   }
-  if (inputs.length !== manifest.acceptedRecords) {
+  if (inputs.length !== admission.acceptedRecords) {
     throw new Error("BERSA training blocked: persisted record count changed after admission audit.");
   }
   return trainBersaFromAuthorizedCorpus(inputs, options.config, {
