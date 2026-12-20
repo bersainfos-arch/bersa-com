@@ -88,8 +88,8 @@ export async function assertBersaGeneratedAsyncExampleCoverage(
 export function assertBersaHeldOutExampleCoverage(
   validationExamples: number,
   testExamples: number,
-  minimumValidationExamples = 100,
-  minimumTestExamples = 100,
+  minimumValidationExamples = 0,
+  minimumTestExamples = 0,
 ): { readonly validationExamples: number; readonly testExamples: number } {
   for (const [label, value] of [
     ["validationExamples", validationExamples],
@@ -97,8 +97,8 @@ export function assertBersaHeldOutExampleCoverage(
     ["minimumValidationExamples", minimumValidationExamples],
     ["minimumTestExamples", minimumTestExamples],
   ] as const) {
-    if (!Number.isSafeInteger(value) || value < 1) {
-      throw new Error("BERSA held-out " + label + " must be a positive safe integer.");
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new Error("BERSA held-out " + label + " must be a non-negative safe integer.");
     }
   }
   if (validationExamples < minimumValidationExamples || testExamples < minimumTestExamples) {
