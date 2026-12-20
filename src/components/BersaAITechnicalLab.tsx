@@ -1177,6 +1177,32 @@ export function BersaAITechnicalLab({ owner }: Props) {
       setQuarantineDocuments((current) => current.filter((item) => item.document_id !== document.document_id));
       setSelectedQuarantineDocumentIds((current) => current.filter((id) => id !== document.document_id));
       setQualityReport((current) => current.filter((item) => item.documentId !== document.document_id));
+      try {
+        const statusResponse = await fetch(
+          "/api/bersa-corpus-document-quarantine?corpusStatus=1&corpusId=" + encodeURIComponent(corpusId),
+          { headers: { authorization: "Bearer " + token }, cache: "no-store", signal: AbortSignal.timeout(10_000) },
+        );
+        if (statusResponse.ok) {
+          const status = await statusResponse.json() as {
+            corpusId?: string; trainingPreparedCount?: number; trainingCorpusTotalRecords?: number;
+            documents?: Array<{ documentId: string; dossierId: string; title: string }>;
+          };
+          const documents = Array.isArray(status.documents) ? status.documents : [];
+          setCorpusIntegrationResult({
+            accepted: 0,
+            alreadyIndexed: status.trainingPreparedCount || documents.length,
+            groups: new Set(documents.map((item) => item.dossierId)).size,
+            corpusId: status.corpusId || corpusId,
+            trainingPrepared: status.trainingPreparedCount || documents.length,
+            trainingTotal: status.trainingCorpusTotalRecords || 0,
+            trainingImportErrors: [],
+            trainingImportDiagnostics: [],
+            documents,
+          });
+        }
+      } catch {
+        // A status refresh must never undo a successful document deletion.
+      }
       setQuarantineMessage(result.removedFromTrainingCorpus
         ? "Document supprimé de la quarantaine, des index et exclu du prochain entraînement."
         : result.warning || "Document supprimé de la quarantaine et de ses index.");
