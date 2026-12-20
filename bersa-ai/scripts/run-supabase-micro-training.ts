@@ -19,7 +19,6 @@ async function main(): Promise<void> {
   // bucket setting here so a misconfigured run stops before corpus access.
   required("SUPABASE_URL");
   required("SUPABASE_SERVICE_ROLE_KEY");
-  required("BERSA_AI_STORAGE_BUCKET");
 
   const pilot = parseBersaMicroPilotConfig({
     corpusId: required("BERSA_TRAINING_CORPUS_ID"),
