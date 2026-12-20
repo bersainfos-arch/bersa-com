@@ -3,6 +3,7 @@
  * Authenticated accounts synchronize these records to their own Supabase rows; guest records remain device-local.
  */
 import type { ResearchSource } from "./public-web-research";
+import { runBersaDocumentOcr } from "../model/document-ocr";
 
 export type KnowledgeKind = "memory" | "document" | "source";
 export interface KnowledgeItem {
@@ -278,55 +279,45 @@ async function extractDocument(file: File): Promise<string> {
     return result.value;
   }
   if (/\.(png|jpe?g|webp|bmp|tiff?)$/.test(name) || file.type.startsWith("image/")) {
-    const tesseract = await import("tesseract.js");
-    const worker = await tesseract.createWorker("fra+eng");
-    try {
-      const result = await worker.recognize(file);
-      return result.data.text.trim();
-    } finally {
-      await worker.terminate();
-    }
+    const result = await runBersaDocumentOcr(file, { maximumImageDimension: 1400 });
+    if (!result.text.trim()) throw new Error("Aucun texte n'a pu être reconnu dans cette image. Vérifiez sa qualité.");
+    return result.text;
   }
   if (name.endsWith(".pdf") || file.type === "application/pdf") {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const data = new Uint8Array(await file.arrayBuffer());
-    const pdf = await pdfjs.getDocument({ data }).promise;
+    const loadingTask = pdfjs.getDocument({ data, useSystemFonts: true });
+    const pdf = await loadingTask.promise;
     const pages: string[] = [];
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber);
-      const text = await page.getTextContent();
-      pages.push(text.items.map((item) => ("str" in item ? item.str : "")).join(" "));
-    }
-    const extracted = pages.join("\n\n").trim();
-    if (extracted.length >= 40) return extracted;
-
-    // Scanned PDF fallback: OCR only when the embedded text layer is absent.
-    // Limit OCR to eight pages to keep mobile memory and battery use reasonable.
-    const tesseract = await import("tesseract.js");
-    const worker = await tesseract.createWorker("fra+eng");
-    const recognized: string[] = [];
+    let nativeCharacters = 0;
     try {
-      const pageLimit = Math.min(pdf.numPages, 8);
-      for (let pageNumber = 1; pageNumber <= pageLimit; pageNumber += 1) {
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber);
-        const viewport = page.getViewport({ scale: 1.5 });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Impossible de préparer la page pour la reconnaissance de texte.");
-        await page.render({ canvas, canvasContext: context, viewport }).promise;
-        const result = await worker.recognize(canvas);
-        recognized.push(result.data.text.trim());
-        canvas.width = 0;
-        canvas.height = 0;
+        try {
+          const text = await page.getTextContent();
+          const pageText = text.items.map((item) => ("str" in item && typeof item.str === "string" ? item.str : "")).join(" ").replace(/\s+/g, " ").trim();
+          if (pageText) {
+            pages.push("[Page " + pageNumber + "]\n" + pageText);
+            nativeCharacters += pageText.length;
+            if (nativeCharacters > MAX_ITEM_CHARS) throw new Error("Le texte extrait dépasse la limite locale de 180 000 caractères.");
+          }
+        } finally {
+          page.cleanup();
+        }
       }
     } finally {
-      await worker.terminate();
+      await loadingTask.destroy();
     }
-    const ocrText = recognized.filter(Boolean).join("\n\n");
-    if (!ocrText) throw new Error("Aucun texte n'a pu être reconnu dans ce PDF. Vérifiez la qualité du scan.");
-    return ocrText + (pdf.numPages > 8 ? "\n\n[Note : OCR limité aux huit premières pages de ce document.]" : "");
+    const extracted = pages.join("\n\n").trim();
+    if (nativeCharacters >= 40) return extracted;
+
+    // Reuse the optimized shared OCR engine for scanned PDFs. This avoids
+    // initializing a second Tesseract worker and keeps phone memory bounded.
+    const result = await runBersaDocumentOcr(file, { maximumPdfPages: 8, maximumImageDimension: 1400 });
+    if (!result.text.trim()) throw new Error("Aucun texte n'a pu être reconnu dans ce PDF. Vérifiez la qualité du scan.");
+    const pageLimitNote = result.warnings.some((warning) => warning.includes("premières pages"))
+      ? "\n\n[Note : OCR limité aux huit premières pages de ce document.]" : "";
+    return result.text + pageLimitNote;
   }
   throw new Error("Format non pris en charge. Importez un PDF, DOCX, XLSX, TXT, Markdown, CSV ou JSON.");
 }
