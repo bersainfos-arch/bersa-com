@@ -127,7 +127,7 @@ function openAlexRecordUrl(id: string): string {
   return "https://openalex.org/" + value.replace(/^\/+/, "");
 }
 
-function boundedResearchSignal(signal?: AbortSignal, timeoutMs = 4200): AbortSignal {
+function boundedResearchSignal(signal?: AbortSignal, timeoutMs = 6500): AbortSignal {
   const timeout = AbortSignal.timeout(timeoutMs);
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
