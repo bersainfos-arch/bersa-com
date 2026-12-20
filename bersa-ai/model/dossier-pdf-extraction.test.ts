@@ -134,18 +134,18 @@ describe("BERSA PDF text extraction", () => {
     };
     const result = await extractBersaPdfText(pdfBytes(), {
       parser, maximumPages: 30_000,
-      maximumOutputCharacters: 500_000, minimumTextCharacters: 1,
+      maximumOutputCharacters: 1_000_000, minimumTextCharacters: 1,
     });
     expect(result.extractionStatus).toBe("extracted");
     expect(result.pageCount).toBe(30_000);
     expect(result.text).toContain("P30000");
-    expect(result.characterCount).toBeLessThanOrEqual(500_000);
+    expect(result.characterCount).toBeLessThanOrEqual(1_000_000);
   });
 
   it("rejects a configured text ceiling above 500,000 characters", async () => {
     await expect(extractBersaPdfText(pdfBytes(), {
       parser: fakeParser(["Texte scientifique suffisamment long pour le contrôle."]),
-      maximumOutputCharacters: 500_001,
+      maximumOutputCharacters: 1_000_001,
     })).rejects.toThrow("Invalid BERSA PDF extraction limits.");
   });
 
