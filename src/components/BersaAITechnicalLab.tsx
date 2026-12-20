@@ -1810,7 +1810,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                     : document.training_eligible === true ? "bg-emerald-50 text-emerald-800"
                     : "bg-amber-50 text-amber-800"
                   )}>
-                    {document.extraction_pending === true ? "OCR en attente · non admissible"
+                    {document.extraction_pending === true && document.ocr_partial === true ? "Reprise OCR requise · non admissible"
+                      : document.extraction_pending === true ? "OCR en attente · non admissible"
                       : document.ocr_partial === true ? "OCR partiel · non admissible"
                       : document.extracted_characters < 200 ? "Extraction insuffisante · non admissible"
                       : document.training_eligible === true ? "Admissible au précontrôle d’entraînement"
