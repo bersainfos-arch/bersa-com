@@ -9,6 +9,7 @@ vi.mock("../../src/integrations/supabase/client", () => ({
     },
   },
 }));
+import { supabase } from "../../src/integrations/supabase/client";
 import { checkLocalEngineCapability, DEFAULT_LOCAL_BERSA_MODEL, loadLocalBersaEngine, LOCAL_BERSA_MODELS, shouldResearchBersaMessage, streamHostedBersaResponse } from "./browser-engine";
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -39,6 +40,34 @@ describe("BERSA AI local inference is disabled", () => {
 });
 
 describe("BERSA hosted response transport", () => {
+  it("allows guest access to the bounded experimental chat without sending an empty bearer token", async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+      data: { session: null },
+      error: null,
+    } as Awaited<ReturnType<typeof supabase.auth.getSession>>);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse documentaire BERSA"}\\n\\ndata: [DONE]\\n\\n'));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(stream, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const chunks: string[] = [];
+    for await (const chunk of streamHostedBersaResponse(
+      [{ role: "user", content: "Explique un sujet à partir des sources." }],
+      undefined,
+      0,
+      { research: false },
+    )) chunks.push(chunk);
+    expect(chunks.join("")).toContain("BERSA");
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(new Headers(init.headers).has("authorization")).toBe(false);
+  });
+
   it("retries a temporary server failure before reading the answer", async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
