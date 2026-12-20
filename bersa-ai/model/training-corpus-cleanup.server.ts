@@ -39,9 +39,9 @@ async function removeInChunks(paths: string[]): Promise<number> {
   const unique = [...new Set(paths)];
   for (let offset = 0; offset < unique.length; offset += 100) {
     const chunk = unique.slice(offset, offset + 100);
-    const { error } = await supabaseAdmin.storage.from(BUCKET).remove(chunk);
+    const { data, error } = await supabaseAdmin.storage.from(BUCKET).remove(chunk);
     if (error) throw new Error("Nettoyage du stockage après entraînement incomplet : " + error.message);
-    removed += chunk.length;
+    removed += Array.isArray(data) ? data.length : 0;
   }
   return removed;
 }
