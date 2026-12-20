@@ -1243,17 +1243,33 @@ export function BersaAITechnicalLab({ owner }: Props) {
         const chunk = selectedIds.slice(start, start + chunkSize);
         setCorpusMessage("Intégration du lot " + (Math.floor(start / chunkSize) + 1)
           + " · " + Math.min(start + chunk.length, selectedIds.length) + " / " + selectedIds.length + " documents…");
-        const response = await fetch("/api/bersa-corpus-document-quarantine", {
-          method: "POST",
-          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-          body: JSON.stringify({
-            mode: "archive",
-            collectionId: corpusId,
-            documentIds: chunk,
-          }),
+        const requestBody = JSON.stringify({
+          mode: "archive",
+          collectionId: corpusId,
+          documentIds: chunk,
         });
-        const batchResult = await response.json().catch(() => ({})) as CorpusImportResult;
-        if (!response.ok || batchResult.indexed !== true) {
+        let response: Response | null = null;
+        let batchResult: CorpusImportResult = {};
+        // Le serveur protège les opérations d'administration par une limite
+        // temporelle. Une intégration volumineuse attend automatiquement son
+        // renouvellement au lieu d'abandonner après le vingtième lot.
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          response = await fetch("/api/bersa-corpus-document-quarantine", {
+            method: "POST",
+            headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+            body: requestBody,
+          });
+          batchResult = await response.json().catch(() => ({})) as CorpusImportResult;
+          if (response.status !== 429 || attempt === 2) break;
+          const retryAfterHeader = Number(response.headers.get("retry-after"));
+          const retryAfterSeconds = Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
+            ? Math.min(65, Math.ceil(retryAfterHeader))
+            : 60;
+          setCorpusMessage("Protection temporaire du serveur · reprise automatique dans "
+            + retryAfterSeconds + " s…");
+          await new Promise((resolve) => window.setTimeout(resolve, retryAfterSeconds * 1000));
+        }
+        if (!response?.ok || batchResult.indexed !== true) {
           const completed = importResults.reduce((total, item) => total + (item.archivedCount || 0) + (item.alreadyIndexedCount || 0), 0);
           throw new Error((batchResult.error || "Indexation dans le corpus BERSA-LM impossible.")
             + (completed ? " " + completed + " document(s) du parcours ont déjà été traités ; relancez l'intégration pour reprendre sans doublons." : ""));
