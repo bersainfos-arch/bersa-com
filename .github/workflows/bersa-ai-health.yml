@@ -222,3 +222,25 @@ jobs:
           }
           console.log("OK : génération privée reçue (" + answer.trim().length + " caractères).");
           NODE
+
+      - name: Publier un statut fonctionnel explicite
+        if: always()
+        env:
+          PRIVATE_CONFIGURED: ${{ steps.health.outputs.private_configured }}
+        run: |
+          if [ "$PRIVATE_CONFIGURED" = "true" ]; then
+            {
+              echo "## BERSA-LM — état de production"
+              echo ""
+              echo "**Moteur privé : PRÊT.** Le contrôle de génération réelle est exécuté hors planification."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "## BERSA-LM — état de production"
+              echo ""
+              echo "**Moteur privé : BLOQUÉ / NON RACCORDÉ.** Le Worker Cloudflare répond, mais le endpoint de santé retourne HTTP 503 et aucune génération autonome n'est disponible."
+              echo ""
+              echo "La réussite de ce workflow confirme uniquement la disponibilité du Worker et les contrôles de routes. Elle ne constitue pas un feu vert de génération du modèle."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::BERSA-LM n'est pas opérationnel : serveur privé non raccordé (HTTP 503)."
+          fi
