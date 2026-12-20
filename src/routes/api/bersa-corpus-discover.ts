@@ -74,6 +74,8 @@ async function handleDiscovery(request: Request) {
       if (!grouped.has(dossierId)) grouped.set(dossierId, []);
       grouped.get(dossierId).push(candidate);
     }
+    const allClassifiedSources = [...grouped.entries()].flatMap(([dossierId, candidates]) =>
+      candidates.map((source) => ({ ...source, dossierId })));
     const sourceUrlsByDossier = {};
     const warnings = [...discovered.warnings];
     for (const dossierId of DOSSIERS) {
@@ -88,7 +90,7 @@ async function handleDiscovery(request: Request) {
       status: "discovery-complete",
       found: discovered.candidates.length,
       sourceUrlsByDossier,
-      sources: discovered.candidates.map((source) => ({
+      sources: allClassifiedSources.map((source) => ({
         dossierId: source.dossierId,
         title: source.title,
         url: canonicalSourceUrl(source.url),
