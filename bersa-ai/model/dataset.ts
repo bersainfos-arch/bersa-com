@@ -263,10 +263,21 @@ function bersaRecordSourceGroupFingerprint(record: PreparedCorpusRecord): string
 
 async function planBersaMissingEvaluationPartitions(
   readRecords: () => AsyncIterable<PreparedCorpusRecord>,
+  minimumValidationSourceGroups = 1,
+  minimumTestSourceGroups = 1,
 ): Promise<{
   readonly overrides: ReadonlyMap<string, "validation" | "test">;
   readonly adjustments: readonly BersaDatasetPartitionAdjustment[];
 }> {
+  for (const [label, value] of [
+    ["minimumValidationSourceGroups", minimumValidationSourceGroups],
+    ["minimumTestSourceGroups", minimumTestSourceGroups],
+  ] as const) {
+    if (!Number.isSafeInteger(value) || value < 1 || value > 1_000) {
+      throw new Error(`${label} must be an integer between 1 and 1000.`);
+    }
+  }
+
   const groups = new Map<string, {
     split: CorpusSplit;
     recordIds: string[];
@@ -292,45 +303,57 @@ async function planBersaMissingEvaluationPartitions(
   const overrides = new Map<string, "validation" | "test">();
   const adjustments: BersaDatasetPartitionAdjustment[] = [];
   for (const target of ["validation", "test"] as const) {
-    if ([...groups.values()].some((group) => group.split === target)) continue;
+    const requiredGroups = target === "validation"
+      ? minimumValidationSourceGroups : minimumTestSourceGroups;
+    let existingGroups = [...groups.entries()].filter(([fingerprint, group]) =>
+      (overrides.get(fingerprint) ?? group.split) === target,
+    ).length;
 
-    const remainingTrainGroupsByDossier = new Map<string, number>();
-    for (const [fingerprint, group] of groups) {
-      if (group.split !== "train" || overrides.has(fingerprint)) continue;
-      for (const dossierId of group.dossierIds) {
-        remainingTrainGroupsByDossier.set(
-          dossierId,
-          (remainingTrainGroupsByDossier.get(dossierId) ?? 0) + 1,
+    while (existingGroups < requiredGroups) {
+      const remainingTrainGroupsByDossier = new Map<string, number>();
+      for (const [fingerprint, group] of groups) {
+        if (group.split !== "train" || overrides.has(fingerprint)) continue;
+        for (const dossierId of group.dossierIds) {
+          remainingTrainGroupsByDossier.set(
+            dossierId,
+            (remainingTrainGroupsByDossier.get(dossierId) ?? 0) + 1,
+          );
+        }
+      }
+      const candidates = [...groups.entries()].filter(([fingerprint, group]) =>
+        group.split === "train" && !overrides.has(fingerprint)
+        && [...group.dossierIds].every((dossierId) =>
+          (remainingTrainGroupsByDossier.get(dossierId) ?? 0) > 1,
+        ),
+      );
+      candidates.sort((left, right) => {
+        const leftCapacity = Math.min(...[...left[1].dossierIds].map(
+          (id) => remainingTrainGroupsByDossier.get(id) ?? 0,
+        ));
+        const rightCapacity = Math.min(...[...right[1].dossierIds].map(
+          (id) => remainingTrainGroupsByDossier.get(id) ?? 0,
+        ));
+        if (leftCapacity !== rightCapacity) return rightCapacity - leftCapacity;
+        if (left[1].dossierIds.size !== right[1].dossierIds.size) {
+          return left[1].dossierIds.size - right[1].dossierIds.size;
+        }
+        return left[0].localeCompare(right[0]);
+      });
+      const selected = candidates[0];
+      if (!selected) {
+        throw new Error(
+          `BERSA corpus cannot provide ${requiredGroups} source groups for ${target} without removing the last training source from a dossier.`,
         );
       }
+      overrides.set(selected[0], target);
+      adjustments.push({
+        sourceGroupFingerprint: selected[0],
+        from: "train",
+        to: target,
+        recordIds: [...selected[1].recordIds],
+      });
+      existingGroups += 1;
     }
-    const candidates = [...groups.entries()].filter(([fingerprint, group]) =>
-      group.split === "train" && !overrides.has(fingerprint)
-      && [...group.dossierIds].every((dossierId) =>
-        (remainingTrainGroupsByDossier.get(dossierId) ?? 0) > 1,
-      ),
-    );
-    candidates.sort((left, right) => {
-      const leftDossierCount = left[1].dossierIds.size;
-      const rightDossierCount = right[1].dossierIds.size;
-      if (leftDossierCount !== rightDossierCount) return leftDossierCount - rightDossierCount;
-      const leftCapacity = Math.max(...[...left[1].dossierIds].map((id) => remainingTrainGroupsByDossier.get(id) ?? 0));
-      const rightCapacity = Math.max(...[...right[1].dossierIds].map((id) => remainingTrainGroupsByDossier.get(id) ?? 0));
-      return rightCapacity - leftCapacity || left[0].localeCompare(right[0]);
-    });
-    const selected = candidates[0];
-    if (!selected) {
-      throw new Error(
-        `BERSA corpus has no safe document group to create the missing ${target} partition without removing the last training source from a dossier.`,
-      );
-    }
-    overrides.set(selected[0], target);
-    adjustments.push({
-      sourceGroupFingerprint: selected[0],
-      from: "train",
-      to: target,
-      recordIds: [...selected[1].recordIds],
-    });
   }
   return { overrides, adjustments };
 }
