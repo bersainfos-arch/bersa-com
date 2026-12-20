@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBersaMicroPilotConfig } from "./micro-pilot-config";
+import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, parseBersaMicroPilotConfig } from "./micro-pilot-config";
 
 const valid = {
   corpusId: "bersa-general-20261216",
@@ -10,6 +10,10 @@ const valid = {
 };
 
 describe("parseBersaMicroPilotConfig", () => {
+  it("keeps the one-document pilot gate at one real example per dossier", () => {
+    expect(BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER).toBe(1);
+  });
+
   it("accepts the bounded default pilot configuration", () => {
     expect(parseBersaMicroPilotConfig(valid)).toEqual(valid);
   });
