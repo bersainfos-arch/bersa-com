@@ -1267,7 +1267,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
             method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
             body: JSON.stringify({ documentId }), cache: "no-store",
           });
-          const marked = await markResponse.json() as { error?: string; integrityVerified?: boolean };
+          const marked = await markResponse.json() as { error?: string; integrityVerified?: boolean; trainingEligible?: boolean };
           if (!markResponse.ok || marked.integrityVerified !== true || marked.trainingEligible !== true) {
             throw new Error(marked.error || "Texte trop court ou non admissible : au moins 40 caractères extraits sont requis pour le corpus.");
           }
