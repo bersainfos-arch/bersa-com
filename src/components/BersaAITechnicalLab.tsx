@@ -1487,7 +1487,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         }
       }));
       setQualityReport(report);
-      setHumanIndexApproval(report.length > 0 && report.every((item) => item.valid));
+      // La vérification technique ne vaut jamais consentement humain à l’indexation.
+      // Une action distincte et explicite est exigée dans l’étape suivante.
+      setHumanIndexApproval(false);
       setWorkflowStep(3);
     } catch (cause) {
       setQuarantineMessage(cause instanceof Error ? cause.message : "Vérification documentaire impossible.");
@@ -1820,9 +1822,18 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                 <span className="min-w-0 break-words text-xs font-semibold text-slate-800">{item.title}</span>
                 <span className={"text-xs font-semibold " + (item.valid ? "text-green-700" : "text-red-700")}>{item.valid ? "Intégrité vérifiée" : item.detail}</span>
               </div>
-              {item.valid && <p className="text-xs leading-5 text-slate-600">Vérification réussie : votre clic sur « Vérifier et approuver » vaut confirmation humaine de l’indexation documentaire. Cette confirmation ne constitue pas une autorisation juridique de réutilisation et ne rend pas le document admissible à l’entraînement.</p>}
+              {item.valid && <p className="text-xs leading-5 text-slate-600">Contrôle technique réussi. Aucune autorisation humaine n’est encore enregistrée : vous devrez l’accorder séparément avant l’indexation. Cette autorisation documentaire ne constitue pas une licence de réutilisation et ne rend pas le document admissible à l’entraînement.</p>}
             </div>;
           })}
+        </div>}
+        {qualityReport.length > 0 && qualityReport.every((item) => item.valid) && <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
+          <p className="text-xs font-semibold text-amber-950">Autorisation humaine obligatoire</p>
+          <p className="text-xs leading-5 text-amber-900">En autorisant, vous confirmez uniquement l’indexation de ces documents dans le corpus documentaire BERSA. Vous n’accordez aucun droit d’auteur, aucune licence de réutilisation et aucune autorisation d’entraînement.</p>
+          <Button type="button" size="lg" variant={humanIndexApproval ? "outline" : "default"} className="min-h-12 w-full whitespace-normal"
+            onClick={() => setHumanIndexApproval((current) => !current)}>
+            <ShieldCheck className="mr-2 size-4" />{humanIndexApproval ? "Retirer mon autorisation" : "J’autorise l’indexation documentaire"}
+          </Button>
+          <p className="text-xs font-medium text-amber-950" role="status">{humanIndexApproval ? "Autorisation humaine donnée pour cette sélection." : "En attente de votre autorisation explicite."}</p>
         </div>}
         <div className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-2">
           <Button type="button" size="lg" variant="outline" className="min-h-11 w-full" onClick={() => setWorkflowStep(2)}>← Précédent</Button>
