@@ -150,7 +150,20 @@ jobs:
         if: steps.credentials.outputs.available == 'true'
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --max-time 25 https://bersa.comai.workers.dev/ -o /dev/null
+          root_response="$(mktemp)"
+          root_status="000"
+          # Cloudflare may need a few seconds to propagate a just-published Worker.
+          # Retry the first request instead of treating an immediate edge 503 as a route failure.
+          for attempt in 1 2 3 4 5; do
+            root_status="$(curl --silent --show-error --location --max-time 25 --output "$root_response" --write-out "%{http_code}" https://bersa.comai.workers.dev/ || true)"
+            if [ "$root_status" = "200" ] && [ -s "$root_response" ]; then break; fi
+            sleep 2
+          done
+          if [ "$root_status" != "200" ] || [ ! -s "$root_response" ]; then
+            echo "::error::La page d’accueil BERSA reste inaccessible après 5 tentatives (HTTP $root_status)."
+            head -c 3000 "$root_response" || true
+            exit 1
+          fi
           route_response="$(mktemp)"
           route_status="$(curl --silent --show-error --location --max-time 25 --output "$route_response" --write-out "%{http_code}" https://bersa.comai.workers.dev/bersa-lm)"
           if [ "$route_status" != "200" ] || [ ! -s "$route_response" ]; then
