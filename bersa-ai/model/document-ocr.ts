@@ -19,6 +19,7 @@ export interface BersaOcrOptions {
 export interface BersaOcrResult {
   readonly text: string;
   readonly pagesScanned: number;
+  readonly totalPages: number;
   readonly evidence: readonly BersaRightsEvidence[];
   readonly warnings: readonly string[];
   readonly trainingEligible: false;
@@ -114,6 +115,7 @@ async function runBersaDocumentOcrInternal(
   const recognized: string[] = [];
   const warnings: string[] = [];
   let pagesScanned = 0;
+  let totalPages = 0;
   let recognizedCharacters = 0;
   const shortNativePages: Array<{ pageNumber: number; text: string }> = [];
   const recognizedPageIndexes = new Map<number, number>();
@@ -143,6 +145,7 @@ async function runBersaDocumentOcrInternal(
         const imageText = result.text.slice(0, 500_000);
         recognized.push(imageText);
         pagesScanned = 1;
+        totalPages = 1;
         if (result.text.length > 500_000) warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
         if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
       } finally {
@@ -158,6 +161,7 @@ async function runBersaDocumentOcrInternal(
       const loadingTask = pdfjs.getDocument({ data: bytes, useSystemFonts: true });
       const pdf = await loadingTask.promise;
       try {
+        totalPages = pdf.numPages;
         const count = Math.min(pdf.numPages, maximumPdfPages);
         activePageCount = count;
         if (pdf.numPages > count) {
@@ -297,7 +301,7 @@ async function runBersaDocumentOcrInternal(
   if (text.length < 20) warnings.push("Aucun texte OCR exploitable détecté. Cela ne prouve pas l’absence de mentions de droits.");
   const evidence = scanBersaRightsEvidence(text, { scope: "ocr", source: "OCR local · " + file.name });
   options.onProgress?.(1, "Analyse des mentions de droits terminée");
-  return { text, pagesScanned, evidence, warnings, trainingEligible: false };
+  return { text, pagesScanned, totalPages, evidence, warnings, trainingEligible: false };
 }
 
 
