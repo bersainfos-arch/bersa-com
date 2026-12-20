@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, parseBersaMicroPilotConfig } from "./micro-pilot-config";
+import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, hasBersaMicroIndependentEvaluationCoverage, parseBersaMicroPilotConfig } from "./micro-pilot-config";
 
 const valid = {
   corpusId: "bersa-general-20261216",
@@ -11,6 +11,16 @@ const valid = {
 describe("parseBersaMicroPilotConfig", () => {
   it("does not impose a fixed quota on the number of training examples", () => {
     expect(BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER).toBe(1);
+  });
+
+  it("requires independent validation and test coverage before training", () => {
+    expect(BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES).toBe(100);
+    expect(BERSA_MICRO_MINIMUM_TEST_EXAMPLES).toBe(100);
+    expect(hasBersaMicroIndependentEvaluationCoverage(99, 100)).toBe(false);
+    expect(hasBersaMicroIndependentEvaluationCoverage(100, 99)).toBe(false);
+    expect(hasBersaMicroIndependentEvaluationCoverage(100, 100)).toBe(true);
+    expect(hasBersaMicroIndependentEvaluationCoverage(250, 400)).toBe(true);
+    expect(hasBersaMicroIndependentEvaluationCoverage(Number.NaN, 400)).toBe(false);
   });
 
   it("accepts the complete-corpus pilot configuration", () => {
