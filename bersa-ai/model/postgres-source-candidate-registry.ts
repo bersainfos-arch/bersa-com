@@ -71,12 +71,8 @@ function objectValue(value: unknown): Record<string, unknown> {
 
 export function createBersaPostgresSourceCandidateRegistry(
   client: BersaSourceCandidateRpcClient,
-  options: { readonly maximumCandidatesPerDossier?: number; readonly now?: () => Date } = {},
+  options: { readonly now?: () => Date } = {},
 ) {
-  const maximum = options.maximumCandidatesPerDossier ?? 50_000;
-  if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 250_000) {
-    throw new Error("BERSA PostgreSQL registry capacity must be between 1 and 250000.");
-  }
 
   return {
     async sync(
@@ -84,7 +80,6 @@ export function createBersaPostgresSourceCandidateRegistry(
       discovered: readonly BersaSourceCandidate[],
     ): Promise<BersaPostgresCandidateSyncResult> {
       if (!DOSSIERS.has(dossierId)) throw new Error("Unknown BERSA training dossier.");
-      if (discovered.length > 1000) throw new Error("A BERSA registry batch cannot exceed 1000 candidates.");
       const now = (options.now?.() ?? new Date()).toISOString();
       const candidates = [];
       const urls = new Set<string>();
@@ -112,26 +107,29 @@ export function createBersaPostgresSourceCandidateRegistry(
         });
       }
 
-      const { data, error } = await client.rpc("bersa_sync_source_candidates", {
-        p_dossier_id: dossierId,
-        p_candidates: candidates,
-        p_maximum: maximum,
-      });
-      if (error) throw new Error("BERSA PostgreSQL source registry failed: " + error.message);
-      const result = objectValue(data);
-      if (result["dossierId"] !== dossierId
-        || result["trainingEligible"] !== false
-        || result["processed"] !== candidates.length
-        || !Number.isSafeInteger(result["total"])
-        || Number(result["total"]) < 0) {
-        throw new Error("Supabase returned an inconsistent BERSA source registry result.");
+      let processed = 0;
+      let total = 0;
+      const transportChunkSize = 500;
+      for (let offset = 0; offset < candidates.length; offset += transportChunkSize) {
+        const chunk = candidates.slice(offset, offset + transportChunkSize);
+        const { data, error } = await client.rpc("bersa_sync_source_candidates", {
+          p_dossier_id: dossierId,
+          p_candidates: chunk,
+          p_maximum: null,
+        });
+        if (error) throw new Error("BERSA PostgreSQL source registry failed: " + error.message);
+        const result = objectValue(data);
+        if (result["dossierId"] !== dossierId
+          || result["trainingEligible"] !== false
+          || result["processed"] !== chunk.length
+          || !Number.isSafeInteger(result["total"])
+          || Number(result["total"]) < 0) {
+          throw new Error("Supabase returned an inconsistent BERSA source registry result.");
+        }
+        processed += Number(result["processed"]);
+        total = Number(result["total"]);
       }
-      return {
-        dossierId,
-        processed: Number(result["processed"]),
-        total: Number(result["total"]),
-        trainingEligible: false,
-      };
+      return { dossierId, processed, total, trainingEligible: false };
     },
 
     async list(dossierId: string, limit = 500): Promise<readonly BersaPostgresCandidate[]> {
