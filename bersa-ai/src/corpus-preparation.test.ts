@@ -121,6 +121,13 @@ describe("BERSA corpus preparation", () => {
     expect(report.rejected).toHaveLength(1);
   });
 
+  it("accepts valid undetermined language metadata without inventing a language", () => {
+    const report = prepareTrainingCorpus([base({ language: "und" })]);
+    expect(report.records).toHaveLength(1);
+    expect(report.records[0]?.language).toBe("und");
+    expect(report.rejected).toHaveLength(0);
+  });
+
   it("reports language and split counts", () => {
     const report = prepareTrainingCorpus([
       base({ id: "fr-1", text: "Premier texte suffisamment long pour être intégré dans le corpus de BERSA." }),
