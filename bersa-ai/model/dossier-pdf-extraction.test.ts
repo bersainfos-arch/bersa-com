@@ -79,6 +79,27 @@ describe("BERSA PDF text extraction", () => {
     expect(result.warnings.join(" ")).toMatch(/OCR requis/);
   });
 
+  it("accepts a valid PDF header preceded by a short scanner prefix", async () => {
+    const input = new Uint8Array(64);
+    input.set(new TextEncoder().encode("SCANNER-MARKER"));
+    input.set(new TextEncoder().encode("%PDF-1.7"), 14);
+    let received: Uint8Array | undefined;
+    const parser: BersaPdfParser = {
+      async load(data) {
+        received = data;
+        return {
+          numPages: 1,
+          async getPage() {
+            return { async getTextContent() { return { items: [{ str: "Texte PDF récupéré après normalisation." }] }; } };
+          },
+        };
+      },
+    };
+    const result = await extractBersaPdfText(input, { parser, minimumTextCharacters: 1 });
+    expect(result.extractionStatus).toBe("extracted");
+    expect(received?.[0]).toBe("%".charCodeAt(0));
+  });
+
   it("rejects a non-PDF signature before invoking the parser", async () => {
     const parser = fakeParser(["Texte"]);
     const load = vi.spyOn(parser, "load");
