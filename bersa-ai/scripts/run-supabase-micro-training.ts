@@ -39,8 +39,6 @@ async function main(): Promise<void> {
     // included. Long documents are split into three contiguous, non-overlapping
     // segments for an internal pilot evaluation; this is not independent
     // multi-source validation. Short documents remain train-only.
-    requiredDossierIds: ["general"],
-    requiredLanguagesByDossier: { general: [] },
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 0,
