@@ -9,6 +9,7 @@ import {
   createBersaServerSupabaseArtifactStore,
   getBersaServerSupabaseArtifactStore,
   validateBersaAiStorageBucketName,
+  DEFAULT_BERSA_AI_STORAGE_BUCKET,
 } from "./supabase-artifact-store.server";
 
 function makeBucket() {
@@ -61,10 +62,13 @@ describe("BERSA server-only Supabase artifact store", () => {
     expect([...(await store.get("corpus/candidate-registry/science.json"))!]).toEqual([7]);
   });
 
-  it("fails closed when the dedicated bucket is not configured", () => {
+  it("uses the existing private BERSA-LM bucket when no bucket variable is configured", () => {
     vi.stubEnv("BERSA_AI_STORAGE_BUCKET", "");
-    expect(() => getBersaServerSupabaseArtifactStore()).toThrow("not configured");
-    expect(storageFrom).not.toHaveBeenCalled();
+    storageFrom.mockReturnValue(makeBucket());
+    const store = getBersaServerSupabaseArtifactStore();
+    expect(DEFAULT_BERSA_AI_STORAGE_BUCKET).toBe("bersa-lm-storage");
+    expect(storageFrom).toHaveBeenCalledExactlyOnceWith("bersa-lm-storage");
+    expect(store).toBeDefined();
   });
 
   it("resolves the configured bucket lazily through the server admin client", () => {
