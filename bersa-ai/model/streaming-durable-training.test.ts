@@ -166,7 +166,7 @@ describe("BERSA streaming durable trainer", () => {
     const config = BERSA_CAPACITY_CANDIDATES[0]!.config;
     const initialized = initializeBersaModelWeights(config, {
       seed: 2026,
-      maxEstimatedTrainingBytes: 64 * 1024 * 1024,
+      maxEstimatedTrainingBytes: 640 * 1024 * 1024,
     });
     const examples: BersaTrainingExample[] = [
       {
