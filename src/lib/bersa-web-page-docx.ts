@@ -80,7 +80,7 @@ export async function createBersaWebPageDocx(
   const completeCaptureText = [
     title || parsed?.title || "Publication Web", "Source originale : " + sourceUrl,
     ...metaLines, ...structuredDataLines, pageText, ...imageLines, ...linkLines,
-  ].join("\\n");
+  ].join("\n");
   if (completeCaptureText.length > 500_000) {
     throw new Error("La page et ses éléments annexes dépassent 500 000 caractères. Aucun contenu tronqué ne sera enregistré.");
   }
