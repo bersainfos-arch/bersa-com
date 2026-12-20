@@ -243,7 +243,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
 
   async function loadResearchCandidates(query = ""): Promise<boolean> {
-    setRightsLoading(true);
     setResearchMessage("Recherche élargie en cours : Web, Wikipédia, publications, médias et discussions publiques…");
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -1316,7 +1315,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const result = await response.json() as {
         error?: string; archivedCount?: number; alreadyIndexedCount?: number;
         dossierCount?: number; collectionId?: string; trainingEligible?: boolean; indexed?: boolean; trainingPreparedCount?: number;
-        trainingPendingRightsCount?: number; trainingCorpusTotalRecords?: number;
+        trainingCorpusTotalRecords?: number;
         trainingImportErrors?: Array<{ dossierId: string; error: string }>;
         documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
       };
