@@ -192,6 +192,17 @@ describe("BERSA research engine planning", () => {
     expect(ranked[0]?.provider).toBe("Google Documents");
   });
 
+  it("preserves open-access metadata when a duplicate result has a richer excerpt", () => {
+    const sources = [
+      { title: "Open record", url: "https://repository.example.org/article", excerpt: "Short", provider: "OpenAlex" as const, downloadable: true, openAccess: true },
+      { title: "Richer record", url: "https://repository.example.org/article?utm_source=search", excerpt: "A longer and more detailed bibliographic abstract for the same publication.", provider: "Bing" as const },
+    ];
+    const ranked = rankResearchSources(sources, "publication research");
+    expect(ranked).toHaveLength(1);
+    expect(ranked[0]?.openAccess).toBe(true);
+    expect(ranked[0]?.downloadable).toBe(true);
+  });
+
   it("rejects non-web and credential-bearing source URLs", () => {
     const sources = [
       { title: "Local", url: "file:///etc/passwd", excerpt: "information utile", provider: "Bing" as const },
