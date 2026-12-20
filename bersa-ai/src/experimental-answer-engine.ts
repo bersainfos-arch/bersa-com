@@ -124,8 +124,8 @@ export function buildExperimentalBersaAnswer(
   const synthesis = selected.map((item) => {
     const sentence = item.sentence.replace(/\s+/g, " ").trim();
     return sentence.endsWith(".") || sentence.endsWith("!") || sentence.endsWith("?")
-      ? sentence + " [" + item.documentReference + "]"
-      : sentence + ". [" + item.documentReference + "]";
+      ? sentence
+      : sentence + ".";
   });
   const paragraphs = synthesis.reduce<string[]>((result, sentence, index) => {
     if (index % 2 === 0) result.push(sentence);
@@ -138,7 +138,7 @@ export function buildExperimentalBersaAnswer(
       "",
       ...paragraphs,
       "",
-      "Cette synthèse repose sur les extraits disponibles ; le texte intégral reste à vérifier.",
+      "J’ai rapproché les passages disponibles pour en dégager le point essentiel. Les détails qui ne figurent pas dans les documents consultés restent à confirmer.",
     ].join("\n"),
     mode: "evidence-synthesis", evidenceCount: sourceReferences.length,
   };
