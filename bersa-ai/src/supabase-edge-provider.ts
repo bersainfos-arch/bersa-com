@@ -15,7 +15,10 @@ export interface BersaSupabaseEdgeProviderOptions {
   /** Full Authorization header from the authenticated incoming Worker request. */
   readonly authorizationHeader?: string;
   readonly requestTimeoutMs?: number;
+  readonly healthTimeoutMs?: number;
 }
+
+const edgeHealthCache = new Map<string, { readonly value: boolean; readonly expiresAt: number }>();
 
 type EdgeChatEvent = {
   readonly error?: string;
@@ -35,12 +38,12 @@ export function createBersaSupabaseEdgeProvider(
     throw new Error("BERSA Supabase Edge provider requires HTTPS and a publishable key.");
   }
 
-  function createRequestSignal(signal?: AbortSignal): {
+  function createRequestSignal(signal?: AbortSignal, timeoutMs = requestTimeoutMs): {
     readonly signal: AbortSignal;
     dispose(): void;
   } {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(new Error("BERSA Edge inference timed out.")), requestTimeoutMs);
+    const timeout = setTimeout(() => controller.abort(new Error("BERSA Edge inference timed out.")), timeoutMs);
     const abort = () => controller.abort(signal?.reason);
     if (signal?.aborted) abort();
     else signal?.addEventListener("abort", abort, { once: true });
@@ -154,7 +157,13 @@ export function createBersaSupabaseEdgeProvider(
       }
     },
     async health() {
-      const requestSignal = createRequestSignal();
+      const cached = edgeHealthCache.get(supabaseUrl);
+      if (cached && cached.expiresAt > Date.now()) return cached.value;
+      const requestSignal = createRequestSignal(undefined, Math.min(
+        requestTimeoutMs,
+        options.healthTimeoutMs ?? 5_000,
+      ));
+      let available = false;
       try {
         const response = await fetch(endpoint, {
           method: "GET",
@@ -165,14 +174,17 @@ export function createBersaSupabaseEdgeProvider(
           signal: requestSignal.signal,
           cache: "no-store",
         });
-        if (!response.ok) return false;
-        const payload = await response.json() as { status?: unknown; modelName?: unknown };
-        return payload.status === "active-model-present" && payload.modelName === "BERSA-MICRO";
+        if (response.ok) {
+          const payload = await response.json() as { status?: unknown; modelName?: unknown };
+          available = payload.status === "active-model-present" && payload.modelName === "BERSA-MICRO";
+        }
       } catch {
-        return false;
+        available = false;
       } finally {
         requestSignal.dispose();
+        edgeHealthCache.set(supabaseUrl, { value: available, expiresAt: Date.now() + 3_000 });
       }
+      return available;
     },
   };
 }
