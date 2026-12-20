@@ -80,7 +80,7 @@ async function runBersaDocumentOcrInternal(
   options: BersaOcrOptions = {},
 ): Promise<BersaOcrResult> {
   const maximumBytes = options.maximumBytes ?? 47 * 1024 * 1024;
-  const maximumPdfPages = options.maximumPdfPages ?? 300;
+  const maximumPdfPages = options.maximumPdfPages ?? 30_000;
   const maximumDimension = options.maximumImageDimension ?? 1600;
   if (!file || file.size <= 0 || file.size > maximumBytes) {
     throw new Error("Fichier vide ou supérieur à la limite OCR configurée.");
@@ -184,7 +184,7 @@ async function runBersaDocumentOcrInternal(
               .replace(/\s+/g, " ")
               .trim();
             let confidence = 100;
-            if (nativeText.length >= 40) {
+            if (nativeText.length >= 200) {
               pageText = nativeText;
               if (nativeText.length < 200) shortNativePages.push({ pageNumber, text: nativeText });
               options.onProgress?.(pageNumber / count, "Texte PDF natif extrait · page " + pageNumber + "/" + count);
