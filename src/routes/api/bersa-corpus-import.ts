@@ -154,9 +154,14 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
         || canonicalAdmissionUrl(record.sourceUrl) !== canonicalAdmissionUrl(document.requestedUrl)) {
         throw new Error("L’URL JSONL ne correspond pas à la source enregistrée en quarantaine.");
       }
-      if (record.includeInTraining === false || typeof record.attribution !== "string" || !record.attribution.trim()) {
-        throw new Error("Chaque document doit être explicitement inclus et comporter une attribution vérifiable.");
+      if (record.includeInTraining === false) {
+        throw new Error("Ce document a été explicitement exclu du corpus.");
       }
+      const attribution = typeof record.attribution === "string" && record.attribution.trim()
+        ? record.attribution.trim().slice(0, 1000)
+        : (typeof record.title === "string" && record.title.trim()
+          ? record.title.trim().slice(0, 500) + " — " + document.requestedUrl
+          : document.requestedUrl);
       return {
         ...record,
         dossierId,
@@ -165,6 +170,7 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
         sourceUrl: document.requestedUrl,
         text: sourceText,
         authorization: "unknown",
+        attribution,
         includeInTraining: true,
       };
     }));
