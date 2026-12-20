@@ -43,7 +43,7 @@ describe("BERSA AI public web research", () => {
       const url = String(input);
       if (url.includes("wikipedia.org")) {
         return new Response(JSON.stringify({
-          query: { search: [{ title: "Intelligence artificielle", snippet: "Technologie et recherche.", pageid: 123 }] },
+          query: { pages: [{ title: "Intelligence artificielle", pageid: 123, extract: "L'intelligence artificielle est un domaine de recherche en informatique qui étudie la création de systèmes capables d'effectuer des tâches associées à l'intelligence humaine. Ce texte introductif décrit les méthodes, les applications et les enjeux de cette discipline.", touched: "2026-12-19T12:00:00Z" }] },
         }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
       if (url.includes("api.openalex.org/publishers")) {
@@ -94,8 +94,8 @@ describe("BERSA AI public web research", () => {
     expect(result.sources.some((source) => source.provider === "OpenAIRE" && source.url === "https://repository.example/open.pdf" && source.downloadable === true)).toBe(true);
     expect(result.sources.some((source) => source.provider === "World Bank Documents" && source.url === "https://documents.worldbank.org/report.pdf" && source.downloadable === true)).toBe(true);
     expect(result.context).toContain("Notice d'annuaire");
-    expect(result.context).toContain("https://fr.wikipedia.org/?curid=123");
-    expect(result.sources.some((source) => source.url === "https://en.wikipedia.org/?curid=123")).toBe(true);
+    expect(result.context).toContain("https://fr.wikipedia.org/wiki/Intelligence_artificielle");
+    expect(result.sources.some((source) => source.url === "https://en.wikipedia.org/wiki/Intelligence_artificielle")).toBe(true);
     expect(result.context).toContain("DOSSIER DE PREUVES");
     expect(result.context).toContain("doi.org");
     expect(result.context).toContain("Ne prétends jamais avoir consulté le texte intégral");
