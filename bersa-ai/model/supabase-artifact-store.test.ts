@@ -37,7 +37,7 @@ describe("BERSA Supabase artifact store", () => {
     const originalUpload = bucket.upload.getMockImplementation()!;
     bucket.upload.mockImplementationOnce(async (key, body, options) => {
       bucket.objects.set(key, body);
-      return { data: null, error: { message: "The resource already exists", statusCode: "409" } };
+      return { data: null, error: { message: "The resource already exists" } };
     });
     const store = createBersaSupabaseArtifactStore({ bucket });
     await expect(store.put("corpora/batch-001.jsonl", new Uint8Array([7, 8, 9])))
