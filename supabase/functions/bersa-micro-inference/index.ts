@@ -51,7 +51,8 @@ const publishableKey = Deno.env.get("SUPABASE_ANON_KEY")?.trim()
   })();
 const serviceHeaders: Record<string, string> = {
   apikey: serviceRoleKey,
-  ...(legacyServiceRoleKey ? { authorization: `Bearer ${legacyServiceRoleKey}` } : {}),
+  authorization: `Bearer ${serviceRoleKey}`,
+
 };
 const storageBucket = Deno.env.get("BERSA_AI_STORAGE_BUCKET")?.trim() || "bersa-lm-storage";
 
