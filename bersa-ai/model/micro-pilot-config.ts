@@ -4,6 +4,19 @@
  */
 /** Minimum real training coverage per dossier; a one-document smoke run cannot become a candidate. */
 export const BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER = 1;
+/** Independent held-out coverage required before spending CPU on a candidate. */
+export const BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES = 100;
+export const BERSA_MICRO_MINIMUM_TEST_EXAMPLES = 100;
+
+export function hasBersaMicroIndependentEvaluationCoverage(
+  validationExamples: number,
+  testExamples: number,
+): boolean {
+  return Number.isSafeInteger(validationExamples)
+    && Number.isSafeInteger(testExamples)
+    && validationExamples >= BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES
+    && testExamples >= BERSA_MICRO_MINIMUM_TEST_EXAMPLES;
+}
 
 export interface BersaMicroPilotConfig {
   readonly corpusId: string;
