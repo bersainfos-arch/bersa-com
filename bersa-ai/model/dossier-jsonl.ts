@@ -53,7 +53,7 @@ export function importBersaDossierJsonl(
     throw new Error(`Unknown BERSA training dossier: ${dossierId}`);
   }
   const maxLineCharacters = options.maxLineCharacters ?? 1_000_000;
-  const maxRecords = options.maxRecords ?? 100_000;
+  const maxRecords = options.maxRecords ?? Number.MAX_SAFE_INTEGER;
   const maxIdCharacters = options.maxIdCharacters ?? 200;
   if (!Number.isSafeInteger(maxLineCharacters) || maxLineCharacters < 1
     || !Number.isSafeInteger(maxRecords) || maxRecords < 1
@@ -208,7 +208,7 @@ export async function* importBersaDossierJsonlLines(
     throw new Error(`Unknown BERSA training dossier: ${dossierId}`);
   }
   const batchSize = options.batchSize ?? 500;
-  const maxRecords = options.maxRecords ?? 100_000;
+  const maxRecords = options.maxRecords ?? Number.MAX_SAFE_INTEGER;
   const maxLineCharacters = options.maxLineCharacters ?? 250_000;
   const maxIdCharacters = options.maxIdCharacters ?? 200;
   if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 10_000
