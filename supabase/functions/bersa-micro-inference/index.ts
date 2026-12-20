@@ -40,6 +40,15 @@ const serviceRoleKey = legacyServiceRoleKey || (() => {
     return "";
   }
 })();
+const publishableKey = Deno.env.get("SUPABASE_ANON_KEY")?.trim()
+  || (() => {
+    try {
+      const keys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}") as Record<string, string>;
+      return keys["default"] ?? "";
+    } catch {
+      return "";
+    }
+  })();
 const serviceHeaders: Record<string, string> = {
   apikey: serviceRoleKey,
   ...(legacyServiceRoleKey ? { authorization: `Bearer ${legacyServiceRoleKey}` } : {}),
@@ -82,19 +91,16 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((value) => value.toString(16).padStart(2, "0")).join("");
 }
 
-function readJwtClaims(request: Request): Record<string, unknown> | null {
+async function authenticateUser(request: Request): Promise<string | null> {
   const authorization = request.headers.get("authorization") ?? "";
-  const token = authorization.replace(/^Bearer\s+/i, "").trim();
-  const payload = token.split(".")[1];
-  if (!payload) return null;
-  try {
-    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
-    const bytes = Uint8Array.from(decoded, (character) => character.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
+  if (!/^Bearer\\s+\\S+/i.test(authorization) || !publishableKey) return null;
+  const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { apikey: publishableKey, authorization },
+    cache: "no-store",
+  });
+  if (!response.ok) return null;
+  const user = await response.json() as { id?: unknown };
+  return typeof user.id === "string" && user.id ? user.id : null;
 }
 
 async function getActiveVersionId(): Promise<string | null> {
@@ -301,21 +307,16 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
     if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
 
-    const claims = readJwtClaims(request);
-    const role = claims?.role;
-    const userId = typeof claims?.sub === "string" ? claims.sub : "";
-    if (!claims || (role !== "authenticated" && role !== "service_role")) {
-      return jsonResponse({ error: "A valid Supabase session is required." }, 401);
-    }
-
+    const authorization = request.headers.get("authorization") ?? "";
+    const bearerToken = authorization.replace(/^Bearer\\s+/i, "").trim();
     const raw = await request.text();
     if (new TextEncoder().encode(raw).byteLength > 32_000) {
       return jsonResponse({ error: "BERSA request is too large." }, 413);
     }
     const payload = JSON.parse(raw) as Record<string, unknown>;
     if (payload.mode === "candidate_smoke") {
-      if (role !== "service_role" || typeof payload.versionId !== "string") {
-        return jsonResponse({ error: "Candidate smoke access requires a service-role request." }, 403);
+      if (!legacyServiceRoleKey || bearerToken !== legacyServiceRoleKey || typeof payload.versionId !== "string") {
+        return jsonResponse({ error: "Candidate smoke access requires the private service-role credential." }, 403);
       }
       const messages = validateMessages(payload.messages ?? [
         { role: "system", content: "Tu es BERSA-MICRO. Réponds en français, brièvement." },
@@ -350,9 +351,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
       }
     }
 
-    if (role !== "authenticated" || !userId) {
-      return jsonResponse({ error: "Authenticated user access is required for chat inference." }, 403);
-    }
+    const userId = await authenticateUser(request);
+    if (!userId) return jsonResponse({ error: "Authenticated user access is required for chat inference." }, 401);
     if (!consumeUserRateLimit(userId)) return jsonResponse({ error: "BERSA inference rate limit exceeded." }, 429);
     if (payload.versionId !== undefined) return jsonResponse({ error: "Chat cannot select an untrusted model version." }, 400);
 
