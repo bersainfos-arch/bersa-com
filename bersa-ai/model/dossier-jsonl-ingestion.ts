@@ -77,10 +77,12 @@ export async function ingestBersaDossierJsonlToStore(
     const eligible: BersaCorpusImportInput[] = [];
     let sourceUrlRejected = 0;
     let candidateIdRejected = 0;
+    let rejectedSourceRecords = 0;
     for (const record of batch.records as readonly BersaJsonlCorpusInput[]) {
       const missingUrl = requireSourceUrl && !record.sourceUrl?.trim();
       const missingCandidate = !record.candidateId;
       if (missingUrl || missingCandidate) {
+        rejectedSourceRecords += 1;
         if (missingUrl) sourceUrlRejected += 1;
         if (missingCandidate) candidateIdRejected += 1;
         continue;
@@ -126,7 +128,7 @@ export async function ingestBersaDossierJsonlToStore(
     const accepted = duplicateCheck.records;
     const persistentDuplicates = duplicateCheck.duplicates.length;
     if (persistentDuplicates > 0) addRejectionReason("Document déjà présent dans le corpus durable.", persistentDuplicates);
-    const rejectedCount = batch.issues.length + sourceUrlRejected + candidateIdRejected + prepared.rejected.length
+    const rejectedCount = batch.issues.length + rejectedSourceRecords + prepared.rejected.length
       + prepared.duplicatesRemoved + (options.appendOnly ? 0 : persistentDuplicates);
     if (options.appendOnly && accepted.length === 0 && rejectedCount === 0) {
       // Idempotent replay of an already committed document: no empty batch,
