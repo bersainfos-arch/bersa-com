@@ -7,6 +7,7 @@ import { retrieveBersaDocument, type BersaTrustedEgress, type BersaControlledFet
 import { extractBersaDocumentText, type BersaDocumentExtractionOptions } from "./dossier-document-extraction";
 import { extractBersaPdfText, type BersaPdfExtractionOptions } from "./dossier-pdf-extraction";
 import type { BersaExtractedDocument } from "./dossier-document-extraction";
+import { decodeBersaDocumentBytes } from "./document-byte-decoding";
 
 export interface BersaRetrieveExtractOptions extends BersaControlledFetchOptions {
   readonly text?: BersaDocumentExtractionOptions;
@@ -26,7 +27,9 @@ export interface BersaQuarantinedDocument {
 function isTextual(mediaType: string): boolean {
   return mediaType === "text/html" || mediaType === "application/xhtml+xml"
     || mediaType === "application/xml" || mediaType === "text/xml"
-    || mediaType === "text/plain";
+    || mediaType === "text/plain" || mediaType === "text/csv"
+    || mediaType === "text/markdown" || mediaType === "text/tab-separated-values"
+    || mediaType === "application/json";
 }
 
 /** Retrieve and extract a document without granting training rights. */
