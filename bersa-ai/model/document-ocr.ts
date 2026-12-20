@@ -1,11 +1,10 @@
 /**
- * Browser-side OCR for BERSA-LM rights review.
+ * Browser-side OCR for BERSA-LM document extraction.
  *
- * Runs only after an operator selects a local file. It never uploads the file,
- * never authorizes reuse and never makes a document trainable.
+ * Runs only after an operator selects a local file. It never uploads the file
+ * and never makes a document trainable.
  */
 import { createWorker } from "tesseract.js";
-import { scanBersaRightsEvidence, type BersaRightsEvidence } from "./document-rights-evidence";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.mjs?url";
 
@@ -21,7 +20,6 @@ export interface BersaOcrResult {
   readonly text: string;
   readonly pagesScanned: number;
   readonly totalPages: number;
-  readonly evidence: readonly BersaRightsEvidence[];
   readonly warnings: readonly string[];
   readonly trainingEligible: false;
 }
@@ -86,8 +84,6 @@ async function recognizeWithWorker(
 
 /**
  * OCR an image or the first bounded pages of a PDF in the user's browser.
- * The caller must treat every detected rights statement as evidence requiring
- * human review; an empty OCR result is not proof of permission.
  */
 async function runBersaDocumentOcrInternal(
   file: File,
@@ -177,8 +173,9 @@ async function runBersaDocumentOcrInternal(
       const headerWindow = new TextDecoder("ascii").decode(bytes.subarray(0, Math.min(1024, bytes.byteLength)));
       const headerOffset = headerWindow.indexOf("%PDF-");
       if (headerOffset < 0) throw new Error("En-tête PDF introuvable dans les 1 024 premiers octets. L’original reste conservé en quarantaine.");
-      const normalizedPdfBytes = headerOffset === 0 ? bytes : bytes.subarray(headerOffset);
-      const loadingTask = pdfjs.getDocument({ data: normalizedPdfBytes, useSystemFonts: true });
+      // Do not strip scanner prefixes: PDF cross-reference offsets are
+      // absolute from byte zero, so trimming can break valid PDFs.
+      const loadingTask = pdfjs.getDocument({ data: bytes, useSystemFonts: true });
       const pdf = await loadingTask.promise;
       try {
         totalPages = pdf.numPages;
@@ -318,10 +315,9 @@ async function runBersaDocumentOcrInternal(
   }
 
   const text = recognized.join("\n\n");
-  if (text.length < 20) warnings.push("Aucun texte OCR exploitable détecté. Cela ne prouve pas l’absence de mentions de droits.");
-  const evidence = scanBersaRightsEvidence(text, { scope: "ocr", source: "OCR local · " + file.name });
-  options.onProgress?.(1, "Analyse des mentions de droits terminée");
-  return { text, pagesScanned, totalPages, evidence, warnings, trainingEligible: false };
+  if (text.length < 20) warnings.push("Aucun texte OCR exploitable détecté. Vérifiez la qualité du fichier original.");
+  options.onProgress?.(1, "Extraction du texte terminée");
+  return { text, pagesScanned, totalPages, warnings, trainingEligible: false };
 }
 
 
