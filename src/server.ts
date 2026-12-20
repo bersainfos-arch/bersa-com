@@ -452,7 +452,7 @@ async function pacePublicSearchProvider(input: RequestInfo | URL): Promise<void>
   await new Promise((resolve) => setTimeout(resolve, delayMs));
   release();
 }
-async function fetchPublicSearchProvider(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+export async function fetchPublicSearchProvider(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const retryable = new Set([429, 500, 502, 503, 504]);
   for (let attempt = 0; attempt < 2; attempt++) {
     if (init.signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
@@ -535,7 +535,7 @@ export function parseGoogleResults(html: string): WebSearchItem[] {
 
 async function searchGoogleWeb(query: string): Promise<WebSearchItem[]> {
   const url = "https://www.google.com/search?gbv=1&num=10&q=" + encodeURIComponent(query);
-  const response = await fetch(url, {
+  const response = await fetchPublicSearchProvider(url, {
     headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36", accept: "text/html" },
     signal: AbortSignal.timeout(3000),
   });
@@ -560,7 +560,7 @@ function isDirectDocumentUrl(value: string): boolean {
 async function searchGoogleDocuments(query: string): Promise<WebSearchItem[]> {
   const documentQuery = query.trim().slice(0, 200) + " (filetype:pdf OR filetype:doc OR filetype:docx)";
   const url = "https://www.google.com/search?gbv=1&num=20&q=" + encodeURIComponent(documentQuery);
-  const response = await fetch(url, {
+  const response = await fetchPublicSearchProvider(url, {
     headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36", accept: "text/html" },
     signal: AbortSignal.timeout(4000),
   });
@@ -577,7 +577,7 @@ async function searchGoogleDocuments(query: string): Promise<WebSearchItem[]> {
 async function searchGoogleNews(query: string): Promise<WebSearchItem[]> {
   const url = new URL("https://news.google.com/rss/search");
   url.search = new URLSearchParams({ q: query, hl: "fr", gl: "CD", ceid: "CD:fr" }).toString();
-  const response = await fetch(url, {
+  const response = await fetchPublicSearchProvider(url, {
     headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "application/rss+xml, application/xml, text/xml" },
     signal: AbortSignal.timeout(2600),
   });
