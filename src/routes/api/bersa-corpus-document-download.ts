@@ -67,6 +67,33 @@ async function assertDocumentRobotsAllows(target: URL) {
     throw new Error("Téléchargement refusé par robots.txt pour cette adresse. Choisissez un autre dépôt qui autorise la récupération automatisée.");
   }
 }
+async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | null> {
+  let doi = "";
+  try {
+    const url = new URL(sourceUrl);
+    if (!/(^|\\.)doi\\.org$/i.test(url.hostname)) return null;
+    doi = decodeURIComponent(url.pathname.replace(/^\\//, "")).trim();
+  } catch { return null; }
+  if (!/^10\\.\\d{4,9}\\/[a-z0-9._;()/:+-]+$/i.test(doi)) return null;
+  try {
+    const endpoint = "https://api.openalex.org/works/https://doi.org/" + encodeURIComponent(doi);
+    const response = await fetch(endpoint, {
+      headers: { accept: "application/json", "user-agent": "BERSA-LM-OpenAccessResolver/1.0" },
+      signal: AbortSignal.timeout(5000), cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const work = await response.json() as { best_oa_location?: { pdf_url?: string | null }; locations?: Array<{ pdf_url?: string | null }> };
+    const candidates = [work.best_oa_location?.pdf_url, ...(work.locations || []).map((item) => item.pdf_url)];
+    for (const candidate of candidates) {
+      if (typeof candidate !== "string" || !candidate.trim()) continue;
+      try {
+        const pdfUrl = safeUrl(candidate);
+        if (/\\.pdf(?:$|[?#])/i.test(pdfUrl.pathname + pdfUrl.search)) return pdfUrl;
+      } catch { /* Ignore unsafe or malformed provider URLs. */ }
+    }
+  } catch { /* Provider failures never bypass source access policies. */ }
+  return null;
+}
 function safeUrl(raw: string) {
   let url = new URL(raw);
   // Certaines notices institutionnelles historiques utilisent HTTP alors que
@@ -238,8 +265,21 @@ async function handleDownload(request: Request) {
         candidate = { candidateId: "", canonicalUrl, title: directUrl.hostname, dossierId };
       }
     }
+    const originalSourceUrl = candidate.canonicalUrl;
     let current = safeUrl(candidate.canonicalUrl);
-    const fetched = await fetchTrustedDocument(current);
+    let fetched;
+    try {
+      fetched = await fetchTrustedDocument(current);
+    } catch (sourceError) {
+      const reason = sourceError instanceof Error ? sourceError.message : "";
+      const mayResolvePublicPdf = url.searchParams.get("resolvePdf") === "1"
+        && /robots\\.txt|lecture automatisée|refusée par robots/i.test(reason);
+      if (!mayResolvePublicPdf) throw sourceError;
+      const openPdf = await resolveOpenAccessPdfFromDoi(originalSourceUrl);
+      if (!openPdf) throw new Error("La page DOI bloque la lecture automatisée et aucun PDF en accès ouvert n’a été trouvé dans les métadonnées publiques. Vous pouvez ajouter manuellement le PDF depuis votre navigateur.");
+      current = openPdf;
+      fetched = await fetchTrustedDocument(current);
+    }
     const response = fetched.response;
     current = fetched.url;
     if (!response.ok) throw new Error("Le document source ne répond pas correctement (HTTP " + response.status + ").");
@@ -404,7 +444,7 @@ async function handleDownload(request: Request) {
         "content-disposition": 'attachment; filename="' + filename + '"',
         "content-length": String(bytes.byteLength),
         "cache-control": "no-store",
-        "x-bersa-source-url": current.toString(),
+        "x-bersa-source-url": originalSourceUrl,\n        "x-bersa-final-url": current.toString(),
         "x-bersa-download-links": btoa(unescape(encodeURIComponent(JSON.stringify(detectedDownloadLinks)))),
         "x-bersa-quarantine-status": quarantineStatus,
         "x-bersa-quarantine-error": quarantineError.slice(0, 300),
