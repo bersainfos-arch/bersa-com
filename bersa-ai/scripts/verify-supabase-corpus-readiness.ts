@@ -40,9 +40,14 @@ async function main(): Promise<void> {
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
   // These separate thresholds mirror the actual MICRO runner. Failure here
   // defers training but never reverses the successful document admission.
+  const requiredDossierIds = Object.entries(admission.dossierCounts)
+    .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
+  const requiredLanguagesByDossier = Object.fromEntries(
+    requiredDossierIds.map((dossierId) => [dossierId, ["fr"]]),
+  );
   const trainingAdmissionOptions = {
-    requiredDossierIds: Object.entries(admission.dossierCounts)
-      .filter(([, count]) => count > 0).map(([dossierId]) => dossierId),
+    requiredDossierIds,
+    requiredLanguagesByDossier,
     minimumRecordsPerDossier: 1,
     // Partition labels in older manifests are not authoritative: the dataset
     // builder below repairs missing held-out splits by whole source groups.
@@ -68,8 +73,6 @@ async function main(): Promise<void> {
   // with a corpus that the actual training path or independent validator will reject.
   // Every populated dossier participates in training; held-out splits must meet
   // the same independent-example thresholds before CPU weights are allocated.
-  const requiredDossierIds = Object.entries(admission.dossierCounts)
-    .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
   let generatedExamples = { total: 0, byDossier: {} as Record<string, number> };
   let validationExamples = 0;
   let testExamples = 0;
@@ -82,6 +85,8 @@ async function main(): Promise<void> {
     try {
       const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
         ...admissionOptions,
+        requiredDossierIds,
+        requiredLanguagesByDossier,
         minimumTrainingRecords: 1,
         minimumValidationRecords: 1,
         minimumTestRecords: 1,
