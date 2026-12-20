@@ -31,6 +31,21 @@ describe("BERSA experimental answer engine", () => {
     expect(result.text).toContain("[Espace BERSA]");
   });
 
+  it("resolves a short follow-up against the preceding user question", () => {
+    const result = buildExperimentalBersaAnswer([
+      { role: "user", content: "Explique les causes de la responsabilité civile." },
+      { role: "assistant", content: "Voici les éléments principaux." },
+      { role: "user", content: "Pourquoi ?" },
+    ], [
+      "DOCUMENT 1",
+      "Titre : Responsabilité civile",
+      "Contenu disponible : La responsabilité civile vise à réparer les conséquences d'un dommage causé à autrui par un fait générateur et un lien de causalité.",
+    ].join("\\n"));
+    expect(result.mode).toBe("evidence-synthesis");
+    expect(result.text).toContain("[1]");
+    expect(result.text).toContain("responsabilité civile");
+  });
+
   it("uses local analysis as a distinct evidence category", () => {
     const result = buildExperimentalBersaAnswer([
       { role: "user", content: "Quel est le total des montants ?" },
