@@ -81,3 +81,31 @@ export async function assertBersaGeneratedAsyncExampleCoverage(
     await countBersaGeneratedAsyncExamples(streams), minimumPerDossier, requiredDossierIds,
   );
 }
+
+
+/** Enforces a minimum number of truly held-out next-token examples in both evaluation splits. */
+export function assertBersaHeldOutExampleCoverage(
+  validationExamples: number,
+  testExamples: number,
+  minimumValidationExamples = 100,
+  minimumTestExamples = 100,
+): { readonly validationExamples: number; readonly testExamples: number } {
+  for (const [label, value] of [
+    ["validationExamples", validationExamples],
+    ["testExamples", testExamples],
+    ["minimumValidationExamples", minimumValidationExamples],
+    ["minimumTestExamples", minimumTestExamples],
+  ] as const) {
+    if (!Number.isSafeInteger(value) || value < 1) {
+      throw new Error("BERSA held-out " + label + " must be a positive safe integer.");
+    }
+  }
+  if (validationExamples < minimumValidationExamples || testExamples < minimumTestExamples) {
+    throw new Error(
+      "BERSA training blocked: held-out evaluation coverage is insufficient; validation "
+      + validationExamples + "/" + minimumValidationExamples + ", test "
+      + testExamples + "/" + minimumTestExamples + " next-token examples.",
+    );
+  }
+  return { validationExamples, testExamples };
+}
