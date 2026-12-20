@@ -93,7 +93,7 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 async function authenticateUser(request: Request): Promise<string | null> {
   const authorization = request.headers.get("authorization") ?? "";
-  if (!/^Bearer\\s+\\S+/i.test(authorization) || !publishableKey) return null;
+  if (!/^Bearer\s+\S+/i.test(authorization) || !publishableKey) return null;
   const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
     headers: { apikey: publishableKey, authorization },
     cache: "no-store",
@@ -308,7 +308,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
 
     const authorization = request.headers.get("authorization") ?? "";
-    const bearerToken = authorization.replace(/^Bearer\\s+/i, "").trim();
+    const bearerToken = authorization.replace(/^Bearer\s+/i, "").trim();
     const raw = await request.text();
     if (new TextEncoder().encode(raw).byteLength > 32_000) {
       return jsonResponse({ error: "BERSA request is too large." }, 413);
