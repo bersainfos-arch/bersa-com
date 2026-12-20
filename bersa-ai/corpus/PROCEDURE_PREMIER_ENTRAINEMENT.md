@@ -138,7 +138,7 @@ Aucune commande locale ni installation sur le téléphone n'est nécessaire pour
 5. Préparer puis importer les dix fichiers JSONL sous un même `corpusId`. Conserver les rapports d'import et corriger les rejets.
 6. Dans GitHub → **Actions**, sélectionner **BERSA — Vérifier le corpus réel (sans entraînement)**, choisir **Run workflow**, saisir le `corpus_id` exact et lancer. Lire le résumé du job. En cas d'échec, ne pas lancer le pilote.
 7. Seulement après réussite du précontrôle, sélectionner **BERSA — Entraînement pilote MICRO (Supabase)**. Fournir un `version_id` inédit, garder les valeurs de pilote prudentes et lancer manuellement.
-8. Examiner le rapport, le test tenu à l'écart, les journaux et les artefacts persistés dans Supabase. Le statut candidat n'est pas un statut actif ; aucune activation automatique n'est prévue.
+8. Examiner le rapport, les ajustements de partition, le test tenu à l'écart, les journaux et les artefacts persistés dans Supabase. Le statut candidat n'est pas un statut actif ; aucune activation automatique n'est prévue. Le corpus durable, les documents sources et les fichiers de quarantaine sont conservés après l'enregistrement du candidat, jusqu'à l'évaluation indépendante et une décision explicite d'activation.
 
 ### Ce que le succès du pilote prouvera — et ne prouvera pas
 
@@ -154,4 +154,4 @@ Le pilote prouvera que le pipeline peut lire un corpus techniquement admis, entr
 
 Le premier lancement doit mesurer le temps réel, la mémoire utilisée, la stabilité des checkpoints et les métriques sur validation/test. Si le corpus complet dépasse la durée du runner, le job échouera sans valider ni activer le candidat ; il faudra alors ajouter une reprise durable à l'intérieur des époques ou augmenter la capacité de calcul, sans réduire silencieusement le corpus.
 
-Attention à la séparation des données : les documents provenant de la même URL canonique sont affectés à la même partition afin d'éviter une fuite entre entraînement, validation et test. Le précontrôle exige au moins un exemple dans chacune des trois partitions au total. Il est donc possible qu'un corpus contenant seulement un document par dossier soit refusé si la répartition déterministe ne remplit pas les trois partitions. Ajouter des documents issus de sources distinctes et autorisées, puis relancer le contrôle ; ne jamais déplacer manuellement un document entre partitions pour forcer le succès.
+Attention à la séparation des données : les documents provenant de la même URL canonique restent dans la même partition afin d'éviter une fuite entre entraînement, validation et test. Si validation ou test manque, le précontrôle peut réaffecter de manière déterministe un groupe complet de sources depuis train, seulement si chaque dossier conserve au moins une source d'entraînement. Chaque réaffectation est affichée dans le rapport ; le corpus durable n'est pas modifié et aucun document n'est découpé entre partitions.
