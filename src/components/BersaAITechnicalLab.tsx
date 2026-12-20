@@ -11,7 +11,7 @@ import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
-type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string; humanReviewed: boolean } };
+type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string; humanReviewed: boolean; commercialUseConfirmed?: boolean; derivativeUseConfirmed?: boolean } };
 type DetectedRightsEvidence = { kind: string; label: string; matchedText: string; scope: string; source: string };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
@@ -366,7 +366,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         status?: string; error?: string; message?: string; authorization?: string;
         licenseLabel?: string; licenseUrl?: string; sourceUrl?: string;
         evidenceDescription?: string; commercialUseSuggested?: boolean; derivativeUseSuggested?: boolean;
-        review?: { reviewId?: string; authorization?: string; decision?: string; evidenceUrl?: string; evidenceDescription?: string };
+        review?: { reviewId?: string; authorization?: string; decision?: string; evidenceUrl?: string; evidenceDescription?: string; commercialUseConfirmed?: boolean; derivativeUseConfirmed?: boolean };
         rightsEvidence?: DetectedRightsEvidence[]; imageAnalysis?: { imageElementsFound?: number; embeddedMediaElementsFound?: number; imageMetadataAndCaptionsScanned?: boolean; pixelTextOcr?: string };
       };
       if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
@@ -393,10 +393,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         const restricted = effectiveAuthorization === "unknown";
         setRightsDetectedRestriction(restricted);
         if (result.status === "already-approved") setRightsDecision("approved");
-        if (["cc0", "cc-by", "cc-by-sa", "explicit-permission", "public-domain"].includes(effectiveAuthorization)) setRightsAuthorization(effectiveAuthorization);
         const approved = result.status === "already-approved";
-        setRightsCommercial(approved ? true : false);
-        setRightsDerivative(approved ? true : false);
+        setRightsAuthorization(["cc0", "cc-by", "cc-by-sa", "explicit-permission", "public-domain"].includes(effectiveAuthorization) ? effectiveAuthorization : "");
+        // Reprendre exactement la portée enregistrée ; ne jamais élargir une licence
+        // en supposant que les usages commerciaux et dérivés sont tous deux permis.
+        setRightsCommercial(approved && result.review?.commercialUseConfirmed === true);
+        setRightsDerivative(approved && result.review?.derivativeUseConfirmed === true);
+        if (!approved) setRightsDecision("");
         setRightsInspectionMessage((result.licenseLabel || "Licence enregistrée") + " · " + (result.message || "Preuve disponible.") + " " + (result.licenseUrl || result.review?.evidenceUrl ? "Preuve : " + (result.licenseUrl || result.review?.evidenceUrl) : "") + (approved ? " · Décision humaine déjà enregistrée." : " · Aucune approbation humaine enregistrée."));
       } else {
         setRightsDetectedRestriction(true);
@@ -700,6 +703,20 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setSourceContentVisible(false);
     setWorkflowDocumentReady(false);
     setSourceDownloadLinks([]);
+    // Ne jamais transporter la décision ou la portée juridique du document
+    // précédent vers la nouvelle source sélectionnée.
+    setRightsHumanAttestation(false);
+    setRightsAuthorization("");
+    setRightsDecision("");
+    setRightsCommercial(false);
+    setRightsDerivative(false);
+    setRightsEvidenceUrl("");
+    setRightsEvidenceDescription("");
+    setRightsDetectedEvidence([]);
+    setRightsDetectedRestriction(false);
+    setRightsInspectionMessage("");
+    setRightsSaveStatus(null);
+    rightsEvidenceManuallyEdited.current = false;
     setRightsSelectedId(candidate.candidateId);
     setQuarantineMessage("");
     try {
