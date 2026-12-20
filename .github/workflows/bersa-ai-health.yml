@@ -244,3 +244,9 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::warning::BERSA-LM n'est pas opérationnel : serveur privé non raccordé (HTTP 503)."
           fi
+
+      - name: Refuser le feu vert si le moteur privé est absent
+        if: always() && steps.health.outputs.private_configured != 'true'
+        run: |
+          echo "::error::FEU VERT REFUSÉ : le moteur privé BERSA-LM n'est pas raccordé. Le Worker et les tests de routes ne prouvent pas une génération autonome."
+          exit 1
