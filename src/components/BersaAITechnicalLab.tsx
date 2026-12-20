@@ -1019,6 +1019,88 @@ export function BersaAITechnicalLab({ owner }: Props) {
     }
   }
 
+  async function resumeQuarantinedDocument(document: QuarantineDocument) {
+    if (quarantineActionBusyIds.includes(document.document_id)) return;
+    setQuarantineActionBusyIds((current) => [...current, document.document_id]);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+
+      const endpoint = "/api/bersa-corpus-document-quarantine?documentId="
+        + encodeURIComponent(document.document_id);
+      let downloaded = false;
+      let downloadLabel = "";
+
+      // Reprendre récupère d'abord l'original vérifié, sans modifier ni supprimer
+      // la fiche. Si l'original historique n'existe pas, le texte extrait reste
+      // téléchargeable indépendamment.
+      const originalResponse = await fetch(endpoint + "&original=1", {
+        headers: { authorization: "Bearer " + token },
+        cache: "no-store",
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (originalResponse.ok) {
+        const blob = await originalResponse.blob();
+        const disposition = originalResponse.headers.get("content-disposition") || "";
+        const fileName = disposition.match(/filename="([^"]+)"/i)?.[1]
+          || ("bersa-original-" + document.document_id.slice(0, 8));
+        const objectUrl = URL.createObjectURL(blob);
+        const link = window.document.createElement("a");
+        link.href = objectUrl;
+        link.download = fileName;
+        link.style.display = "none";
+        window.document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        downloaded = true;
+        downloadLabel = "original";
+      } else {
+        const textResponse = await fetch(endpoint, {
+          headers: { authorization: "Bearer " + token },
+          cache: "no-store",
+          signal: AbortSignal.timeout(60_000),
+        });
+        const result = await textResponse.json().catch(() => ({})) as {
+          error?: string; content?: string; document?: { documentId?: string };
+        };
+        if (!textResponse.ok) throw new Error(result.error || "Récupération du document impossible.");
+        const extractedText = typeof result.content === "string" ? result.content : "";
+        if (extractedText.trim() && extractedText.trim().toUpperCase() !== "OCR EN ATTENTE") {
+          const blob = new Blob([extractedText], { type: "text/plain;charset=utf-8" });
+          const objectUrl = URL.createObjectURL(blob);
+          const link = window.document.createElement("a");
+          link.href = objectUrl;
+          link.download = "bersa-texte-" + document.document_id.slice(0, 8) + ".txt";
+          link.style.display = "none";
+          window.document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+          downloaded = true;
+          downloadLabel = "texte extrait";
+        }
+      }
+
+      // L'actualisation est une opération distincte du téléchargement : elle
+      // relit le registre et met à jour l'état sans toucher aux fichiers.
+      const refreshed = await loadQuarantinedDocuments(true);
+      if (downloaded) {
+        setQuarantineMessage("Reprise effectuée : " + downloadLabel
+          + " téléchargé. " + (refreshed ? "État de la quarantaine actualisé." : "Le téléchargement est conservé ; actualisation à réessayer."));
+      } else {
+        setQuarantineMessage(refreshed
+          ? "État actualisé. Aucun original ni texte exploitable n'est disponible pour ce document ; l'original reste conservé en quarantaine."
+          : "Aucun téléchargement effectué et actualisation impossible. Le document n'a pas été supprimé.");
+      }
+    } catch (error) {
+      setQuarantineMessage(error instanceof Error ? error.message : "Reprise du document impossible.");
+    } finally {
+      setQuarantineActionBusyIds((current) => current.filter((id) => id !== document.document_id));
+    }
+  }
+
   async function runMainDocumentSearch() {
     const query = documentSearchQuery.trim();
     if (query.length < 3 || documentSearchBusy) return;
@@ -1576,10 +1658,16 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 </span>
               </label>
               <div className="flex shrink-0 flex-col gap-2">
+                <Button type="button" size="sm" variant="outline" className="min-h-10 border-blue-200 px-2 text-[11px] text-blue-700 hover:bg-blue-50"
+                  disabled={quarantineActionBusyIds.includes(document.document_id)}
+                  onClick={() => void resumeQuarantinedDocument(document)}>
+                  {quarantineActionBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}
+                  Reprendre
+                </Button>
                 <Button type="button" size="sm" variant="outline" className="min-h-10 border-red-200 px-2 text-[11px] text-red-700 hover:bg-red-50"
                   disabled={quarantineActionBusyIds.includes(document.document_id)}
                   onClick={() => void deleteQuarantinedDocument(document)}>
-                  {quarantineActionBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Trash2 className="mr-1 size-3.5" />}
+                  <Trash2 className="mr-1 size-3.5" />
                   Supprimer
                 </Button>
               </div>
