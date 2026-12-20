@@ -112,16 +112,14 @@ export function EditorRibbon({
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) { toast.error("Image trop volumineuse (10 Mo maximum)"); return; }
     setScanning(true);
-    let worker: Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>> | undefined;
     try {
-      const { createWorker } = await import("tesseract.js");
-      worker = await createWorker("fra+eng");
-      const { data } = await worker.recognize(file);
-      if (!data.text.trim()) { toast.info("Aucun texte lisible détecté"); return; }
-      editor.chain().focus().insertContent(data.text.split("\n").map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] }))).run();
+      const { runBersaDocumentOcr } = await import("../../bersa-ai/model/document-ocr");
+      const result = await runBersaDocumentOcr(file, { maximumImageDimension: 1400 });
+      if (!result.text.trim()) { toast.info("Aucun texte lisible détecté"); return; }
+      editor.chain().focus().insertContent(result.text.split("\n").map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] }))).run();
       toast.success("Texte extrait et inséré");
     } catch { toast.error("Lecture impossible. Vérifiez la connexion et la lisibilité de l’image."); }
-    finally { await worker?.terminate(); setScanning(false); }
+    finally { setScanning(false); }
   };
   const note = () => {
     const position = editor.state.selection.from;
