@@ -7,7 +7,9 @@
  * prevent DNS rebinding or private-address resolution.
  */
 export type BersaRetrievedMediaType = "text/html" | "application/xhtml+xml"
-  | "application/xml" | "text/xml" | "application/pdf" | "text/plain";
+  | "application/xml" | "text/xml" | "application/pdf" | "text/plain"
+  | "text/csv" | "text/markdown" | "text/tab-separated-values"
+  | "application/json" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 export interface BersaEgressResponse {
   readonly status: number;
@@ -33,6 +35,8 @@ export interface BersaRetrievedDocument {
   readonly requestedUrl: string;
   readonly finalUrl: string;
   readonly mediaType: BersaRetrievedMediaType;
+  /** Original Content-Type header, including charset parameters. */
+  readonly sourceContentType: string;
   readonly bytes: Uint8Array;
   readonly byteLength: number;
   readonly retrievedAt: string;
@@ -41,7 +45,9 @@ export interface BersaRetrievedDocument {
 
 const MEDIA_TYPES = new Set<BersaRetrievedMediaType>([
   "text/html", "application/xhtml+xml", "application/xml", "text/xml",
-  "application/pdf", "text/plain",
+  "application/pdf", "text/plain", "text/csv", "text/markdown",
+  "text/tab-separated-values", "application/json",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
 
 function checkedUrl(raw: string, allowedHosts: readonly string[]): URL {
@@ -110,6 +116,7 @@ export async function retrieveBersaDocument(
     }
     return {
       requestedUrl: requested.toString(), finalUrl: finalUrl.toString(), mediaType,
+      sourceContentType: response.contentType,
       bytes, byteLength: bytes.byteLength, retrievedAt: new Date().toISOString(),
       trainingEligible: false,
     };
