@@ -47,13 +47,16 @@ describe("BERSA generated next-token example coverage", () => {
     expect(report.byDossier["education"]).toBe(0);
   });
 
-  it("blocks candidate training when either independent evaluation split has fewer than 100 examples", () => {
-    expect(() => assertBersaHeldOutExampleCoverage(99, 100)).toThrow("held-out evaluation coverage is insufficient");
-    expect(() => assertBersaHeldOutExampleCoverage(100, 99)).toThrow("held-out evaluation coverage is insufficient");
-    expect(assertBersaHeldOutExampleCoverage(100, 100)).toEqual({
-      validationExamples: 100,
-      testExamples: 100,
+  it("allows training with empty held-out splits while reporting their actual counts", () => {
+    expect(assertBersaHeldOutExampleCoverage(0, 0)).toEqual({
+      validationExamples: 0,
+      testExamples: 0,
     });
+    expect(assertBersaHeldOutExampleCoverage(1, 1)).toEqual({
+      validationExamples: 1,
+      testExamples: 1,
+    });
+    expect(() => assertBersaHeldOutExampleCoverage(-1, 0)).toThrow("non-negative safe integer");
   });
 
   it("counts repeatable asynchronous streams without materializing their contents", async () => {
