@@ -583,8 +583,34 @@ async function handleQuarantine(request) {
       return Response.json({ error: message.slice(0, 300) }, { status: 422 });
     }
   }
+  if (!/^[a-f0-9]{64}$/.test(candidateId) && !suppliedSourceUrl
+    && (acquisitionMethod === "manual_file_upload" || acquisitionMethod === "manual_text")) {
+    try {
+      // Les imports manuels sans URL publique reçoivent une provenance technique
+      // BERSA stable, sans inventer un éditeur ni prétendre connaître le site source.
+      const fingerprint = await sha256Hex(new TextEncoder().encode(
+        sourceDossierId + "\n" + suppliedSourceFileName + "\n" + sourceContent,
+      ));
+      const manualUrl = new URL("/bersa-lm/manual/" + fingerprint, request.url);
+      manualUrl.protocol = "https:";
+      const canonicalUrl = manualUrl.toString();
+      await syncBersaDiscoveredSourcesWithServer(sourceDossierId, [{
+        dossierId: sourceDossierId,
+        title: suppliedSourceTitle || suppliedSourceFileName || "Document ajouté manuellement",
+        url: canonicalUrl,
+        provider: suppliedSourceProvider || "Import manuel BERSA",
+        excerpt: suppliedSourceExcerpt || "Fichier ou texte transmis manuellement à BERSA-LM ; URL éditoriale non fournie.",
+        discoveryStatus: "candidate_only", rightsStatus: "not_assessed",
+        fullTextStatus: "not_retrieved", trainingEligible: false,
+      }]);
+      candidateId = await sha256Hex(new TextEncoder().encode(sourceDossierId + "\n" + canonicalUrl));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Création de la provenance manuelle impossible.";
+      return Response.json({ error: message.slice(0, 300) }, { status: 422 });
+    }
+  }
   if (!/^[a-f0-9]{64}$/.test(candidateId)) {
-    return Response.json({ error: "Identifiant de source invalide. Ouvrez d’abord la page d’origine ou fournissez son adresse." }, { status: 400 });
+    return Response.json({ error: "Identifiant de source invalide." }, { status: 400 });
   }
   const isPdf = contentType === "application/pdf";
   const isImage = contentType === "image/png" || contentType === "image/jpeg";
@@ -610,7 +636,10 @@ async function handleQuarantine(request) {
   } else {
     sourceBytes = new TextEncoder().encode(sourceContent);
   }
-  const sourceText = isPdf || isImage || isDocx ? "" : decodeBersaDocumentBytes(sourceBytes, declaredContentType || contentType).text;
+  const decodedSource = isPdf || isImage || isDocx
+    ? { text: "", encoding: "binary" }
+    : decodeBersaDocumentBytes(sourceBytes, declaredContentType || contentType);
+  const sourceText = decodedSource.text;
   const sourceByteLength = sourceBytes.byteLength;
   if (!sourceContent.trim() || sourceByteLength > MAX_SOURCE_BYTES) {
     return Response.json({ error: "Document vide ou supérieur à la limite de 47 Mio." }, { status: 413 });
@@ -801,7 +830,8 @@ async function handleQuarantine(request) {
       requestedUrl: candidate.canonicalUrl,
       finalUrl: finalUrl.toString(),
       mediaType: contentType,
-      title: (extracted.title || candidate.title || "Document sans titre").slice(0, 500),
+      sourceEncoding: decodedSource.encoding,
+      title: (suppliedSourceTitle || extracted.title || candidate.title || suppliedSourceFileName || "Document sans titre").slice(0, 500),
       language: typeof candidate?.language === "string" ? candidate.language : "und",
       publisher: typeof candidate?.publisher === "string" ? candidate.publisher.slice(0, 240) : null,
       authors: Array.isArray(extracted.authors) ? extracted.authors.slice(0, 30) : [],
@@ -823,9 +853,12 @@ async function handleQuarantine(request) {
       originalSha256,
       sourceByteLength,
       acquisitionMethod,
-      provider: typeof candidate.provider === "string" ? candidate.provider.slice(0, 160) : suppliedSourceProvider,
-      sourceExcerpt: typeof candidate.excerpt === "string" ? candidate.excerpt.slice(0, 4000) : suppliedSourceExcerpt,
+      provider: suppliedSourceProvider || (typeof candidate.provider === "string" ? candidate.provider.slice(0, 160) : "Source non renseignée"),
+      sourceExcerpt: suppliedSourceExcerpt || (typeof candidate.excerpt === "string" ? candidate.excerpt.slice(0, 4000) : ""),
       originalFileName: suppliedSourceFileName || null,
+      sourceEncoding: decodedSource.encoding,
+      sourceByteLength,
+      originalSha256,
       capturedAt: new Date().toISOString(),
     };
     const metadataBytes = new TextEncoder().encode(JSON.stringify(metadataRecord));
