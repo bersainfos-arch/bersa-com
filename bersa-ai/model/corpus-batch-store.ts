@@ -499,11 +499,11 @@ export async function appendBersaPreparedCorpusBatch(
 export async function rebuildBersaCorpusDocumentIndexes(
   store: BersaArtifactStore,
   options: BersaCorpusStoreOptions,
-): Promise<{ readonly scannedRecords: number; readonly indexedRecords: number; readonly removedRecords: number }> {
+): Promise<{ readonly scannedRecords: number; readonly indexedRecords: number; readonly removedRecords: number; readonly unverifiedRecords: number }> {
   const prefix = safePart(options.prefix);
   const corpusId = safePart(options.corpusId);
   const manifest = await readBersaCorpusStoreManifest(store, { prefix, corpusId });
-  if (!manifest) return { scannedRecords: 0, indexedRecords: 0, removedRecords: 0 };
+  if (!manifest) return { scannedRecords: 0, indexedRecords: 0, removedRecords: 0, unverifiedRecords: 0 };
 
   const removed = new Set(manifest.removedRecordIds ?? []);
   const now = new Date().toISOString();
