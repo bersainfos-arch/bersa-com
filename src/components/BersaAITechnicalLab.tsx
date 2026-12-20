@@ -1598,7 +1598,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
               html: "text/html", htm: "text/html", xhtml: "application/xhtml+xml",
               xml: "application/xml", json: "application/json", csv: "text/csv",
               md: "text/markdown", markdown: "text/markdown", tsv: "text/tab-separated-values",
-              txt: "text/plain", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
+              txt: "text/plain", jsonl: "text/plain", tex: "text/plain", bib: "text/plain", bibtex: "text/plain", rst: "text/plain", yaml: "text/plain", yml: "text/plain", log: "text/plain", ini: "text/plain", toml: "text/plain", sql: "text/plain", css: "text/plain", js: "text/plain", ts: "text/plain", py: "text/plain", r: "text/plain", sh: "text/plain", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
               webp: "image/webp", gif: "image/gif", bmp: "image/bmp", tif: "image/tiff", tiff: "image/tiff",
               svg: "image/svg+xml",
             } as Record<string, string>)[extension] || "application/octet-stream";
