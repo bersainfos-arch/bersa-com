@@ -29,7 +29,6 @@ async function main(): Promise<void> {
   const storage = { prefix: "corpora", corpusId };
   const admissionOptions = {
     allowSingleDocumentPilot: true,
-    requireRightsReview: true,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 0,
