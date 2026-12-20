@@ -216,6 +216,7 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
     };
   }).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
   const selected: T[] = [];
+  const selectedKeys = new Set<string>();
   const domainCounts = new Map<string, number>();
   const maxResults = Math.max(1, Math.min(30, limit));
   const category = (item: (typeof ranked)[number]): string => {
@@ -237,7 +238,10 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
     let count = 0;
     for (const item of ranked) {
       if (category(item) !== name || (domainCounts.get(item.host) ?? 0) !== 0) continue;
+      const key = canonicalSourceKey(item.source.url);
+      if (selectedKeys.has(key)) continue;
       selected.push(item.source);
+      selectedKeys.add(key);
       domainCounts.set(item.host, 1);
       if (++count >= 3 || selected.length >= maxResults) break;
     }
@@ -246,14 +250,20 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
   // Compléter par pertinence, en privilégiant toujours les nouveaux domaines.
   for (const item of ranked) {
     if ((domainCounts.get(item.host) ?? 0) !== 0) continue;
+    const key = canonicalSourceKey(item.source.url);
+    if (selectedKeys.has(key)) continue;
     selected.push(item.source);
+    selectedKeys.add(key);
     domainCounts.set(item.host, 1);
     if (selected.length >= maxResults) return selected;
   }
   // Deuxième page d'un même domaine uniquement si des domaines nouveaux manquent.
   for (const item of ranked) {
     if ((domainCounts.get(item.host) ?? 0) !== 1) continue;
+    const key = canonicalSourceKey(item.source.url);
+    if (selectedKeys.has(key)) continue;
     selected.push(item.source);
+    selectedKeys.add(key);
     domainCounts.set(item.host, 2);
     if (selected.length >= maxResults) break;
   }
