@@ -163,6 +163,38 @@ describe("BERSA AI public web research", () => {
     expect(context).toContain("Cela ne prouve pas l'absence de contradiction.");
   });
 
+  it("retries OpenAlex rate limits and keeps successful results", async () => {
+    let openAlexAttempts = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/bersa-ai/research")) {
+        return new Response(JSON.stringify({ sources: [], warnings: [] }), { status: 200 });
+      }
+      if (url.includes("api.openalex.org/works")) {
+        openAlexAttempts += 1;
+        if (openAlexAttempts === 1) {
+          return new Response("rate limited", { status: 429, headers: { "Retry-After": "0" } });
+        }
+        return new Response(JSON.stringify({ results: [{
+          id: "https://openalex.org/W123",
+          title: "OpenAlex retry success",
+          publication_year: 2025,
+          open_access: { is_oa: true, oa_url: "https://example.org/openalex-paper" },
+        }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      return new Response(JSON.stringify({
+        query: { pages: [] }, message: { items: [] }, results: [], docs: [],
+        articles: [], resultList: { result: [] }, hits: { hits: [] },
+        response: { docs: [] }, pages: [],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await searchPublicWeb("intelligence artificielle");
+    expect(openAlexAttempts).toBe(2);
+    expect(result.sources.some((source) => source.title === "OpenAlex retry success")).toBe(true);
+    expect(result.warnings).toEqual([]);
+  });
+
   it("keeps partial research failures out of user-facing warnings", async () => {
     const fetchMock = vi.fn(async () => new Response("unavailable", { status: 503 }));
     vi.stubGlobal("fetch", fetchMock);
