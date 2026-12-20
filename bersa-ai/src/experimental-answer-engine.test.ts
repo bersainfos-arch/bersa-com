@@ -6,7 +6,7 @@ describe("BERSA experimental answer engine", () => {
     expect(result.mode).toBe("conversation");
     expect(result.text).toContain("Que souhaitez-vous explorer");
   });
-  it("synthesizes relevant evidence with its source number", () => {
+  it("synthesizes relevant evidence without exposing source labels", () => {
     const context = [
       "DOCUMENT 1", "Titre : Gouvernance publique et administration",
       "Nature du contenu : extrait récupéré directement sur la page publique (lecture partielle)",
@@ -31,7 +31,7 @@ describe("BERSA experimental answer engine", () => {
     ], context);
     expect(result.mode).toBe("evidence-synthesis");
     expect(result.text).toContain("responsabilité civile");
-    expect(result.text).toContain("[Espace BERSA]");
+    expect(result.text).not.toContain("[Espace BERSA]");
   });
 
   it("resolves a short follow-up against the preceding user question", () => {
@@ -54,7 +54,7 @@ describe("BERSA experimental answer engine", () => {
       { role: "user", content: "Quel est le total des montants ?" },
     ], "ANALYSE LOCALE DES DONNÉES:\nLe total calculé des montants enregistrés dans le tableau est égal à 125.");
     expect(result.mode).toBe("evidence-synthesis");
-    expect(result.text).toContain("[Analyse locale]");
+    expect(result.text).not.toContain("[Analyse locale]");
   });
 
   it("does not invent facts when no relevant passage exists", () => {
