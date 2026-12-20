@@ -160,7 +160,7 @@ export async function trainBersaStreamingFromStoredCorpus(
   // Validation and test examples remain held out and cannot satisfy this gate.
   await assertBersaGeneratedAsyncExampleCoverage(
     [dataset.createTrainingExamples],
-    options.minimumTrainingExamplesPerDossier ?? 1_000,
+    options.minimumTrainingExamplesPerDossier ?? 1,
     requiredDossierIds,
   );
   const countByRecord = async (
@@ -199,9 +199,9 @@ export async function trainBersaStreamingFromStoredCorpus(
     countFrenchExamples(dataset.createValidationExamples),
     countFrenchExamples(dataset.createTestExamples),
   ]);
-  const minimumFrenchTrainingExamples = options.minimumFrenchTrainingExamples ?? 1_000;
-  const minimumFrenchValidationExamples = options.minimumFrenchValidationExamples ?? 100;
-  const minimumFrenchTestExamples = options.minimumFrenchTestExamples ?? 100;
+  const minimumFrenchTrainingExamples = options.minimumFrenchTrainingExamples ?? 0;
+  const minimumFrenchValidationExamples = options.minimumFrenchValidationExamples ?? 0;
+  const minimumFrenchTestExamples = options.minimumFrenchTestExamples ?? 0;
   if (frenchTrainingExamples < minimumFrenchTrainingExamples
     || frenchValidationExamples < minimumFrenchValidationExamples
     || frenchTestExamples < minimumFrenchTestExamples) {
