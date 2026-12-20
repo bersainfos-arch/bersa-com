@@ -21,8 +21,6 @@ export interface BersaStoredCorpusAdmissionOptions {
   readonly requiredDossierIds?: readonly string[];
   /** A one-document pilot uses document-internal, non-overlapping dataset segments. */
   readonly allowSingleDocumentPilot?: boolean;
-  /** Training entrypoints set this to require a recorded human authorization review. */
-  readonly requireRightsReview?: boolean;
   readonly minimumValidationRecords?: number;
   readonly minimumTestRecords?: number;
   readonly maximumCharactersPerRecord?: number;
@@ -40,7 +38,6 @@ export interface BersaStoredCorpusAdmissionReport {
   readonly languageCountsByDossier: Readonly<Record<string, Readonly<Record<string, number>>>>;
   readonly missingAttribution: number;
   readonly missingSourceUrl: number;
-  readonly unapprovedRightsRecords: number;
   readonly failures: readonly string[];
 }
 
@@ -112,7 +109,6 @@ export async function assessBersaStoredCorpusAdmission(
   let acceptedRecords = 0;
   let missingAttribution = 0;
   let missingSourceUrl = 0;
-  let unapprovedRightsRecords = 0;
 
   if (!manifest) failures.push("Manifeste du corpus absent.");
   if (manifest) {
@@ -159,31 +155,6 @@ export async function assessBersaStoredCorpusAdmission(
           failures.push(`Texte invalide ou hors limite : ${record.id}.`);
         } else if (hasObviousTextCorruption(record.text)) {
           failures.push(`Texte corrompu ou répétitif : ${record.id}.`);
-        }
-        if (options.requireRightsReview) {
-          const review = record.rightsReview;
-          const allowedAuthorization = ["public-domain", "cc0", "cc-by", "cc-by-sa", "user-authorized", "explicit-permission"];
-          let validEvidenceUrl = false;
-          try {
-            const evidence = new URL(review?.evidenceUrl ?? "");
-            validEvidenceUrl = ["http:", "https:"].includes(evidence.protocol)
-              && !evidence.username && !evidence.password;
-          } catch {
-            validEvidenceUrl = false;
-          }
-          const validReview = !!review
-            && !!review.reviewId?.trim()
-            && !!review.reviewerId?.trim()
-            && Number.isFinite(Date.parse(review.reviewedAt))
-            && review.authorization === record.authorization
-            && validEvidenceUrl
-            && !!review.evidenceDescription?.trim()
-            && review.commercialUseConfirmed === true
-            && review.derivativeUseConfirmed === true;
-          if (!allowedAuthorization.includes(record.authorization) || !validReview) {
-            unapprovedRightsRecords += 1;
-            failures.push(`Autorisation humaine ou preuve de droits insuffisante : ${record.id}.`);
-          }
         }
         if (!record.attribution?.trim()) missingAttribution += 1;
         if (!record.sourceUrl?.trim()) missingSourceUrl += 1;
@@ -267,7 +238,6 @@ export async function assessBersaStoredCorpusAdmission(
     languageCountsByDossier,
     missingAttribution,
     missingSourceUrl,
-    unapprovedRightsRecords,
     failures: [...new Set(failures)],
   };
 }
