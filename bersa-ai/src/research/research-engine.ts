@@ -195,7 +195,12 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
     }
     const preferred = source.excerpt.length > existing.excerpt.length ? source : existing;
     const directDocument = source.downloadable === true ? source : existing.downloadable === true ? existing : undefined;
-    unique.set(key, directDocument ? { ...preferred, downloadable: true, provider: directDocument.provider } as T : preferred);
+    const openAccessSource = source.openAccess === true ? source : existing.openAccess === true ? existing : undefined;
+    unique.set(key, {
+      ...preferred,
+      ...(directDocument ? { downloadable: true, provider: directDocument.provider } : {}),
+      ...(openAccessSource ? { openAccess: true } : {}),
+    } as T);
   }
   const ranked = [...unique.values()].map((source) => {
     const directoryRecord = source.provider === "OpenAlex Publishers"
