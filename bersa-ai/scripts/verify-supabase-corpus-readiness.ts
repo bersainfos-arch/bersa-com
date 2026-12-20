@@ -1,8 +1,8 @@
 /**
  * Read-only, real-corpus gate for the BERSA-MICRO pilot.
  * Audits the persisted manifest, every record and its technical provenance,
- * then prepares the MICRO tokenizer and counts actual generated training
- * examples. It never allocates model weights or writes artifacts.
+ * then prepares the MICRO tokenizer and counts actual generated train,
+ * validation and test examples. It never allocates model weights or writes artifacts.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
 import { countBersaGeneratedAsyncExamples } from "../model/training-example-coverage";
@@ -30,8 +30,8 @@ async function main(): Promise<void> {
     allowSingleDocumentPilot: true,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 0,
-    minimumTestRecords: 0,
+    minimumValidationRecords: 1,
+    minimumTestRecords: 1,
   } as const;
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
   const blockers = [...admission.failures];
