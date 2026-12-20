@@ -97,7 +97,9 @@ export function BersaHomeSearch() {
       setWarnings(result.warnings);
       setGoogleUrl(result.googleSearchUrl ?? "");
     } catch (error) {
-      setWarnings([error instanceof Error ? error.message : "La recherche documentaire est momentanément indisponible."]);
+      // Keep provider HTTP codes, timeouts and network diagnostics out of the interface.
+      console.warn("[BERSA recherche] Résultats partiels conservés ; recherche externe momentanément limitée.", error);
+      setWarnings([]);
     } finally {
       setBusy(false);
     }
