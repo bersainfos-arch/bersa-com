@@ -213,3 +213,45 @@ Version Cloudflare : `c07e4132-d8f4-4128-8776-97b50be56f90`.
 - Moteur natif, entraînement réel et activation d'un modèle : **BLOQUÉS / NON DÉMONTRÉS**.
 
 Le feu vert de cette livraison couvre les corrections logicielles et la recherche de production, pas encore le parcours authentifié complet ni le modèle génératif natif.
+
+
+## Audit direct du projet Supabase de production — 20 décembre 2026
+
+Projet BERSA : `ccjpusegbsguqczyinuu` (état Supabase `ACTIVE_HEALTHY`, PostgreSQL 17). Contrôles réalisés en lecture seule ; aucune donnée ni aucun schéma n'a été modifié.
+
+### Quarantaine et stockage
+- 24 documents enregistrés dans `public.bersa_ai_extracted_documents`.
+- Les 24 références d'objets extraits existent dans le bucket `bersa-lm-storage`.
+- Les 24 références de fichiers originaux existent également.
+- Aucun objet original ou extrait manquant selon les références du registre.
+- 23 documents ont une extraction de type HTML ; 1 document est un PDF avec OCR partiel.
+- 15 documents satisfont le contrôle agrégé d'au moins 200 caractères et d'OCR non partiel ; 9 ne le satisfont pas encore.
+- Le bucket `bersa-lm-storage` est privé (`public=false`).
+
+### Droits et admissibilité
+- 23 des 24 documents n'ont pas de décision juridique actuelle liée au couple dossier/source du document.
+- Le seul document lié à une décision humaine approuvée est encore techniquement incomplet.
+- Résultat réel : **0 document admissible à l'entraînement**.
+- Les 15 décisions approuvées et 18 rejetées présentes dans le registre des droits concernent l'ensemble des sources examinées ; elles ne signifient pas que les 24 documents en quarantaine sont tous approuvés. La jointure dossier + identifiant de source confirme les 23 documents sans décision et le document approuvé mais incomplet.
+- Aucune décision juridique ne doit être créée automatiquement pour augmenter artificiellement le nombre de documents admissibles.
+
+### Modèle et registre
+- `bersa_ai_model_registry` : 0 version active référencée.
+- `bersa_ai_model_versions` : 0 version de modèle enregistrée.
+- Le moteur privé de production demeure non configuré ; l'API de santé retourne HTTP 503.
+- Aucun poids BERSA entraîné, évalué et activé n'est démontré.
+
+### Isolation et sécurité observées
+- RLS est activé sur les tables des conversations, mémoires, connaissances, documents et registre du corpus.
+- Les conversations ont des politiques SELECT/INSERT/UPDATE/DELETE limitées à `user_id = auth.uid()`.
+- Les mémoires et connaissances utilisateur ont des politiques de lecture/écriture limitées à `user_id = auth.uid()`.
+- Les tables privées du corpus (documents extraits, registre de modèles, versions, candidats et décisions de droits) n'accordent ni SELECT ni INSERT direct à `anon` ou `authenticated`; leur bucket Storage est privé. Les routes serveur utilisent l'accès privilégié après authentification opérateur.
+- Les avertissements Supabase sur certaines fonctions SECURITY DEFINER ont été examinés : les fonctions pertinentes contrôlent `auth.uid()` ou le rôle administrateur ; les RPC du corpus ne sont pas directement accordées aux rôles publics/authentifiés.
+- Avertissement de plateforme restant : la protection des mots de passe compromis est désactivée. Ce paramètre Auth n'a pas été modifié pendant cet audit.
+- Les avis de performance (politiques permissives multiples, clés étrangères non indexées, index non utilisés) restent à examiner séparément ; aucune suppression d'index ou refonte de politiques n'a été effectuée sans analyse d'impact.
+
+### Décision opérationnelle
+- Conservation des 24 originaux et extraits référencés : **VERT au niveau des références Storage/registre** (les empreintes réelles doivent encore être relues par le parcours opérateur de vérification).
+- Isolation des conversations, mémoires et connaissances : **VERT selon les politiques RLS inspectées**.
+- Corpus d'entraînement : **BLOQUÉ — 0 document admissible** ; 15 extractions complètes restent en attente d'une preuve/décision de droits propre à leur source.
+- Entraînement et modèle actif : **BLOQUÉS — aucun modèle enregistré ni activé**.
