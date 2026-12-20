@@ -47,7 +47,9 @@ async function main(): Promise<void> {
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
     minimumTestRecords: 0,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
-    dataset: { sequenceLength: Math.min(micro.config.maximumSequenceLength, 12) },
+    // A 256-token training window is a practical first CPU pilot; the model
+    // retains the full 2,048-token inference context and shared vocabulary.
+    dataset: { sequenceLength: Math.min(micro.config.maximumSequenceLength, 256) },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
       checkpointPrefix: `training/checkpoints/${pilot.corpusId}/${pilot.versionId}`,
