@@ -333,8 +333,18 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       text: content,
       language,
       authorization: "unknown",
-      sourceUrl: document.requestedUrl,
-      attribution: title + " — " + document.requestedUrl,
+      // The candidate fingerprint is derived from canonicalUrl. Use that exact
+      // URL for admission; requestedUrl may contain tracking parameters or a
+      // redirect alias and would otherwise make a valid candidate fail its
+      // own SHA-256 identity check. Keep the originally requested URL in the
+      // attribution and index metadata for complete provenance.
+      sourceUrl: typeof candidate?.canonicalUrl === "string" && candidate.canonicalUrl.trim()
+        ? candidate.canonicalUrl
+        : document.requestedUrl,
+      attribution: title + " — source canonique : "
+        + (typeof candidate?.canonicalUrl === "string" && candidate.canonicalUrl.trim()
+          ? candidate.canonicalUrl : document.requestedUrl)
+        + " — URL initiale : " + document.requestedUrl,
       dossierId: document.dossierId,
       candidateId: document.candidateId,
       quarantineDocumentId: documentId,
