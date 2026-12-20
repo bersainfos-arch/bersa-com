@@ -630,6 +630,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           requested_url: candidate.canonicalUrl,
           final_url: candidate.canonicalUrl,
           media_type: contentType,
+          extracted_characters: 0,
           ocr_partial: false,
           extraction_pending: true,
         });
@@ -1090,6 +1091,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           requested_url: selected.canonicalUrl,
           final_url: selected.canonicalUrl,
           media_type: quarantineContentType,
+          extracted_characters: 0,
           ocr_partial: false,
           extraction_pending: true,
         });
