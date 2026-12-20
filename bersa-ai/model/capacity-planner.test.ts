@@ -17,6 +17,36 @@ describe("BERSA adaptive model capacity planner", () => {
     expect(micro.config.layerCount).toBeLessThan(reference.config.layerCount);
   });
 
+  it("preflights Micro exactly and never substitutes a larger tier", () => {
+    const fit = planBersaModelCapacity({
+      measurements: {
+        availableMemoryBytes: 128 * 1024 * 1024,
+        freeDiskBytes: 20 * 1024 * 1024 * 1024,
+        requiredDiskBytes: 1024 * 1024 * 1024,
+        logicalCpuCores: 4,
+      },
+      requiredDiskBytes: 1024 * 1024 * 1024,
+      maximumTokenizerBytes: 8 * 1024 * 1024,
+      requestedModelName: "BERSA-MICRO",
+    });
+    expect(fit.selected?.config.name).toBe("BERSA-MICRO");
+    expect(fit.rejected).toHaveLength(0);
+
+    const blocked = planBersaModelCapacity({
+      measurements: {
+        availableMemoryBytes: 1_024,
+        freeDiskBytes: 20 * 1024 * 1024 * 1024,
+        requiredDiskBytes: 1024 * 1024 * 1024,
+        logicalCpuCores: 4,
+      },
+      requiredDiskBytes: 1024 * 1024 * 1024,
+      maximumTokenizerBytes: 8 * 1024 * 1024,
+      requestedModelName: "BERSA-MICRO",
+    });
+    expect(blocked.selected).toBeNull();
+    expect(blocked.rejected.map((item) => item.name)).toEqual(["BERSA-MICRO"]);
+  });
+
   it("selects the largest candidate that fits measured memory and disk", () => {
     const plan = planBersaModelCapacity({
       measurements: {
