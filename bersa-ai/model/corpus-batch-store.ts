@@ -456,6 +456,15 @@ export async function markBersaCorpusRecordsRemoved(
     const records = await readBersaPreparedCorpusBatch(store, contentKey, batch.payloadSha256);
     if (records.some((record) => record.id === recordId)) found.add(recordId);
   }
+  // Older batches may predate ID pointers. Scan only when a requested ID
+  // could not be resolved by the index, preserving deletion correctness.
+  if (found.size < requested.size) {
+    for (const batch of current.batches) {
+      const records = await readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256);
+      for (const record of records) if (requested.has(record.id)) found.add(record.id);
+      if (found.size === requested.size) break;
+    }
+  }
   if (!found.size) return 0;
   const removedRecordIds = [...new Set([...(current.removedRecordIds ?? []), ...found])].sort();
   const next: BersaCorpusStoreManifest = {
