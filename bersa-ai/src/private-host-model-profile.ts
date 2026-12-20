@@ -1,5 +1,6 @@
-import { BERSA_MICRO_CONFIG } from "../model/architecture";
 import { BERSA_CAPACITY_CANDIDATES, type BersaCapacityCandidate } from "../model/capacity-planner";
+
+const DEFAULT_PRIVATE_HOST_MODEL = "BERSA-MICRO";
 
 /**
  * Resolves only architectures implemented and measured by the BERSA capacity
@@ -9,7 +10,7 @@ import { BERSA_CAPACITY_CANDIDATES, type BersaCapacityCandidate } from "../model
 export function resolveBersaPrivateHostModelProfile(
   requestedModelName?: string | null,
 ): BersaCapacityCandidate {
-  const modelName = requestedModelName?.trim() || BERSA_MICRO_CONFIG.name;
+  const modelName = requestedModelName?.trim() || DEFAULT_PRIVATE_HOST_MODEL;
   const profile = BERSA_CAPACITY_CANDIDATES.find(
     (candidate) => candidate.config.name === modelName,
   );
