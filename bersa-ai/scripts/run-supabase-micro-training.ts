@@ -4,7 +4,7 @@
  * This script never activates the resulting candidate.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
-import { parseBersaMicroPilotConfig } from "../model/micro-pilot-config";
+import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, parseBersaMicroPilotConfig } from "../model/micro-pilot-config";
 import { trainAndRegisterBersaCandidateOnDedicatedStore } from "../model/stored-corpus-training.server";
 import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
 
@@ -45,6 +45,7 @@ async function main(): Promise<void> {
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 0,
+    minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
     minimumTestRecords: 0,
     minimumTrainingExamplesPerDossier: 1,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
