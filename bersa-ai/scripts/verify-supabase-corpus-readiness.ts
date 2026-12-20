@@ -82,7 +82,7 @@ async function main(): Promise<void> {
     && testExamples > 0
     && everyDocumentHasThreeSplits;
   if (!coverageReady && tokenizerPrepared) blockers.push("Chaque document doit produire au moins un exemple train, validation et test ; une couverture d’au moins un exemple par dossier présent est exigée.");
-  if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : admission technique ou preuve de droits humains non validée.");
+  if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
 
   process.stdout.write(JSON.stringify({
     status: coverageReady ? "corpus-ready-for-incremental-micro-pilot" : "corpus-audit-blocked",
