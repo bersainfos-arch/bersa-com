@@ -32,15 +32,19 @@ type LoadedEngine = {
 };
 
 const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
-const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-  ?? (() => {
-    try {
-      const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}") as Record<string, string>;
-      return keys["default"] ?? "";
-    } catch {
-      return "";
-    }
-  })();
+const legacyServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim() ?? "";
+const serviceRoleKey = legacyServiceRoleKey || (() => {
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}") as Record<string, string>;
+    return keys["default"] ?? "";
+  } catch {
+    return "";
+  }
+})();
+const serviceHeaders: Record<string, string> = {
+  apikey: serviceRoleKey,
+  ...(legacyServiceRoleKey ? { authorization: `Bearer ${legacyServiceRoleKey}` } : {}),
+};
 const storageBucket = Deno.env.get("BERSA_AI_STORAGE_BUCKET")?.trim() || "bersa-lm-storage";
 
 if (!supabaseUrl || !serviceRoleKey) {
@@ -56,10 +60,7 @@ class SupabaseArtifactStore implements BersaArtifactStore {
     const response = await fetch(
       `${supabaseUrl}/storage/v1/object/${encodeURIComponent(storageBucket)}/${encodedPath}`,
       {
-        headers: {
-          apikey: serviceRoleKey,
-          authorization: `Bearer ${serviceRoleKey}`,
-        },
+        headers: serviceHeaders,
         cache: "no-store",
       },
     );
@@ -68,7 +69,7 @@ class SupabaseArtifactStore implements BersaArtifactStore {
     return new Uint8Array(await response.arrayBuffer());
   }
 
-  async put(): Promise<void> {
+  async put(_key: string, _value: Uint8Array, _metadata?: Readonly<Record<string, string>>): Promise<void> {
     throw new Error("BERSA inference storage is read-only.");
   }
 }
@@ -101,10 +102,7 @@ async function getActiveVersionId(): Promise<string | null> {
   const response = await fetch(
     `${supabaseUrl}/rest/v1/bersa_ai_model_registry?model_name=eq.${encodeURIComponent(MODEL_NAME)}&select=active_version_id`,
     {
-      headers: {
-        apikey: serviceRoleKey,
-        authorization: `Bearer ${serviceRoleKey}`,
-      },
+      headers: serviceHeaders,
       cache: "no-store",
     },
   );
@@ -369,7 +367,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
     const options = generationOptions(engine.tokenizer, payload.maxTokens, payload.temperature);
     let cancelled = false;
-    let iterator: AsyncGenerator<{ tokenId: number }, unknown, void> | null = null;
+    let iterator: AsyncGenerator<{ tokenId: number }, unknown, unknown> | null = null;
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         try {
