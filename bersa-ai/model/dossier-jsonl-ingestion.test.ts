@@ -140,14 +140,14 @@ describe("BERSA JSONL durable ingestion", () => {
     expect(replay.manifest.batches).toHaveLength(2);
   });
 
-  it("rejects a tampered source identity before persisting the record", async () => {
+  it("rejects a tampered source identity without publishing an empty batch", async () => {
     const store = new MemoryStore();
     const tampered = JSON.parse(await document(
       "tampered", "unknown", "https://example.org/real-source",
     )) as Record<string, unknown>;
     tampered["sourceUrl"] = "https://example.org/another-source";
 
-    const report = await ingestBersaDossierJsonlToStore(
+    await expect(ingestBersaDossierJsonlToStore(
       "science",
       source([JSON.stringify(tampered)]),
       {
@@ -155,27 +155,19 @@ describe("BERSA JSONL durable ingestion", () => {
         storage: { prefix: "corpus", corpusId: "ingestion-tampered-source" },
         recordsPerBatch: 10,
       },
-    );
+    )).rejects.toThrow("La source ne correspond pas à l'identifiant du candidat enregistré");
+    expect(store.values.size).toBe(0);
+  });;
 
-    expect(report.newlyAcceptedRecords).toBe(0);
-    expect(report.newlyRejectedRecords).toBe(1);
-    expect(report.manifest.acceptedRecords).toBe(0);
-    expect(report.manifest.rejectedRecords).toBe(1);
-    expect(report.rejectionReasons).toContainEqual({
-      reason: "La source ne correspond pas à l'identifiant du candidat enregistré.", count: 1,
-    });
-  });
-
-  it("still respects an explicit exclusion from training", async () => {
+  it("still respects an explicit exclusion from training without an empty batch", async () => {
     const store = new MemoryStore();
-    const report = await ingestBersaDossierJsonlToStore("science", source([
+    await expect(ingestBersaDossierJsonlToStore("science", source([
       await document("excluded", "unknown", "https://example.org/excluded", false),
     ]), {
       store,
       storage: { prefix: "corpus", corpusId: "ingestion-excluded" },
       recordsPerBatch: 10,
-    });
-    expect(report.newlyAcceptedRecords).toBe(0);
-    expect(report.newlyRejectedRecords).toBe(1);
-  });
+    })).rejects.toThrow("Inclusion dans l'entraînement non autorisée explicitement");
+    expect(store.values.size).toBe(0);
+  });;
 });
