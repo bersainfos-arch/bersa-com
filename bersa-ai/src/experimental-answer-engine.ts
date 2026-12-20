@@ -118,7 +118,7 @@ export function buildExperimentalBersaAnswer(
     const sentence = item.sentence.replace(/\s+/g, " ").trim();
     return sentence.endsWith(".") || sentence.endsWith("!") || sentence.endsWith("?")
       ? sentence + " [" + item.documentReference + "]"
-      : sentence + ". [" + item.documentNumber + "]";
+      : sentence + ". [" + item.documentReference + "]";
   });
   return {
     text: [
