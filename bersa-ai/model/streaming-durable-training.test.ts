@@ -88,7 +88,7 @@ describe("BERSA streaming durable trainer", () => {
     const result = await trainBersaModelFromAsyncStreams(
       trainingSource, validationSource, config, initialized.weights, {
         store, checkpointPrefix: "training/grouped-journal",
-        epochs: 1, shuffleSeed: 4,
+        epochs: 1,
       },
     );
     expect(result.weights).toBe(initialized.weights);
