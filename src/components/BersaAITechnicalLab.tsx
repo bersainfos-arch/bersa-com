@@ -488,7 +488,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
     }
   }
 
-  async function downloadSelectedSourceDocument(candidateIdOverride = researchSelectedId, saveToSpace = true, downloadToDevice = true, sourceUrlOverride = "") {
+  async function downloadSelectedSourceDocument(candidateIdOverride = researchSelectedId, saveToSpace = true, downloadToDevice = true, sourceUrlOverride = "", resolveOpenAccessPdf = false) {
     const selectedCandidate = sourceUrlOverride ? undefined : researchCandidates.find((item) => item.candidateId === candidateIdOverride);
     const selected = selectedCandidate || (sourceUrlOverride ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: sourceUrlOverride,
@@ -517,7 +517,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const downloadUrl = "/api/bersa-corpus-document-download?dossierId=" + encodeURIComponent(selected.dossierId || corpusDossier) +
         (selected.candidateId ? "&candidateId=" + encodeURIComponent(selected.candidateId) : "&sourceUrl=" + encodeURIComponent(selected.canonicalUrl)) +
-        "&quarantine=" + (saveToSpace ? "1" : "0") + "&view=1" + (saveToSpace ? "&capture=docx" : "");
+        "&quarantine=" + (saveToSpace ? "1" : "0") + "&view=1" + (saveToSpace ? "&capture=docx" : "") + (resolveOpenAccessPdf ? "&resolvePdf=1" : "");
       const response = await fetch(downloadUrl, {
         headers: { authorization: "Bearer " + token }, cache: "no-store",
       });
@@ -1246,6 +1246,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
                   onClick={() => void shareSelectedSource(selectedSource)}>
                   <Share2 className="mr-1 size-3.5" />Partager
                 </Button>
+                {/^https?:\\/\\/(?:dx\\.)?doi\\.org\\/10\\./i.test(selectedSource?.url || "") && <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
+                  disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", false, true, selectedSource?.url || "", true)}>
+                  <Download className="mr-1 size-3.5" />PDF ouvert
+                </Button>}
                 {workflowDocumentReady && <Button type="button" size="sm" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
                   onClick={showQuarantineStep}>
                   Suivant <span aria-hidden="true">→</span>
@@ -1259,7 +1263,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
               <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
                 {sourceDownloadLinks.map((link) => <li key={link.url} className="flex items-center justify-between gap-2 border-t py-2">
                   <div className="min-w-0 flex-1"><p className="break-words text-xs font-medium text-slate-800">{link.label}</p><p className="text-[10px] text-slate-500">{link.format} · {new URL(link.url).hostname}</p></div>
-                  <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument("", true, true, link.url)}><Download className="mr-1 size-3.5" />Télécharger</Button>
+                  <div className="flex shrink-0 flex-col gap-1">
+                    <Button type="button" size="sm" variant="outline" disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument("", false, true, link.url)}><Download className="mr-1 size-3.5" />Télécharger</Button>
+                    <span className="text-[9px] text-slate-500">Puis Suivant pour la quarantaine</span>
+                  </div>
                 </li>)}
               </ul>
             </details>}
