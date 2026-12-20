@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { BERSA_110M_CONFIG } from "../model/architecture";
+import { BERSA_MICRO_CONFIG } from "../model/architecture";
 import { resolveBersaPrivateHostModelProfile } from "./private-host-model-profile";
 
 describe("resolveBersaPrivateHostModelProfile", () => {
-  it("keeps BERSA-LM-110M as the default production profile", () => {
-    expect(resolveBersaPrivateHostModelProfile().config.name).toBe(BERSA_110M_CONFIG.name);
+  it("selects BERSA-MICRO as the default first pilot profile", () => {
+    expect(resolveBersaPrivateHostModelProfile().config.name).toBe(BERSA_MICRO_CONFIG.name);
   });
 
-  it("allows an explicitly selected supported pilot profile", () => {
-    const profile = resolveBersaPrivateHostModelProfile("BERSA-MICRO");
-    expect(profile.config.name).toBe("BERSA-MICRO");
+  it("allows an explicitly selected supported larger profile", () => {
+    const profile = resolveBersaPrivateHostModelProfile("BERSA-LM-110M");
+    expect(profile.config.name).toBe("BERSA-LM-110M");
     expect(profile.maximumTensorArtifactBytes).toBeGreaterThan(0);
   });
 
