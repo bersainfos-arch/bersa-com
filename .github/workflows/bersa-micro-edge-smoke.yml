@@ -30,18 +30,28 @@ jobs:
       - name: Charger les vrais poids et mesurer l'inférence sur Supabase Edge
         shell: bash
         run: |
+          endpoint="$SUPABASE_URL/functions/v1/bersa-micro-inference"
+          headers=(-H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json")
           payload=$(jq -n \
             --arg version "$BERSA_CANDIDATE_VERSION_ID" \
             --arg system "Tu es BERSA-MICRO. Réponds en français, brièvement." \
             --arg prompt "Explique en une phrase ce qu'est la recherche scientifique." \
-            '{mode: "candidate_smoke", versionId: $version, maxTokens: 32, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
+            '{mode: "candidate_smoke", versionId: $version, maxTokens: 128, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
           curl --fail-with-body --silent --show-error \
             --output response.json \
-            --write-out "HTTP_STATUS=%{http_code}\nTOTAL_SECONDS=%{time_total}\n" \
-            --request POST "$SUPABASE_URL/functions/v1/bersa-micro-inference" \
-            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
-            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
-            --header "Content-Type: application/json" \
-            --data "$payload"
+            --write-out "COLD_HTTP_STATUS=%{http_code}\nCOLD_TOTAL_SECONDS=%{time_total}\n" \
+            --request POST "$endpoint" "${headers[@]}" --data "$payload"
           cat response.json
           test "$(jq -r '.status // empty' response.json)" = "candidate-edge-inference-smoke-passed"
+          stream_payload=$(jq -n \
+            --arg version "$BERSA_CANDIDATE_VERSION_ID" \
+            --arg system "Tu es BERSA-MICRO. Réponds en français, brièvement." \
+            --arg prompt "Explique en une phrase ce qu'est la recherche scientifique." \
+            '{mode: "candidate_stream_smoke", versionId: $version, maxTokens: 32, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
+          curl --fail-with-body --silent --show-error --no-buffer \
+            --output stream.txt \
+            --write-out "STREAM_HTTP_STATUS=%{http_code}\nSTREAM_TOTAL_SECONDS=%{time_total}\n" \
+            --request POST "$endpoint" "${headers[@]}" --data "$stream_payload"
+          cat stream.txt
+          grep -q 'data: ' stream.txt
+          grep -q 'data: \[DONE\]' stream.txt
