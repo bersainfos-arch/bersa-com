@@ -70,6 +70,9 @@ export function createBersaSupabaseArtifactStore(
         && (/^model-versions\/[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}\/version\.json$/.test(key)
           || /^model-versions\/active\/[a-zA-Z0-9._%-]+\.json$/.test(key)
           || /^corpus\/candidate-registry\/(general|education|science|mathematics|law-governance|history-culture|technology|economy-development|health|environment)\.json$/.test(key)
+          // The corpus manifest is the sole mutable control file for append-only batches.
+          // Batch payloads, deduplication markers and model artifacts remain immutable.
+          || /^corpora\/[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/manifest\.json$/.test(key)
           || /^training-sessions\/[a-zA-Z0-9][a-zA-Z0-9_-]{2,79}\/session\.json$/.test(key));
       if (metadata["bersa-mutable"] === "true" && !mutableRegistryRecord) {
         throw new Error("Only explicitly allowlisted BERSA model or corpus registry control records may be updated.");
