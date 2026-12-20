@@ -778,6 +778,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           sourceTitle: quarantineSourceTitle || selected.title,
           sourceProvider: quarantineSourceProvider || selected.provider,
           sourceExcerpt: quarantineSourceExcerpt || selected.excerpt,
+          sourceFileName: quarantinePdfFile?.name || "",
           sourceContent,
         }),
       });
@@ -797,6 +798,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
             sourceTitle: quarantineSourceTitle || selected.title,
             sourceProvider: quarantineSourceProvider || selected.provider,
             sourceExcerpt: quarantineSourceExcerpt || selected.excerpt,
+            sourceFileName: quarantinePdfFile?.name || "",
             sourceContent, mode: "store-original",
           }),
         });
