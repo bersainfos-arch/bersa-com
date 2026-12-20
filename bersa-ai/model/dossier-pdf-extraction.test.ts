@@ -97,7 +97,8 @@ describe("BERSA PDF text extraction", () => {
     };
     const result = await extractBersaPdfText(input, { parser, minimumTextCharacters: 1 });
     expect(result.extractionStatus).toBe("extracted");
-    expect(received?.[0]).toBe("%".charCodeAt(0));
+    expect(received?.[0]).toBe("S".charCodeAt(0));
+    expect(received?.[14]).toBe("%".charCodeAt(0));
   });
 
   it("rejects a non-PDF signature before invoking the parser", async () => {
