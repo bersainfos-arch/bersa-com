@@ -155,7 +155,7 @@ function parseManifest(bytes: Uint8Array, corpusId: string, prefix: string): Ber
   return manifest;
 }
 
-function indexKey(prefix: string, corpusId: string, kind: "ids" | "content", value: string): string {
+function indexKey(prefix: string, corpusId: string, kind: "ids" | "content" | "documents", value: string): string {
   if (!value || value.length > 1000) throw new Error("Invalid BERSA corpus index value.");
   return `${safePart(prefix)}/${safePart(corpusId)}/index/${kind}/${encodeURIComponent(value)}.json`;
 }
@@ -193,10 +193,13 @@ export async function filterBersaCorpusDuplicates(
     for (const bytes of [idBytes, contentBytes]) {
       if (!bytes) continue;
       let marker: unknown;
+      // The manifest is authoritative. A malformed or orphaned index marker
+      // must not block an otherwise valid document from entering the corpus.
+      // The next committed batch rewrites the marker from verified record data.
       try { marker = JSON.parse(new TextDecoder().decode(bytes)); }
-      catch { throw new Error("BERSA corpus deduplication index is corrupted."); }
+      catch { continue; }
       if (!marker || typeof marker !== "object" || typeof (marker as {contentKey?: unknown}).contentKey !== "string") {
-        throw new Error("BERSA corpus deduplication index has an invalid marker.");
+        continue;
       }
       const contentKey = (marker as {contentKey: string}).contentKey;
       if (committedKeys.has(contentKey)) {
@@ -392,6 +395,7 @@ export async function appendBersaPreparedCorpusBatch(
     });
   }
 
+  const now = new Date().toISOString();
   // Publish index markers before the manifest. A marker is effective only
   // after its contentKey appears in the manifest, making crash recovery safe.
   for (const record of input.records) {
@@ -402,9 +406,28 @@ export async function appendBersaPreparedCorpusBatch(
     await store.put(indexKey(prefix, corpusId, "content", record["contentFingerprint"]), marker, {
       "content-type": "application/json", "bersa-format": "corpus-index-v1", "bersa-mutable": "true",
     });
+    // Durable per-document index: PDF, office and plain-text sources all
+    // receive a compact pointer to their immutable, verified batch record.
+    const documentIndex = {
+      format: "BERSA-CORPUS-DOCUMENT-INDEX",
+      version: 1,
+      documentId: record["id"],
+      dossierId,
+      contentKey,
+      contentFingerprint: record["contentFingerprint"],
+      sourceUrl: record["sourceUrl"],
+      title: record["title"],
+      language: record["language"],
+      characterCount: record["characterCount"],
+      mediaType: typeof record["sourceMetadata"]?.mediaType === "string"
+        ? record["sourceMetadata"].mediaType : "text/plain",
+      indexedAt: now,
+    };
+    await store.put(indexKey(prefix, corpusId, "documents", record["id"]), new TextEncoder().encode(JSON.stringify(documentIndex)), {
+      "content-type": "application/json", "bersa-format": "corpus-document-index-v1", "bersa-mutable": "true",
+    });
   }
 
-  const now = new Date().toISOString();
   const batch: BersaCorpusStoredBatch = {
     dossierId,
     batchNumber: input.batchNumber,
