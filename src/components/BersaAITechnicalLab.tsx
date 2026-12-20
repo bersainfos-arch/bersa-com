@@ -947,7 +947,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
       setQuarantineMessage("Document introuvable dans la liste de quarantaine. Actualisez la liste.");
       return null;
     }
-    const requiresOcr = source.media_type === "application/pdf" || source.media_type.startsWith("image/");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -980,7 +979,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
       }
       const downloadedContentType = (downloadResponse.headers.get("content-type") || source.media_type || "application/octet-stream")
         .split(";")[0].trim().toLowerCase();
-      const downloadedFinalUrl = downloadResponse.headers.get("x-bersa-final-url") || requestedSourceUrl;
       const requiresOcr = downloadedContentType === "application/pdf" || downloadedContentType.startsWith("image/");
       let ocr: Awaited<ReturnType<typeof runBersaDocumentOcr>> | null = null;
       if (requiresOcr) {
