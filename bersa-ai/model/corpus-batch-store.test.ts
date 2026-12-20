@@ -487,4 +487,18 @@ describe("BERSA durable corpus batch store", () => {
     expect(JSON.parse(new TextDecoder().decode(repaired!)).documentId).toBe("record-1");
   });
 
+  it("rebuilds a missing document index on an idempotent retry", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "index-retry" };
+    const input = {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    };
+    await appendBersaPreparedCorpusBatch(store, options, input);
+    store.values.delete("corpus/index-retry/index/documents/record-1.json");
+    await appendBersaPreparedCorpusBatch(store, options, input);
+    expect(store.values.has("corpus/index-retry/index/documents/record-1.json")).toBe(true);
+    expect((await readBersaCorpusStoreManifest(store, options))?.acceptedRecords).toBe(1);
+  });
+
 });
