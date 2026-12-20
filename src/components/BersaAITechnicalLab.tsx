@@ -1062,7 +1062,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
 
   async function deleteQuarantinedDocument(document: QuarantineDocument) {
     if (quarantineActionBusyIds.includes(document.document_id)) return;
-    const confirmed = window.confirm("Supprimer définitivement ce document de la quarantaine BERSA ? Le fichier original et le texte extrait seront supprimés s’ils ne sont pas partagés avec un autre document.");
+    const confirmed = window.confirm("Supprimer définitivement ce document de BERSA ? Son original, son texte extrait et ses index seront supprimés ; les fichiers réellement partagés avec un autre document seront préservés.");
     if (!confirmed) return;
     setQuarantineActionBusyIds((current) => [...current, document.document_id]);
     try {
@@ -1391,14 +1391,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
           {documentSearchSources.slice(0, visibleResearchResults).map((source, index) => {
             return <a key={source.url + index} href={source.url} target="_blank"
               rel="noopener noreferrer" referrerPolicy="no-referrer"
-              onClick={() => {
-                setSelectedSource(source);
-                setSourceContentVisible(false);
-                setWorkflowDocumentReady(false);
-                setQuarantineSourceUrl(source.url);
-                setQuarantineSourceTitle(source.title || "");
-                setQuarantineSourceProvider(source.provider || "");
-                setQuarantineSourceExcerpt(source.excerpt || "");
+              onClick={(event) => {
+                event.preventDefault();
+                openSearchResult(source);
               }}
               aria-label={"Ouvrir le résultat original : " + (source.title || source.url)}
               className="block rounded-lg border border-slate-200 px-3 py-3 outline-none transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus-visible:ring-2 focus-visible:ring-blue-600">
