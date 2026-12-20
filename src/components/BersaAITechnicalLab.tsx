@@ -11,7 +11,7 @@ import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
-type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string; humanReviewed: boolean; commercialUseConfirmed?: boolean; derivativeUseConfirmed?: boolean } };
+type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
 
@@ -52,11 +52,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; trainingImportErrors: Array<{ dossierId: string; error: string }>; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
-  const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
-  const [rightsSelectedId, setRightsSelectedId] = useState("");
-  const autoInspectedRightsCandidates = useRef(new Set<string>());
-  const [rightsLoading, setRightsLoading] = useState(false);
-  const [rightsMessage, setRightsMessage] = useState("");
+  const [researchCandidates, setResearchCandidates] = useState<ResearchCandidate[]>([]);
+  const [researchSelectedId, setResearchSelectedId] = useState("");
+  const autoInspectedResearchCandidates = useRef(new Set<string>());
+  const [researchMessage, setResearchMessage] = useState("");
   const [quarantineContent, setQuarantineContent] = useState("");
   const [quarantineContentType, setQuarantineContentType] = useState("text/html");
   const [quarantineSourceUrl, setQuarantineSourceUrl] = useState("");
@@ -100,7 +99,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           documentSearchGoogleUrl?: string; selectedSource?: ResearchSource | null;
           selectedQuarantineDocumentIds?: string[]; qualityReport?: Array<{ documentId: string; title: string; valid: boolean; detail: string }>;
           corpusIntegrationResult?: typeof corpusIntegrationResult; corpusDossier?: string; corpusId?: string;
-          rightsCandidates?: RightsCandidate[]; rightsSelectedId?: string; quarantineMessage?: string;
+          researchCandidates?: ResearchCandidate[]; researchSelectedId?: string; quarantineMessage?: string;
         };
         if (Number.isInteger(saved.workflowStep) && saved.workflowStep! >= 1 && saved.workflowStep! <= 5) setWorkflowStep(saved.workflowStep!);
         if (typeof saved.workflowDocumentReady === "boolean") setWorkflowDocumentReady(saved.workflowDocumentReady);
@@ -114,8 +113,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         if (saved.corpusIntegrationResult) setCorpusIntegrationResult(saved.corpusIntegrationResult);
         if (typeof saved.corpusDossier === "string") setCorpusDossier(saved.corpusDossier);
         if (typeof saved.corpusId === "string") setCorpusId(saved.corpusId);
-        if (Array.isArray(saved.rightsCandidates)) setRightsCandidates(saved.rightsCandidates);
-        if (typeof saved.rightsSelectedId === "string") setRightsSelectedId(saved.rightsSelectedId);
+        if (Array.isArray(saved.researchCandidates)) setResearchCandidates(saved.researchCandidates);
+        if (typeof saved.researchSelectedId === "string") setResearchSelectedId(saved.researchSelectedId);
         if (typeof saved.quarantineMessage === "string") setQuarantineMessage(saved.quarantineMessage);
       }
     } catch {
@@ -132,7 +131,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         workflowStep, workflowDocumentReady, documentSearchQuery, documentSearchSources,
         documentSearchWarnings, documentSearchGoogleUrl, selectedSource,
         selectedQuarantineDocumentIds, qualityReport, corpusIntegrationResult,
-        corpusDossier, corpusId, rightsCandidates, rightsSelectedId, quarantineMessage,
+        corpusDossier, corpusId, researchCandidates, researchSelectedId, quarantineMessage,
         savedAt: new Date().toISOString(),
       }));
     } catch {
@@ -141,7 +140,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }, [workflowRestoredFor, workflowStorageKey, workflowStep, workflowDocumentReady,
     documentSearchQuery, documentSearchSources, documentSearchWarnings, documentSearchGoogleUrl,
     selectedSource, selectedQuarantineDocumentIds, qualityReport, corpusIntegrationResult,
-    corpusDossier, corpusId, rightsCandidates, rightsSelectedId, quarantineMessage]);
+    corpusDossier, corpusId, researchCandidates, researchSelectedId, quarantineMessage]);
 
   useEffect(() => {
     if (workflowRestoredFor === workflowStorageKey && workflowStep >= 2) void loadQuarantinedDocuments(true);
@@ -243,9 +242,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
 
-  async function loadRightsCandidates(query = ""): Promise<boolean> {
+  async function loadResearchCandidates(query = ""): Promise<boolean> {
     setRightsLoading(true);
-    setRightsMessage("Recherche élargie en cours : Web, Wikipédia, publications, médias et discussions publiques…");
+    setResearchMessage("Recherche élargie en cours : Web, Wikipédia, publications, médias et discussions publiques…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -262,7 +261,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         sources?: Array<{ dossierId: string; title: string; url: string; provider: string; excerpt: string; publishedAt?: string }>;
       };
       if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
-      const sources = (discovery.sources ?? []).flatMap((source): RightsCandidate[] => {
+      const sources = (discovery.sources ?? []).flatMap((source): ResearchCandidate[] => {
         try {
           const parsed = new URL(source.url);
           if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !source.title?.trim()) return [];
@@ -273,14 +272,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             title: source.title.slice(0, 300),
             provider: source.provider || parsed.hostname,
             excerpt: (source.excerpt || "").slice(0, 2000),
-            status: "candidate_only",
-            latestReview: null,
           }];
         } catch {
           return [];
         }
       });
-      const unique = new Map<string, RightsCandidate>();
+      const unique = new Map<string, ResearchCandidate>();
       for (const source of sources) if (!unique.has(source.canonicalUrl)) unique.set(source.canonicalUrl, source);
       const candidates = [...unique.values()];
       const providers = new Set(candidates.map((candidate) => candidate.provider));
@@ -288,7 +285,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         try { return new URL(candidate.canonicalUrl).hostname.replace(/^www\./i, ""); }
         catch { return candidate.canonicalUrl; }
       }));
-      setRightsCandidates(candidates);
+      setResearchCandidates(candidates);
       setDocumentSearchSources(candidates.map((candidate) => ({
         title: candidate.title,
         url: candidate.canonicalUrl,
@@ -296,18 +293,17 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         provider: candidate.provider as ResearchSource["provider"],
       })));
       setDocumentSearchWarnings((discovery.warnings ?? []).slice(0, 20));
-      setRightsSelectedId("");
-      setRightsMessage(candidates.length + " résultats provenant de " + hosts.size + " sites et " + providers.size + " familles de sources.");
+      setResearchSelectedId("");
+      setResearchMessage(candidates.length + " résultats provenant de " + hosts.size + " sites et " + providers.size + " familles de sources.");
       return candidates.length > 0;
     } catch (error) {
-      setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
+      setResearchMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
       return false;
     } finally {
-      setRightsLoading(false);
     }
   }
 
-  async function saveRetrievedPageToQuarantine(candidate: RightsCandidate, contentType: string, content: string) {
+  async function saveRetrievedPageToQuarantine(candidate: ResearchCandidate, contentType: string, content: string) {
     try {
       if (!content.trim() || new TextEncoder().encode(content).byteLength > 47 * 1024 * 1024) {
         setQuarantineMessage("Page affichée, mais contenu vide ou supérieur à 47 Mio : conservation automatique impossible.");
@@ -352,7 +348,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
-  async function saveRetrievedBinaryToQuarantine(candidate: RightsCandidate, contentType: string, blob: Blob) {
+  async function saveRetrievedBinaryToQuarantine(candidate: ResearchCandidate, contentType: string, blob: Blob) {
     try {
       if (!blob.size || blob.size > 47 * 1024 * 1024) throw new Error("Fichier vide ou supérieur à 47 Mio.");
       const { data, error } = await supabase.auth.getSession();
@@ -469,14 +465,14 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
-  async function openSourceInReader(candidate: RightsCandidate) {
+  async function openSourceInReader(candidate: ResearchCandidate) {
     const requestId = ++sourceReaderRequestRef.current;
     setSourceReaderBusy(true);
     setSourceReader(null);
     setSourceContentVisible(false);
     setWorkflowDocumentReady(false);
     setSourceDownloadLinks([]);
-    setRightsSelectedId(candidate.candidateId);
+    setResearchSelectedId(candidate.candidateId);
     setQuarantineMessage("");
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -562,17 +558,15 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
-  async function downloadSelectedSourceDocument(candidateIdOverride = rightsSelectedId, saveToSpace = true, downloadToDevice = true, sourceUrlOverride = "") {
-    const selectedCandidate = sourceUrlOverride ? undefined : rightsCandidates.find((item) => item.candidateId === candidateIdOverride);
+  async function downloadSelectedSourceDocument(candidateIdOverride = researchSelectedId, saveToSpace = true, downloadToDevice = true, sourceUrlOverride = "") {
+    const selectedCandidate = sourceUrlOverride ? undefined : researchCandidates.find((item) => item.candidateId === candidateIdOverride);
     const selected = selectedCandidate || (sourceUrlOverride ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: sourceUrlOverride,
       title: sourceUrlOverride.split("/").pop() || "document", provider: "Lien de téléchargement détecté", excerpt: "",
-      status: "discovered", latestReview: null,
-    } as RightsCandidate : selectedSource ? {
+    } as ResearchCandidate : selectedSource ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: selectedSource.url,
       title: selectedSource.title, provider: "URL directe", excerpt: selectedSource.excerpt,
-      status: "discovered", latestReview: null,
-    } as RightsCandidate : undefined);
+    } as ResearchCandidate : undefined);
     if (!selected || sourceDownloadBusy) return;
     let downloadedSuccessfully = false;
     let quarantinedSuccessfully = false;
@@ -762,18 +756,16 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
   async function quarantineSelectedDocument() {
-    const registered = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+    const registered = researchCandidates.find((item) => item.candidateId === researchSelectedId);
     const manualSourceUrl = quarantineSourceUrl.trim();
     const selected = ((quarantinePdfFile || quarantineContent.trim()) && /^https:\/\//i.test(manualSourceUrl) ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: manualSourceUrl,
       title: quarantinePdfFile?.name || "Document ajouté manuellement",
       provider: "Import manuel utilisateur", excerpt: "Document fourni manuellement avec sa provenance déclarée.",
-      status: "discovered", latestReview: null,
-    } as RightsCandidate : registered) || (selectedSource ? {
+    } as ResearchCandidate : registered) || (selectedSource ? {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: selectedSource.url,
       title: selectedSource.title, provider: "URL ouverte manuellement", excerpt: selectedSource.excerpt,
-      status: "discovered", latestReview: null,
-    } as RightsCandidate : undefined);
+    } as ResearchCandidate : undefined);
     if (!selected || quarantineBusy) return;
     const isPdf = quarantineContentType === "application/pdf";
     const isImage = quarantineContentType === "image/png" || quarantineContentType === "image/jpeg";
@@ -1174,7 +1166,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     if (query.length < 3 || documentSearchBusy) return;
     setWorkflowStep(1);
     setWorkflowDocumentReady(false);
-    setRightsSelectedId("");
+    setResearchSelectedId("");
     setSelectedSource(null);
     setSourceReader(null);
     setSourceContentVisible(false);
@@ -1189,7 +1181,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setDocumentSearchWarnings([]);
     setDocumentSearchGoogleUrl("");
     try {
-      const ok = await loadRightsCandidates(query);
+      const ok = await loadResearchCandidates(query);
       if (!ok) setDocumentSearchWarnings(["La recherche n’a pas abouti. Vérifiez votre connexion et votre accès opérateur."]);
     } catch (error) {
       setDocumentSearchWarnings([error instanceof Error ? error.message : "La recherche documentaire est momentanément indisponible."]);
@@ -1350,8 +1342,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
-  const selectedWorkflowCandidate = rightsCandidates.find((item) => item.canonicalUrl === selectedSource?.url)
-    || (rightsSelectedId ? rightsCandidates.find((item) => item.candidateId === rightsSelectedId) : undefined);
+  const selectedWorkflowCandidate = researchCandidates.find((item) => item.canonicalUrl === selectedSource?.url)
+    || (researchSelectedId ? researchCandidates.find((item) => item.candidateId === researchSelectedId) : undefined);
   const dossierLabel = (id: string) => ({
     general: "Général / à préciser", education: "Éducation", science: "Sciences",
     mathematics: "Mathématiques", "law-governance": "Droit et gouvernance",
@@ -1382,7 +1374,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   }
 
   function openSearchResult(source: ResearchSource) {
-    const candidate = rightsCandidates.find((item) => item.canonicalUrl === source.url);
+    const candidate = researchCandidates.find((item) => item.canonicalUrl === source.url);
     setSelectedSource(source);
     setSourceContentVisible(false);
     setQuarantineSourceUrl(source.url);
@@ -1392,13 +1384,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setWorkflowDocumentReady(false);
     setSourceReader(null);
     setQuarantineMessage("");
-    setRightsSelectedId(candidate?.candidateId || "");
+    setResearchSelectedId(candidate?.candidateId || "");
     setWorkflowStep(1);
     const sourceToOpen = candidate || {
       dossierId: corpusDossier, candidateId: "", canonicalUrl: source.url,
       title: source.title, provider: "URL directe", excerpt: source.excerpt,
-      status: "discovered", latestReview: null,
-    } as RightsCandidate;
+    } as ResearchCandidate;
     void openSourceInReader(sourceToOpen);
   }
 
@@ -1447,7 +1438,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             {documentSearchBusy ? <LoaderCircle className="size-5 animate-spin" /> : <Search className="size-5" />}
           </Button>
         </form>
-        {rightsMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{rightsMessage}</p>}
+        {researchMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{researchMessage}</p>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           {documentSearchSources.map((source, index) => {
             return <a key={source.url + index} href={source.url} target="_blank"
@@ -1686,7 +1677,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </div></>}
         <div className="flex justify-between border-t pt-3">
           <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>← Précédent</Button>
-          <Button type="button" size="sm" onClick={() => { setWorkflowStep(1); setWorkflowDocumentReady(false); setSelectedQuarantineDocumentIds([]); setQualityReport([]); setCorpusIntegrationResult(null); setDocumentSearchSources([]); setRightsSelectedId(""); }}>Nouvelle recherche</Button>
+          <Button type="button" size="sm" onClick={() => { setWorkflowStep(1); setWorkflowDocumentReady(false); setSelectedQuarantineDocumentIds([]); setQualityReport([]); setCorpusIntegrationResult(null); setDocumentSearchSources([]); setResearchSelectedId(""); }}>Nouvelle recherche</Button>
         </div>
       </section>}
 
