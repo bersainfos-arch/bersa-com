@@ -401,7 +401,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       },
       cancel() {
         cancelled = true;
-        void iterator?.return?.();
+        void iterator?.return?.(undefined);
       },
     });
     return new Response(stream, {
