@@ -22,7 +22,7 @@ BEGIN
     WHERE workflow_completed IS TRUE
       AND workflow_corpus_id = p_corpus_id
       AND document_id = ANY(p_document_ids)
-    RETURNING dossier_id, candidate_id
+    RETURNING document_id, dossier_id, candidate_id
   ), removed_candidates AS (
     DELETE FROM public.bersa_ai_source_candidates candidate
     USING (SELECT DISTINCT dossier_id, candidate_id FROM removed_documents) removed
@@ -32,6 +32,10 @@ BEGIN
         SELECT 1 FROM public.bersa_ai_extracted_documents remaining
         WHERE remaining.dossier_id = candidate.dossier_id
           AND remaining.candidate_id = candidate.candidate_id
+          AND NOT EXISTS (
+            SELECT 1 FROM removed_documents removed_document
+            WHERE removed_document.document_id = remaining.document_id
+          )
       )
       AND NOT EXISTS (
         SELECT 1 FROM public.bersa_ai_source_rights_evidence evidence
@@ -45,7 +49,8 @@ BEGIN
       )
     RETURNING candidate.candidate_id
   )
-  SELECT count(*)::integer INTO v_deleted FROM removed_documents;
+  SELECT count(*)::integer INTO v_deleted
+  FROM removed_documents, (SELECT count(*) FROM removed_candidates) cleanup_result;
 
   RETURN v_deleted;
 END;
