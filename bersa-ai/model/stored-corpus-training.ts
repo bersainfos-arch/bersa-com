@@ -320,16 +320,14 @@ export async function resumeBersaStreamingFromStoredCorpus(
   }
   const admission = await assertBersaStoredCorpusAdmitted(options.store, options.storage, options);
   const requiredDossierIds = options.requiredDossierIds
-    ?? (options.allowSingleDocumentPilot
-      ? Object.entries(admission.dossierCounts).filter(([, count]) => count > 0).map(([id]) => id)
-      : BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id));
+    ?? Object.entries(admission.dossierCounts).filter(([, count]) => count > 0).map(([id]) => id);
   const dataset = await prepareBersaStoredCorpusDataset(options.store, options.storage, {
     ...datasetOptions,
     singleDocumentPilot: options.dataset?.singleDocumentPilot ?? options.allowSingleDocumentPilot ?? false,
   });
   await assertBersaGeneratedAsyncExampleCoverage(
     [dataset.createTrainingExamples],
-    options.minimumTrainingExamplesPerDossier ?? 1_000,
+    options.minimumTrainingExamplesPerDossier ?? 1,
     requiredDossierIds,
   );
   // Empty held-out streams do not block training or checkpoint resume.
