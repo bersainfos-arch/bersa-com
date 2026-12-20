@@ -43,7 +43,7 @@ Un fichier JSONL ne peut pas s'auto-déclarer fiable : la correspondance avec le
 
 Le workflow de préparation `.github/workflows/bersa-corpus-readiness.yml` lit le corpus réel sans démarrer l'entraînement. Il vérifie les manifestes, les lots, la provenance, les dossiers, les langues, les partitions train/validation/test, le tokenizer et le nombre d'exemples réellement générés.
 
-Le workflow manuel `.github/workflows/bersa-supabase-micro-training.yml` utilise le profil BERSA-MICRO. Le pilote d'amorçage accepte un seul document techniquement validé : son texte est divisé en trois segments contigus sans chevauchement (train, validation, test), avec au moins un exemple par partition. Ce test confirme le fonctionnement du pipeline, pas la qualité ni la représentativité du modèle. Les checkpoints, tokenizer, poids et rapports sont écrits dans le stockage privé Supabase. Le modèle candidat n'est jamais activé automatiquement.
+Le workflow manuel `.github/workflows/bersa-supabase-micro-training.yml` utilise le profil BERSA-MICRO. Le mode pilote peut démarrer avec un petit corpus ; chaque document admis est découpé en trois segments contigus sans chevauchement (train, validation, test), avec au moins un exemple par partition. Tous les exemples du flux train sont ensuite consommés à chaque époque : aucun plafond global ou par époque ne tronque le corpus. Le trainer lit les exemples un par un et conserve les checkpoints, le tokenizer, les poids et les rapports dans le stockage privé Supabase. Ce pilote vérifie le fonctionnement du pipeline, pas la qualité ni la représentativité scientifique du modèle. Le candidat n'est jamais activé automatiquement.
 
 Aucun entraînement réel n'est déclaré tant qu'un workflow de formation n'a pas terminé avec succès et qu'une version candidate n'apparaît pas dans le registre Supabase. Le runner GitHub est temporaire ; les données et artefacts canoniques restent dans Supabase Storage.
 
@@ -144,16 +144,14 @@ Aucune commande locale ni installation sur le téléphone n'est nécessaire pour
 
 Le pilote prouvera que le pipeline peut lire un corpus techniquement admis, entraîner un petit candidat sur le runner temporaire et sauvegarder les résultats dans Supabase. Il ne prouvera pas que BERSA-LM est déjà un modèle généraliste, qu'il rivalise avec les grands modèles, qu'il possède une connaissance complète du droit congolais ou qu'il peut être entraîné à grande échelle sans GPU. Pour cela, il faudra augmenter fortement le corpus, établir des évaluations indépendantes et disposer d'une capacité de calcul adaptée.
 
-### Valeurs prudentes du premier lancement MICRO
-
-Le formulaire GitHub propose les valeurs initiales suivantes, qui sont aussi les plafonds du pilote :
+### Paramètres prudents du premier lancement MICRO
 
 - **Époques :** 1 par défaut, maximum 3.
-- **Exemples d'entraînement par époque :** 128 par défaut, maximum 512.
+- **Nombre de documents et d'exemples :** aucun plafond applicatif ; tous les exemples du corpus admis sont parcourus à chaque époque.
 - **Tokenizer :** 8 Mio par défaut, maximum 16 Mio.
-- **Durée du job :** 60 minutes au maximum.
+- **Durée du job :** 60 minutes au maximum dans le workflow actuel.
 - **Profil :** `BERSA-MICRO`, sans activation automatique.
 
-Garder les valeurs par défaut au premier essai. Le pilote doit d'abord mesurer le temps réel, la mémoire utilisée, la stabilité des checkpoints et les métriques sur validation/test. Ne pas augmenter les plafonds pour tenter de compenser un corpus trop petit.
+Le premier lancement doit mesurer le temps réel, la mémoire utilisée, la stabilité des checkpoints et les métriques sur validation/test. Si le corpus complet dépasse la durée du runner, le job échouera sans valider ni activer le candidat ; il faudra alors ajouter une reprise durable à l'intérieur des époques ou augmenter la capacité de calcul, sans réduire silencieusement le corpus.
 
 Attention à la séparation des données : les documents provenant de la même URL canonique sont affectés à la même partition afin d'éviter une fuite entre entraînement, validation et test. Le précontrôle exige au moins un exemple dans chacune des trois partitions au total. Il est donc possible qu'un corpus contenant seulement un document par dossier soit refusé si la répartition déterministe ne remplit pas les trois partitions. Ajouter des documents issus de sources distinctes et autorisées, puis relancer le contrôle ; ne jamais déplacer manuellement un document entre partitions pour forcer le succès.
