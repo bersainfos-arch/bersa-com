@@ -17,9 +17,10 @@ export function ingestBersaDossierJsonlToDedicatedStore(
   dossierId: string,
   chunks: AsyncIterable<string>,
   options: BersaServerJsonlIngestionOptions,
+  bucketName?: string,
 ) {
   return ingestBersaDossierJsonlToStore(dossierId, chunks, {
     ...options,
-    store: getBersaServerSupabaseArtifactStore(),
+    store: getBersaServerSupabaseArtifactStore(bucketName),
   });
 }
