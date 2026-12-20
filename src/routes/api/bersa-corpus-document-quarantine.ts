@@ -157,7 +157,7 @@ async function handleOperatorCheck(request) {
         && ocrCapableSource;
       const nativeExtractionNeedsOcr = document.extraction_pending !== false
         && document.training_eligible !== true
-        && Number(document.extracted_characters) < 200
+        && Number(document.extracted_characters) < 1
         && document.extraction_method === "native"
         && ocrCapableSource;
       return {
@@ -695,7 +695,7 @@ async function handleQuarantine(request) {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 30_000,
           maximumOutputCharacters: 500_000,
-          minimumTextCharacters: 200,
+          minimumTextCharacters: 1,
         })
       : isDocx
       ? await (async () => {
@@ -704,7 +704,7 @@ async function handleQuarantine(request) {
           const parsed = extractBersaDocumentText(extractedDocx.value, "text/plain", {
             maximumInputCharacters: MAX_SOURCE_BYTES,
             maximumOutputCharacters: 500_000,
-            minimumTextCharacters: 200,
+            minimumTextCharacters: 1,
           });
           const warnings = extractedDocx.messages.map((message) => message.message).filter(Boolean);
           return { ...parsed, warnings: [...parsed.warnings, ...warnings.map((warning) => "DOCX : " + warning)] };
@@ -712,7 +712,7 @@ async function handleQuarantine(request) {
       : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
           maximumOutputCharacters: 500_000,
-          minimumTextCharacters: 200,
+          minimumTextCharacters: 1,
         });
     const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim() : "";
     const suppliedOcrWarnings = Array.isArray(payload.ocrWarnings)
@@ -720,15 +720,7 @@ async function handleQuarantine(request) {
       : [];
     const ocrReportsIncomplete = suppliedOcrWarnings.some((warning) =>
       /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning));
-    const useOcr = isImage || ((isPdf || isDocx) && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
-    if (useOcr && isDocx) {
-      return Response.json({
-        error: "Le fichier Word ne contient pas assez de texte exploitable. Vérifiez le document ou exportez-le en PDF avec texte sélectionnable.",
-        extractionStatus: nativeExtraction.extractionStatus,
-        warnings: nativeExtraction.warnings,
-        ocrRequired: false,
-      }, { status: 422 });
-    }
+    const useOcr = isImage || (isPdf && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 1));
     if (useOcr && suppliedOcrText.length > 500_000) {
       return Response.json({
         error: "Le texte OCR dépasse la limite de 500 000 caractères par document.",
