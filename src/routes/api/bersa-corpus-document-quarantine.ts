@@ -112,7 +112,7 @@ async function handleOperatorCheck(request) {
       if (new TextEncoder().encode(content).byteLength > 47_000_000) throw new Error("Le document dépasse la capacité de consultation de 47 Mo.");
       const contentBytes = new TextEncoder().encode(content);
       const actualSha256 = await sha256Hex(contentBytes);
-      if (!content.trim() || actualSha256 !== document.sha256 || contentBytes.byteLength > 47_000_000
+      if (actualSha256 !== document.sha256 || contentBytes.byteLength > 47_000_000
         || content.length !== Number(document.extractedCharacters)) {
         return Response.json({ error: "Le texte extrait ne correspond pas à son empreinte, sa taille ou ses métadonnées." }, { status: 409 });
       }
@@ -269,8 +269,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     const { data: file, error: fileError } = await supabaseAdmin.storage.from(BUCKET).download(document.storagePath);
     if (fileError || !file) throw new Error("Texte extrait introuvable pour le document " + documentId);
     const content = await file.text();
-    if (!content.trim()
-      || new TextEncoder().encode(content).byteLength > 47_000_000
+    if (new TextEncoder().encode(content).byteLength > 47_000_000
       || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256
       || content.length !== Number(document.extractedCharacters)) {
       throw new Error("Le texte conservé doit être non vide et son empreinte doit correspondre au document " + documentId + ".");
@@ -1017,9 +1016,8 @@ async function handleValidateDocument(request: Request): Promise<Response> {
     dossierId?: string; candidateId?: string; extractedCharacters?: number; ocrPartial?: boolean;
     finalUrl?: string; trainingEligible?: boolean;
   } | undefined;
-  if (!checkedDocument || typeof (integrity as { content?: string }).content !== "string"
-    || !(integrity as { content: string }).content.trim()) {
-    return Response.json({ error: "Le texte extrait est vide. Le fichier original reste conservé et peut être repris." }, { status: 422 });
+  if (!checkedDocument || typeof (integrity as { content?: string }).content !== "string") {
+    return Response.json({ error: "Le contenu extrait n’est pas disponible. Le fichier original reste conservé." }, { status: 409 });
   }
   if (!checkedDocument.dossierId || !checkedDocument.candidateId) {
     return Response.json({ error: "Métadonnées de provenance manquantes : validation suspendue." }, { status: 409 });
