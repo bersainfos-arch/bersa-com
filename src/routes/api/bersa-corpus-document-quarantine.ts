@@ -1120,11 +1120,16 @@ async function handleDeleteDocument(request) {
     // Une suppression définitive doit aussi retirer chaque copie de l'index
     // documentaire. On inventorie d'abord les index et on échoue sans toucher
     // à la fiche si l'inventaire est incomplet.
-    const { data: corpusCollections, error: collectionListError } = await supabaseAdmin.storage
-      .from(BUCKET).list("corpora", { limit: 1000 });
-    if (collectionListError) throw new Error("Vérification des corpus indexés impossible : " + collectionListError.message);
+    const corpusCollections = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data: page, error: collectionListError } = await supabaseAdmin.storage
+        .from(BUCKET).list("corpora", { limit: 1000, offset });
+      if (collectionListError) throw new Error("Vérification des corpus indexés impossible : " + collectionListError.message);
+      corpusCollections.push(...(page ?? []));
+      if (!page || page.length < 1000) break;
+    }
     const indexedPaths: string[] = [];
-    for (const collection of corpusCollections ?? []) {
+    for (const collection of corpusCollections) {
       if (!collection?.name || collection.id !== null) continue;
       const indexPath = "corpora/" + collection.name + "/index/" + document.dossierId;
       const { data: indexedFiles, error: indexListError } = await supabaseAdmin.storage
