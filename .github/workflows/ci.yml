@@ -145,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           bunx wrangler versions upload --config .output/server/wrangler.json \
-            --tag "bersa-${GITHUB_SHA}" \
+            --tag "bersa-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --message "BERSA validated commit ${GITHUB_SHA}"
 
       - name: Raccorder les secrets Supabase à la version téléversée
@@ -162,7 +162,7 @@ jobs:
           fi
           node --input-type=module -e 'process.stdout.write(JSON.stringify({SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY}))' \
             | bunx wrangler versions secret bulk --config .output/server/wrangler.json \
-              --tag "bersa-${GITHUB_SHA}-secrets" \
+              --tag "bersa-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-secrets" \
               --message "BERSA Supabase secrets for ${GITHUB_SHA}"
 
       - name: Déployer la version Worker avec ses secrets
@@ -173,7 +173,7 @@ jobs:
         run: |
           set -euo pipefail
           bunx wrangler versions deploy --config .output/server/wrangler.json \
-            --version-tag "bersa-${GITHUB_SHA}-secrets" --yes
+            --version-tag "bersa-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-secrets" --yes
 
       - name: Vérifier le Worker après déploiement
         if: steps.credentials.outputs.available == 'true'
