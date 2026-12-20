@@ -37,7 +37,7 @@ jobs:
     # Configure this protected GitHub Environment with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
     environment: bersa-training
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 360
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
