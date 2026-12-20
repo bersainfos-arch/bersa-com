@@ -11,7 +11,7 @@ import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/so
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { extractBersaOfficeArchiveText, extractBersaRtfText } from "../../../bersa-ai/model/office-archive-extraction";
 import { getBersaServerSupabaseArtifactStore } from "../../../bersa-ai/model/supabase-artifact-store.server";
-import { markBersaCorpusRecordsRemoved } from "../../../bersa-ai/model/corpus-batch-store";
+import { markBersaCorpusRecordsRemoved, readBersaCorpusStoreManifest } from "../../../bersa-ai/model/corpus-batch-store";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
 
 const BUCKET = "bersa-lm-storage";
@@ -162,6 +162,35 @@ async function handleOperatorCheck(request) {
         document, content, integrityVerified: true, originalIntegrityVerified,
         trainingEligible: document.trainingEligible === true && extractionComplete,
         extractionComplete, extractionWarnings,
+      }, { headers: { "cache-control": "no-store" } });
+    }
+    if (url.searchParams.get("corpusStatus") === "1") {
+      const corpusId = url.searchParams.get("corpusId") || "bersa-general-20261216";
+      if (!/^bersa-[a-z0-9][a-z0-9._-]{1,78}[a-z0-9]$/.test(corpusId)) {
+        return Response.json({ error: "Identifiant du corpus invalide." }, { status: 400 });
+      }
+      const { data: completedData, error: completedError } = await supabaseAdmin.rpc(
+        "bersa_list_training_completed_documents", { p_corpus_id: corpusId },
+      );
+      if (completedError) throw new Error(completedError.message);
+      const completedDocuments = Array.isArray(completedData) ? completedData : [];
+      const manifest = await readBersaCorpusStoreManifest(
+        getBersaServerSupabaseArtifactStore(BUCKET),
+        { prefix: "corpora", corpusId },
+      );
+      const trainingCorpusTotalRecords = Math.max(
+        0, (manifest?.acceptedRecords ?? 0) - (manifest?.removedRecordIds?.length ?? 0),
+      );
+      const documents = completedDocuments.map((document) => ({
+        documentId: String(document.documentId || ""),
+        dossierId: String(document.dossierId || "general"),
+        title: "Document BERSA " + String(document.documentId || "").slice(0, 8),
+      })).filter((document) => /^[0-9a-f-]{36}$/i.test(document.documentId) && DOSSIERS.has(document.dossierId));
+      return Response.json({
+        corpusId,
+        trainingPreparedCount: documents.length,
+        trainingCorpusTotalRecords,
+        documents,
       }, { headers: { "cache-control": "no-store" } });
     }
     if (!DOSSIERS.has(dossierId)) {
