@@ -940,16 +940,31 @@ export function BersaAITechnicalLab({ owner }: Props) {
         "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1",
         { headers: { authorization: "Bearer " + token }, cache: "no-store" },
       );
-      if (!originalResponse.ok) {
-        const failure = await originalResponse.json().catch(() => ({})) as { error?: string };
-        throw new Error(failure.error || "Original conservé introuvable.");
-      }
-      const originalBlob = await originalResponse.blob();
-      if (!originalBlob.size || originalBlob.size > 47 * 1024 * 1024) {
-        throw new Error("L’original dépasse la limite de 47 Mio ou est vide.");
+      let originalBlob: Blob;
+      let fallbackExtractedText = "";
+      const hasOriginalBinary = originalResponse.ok;
+      if (hasOriginalBinary) {
+        originalBlob = await originalResponse.blob();
+        if (!originalBlob.size || originalBlob.size > 47 * 1024 * 1024) {
+          throw new Error("L’original dépasse la limite de 47 Mio ou est vide.");
+        }
+      } else {
+        // Anciennes fiches sans binaire original : reprendre le texte vérifié
+        // plutôt que rendre le bouton Reprendre inutilisable.
+        const textResponse = await fetch(
+          "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId),
+          { headers: { authorization: "Bearer " + token }, cache: "no-store" },
+        );
+        const textResult = await textResponse.json().catch(() => ({})) as { error?: string; content?: string };
+        if (!textResponse.ok || typeof textResult.content !== "string") {
+          const failure = await originalResponse.json().catch(() => ({})) as { error?: string };
+          throw new Error(textResult.error || failure.error || "Aucun original ni texte vérifiable disponible.");
+        }
+        fallbackExtractedText = textResult.content;
+        originalBlob = new Blob([fallbackExtractedText], { type: "text/plain;charset=utf-8" });
       }
       let ocr: Awaited<ReturnType<typeof runBersaDocumentOcr>> | null = null;
-      if (requiresOcr) {
+      if (hasOriginalBinary && requiresOcr) {
         const file = new File([originalBlob], "bersa-source-original", { type: source.media_type });
         ocr = await runBersaDocumentOcr(file, {
           maximumBytes: 47 * 1024 * 1024,
@@ -975,11 +990,11 @@ export function BersaAITechnicalLab({ owner }: Props) {
         body: JSON.stringify({
           dossierId: source.dossier_id,
           candidateId: source.candidate_id,
-          contentType: source.media_type,
-          sourceEncoding: "base64",
-          acquisitionMethod: source.acquisition_method || "unknown",
+          contentType: hasOriginalBinary ? source.media_type : "text/plain",
+          sourceEncoding: hasOriginalBinary ? "base64" : "text",
+          acquisitionMethod: hasOriginalBinary ? (source.acquisition_method || "manual_file_upload") : "manual_text",
           sourceUrl: source.final_url,
-          sourceContent: btoa(binary),
+          sourceContent: hasOriginalBinary ? btoa(binary) : fallbackExtractedText,
           completedPendingDocumentId: documentId,
           ...(ocr ? {
             ocrText: ocr.text,
