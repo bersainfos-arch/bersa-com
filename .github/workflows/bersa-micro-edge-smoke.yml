@@ -54,4 +54,5 @@ jobs:
             --request POST "$endpoint" "${headers[@]}" --data "$stream_payload"
           cat stream.txt
           grep -q 'data: ' stream.txt
+          grep -q '"content"' stream.txt
           grep -q 'data: \[DONE\]' stream.txt
