@@ -201,7 +201,7 @@ async function runBersaDocumentOcrInternal(
               .replace(/\s+/g, " ")
               .trim();
             let confidence = 100;
-            if (!options.forceOcrAllPages && nativeText.length >= 200) {
+            if (!options.forceOcrAllPages && nativeText.length >= 500) {
               pageText = nativeText;
               if (nativeText.length < 200) shortNativePages.push({ pageNumber, text: nativeText });
               options.onProgress?.(pageNumber / count, "Texte PDF natif extrait · page " + pageNumber + "/" + count);
@@ -209,7 +209,7 @@ async function runBersaDocumentOcrInternal(
               const base = page.getViewport({ scale: 1 });
               // A 1 400 px ceiling reduces mobile pixel work while preserving
               // enough detail for normal scanned documents.
-              const scale = Math.max(0.5, Math.min(1.75, Math.min(1400, maximumDimension) / Math.max(base.width, base.height)));
+              const scale = Math.max(0.5, Math.min(1.9, Math.min(1600, maximumDimension) / Math.max(base.width, base.height)));
               const viewport = page.getViewport({ scale });
               const canvas = document.createElement("canvas");
               try {
