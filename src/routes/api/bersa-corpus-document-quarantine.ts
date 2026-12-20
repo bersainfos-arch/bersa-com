@@ -567,7 +567,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         newlyRejectedRecords: report.newlyRejectedRecords,
         preparationDuplicates: report.preparationDuplicates,
         rejectionReasons: report.rejectionReasons,
-        totalAcceptedRecords: report.manifest.acceptedRecords,
+        totalAcceptedRecords: Math.max(0, report.manifest.acceptedRecords - (report.manifest.removedRecordIds?.length || 0)),
       });
     } catch (error) {
       // A training-store failure must never roll back or hide successful search indexing.
