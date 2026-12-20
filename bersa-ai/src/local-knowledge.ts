@@ -298,7 +298,7 @@ async function extractDocument(file: File): Promise<string> {
       throw new Error("Le texte extrait dépasse la limite locale de 180 000 caractères. Le document original est conservé ; utilisez un document plus court ou une version découpée.");
     }
     const warnings = result.warnings.length
-      ? "\\n\\n[AVERTISSEMENTS D’EXTRACTION — vérification humaine requise]\\n" + result.warnings.map((warning) => "• " + warning).join("\\n")
+      ? "\n\n[AVERTISSEMENTS D’EXTRACTION — vérification humaine requise]\n" + result.warnings.map((warning) => "• " + warning).join("\n")
       : "";
     return result.text + warnings;
   }
