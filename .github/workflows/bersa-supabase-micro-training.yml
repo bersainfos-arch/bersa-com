@@ -69,7 +69,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
           BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
-          BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id }}
+          BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id || format('micro-{0}-{1}', github.run_id, github.run_attempt) }}
           BERSA_TRAINING_EPOCHS: ${{ inputs.epochs }}
           BERSA_TRAINING_MAX_TOKENIZER_BYTES: ${{ inputs.maximum_tokenizer_bytes }}
         run: |
@@ -78,3 +78,12 @@ jobs:
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
           test -n "$BERSA_AI_STORAGE_BUCKET"
           bun run bersa:train:supabase-micro
+
+      - name: Réévaluer indépendamment le candidat depuis son checkpoint persistant
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
+          BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
+          BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id || format('micro-{0}-{1}', github.run_id, github.run_attempt) }}
+        run: bun run bersa:validate:supabase-micro
