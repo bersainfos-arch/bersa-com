@@ -173,7 +173,7 @@ async function runBersaDocumentOcrInternal(
             .map((item) => "str" in item && typeof item.str === "string" ? item.str : "")
             .filter(Boolean)
             .join(" ")
-            .replace(/\\s+/g, " ")
+            .replace(/\s+/g, " ")
             .trim();
           let confidence = 100;
           if (nativeText.length >= 40) {
@@ -199,7 +199,7 @@ async function runBersaDocumentOcrInternal(
           }
           let stopAfterCurrentPage = false;
           if (pageText) {
-            const labelledPageText = "[Page " + pageNumber + "]\\n" + pageText;
+            const labelledPageText = "[Page " + pageNumber + "]\n" + pageText;
             const separatorLength = recognized.length ? 2 : 0;
             const remainingCharacters = 500_000 - recognizedCharacters - separatorLength;
             if (remainingCharacters <= 0) {
