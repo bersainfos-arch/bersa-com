@@ -58,6 +58,7 @@ async function main(): Promise<void> {
       repairMissingEvaluationSplits: true,
       minimumValidationSourceGroups: 5,
       minimumTestSourceGroups: 5,
+      minimumTrainingSourceGroups: 20,
     },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
