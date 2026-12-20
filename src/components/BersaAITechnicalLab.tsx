@@ -6,7 +6,7 @@ import type { ResearchSource } from "../../bersa-ai/src/public-web-research";
 import { CheckCircle2, Database, Download, ExternalLink, FileText, LoaderCircle, Play, Search, Share2, ShieldCheck, X, RotateCcw, Trash2 } from "lucide-react";
 import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
-type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; downloadable?: boolean; contentFetched?: boolean };
+type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; downloadable?: boolean; openAccess?: boolean; contentFetched?: boolean };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 
 interface Props { owner: string }
@@ -229,7 +229,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       });
       const discovery = await discoveryResponse.json().catch(() => ({})) as {
         error?: string; found?: number; total?: number; warnings?: string[];
-        sources?: Array<{ dossierId: string; title: string; url: string; provider: string; excerpt: string; publishedAt?: string; downloadable?: boolean; contentFetched?: boolean }>;
+        sources?: Array<{ dossierId: string; title: string; url: string; provider: string; excerpt: string; publishedAt?: string; downloadable?: boolean; openAccess?: boolean; contentFetched?: boolean }>;
       };
       if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
       const sources = (discovery.sources ?? []).flatMap((source): ResearchCandidate[] => {
@@ -244,6 +244,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
             provider: source.provider || parsed.hostname,
             excerpt: (source.excerpt || "").slice(0, 2000),
             ...(source.downloadable ? { downloadable: true } : {}),
+            ...(source.openAccess ? { openAccess: true } : {}),
             ...(source.contentFetched ? { contentFetched: true } : {}),
           }];
         } catch {
@@ -266,6 +267,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         excerpt: candidate.excerpt,
         provider: candidate.provider as ResearchSource["provider"],
         ...(candidate.downloadable ? { downloadable: true } : {}),
+        ...(candidate.openAccess ? { openAccess: true } : {}),
         ...(candidate.contentFetched ? { contentFetched: true } : {}),
       })));
       setDocumentSearchWarnings((discovery.warnings ?? []).slice(0, 20));
@@ -1322,7 +1324,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
               className="block rounded-lg border border-slate-200 px-3 py-3 outline-none transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus-visible:ring-2 focus-visible:ring-blue-600">
               <span className="mb-1 inline-flex flex-wrap items-center gap-1">
                 <span className="inline-flex max-w-full rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{source.provider}</span>
-                {source.downloadable && <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">Lien de fichier direct détecté</span>}
+                {source.openAccess && <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">Accès ouvert signalé</span>}{source.downloadable && !source.openAccess && <span className="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800">Lien de fichier direct à vérifier</span>}
               </span>
               <span className="block break-words text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</span>
               <span className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</span>
