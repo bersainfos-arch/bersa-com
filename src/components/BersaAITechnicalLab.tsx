@@ -2,38 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { createBersaWebPageDocx } from "@/lib/bersa-web-page-docx";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { checkLocalEngineCapability, streamLocalBersaResponse } from "../../bersa-ai/src/browser-engine";
-import { searchPublicWeb, type ResearchSource } from "../../bersa-ai/src/public-web-research";
-import { deleteKnowledge, listKnowledge, rankKnowledge, saveKnowledge, type KnowledgeItem } from "../../bersa-ai/src/local-knowledge";
-import { analyzeTabularDocument } from "../../bersa-ai/src/data-analysis";
-import { Activity, BookOpen, CheckCircle2, CircleAlert, Copy, Database, Download, ExternalLink, FileText, Globe2, Library, LoaderCircle, Play, RefreshCw, Search, Share2, ShieldCheck, Wrench, X } from "lucide-react";
+import type { ResearchSource } from "../../bersa-ai/src/public-web-research";
+import { CheckCircle2, Database, Download, ExternalLink, FileText, LoaderCircle, Play, Search, Share2, ShieldCheck, X } from "lucide-react";
 import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
-
-type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
 type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
 
-interface Props {
-  owner: string;
-  items: KnowledgeItem[];
-  engineReady: boolean;
-  onActivateEngine: () => void;
-}
+interface Props { owner: string }
 
-export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngine }: Props) {
-  const [results, setResults] = useState<TestResult[]>([]);
-  const [running, setRunning] = useState(false);
-  const [researchQuery, setResearchQuery] = useState("intelligence artificielle et éducation");
+export function BersaAITechnicalLab({ owner }: Props) {
   const [documentSearchQuery, setDocumentSearchQuery] = useState("");
   const [documentSearchSources, setDocumentSearchSources] = useState<ResearchSource[]>([]);
   const [selectedSource, setSelectedSource] = useState<ResearchSource | null>(null);
   const [documentSearchWarnings, setDocumentSearchWarnings] = useState<string[]>([]);
   const [documentSearchGoogleUrl, setDocumentSearchGoogleUrl] = useState("");
   const [documentSearchBusy, setDocumentSearchBusy] = useState(false);
-  const [modelPrompt, setModelPrompt] = useState("Réponds simplement : quel est le rôle d'un moteur informatique ?");
-  const [modelAnswer, setModelAnswer] = useState("");
   const [corpusOperator, setCorpusOperator] = useState<"checking" | "allowed" | "signed-out" | "not-allowlisted" | "unavailable">("checking");
   const [corpusOperatorUserId, setCorpusOperatorUserId] = useState("");
   const [corpusOperatorEmail, setCorpusOperatorEmail] = useState("");
@@ -1083,148 +1068,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       setQuarantineMessage(error instanceof Error ? error.message : "Consultation du document impossible.");
     } finally { setQuarantinePreviewBusy(false); }
   }
-
-  function update(result: TestResult) {
-    setResults((previous) => [result, ...previous.filter((item) => item.id !== result.id)]);
-  }
-
-  async function runDeviceTests() {
-    setRunning(true);
-    const capability = checkLocalEngineCapability();
-    let gpuStatus: TestResult["status"] = capability.supported ? "success" : "warning";
-    let gpuDetail = capability.supported ? "WebGPU est exposé par ce navigateur." : capability.reason || "WebGPU non disponible.";
-    if (capability.supported) {
-      try {
-        const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<{ requestDevice?: () => Promise<{ destroy?: () => void }>; features?: Set<string>; limits?: { maxBufferSize?: number; maxStorageBufferBindingSize?: number } } | null> } }).gpu;
-        const adapter = await gpu?.requestAdapter();
-        if (!adapter) {
-          gpuStatus = "warning";
-          gpuDetail = "WebGPU existe, mais aucun adaptateur graphique n'est disponible pour cette page.";
-        } else if (typeof adapter.requestDevice !== "function") {
-          gpuStatus = "warning";
-          gpuDetail = "Adaptateur détecté, mais l'API de création du périphérique graphique est indisponible.";
-        } else {
-          let device: { destroy?: () => void } | undefined;
-          try {
-            device = await adapter.requestDevice();
-            gpuStatus = "success";
-            const features = adapter.features ? Array.from(adapter.features).join(", ") : "non précisées";
-            const maxBuffer = adapter.limits?.maxBufferSize;
-            const maxStorage = adapter.limits?.maxStorageBufferBindingSize;
-            gpuDetail = "Adaptateur et périphérique WebGPU créés. Fonctionnalités : " + features +
-              (maxBuffer ? " · mémoire tampon maximale : " + Math.round(maxBuffer / 1048576) + " Mio" : "") +
-              (maxStorage ? " · stockage maximal : " + Math.round(maxStorage / 1048576) + " Mio" : "") +
-              ". Cela ne garantit pas que la mémoire disponible suffise au modèle IA.";
-          } catch (error) {
-            gpuStatus = "warning";
-            gpuDetail = "Adaptateur détecté, mais création du périphérique impossible : " + (error instanceof Error ? error.message : "erreur WebGPU inconnue");
-          } finally {
-            device?.destroy?.();
-          }
-        }
-      } catch (error) {
-        gpuStatus = "warning";
-        gpuDetail = error instanceof Error ? error.message : "Impossible d'obtenir l'adaptateur graphique.";
-      }
-    }
-    update({ id: "webgpu", label: "Compatibilité WebGPU", status: gpuStatus, detail: gpuDetail });
-    update({ id: "https", label: "Contexte sécurisé", status: window.isSecureContext ? "success" : "error", detail: window.isSecureContext ? "HTTPS / contexte sécurisé actif." : "Une origine HTTPS est nécessaire." });
-    update({ id: "indexeddb", label: "Base locale IndexedDB", status: typeof indexedDB !== "undefined" ? "success" : "error", detail: typeof indexedDB !== "undefined" ? "IndexedDB est disponible." : "IndexedDB n'est pas disponible." });
-    try {
-      const key = "bersa-ai-technical-test";
-      localStorage.setItem(key, "ok");
-      const storageOk = localStorage.getItem(key) === "ok";
-      localStorage.removeItem(key);
-      update({ id: "localstorage", label: "Stockage navigateur", status: storageOk ? "success" : "error", detail: storageOk ? "Écriture, lecture et suppression réussies." : "Le test de stockage a échoué." });
-    } catch (error) {
-      update({ id: "localstorage", label: "Stockage navigateur", status: "error", detail: error instanceof Error ? error.message : "Stockage bloqué." });
-    }
-    try {
-      const marker = "Test technique BERSA " + Date.now();
-      const saved = await saveKnowledge(owner, { kind: "memory", title: marker, content: "Vérification temporaire du stockage local.", mimeType: "text/plain" });
-      const found = (await listKnowledge(owner)).some((item) => item.id === saved.id);
-      await deleteKnowledge(owner, saved.id);
-      update({ id: "database", label: "Cycle IndexedDB complet", status: found ? "success" : "error", detail: found ? "Création, lecture et suppression d'une donnée temporaire réussies." : "La donnée temporaire n'a pas été retrouvée." });
-    } catch (error) {
-      update({ id: "database", label: "Cycle IndexedDB complet", status: "error", detail: error instanceof Error ? error.message : "Test de base locale échoué." });
-    }
-    update({ id: "library", label: "Bibliothèque documentaire", status: items.length ? "success" : "warning", detail: items.length ? items.length + " élément(s) disponible(s) pour les tests." : "Aucun document ou note importé. Ouvrez « Dossier » pour ajouter un fichier." });
-    const tableItem = items.find((item) => /\.(csv|json|xlsx)$/i.test(item.title));
-    if (tableItem) {
-      const analysis = analyzeTabularDocument(tableItem);
-      update({ id: "tabular", label: "Analyse CSV / JSON / Excel", status: analysis ? "success" : "error", detail: analysis ? analysis.rowCount + " ligne(s), " + analysis.columns.length + " colonne(s) analysées dans " + tableItem.title + "." : "Le fichier tabulaire n'a pas pu être analysé." });
-    } else {
-      update({ id: "tabular", label: "Analyse CSV / JSON / Excel", status: "warning", detail: "Importez un fichier CSV, JSON ou XLSX dans « Dossier » pour tester l'analyse statistique." });
-    }
-    setRunning(false);
-  }
-
-  async function runMainDocumentSearch() {
-    const query = documentSearchQuery.trim();
-    if (query.length < 3 || documentSearchBusy) return;
-    setWorkflowStep(1);
-    setWorkflowDocumentReady(false);
-    setResearchSelectedId("");
-    setSelectedSource(null);
-    setSourceReader(null);
-    setSourceContentVisible(false);
-    setDownloadReady(null);
-    setDownloadFallbackUrl("");
-    setSelectedQuarantineDocumentIds([]);
-    setQualityReport([]);
-    setCorpusIntegrationResult(null);
-    setQuarantineMessage("");
-    setDocumentSearchBusy(true);
-    setDocumentSearchSources([]);
-    setDocumentSearchWarnings([]);
-    setDocumentSearchGoogleUrl("");
-    try {
-      const ok = await loadResearchCandidates(query);
-      if (!ok) setDocumentSearchWarnings(["La recherche n’a pas abouti. Vérifiez votre connexion et votre accès opérateur."]);
-    } catch (error) {
-      setDocumentSearchWarnings([error instanceof Error ? error.message : "La recherche documentaire est momentanément indisponible."]);
-    } finally {
-      setDocumentSearchBusy(false);
-    }
-  }
-
-  async function runResearchTest() {
-    if (!researchQuery.trim()) return;
-    update({ id: "research", label: "Recherche publique", status: "running", detail: "Interrogation de Wikimedia et Crossref…" });
-    try {
-      const result = await searchPublicWeb(researchQuery.trim());
-      update({ id: "research", label: "Recherche publique", status: result.sources.length ? "success" : "warning", detail: result.sources.length + " source(s) obtenue(s)." + (result.warnings.length ? " " + result.warnings.join(" ") : "") });
-    } catch (error) {
-      update({ id: "research", label: "Recherche publique", status: "error", detail: error instanceof Error ? error.message : "Recherche indisponible." });
-    }
-  }
-
-  async function runLibraryTest() {
-    const query = researchQuery.trim();
-    const matches = rankKnowledge(items, query, 5);
-    update({ id: "retrieval", label: "Recherche dans la bibliothèque", status: matches.length ? "success" : "warning", detail: matches.length ? matches.length + " élément(s) pertinent(s) : " + matches.map((item) => item.title).join(", ") : "Aucun élément ne correspond à cette requête. Essayez un mot présent dans le titre ou le contenu." });
-  }
-
-  async function runModelTest() {
-    if (!engineReady || !modelPrompt.trim()) return;
-    setModelAnswer("");
-    update({ id: "model", label: "Inférence locale", status: "running", detail: "Le modèle génère une réponse de test…" });
-    try {
-      let answer = "";
-      for await (const chunk of streamLocalBersaResponse([{ role: "user", content: modelPrompt.trim() }])) {
-        answer += chunk;
-        setModelAnswer(answer);
-      }
-      update({ id: "model", label: "Inférence locale", status: answer.trim() ? "success" : "error", detail: answer.trim() ? "Le modèle a produit une réponse localement." : "Le modèle n'a retourné aucun texte." });
-    } catch (error) {
-      update({ id: "model", label: "Inférence locale", status: "error", detail: error instanceof Error ? error.message : "Test du modèle échoué." });
-    }
-  }
-
-  const StatusIcon = ({ status }: { status: TestResult["status"] }) => status === "success"
-    ? <CheckCircle2 className="size-4 text-green-600" />
-    : status === "running" ? <LoaderCircle className="size-4 animate-spin" />
-    : <CircleAlert className="size-4 text-amber-600" />;
 
   async function validateSelectedQuarantineDocuments() {
     if (!selectedQuarantineDocumentIds.length || qualityBusy) return;
