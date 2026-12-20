@@ -97,6 +97,8 @@ async function handleDiscovery(request: Request) {
         provider: source.provider,
         excerpt: source.excerpt,
         ...(source.publishedAt ? { publishedAt: source.publishedAt } : {}),
+        ...(source.downloadable ? { downloadable: true } : {}),
+        ...(source.contentFetched ? { contentFetched: true } : {}),
       })),
       processed: 0,
       total: 0,
