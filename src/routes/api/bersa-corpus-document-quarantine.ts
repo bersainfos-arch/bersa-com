@@ -412,6 +412,8 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       trainingImports.push({
         dossierId,
         newlyAcceptedRecords: report.newlyAcceptedRecords,
+        newlyRejectedRecords: report.newlyRejectedRecords,
+        preparationDuplicates: report.preparationDuplicates,
         totalAcceptedRecords: report.manifest.acceptedRecords,
       });
     } catch (error) {
