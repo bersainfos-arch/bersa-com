@@ -3,7 +3,7 @@
 CREATE OR REPLACE FUNCTION public.bersa_sync_source_candidates(
   p_dossier_id text,
   p_candidates jsonb,
-  p_maximum integer DEFAULT 50000
+  p_maximum integer DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -13,7 +13,7 @@ AS $$
 DECLARE
   v_item jsonb;
   v_processed integer := 0;
-  v_count integer;
+  v_count integer; -- Report-only count; no fixed capacity is enforced.
   v_candidate_id text;
   v_url text;
   v_title text;
@@ -32,7 +32,7 @@ BEGIN
     RAISE EXCEPTION 'Invalid BERSA source registry synchronization request';
   END IF;
 
-  -- Serialize writes per dossier so concurrent batches cannot bypass capacity.
+  -- Serialize writes per dossier to keep concurrent discovery batches consistent.
   PERFORM pg_advisory_xact_lock(hashtextextended(p_dossier_id, 0));
 
   FOREACH v_item IN ARRAY ARRAY(SELECT jsonb_array_elements(p_candidates))
