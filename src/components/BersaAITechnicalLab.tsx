@@ -1149,24 +1149,48 @@ export function BersaAITechnicalLab({ owner }: Props) {
         });
         let response: Response | null = null;
         let batchResult: CorpusImportResult = {};
+        let transientAttempt = 0;
         // Le serveur protège les opérations d'administration par une limite
-        // temporelle. Une intégration volumineuse attend automatiquement son
-        // renouvellement au lieu d'abandonner après le vingtième lot.
+        // temporelle. Une intégration volumineuse attend son renouvellement.
+        // Les erreurs réseau et 5xx sont aussi reprises : l'index et l'import
+        // append-only sont idempotents, donc un accusé perdu ne duplique pas le lot.
         while (true) {
-          response = await fetch("/api/bersa-corpus-document-quarantine", {
-            method: "POST",
-            headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-            body: requestBody,
-          });
-          batchResult = await response.json().catch(() => ({})) as CorpusImportResult;
-          if (response.status !== 429) break;
-          const retryAfterHeader = Number(response.headers.get("retry-after"));
-          const retryAfterSeconds = Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
-            ? Math.max(1, Math.ceil(retryAfterHeader))
-            : 60;
-          setCorpusMessage("Protection temporaire du serveur · reprise automatique dans "
-            + retryAfterSeconds + " s…");
-          await new Promise((resolve) => window.setTimeout(resolve, retryAfterSeconds * 1000));
+          try {
+            response = await fetch("/api/bersa-corpus-document-quarantine", {
+              method: "POST",
+              headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+              body: requestBody,
+              signal: AbortSignal.timeout(120_000),
+            });
+            batchResult = await response.json().catch(() => ({})) as CorpusImportResult;
+          } catch (cause) {
+            if (transientAttempt >= 3) throw cause;
+            const retryDelaySeconds = 2 ** (transientAttempt + 1);
+            transientAttempt += 1;
+            setCorpusMessage("Connexion interrompue · reprise sécurisée du lot dans "
+              + retryDelaySeconds + " s…");
+            await new Promise((resolve) => window.setTimeout(resolve, retryDelaySeconds * 1000));
+            continue;
+          }
+          if (response.status === 429) {
+            const retryAfterHeader = Number(response.headers.get("retry-after"));
+            const retryAfterSeconds = Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
+              ? Math.max(1, Math.ceil(retryAfterHeader))
+              : 60;
+            setCorpusMessage("Protection temporaire du serveur · reprise automatique dans "
+              + retryAfterSeconds + " s…");
+            await new Promise((resolve) => window.setTimeout(resolve, retryAfterSeconds * 1000));
+            continue;
+          }
+          if (response.status >= 500 && response.status <= 599 && transientAttempt < 3) {
+            const retryDelaySeconds = 2 ** (transientAttempt + 1);
+            transientAttempt += 1;
+            setCorpusMessage("Serveur temporairement indisponible · nouvelle tentative dans "
+              + retryDelaySeconds + " s…");
+            await new Promise((resolve) => window.setTimeout(resolve, retryDelaySeconds * 1000));
+            continue;
+          }
+          break;
         }
         if (!response?.ok || batchResult.indexed !== true) {
           const completed = importResults.reduce((total, item) => total + (item.archivedCount || 0) + (item.alreadyIndexedCount || 0), 0);
