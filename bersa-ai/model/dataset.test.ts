@@ -142,7 +142,7 @@ describe("BERSA leakage-aware dataset builder", () => {
     const text = "La recherche scientifique produit des connaissances vérifiables et documente les résultats. ".repeat(12);
     const records = [
       { ...record("train-duplicate-1", text, "train"), sourceUrl: urls[0]!, dossierId: "general" },
-      { ...record("train-duplicate-2", text, "train"), sourceUrl: urls[0], dossierId: "general" },
+      { ...record("train-duplicate-2", text, "train"), sourceUrl: urls[0]!, dossierId: "general" },
       { ...record("train-source-b", text, "train"), sourceUrl: urls[1]!, dossierId: "general" },
       { ...record("train-source-c", text, "train"), sourceUrl: urls[2]!, dossierId: "general" },
       { ...record("validation-source", text, "validation"), sourceUrl: "https://example.org/validation", dossierId: "general" },
