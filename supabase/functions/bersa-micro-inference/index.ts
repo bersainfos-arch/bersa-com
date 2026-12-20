@@ -1,4 +1,3 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { BERSA_MICRO_CONFIG, countBersaParameters } from "./shared/architecture.ts";
 import type { BersaArtifactStore } from "./shared/artifact-store.ts";
 import { decodeBersaArtifactManifest } from "./shared/artifact-store.ts";
