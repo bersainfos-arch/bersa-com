@@ -402,18 +402,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         current.includes(documentId) ? current : [...current, documentId]);
       void loadQuarantinedDocuments(true, result.document.candidateId || candidate.candidateId);
       if (result.extractionPending) {
-        setQuarantineMessage("Original conservé immédiatement en quarantaine privée. L’OCR continue en arrière-plan ; vous pouvez passer au document suivant.");
-        enqueueQuarantinedDocumentOcr(documentId, {
-          document_id: documentId,
-          dossier_id: payload.dossierId,
-          candidate_id: payload.candidateId,
-          requested_url: candidate.canonicalUrl,
-          final_url: candidate.canonicalUrl,
-          media_type: contentType,
-          extracted_characters: 0,
-          ocr_partial: false,
-          extraction_pending: true,
-        });
+        setQuarantineMessage("Original conservé en quarantaine. Aucun OCR n’est lancé ; les éléments textuels disponibles seront traités séparément.");
       } else {
         setQuarantineMessage("Original conservé et texte natif extrait (" +
           (result.characterCount ?? 0).toLocaleString() + " caractères). Vous pouvez poursuivre l’ajout des documents.");
@@ -878,19 +867,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
         setSelectedQuarantineDocumentIds((current) => current.includes(result.document!.documentId!) ? current : [...current, result.document!.documentId!]);
       }
       void loadQuarantinedDocuments(true, result.document?.candidateId || selected.candidateId);
-      if (result.extractionPending && result.document?.documentId) {
-        enqueueQuarantinedDocumentOcr(result.document.documentId, {
-          document_id: result.document.documentId,
-          dossier_id: selected.dossierId,
-          candidate_id: result.document.candidateId || selected.candidateId,
-          requested_url: selected.canonicalUrl,
-          final_url: selected.canonicalUrl,
-          media_type: quarantineContentType,
-          extracted_characters: 0,
-          ocr_partial: false,
-          extraction_pending: true,
-        });
-        setQuarantineMessage("Original conservé. OCR en arrière-plan ; vous pouvez continuer.");
+      if (result.extractionPending) {
+        setQuarantineMessage("Original conservé en quarantaine ; aucune reconnaissance OCR ne bloque la suite.");
       } else {
         setQuarantineMessage("Document conservé en quarantaine.");
       }
@@ -962,13 +940,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (failedDossiers.length) {
         setQuarantineMessage("Liste partiellement actualisée : " + documents.length + " document(s) affiché(s). Dossiers temporairement indisponibles : " +
           failedDossiers.map((item) => item.dossierId).join(", ") + ". Vos fichiers restent conservés ; utilisez Actualiser pour réessayer.");
-      }
-      // Resume every durable pending/partial OCR item in a single-file queue.
-      // If the app was closed, the original is still stored and this list rebuilds the queue.
-      for (const item of documents) {
-        if (item.extraction_pending === true || (item.ocr_partial === true && item.extraction_pending !== false)) {
-          enqueueQuarantinedDocumentOcr(item.document_id, item);
-        }
       }
       if (candidateIdToSelect) {
         const matchingDocument = documents.find((document) => document.candidate_id === candidateIdToSelect);
