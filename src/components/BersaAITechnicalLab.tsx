@@ -1494,7 +1494,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
                     {document.extraction_pending === true ? "Extraction en cours"
                       : document.training_eligible === true ? "Prêt pour intégration"
                       : document.ocr_partial === true ? "OCR partiel · original conservé"
-                      : document.extracted_characters === 0 || document.extracted_characters === 14
+                      : document.extracted_characters === 0
                         ? "Original conservé · extraction à compléter"
                         : "Prêt pour contrôle"}
                   </span>
