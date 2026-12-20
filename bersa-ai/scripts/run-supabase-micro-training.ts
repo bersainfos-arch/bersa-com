@@ -4,6 +4,8 @@
  * This script never activates the resulting candidate.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
+import { assessBersaStoredCorpusAdmission, assertBersaStoredCorpusAdmitted } from "../model/stored-corpus-admission";
+import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
 import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, parseBersaMicroPilotConfig } from "../model/micro-pilot-config";
 import { trainAndRegisterBersaCandidateOnDedicatedStore } from "../model/stored-corpus-training.server";
 import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
@@ -32,13 +34,45 @@ async function main(): Promise<void> {
   const micro = BERSA_CAPACITY_CANDIDATES.find((candidate) => candidate.config.name === "BERSA-MICRO");
   if (!micro) throw new Error("BERSA-MICRO capacity profile is not registered.");
 
-  const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
-    storage: { prefix: "corpora", corpusId: pilot.corpusId },
-    config: micro.config,
-    // Match the read-only preflight: admit the populated dossiers in this
-    // corpus instead of requiring all ten dossier templates before a first pilot.
-    // This is not a corpus-size cap; every admitted training example is consumed.
+  const storage = { prefix: "corpora", corpusId: pilot.corpusId };
+  const store = getBersaServerSupabaseArtifactStore();
+  // Discover populated dossiers from the durable manifest, then apply the
+  // exact same French/train/validation/test admission gate as corpus preflight.
+  const inventory = await assessBersaStoredCorpusAdmission(store, storage, {
     allowSingleDocumentPilot: true,
+    minimumRecordsPerDossier: 1,
+    minimumTrainingRecords: 0,
+    minimumValidationRecords: 0,
+    minimumTestRecords: 0,
+  });
+  if (!inventory.passed) {
+    throw new Error("BERSA corpus admission failed before pilot: " + inventory.failures.join(" "));
+  }
+  const requiredDossierIds = Object.entries(inventory.dossierCounts)
+    .filter(([, count]) => count > 0)
+    .map(([dossierId]) => dossierId);
+  if (requiredDossierIds.length === 0) {
+    throw new Error("BERSA pilot requires at least one populated dossier.");
+  }
+  const requiredLanguagesByDossier = Object.fromEntries(
+    requiredDossierIds.map((dossierId) => [dossierId, ["fr"]]),
+  );
+  await assertBersaStoredCorpusAdmitted(store, storage, {
+    requiredDossierIds,
+    minimumRecordsPerDossier: 1,
+    minimumTrainingRecords: 1,
+    minimumValidationRecords: 1,
+    minimumTestRecords: 1,
+  });
+
+  const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
+    storage,
+    config: micro.config,
+    // Match the read-only preflight: require only populated dossiers, with
+    // French coverage and independent train/validation/test records.
+    // This is not a corpus-size cap; every admitted training example is consumed.
+    requiredDossierIds,
+    requiredLanguagesByDossier,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 1,
