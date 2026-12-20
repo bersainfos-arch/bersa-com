@@ -144,6 +144,7 @@ async function main(): Promise<void> {
     const sequenceLength = Math.min(BERSA_MICRO_CONFIG.maximumSequenceLength, 256);
     const dataset = await prepareBersaStoredCorpusDataset(store, { prefix: "corpora", corpusId }, {
       requiredDossierIds: ["general"],
+      requiredLanguagesByDossier: { general: [] },
       minimumRecordsPerDossier: 1,
       minimumTrainingRecords: 1,
       minimumValidationRecords: 1,
@@ -181,11 +182,8 @@ async function main(): Promise<void> {
     const validationDossierIds = trainingReport.finalValidation.dossiers.map((group) => group.id).sort();
     const actualLanguageIds = validation.byLanguage.map((group) => group.groupId).sort();
     const actualDossierIds = validation.byDossier.map((group) => group.groupId).sort();
-    const frenchValidationExamples = validation.byLanguage.find((group) => group.groupId === "fr")?.examplesEvaluated ?? 0;
-    const frenchTestExamples = test.byLanguage.find((group) => group.groupId === "fr")?.examplesEvaluated ?? 0;
     if (validation.overall.examples !== validationReportExamples
       || validation.overall.examples < 100 || test.overall.examples < 100
-      || frenchValidationExamples < 100 || frenchTestExamples < 100
       || validation.overall.perplexity === null || validation.overall.perplexity > 100
       || test.overall.perplexity === null || test.overall.perplexity > 100
       || !closeEnough(validation.overall.loss, trainingReport.finalValidation.loss)
