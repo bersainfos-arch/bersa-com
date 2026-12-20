@@ -37,6 +37,9 @@ jobs:
 
       # La construction de l’image du moteur privé est indépendante de la page web.
       # Elle ne doit pas bloquer les contrôles TypeScript, les tests ni le déploiement de BERSA.
+      - name: Vérifier les routes sensibles et le laboratoire BERSA-LM
+        run: bunx eslint src/routes/api/bersa-corpus-document-quarantine.ts src/routes/api/bersa-corpus-document-download.ts src/components/BersaAITechnicalLab.tsx src/lib/bersa-web-page-docx.ts
+
       - name: Vérification TypeScript
         run: bun run typecheck
 
