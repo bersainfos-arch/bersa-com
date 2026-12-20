@@ -914,12 +914,12 @@ export function BersaAITechnicalLab({ owner }: Props) {
   async function retryQuarantinedDocumentOcr(
     documentId: string,
     sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "extracted_characters" | "ocr_partial" | "extraction_pending" | "acquisition_method">,
-  ) {
+  ): Promise<string | null> {
     const source = sourceOverride || quarantineDocuments.find((item) => item.document_id === documentId);
     if (!source || (source.ocr_partial !== true && source.extraction_pending !== true && Number(source.extracted_characters) >= 200)
       || (source.media_type !== "application/pdf" && !source.media_type.startsWith("image/"))) {
       setQuarantineMessage("La reprise OCR est réservée aux PDF et images signalés comme partiels.");
-      return;
+      return null;
     }
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -989,9 +989,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
       setQuarantineMessage(result.trainingEligible
         ? "Nouvelle extraction complète conservée. Le document peut maintenant passer aux contrôles techniques."
         : "Nouvelle extraction conservée, mais elle reste partielle ou non admissible. L’original précédent a été préservé.");
+      return result.document.documentId;
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Reprise OCR impossible.");
-    } finally {
+      return null;
     }
   }
 
@@ -1004,7 +1005,24 @@ export function BersaAITechnicalLab({ owner }: Props) {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const report = await Promise.all(selectedQuarantineDocumentIds.map(async (documentId) => {
+      const idsToVerify = [...selectedQuarantineDocumentIds];
+      // Le bouton « Vérifier » relance automatiquement les PDF/images dont l'OCR
+      // est partiel ou trop court ; aucune action supplémentaire n'encombre l'étape 2.
+      const retryCandidates = quarantineDocuments.filter((document) =>
+        idsToVerify.includes(document.document_id)
+        && document.extraction_pending !== true
+        && (document.ocr_partial === true || document.extracted_characters < 200)
+        && (document.media_type === "application/pdf" || document.media_type.startsWith("image/")),
+      );
+      for (const document of retryCandidates) {
+        const replacementId = await retryQuarantinedDocumentOcr(document.document_id, document);
+        if (replacementId) {
+          const index = idsToVerify.indexOf(document.document_id);
+          if (index >= 0) idsToVerify[index] = replacementId;
+        }
+      }
+      setSelectedQuarantineDocumentIds(idsToVerify);
+      const report = await Promise.all(idsToVerify.map(async (documentId) => {
         try {
           const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId), {
             headers: { authorization: "Bearer " + token }, cache: "no-store",
