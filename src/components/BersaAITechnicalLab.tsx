@@ -1801,7 +1801,19 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <span className={"mt-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold " + (document.acquisition_method === "automatic_download" ? "bg-emerald-50 text-emerald-800" : document.acquisition_method === "manual_file_upload" ? "bg-blue-50 text-blue-800" : document.acquisition_method === "manual_text" || document.acquisition_method === "automatic_page_capture" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600")}>
                     {document.acquisition_method === "automatic_download" ? "Téléchargement réel : OUI · BERSA" : document.acquisition_method === "manual_file_upload" ? "Fichier local : OUI · téléchargement externe non vérifié" : document.acquisition_method === "manual_text" ? "Téléchargement réel : NON · texte seul" : document.acquisition_method === "automatic_page_capture" ? "Téléchargement réel : NON · page capturée" : "Téléchargement réel : NON TRACÉ"}
                   </span>
-                  <span className="mt-1 block text-[10px] text-slate-400">{document.sha256.slice(0, 18)}…</span>
+                  <span className={"mt-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold " + (
+                    document.extraction_pending === true ? "bg-amber-50 text-amber-800"
+                    : document.ocr_partial === true || document.extracted_characters < 200 ? "bg-red-50 text-red-800"
+                    : document.training_eligible === true ? "bg-emerald-50 text-emerald-800"
+                    : "bg-amber-50 text-amber-800"
+                  )}>
+                    {document.extraction_pending === true ? "OCR en attente · non admissible"
+                      : document.ocr_partial === true ? "OCR partiel · non admissible"
+                      : document.extracted_characters < 200 ? "Extraction insuffisante · non admissible"
+                      : document.training_eligible === true ? "Admissible au précontrôle d’entraînement"
+                      : "Hors entraînement · droits ou intégrité à valider"}
+                  </span>
+                  <span className="mt-1 block text-[10px] text-slate-400">SHA-256 : {document.sha256.slice(0, 18)}…</span>
                 </span>
               </label>
               <Button type="button" size="sm" variant="outline" disabled={quarantinePreviewBusy}
