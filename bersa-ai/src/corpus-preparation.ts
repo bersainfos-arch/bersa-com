@@ -126,6 +126,45 @@ export function corpusFingerprint(value: string): string {
     + (hashB >>> 0).toString(16).padStart(8, "0");
 }
 
+const BERSA_FRENCH_STOPWORDS = new Set([
+  "le", "la", "les", "de", "des", "du", "un", "une", "et", "est", "sont", "dans", "pour",
+  "avec", "sur", "par", "au", "aux", "qui", "que", "ce", "cette", "ces", "mais", "donc",
+  "ainsi", "nous", "vous", "leur", "leurs", "il", "elle", "ils", "elles", "ont", "était",
+  "être", "avoir", "sans", "entre", "lorsque", "selon", "peut", "doit", "notamment",
+  "plus", "moins", "où", "dont", "notre", "votre", "son", "sa", "ses", "tout", "tous",
+  "toute", "toutes", "chaque", "aucun", "alors", "après", "avant", "comme", "cela", "fait",
+  "faire", "été", "étude", "recherche", "données", "scientifique", "cadre", "article",
+]);
+const BERSA_ENGLISH_STOPWORDS = new Set([
+  "the", "of", "and", "is", "are", "for", "with", "that", "this", "by", "from", "on", "as",
+  "to", "in", "be", "have", "has", "not", "but", "which", "these", "those", "their", "they",
+  "was", "were", "an", "or", "at", "it", "its", "can", "will", "would", "should", "more",
+  "than", "such", "between", "within", "without", "there", "therefore", "because", "may",
+  "must", "also", "research", "study", "scientific", "data", "into", "through", "after",
+  "before", "while", "where", "when", "who", "whose", "been", "being", "had", "does", "did",
+  "using", "used", "other", "some", "any", "each", "all", "one", "both", "most", "many",
+]);
+
+/** Conservative local language tagging for extracted documents; uncertain text stays "und". */
+export function detectBersaDocumentLanguage(value: string): "fr" | "en" | "und" {
+  if (typeof value !== "string" || !value.trim()) return "und";
+  const sample = value.normalize("NFC").slice(0, 120_000).toLocaleLowerCase();
+  const words = sample.match(/[\\p{L}]+/gu) ?? [];
+  if (words.length < 30) return "und";
+  let french = 0;
+  let english = 0;
+  for (const word of words) {
+    if (BERSA_FRENCH_STOPWORDS.has(word)) french += 1;
+    if (BERSA_ENGLISH_STOPWORDS.has(word)) english += 1;
+  }
+  const ranked = french >= english
+    ? { language: "fr" as const, best: french, other: english }
+    : { language: "en" as const, best: english, other: french };
+  if (ranked.best < 6 || ranked.best / words.length < 0.04 || ranked.best < ranked.other * 1.25 + 2) {
+    return "und";
+  }
+  return ranked.language;
+}
 export function normalizeCorpusText(value: string): string {
   return value.normalize("NFKC")
     .replace(/\r\n?/g, "\n")
