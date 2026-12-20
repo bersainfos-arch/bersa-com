@@ -9,6 +9,7 @@ import { decodeBersaDocumentBytes } from "../../../bersa-ai/model/document-byte-
 import { classifyBersaSourceDossier } from "../../../bersa-ai/model/dossier-source-discovery";
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
+import { extractBersaOfficeArchiveText, extractBersaRtfText } from "../../../bersa-ai/model/office-archive-extraction";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
 
 const BUCKET = "bersa-lm-storage";
@@ -510,7 +511,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       if (completedForThisDossier.length) {
         const { error: completionError } = await supabaseAdmin
           .from("bersa_ai_extracted_documents")
-          .update({ workflow_completed: true })
+          .update({ workflow_completed: true, workflow_corpus_id: collectionId })
           .in("document_id", completedForThisDossier)
           .eq("extraction_status", "quarantined");
         if (completionError) {
@@ -677,9 +678,21 @@ async function handleQuarantine(request) {
   if (!/^[a-f0-9]{64}$/.test(candidateId)) {
     return Response.json({ error: "Identifiant de source invalide." }, { status: 400 });
   }
-  const isPdf = contentType === "application/pdf";
-  const isImage = contentType === "image/png" || contentType === "image/jpeg";
-  const isDocx = contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const fileExtension = suppliedSourceFileName.split(".").pop()?.toLowerCase() || "";
+  const isPdf = contentType === "application/pdf" || fileExtension === "pdf";
+  const isImage = contentType.startsWith("image/") && contentType !== "image/svg+xml";
+  const isDocx = contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || fileExtension === "docx";
+  const isRtf = contentType === "application/rtf" || contentType === "text/rtf" || fileExtension === "rtf";
+  const officeArchiveFormat = ((): "odt" | "ods" | "odp" | "xlsx" | "pptx" | "epub" | null => {
+    if (contentType === "application/vnd.oasis.opendocument.text" || fileExtension === "odt") return "odt";
+    if (contentType === "application/vnd.oasis.opendocument.spreadsheet" || fileExtension === "ods") return "ods";
+    if (contentType === "application/vnd.oasis.opendocument.presentation" || fileExtension === "odp") return "odp";
+    if (contentType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || fileExtension === "xlsx") return "xlsx";
+    if (contentType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || fileExtension === "pptx") return "pptx";
+    if (contentType === "application/epub+zip" || fileExtension === "epub") return "epub";
+    return null;
+  })();
+  const isBinaryExtraction = isPdf || isImage || isDocx || Boolean(officeArchiveFormat);
   if (!["base64", "text"].includes(sourceEncoding)) {
     return Response.json({ error: "Encodage du fichier non pris en charge." }, { status: 415 });
   }
@@ -701,7 +714,7 @@ async function handleQuarantine(request) {
   } else {
     sourceBytes = new TextEncoder().encode(sourceContent);
   }
-  const decodedSource = isPdf || isImage || isDocx
+  const decodedSource = isBinaryExtraction
     ? { text: "", encoding: "binary" }
     : (() => {
         try { return decodeBersaDocumentBytes(sourceBytes, declaredContentType || contentType); }
@@ -755,6 +768,10 @@ async function handleQuarantine(request) {
           const warnings = extractedDocx.messages.map((message) => message.message).filter(Boolean);
           return { ...parsed, warnings: [...parsed.warnings, ...warnings.map((warning) => "DOCX : " + warning)] };
         })()
+      : officeArchiveFormat
+      ? await extractBersaOfficeArchiveText(sourceBytes, officeArchiveFormat)
+      : isRtf
+      ? extractBersaRtfText(sourceText)
       : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
           maximumOutputCharacters: 500_000,
@@ -766,7 +783,7 @@ async function handleQuarantine(request) {
       : [];
     const ocrReportsIncomplete = suppliedOcrWarnings.some((warning) =>
       /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning));
-    const useOcr = isImage || (isPdf && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 1));
+    const useOcr = isImage || (isPdf && (nativeExtraction.extractionStatus !== "extracted" || nativeExtraction.characterCount < 200));
     if (useOcr && suppliedOcrText.length > 500_000) {
       return Response.json({
         error: "Le texte OCR dépasse la limite de 500 000 caractères par document.",
