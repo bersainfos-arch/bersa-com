@@ -145,7 +145,6 @@ describe("BERSA streaming durable trainer", () => {
         store: new MemoryStore(),
         checkpointPrefix: "../escape",
         epochs: 1,
-        maximumTrainingExamplesPerEpoch: 8,
       },
     )).rejects.toThrow("Invalid BERSA streaming checkpoint prefix");
   });
@@ -158,7 +157,6 @@ describe("BERSA streaming durable trainer", () => {
         store: new MemoryStore(),
         checkpointPrefix: "training/test",
         epochs: 1,
-        maximumTrainingExamplesPerEpoch: 8,
       },
     )).rejects.toThrow("BERSA streaming training journal was not found");
   });
