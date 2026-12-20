@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     // Incremental pilot: every technically validated source document is included.
     // Each document keeps its preassigned train, validation or test partition;
     // no source is split across partitions and no document-count cap is applied.
-    allowSingleDocumentPilot: true,
+    requiredDossierIds: ["general"],
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 5,
