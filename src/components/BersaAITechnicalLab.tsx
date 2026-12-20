@@ -839,23 +839,61 @@ export function BersaAITechnicalLab({ owner }: Props) {
         document?: { sha256?: string; documentId?: string; candidateId?: string }; ocrRequired?: boolean;
       };
       if (!response.ok && result.ocrRequired && (isPdf || isImage) && quarantinePdfFile) {
-        const retry = await fetch("/api/bersa-corpus-document-quarantine", {
-          method: "POST",
-          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-          body: JSON.stringify({
-            dossierId: selected.dossierId, candidateId: selected.candidateId,
-            contentType: quarantineContentType, sourceEncoding: "base64",
-            acquisitionMethod: "manual_file_upload",
-            sourceUrl: quarantineSourceUrl || selected.canonicalUrl,
-            sourceTitle: quarantineSourceTitle || selected.title,
-            sourceProvider: quarantineSourceProvider || selected.provider,
-            sourceExcerpt: quarantineSourceExcerpt || selected.excerpt,
-            sourceFileName: quarantinePdfFile?.name || "",
-            sourceContent, mode: "store-original",
-          }),
-        });
-        result = await retry.json() as typeof result;
-        if (!retry.ok) throw new Error(result.error || "Conservation de l’original impossible.");
+        let ocrFailure = "";
+        try {
+          setQuarantineMessage("Reconnaissance du texte du document…");
+          const { runBersaDocumentOcr } = await import("../../bersa-ai/model/document-ocr");
+          const ocr = await runBersaDocumentOcr(quarantinePdfFile, {
+            maximumPdfPages: 30_000,
+            maximumImageDimension: 1400,
+            onProgress: (progress, status) => {
+              setQuarantineMessage(status + " · " + Math.round(progress * 100) + "%");
+            },
+          });
+          if (!ocr.text.trim()) throw new Error("Aucun texte lisible n’a été reconnu ; l’original sera conservé.");
+          const retry = await fetch("/api/bersa-corpus-document-quarantine", {
+            method: "POST",
+            headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+            body: JSON.stringify({
+              dossierId: selected.dossierId, candidateId: selected.candidateId,
+              contentType: quarantineContentType, sourceEncoding: "base64",
+              acquisitionMethod: "manual_file_upload",
+              sourceUrl: quarantineSourceUrl || selected.canonicalUrl,
+              sourceTitle: quarantineSourceTitle || selected.title,
+              sourceProvider: quarantineSourceProvider || selected.provider,
+              sourceExcerpt: quarantineSourceExcerpt || selected.excerpt,
+              sourceFileName: quarantinePdfFile?.name || "",
+              sourceContent, ocrText: ocr.text,
+              ocrPagesScanned: ocr.pagesScanned, ocrTotalPages: ocr.totalPages,
+              ocrPartial: ocr.pagesScanned < ocr.totalPages,
+              ocrWarnings: ocr.warnings,
+            }),
+          });
+          result = await retry.json() as typeof result;
+          if (!retry.ok) throw new Error(result.error || "Enregistrement du texte reconnu impossible.");
+        } catch (error) {
+          ocrFailure = error instanceof Error ? error.message : "Reconnaissance OCR impossible.";
+        }
+        if (ocrFailure) {
+          setQuarantineMessage(ocrFailure + " Conservation de l’original en cours…");
+          const retry = await fetch("/api/bersa-corpus-document-quarantine", {
+            method: "POST",
+            headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+            body: JSON.stringify({
+              dossierId: selected.dossierId, candidateId: selected.candidateId,
+              contentType: quarantineContentType, sourceEncoding: "base64",
+              acquisitionMethod: "manual_file_upload",
+              sourceUrl: quarantineSourceUrl || selected.canonicalUrl,
+              sourceTitle: quarantineSourceTitle || selected.title,
+              sourceProvider: quarantineSourceProvider || selected.provider,
+              sourceExcerpt: quarantineSourceExcerpt || selected.excerpt,
+              sourceFileName: quarantinePdfFile?.name || "",
+              sourceContent, mode: "store-original",
+            }),
+          });
+          result = await retry.json() as typeof result;
+          if (!retry.ok) throw new Error(result.error || "Conservation de l’original impossible.");
+        }
       } else if (!response.ok) throw new Error(result.error || "Mise en quarantaine impossible.");
       setWorkflowDocumentReady(true);
       if (result.document?.documentId) {
