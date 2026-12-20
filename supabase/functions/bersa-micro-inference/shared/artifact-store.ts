@@ -52,6 +52,8 @@ export interface BersaArtifactLoadOptions {
   readonly maximumTensorBytes?: number;
   /** Optional exact manifest bytes already authenticated by a versioned loader. */
   readonly manifestBytes?: Uint8Array;
+  /** Bounded parallel tensor downloads for high-latency edge storage. */
+  readonly maximumConcurrentTensors?: number;
 }
 
 export interface BersaLoadedTensor {
@@ -319,12 +321,16 @@ export async function* loadBersaQuantizedArtifacts(
     throw new Error("BERSA artifact exceeds the configured total loading limit.");
   }
 
-  for (const descriptor of manifest.tensors) {
+  const maximumConcurrentTensors = options.maximumConcurrentTensors ?? 1;
+  if (!Number.isSafeInteger(maximumConcurrentTensors) || maximumConcurrentTensors < 1 || maximumConcurrentTensors > 16) {
+    throw new Error("Maximum concurrent BERSA tensor downloads must be between 1 and 16.");
+  }
+  const loadTensor = async (descriptor: BersaArtifactTensorDescriptor): Promise<BersaLoadedTensor> => {
     if (descriptor.byteLength > maximumTensor) {
       throw new Error(`Tensor exceeds the configured loading limit: ${descriptor.name}.`);
     }
     const quantizedValues = new Int8Array(descriptor.byteLength);
-    for (const shard of descriptor.shards) {
+    const shards = await Promise.all(descriptor.shards.map(async (shard) => {
       if (!shard.key.startsWith(`${prefix}/tensors/`) || shard.key.includes("..")) {
         throw new Error("BERSA artifact shard key escapes its model prefix.");
       }
@@ -333,18 +339,23 @@ export async function* loadBersaQuantizedArtifacts(
         || await sha256(bytes) !== shard.sha256) {
         throw new Error(`Missing or corrupted BERSA artifact shard: ${shard.key}.`);
       }
-      quantizedValues.set(bytes, shard.offset);
-    }
+      return { shard, bytes };
+    }));
+    for (const { shard, bytes } of shards) quantizedValues.set(bytes, shard.offset);
     const quantized: BersaInt8Tensor = {
       name: descriptor.name,
       shape: descriptor.shape,
       scale: descriptor.scale,
       values: quantizedValues,
     };
-    yield {
+    return {
       name: descriptor.name,
       shape: descriptor.shape,
       values: dequantizeBersaTensor(quantized),
     };
-  }
-}
+  };
+  for (let offset = 0; offset < manifest.tensors.length; offset += maximumConcurrentTensors) {
+    const batch = manifest.tensors.slice(offset, offset + maximumConcurrentTensors);
+    const loaded = await Promise.all(batch.map(loadTensor));
+    for (const tensor of loaded) yield tensor;
+  }}
