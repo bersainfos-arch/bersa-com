@@ -1792,7 +1792,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <input id="bersa-step2-manual-source-url" type="url" inputMode="url" placeholder="https://site-source.org/document" value={quarantineSourceUrl} onChange={(event) => setQuarantineSourceUrl(event.currentTarget.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900" />
           <label className="block text-xs font-semibold text-slate-800">Fichier</label>
           <Button type="button" variant="outline" className="w-full justify-center" disabled={quarantineBusy || sourceDownloadBusy} onClick={() => manualQuarantineFileInputRef.current?.click()}>
-            <FileText className="mr-2 size-4" />Ajouter un document
+            <FileText className="mr-2 size-4" />Intégrer manuellement
           </Button>
           <input ref={manualQuarantineFileInputRef} id="bersa-step2-manual-file" type="file" accept=".pdf,.docx,.txt,.html,.htm,.xhtml,.xml,.json,.csv,.md,.markdown,.tsv,.png,.jpg,.jpeg" className="hidden" onChange={(event) => {
             const file = event.currentTarget.files?.[0];
@@ -1804,16 +1804,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             setQuarantineContent("");
             setQuarantineMessage("Fichier prêt : " + file.name + ".");
           }} />
-          {quarantinePdfFile && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
-            <span className="min-w-0 break-all text-xs text-slate-700">{quarantinePdfFile.name} · {(quarantinePdfFile.size / (1024 * 1024)).toFixed(2)} Mio</span>
-            <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim()) || quarantinePdfFile.size === 0 || quarantinePdfFile.size > 47 * 1024 * 1024} onClick={() => void quarantineSelectedDocument()}>
+          {(quarantinePdfFile || quarantineContent.trim().length > 0) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
+            <span className="min-w-0 break-all text-xs text-slate-700">{quarantinePdfFile ? quarantinePdfFile.name + " · " + (quarantinePdfFile.size / (1024 * 1024)).toFixed(2) + " Mio" : "Texte · " + quarantineContent.length.toLocaleString() + " caractères"}</span>
+            <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim()) || (quarantinePdfFile ? quarantinePdfFile.size === 0 || quarantinePdfFile.size > 47 * 1024 * 1024 : !quarantineContent.trim())} onClick={() => void quarantineSelectedDocument()}>
               {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Enregistrer en quarantaine
-            </Button>
-          </div>}
-          {quarantineContent.trim().length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2">
-            <span className="text-xs text-slate-700">Contenu : {quarantineContent.length.toLocaleString()} caractères</span>
-            <Button type="button" size="sm" disabled={quarantineBusy || sourceDownloadBusy || !/^https:\/\//i.test(quarantineSourceUrl.trim()) || quarantineContent.trim().length === 0} onClick={() => void quarantineSelectedDocument()}>
-              {quarantineBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Database className="mr-1 size-3.5" />}Enregistrer le texte en quarantaine
             </Button>
           </div>}
           {quarantineMessage && <p role="status" aria-live="polite" className="text-xs leading-5 text-slate-700">{quarantineMessage}</p>}
@@ -1897,7 +1891,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                                   setWorkflowStep(2);
                   }}>Retirer ce document de la sélection pour le corriger</Button>}
               </div>
-              {item.valid && <p className="text-xs leading-5 text-slate-600">Contrôle technique réussi. La licence et une preuve de droits ne sont pas demandées pour conserver le document dans la quarantaine ni pour l’indexer dans le corpus documentaire. Une confirmation humaine distincte sert uniquement à valider son classement dans votre corpus BERSA.</p>}
+              {item.valid && <p className="text-xs leading-5 text-slate-600">Contrôle technique réussi : texte intégral extrait, fichier original conservé et empreintes vérifiées.</p>}
             </div>;
           })}
         </div>}
@@ -1919,12 +1913,13 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         <p className="text-xs text-slate-500">{qualityReport.filter((item) => item.valid).length} document(s) vérifié(s) · {qualityReport.filter((item) => !item.valid).length} document(s) à corriger · {new Set(quarantineDocuments.filter((item) => selectedQuarantineDocumentIds.includes(item.document_id)).map((item) => item.dossier_id)).size} dossier(s)</p>
         {qualityReport.some((item) => !item.valid) && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Vous pouvez poursuivre la navigation. Les documents incomplets restent exclus de l’intégration tant que leur extraction n’est pas corrigée et vérifiée.</p>}
         {corpusMessage && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{corpusMessage}</p>}
-        <div className="flex items-center justify-between border-t pt-3">
-          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(3)}>Précédent</Button>
-          <Button type="button" size="sm" disabled={corpusIntegrationBusy || qualityReport.length === 0 || qualityReport.some((item) => !item.valid)}
+        <div className="grid grid-cols-2 gap-2 border-t pt-3">
+          <Button type="button" size="lg" variant="outline" onClick={() => setWorkflowStep(3)}>← Précédent</Button>
+          <Button type="button" size="lg" disabled={corpusIntegrationBusy || qualityReport.length === 0 || qualityReport.some((item) => !item.valid)}
             onClick={() => void integrateSelectedQuarantineDocuments()}>
-            {corpusIntegrationBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Intégrer au corpus
+            {corpusIntegrationBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Database className="mr-2 size-4" />}Intégrer
           </Button>
+          <Button type="button" size="lg" className="col-span-2" disabled={!corpusIntegrationResult || corpusIntegrationBusy} onClick={() => setWorkflowStep(5)}>Suivant →</Button>
         </div>
       </section>}
 
@@ -1946,7 +1941,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           {corpusIntegrationResult.trainingTotal > 0 && <div className="col-span-2 space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3">
             <p className="text-xs leading-5 text-blue-900">Le corpus contient des documents admis. Le précontrôle vérifiera à nouveau l’intégralité des extractions, les exemples train/validation/test avant toute allocation de poids.</p>
             <a href="https://github.com/bersainfos-arch/bersa-com/actions/workflows/bersa-supabase-micro-training.yml" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white">
-              <Play className="size-4" />Ouvrir le lancement BERSA-MICRO
+              <Play className="size-4" />Ouvrir le workflow d’entraînement BERSA-MICRO
             </a>
           </div>}
           <div className="col-span-2 space-y-2 rounded-xl border p-3"><p className="text-xs text-slate-600">Corpus : <strong>{corpusIntegrationResult.corpusId}</strong></p><p className="text-xs text-slate-600">Dossiers indexés : {corpusIntegrationResult.groups}</p><div className="max-h-64 space-y-2 overflow-auto">{corpusIntegrationResult.documents.map((document) => <div key={document.documentId} className="rounded-lg bg-slate-50 p-3">
@@ -1956,7 +1951,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             </div>)}</div></div>
         </div></>}
         <div className="flex justify-between border-t pt-3">
-          <Button type="button" size="sm" variant="outline" onClick={() => { setSelectedQuarantineDocumentIds(corpusIntegrationResult?.documents.map((document) => document.documentId) || []); setQualityReport([]); setWorkflowStep(2); void loadQuarantinedDocuments(true); }}>Revalider ces documents</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(4)}>← Précédent</Button>
           <Button type="button" size="sm" onClick={() => { setWorkflowStep(1); setWorkflowDocumentReady(false); setSelectedQuarantineDocumentIds([]); setQualityReport([]); setCorpusIntegrationResult(null); setDocumentSearchSources([]); setRightsSelectedId(""); }}>Nouvelle recherche</Button>
         </div>
       </section>}
