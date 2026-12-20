@@ -18,11 +18,16 @@ const fixtures = vi.hoisted(() => {
     documentId, candidateId, sha256, document,
     readRuntimeEnvironment: vi.fn(async () => ({})),
     authenticate: vi.fn(async () => ({ authenticated: true, identity: { userId: "f54939e1-c2fa-4c4e-9286-210c5ad4f9cd" } })),
-    rpc: vi.fn(async () => ({ data: document, error: null })),
+    rpc: vi.fn(async (name: string) => name === "bersa_get_extracted_document"
+      ? ({ data: document, error: null })
+      : name === "bersa_delete_quarantined_document"
+        ? ({ data: { deleted: true, candidateDeleted: true }, error: null })
+        : ({ data: null, error: null })),
     storageList: vi.fn(async (path: string) => ({ data: path === "corpora"
       ? [{ name: "collection-a", id: null }]
       : [{ name: documentId + ".json", id: "index-file" }], error: null })),
     storageRemove: vi.fn(async (_paths: string[]) => ({ error: null as { message: string } | null })),
+    storageDownload: vi.fn(async (_path: string) => ({ data: null, error: { message: "Object not found" } })),
     tableDelete: vi.fn(async () => ({ data: [{ document_id: documentId }], error: null })),
     selectLimit: vi.fn(async () => ({ data: [], error: null })),
   };
@@ -44,6 +49,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
       from: () => ({
         list: fixtures.storageList,
         remove: fixtures.storageRemove,
+        download: fixtures.storageDownload,
       }),
     },
     from: () => {
@@ -87,12 +93,16 @@ import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-qua
 describe("BERSA quarantine permanent deletion", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    fixtures.rpc.mockResolvedValue({ data: fixtures.document, error: null });
+    fixtures.rpc.mockImplementation(async (name: string) => name === "bersa_get_extracted_document"
+      ? ({ data: fixtures.document, error: null })
+      : name === "bersa_delete_quarantined_document"
+        ? ({ data: { deleted: true, candidateDeleted: true }, error: null })
+        : ({ data: null, error: null }));
     fixtures.storageList.mockImplementation(async (path: string) => ({ data: path === "corpora"
       ? [{ name: "collection-a", id: null }]
       : [{ name: fixtures.documentId + ".json", id: "index-file" }], error: null }));
     fixtures.storageRemove.mockResolvedValue({ error: null });
-    fixtures.tableDelete.mockResolvedValue({ data: [{ document_id: fixtures.documentId }], error: null });
+    fixtures.storageDownload.mockResolvedValue({ data: null, error: { message: "Object not found" } });
     fixtures.selectLimit.mockResolvedValue({ data: [], error: null });
   });
 
@@ -105,7 +115,7 @@ describe("BERSA quarantine permanent deletion", () => {
         body: JSON.stringify({ documentId: fixtures.documentId }),
       },
     ));
-    const result = await response.json() as { status?: string; storageCleaned?: boolean; removedIndexFiles?: number };
+    const result = await response.json() as { status?: string; storageCleaned?: boolean; removedIndexFiles?: number; removedFromTrainingCorpus?: boolean };
     expect(response.status).toBe(200);
     expect(result).toMatchObject({ status: "deleted", storageCleaned: true, removedIndexFiles: 1 });
     const removedPaths = fixtures.storageRemove.mock.calls[0]?.[0] as string[];
@@ -113,7 +123,9 @@ describe("BERSA quarantine permanent deletion", () => {
     expect(removedPaths).toContain(fixtures.document.originalStoragePath);
     expect(removedPaths).toContain("metadata/general/" + fixtures.candidateId + "/" + fixtures.sha256 + ".json");
     expect(removedPaths).toContain("corpora/collection-a/index/general/" + fixtures.documentId + ".json");
-    expect(fixtures.tableDelete).toHaveBeenCalledTimes(1);
+    expect(fixtures.rpc).toHaveBeenCalledWith("bersa_delete_quarantined_document", {
+      p_document_id: fixtures.documentId, p_dossier_id: "general", p_candidate_id: fixtures.candidateId,
+    });
   });
 
   it("keeps the quarantine registry row when storage cleanup fails", async () => {
@@ -127,6 +139,6 @@ describe("BERSA quarantine permanent deletion", () => {
       },
     ));
     expect(response.status).toBe(422);
-    expect(fixtures.tableDelete).not.toHaveBeenCalled();
+    expect(fixtures.rpc.mock.calls.some(([name]) => name === "bersa_delete_quarantined_document")).toBe(false);
   });
 });
