@@ -17,6 +17,28 @@ describe("BERSA experimental answer engine", () => {
     expect(result.text).toContain("transparence");
     expect(result.text).toContain("[1]");
   });
+
+  it("uses the user's private BERSA library without mislabeling it as a web source", () => {
+    const context = [
+      "CONTEXTE DOCUMENTAIRE PERSONNEL BERSA:",
+      "La responsabilité civile suppose un dommage, un fait générateur et un lien de causalité.",
+    ].join("\\n");
+    const result = buildExperimentalBersaAnswer([
+      { role: "user", content: "Quels sont les éléments de la responsabilité civile ?" },
+    ], context);
+    expect(result.mode).toBe("evidence-synthesis");
+    expect(result.text).toContain("responsabilité civile");
+    expect(result.text).toContain("[Espace BERSA]");
+  });
+
+  it("uses local analysis as a distinct evidence category", () => {
+    const result = buildExperimentalBersaAnswer([
+      { role: "user", content: "Quel est le total des montants ?" },
+    ], "ANALYSE LOCALE DES DONNÉES:\nLe total calculé des montants est de 125.");
+    expect(result.mode).toBe("evidence-synthesis");
+    expect(result.text).toContain("[Analyse locale]");
+  });
+
   it("does not invent facts when no relevant passage exists", () => {
     const result = buildExperimentalBersaAnswer([{ role: "user", content: "Quel est le taux exact de croissance de cette province ?" }], "Aucune source exploitable.");
     expect(result.mode).toBe("insufficient-evidence");
