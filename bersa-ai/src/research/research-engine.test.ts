@@ -4,7 +4,7 @@ import { OPEN_ACCESS_DISCOVERY_DOMAINS, buildResearchQueries, buildSocialResearc
 describe("BERSA research engine planning", () => {
   it("builds bounded public social-network searches without implying private access", () => {
     const queries = buildSocialResearchQueries("intelligence artificielle en RDC");
-    expect(queries).toHaveLength(2);
+    expect(queries).toHaveLength(3);
     expect(queries[0]).toContain("site:reddit.com");
     expect(queries[0]).toContain("site:youtube.com");
     expect(queries[0]).toContain("site:x.com");
@@ -13,6 +13,9 @@ describe("BERSA research engine planning", () => {
     expect(queries[1]).toContain("site:instagram.com");
     expect(queries[1]).toContain("site:tiktok.com");
     expect(queries[1]).toContain("site:linkedin.com");
+    expect(queries[2]).toContain("site:reddit.com");
+    expect(queries[2]).toContain("site:quora.com");
+    expect(queries[2]).toContain("site:stackexchange.com");
     expect(buildSocialResearchQueries("IA")).toEqual([]);
   });
 
@@ -94,6 +97,17 @@ describe("BERSA research engine planning", () => {
     expect(ranked[0]?.provider).toBe("Google News");
     expect(ranked[0]?.publishedAt).toBe(source.publishedAt);
   });
+  it("returns one result per domain before allowing a second result from the same domain", () => {
+    const sources = [
+      { title: "Example A", url: "https://same.example/a", excerpt: "information pertinente", provider: "Bing" as const },
+      { title: "Example B", url: "https://same.example/b", excerpt: "information pertinente", provider: "Bing" as const },
+      { title: "Other", url: "https://other.example/a", excerpt: "information pertinente", provider: "Google" as const },
+    ];
+    const ranked = rankResearchSources(sources, "information pertinente", 3);
+    expect(ranked[0]?.url).not.toContain("same.example");
+    expect(ranked).toHaveLength(3);
+  });
+
   it("ranks official and scholarly sources above general encyclopedias", () => {
     const sources = [
       { title: "Overview", url: "https://fr.wikipedia.org/wiki/Test", excerpt: "RDC responsabilité pénale", provider: "DuckDuckGo" as const },
