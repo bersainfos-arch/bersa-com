@@ -19,9 +19,9 @@ const fixtures = vi.hoisted(() => {
     readRuntimeEnvironment: vi.fn(async () => ({})),
     authenticate: vi.fn(async () => ({ authenticated: true, identity: { userId: "f54939e1-c2fa-4c4e-9286-210c5ad4f9cd" } })),
     rpc: vi.fn(async () => ({ data: document, error: null })),
-    storageList: vi.fn(async (path: string) => path === "corpora"
+    storageList: vi.fn(async (path: string) => ({ data: path === "corpora"
       ? [{ name: "collection-a", id: null }]
-      : [{ name: documentId + ".json", id: "index-file" }]),
+      : [{ name: documentId + ".json", id: "index-file" }], error: null })),
     storageRemove: vi.fn(async (_paths: string[]) => ({ error: null as { message: string } | null })),
     tableDelete: vi.fn(async () => ({ data: [{ document_id: documentId }], error: null })),
     selectLimit: vi.fn(async () => ({ data: [], error: null })),
@@ -88,9 +88,9 @@ describe("BERSA quarantine permanent deletion", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fixtures.rpc.mockResolvedValue({ data: fixtures.document, error: null });
-    fixtures.storageList.mockImplementation(async (path: string) => path === "corpora"
+    fixtures.storageList.mockImplementation(async (path: string) => ({ data: path === "corpora"
       ? [{ name: "collection-a", id: null }]
-      : [{ name: fixtures.documentId + ".json", id: "index-file" }]);
+      : [{ name: fixtures.documentId + ".json", id: "index-file" }], error: null }));
     fixtures.storageRemove.mockResolvedValue({ error: null });
     fixtures.tableDelete.mockResolvedValue({ data: [{ document_id: fixtures.documentId }], error: null });
     fixtures.selectLimit.mockResolvedValue({ data: [], error: null });
