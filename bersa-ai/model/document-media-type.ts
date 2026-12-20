@@ -6,7 +6,11 @@ export function resolveBersaDocumentMediaType(
   bytes: Uint8Array,
 ): string {
   const declared = (String(declaredType || "").split(";")[0] ?? "").trim().toLowerCase();
-  if (declared && declared !== "application/octet-stream" && declared !== "binary/octet-stream") return declared;
+  const genericBinaryTypes = new Set([
+    "", "application/octet-stream", "binary/octet-stream",
+    "application/zip", "application/x-zip-compressed",
+  ]);
+  if (!genericBinaryTypes.has(declared)) return declared;
 
   const filename = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
     ?? contentDisposition.match(/filename="?([^";\r\n]+)"?/i)?.[1]
