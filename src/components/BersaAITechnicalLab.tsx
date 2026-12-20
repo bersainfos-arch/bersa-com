@@ -1215,7 +1215,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   function enqueueQuarantinedDocumentOcr(
     documentId: string,
-    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "ocr_partial" | "extraction_pending" | "acquisition_method">,
+    sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "extracted_characters" | "ocr_partial" | "extraction_pending" | "acquisition_method">,
   ) {
     if (quarantineOcrQueuedIdsRef.current.has(documentId)) return;
     quarantineOcrQueuedIdsRef.current.add(documentId);
@@ -1232,7 +1232,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     sourceOverride?: Pick<QuarantineDocument, "document_id" | "dossier_id" | "candidate_id" | "requested_url" | "final_url" | "media_type" | "ocr_partial" | "extraction_pending" | "acquisition_method">,
   ) {
     const source = sourceOverride || quarantineDocuments.find((item) => item.document_id === documentId);
-    if (!source || (source.ocr_partial !== true && source.extraction_pending !== true)
+    if (!source || (source.ocr_partial !== true && source.extraction_pending !== true && Number(source.extracted_characters) >= 200)
       || (source.media_type !== "application/pdf" && !source.media_type.startsWith("image/"))) {
       setQuarantineMessage("La reprise OCR est réservée aux PDF et images signalés comme partiels.");
       return;
@@ -1855,7 +1855,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Texte extrait</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Original</Button>
             {(quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.ocr_partial === true
-              || quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.extraction_pending === true) && <Button type="button" size="sm" variant="outline" disabled={quarantineOcrRetryBusy} onClick={() => enqueueQuarantinedDocumentOcr(quarantinePreview.document.documentId)}>
+              || quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.extraction_pending === true
+              || (quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.extracted_characters ?? 0) < 200)
+              && (quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.media_type === "application/pdf"
+                || quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.media_type.startsWith("image/")) && <Button type="button" size="sm" variant="outline" disabled={quarantineOcrRetryBusy} onClick={() => enqueueQuarantinedDocumentOcr(quarantinePreview.document.documentId)}>
               {quarantineOcrRetryBusy ? <LoaderCircle className="mr-1 size-3 animate-spin" /> : <RefreshCw className="mr-1 size-3" />}Reprendre OCR
             </Button>}
           </div>
@@ -1894,9 +1897,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         </div>}
         <div className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-2">
           <Button type="button" size="lg" variant="outline" className="min-h-11 w-full" onClick={() => setWorkflowStep(2)}>← Précédent</Button>
-          <Button type="button" size="lg" className="min-h-12 w-full whitespace-normal" disabled={qualityBusy || !humanIndexApproval || !qualityReport.length || qualityReport.some((item) => !item.valid)}
+          <Button type="button" size="lg" className="min-h-12 w-full whitespace-normal" disabled={qualityBusy || !qualityReport.length}
             onClick={() => setWorkflowStep(4)}>
-            <Database className="mr-2 size-4" />Continuer vers l’intégration →
+            <Database className="mr-2 size-4" />Suivant →
           </Button>
         </div>
       </section>}
@@ -1907,7 +1910,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           <span className="text-xs font-medium text-slate-700">Identifiant du corpus</span>
           <input value={corpusId} onChange={(event) => setCorpusId(event.target.value)} maxLength={65} className="h-11 w-full rounded-lg border px-3 text-sm" />
         </label>
-        <p className="text-xs text-slate-500">{qualityReport.filter((item) => item.valid).length} document(s) vérifié(s) · {new Set(quarantineDocuments.filter((item) => selectedQuarantineDocumentIds.includes(item.document_id)).map((item) => item.dossier_id)).size} dossier(s)</p>
+        <p className="text-xs text-slate-500">{qualityReport.filter((item) => item.valid).length} document(s) vérifié(s) · {qualityReport.filter((item) => !item.valid).length} document(s) à corriger · {new Set(quarantineDocuments.filter((item) => selectedQuarantineDocumentIds.includes(item.document_id)).map((item) => item.dossier_id)).size} dossier(s)</p>
+        {qualityReport.some((item) => !item.valid) && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Vous pouvez poursuivre la navigation. Les documents incomplets restent exclus de l’intégration tant que leur extraction n’est pas corrigée et vérifiée.</p>}
         {corpusMessage && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{corpusMessage}</p>}
         <div className="flex items-center justify-between border-t pt-3">
           <Button type="button" size="sm" variant="outline" onClick={() => setWorkflowStep(3)}>Précédent</Button>
