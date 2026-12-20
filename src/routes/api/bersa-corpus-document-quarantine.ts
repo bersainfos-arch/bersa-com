@@ -147,6 +147,7 @@ async function handleOperatorCheck(request) {
         // Older records may not have a metadata sidecar; their durable OCR flags remain authoritative.
       }
       const extractionComplete = document.extractionPending !== true
+        && document.extractionIncomplete !== true
         && document.ocrPartial !== true
         && !hasIncompleteExtractionWarnings(extractionWarnings);
       return Response.json({
