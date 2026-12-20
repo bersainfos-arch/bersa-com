@@ -32,7 +32,15 @@ describe("BERSA dossier document extraction", () => {
     expect(result.text).toContain("transformations institutionnelles");
   });
 
-  it("preserves Unicode text in JSON documents", () => {\n    const json = JSON.stringify({ title: "Étude scientifique", body: "العربية हिन्दी 中文 — Kinshasa" });\n    const result = extractBersaDocumentText(json, "application/json");\n    expect(result.extractionStatus).toBe("extracted");\n    expect(result.text).toContain("Étude scientifique");\n    expect(result.text).toContain("العربية हिन्दी 中文");\n  });\n\n  it("keeps a short but non-empty source extractable for quarantine", () => {
+  it("preserves Unicode text in JSON documents", () => {
+    const json = JSON.stringify({ title: "Étude scientifique", body: "العربية हिन्दी 中文 — Kinshasa" });
+    const result = extractBersaDocumentText(json, "application/json");
+    expect(result.extractionStatus).toBe("extracted");
+    expect(result.text).toContain("Étude scientifique");
+    expect(result.text).toContain("العربية हिन्दी 中文");
+  });
+
+  it("keeps a short but non-empty source extractable for quarantine", () => {
     const result = extractBersaDocumentText("<article><p>Texte bref.</p></article>", "application/xml", { minimumTextCharacters: 1 });
     expect(result.extractionStatus).toBe("extracted");
     expect(result.characterCount).toBeGreaterThan(0);
