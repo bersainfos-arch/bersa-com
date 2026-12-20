@@ -35,6 +35,10 @@ async function main(): Promise<void> {
   } as const;
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
   const blockers = [...admission.failures];
+  for (const diagnostic of admission.rejectionDiagnostics.slice(-5)) {
+    const reasons = diagnostic.reasons.map((item) => item.reason + " (" + item.count + ")").join(" ; ");
+    blockers.push("Dernier rejet " + diagnostic.dossierId + " du " + diagnostic.recordedAt + " : " + reasons);
+  }
   const micro = BERSA_CAPACITY_CANDIDATES.find(
     (candidate) => candidate.config.name === "BERSA-MICRO",
   );
@@ -102,6 +106,7 @@ async function main(): Promise<void> {
     trainingCoverageReady: coverageReady,
     admissionPassed: admission.passed,
     admissionFailures: admission.failures,
+    rejectionDiagnostics: admission.rejectionDiagnostics,
     tokenizerPrepared,
     blockers: [...new Set(blockers)],
     modelWeightsAllocated: false,
