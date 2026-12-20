@@ -147,6 +147,7 @@ jobs:
             exit 1
           fi
           printf '%s' "$VITE_SUPABASE_PUBLISHABLE_KEY" | bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY --config .output/server/wrangler.json
+          printf '%s' "$VITE_SUPABASE_PUBLISHABLE_KEY" | bunx wrangler secret put VITE_SUPABASE_PUBLISHABLE_KEY --config .output/server/wrangler.json
 
       - name: Déployer le Worker BERSA
         if: steps.credentials.outputs.available == 'true'
@@ -243,6 +244,10 @@ jobs:
           if (health.worker !== "bersa" || typeof health.privateServerConfigured !== "boolean") {
             throw new Error("Contrat de santé BERSA invalide après déploiement.");
           }
+          if (health.diagnostics?.edgeEnabled && (!health.diagnostics.edgeUrlConfigured || !health.diagnostics.edgeKeyConfigured)) {
+            throw new Error("Configuration Edge incomplète : " + JSON.stringify(health.diagnostics));
+          }
+          console.log("Diagnostic de configuration BERSA (sans secret) :", JSON.stringify(health.diagnostics ?? {}));
           if (health.status === "ready" && (status !== "200" || health.privateServerConfigured !== true)) {
             throw new Error("Contrat de santé incohérent : moteur annoncé prêt sans configuration valide.");
           }
