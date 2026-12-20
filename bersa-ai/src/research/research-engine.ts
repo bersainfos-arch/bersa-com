@@ -80,6 +80,12 @@ export function buildResearchQueries(query: string): string[] {
   queries.push(normalized + " site officiel article publication informations site institutionnel article en ligne texte intégral (site:journalofficiel.cd OR site:justice.gouv.cd OR site:presidence.cd OR site:assemblee-nationale.cd OR site:senat.cd OR site:un.org OR site:who.int OR site:unesco.org OR site:worldbank.org OR site:afdb.org OR site:radiookapi.net OR site:acp.cd OR site:actualite.cd)");
   queries.push(normalized + " article scientifique publication revue texte intégral (site:ajol.info OR site:doaj.org OR site:pubmed.ncbi.nlm.nih.gov OR site:pmc.ncbi.nlm.nih.gov OR site:recol.cd OR site:unikin.ac.cd OR site:hal.science OR site:zenodo.org OR site:core.ac.uk OR site:arxiv.org OR site:openalex.org)");
   queries.push(normalized + " document PDF dépôt archive bibliothèque numérique open access (site:openknowledge.worldbank.org OR site:documents.worldbank.org OR site:unesdoc.unesco.org OR site:iris.who.int OR site:fao.org OR site:unicef.org OR site:digitallibrary.un.org OR site:doaj.org OR site:ajol.info OR site:hal.science OR site:openaire.eu OR site:zenodo.org OR site:archive.org)");
+  // Les éditeurs de textes, médias d'analyse et plateformes de publication sont
+  // interrogés séparément pour ne pas laisser les seuls portails institutionnels dominer.
+  queries.push(normalized + " article analyse enquête interview texte intégral (site:medium.com OR site:substack.com OR site:theconversation.com OR site:africanarguments.org OR site:radiookapi.net OR site:actualite.cd OR site:mediacongo.net OR site:deskeco.com OR site:zoom-eco.net OR site:7sur7.cd OR site:acp.cd OR site:jeuneafrique.com OR site:france24.com OR site:dw.com OR site:bbc.com)");
+  // Discussions publiques, forums et retours d'expérience sont collectés séparément
+  // et restent identifiés comme témoignages, non comme preuves institutionnelles.
+  queries.push(normalized + " discussion débat forum témoignages expériences opinions (site:reddit.com OR site:quora.com OR site:stackexchange.com OR site:stackoverflow.com OR site:researchgate.net OR site:academia.edu OR site:medium.com OR site:substack.com OR site:wordpress.com OR site:blogspot.com)");
   for (const domains of OPEN_ACCESS_DOMAIN_BATCHES) {
     queries.push(normalized + " (article OR publication OR information OR rapport OR étude OR full text) (" + domains.map((domain) => "site:" + domain).join(" OR ") + ")");
   }
@@ -212,14 +218,39 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
   const selected: T[] = [];
   const domainCounts = new Map<string, number>();
   const maxResults = Math.max(1, Math.min(30, limit));
-  // Première passe : une source par domaine pour éviter les pages répétées.
+  const category = (item: (typeof ranked)[number]): string => {
+    const host = item.host;
+    if (["reddit.com", "quora.com", "stackexchange.com", "stackoverflow.com", "youtube.com", "youtu.be", "x.com", "twitter.com", "facebook.com", "instagram.com", "tiktok.com", "linkedin.com", "medium.com", "substack.com", "wordpress.com", "blogspot.com", "researchgate.net", "academia.edu"].some((domain) => isDomain(host, domain))) return "discussion";
+    if (isDomain(host, "wikipedia.org") || isDomain(host, "wikisource.org")) return "encyclopedia";
+    if (["OpenAlex", "Crossref", "Europe PMC", "arXiv", "HAL", "Zenodo", "OpenAIRE"].includes(item.source.provider)) return "scholarly";
+    if (item.source.provider === "Google News" || item.source.provider === "GDELT"
+      || ["radiookapi.net", "actualite.cd", "mediacongo.net", "deskeco.com", "zoom-eco.net", "7sur7.cd", "acp.cd", "jeuneafrique.com", "france24.com", "dw.com", "bbc.com"].some((domain) => isDomain(host, domain))) return "news";
+    if (/\\.gov$|\\.gov\\.|\\.gouv\\.|\\.go\\.[a-z]{2,}$|\\.gov\\.[a-z]{2,}$/.test(host)
+      || ["un.org", "who.int", "unesco.org", "worldbank.org", "afdb.org", "imf.org", "oecd.org", "ohchr.org", "au.int", "justice.gouv.cd", "journalofficiel.cd"].some((domain) => isDomain(host, domain))) return "official";
+    return "web";
+  };
+  const categories = ["official", "scholarly", "web", "news", "encyclopedia", "discussion"];
+  // Une première passe réserve de la place aux différentes familles de sources.
+  // Ainsi Wikipédia et les discussions publiques ne disparaissent pas derrière
+  // des dizaines de résultats institutionnels issus des moteurs généralistes.
+  for (const name of categories) {
+    let count = 0;
+    for (const item of ranked) {
+      if (category(item) !== name || (domainCounts.get(item.host) ?? 0) !== 0) continue;
+      selected.push(item.source);
+      domainCounts.set(item.host, 1);
+      if (++count >= 3 || selected.length >= maxResults) break;
+    }
+    if (selected.length >= maxResults) return selected;
+  }
+  // Compléter par pertinence, en privilégiant toujours les nouveaux domaines.
   for (const item of ranked) {
     if ((domainCounts.get(item.host) ?? 0) !== 0) continue;
     selected.push(item.source);
     domainCounts.set(item.host, 1);
     if (selected.length >= maxResults) return selected;
   }
-  // Deuxième passe : une seconde page n’est admise que si la diversité est préservée.
+  // Deuxième page d'un même domaine uniquement si des domaines nouveaux manquent.
   for (const item of ranked) {
     if ((domainCounts.get(item.host) ?? 0) !== 1) continue;
     selected.push(item.source);
