@@ -9,7 +9,6 @@ export interface BersaMicroPilotConfig {
   readonly corpusId: string;
   readonly versionId: string;
   readonly epochs: number;
-  readonly maximumTrainingExamplesPerEpoch: number;
   readonly maximumTokenizerArtifactBytes: number;
 }
 
@@ -35,16 +34,12 @@ export function parseBersaMicroPilotConfig(input: {
   readonly corpusId: unknown;
   readonly versionId: unknown;
   readonly epochs: unknown;
-  readonly maximumTrainingExamplesPerEpoch: unknown;
   readonly maximumTokenizerArtifactBytes: unknown;
 }): BersaMicroPilotConfig {
   return {
     corpusId: safeIdentifier("BERSA_TRAINING_CORPUS_ID", input.corpusId),
     versionId: safeIdentifier("BERSA_TRAINING_VERSION_ID", input.versionId),
     epochs: boundedPositiveInteger("BERSA_TRAINING_EPOCHS", input.epochs, 3),
-    maximumTrainingExamplesPerEpoch: boundedPositiveInteger(
-      "BERSA_TRAINING_MAX_EXAMPLES", input.maximumTrainingExamplesPerEpoch, 512,
-    ),
     maximumTokenizerArtifactBytes: boundedPositiveInteger(
       "BERSA_TRAINING_MAX_TOKENIZER_BYTES", input.maximumTokenizerArtifactBytes, 16 * 1024 * 1024,
     ),
