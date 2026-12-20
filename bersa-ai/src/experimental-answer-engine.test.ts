@@ -15,7 +15,8 @@ describe("BERSA experimental answer engine", () => {
     const result = buildExperimentalBersaAnswer([{ role: "user", content: "Explique la gouvernance publique et la responsabilité des institutions." }], context);
     expect(result.mode).toBe("evidence-synthesis");
     expect(result.text).toContain("transparence");
-    expect(result.text).toContain("[1]");
+    expect(result.text).not.toContain("[1]");
+    expect(result.text).toContain("transparence");
     expect(result.text).toContain("Voici l’essentiel");
     expect(result.text).not.toContain("- La gouvernance");
   });
@@ -44,7 +45,7 @@ describe("BERSA experimental answer engine", () => {
       "Contenu disponible : La responsabilité civile vise à réparer les conséquences d'un dommage causé à autrui par un fait générateur et un lien de causalité.",
     ].join("\\n"));
     expect(result.mode).toBe("evidence-synthesis");
-    expect(result.text).toContain("[1]");
+    expect(result.text).not.toContain("[1]");
     expect(result.text).toContain("responsabilité civile");
   });
 
