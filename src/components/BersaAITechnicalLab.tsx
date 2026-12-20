@@ -1286,6 +1286,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
           completedPendingDocumentId: documentId,
           ocrText: ocr.text,
           ocrPagesScanned: ocr.pagesScanned,
+          ocrTotalPages: ocr.totalPages,
           ocrPartial: ocr.warnings.some((warning) => /limité aux|limité au plafond|peut être incomplet|interrompu/i.test(warning)),
             ocrWarnings: ocr.warnings,
         }),
