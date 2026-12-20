@@ -189,7 +189,6 @@ describe("BERSA streaming durable trainer", () => {
         store,
         checkpointPrefix: "training/bersa-micro-smoke",
         epochs: 1,
-        shuffleSeed: 2026,
       },
     );
 
