@@ -1620,34 +1620,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
                   <span className="mt-1 block text-[10px] text-slate-400">SHA-256 : {document.sha256.slice(0, 18)}…</span>
                 </span>
               </label>
-              <div className="flex shrink-0 flex-col gap-1">
-                {(document.ocr_partial === true || document.extraction_pending === true || document.extracted_characters < 200)
-                  && (document.media_type === "application/pdf" || document.media_type.startsWith("image/"))
-                  && <Button type="button" size="sm" variant="outline" className="min-h-9 px-2 text-[10px]"
-                    disabled={quarantineOcrRetryBusy}
-                    onClick={() => enqueueQuarantinedDocumentOcr(document.document_id, document)}>
-                    {quarantineOcrRetryBusy ? <LoaderCircle className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}OCR
-                  </Button>}
-                <Button type="button" size="sm" variant="outline" disabled={quarantinePreviewBusy}
-                  onClick={() => void openQuarantinedDocument(document.document_id)}><BookOpen className="size-4" /></Button>
-              </div>
             </div>)}
           </div>}
-        {quarantinePreview && <div className="space-y-2 rounded-xl border bg-slate-50 p-3">
-          <p className="text-xs font-semibold">Aperçu du document</p>
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-slate-700">{quarantinePreview.content}</pre>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={downloadQuarantinedText}><Download className="mr-1 size-3" />Texte extrait</Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => void downloadQuarantinedOriginal(quarantinePreview.document.documentId)}><FileText className="mr-1 size-3" />Original</Button>
-            {(quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.ocr_partial === true
-              || quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.extraction_pending === true
-              || (quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.extracted_characters ?? 0) < 200)
-              && (quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.media_type === "application/pdf"
-                || quarantineDocuments.find((item) => item.document_id === quarantinePreview.document.documentId)?.media_type.startsWith("image/")) && <Button type="button" size="sm" variant="outline" disabled={quarantineOcrRetryBusy} onClick={() => enqueueQuarantinedDocumentOcr(quarantinePreview.document.documentId)}>
-              {quarantineOcrRetryBusy ? <LoaderCircle className="mr-1 size-3 animate-spin" /> : <RefreshCw className="mr-1 size-3" />}Reprendre OCR
-            </Button>}
-          </div>
-        </div>}
         <div className="grid grid-cols-2 gap-3 border-t pt-3">
           <Button type="button" size="lg" variant="outline" className="min-h-12 w-full justify-center" onClick={() => setWorkflowStep(1)}>← Précédent</Button>
           <Button type="button" size="lg" className="min-h-12 w-full justify-center" disabled={!selectedQuarantineDocumentIds.length || quarantineListBusy || quarantineBusy} onClick={() => setWorkflowStep(3)}>Suivant →</Button>
