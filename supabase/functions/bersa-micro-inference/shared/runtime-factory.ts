@@ -2,13 +2,13 @@
  * BERSA model runtime factory.
  * Connects the versioned INT8 artifact store to the bounded native runtime.
  */
-import type { BersaModelConfig } from "./architecture";
-import type { BersaArtifactStore } from "./artifact-store";
-import { loadBersaModelWeightsFromArtifacts } from "./artifact-model-loader";
+import type { BersaModelConfig } from "./architecture.ts";
+import type { BersaArtifactStore } from "./artifact-store.ts";
+import { loadBersaModelWeightsFromArtifacts } from "./artifact-model-loader.ts";
 import {
   BersaModelRuntime,
   type BersaRuntimeOptions,
-} from "./runtime";
+} from "./runtime.ts";
 
 export interface BersaRuntimeArtifactOptions {
   readonly prefix: string;
