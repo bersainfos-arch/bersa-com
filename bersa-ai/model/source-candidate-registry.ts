@@ -38,7 +38,6 @@ interface RegistryDocument {
 export interface BersaCandidateRegistryOptions {
   /** Safe storage prefix, e.g. "corpus/candidate-registry". */
   readonly prefix: string;
-  readonly maximumCandidatesPerDossier?: number;
   readonly now?: () => Date;
 }
 
@@ -145,10 +144,6 @@ export async function registerBersaDiscoveredCandidates(
   discovered: readonly BersaSourceCandidate[],
 ): Promise<BersaCandidateRegistryImportResult> {
   if (!DOSSIERS.has(dossierId)) throw new Error("Unknown BERSA training dossier.");
-  const maximum = options.maximumCandidatesPerDossier ?? 50_000;
-  if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 250_000) {
-    throw new Error("maximumCandidatesPerDossier must be between 1 and 250000.");
-  }
   const key = registryKey(options.prefix, dossierId);
   const existingBytes = await store.get(key);
   let existing: BersaRegisteredCandidate[] = [];
@@ -195,7 +190,6 @@ export async function registerBersaDiscoveredCandidates(
       inserted += 1;
     }
   }
-  if (byUrl.size > maximum) throw new Error("BERSA candidate registry capacity exceeded; no data was written.");
   const candidates = [...byUrl.values()].sort((a, b) =>
     a.dossierId.localeCompare(b.dossierId) || a.canonicalUrl.localeCompare(b.canonicalUrl));
   const document: RegistryDocument = {
