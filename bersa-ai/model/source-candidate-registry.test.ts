@@ -70,14 +70,14 @@ describe("BERSA persistent candidate registry", () => {
     await expect(readBersaCandidateRegistry(store, { prefix: "candidates" }, "unknown")).rejects.toThrow("Unknown BERSA");
   });
 
-  it("does not overwrite the registry when the capacity would be exceeded", async () => {
+  it("accepts more than one thousand sources without a fixed registry capacity", async () => {
     const store = new MemoryStore();
-    await registerBersaDiscoveredCandidates(store, { prefix: "candidates", maximumCandidatesPerDossier: 1 }, "science", [candidate()]);
-    const before = store.values.get("candidates/science.json")!.slice();
-    await expect(registerBersaDiscoveredCandidates(store, { prefix: "candidates", maximumCandidatesPerDossier: 1 }, "science", [
-      candidate("https://example.org/another"),
-    ])).rejects.toThrow("capacity");
-    expect(store.values.get("candidates/science.json")).toEqual(before);
+    const discovered = Array.from({ length: 1001 }, (_, index) =>
+      candidate("https://example.org/article-" + index));
+    const result = await registerBersaDiscoveredCandidates(store, { prefix: "candidates" }, "science", discovered);
+    expect(result.inserted).toBe(1001);
+    expect(result.total).toBe(1001);
+    expect(await readBersaCandidateRegistry(store, { prefix: "candidates" }, "science")).toHaveLength(1001);
   });
 
   it("rejects unsafe URLs and unsafe storage prefixes", async () => {
