@@ -3,7 +3,7 @@
  * The tokenizer is trained on the training split only; validation and test texts
  * are encoded with that frozen tokenizer.
  */
-import { corpusFingerprint, type PreparedCorpusRecord, type CorpusSplit } from "../src/corpus-preparation";
+import { corpusFingerprint, corpusSourceGroupFingerprint, type PreparedCorpusRecord, type CorpusSplit } from "../src/corpus-preparation";
 import { trainBersaTokenizerFromSource, trainBersaTokenizerFromAsyncSource, type BersaTokenizer, type BersaTokenizerCheckpointAdapter } from "./tokenizer";
 import type { BersaModelConfig } from "./architecture";
 import { BERSA_TRAINING_MEMORY_LIMIT_BYTES, planBersaAdafactorSequenceLength, type BersaTrainingMemoryPlan } from "./adafactor-memory-budget";
@@ -176,6 +176,7 @@ export function prepareBersaDatasetStream(
   return {
     tokenizer,
     sequenceLength,
+    partitionAdjustments: partitionRepair.adjustments,
     createTrainingExamples: createSplit("train"),
     createValidationExamples: createSplit("validation"),
     createTestExamples: createSplit("test"),
@@ -183,9 +184,18 @@ export function prepareBersaDatasetStream(
 }
 
 
+export interface BersaDatasetPartitionAdjustment {
+  readonly sourceGroupFingerprint: string;
+  readonly from: "train";
+  readonly to: "validation" | "test";
+  readonly recordIds: readonly string[];
+}
+
 export interface BersaAsyncDatasetStream {
   readonly tokenizer: BersaTokenizer;
   readonly sequenceLength: number;
+  /** Document-level held-out reassignments, never URL-fragment splits. */
+  readonly partitionAdjustments: readonly BersaDatasetPartitionAdjustment[];
   createTrainingExamples(): AsyncGenerator<BersaTrainingExample, void, undefined>;
   createValidationExamples(): AsyncGenerator<BersaTrainingExample, void, undefined>;
   createTestExamples(): AsyncGenerator<BersaTrainingExample, void, undefined>;
@@ -246,6 +256,86 @@ export function splitBersaSingleDocumentPilotRecord(
   });
 }
 
+function bersaRecordSourceGroupFingerprint(record: PreparedCorpusRecord): string {
+  return record.sourceUrl
+    ? corpusSourceGroupFingerprint(record.sourceUrl)
+    : corpusFingerprint(`record:${record.id}`);
+}
+
+async function planBersaMissingEvaluationPartitions(
+  readRecords: () => AsyncIterable<PreparedCorpusRecord>,
+): Promise<{
+  readonly overrides: ReadonlyMap<string, "validation" | "test">;
+  readonly adjustments: readonly BersaDatasetPartitionAdjustment[];
+}> {
+  const groups = new Map<string, {
+    split: CorpusSplit;
+    recordIds: string[];
+    dossierIds: Set<string>;
+  }>();
+  for await (const record of readRecords()) {
+    const sourceGroupFingerprint = bersaRecordSourceGroupFingerprint(record);
+    const existing = groups.get(sourceGroupFingerprint);
+    if (existing && existing.split !== record.split) {
+      throw new Error("BERSA corpus assigns one canonical source group to multiple dataset partitions.");
+    }
+    const group = existing ?? {
+      split: record.split,
+      recordIds: [],
+      dossierIds: new Set<string>(),
+    };
+    group.recordIds.push(record.id);
+    group.dossierIds.add(record.dossierId ?? "general");
+    groups.set(sourceGroupFingerprint, group);
+  }
+  if (groups.size === 0) throw new Error("BERSA corpus has no admitted source groups.");
+
+  const overrides = new Map<string, "validation" | "test">();
+  const adjustments: BersaDatasetPartitionAdjustment[] = [];
+  for (const target of ["validation", "test"] as const) {
+    if ([...groups.values()].some((group) => group.split === target)) continue;
+
+    const remainingTrainGroupsByDossier = new Map<string, number>();
+    for (const [fingerprint, group] of groups) {
+      if (group.split !== "train" || overrides.has(fingerprint)) continue;
+      for (const dossierId of group.dossierIds) {
+        remainingTrainGroupsByDossier.set(
+          dossierId,
+          (remainingTrainGroupsByDossier.get(dossierId) ?? 0) + 1,
+        );
+      }
+    }
+    const candidates = [...groups.entries()].filter(([fingerprint, group]) =>
+      group.split === "train" && !overrides.has(fingerprint)
+      && [...group.dossierIds].every((dossierId) =>
+        (remainingTrainGroupsByDossier.get(dossierId) ?? 0) > 1,
+      ),
+    );
+    candidates.sort((left, right) => {
+      const leftDossierCount = left[1].dossierIds.size;
+      const rightDossierCount = right[1].dossierIds.size;
+      if (leftDossierCount !== rightDossierCount) return leftDossierCount - rightDossierCount;
+      const leftCapacity = Math.max(...[...left[1].dossierIds].map((id) => remainingTrainGroupsByDossier.get(id) ?? 0));
+      const rightCapacity = Math.max(...[...right[1].dossierIds].map((id) => remainingTrainGroupsByDossier.get(id) ?? 0));
+      return rightCapacity - leftCapacity || left[0].localeCompare(right[0]);
+    });
+    const selected = candidates[0];
+    if (!selected) {
+      throw new Error(
+        `BERSA corpus has no safe document group to create the missing ${target} partition without removing the last training source from a dossier.`,
+      );
+    }
+    overrides.set(selected[0], target);
+    adjustments.push({
+      sourceGroupFingerprint: selected[0],
+      from: "train",
+      to: target,
+      recordIds: [...selected[1].recordIds],
+    });
+  }
+  return { overrides, adjustments };
+}
+
 /**
  * Prepare a repeatable async dataset from durable corpus storage.
  * Tokenizer statistics are built exclusively from train records; validation
@@ -262,6 +352,8 @@ export async function prepareBersaAsyncDatasetStream(
     readonly tokenizerCheckpoint?: BersaTokenizerCheckpointAdapter;
     readonly corpusFingerprint?: string;
     readonly singleDocumentPilot?: boolean;
+    /** Reassign whole source groups from train only when validation/test partitions are absent. */
+    readonly repairMissingEvaluationSplits?: boolean;
   } = {},
 ): Promise<BersaAsyncDatasetStream> {
   const vocabularySize = options.vocabularySize ?? 32_000;
@@ -271,6 +363,12 @@ export async function prepareBersaAsyncDatasetStream(
     || !Number.isSafeInteger(stride) || stride <= 0) {
     throw new Error("Dataset sequence length and stride must be positive integers.");
   }
+  if (options.singleDocumentPilot && options.repairMissingEvaluationSplits) {
+    throw new Error("BERSA dataset cannot combine single-document segmentation with document-level partition repair.");
+  }
+  const partitionRepair = options.repairMissingEvaluationSplits
+    ? await planBersaMissingEvaluationPartitions(readRecords)
+    : { overrides: new Map<string, "validation" | "test">(), adjustments: [] as BersaDatasetPartitionAdjustment[] };
   const datasetReadRecords: () => AsyncIterable<PreparedCorpusRecord> = options.singleDocumentPilot
     ? async function* () {
       // Split one source record at a time. Never materialize the full corpus:
@@ -284,7 +382,14 @@ export async function prepareBersaAsyncDatasetStream(
         throw new Error("BERSA document-segment pilot requires at least one admitted source document.");
       }
     }
-    : readRecords;
+    : partitionRepair.overrides.size > 0
+      ? async function* () {
+        for await (const record of readRecords()) {
+          const targetSplit = partitionRepair.overrides.get(bersaRecordSourceGroupFingerprint(record));
+          yield targetSplit ? { ...record, split: targetSplit } : record;
+        }
+      }
+      : readRecords;
   const tokenizer = await trainBersaTokenizerFromAsyncSource(async function* () {
     let foundTrainingRecord = false;
     for await (const record of datasetReadRecords()) {
