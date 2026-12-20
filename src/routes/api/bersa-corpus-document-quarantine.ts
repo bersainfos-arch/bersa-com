@@ -726,6 +726,13 @@ async function handleQuarantine(request) {
     return null;
   })();
   const isBinaryExtraction = isPdf || isImage || isDocx || Boolean(officeArchiveFormat);
+  if (["doc", "xls", "ppt"].includes(fileExtension)
+    || ["application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint"].includes(contentType)) {
+    return Response.json({
+      error: "Ce format Office ancien (.doc, .xls ou .ppt) est un conteneur binaire non extractible de façon fiable ici. Enregistrez-le en DOCX, XLSX, PPTX ou PDF ; le texte ne sera jamais inventé ni déclaré complet.",
+      unsupportedFormat: fileExtension || contentType,
+    }, { status: 415 });
+  }
   if (!["base64", "text"].includes(sourceEncoding)) {
     return Response.json({ error: "Encodage du fichier non pris en charge." }, { status: 415 });
   }
@@ -810,6 +817,12 @@ async function handleQuarantine(request) {
           maximumOutputCharacters: 500_000,
           minimumTextCharacters: 1,
         });
+    if (nativeExtraction.extractionStatus === "unsupported") {
+      return Response.json({
+        error: "Format non pris en charge ou fichier illisible. Le texte original n'a pas été altéré ; utilisez PDF, DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF, EPUB, image ou un format texte.",
+        extractionWarnings: nativeExtraction.warnings || [],
+      }, { status: 415 });
+    }
     const suppliedOcrText = typeof payload.ocrText === "string" ? payload.ocrText.trim() : "";
     const suppliedOcrWarnings = Array.isArray(payload.ocrWarnings)
       ? payload.ocrWarnings.filter((warning) => typeof warning === "string").slice(0, 50).map((warning) => warning.slice(0, 500))
