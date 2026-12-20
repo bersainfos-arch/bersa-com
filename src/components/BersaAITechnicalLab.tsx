@@ -846,7 +846,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           const { runBersaDocumentOcr } = await import("../../bersa-ai/model/document-ocr");
           const ocr = await runBersaDocumentOcr(quarantinePdfFile, {
             maximumPdfPages: 30_000,
-            maximumImageDimension: 1400,
+            maximumImageDimension: 1600,
             onProgress: (progress, status) => {
               setQuarantineMessage(status + " · " + Math.round(progress * 100) + "%");
             },
@@ -1095,7 +1095,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
             const { runBersaDocumentOcr } = await import("../../bersa-ai/model/document-ocr");
             const ocr = await runBersaDocumentOcr(file, {
               maximumPdfPages: 30_000,
-              maximumImageDimension: 1400,
+              maximumImageDimension: 1600,
               onProgress: (progress, status) => {
                 setQuarantineMessage(status + " · " + Math.round(progress * 100) + "%");
               },
