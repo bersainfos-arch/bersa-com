@@ -52,6 +52,9 @@ async function main(): Promise<void> {
       sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
       // Use the corpus' real held-out partitions; never split one source across all three.
       singleDocumentPilot: false,
+      // When the durable corpus has no held-out partitions, move whole canonical source groups out of train.
+      // This keeps every document intact and prevents URL-level leakage between train/validation/test.
+      repairMissingEvaluationSplits: true,
       repairMissingEvaluationSplits: true,
     },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
