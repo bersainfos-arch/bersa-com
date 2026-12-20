@@ -1024,7 +1024,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (!downloadResponse.ok && source.final_url && source.final_url !== requestedSourceUrl) {
         downloadResponse = await downloadFromSource(source.final_url);
       }
-      const responseMediaType = (downloadResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      const responseMediaType = (downloadResponse.headers.get("content-type") || "").split(";")[0]?.trim().toLowerCase() || "";
       const unexpectedChallenge = (responseMediaType === "text/html" && source.media_type !== "text/html")
         || (responseMediaType === "application/json" && source.media_type !== "application/json");
       if (source.acquisition_method !== "manual_text" && !usedManualFallback
