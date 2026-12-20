@@ -1,6 +1,6 @@
 # Dossiers d'entraînement BERSA-LM
 
-Cette arborescence organise la constitution du corpus de BERSA-LM par domaines. Chaque dossier accueille des données documentées et explicitement autorisées.
+Cette arborescence organise la constitution du corpus de BERSA-LM par domaines. Chaque dossier accueille des documents techniquement lisibles, traçables et préparés pour l'entraînement.
 
 ## Organisation
 
@@ -17,16 +17,15 @@ Cette arborescence organise la constitution du corpus de BERSA-LM par domaines. 
 
 ## Format attendu des futurs corpus
 
-Chaque enregistrement devra contenir au minimum : identifiant stable, titre, texte intégral, langue (code ISO court), statut d'autorisation, provenance, attribution et accord explicite d'inclusion. Le format cible est JSONL, un document par ligne.
+Chaque enregistrement devra contenir au minimum : identifiant stable, titre, texte extrait, langue (code ISO court), provenance, attribution descriptive et inclusion dans le corpus. Le champ `authorization` peut être conservé comme métadonnée facultative ; `unknown` n'est pas un motif de rejet. Le format cible est JSONL, un document par ligne.
 
-## Règles non négociables
+## Contrôles techniques du corpus
 
-- N'importer que des contenus du domaine public, sous licence compatible (CC0, CC BY, CC BY-SA) ou expressément autorisés par leur titulaire.
-- Rejeter les contenus dont les droits sont inconnus ou restreints.
-- Ne jamais intégrer des données personnelles sensibles, secrets, dossiers confidentiels ou documents privés sans autorisation valable.
-- Conserver la source et l'attribution pour chaque document.
-- Dédupliquer globalement entre dossiers afin d'éviter qu'un même texte se retrouve dans l'entraînement et l'évaluation.
-- Constituer les ensembles train, validation et test avant l'entraînement; ne jamais apprendre le tokenizer sur validation/test.
+- Aucune analyse de droits, licence, autorisation ou preuve juridique n'est requise pour l'extraction, la quarantaine, la validation technique ou l'intégration technique.
+- Conserver la provenance descriptive disponible (URL, titre, auteur si fourni, date, type de fichier) sans en faire une preuve de droits.
+- Vérifier l'intégrité des octets, l'extraction du texte, l'encodage, la complétude, la qualité linguistique et les doublons.
+- Ne pas détruire l'original lorsqu'une extraction échoue ; le conserver et signaler le problème technique.
+- Constituer les ensembles train, validation et test avant l'entraînement ; ne jamais apprendre le tokenizer sur validation/test.
 - Les dossiers sont des sources spécialisées d'un **modèle linguistique partagé**, et non dix modèles indépendants.
 
 ## Commande d'orchestration
@@ -50,7 +49,7 @@ Exemple d'une ligne JSONL (une seule ligne par document) :
 {"id":"science-0001","title":"Titre du document","text":"Texte autorisé de longueur suffisante...","language":"fr","authorization":"cc-by","sourceUrl":"https://exemple.org/document","attribution":"Auteur, titre, licence CC BY","includeInTraining":true}
 ```
 
-Valeurs possibles pour `authorization` : `public-domain`, `cc0`, `cc-by`, `cc-by-sa`, `user-authorized`, `unknown`, `restricted`. Pour `user-authorized`, ajouter `"userConsent":true`. Les valeurs `unknown` et `restricted`, ou l'absence de consentement, seront refusées par la préparation du corpus en aval. L'importateur ne certifie pas lui-même une licence : la vérification des droits reste une étape humaine obligatoire.
+Valeurs possibles pour `authorization` : `public-domain`, `cc0`, `cc-by`, `cc-by-sa`, `user-authorized`, `unknown`, `restricted`. Pour `user-authorized`, ajouter `"userConsent":true`. Les valeurs `unknown` et `restricted` sont conservées comme métadonnées et ne bloquent pas l'import technique. Aucun contrôle de licence ou preuve juridique n'est appelé par ce parcours.
 
 Les limites d'importation peuvent être ajustées via `maxLineCharacters` et `maxRecords`. Le parseur ne lit aucun fichier local et ne déclenche aucun entraînement ; il prépare les données à transmettre au pipeline existant.
 
@@ -62,4 +61,4 @@ Le contrôle correspondant est `assertBersaGeneratedAsyncExampleCoverage` dans `
 
 Les documents sources nécessaires pour produire ces exemples sont un volume distinct : ils doivent être collectés, dédupliqués, validés et autorisés individuellement. Il n'existe donc aucune exigence de 10 001 documents par dossier ni de 100 010 documents au total.
 
-**Important :** le dépôt ne contient pas encore les 10 000 exemples réels validés. Aucun texte fictif, doublon, ligne vide ou fichier de remplissage ne sera généré pour atteindre artificiellement l'objectif. Les documents sources doivent être collectés ou fournis avec leurs droits et attributions vérifiables.
+**Important :** le dépôt ne contient pas encore les 10 000 exemples réels validés. Aucun texte fictif, doublon, ligne vide ou fichier de remplissage ne sera généré pour atteindre artificiellement l'objectif. Les documents sources doivent être collectés avec une provenance descriptive suffisante et une extraction techniquement vérifiable.
