@@ -133,9 +133,27 @@ async function handleOperatorCheck(request) {
             && originalBytes.byteLength === Number(document.sourceByteLength);
         }
       }
-      return Response.json({ document, content, integrityVerified: true, originalIntegrityVerified, trainingEligible: document.trainingEligible }, {
-        headers: { "cache-control": "no-store" },
-      });
+      let extractionWarnings = [];
+      const metadataPath = "metadata/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".json";
+      try {
+        const { data: metadataFile } = await supabaseAdmin.storage.from(BUCKET).download(metadataPath);
+        if (metadataFile) {
+          const metadata = JSON.parse(await metadataFile.text());
+          extractionWarnings = Array.isArray(metadata?.extractionWarnings)
+            ? metadata.extractionWarnings.filter((warning) => typeof warning === "string").slice(0, 50)
+            : [];
+        }
+      } catch {
+        // Older records may not have a metadata sidecar; their durable OCR flags remain authoritative.
+      }
+      const extractionComplete = document.extractionPending !== true
+        && document.ocrPartial !== true
+        && !hasIncompleteExtractionWarnings(extractionWarnings);
+      return Response.json({
+        document, content, integrityVerified: true, originalIntegrityVerified,
+        trainingEligible: document.trainingEligible === true && extractionComplete,
+        extractionComplete, extractionWarnings,
+      }, { headers: { "cache-control": "no-store" } });
     }
     if (!DOSSIERS.has(dossierId)) {
       return Response.json({ error: "Précisez un dossier BERSA valide." }, { status: 400 });
@@ -239,6 +257,12 @@ async function readBoundedBody(request) {
 async function sha256Hex(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** A capped, partial or low-confidence extraction must never enter training as complete text. */
+function hasIncompleteExtractionWarnings(warnings) {
+  return Array.isArray(warnings) && warnings.some((warning) =>
+    typeof warning === "string" && /limité au plafond|limité aux? \d+|peut être incomplet|ocr partiel|confiance OCR faible|confiance faible|interrompu/i.test(warning));
 }
 
 /** Reject access-control interstitials masquerading as document text. */
@@ -357,6 +381,14 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
           && parsedMetadata.sha256 === document.sha256
           && parsedMetadata.candidateId === document.candidateId) documentMetadata = parsedMetadata;
       } catch { /* legacy or malformed sidecar: preserve the indexed text and provenance */ }
+    }
+    const extractionWarnings = Array.isArray(documentMetadata.extractionWarnings)
+      ? documentMetadata.extractionWarnings.filter((item) => typeof item === "string")
+      : [];
+    if (document.ocrPartial === true || document.extractionPending === true
+      || hasIncompleteExtractionWarnings(extractionWarnings)) {
+      throw new Error("Extraction incomplète pour le document " + documentId
+        + " : reprenez l'original avant son admission au corpus d'entraînement.");
     }
     const title = typeof documentMetadata.title === "string" && documentMetadata.title.trim()
       ? documentMetadata.title.trim().slice(0, 300)
@@ -1030,11 +1062,14 @@ async function handleQuarantine(request) {
       if (!extractedError && storedExtracted) {
         const storedExtractedBytes = new Uint8Array(await storedExtracted.arrayBuffer());
         const storedText = new TextDecoder().decode(storedExtractedBytes);
+        const extractionIncomplete = pendingOcr || ocrPartial
+          || hasIncompleteExtractionWarnings(extractionWarnings);
         const extractedMatches = await sha256Hex(storedExtractedBytes) === sha256
           && storedText.length === extracted.characterCount
           && Boolean(storedText.trim())
           && storedText.trim().toUpperCase() !== "OCR EN ATTENTE"
-          && payload.extractionPending !== true;
+          && payload.extractionPending !== true
+          && !extractionIncomplete;
         let originalMatches = true;
         if (originalStoragePath) {
           const { data: storedOriginal, error: originalReadError } = await supabaseAdmin.storage
@@ -1092,13 +1127,22 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   const checked = await handleOperatorCheck(new Request(checkUrl, {
     headers: { authorization: request.headers.get("authorization") || "" },
   }));
-  const integrity = await checked.json() as { integrityVerified?: boolean; originalIntegrityVerified?: boolean; document?: unknown; error?: string };
+  const integrity = await checked.json() as {
+    integrityVerified?: boolean; originalIntegrityVerified?: boolean; extractionComplete?: boolean;
+    extractionWarnings?: string[]; document?: unknown; error?: string;
+  };
   if (!checked.ok || integrity.integrityVerified !== true) {
     return Response.json({ error: integrity.error || "Le contrôle du texte conservé n'a pas réussi." }, { status: checked.status || 409 });
   }
+  if (integrity.extractionComplete !== true || hasIncompleteExtractionWarnings(integrity.extractionWarnings)) {
+    return Response.json({
+      error: "Extraction incomplète ou plafonnée : le document reste en quarantaine jusqu'à la reconnaissance intégrale du texte.",
+      extractionWarnings: integrity.extractionWarnings || [],
+    }, { status: 409 });
+  }
   const checkedDocument = integrity.document as {
     dossierId?: string; candidateId?: string; extractedCharacters?: number; ocrPartial?: boolean;
-    finalUrl?: string; trainingEligible?: boolean;
+    extractionPending?: boolean; finalUrl?: string; trainingEligible?: boolean;
   } | undefined;
   if (!checkedDocument || typeof (integrity as { content?: string }).content !== "string") {
     return Response.json({ error: "Le contenu extrait n’est pas disponible. Le fichier original reste conservé." }, { status: 409 });
