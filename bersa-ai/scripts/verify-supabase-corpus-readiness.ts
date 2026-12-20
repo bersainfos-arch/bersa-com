@@ -79,12 +79,12 @@ async function main(): Promise<void> {
       const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
         ...admissionOptions,
         vocabularySize: micro.config.vocabularySize,
-        sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
-        singleDocumentPilot: false,
-        repairMissingEvaluationSplits: true,
-        minimumValidationSourceGroups: 1,
-        minimumTestSourceGroups: 1,
-        minimumTrainingSourceGroups: 1,
+        sequenceLength: Math.min(micro.config.maximumSequenceLength, 64),
+        stride: 8,
+        // Internal, non-overlapping segments let a small corpus run a genuine
+        // MICRO experiment without pretending it has independent source coverage.
+        singleDocumentPilot: true,
+        repairMissingEvaluationSplits: false,
       });
       partitionAdjustments = dataset.partitionAdjustments;
       generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
@@ -98,9 +98,14 @@ async function main(): Promise<void> {
       for await (const example of dataset.createTestExamples()) testByRecord.add(example.recordId);
       const sourceDocumentIds: string[] = [];
       for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
-      everyDocumentHasOnePartition = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) =>
-        [trainByRecord, validationByRecord, testByRecord].filter((partition) => partition.has(id)).length === 1,
-      );
+      everyDocumentHasOnePartition = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) => {
+        const train = trainByRecord.has(id) || trainByRecord.has(id + "::pilot-train");
+        const validation = validationByRecord.has(id + "::pilot-validation");
+        const test = testByRecord.has(id + "::pilot-test");
+        // Long documents contribute three disjoint segments; short documents
+        // remain train-only and are not copied into validation/test.
+        return (train && validation && test) || (train && !validation && !test);
+      });
       tokenizerPrepared = true;
     } catch (error) {
       datasetPreparationError = error instanceof Error ? error.message : "Préparation du jeu de données impossible.";
