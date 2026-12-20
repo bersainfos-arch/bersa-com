@@ -184,6 +184,23 @@ describe("BERSA leakage-aware dataset builder", () => {
     expect(test.size).toBeGreaterThan(0);
   });
 
+  it("refuses held-out partition repair when it would remove the last training source", async () => {
+    const text = "La recherche scientifique produit des connaissances vérifiables. ".repeat(8);
+    const records = [
+      { ...record("only-training-source", text, "train"), sourceUrl: "https://example.org/only-train", dossierId: "general" },
+      { ...record("existing-validation-source", text, "validation"), sourceUrl: "https://example.org/validation-only", dossierId: "general" },
+    ];
+    async function* readRecords() {
+      for (const item of records) yield item;
+    }
+    await expect(prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128,
+      sequenceLength: 32,
+      stride: 32,
+      repairMissingEvaluationSplits: true,
+    })).rejects.toThrow("without removing the last training source from a dossier");
+  });
+
   it("streams every document through all three pilot partitions without corpus truncation", async () => {
     const longText = Array.from({ length: 160 }, (_, index) =>
       `Paragraphe ${index} : BERSA développe la connaissance scientifique, la recherche et l'innovation.\\n`).join("");
