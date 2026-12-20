@@ -1053,7 +1053,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       ]);
       await loadQuarantinedDocuments(true, source.candidate_id);
       setQuarantineMessage(result.trainingEligible
-        ? "Nouvelle extraction complète conservée. Le document peut maintenant passer aux contrôles techniques et de droits."
+        ? "Nouvelle extraction complète conservée. Le document peut maintenant passer aux contrôles techniques."
         : "Nouvelle extraction conservée, mais elle reste partielle ou non admissible. L’original précédent a été préservé.");
       await openQuarantinedDocument(result.document.documentId);
     } catch (error) {
@@ -1275,7 +1275,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
             body: JSON.stringify({ documentId }), cache: "no-store",
           });
-          const marked = await markResponse.json() as { error?: string; integrityVerified?: boolean; humanAuthorizationRequired?: boolean };
+          const marked = await markResponse.json() as { error?: string; integrityVerified?: boolean };
           if (!markResponse.ok || marked.integrityVerified !== true) throw new Error(marked.error || "Validation technique impossible.");
           return { documentId, title: documentId, valid: true,
             detail: content.length.toLocaleString() + " caractères · original conservé · empreintes SHA-256 vérifiées · extraction complète" };
@@ -1285,8 +1285,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         }
       }));
       setQualityReport(report);
-      // La vérification technique ne vaut jamais consentement humain à l’indexation.
-      // Une action distincte et explicite est exigée dans l’étape suivante.
+      // Ce rapport confirme uniquement la qualité technique des documents sélectionnés.
       setWorkflowStep(3);
     } catch (cause) {
       setQuarantineMessage(cause instanceof Error ? cause.message : "Vérification documentaire impossible.");
