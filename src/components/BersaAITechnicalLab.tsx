@@ -1413,6 +1413,13 @@ export function BersaAITechnicalLab({ owner }: Props) {
           </Button>
         </form>
         {researchMessage && <p role="status" aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{researchMessage}</p>}
+        {documentSearchWarnings.length > 0 && <div role="status" aria-live="polite" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+          <p className="font-semibold">Certaines sources n’ont pas répondu :</p>
+          <ul className="mt-1 list-disc space-y-1 pl-4">{documentSearchWarnings.slice(0, 8).map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+        </div>}
+        {!documentSearchBusy && researchMessage && documentSearchSources.length === 0 && <p role="status" className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-700">
+          Aucun résultat exploitable n’a été reçu pour cette recherche. Modifiez les termes ou réessayez ; aucun résultat n’est inventé.
+        </p>}
         {documentSearchSources.length > 0 && <div className="space-y-2" aria-live="polite">
           {documentSearchSources.slice(0, visibleResearchResults).map((source, index) => {
             return <a key={source.url + index} href={source.url} target="_blank"
