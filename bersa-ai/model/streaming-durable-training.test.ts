@@ -58,7 +58,6 @@ describe("BERSA streaming durable trainer", () => {
         store: new MemoryStore(),
         checkpointPrefix: "training/test",
         epochs: 1,
-        maximumTrainingExamplesPerEpoch: 8,
       },
     )).rejects.toThrow("Streaming BERSA training source yielded no examples");
   });
@@ -86,7 +85,7 @@ describe("BERSA streaming durable trainer", () => {
     const result = await trainBersaModelFromAsyncStreams(
       trainingSource, validationSource, config, initialized.weights, {
         store, checkpointPrefix: "training/grouped-journal",
-        epochs: 1, maximumTrainingExamplesPerEpoch: 2, shuffleSeed: 4,
+        epochs: 1, shuffleSeed: 4,
       },
     );
     expect(result.weights).toBe(initialized.weights);
@@ -120,7 +119,7 @@ describe("BERSA streaming durable trainer", () => {
     await expect(trainBersaModelFromAsyncStreams(
       source, source, config, initialized.weights, {
         store: new MemoryStore(), checkpointPrefix: "training/rights-recheck",
-        epochs: 1, maximumTrainingExamplesPerEpoch: 1,
+        epochs: 1,
         beforeEpoch: async (epoch) => {
           checkedEpoch = epoch;
           throw new Error("approval revoked");
@@ -186,7 +185,6 @@ describe("BERSA streaming durable trainer", () => {
         store,
         checkpointPrefix: "training/bersa-micro-smoke",
         epochs: 1,
-        maximumTrainingExamplesPerEpoch: 2,
         shuffleSeed: 2026,
       },
     );
