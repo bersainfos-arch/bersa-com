@@ -66,6 +66,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
   // This must work before the first import as well as after partial imports.
   const unintegratedEligibleDocumentIds = quarantineDocuments.filter((document) =>
     document.training_eligible === true
+    && document.extracted_characters >= 40
     && document.extraction_pending !== true
     && document.extraction_incomplete !== true
     && document.ocr_partial !== true,
@@ -1267,7 +1268,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
             body: JSON.stringify({ documentId }), cache: "no-store",
           });
           const marked = await markResponse.json() as { error?: string; integrityVerified?: boolean };
-          if (!markResponse.ok || marked.integrityVerified !== true) throw new Error(marked.error || "Validation technique impossible.");
+          if (!markResponse.ok || marked.integrityVerified !== true || marked.trainingEligible !== true) {
+            throw new Error(marked.error || "Texte trop court ou non admissible : au moins 40 caractères extraits sont requis pour le corpus.");
+          }
           return { documentId, title: documentId, valid: true,
             detail: content.length.toLocaleString() + " caractères conservés · empreintes SHA-256 vérifiées" };
         } catch (cause) {
