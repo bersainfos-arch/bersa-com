@@ -78,7 +78,6 @@ export async function cleanupBersaTrainingCorpusSources(corpusId: string): Promi
     listFilesRecursively("bersa-ai/corpora/" + corpusId),
   ]);
   const corpusFiles = [...corporaFiles, ...nestedCorpusFiles];
-  ];
   const sourceFiles = documents.flatMap((document) => [
     document.storagePath,
     ...(document.originalStoragePath ? [document.originalStoragePath] : []),
