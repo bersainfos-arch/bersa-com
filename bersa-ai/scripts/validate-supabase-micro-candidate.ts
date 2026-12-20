@@ -11,6 +11,7 @@ import type { BersaTokenizerCheckpointAdapter, BersaTokenizerTrainingCheckpoint 
 import { decodeBersaTrainingCheckpoint } from "../model/training-checkpoint";
 import { GradientTape } from "../model/autograd";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
+import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
 import { evaluateBersaAsyncExamplesWithGroups } from "../model/streaming-durable-training";
 import { assertBersaGeneratedAsyncExampleCoverage } from "../model/training-example-coverage";
 
@@ -143,9 +144,28 @@ async function main(): Promise<void> {
       save: async () => undefined,
     };
     const sequenceLength = Math.min(BERSA_MICRO_CONFIG.maximumSequenceLength, 256);
-    const dataset = await prepareBersaStoredCorpusDataset(store, { prefix: "corpora", corpusId }, {
-      requiredDossierIds: ["general"],
-      requiredLanguagesByDossier: { general: [] },
+    const storage = { prefix: "corpora", corpusId };
+    const inventory = await assessBersaStoredCorpusAdmission(store, storage, {
+      allowSingleDocumentPilot: true,
+      minimumRecordsPerDossier: 1,
+      minimumTrainingRecords: 0,
+      minimumValidationRecords: 0,
+      minimumTestRecords: 0,
+    });
+    if (!inventory.passed) {
+      throw new Error("BERSA corpus admission changed or failed before independent validation: " + inventory.failures.join(" "));
+    }
+    const requiredDossierIds = Object.entries(inventory.dossierCounts)
+      .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
+    const requiredLanguagesByDossier = Object.fromEntries(
+      requiredDossierIds.map((dossierId) => [dossierId, ["fr"]]),
+    );
+    if (requiredDossierIds.length === 0) {
+      throw new Error("BERSA independent validation requires at least one populated dossier.");
+    }
+    const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
+      requiredDossierIds,
+      requiredLanguagesByDossier,
       minimumRecordsPerDossier: 1,
       minimumTrainingRecords: 1,
       minimumValidationRecords: 1,
@@ -161,7 +181,7 @@ async function main(): Promise<void> {
       minimumTrainingSourceGroups: 1,
     });
     await assertBersaGeneratedAsyncExampleCoverage(
-      [dataset.createTrainingExamples], BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, ["general"],
+      [dataset.createTrainingExamples], BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, requiredDossierIds,
     );
     if (dataset.manifestFingerprint !== trainingReport.corpusFingerprint) {
       throw new Error("BERSA corpus changed after candidate training; validation refused.");
