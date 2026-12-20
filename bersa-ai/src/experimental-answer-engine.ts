@@ -118,7 +118,7 @@ export function buildExperimentalBersaAnswer(
     if (seen.has(key)) continue;
     seen.add(key);
     selected.push({ sentence: candidate.sentence, documentReference: candidate.document.reference });
-    if (selected.length >= 5) break;
+    if (selected.length >= 4) break;
   }
   const sourceReferences = [...new Set(selected.map((item) => item.documentReference))];
   const synthesis = selected.map((item) => {
@@ -127,12 +127,18 @@ export function buildExperimentalBersaAnswer(
       ? sentence + " [" + item.documentReference + "]"
       : sentence + ". [" + item.documentReference + "]";
   });
+  const paragraphs = synthesis.reduce<string[]>((result, sentence, index) => {
+    if (index % 2 === 0) result.push(sentence);
+    else result[result.length - 1] += " " + sentence;
+    return result;
+  }, []);
   return {
     text: [
-      "Voici une première synthèse des éléments retrouvés sur votre question :", "",
-      ...synthesis.map((sentence) => "- " + sentence), "",
-      "À retenir : ces éléments proviennent des extraits disponibles. Ils orientent la réponse, mais ne remplacent pas la vérification des documents complets, de leur date et de leur contexte.",
-      "Sources mobilisées : " + sourceReferences.map((reference) => "[" + reference + "]").join(", ") + ".",
+      "Voici l’essentiel :",
+      "",
+      ...paragraphs,
+      "",
+      "Cette synthèse repose sur les extraits disponibles ; le texte intégral reste à vérifier.",
     ].join("\n"),
     mode: "evidence-synthesis", evidenceCount: sourceReferences.length,
   };
