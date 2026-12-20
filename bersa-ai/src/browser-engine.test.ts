@@ -316,8 +316,12 @@ describe("BERSA chat research routing", () => {
     expect(shouldResearchBersaMessage("Quelles sont les évolutions récentes de l'intelligence artificielle en Afrique ?")).toBe(true);
   });
 
-  it("also researches writing and document requests instead of sending them to a hosted model", () => {
+  it("researches substantive writing requests but skips routine text polishing", () => {
     expect(shouldResearchBersaMessage("Rédige un article sur le droit OHADA.")).toBe(true);
     expect(shouldResearchBersaMessage("Résume les principes de la responsabilité civile.")).toBe(true);
+    expect(shouldResearchBersaMessage("Corrige ce paragraphe sans changer le sens.")).toBe(false);
+    expect(shouldResearchBersaMessage("Traduis ce message en anglais.")).toBe(false);
+    expect(shouldResearchBersaMessage("Rédige un message de félicitations pour mon collègue.")).toBe(false);
+    expect(shouldResearchBersaMessage("Quelles sont les dernières décisions de la Cour constitutionnelle ?")).toBe(true);
   });
 });
