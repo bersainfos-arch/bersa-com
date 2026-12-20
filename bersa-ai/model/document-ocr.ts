@@ -165,58 +165,67 @@ async function runBersaDocumentOcrInternal(
           activePageIndex = pageNumber - 1;
           options.onProgress?.(activePageIndex / count, "Préparation de la page " + pageNumber + "/" + count);
           const page = await pdf.getPage(pageNumber);
-          let pageText = "";
-          // Fast path: use the embedded PDF text layer first. Born-digital PDFs
-          // do not need expensive canvas rendering and Tesseract recognition.
-          const textContent = await page.getTextContent();
-          const nativeText = textContent.items
-            .map((item) => "str" in item && typeof item.str === "string" ? item.str : "")
-            .filter(Boolean)
-            .join(" ")
-            .replace(/\s+/g, " ")
-            .trim();
-          let confidence = 100;
-          if (nativeText.length >= 40) {
-            pageText = nativeText;
-            options.onProgress?.(pageNumber / count, "Texte PDF natif extrait · page " + pageNumber + "/" + count);
-          } else {
-            const base = page.getViewport({ scale: 1 });
-            // A 1 400 px ceiling reduces mobile pixel work while preserving
-            // enough detail for normal scanned documents.
-            const scale = Math.max(0.5, Math.min(1.75, Math.min(1400, maximumDimension) / Math.max(base.width, base.height)));
-            const viewport = page.getViewport({ scale });
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.ceil(viewport.width);
-            canvas.height = Math.ceil(viewport.height);
-            const context = canvas.getContext("2d", { alpha: false });
-            if (!context) throw new Error("Canvas indisponible pour l’OCR PDF.");
-            await page.render({ canvas, canvasContext: context, viewport }).promise;
-            const result = await recognizeWithWorker(worker, canvas);
-            pageText = result.text;
-            confidence = result.confidence;
-            canvas.width = 1;
-            canvas.height = 1;
-          }
           let stopAfterCurrentPage = false;
-          if (pageText) {
-            const labelledPageText = "[Page " + pageNumber + "]\n" + pageText;
-            const separatorLength = recognized.length ? 2 : 0;
-            const remainingCharacters = 500_000 - recognizedCharacters - separatorLength;
-            if (remainingCharacters <= 0) {
-              warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
-              stopAfterCurrentPage = true;
-            } else if (labelledPageText.length > remainingCharacters) {
-              recognized.push(labelledPageText.slice(0, remainingCharacters));
-              recognizedCharacters += remainingCharacters + separatorLength;
-              warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
-              stopAfterCurrentPage = true;
+          try {
+            let pageText = "";
+            // Fast path: use the embedded PDF text layer first. Born-digital PDFs
+            // do not need expensive canvas rendering and Tesseract recognition.
+            const textContent = await page.getTextContent();
+            const nativeText = textContent.items
+              .map((item) => "str" in item && typeof item.str === "string" ? item.str : "")
+              .filter(Boolean)
+              .join(" ")
+              .replace(/\s+/g, " ")
+              .trim();
+            let confidence = 100;
+            if (nativeText.length >= 40) {
+              pageText = nativeText;
+              options.onProgress?.(pageNumber / count, "Texte PDF natif extrait · page " + pageNumber + "/" + count);
             } else {
-              recognized.push(labelledPageText);
-              recognizedCharacters += labelledPageText.length + separatorLength;
+              const base = page.getViewport({ scale: 1 });
+              // A 1 400 px ceiling reduces mobile pixel work while preserving
+              // enough detail for normal scanned documents.
+              const scale = Math.max(0.5, Math.min(1.75, Math.min(1400, maximumDimension) / Math.max(base.width, base.height)));
+              const viewport = page.getViewport({ scale });
+              const canvas = document.createElement("canvas");
+              try {
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                const context = canvas.getContext("2d", { alpha: false });
+                if (!context) throw new Error("Canvas indisponible pour l’OCR PDF.");
+                await page.render({ canvas, canvasContext: context, viewport }).promise;
+                const result = await recognizeWithWorker(worker, canvas);
+                pageText = result.text;
+                confidence = result.confidence;
+              } finally {
+                // Release large phone canvas backing stores even when rendering
+                // or Tesseract fails on this page.
+                canvas.width = 1;
+                canvas.height = 1;
+              }
             }
+            if (pageText) {
+              const labelledPageText = "[Page " + pageNumber + "]\\n" + pageText;
+              const separatorLength = recognized.length ? 2 : 0;
+              const remainingCharacters = 500_000 - recognizedCharacters - separatorLength;
+              if (remainingCharacters <= 0) {
+                warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
+                stopAfterCurrentPage = true;
+              } else if (labelledPageText.length > remainingCharacters) {
+                recognized.push(labelledPageText.slice(0, remainingCharacters));
+                recognizedCharacters += remainingCharacters + separatorLength;
+                warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
+                stopAfterCurrentPage = true;
+              } else {
+                recognized.push(labelledPageText);
+                recognizedCharacters += labelledPageText.length + separatorLength;
+              }
+            }
+            if (confidence < 45) warnings.push("Confiance OCR faible à la page " + pageNumber + ".");
+          } finally {
+            // PDF.js page resources are released even if extraction or OCR fails.
+            page.cleanup();
           }
-          if (confidence < 45) warnings.push("Confiance OCR faible à la page " + pageNumber + ".");
-          page.cleanup();
           pagesScanned += 1;
           if (stopAfterCurrentPage) break;
         }
