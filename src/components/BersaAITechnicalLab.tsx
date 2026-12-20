@@ -63,6 +63,20 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
   const sourceReaderRequestRef = useRef(0);
   const manualQuarantineFileInputRef = useRef<HTMLInputElement | null>(null);
+  const integratedDocumentIds = new Set(
+    corpusIntegrationResult?.documents.map((document) => document.documentId) ?? [],
+  );
+  const unintegratedEligibleDocumentIds = corpusIntegrationResult
+    ? quarantineDocuments.filter((document) =>
+        document.training_eligible === true
+        && document.extraction_pending !== true
+        && document.extraction_incomplete !== true
+        && document.ocr_partial !== true
+        && !integratedDocumentIds.has(document.document_id),
+      ).map((document) => document.document_id)
+    : [];
+  const allEligibleDocumentsSelected = unintegratedEligibleDocumentIds.length > 0
+    && unintegratedEligibleDocumentIds.every((id) => selectedQuarantineDocumentIds.includes(id));
   const workflowStorageKey = "bersa-document-workflow:" + (owner || "anonymous");
   const [workflowRestoredFor, setWorkflowRestoredFor] = useState("");
 
@@ -1710,6 +1724,24 @@ export function BersaAITechnicalLab({ owner }: Props) {
         </div>
         {quarantineDocuments.length === 0 ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">Aucun document enregistré.</p>
           : <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2">
+              <span className="text-xs text-slate-600">
+                Admissibles non intégrés : {unintegratedEligibleDocumentIds.length}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!corpusIntegrationResult || !unintegratedEligibleDocumentIds.length || quarantineListBusy || qualityBusy || corpusIntegrationBusy}
+                onClick={() => setSelectedQuarantineDocumentIds((current) =>
+                  allEligibleDocumentsSelected
+                    ? current.filter((id) => !unintegratedEligibleDocumentIds.includes(id))
+                    : [...new Set([...current, ...unintegratedEligibleDocumentIds])],
+                )}
+              >
+                {allEligibleDocumentsSelected ? "Désélectionner les admissibles" : "Sélectionner tous les admissibles"}
+              </Button>
+            </div>
             {quarantineDocuments.map((document) => <div key={document.document_id} className="flex items-start gap-3 rounded-xl border p-3 hover:bg-slate-50">
               <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
                 <input type="checkbox" checked={selectedQuarantineDocumentIds.includes(document.document_id)}
