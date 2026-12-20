@@ -176,7 +176,6 @@ export function prepareBersaDatasetStream(
   return {
     tokenizer,
     sequenceLength,
-    partitionAdjustments: partitionRepair.adjustments,
     createTrainingExamples: createSplit("train"),
     createValidationExamples: createSplit("validation"),
     createTestExamples: createSplit("test"),
@@ -414,6 +413,7 @@ export async function prepareBersaAsyncDatasetStream(
   return {
     tokenizer,
     sequenceLength,
+    partitionAdjustments: partitionRepair.adjustments,
     createTrainingExamples: createSplit("train"),
     createValidationExamples: createSplit("validation"),
     createTestExamples: createSplit("test"),
