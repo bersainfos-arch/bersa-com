@@ -30,6 +30,7 @@ export async function openBersaAdmittedCorpusSource(
   if (!manifest) throw new Error("BERSA admitted corpus manifest disappeared.");
   const manifestFingerprint = fingerprintBersaCorpusManifest(manifest);
   const admittedBatches = manifest.batches;
+  const removedRecordIds = new Set(manifest.removedRecordIds ?? []);
 
   async function* readRecords(): AsyncGenerator<PreparedCorpusRecord, void, undefined> {
     const current = await readBersaCorpusStoreManifest(store, storage);
@@ -46,7 +47,7 @@ export async function openBersaAdmittedCorpusSource(
       if (records.length !== batch.recordCount) {
         throw new Error("BERSA admitted batch count changed; dataset read refused.");
       }
-      for (const record of records) yield record;
+      for (const record of records) if (!removedRecordIds.has(record.id)) yield record;
     }
   }
 
