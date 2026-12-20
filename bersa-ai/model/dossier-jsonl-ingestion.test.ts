@@ -93,16 +93,21 @@ describe("BERSA JSONL durable ingestion", () => {
     expect(stored[0]?.sourceMetadata).toEqual(sourceMetadata);
   });
 
-  it("does not publish an empty training batch when every source record is rejected", async () => {
+  it("persists rejection reasons without publishing an empty training batch", async () => {
     const store = new MemoryStore();
-    await expect(ingestBersaDossierJsonlToStore("science", source([
+    const report = await ingestBersaDossierJsonlToStore("science", source([
       await document("missing-provenance"),
     ]), {
       store,
       storage: { prefix: "corpus", corpusId: "no-empty-batch" },
       recordsPerBatch: 10,
-    })).rejects.toThrow("Aucun document complet n'a été admis");
-    expect(store.values.size).toBe(0);
+    });
+    expect(report.newlyAcceptedRecords).toBe(0);
+    expect(report.manifest.batches).toHaveLength(0);
+    expect(report.manifest.acceptedRecords).toBe(0);
+    expect(report.manifest.rejectionDiagnostics?.[0]?.reasons).toContainEqual({
+      reason: "Identifiant de candidat absent : la source ne peut pas être reliée au registre.", count: 1,
+    });
   });
 
   it("refuses to overwrite a previously persisted batch", async () => {
