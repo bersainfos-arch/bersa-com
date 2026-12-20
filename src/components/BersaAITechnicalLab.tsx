@@ -89,7 +89,37 @@ export function BersaAITechnicalLab({ owner }: Props) {
         if (saved.selectedSource) setSelectedSource(saved.selectedSource);
         if (Array.isArray(saved.selectedQuarantineDocumentIds)) setSelectedQuarantineDocumentIds(saved.selectedQuarantineDocumentIds);
         if (Array.isArray(saved.qualityReport)) setQualityReport(saved.qualityReport);
-        if (saved.corpusIntegrationResult) setCorpusIntegrationResult(saved.corpusIntegrationResult);
+        if (saved.corpusIntegrationResult && typeof saved.corpusIntegrationResult === "object") {
+          // Local workflow data may come from an older app version. Normalize
+          // optional collections before rendering so stale phone storage cannot
+          // crash the entire technical laboratory.
+          const legacyResult = saved.corpusIntegrationResult as Partial<NonNullable<typeof corpusIntegrationResult>>;
+          setCorpusIntegrationResult({
+            accepted: Number.isFinite(Number(legacyResult.accepted)) ? Number(legacyResult.accepted) : 0,
+            alreadyIndexed: Number.isFinite(Number(legacyResult.alreadyIndexed)) ? Number(legacyResult.alreadyIndexed) : 0,
+            groups: Number.isFinite(Number(legacyResult.groups)) ? Number(legacyResult.groups) : 0,
+            corpusId: typeof legacyResult.corpusId === "string" ? legacyResult.corpusId : corpusId,
+            trainingPrepared: Number.isFinite(Number(legacyResult.trainingPrepared)) ? Number(legacyResult.trainingPrepared) : 0,
+            trainingTotal: Number.isFinite(Number(legacyResult.trainingTotal)) ? Number(legacyResult.trainingTotal) : 0,
+            trainingImportErrors: Array.isArray(legacyResult.trainingImportErrors)
+              ? legacyResult.trainingImportErrors.filter((item): item is { dossierId: string; error: string } =>
+                  Boolean(item && typeof item.dossierId === "string" && typeof item.error === "string"))
+              : [],
+            trainingImportDiagnostics: Array.isArray(legacyResult.trainingImportDiagnostics)
+              ? legacyResult.trainingImportDiagnostics.filter((item): item is { dossierId: string; newlyRejectedRecords: number; preparationDuplicates: number } =>
+                  Boolean(item && typeof item.dossierId === "string"))
+                  .map((item) => ({
+                    dossierId: item.dossierId,
+                    newlyRejectedRecords: Number(item.newlyRejectedRecords) || 0,
+                    preparationDuplicates: Number(item.preparationDuplicates) || 0,
+                  }))
+              : [],
+            documents: Array.isArray(legacyResult.documents)
+              ? legacyResult.documents.filter((item): item is { documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string } =>
+                  Boolean(item && typeof item.documentId === "string" && typeof item.title === "string" && typeof item.dossierId === "string"))
+              : [],
+          });
+        }
         if (Array.isArray(saved.researchCandidates)) setResearchCandidates(saved.researchCandidates);
         if (typeof saved.researchSelectedId === "string") setResearchSelectedId(saved.researchSelectedId);
         if (typeof saved.quarantineMessage === "string") setQuarantineMessage(saved.quarantineMessage);
@@ -1430,20 +1460,20 @@ export function BersaAITechnicalLab({ owner }: Props) {
 
       {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Résultat de l’intégration</h2></div>
-        {corpusIntegrationResult && <><p className={corpusIntegrationResult.trainingImportErrors.length > 0 || corpusIntegrationResult.trainingTotal === 0 ? "rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900" : "rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900"}>{corpusIntegrationResult.trainingImportErrors.length > 0 ? "Les documents sont indexés, mais la préparation du corpus d’entraînement a rencontré des erreurs. Consultez les détails ci-dessous ; aucun entraînement n’a été lancé." : corpusIntegrationResult.trainingTotal === 0 ? "Les documents sont indexés, mais aucun lot d’entraînement durable n’est confirmé. Le corpus n’est pas encore prêt." : "Le corpus d’entraînement contient des enregistrements persistés. Le contrôle préalable vérifiera les partitions et les exemples avant tout entraînement."}</p>
+        {corpusIntegrationResult && <><p className={(corpusIntegrationResult.trainingImportErrors ?? []).length > 0 || corpusIntegrationResult.trainingTotal === 0 ? "rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900" : "rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900"}>{(corpusIntegrationResult.trainingImportErrors ?? []).length > 0 ? "Les documents sont indexés, mais la préparation du corpus d’entraînement a rencontré des erreurs. Consultez les détails ci-dessous ; aucun entraînement n’a été lancé." : corpusIntegrationResult.trainingTotal === 0 ? "Les documents sont indexés, mais aucun lot d’entraînement durable n’est confirmé. Le corpus n’est pas encore prêt." : "Le corpus d’entraînement contient des enregistrements persistés. Le contrôle préalable vérifiera les partitions et les exemples avant tout entraînement."}</p>
         <div className="space-y-3">
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Indexés</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.accepted}</p></div>
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Préparés</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.trainingPrepared}</p></div>
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Total corpus</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.trainingTotal}</p></div>
           </div>
-          {corpusIntegrationResult.trainingImportDiagnostics.some((item) => item.newlyRejectedRecords > 0 || item.preparationDuplicates > 0) && <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3">
+          {(corpusIntegrationResult.trainingImportDiagnostics ?? []).some((item) => item.newlyRejectedRecords > 0 || item.preparationDuplicates > 0) && <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="text-xs font-semibold text-amber-900">Contrôle des enregistrements du corpus</p>
-            {corpusIntegrationResult.trainingImportDiagnostics.map((item) => <p key={item.dossierId} className="text-xs leading-5 text-amber-800">{dossierLabel(item.dossierId)} : {item.newlyRejectedRecords} rejet(s) technique(s), {item.preparationDuplicates} doublon(s) écarté(s).</p>)}
+            {(corpusIntegrationResult.trainingImportDiagnostics ?? []).map((item) => <p key={item.dossierId} className="text-xs leading-5 text-amber-800">{dossierLabel(item.dossierId)} : {item.newlyRejectedRecords} rejet(s) technique(s), {item.preparationDuplicates} doublon(s) écarté(s).</p>)}
           </div>}
-          {corpusIntegrationResult.trainingImportErrors.length > 0 && <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
+          {(corpusIntegrationResult.trainingImportErrors ?? []).length > 0 && <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
             <p className="text-xs font-semibold text-red-900">Préparation du corpus incomplète</p>
-            {corpusIntegrationResult.trainingImportErrors.map((item, index) => <p key={item.dossierId + "-" + index} className="text-xs leading-5 text-red-800">{dossierLabel(item.dossierId)} : {item.error}</p>)}
+            {(corpusIntegrationResult.trainingImportErrors ?? []).map((item, index) => <p key={item.dossierId + "-" + index} className="text-xs leading-5 text-red-800">{dossierLabel(item.dossierId)} : {item.error}</p>)}
           </div>}
           {corpusIntegrationResult.trainingTotal > 0 && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3">
             <p className="text-xs leading-5 text-blue-900">Le corpus est prêt pour le précontrôle BERSA-MICRO.</p>
