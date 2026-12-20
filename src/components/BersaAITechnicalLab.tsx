@@ -31,7 +31,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
   const [qualityBusy, setQualityBusy] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
-  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; trainingImportErrors: Array<{ dossierId: string; error: string }>; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
+  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; trainingImportErrors: Array<{ dossierId: string; error: string }>; trainingImportDiagnostics: Array<{ dossierId: string; newlyRejectedRecords: number; preparationDuplicates: number }>; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [researchCandidates, setResearchCandidates] = useState<ResearchCandidate[]>([]);
   const [researchSelectedId, setResearchSelectedId] = useState("");
@@ -1086,6 +1086,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         dossierCount?: number; collectionId?: string; trainingEligible?: boolean; indexed?: boolean; trainingPreparedCount?: number;
         trainingCorpusTotalRecords?: number;
         trainingImportErrors?: Array<{ dossierId: string; error: string }>;
+        trainingImports?: Array<{ dossierId: string; newlyRejectedRecords?: number; preparationDuplicates?: number }>;
         documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
       };
       if (!response.ok || result.indexed !== true) {
@@ -1099,6 +1100,11 @@ export function BersaAITechnicalLab({ owner }: Props) {
         trainingPrepared: result.trainingPreparedCount || 0,
         trainingTotal: result.trainingCorpusTotalRecords || 0,
         trainingImportErrors: Array.isArray(result.trainingImportErrors) ? result.trainingImportErrors : [],
+        trainingImportDiagnostics: Array.isArray(result.trainingImports) ? result.trainingImports.map((item) => ({
+          dossierId: item.dossierId,
+          newlyRejectedRecords: Number(item.newlyRejectedRecords) || 0,
+          preparationDuplicates: Number(item.preparationDuplicates) || 0,
+        })) : [],
         documents: result.documents || [],
       });
       setWorkflowStep(4);
@@ -1431,6 +1437,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Préparés</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.trainingPrepared}</p></div>
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Total corpus</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.trainingTotal}</p></div>
           </div>
+          {corpusIntegrationResult.trainingImportDiagnostics.some((item) => item.newlyRejectedRecords > 0 || item.preparationDuplicates > 0) && <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <p className="text-xs font-semibold text-amber-900">Contrôle des enregistrements du corpus</p>
+            {corpusIntegrationResult.trainingImportDiagnostics.map((item) => <p key={item.dossierId} className="text-xs leading-5 text-amber-800">{dossierLabel(item.dossierId)} : {item.newlyRejectedRecords} rejet(s) technique(s), {item.preparationDuplicates} doublon(s) écarté(s).</p>)}
+          </div>}
           {corpusIntegrationResult.trainingImportErrors.length > 0 && <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
             <p className="text-xs font-semibold text-red-900">Préparation du corpus incomplète</p>
             {corpusIntegrationResult.trainingImportErrors.map((item, index) => <p key={item.dossierId + "-" + index} className="text-xs leading-5 text-red-800">{dossierLabel(item.dossierId)} : {item.error}</p>)}
