@@ -491,6 +491,82 @@ export async function appendBersaPreparedCorpusBatch(
   return next;
 }
 
+/**
+ * Rebuild every per-document pointer from the authoritative manifest.
+ * Safe to rerun after partial writes, deployment interruptions or legacy imports.
+ * Immutable batch payloads are checksum-verified before any index is published.
+ */
+export async function rebuildBersaCorpusDocumentIndexes(
+  store: BersaArtifactStore,
+  options: BersaCorpusStoreOptions,
+): Promise<{ readonly scannedRecords: number; readonly indexedRecords: number; readonly removedRecords: number }> {
+  const prefix = safePart(options.prefix);
+  const corpusId = safePart(options.corpusId);
+  const manifest = await readBersaCorpusStoreManifest(store, { prefix, corpusId });
+  if (!manifest) return { scannedRecords: 0, indexedRecords: 0, removedRecords: 0 };
+
+  const removed = new Set(manifest.removedRecordIds ?? []);
+  const now = new Date().toISOString();
+  let scannedRecords = 0;
+  let indexedRecords = 0;
+  let removedRecords = 0;
+  const seenIds = new Set<string>();
+  const seenFingerprints = new Set<string>();
+
+  for (const batch of manifest.batches) {
+    if (!batch.payloadSha256) {
+      throw new Error("Cannot rebuild BERSA indexes: a committed batch has no trusted SHA-256.");
+    }
+    const records = await readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256);
+    if (records.length !== batch.recordCount) {
+      throw new Error("Cannot rebuild BERSA indexes: committed batch count mismatch.");
+    }
+    for (const record of records) {
+      scannedRecords += 1;
+      if (record.dossierId !== batch.dossierId || seenIds.has(record.id)
+        || seenFingerprints.has(record.contentFingerprint)) {
+        throw new Error("Cannot rebuild BERSA indexes: inconsistent or duplicate committed document.");
+      }
+      seenIds.add(record.id);
+      seenFingerprints.add(record.contentFingerprint);
+      const contentKey = batch.contentKey;
+      const marker = new TextEncoder().encode(JSON.stringify({ contentKey }));
+      await store.put(indexKey(prefix, corpusId, "ids", record.id), marker, {
+        "content-type": "application/json", "bersa-format": "corpus-index-v1", "bersa-mutable": "true",
+      });
+      await store.put(indexKey(prefix, corpusId, "content", record.contentFingerprint), marker, {
+        "content-type": "application/json", "bersa-format": "corpus-index-v1", "bersa-mutable": "true",
+      });
+      const isActive = !removed.has(record.id);
+      const documentIndex = {
+        format: "BERSA-CORPUS-DOCUMENT-INDEX",
+        version: 1,
+        documentId: record.id,
+        dossierId: batch.dossierId,
+        contentKey,
+        contentFingerprint: record.contentFingerprint,
+        sourceUrl: record.sourceUrl,
+        title: record.title,
+        language: record.language,
+        characterCount: record.characterCount,
+        mediaType: typeof record.sourceMetadata?.mediaType === "string"
+          ? record.sourceMetadata.mediaType : "text/plain",
+        active: isActive,
+        indexedAt: now,
+      };
+      await store.put(indexKey(prefix, corpusId, "documents", record.id), new TextEncoder().encode(JSON.stringify(documentIndex)), {
+        "content-type": "application/json", "bersa-format": "corpus-document-index-v1", "bersa-mutable": "true",
+      });
+      if (isActive) indexedRecords += 1;
+      else removedRecords += 1;
+    }
+  }
+  if (scannedRecords !== manifest.acceptedRecords) {
+    throw new Error("Cannot rebuild BERSA indexes: scanned total differs from the authoritative manifest.");
+  }
+  return { scannedRecords, indexedRecords, removedRecords };
+}
+
 /** Mark already-persisted source records as removed without mutating immutable batch payloads. */
 export async function markBersaCorpusRecordsRemoved(
   store: BersaArtifactStore,
