@@ -119,6 +119,26 @@ describe("BERSA model version registry", () => {
     expect(await getActiveBersaModelVersion(store, "BERSA-LM-110M")).toBeNull();
   });
 
+  it("rejects validation reports with too few examples or excessive perplexity", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "quality-threshold");
+    await registerBersaModelVersion(store, {
+      versionId: "quality-threshold",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
+    });
+    await expect(validateBersaModelVersion(store, "quality-threshold", {
+      ...report,
+      validationExamples: 99,
+    })).rejects.toThrow("real validation examples");
+    await expect(validateBersaModelVersion(store, "quality-threshold", {
+      ...report,
+      validationPerplexity: 101,
+    })).rejects.toThrow("real validation examples");
+    expect((await getBersaModelVersionRecord(store, "quality-threshold")).status).toBe("candidate");
+  });
+
   it("requires a passing validation report before promotion", async () => {
     const store = new MemoryStore();
     const artifacts = await publishTestArtifacts(store, "candidate-001");
