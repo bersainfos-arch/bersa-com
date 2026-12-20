@@ -748,7 +748,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
     } as ResearchCandidate : undefined);
     if (!selected || quarantineBusy) return;
     const isPdf = quarantineContentType === "application/pdf";
-    const isImage = quarantineContentType === "image/png" || quarantineContentType === "image/jpeg";
+    const isImage = quarantineContentType.startsWith("image/") && quarantineContentType !== "image/svg+xml";
     const isDocx = quarantineContentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     const isBinaryFile = Boolean(quarantinePdfFile);
     if (isBinaryFile ? !quarantinePdfFile : !quarantineContent.trim()) {
@@ -1018,7 +1018,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         const file = new File([originalBlob], "bersa-source-original", { type: downloadedContentType });
         ocr = await runBersaDocumentOcr(file, {
           maximumBytes: 47 * 1024 * 1024,
-          maximumPdfPages: 300,
+          maximumPdfPages: 30_000,
           maximumImageDimension: 1400,
           onProgress: (progress, status) =>
             setQuarantineMessage("Reprise OCR · " + status + " · " + Math.round(progress * 100) + " %"),
