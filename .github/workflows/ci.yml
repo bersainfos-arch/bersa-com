@@ -88,6 +88,9 @@ jobs:
     name: Déployer BERSA sur Cloudflare Workers
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/icon-512.png'
+    concurrency:
+      group: bersa-cloudflare-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -134,7 +137,18 @@ jobs:
           fi
           bun run build
 
-      - name: Raccorder la clé publique Supabase au Worker privé
+      - name: Téléverser la version Worker sans activer le trafic
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          bunx wrangler versions upload --config .output/server/wrangler.json \\
+            --tag "bersa-${GITHUB_SHA}" \\
+            --message "BERSA validated commit ${GITHUB_SHA}"
+
+      - name: Raccorder les secrets Supabase à la version téléversée
         if: steps.credentials.outputs.available == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -146,20 +160,20 @@ jobs:
             echo "::error::La clé publique Supabase est absente ; le Worker Edge ne peut pas être raccordé."
             exit 1
           fi
-          printf '%s' "$VITE_SUPABASE_PUBLISHABLE_KEY" | bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY --config .output/server/wrangler.json
-          printf '%s' "$VITE_SUPABASE_PUBLISHABLE_KEY" | bunx wrangler secret put VITE_SUPABASE_PUBLISHABLE_KEY --config .output/server/wrangler.json
+          node --input-type=module -e 'process.stdout.write(JSON.stringify({SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY}))' \\
+            | bunx wrangler versions secret bulk --config .output/server/wrangler.json \\
+              --tag "bersa-${GITHUB_SHA}-secrets" \\
+              --message "BERSA Supabase secrets for ${GITHUB_SHA}"
 
-      - name: Déployer le Worker BERSA
+      - name: Déployer la version Worker avec ses secrets
         if: steps.credentials.outputs.available == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if ! bunx wrangler deploy --config .output/server/wrangler.json; then
-            echo "::error::Cloudflare a refusé le déploiement du Worker « bersa »."
-            echo "::error::Vérifiez que CLOUDFLARE_API_TOKEN possède les permissions Workers Scripts:Edit et Workers Secrets:Edit."
-            exit 1
-          fi
+          set -euo pipefail
+          bunx wrangler versions deploy --config .output/server/wrangler.json \\
+            --version-tag "bersa-${GITHUB_SHA}-secrets" --yes
 
       - name: Vérifier le Worker après déploiement
         if: steps.credentials.outputs.available == 'true'
