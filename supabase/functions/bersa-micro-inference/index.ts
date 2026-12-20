@@ -174,6 +174,8 @@ async function loadEngine(versionId: string, expectedStatus: "candidate" | "acti
 
 let cachedActiveEngine: LoadedEngine | null = null;
 let activeEngineLoad: Promise<LoadedEngine> | null = null;
+let cachedCandidateEngine: LoadedEngine | null = null;
+let candidateEngineLoad: Promise<LoadedEngine> | null = null;
 let inferenceQueue: Promise<void> = Promise.resolve();
 const requestWindows = new Map<string, { startedAt: number; count: number }>();
 
@@ -196,6 +198,28 @@ async function getActiveEngine(versionId: string): Promise<LoadedEngine> {
     return loaded;
   } finally {
     activeEngineLoad = null;
+  }
+}
+
+async function getCandidateEngine(versionId: string): Promise<LoadedEngine> {
+  if (cachedCandidateEngine?.versionId === versionId && cachedCandidateEngine.runtime.status().loaded) {
+    return cachedCandidateEngine;
+  }
+  if (candidateEngineLoad) {
+    const loaded = await candidateEngineLoad;
+    if (loaded.versionId === versionId) return loaded;
+  }
+  candidateEngineLoad = loadEngine(versionId, "candidate");
+  try {
+    const loaded = await candidateEngineLoad;
+    const previous = cachedCandidateEngine;
+    cachedCandidateEngine = loaded;
+    if (previous && previous.versionId !== versionId) {
+      try { previous.runtime.unload(); } catch { /* an in-flight diagnostic releases it naturally */ }
+    }
+    return loaded;
+  } finally {
+    candidateEngineLoad = null;
   }
 }
 
@@ -314,7 +338,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return jsonResponse({ error: "BERSA request is too large." }, 413);
     }
     const payload = JSON.parse(raw) as Record<string, unknown>;
-    if (payload.mode === "candidate_smoke") {
+    if (payload.mode === "candidate_smoke" || payload.mode === "candidate_stream_smoke") {
       if (!legacyServiceRoleKey || bearerToken !== legacyServiceRoleKey || typeof payload.versionId !== "string") {
         return jsonResponse({ error: "Candidate smoke access requires the private service-role credential." }, 403);
       }
@@ -322,17 +346,23 @@ Deno.serve(async (request: Request): Promise<Response> => {
         { role: "system", content: "Tu es BERSA-MICRO. Réponds en français, brièvement." },
         { role: "user", content: "Explique en une phrase ce qu'est la recherche scientifique." },
       ]);
-      const startedAt = Date.now();
-      const engine = await loadEngine(payload.versionId, "candidate");
-      try {
-        const promptTokenIds = [2, ...engine.tokenizer.encode(buildPrompt(messages))];
-        if (promptTokenIds.length > BERSA_MICRO_CONFIG.maximumSequenceLength) {
-          return jsonResponse({ error: "Prompt exceeds the BERSA-MICRO context window." }, 413);
-        }
-        const generated = await withInferenceQueue(async () => engine.runtime.generate(
-          promptTokenIds,
-          generationOptions(engine.tokenizer, Math.min(32, Number(payload.maxTokens) || 32), 0.2),
-        ));
+      const loadStartedAt = Date.now();
+      const engine = await getCandidateEngine(payload.versionId);
+      const loadMilliseconds = Date.now() - loadStartedAt;
+      const promptTokenIds = [2, ...engine.tokenizer.encode(buildPrompt(messages))];
+      if (promptTokenIds.length > BERSA_MICRO_CONFIG.maximumSequenceLength) {
+        return jsonResponse({ error: "Prompt exceeds the BERSA-MICRO context window." }, 413);
+      }
+      const options = generationOptions(
+        engine.tokenizer,
+        Math.min(MAX_NEW_TOKENS, Number(payload.maxTokens) || 32),
+        0.2,
+      );
+      if (payload.mode === "candidate_smoke") {
+        const generationStartedAt = Date.now();
+        const generated = await withInferenceQueue(async () =>
+          engine.runtime.generate(promptTokenIds, options)
+        );
         const generatedText = engine.tokenizer.decode(generated.generatedTokenIds).trim();
         if (!generatedText) return jsonResponse({ error: "Candidate produced no text." }, 502);
         return jsonResponse({
@@ -343,12 +373,58 @@ Deno.serve(async (request: Request): Promise<Response> => {
           generatedText,
           generatedCharacters: generatedText.length,
           generatedTokens: generated.generatedTokenIds.length,
-          inferenceMilliseconds: Date.now() - startedAt,
+          loadMilliseconds,
+          generationMilliseconds: Date.now() - generationStartedAt,
           activated: false,
         });
-      } finally {
-        engine.runtime.unload();
       }
+
+      let cancelled = false;
+      let iterator: AsyncGenerator<{ tokenId: number }, unknown, unknown> | null = null;
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          try {
+            await withInferenceQueue(async () => {
+              if (request.signal.aborted || cancelled) return;
+              iterator = engine.runtime.stream(promptTokenIds, {
+                ...options,
+                ...(request.signal ? { signal: request.signal } : {}),
+              });
+              for await (const event of iterator) {
+                if (request.signal.aborted || cancelled) return;
+                const chunk = engine.tokenizer.decode([event.tokenId]);
+                if (chunk) controller.enqueue(sseChunk(chunk));
+              }
+            });
+            if (!request.signal.aborted && !cancelled) {
+              controller.enqueue(new TextEncoder().encode("data: [DONE]\\n\\n"));
+              controller.close();
+            }
+          } catch (error) {
+            console.error("BERSA-MICRO candidate stream smoke failed:", error);
+            if (!request.signal.aborted && !cancelled) {
+              controller.enqueue(new TextEncoder().encode(
+                "data: " + JSON.stringify({ error: "BERSA-MICRO candidate stream failed." }) + "\\n\\n",
+              ));
+              controller.enqueue(new TextEncoder().encode("data: [DONE]\\n\\n"));
+              controller.close();
+            }
+          } finally {
+            iterator = null;
+          }
+        },
+        cancel() {
+          cancelled = true;
+          void iterator?.return?.();
+        },
+      });
+      return new Response(stream, {
+        headers: {
+          "content-type": "text/event-stream; charset=utf-8",
+          "cache-control": "no-cache, no-transform",
+          "x-content-type-options": "nosniff",
+        },
+      });
     }
 
     const userId = await authenticateUser(request);
