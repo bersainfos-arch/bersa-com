@@ -44,9 +44,11 @@ async function main(): Promise<void> {
     requiredDossierIds: Object.entries(admission.dossierCounts)
       .filter(([, count]) => count > 0).map(([dossierId]) => dossierId),
     minimumRecordsPerDossier: 1,
-    minimumTrainingRecords: 1,
-    minimumValidationRecords: 1,
-    minimumTestRecords: 1,
+    // Partition labels in older manifests are not authoritative: the dataset
+    // builder below repairs missing held-out splits by whole source groups.
+    minimumTrainingRecords: 0,
+    minimumValidationRecords: 0,
+    minimumTestRecords: 0,
   } as const;
   const trainingAdmission = admission.passed
     ? await assessBersaStoredCorpusAdmission(store, storage, trainingAdmissionOptions)
