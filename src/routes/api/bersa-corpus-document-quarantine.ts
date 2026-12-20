@@ -214,8 +214,13 @@ async function handleOperatorCheck(request) {
     const documents = await Promise.all(listedDocuments.map(async (document) => {
       const ocrCapableSource = document.media_type === "application/pdf"
         || String(document.media_type).startsWith("image/");
-      const partialOcrNeedsRetry = document.ocr_partial === true
-        && document.extraction_pending !== false
+      // An earlier OCR attempt can deliberately set extraction_pending=false
+      // after it has exhausted its automatic retry. That must stop background
+      // retry loops, but it must NOT hide the operator's manual recovery action.
+      // Also include legacy rows marked incomplete even when ocr_partial=false:
+      // native extraction can be truncated without the browser OCR flag.
+      const partialOcrNeedsRetry = (document.ocr_partial === true
+        || document.extraction_incomplete === true)
         && ocrCapableSource;
       const nativeExtractionNeedsOcr = document.extraction_pending !== false
         && document.training_eligible !== true
