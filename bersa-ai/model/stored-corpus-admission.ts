@@ -58,7 +58,7 @@ export async function assessBersaStoredCorpusAdmission(
   options: BersaStoredCorpusAdmissionOptions = {},
 ): Promise<BersaStoredCorpusAdmissionReport> {
   const minimum = options.minimumRecordsPerDossier ?? BERSA_MIN_RECORDS_PER_DOSSIER;
-  const maxChars = options.maximumCharactersPerRecord ?? 500_000;
+  const maxChars = options.maximumCharactersPerRecord ?? 1_000_000;
   const minimumTraining = options.minimumTrainingRecords ?? 1;
   const minimumValidation = options.minimumValidationRecords ?? 1;
   const minimumTest = options.minimumTestRecords ?? 1;
