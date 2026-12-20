@@ -7,7 +7,7 @@ import { CheckCircle2, Database, Download, ExternalLink, FileText, LoaderCircle,
 import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 
 type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; downloadable?: boolean; openAccess?: boolean; contentFetched?: boolean };
-type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
+type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; extraction_incomplete?: boolean; acquisition_method?: string };
 
 interface Props { owner: string }
 
@@ -1632,6 +1632,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
                     : "bg-slate-100 text-slate-700"
                   )}>
                     {document.extraction_pending === true ? "Extraction en cours"
+                      : document.extraction_incomplete === true ? "Extraction incomplète · original conservé"
                       : document.training_eligible === true ? "Prêt pour intégration"
                       : document.ocr_partial === true ? "OCR partiel · original conservé"
                       : document.extracted_characters === 0
