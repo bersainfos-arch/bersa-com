@@ -8,6 +8,7 @@ import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-docume
 import { decodeBersaDocumentBytes } from "../../../bersa-ai/model/document-byte-decoding";
 import { classifyBersaSourceDossier } from "../../../bersa-ai/model/dossier-source-discovery";
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
+import { canonicalizeBersaCorpusSourceUrl, createBersaCorpusCandidateId } from "../../../bersa-ai/model/reviewed-corpus-preparation";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { extractBersaOfficeArchiveText, extractBersaRtfText } from "../../../bersa-ai/model/office-archive-extraction";
 import { getBersaServerSupabaseArtifactStore } from "../../../bersa-ai/model/supabase-artifact-store.server";
@@ -435,6 +436,31 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     // Admission au corpus documentaire et préparation des exemples d'entraînement
     // reposent uniquement sur les contrôles techniques. Aucune analyse de licence,
     // preuve ou décision n'est appelée dans ce parcours.
+    // Réparer les anciens identifiants de candidat qui ne correspondent pas
+    // à l'URL canonique conservée. Le fichier original et son identifiant de
+    // quarantaine restent inchangés ; le corpus reçoit une identité source
+    // déterministe et vérifiable pour éviter le rejet d'un import manuel valide.
+    const corpusSourceUrl = canonicalizeBersaCorpusSourceUrl(
+      typeof candidate?.canonicalUrl === "string" && candidate.canonicalUrl.trim()
+        ? candidate.canonicalUrl : document.requestedUrl,
+    );
+    const corpusCandidateId = await createBersaCorpusCandidateId(document.dossierId, corpusSourceUrl);
+    if (corpusCandidateId !== document.candidateId) {
+      await syncBersaDiscoveredSourcesWithServer(document.dossierId, [{
+        dossierId: document.dossierId,
+        title,
+        url: corpusSourceUrl,
+        provider: typeof candidate?.provider === "string" && candidate.provider.trim()
+          ? candidate.provider : "Import BERSA — identité source réconciliée",
+        excerpt: typeof candidate?.excerpt === "string" && candidate.excerpt.trim()
+          ? candidate.excerpt : "Identité de source recalculée depuis l'URL canonique conservée.",
+        ...(typeof candidate?.publishedAt === "string" ? { publishedAt: candidate.publishedAt } : {}),
+        discoveryStatus: "candidate_only",
+        rightsStatus: "not_assessed",
+        fullTextStatus: "not_retrieved",
+        trainingEligible: false,
+      }]);
+    }
     const languageCandidate = typeof documentMetadata.language === "string"
       ? documentMetadata.language : typeof candidate?.language === "string" ? candidate.language : "und";
     const language = /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(languageCandidate) ? languageCandidate : "und";
@@ -450,15 +476,11 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       // redirect alias and would otherwise make a valid candidate fail its
       // own SHA-256 identity check. Keep the originally requested URL in the
       // attribution and index metadata for complete provenance.
-      sourceUrl: typeof candidate?.canonicalUrl === "string" && candidate.canonicalUrl.trim()
-        ? candidate.canonicalUrl
-        : document.requestedUrl,
-      attribution: title + " — source canonique : "
-        + (typeof candidate?.canonicalUrl === "string" && candidate.canonicalUrl.trim()
-          ? candidate.canonicalUrl : document.requestedUrl)
+      sourceUrl: corpusSourceUrl,
+      attribution: title + " — source canonique : " + corpusSourceUrl
         + " — URL initiale : " + document.requestedUrl,
       dossierId: document.dossierId,
-      candidateId: document.candidateId,
+      candidateId: corpusCandidateId,
       quarantineDocumentId: documentId,
       sourceMetadata: {
         originalTitle: typeof documentMetadata.title === "string" ? documentMetadata.title : undefined,
@@ -472,7 +494,8 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         sourceExcerpt: typeof documentMetadata.sourceExcerpt === "string" ? documentMetadata.sourceExcerpt.slice(0, 4000) : typeof candidate?.excerpt === "string" ? candidate.excerpt.slice(0, 4000) : undefined,
         originalFileName: typeof documentMetadata.originalFileName === "string" ? documentMetadata.originalFileName : undefined,
         documentId,
-        candidateId: document.candidateId,
+        candidateId: corpusCandidateId,
+        quarantineCandidateId: document.candidateId,
         quarantineDocumentId: documentId,
         publisher: typeof documentMetadata.publisher === "string" ? documentMetadata.publisher : undefined,
         finalUrl: typeof document.finalUrl === "string" ? document.finalUrl : undefined,
