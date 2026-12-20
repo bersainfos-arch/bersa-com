@@ -52,13 +52,13 @@ async function main(): Promise<void> {
   let validationExamples = 0;
   let testExamples = 0;
   let tokenizerPrepared = false;
-  let everyDocumentHasThreeSplits = false;
+  let everyDocumentHasOnePartition = false;
   if (admission.passed) {
     const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
       ...admissionOptions,
       vocabularySize: micro.config.vocabularySize,
       sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
-      singleDocumentPilot: true,
+      singleDocumentPilot: false,
     });
     generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
     validationExamples = (await countBersaGeneratedAsyncExamples([dataset.createValidationExamples])).total;
@@ -71,10 +71,8 @@ async function main(): Promise<void> {
     for await (const example of dataset.createTestExamples()) testByRecord.add(example.recordId);
     const sourceDocumentIds: string[] = [];
     for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
-    everyDocumentHasThreeSplits = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) =>
-      trainByRecord.has(`${id}::pilot-train`)
-      && validationByRecord.has(`${id}::pilot-validation`)
-      && testByRecord.has(`${id}::pilot-test`),
+    everyDocumentHasOnePartition = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) =>
+      [trainByRecord, validationByRecord, testByRecord].filter((partition) => partition.has(id)).length === 1,
     );
     tokenizerPrepared = true;
   }
@@ -83,8 +81,8 @@ async function main(): Promise<void> {
     && requiredDossierIds.every((dossierId) => (generatedExamples.byDossier[dossierId] ?? 0) >= 1)
     && validationExamples > 0
     && testExamples > 0
-    && everyDocumentHasThreeSplits;
-  if (!coverageReady && tokenizerPrepared) blockers.push("Chaque document doit produire au moins un exemple train, validation et test ; une couverture d’au moins un exemple par dossier présent est exigée.");
+    && everyDocumentHasOnePartition;
+  if (!coverageReady && tokenizerPrepared) blockers.push("Chaque document doit produire des exemples dans sa partition train, validation ou test déjà attribuée, sans apparaître dans plusieurs partitions ; les trois partitions et chaque dossier présent doivent être couverts.");
   if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
 
   process.stdout.write(JSON.stringify({
@@ -102,7 +100,7 @@ async function main(): Promise<void> {
     minimumTrainingExamplesPerDossier: 1,
     generatedValidationExamples: validationExamples,
     generatedTestExamples: testExamples,
-    everyDocumentHasThreeSplits,
+    everyDocumentHasOnePartition,
     trainingCoverageReady: coverageReady,
     admissionPassed: admission.passed,
     admissionFailures: admission.failures,
