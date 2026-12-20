@@ -1488,15 +1488,15 @@ export function BersaAITechnicalLab({ owner }: Props) {
                   <span className="mt-1 block text-[11px] text-slate-500">{dossierLabel(document.dossier_id)} · {document.media_type} · {document.extracted_characters.toLocaleString()} caractères</span>
                   <span className={"mt-1 inline-flex rounded-md px-2 py-1 text-[10px] font-semibold " + (
                     document.extraction_pending === true ? "bg-amber-50 text-amber-800"
-                    : document.ocr_partial === true || document.extracted_characters < 200 ? "bg-red-50 text-red-800"
                     : document.training_eligible === true ? "bg-emerald-50 text-emerald-800"
                     : "bg-slate-100 text-slate-700"
                   )}>
                     {document.extraction_pending === true ? "Extraction en cours"
-                      : document.ocr_partial === true ? "OCR à reprendre"
-                      : document.extracted_characters < 200 ? "Texte insuffisant"
-                      : document.training_eligible === true ? "Précontrôle réussi"
-                      : "Prêt pour vérification"}
+                      : document.training_eligible === true ? "Prêt pour intégration"
+                      : document.ocr_partial === true ? "OCR partiel · original conservé"
+                      : document.extracted_characters === 0 || document.extracted_characters === 14
+                        ? "Original conservé · extraction à compléter"
+                        : "Prêt pour contrôle"}
                   </span>
                 </span>
               </label>
