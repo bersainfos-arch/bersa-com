@@ -4,7 +4,7 @@
  * This script never activates the resulting candidate.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
-import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, parseBersaMicroPilotConfig } from "../model/micro-pilot-config";
+import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, parseBersaMicroPilotConfig } from "../model/micro-pilot-config";
 import { trainAndRegisterBersaCandidateOnDedicatedStore } from "../model/stored-corpus-training.server";
 import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
 
@@ -35,28 +35,30 @@ async function main(): Promise<void> {
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage: { prefix: "corpora", corpusId: pilot.corpusId },
     config: micro.config,
-    // Incremental MICRO pilot: every technically admitted source document is
-    // included. Long documents are split into three contiguous, non-overlapping
-    // segments for an internal pilot evaluation; this is not independent
-    // multi-source validation. Short documents remain train-only.
+    // Every source group is held out wholly in one split. Candidate training
+    // does not begin until the independent validation and test sets are large
+    // enough for the same checks used by the independent candidate validator.
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 0,
-    minimumTrainingExamplesPerDossier: 1,
-    minimumValidationExamples: 0,
-    minimumTestExamples: 0,
-    minimumTestRecords: 0,
+    minimumValidationRecords: 1,
+    minimumTestRecords: 1,
+    minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
+    minimumValidationExamples: BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES,
+    minimumTestExamples: BERSA_MICRO_MINIMUM_TEST_EXAMPLES,
     minimumFrenchTrainingExamples: 0,
     minimumFrenchValidationExamples: 0,
     minimumFrenchTestExamples: 0,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
-    // A 256-token training window is a practical first CPU pilot; the model
-    // retains the full 2,048-token inference context and shared vocabulary.
+    // Match preflight and independent re-evaluation exactly. Never create
+    // overlapping train/validation/test fragments from the same source.
     dataset: {
-      sequenceLength: Math.min(micro.config.maximumSequenceLength, 64),
-      stride: 8,
-      singleDocumentPilot: true,
-      repairMissingEvaluationSplits: false,
+      sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
+      stride: Math.min(micro.config.maximumSequenceLength, 256),
+      singleDocumentPilot: false,
+      repairMissingEvaluationSplits: true,
+      minimumTrainingSourceGroups: 1,
+      minimumValidationSourceGroups: 1,
+      minimumTestSourceGroups: 1,
     },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
