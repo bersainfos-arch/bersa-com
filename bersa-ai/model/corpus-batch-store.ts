@@ -35,6 +35,8 @@ export interface BersaCorpusStoreManifest {
   readonly batches: readonly BersaCorpusStoredBatch[];
   readonly acceptedRecords: number;
   readonly rejectedRecords: number;
+  /** Immutable batch payloads stay intact; tombstones exclude deleted sources from future training. */
+  readonly removedRecordIds?: readonly string[];
   /** Durable diagnostics for rejected records that were not written as empty batches. */
   readonly rejectionDiagnostics?: readonly BersaCorpusRejectionDiagnostic[];
 }
@@ -96,6 +98,14 @@ function parseManifest(bytes: Uint8Array, corpusId: string, prefix: string): Ber
     || typeof manifest.updatedAt !== "string" || !Number.isFinite(Date.parse(manifest.updatedAt))
     || Date.parse(manifest.updatedAt) < Date.parse(manifest.createdAt)) {
     throw new Error("Invalid BERSA corpus manifest timestamps.");
+  }
+  if (manifest.removedRecordIds !== undefined) {
+    if (!Array.isArray(manifest.removedRecordIds)
+      || manifest.removedRecordIds.length > manifest.acceptedRecords
+      || manifest.removedRecordIds.some((id) => typeof id !== "string" || !id.trim() || id.length > 128)
+      || new Set(manifest.removedRecordIds).size !== manifest.removedRecordIds.length) {
+      throw new Error("Invalid BERSA corpus removed-record tombstones.");
+    }
   }
   if (manifest.rejectionDiagnostics !== undefined) {
     if (!Array.isArray(manifest.rejectionDiagnostics) || manifest.rejectionDiagnostics.length > 100) {
@@ -161,6 +171,8 @@ export async function filterBersaCorpusDuplicates(
   const safeOptions = { prefix: safePart(options.prefix), corpusId: safePart(options.corpusId) };
   const current = manifest === undefined ? await readBersaCorpusStoreManifest(store, safeOptions) : manifest;
   const committedKeys = new Set((current?.batches ?? []).map((batch) => batch.contentKey));
+  const removedRecordIds = new Set(current?.removedRecordIds ?? []);
+  const activeRecordsByKey = new Map<string, readonly PreparedCorpusRecord[]>();
   const accepted: PreparedCorpusRecord[] = [];
   const duplicates: PreparedCorpusRecord[] = [];
   const localIds = new Set<string>();
@@ -185,7 +197,18 @@ export async function filterBersaCorpusDuplicates(
       if (!marker || typeof marker !== "object" || typeof (marker as {contentKey?: unknown}).contentKey !== "string") {
         throw new Error("BERSA corpus deduplication index has an invalid marker.");
       }
-      if (committedKeys.has((marker as {contentKey: string}).contentKey)) committedDuplicate = true;
+      const contentKey = (marker as {contentKey: string}).contentKey;
+      if (committedKeys.has(contentKey)) {
+        let batchRecords = activeRecordsByKey.get(contentKey);
+        if (!batchRecords) {
+          batchRecords = await readBersaPreparedCorpusBatch(store, contentKey);
+          activeRecordsByKey.set(contentKey, batchRecords);
+        }
+        if (batchRecords.some((existing) => !removedRecordIds.has(existing.id)
+          && (existing.id === record.id || existing.contentFingerprint === record.contentFingerprint))) {
+          committedDuplicate = true;
+        }
+      }
     }
     if (committedDuplicate) duplicates.push(record);
     else accepted.push(record);
@@ -249,6 +272,7 @@ export async function appendBersaCorpusRejectionDiagnostics(
     batches: current?.batches ?? [],
     acceptedRecords: current?.acceptedRecords ?? 0,
     rejectedRecords: current?.rejectedRecords ?? 0,
+    ...(current?.removedRecordIds?.length ? { removedRecordIds: current.removedRecordIds } : {}),
     rejectionDiagnostics: [...(current?.rejectionDiagnostics ?? []), diagnostic].slice(-100),
   };
   await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(next)), {
@@ -360,10 +384,10 @@ export async function appendBersaPreparedCorpusBatch(
   for (const record of input.records) {
     const marker = new TextEncoder().encode(JSON.stringify({ contentKey }));
     await store.put(indexKey(prefix, corpusId, "ids", record["id"]), marker, {
-      "content-type": "application/json", "bersa-format": "corpus-index-v1",
+      "content-type": "application/json", "bersa-format": "corpus-index-v1", "bersa-mutable": "true",
     });
     await store.put(indexKey(prefix, corpusId, "content", record["contentFingerprint"]), marker, {
-      "content-type": "application/json", "bersa-format": "corpus-index-v1",
+      "content-type": "application/json", "bersa-format": "corpus-index-v1", "bersa-mutable": "true",
     });
   }
 
@@ -387,6 +411,9 @@ export async function appendBersaPreparedCorpusBatch(
     batches: [...previous, batch],
     acceptedRecords: (current?.acceptedRecords ?? 0) + batch.recordCount,
     rejectedRecords: (current?.rejectedRecords ?? 0) + batch.rejectedCount,
+    ...(current?.removedRecordIds?.length ? {
+      removedRecordIds: current.removedRecordIds.filter((id) => !batchIds.has(id)),
+    } : {}),
     ...(current?.rejectionDiagnostics ? { rejectionDiagnostics: current.rejectionDiagnostics } : {}),
   };
   await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(next)), {
@@ -395,6 +422,41 @@ export async function appendBersaPreparedCorpusBatch(
     "bersa-mutable": "true",
   });
   return next;
+}
+
+/** Mark already-persisted source records as removed without mutating immutable batch payloads. */
+export async function markBersaCorpusRecordsRemoved(
+  store: BersaArtifactStore,
+  options: BersaCorpusStoreOptions,
+  recordIds: readonly string[],
+): Promise<number> {
+  const prefix = safePart(options.prefix);
+  const corpusId = safePart(options.corpusId);
+  if (!Array.isArray(recordIds) || recordIds.length < 1 || recordIds.length > 500
+    || recordIds.some((id) => typeof id !== "string" || !id.trim() || id.length > 128)) {
+    throw new Error("Invalid BERSA corpus record-removal request.");
+  }
+  const current = await readBersaCorpusStoreManifest(store, { prefix, corpusId });
+  if (!current) return 0;
+  const requested = new Set(recordIds);
+  const found = new Set<string>();
+  for (const batch of current.batches) {
+    const records = await readBersaPreparedCorpusBatch(store, batch.contentKey, batch.payloadSha256);
+    for (const record of records) if (requested.has(record.id)) found.add(record.id);
+  }
+  if (!found.size) return 0;
+  const removedRecordIds = [...new Set([...(current.removedRecordIds ?? []), ...found])].sort();
+  const next: BersaCorpusStoreManifest = {
+    ...current,
+    updatedAt: new Date().toISOString(),
+    removedRecordIds,
+  };
+  await store.put(`${prefix}/${corpusId}/manifest.json`, new TextEncoder().encode(JSON.stringify(next)), {
+    "content-type": "application/json",
+    "bersa-format": "corpus-manifest-v1",
+    "bersa-mutable": "true",
+  });
+  return found.size;
 }
 
 /** Re-read a persisted batch and validate its shape before downstream use. */
