@@ -1,6 +1,11 @@
 name: BERSA-MICRO — smoke test Supabase Edge
 
 on:
+  push:
+    branches: [icon-512.png]
+    paths:
+      - "supabase/functions/bersa-micro-inference/**"
+      - ".github/workflows/bersa-micro-edge-smoke.yml"
   workflow_dispatch:
     inputs:
       version_id:
@@ -19,7 +24,7 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      BERSA_CANDIDATE_VERSION_ID: ${{ inputs.version_id }}
+      BERSA_CANDIDATE_VERSION_ID: ${{ github.event.inputs.version_id || 'micro-50628586366-1' }}
     steps:
       - name: Vérifier la configuration privée
         shell: bash
