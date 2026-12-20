@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBersaFilesystemArtifactStore } from "./filesystem-artifact-store.server";
-import { appendBersaPreparedCorpusBatch, filterBersaCorpusDuplicates, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
+import { appendBersaCorpusRejectionDiagnostics, appendBersaPreparedCorpusBatch, filterBersaCorpusDuplicates, readBersaCorpusStoreManifest, readBersaPreparedCorpusBatch } from "./corpus-batch-store";
 import type { BersaArtifactStore } from "./artifact-store";
 import { corpusFingerprint, type PreparedCorpusRecord } from "../src/corpus-preparation";
 
@@ -51,6 +51,26 @@ describe("BERSA durable corpus batch store", () => {
     const restored = await readBersaPreparedCorpusBatch(store, manifest.batches[0]!.contentKey);
     expect(restored[0]?.contentFingerprint).toBe(record.contentFingerprint);
     expect((await readBersaCorpusStoreManifest(store, { prefix: "corpus", corpusId: "run-001" }))?.batches).toHaveLength(1);
+  });
+
+  it("persists rejection diagnostics without creating an empty batch or changing accepted totals", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "rejection-diagnostics" };
+    const manifest = await appendBersaCorpusRejectionDiagnostics(store, options, {
+      dossierId: "general",
+      rejectedCount: 2,
+      reasons: [
+        { reason: "Texte corrompu : caractère de remplacement.", count: 1 },
+        { reason: "Titre absent.", count: 1 },
+      ],
+    });
+    expect(manifest.acceptedRecords).toBe(0);
+    expect(manifest.rejectedRecords).toBe(0);
+    expect(manifest.batches).toHaveLength(0);
+    expect(manifest.rejectionDiagnostics?.[0]?.rejectedCount).toBe(2);
+    expect(manifest.rejectionDiagnostics?.[0]?.reasons).toHaveLength(2);
+    const restored = await readBersaCorpusStoreManifest(store, options);
+    expect(restored?.rejectionDiagnostics).toEqual(manifest.rejectionDiagnostics);
   });
 
   it("persists records with an undetermined-language tag", async () => {
