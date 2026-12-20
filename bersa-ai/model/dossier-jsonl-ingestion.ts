@@ -128,9 +128,15 @@ export async function ingestBersaDossierJsonlToStore(
     if (persistentDuplicates > 0) addRejectionReason("Document déjà présent dans le corpus durable.", persistentDuplicates);
     const rejectedCount = batch.issues.length + sourceUrlRejected + candidateIdRejected + prepared.rejected.length
       + prepared.duplicatesRemoved + (options.appendOnly ? 0 : persistentDuplicates);
-    if (options.appendOnly && accepted.length === 0 && rejectedCount === 0) {
-      // Idempotent replay of an already committed document: do not publish an
-      // empty batch or count a duplicate as a failed training record.
+    if (accepted.length === 0) {
+      // Rejections are diagnostics, never empty training examples. Do not write
+      // a JSON [] batch: it looks like a persisted dataset although it contains
+      // no document text. Preserve counters in the response and keep any prior
+      // committed corpus untouched.
+      if (existingBatchIndex < 0) {
+        newlyRejectedRecords += rejectedCount;
+        preparationDuplicates += prepared.duplicatesRemoved + persistentDuplicates;
+      }
       continue;
     }
 
@@ -153,7 +159,16 @@ export async function ingestBersaDossierJsonlToStore(
 
   // A source with no non-empty lines creates no batch. Return the existing
   // manifest when present, otherwise fail rather than inventing an empty run.
-  if (!latest) throw new Error("Aucun lot JSONL exploitable n'a été fourni.");
+  if (!latest) {
+    const details = [...rejectionReasonCounts.entries()]
+      .sort((left, right) => right[1] - left[1])
+      .slice(0, 8)
+      .map(([reason, count]) => reason + " (" + count + ")")
+      .join(" ; ");
+    throw new Error(details
+      ? "Aucun document complet n'a été admis : aucun lot d'entraînement vide n'a été créé. Motifs : " + details
+      : "Aucun lot JSONL exploitable n'a été fourni.");
+  }
   return {
     manifest: latest,
     importedBatches,
