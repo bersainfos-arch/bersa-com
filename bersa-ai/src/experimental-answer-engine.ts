@@ -83,8 +83,15 @@ export function buildExperimentalBersaAnswer(
   messages: readonly ExperimentalBersaMessage[],
   researchContext = "",
 ): ExperimentalBersaAnswer {
-  const latest = [...messages].reverse().find((message) => message.role === "user");
-  const query = latest?.content.trim() ?? "";
+  const userMessages = messages.filter((message) => message.role === "user");
+  const latest = userMessages[userMessages.length - 1];
+  const previous = userMessages[userMessages.length - 2];
+  const latestText = latest?.content.trim() ?? "";
+  const followUp = Boolean(previous?.content.trim())
+    && (latestText.length <= 70 || /^(et |pourquoi|comment|qu'en est-il|qu'en est il|précise|precise|développe|developpe|donne un exemple|un exemple|continue)/i.test(latestText));
+  const query = followUp
+    ? previous!.content.trim() + " " + latestText
+    : latestText;
   if (!query) return {
     text: "Je suis prêt à vous aider. Posez-moi une question ou partagez un document à examiner.",
     mode: "conversation", evidenceCount: 0,
