@@ -42,14 +42,19 @@ export async function retrieveAndExtractBersaDocument(
   let extraction: BersaExtractedDocument;
   if (retrieved.mediaType === "application/pdf") {
     extraction = await extractBersaPdfText(retrieved.bytes, options.pdf);
-  } else if (isTextual(retrieved.mediaType)) {
-    let sourceText: string;
-    try {
-      sourceText = new TextDecoder("utf-8", { fatal: true }).decode(retrieved.bytes);
-    } catch {
-      throw new Error("BERSA document is not valid UTF-8; no lossy extraction was attempted.");
+  } else if (retrieved.mediaType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    const mammoth = await import("mammoth");
+    const docx = await mammoth.extractRawText({ buffer: retrieved.bytes as never });
+    extraction = extractBersaDocumentText(docx.value, "text/plain", options.text);
+    if (docx.messages.length) {
+      extraction = { ...extraction, warnings: [...extraction.warnings, ...docx.messages.map((item) => "DOCX : " + item.message)] };
     }
-    extraction = extractBersaDocumentText(sourceText, retrieved.mediaType, options.text);
+  } else if (isTextual(retrieved.mediaType)) {
+    const decoded = decodeBersaDocumentBytes(retrieved.bytes, retrieved.mediaType);
+    extraction = extractBersaDocumentText(decoded.text, retrieved.mediaType, options.text);
+    if (decoded.encoding !== "utf-8") {
+      extraction = { ...extraction, warnings: [...extraction.warnings, "Encodage source détecté : " + decoded.encoding + "."] };
+    }
   } else {
     throw new Error("Unsupported BERSA document media type.");
   }
