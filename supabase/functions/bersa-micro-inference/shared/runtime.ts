@@ -5,16 +5,16 @@
  * already-loaded BERSA weights and applies explicit memory/context/token
  * limits. It does not fetch artifacts or allocate the 110M model implicitly.
  */
-import { countBersaParameters, validateBersaModelConfig, type BersaModelConfig } from "./architecture";
+import { countBersaParameters, validateBersaModelConfig, type BersaModelConfig } from "./architecture.ts";
 import {
   generateBersaTokens,
   streamBersaTokens,
   type BersaAsyncGenerationOptions,
   type BersaGenerationResult,
   type BersaTokenStreamEvent,
-} from "./generation";
-import type { BersaModelWeights } from "./model";
-import { BersaMemoryMonitor, type BersaMemorySnapshot, type BersaMemoryTelemetry } from "./memory-telemetry";
+} from "./generation.ts";
+import type { BersaModelWeights } from "./model.ts";
+import { BersaMemoryMonitor, type BersaMemorySnapshot, type BersaMemoryTelemetry } from "./memory-telemetry.ts";
 
 export type BersaMemorySamplePhase = "weights-loaded" | "generation-start" | "token" | "generation-end" | "unloaded";
 
