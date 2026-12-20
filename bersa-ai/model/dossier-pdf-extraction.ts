@@ -129,6 +129,7 @@ export async function extractBersaPdfText(
   let metadataText: string | undefined;
   const warnings: string[] = [];
   let characters = 0;
+  const sparseTextPages: number[] = [];
   try {
     document = await parser.load(input, { maximumPages });
     if (!Number.isSafeInteger(document.numPages) || document.numPages < 1
@@ -155,6 +156,7 @@ export async function extractBersaPdfText(
           if (value) pageParts.push(value + (item.hasEOL ? "\n" : " "));
         }
         const pageText = pageParts.join("").trim();
+        if (pageText.length < 200) sparseTextPages.push(pageNumber);
         if (pageText) {
           const remaining = maximumOutput - characters;
           if (remaining <= 0) {
@@ -182,6 +184,10 @@ export async function extractBersaPdfText(
     await document?.destroy?.();
   }
 
+  if (sparseTextPages.length > 0) {
+    warnings.push("Pages avec moins de 200 caractères de texte natif (" + sparseTextPages.slice(0, 30).join(", ")
+      + (sparseTextPages.length > 30 ? ", …" : "") + ") : OCR requis pour vérifier les zones scannées.");
+  }
   const text = chunks.join("\n\n");
   if (text.length < minimumText) {
     return result(text, "insufficient_text", [
