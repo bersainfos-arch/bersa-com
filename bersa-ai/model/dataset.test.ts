@@ -272,6 +272,39 @@ describe("BERSA leakage-aware dataset builder", () => {
     expect([...validation].some((id) => test.has(id))).toBe(false);
   });
 
+  it("requires multiple independent held-out source groups while preserving training data", async () => {
+    const records = Array.from({ length: 7 }, (_, index) => ({
+      ...record("quality-source-" + (index + 1), "Le corpus scientifique documente une connaissance distincte numéro " + (index + 1) + " pour évaluer le modèle BERSA.", "train"),
+      sourceUrl: "https://example.org/quality-" + (index + 1),
+      dossierId: "general",
+    }));
+    async function* readRecords() {
+      for (const item of records) yield item;
+    }
+    const prepared = await prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128,
+      sequenceLength: 8,
+      stride: 8,
+      repairMissingEvaluationSplits: true,
+      minimumValidationSourceGroups: 2,
+      minimumTestSourceGroups: 2,
+    });
+    expect(prepared.partitionAdjustments.filter((item) => item.to === "validation")).toHaveLength(2);
+    expect(prepared.partitionAdjustments.filter((item) => item.to === "test")).toHaveLength(2);
+    const collectIds = async (source: AsyncIterable<BersaTrainingExample>) => {
+      const ids = new Set<string>();
+      for await (const example of source) ids.add(example.recordId);
+      return ids;
+    };
+    const [train, validation, test] = await Promise.all([
+      collectIds(prepared.createTrainingExamples()),
+      collectIds(prepared.createValidationExamples()),
+      collectIds(prepared.createTestExamples()),
+    ]);
+    expect(train.size).toBe(3);
+    expect(validation.size).toBe(2);
+    expect(test.size).toBe(2);
+  });
   it("prepares independent repeatable train, validation and test streams", () => {
     const records = [
       record("train-stream", "La science développe le savoir par observation.", "train"),
