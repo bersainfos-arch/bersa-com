@@ -5,6 +5,7 @@
  * validation and test examples. It never allocates model weights or writes artifacts.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
+import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER } from "../model/micro-pilot-config";
 import { countBersaGeneratedAsyncExamples } from "../model/training-example-coverage";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
 import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
@@ -26,12 +27,15 @@ async function main(): Promise<void> {
 
   const store = getBersaServerSupabaseArtifactStore();
   const storage = { prefix: "corpora", corpusId };
+  // These admission thresholds intentionally mirror the real training runner.
+  // A readiness check must never pass a corpus that the trainer will reject.
   const admissionOptions = {
-    allowSingleDocumentPilot: true,
+    requiredDossierIds: ["general"],
+    requiredLanguagesByDossier: { general: ["fr"] },
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 1,
-    minimumTestRecords: 0,
+    minimumValidationRecords: 5,
+    minimumTestRecords: 5,
   } as const;
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
   const blockers = [...admission.failures];
@@ -62,6 +66,9 @@ async function main(): Promise<void> {
       sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
       singleDocumentPilot: false,
       repairMissingEvaluationSplits: true,
+      minimumValidationSourceGroups: 5,
+      minimumTestSourceGroups: 5,
+      minimumTrainingSourceGroups: 20,
     });
     partitionAdjustments = dataset.partitionAdjustments;
     generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
@@ -82,11 +89,21 @@ async function main(): Promise<void> {
   }
   const coverageReady = tokenizerPrepared
     && requiredDossierIds.length > 0
-    && requiredDossierIds.every((dossierId) => (generatedExamples.byDossier[dossierId] ?? 0) >= 1)
-    && validationExamples > 0
-    && testExamples > 0
+    && requiredDossierIds.every((dossierId) =>
+      (generatedExamples.byDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER)
+    && validationExamples >= 100
+    && testExamples >= 100
     && everyDocumentHasOnePartition;
-  if (!coverageReady && tokenizerPrepared) blockers.push("Chaque document doit produire des exemples dans une seule partition au niveau de sa source ; les trois partitions et chaque dossier présent doivent être couverts.");
+  if (tokenizerPrepared) {
+    if ((generatedExamples.byDossier.general ?? 0) < BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER) {
+      blockers.push("Exemples d'entraînement insuffisants dans le dossier general : "
+        + (generatedExamples.byDossier.general ?? 0) + "/"
+        + BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER + ".");
+    }
+    if (validationExamples < 100) blockers.push("Validation indépendante insuffisante : " + validationExamples + "/100 exemples.");
+    if (testExamples < 100) blockers.push("Test indépendant insuffisant : " + testExamples + "/100 exemples.");
+    if (!everyDocumentHasOnePartition) blockers.push("Chaque document doit appartenir à une seule partition sans fuite entre train, validation et test.");
+  }
   if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
 
   process.stdout.write(JSON.stringify({
@@ -101,7 +118,9 @@ async function main(): Promise<void> {
     generatedTrainingExamplesByDossier: generatedExamples.byDossier,
     requiredDossiers: requiredDossierIds,
     requiredTrainingExamplesTotal: requiredDossierIds.length,
-    minimumTrainingExamplesPerDossier: 1,
+    minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
+    minimumValidationExamples: 100,
+    minimumTestExamples: 100,
     generatedValidationExamples: validationExamples,
     generatedTestExamples: testExamples,
     everyDocumentHasOnePartition,
