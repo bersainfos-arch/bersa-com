@@ -364,7 +364,40 @@ export async function appendBersaPreparedCorpusBatch(
       && existingPayload.length === encoded.length
       && existingPayload.every((byte, index) => byte === encoded[index]);
     if (identical) {
-      if (existingBatch.payloadSha256 === payloadSha256) return current!;
+      if (existingBatch.payloadSha256 === payloadSha256) {
+        // Idempotent retries also repair indexes lost by an interrupted
+        // earlier publication. The committed manifest and batch are verified
+        // above, so rebuilding these pointers cannot admit new source text.
+        const marker = new TextEncoder().encode(JSON.stringify({ contentKey }));
+        const indexedAt = new Date().toISOString();
+        for (const record of input.records) {
+          await store.put(indexKey(prefix, corpusId, "ids", record["id"]), marker, {
+            "content-type": "application/json", "bersa-format": "corpus-index-v1", "bersa-mutable": "true",
+          });
+          await store.put(indexKey(prefix, corpusId, "content", record["contentFingerprint"]), marker, {
+            "content-type": "application/json", "bersa-format": "corpus-index-v1", "bersa-mutable": "true",
+          });
+          const documentIndex = {
+            format: "BERSA-CORPUS-DOCUMENT-INDEX",
+            version: 1,
+            documentId: record["id"],
+            dossierId,
+            contentKey,
+            contentFingerprint: record["contentFingerprint"],
+            sourceUrl: record["sourceUrl"],
+            title: record["title"],
+            language: record["language"],
+            characterCount: record["characterCount"],
+            mediaType: typeof record["sourceMetadata"]?.mediaType === "string"
+              ? record["sourceMetadata"].mediaType : "text/plain",
+            indexedAt,
+          };
+          await store.put(indexKey(prefix, corpusId, "documents", record["id"]), new TextEncoder().encode(JSON.stringify(documentIndex)), {
+            "content-type": "application/json", "bersa-format": "corpus-document-index-v1", "bersa-mutable": "true",
+          });
+        }
+        return current!;
+      }
       if (existingBatch.payloadSha256 === undefined) {
         throw new Error("Legacy BERSA corpus batch has no trusted SHA-256; re-ingest from the reviewed source into a new corpus generation.");
       }
