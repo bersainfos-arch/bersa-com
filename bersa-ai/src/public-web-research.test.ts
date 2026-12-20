@@ -163,11 +163,14 @@ describe("BERSA AI public web research", () => {
     expect(context).toContain("Cela ne prouve pas l'absence de contradiction.");
   });
 
-  it("reports unavailable public sources without inventing results", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("unavailable", { status: 503 })));
+  it("keeps partial research failures out of user-facing warnings", async () => {
+    const fetchMock = vi.fn(async () => new Response("unavailable", { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
     const result = await searchPublicWeb("droit constitutionnel");
     expect(result.sources).toEqual([]);
-    expect(result.warnings.length).toBeGreaterThan(1);
+    expect(result.warnings).toEqual([]);
+    expect(result.warnings.join(" ")).not.toMatch(/HTTP 503|OpenAlex|Europe PMC|Zenodo|timeout/i);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(16);
     expect(result.context).toContain("aucune source exploitable");
   });
 });
