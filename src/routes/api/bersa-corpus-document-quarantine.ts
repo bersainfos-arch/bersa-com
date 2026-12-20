@@ -385,7 +385,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     const extractionWarnings = Array.isArray(documentMetadata.extractionWarnings)
       ? documentMetadata.extractionWarnings.filter((item) => typeof item === "string")
       : [];
-    if (document.ocrPartial === true || document.extractionPending === true
+    if (document.ocrPartial === true || document.extractionPending === true || document.extractionIncomplete === true
       || hasIncompleteExtractionWarnings(extractionWarnings)) {
       throw new Error("Extraction incomplète pour le document " + documentId
         + " : reprenez l'original avant son admission au corpus d'entraînement.");
@@ -867,8 +867,9 @@ async function handleQuarantine(request) {
     // Refuser explicitement toute extraction plafonnée : un texte tronqué ne doit
     // jamais devenir admissible à l'entraînement comme s'il était complet.
     const extractionWarnings = Array.isArray(extracted.warnings) ? extracted.warnings : [];
-    // Une extraction plafonnée ou partielle reste conservée avec son avertissement.
-    // Elle n'est jamais présentée comme complète ; l'original reste disponible pour reprise.
+    const extractionIncomplete = pendingOcr || ocrPartial || hasIncompleteExtractionWarnings(extractionWarnings);
+    // Une extraction plafonnée, partielle ou de faible confiance est conservée,
+    // mais explicitement exclue de l'admission au corpus jusqu'à reprise.
 
     // Classer après récupération et extraction du document réel.
     dossierId = pendingOcr
@@ -1052,6 +1053,14 @@ async function handleQuarantine(request) {
           (retryStateError?.message || "document introuvable"));
       }
     }
+    const { data: completenessSaved, error: completenessError } = await supabaseAdmin.rpc(
+      "bersa_set_extracted_document_extraction_incomplete",
+      { p_document_id: stored.documentId, p_incomplete: extractionIncomplete },
+    );
+    if (completenessError || completenessSaved !== true) {
+      throw new Error("État de complétude de l'extraction non enregistré : "
+        + (completenessError?.message || "document introuvable"));
+    }
 
     // Validation technique indépendante de la longueur extraite et du statut OCR.
     // L'original est contrôlé lorsqu'il existe ; l'empreinte du texte stocké reste obligatoire.
@@ -1062,8 +1071,6 @@ async function handleQuarantine(request) {
       if (!extractedError && storedExtracted) {
         const storedExtractedBytes = new Uint8Array(await storedExtracted.arrayBuffer());
         const storedText = new TextDecoder().decode(storedExtractedBytes);
-        const extractionIncomplete = pendingOcr || ocrPartial
-          || hasIncompleteExtractionWarnings(extractionWarnings);
         const extractedMatches = await sha256Hex(storedExtractedBytes) === sha256
           && storedText.length === extracted.characterCount
           && Boolean(storedText.trim())
