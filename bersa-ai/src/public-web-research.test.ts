@@ -78,13 +78,17 @@ describe("BERSA AI public web research", () => {
           author: [{ given: "A.", family: "Auteur" }],
           published: { "date-parts": [[2024]] },
           abstract: "A research abstract.",
+          link: [{ URL: "https://publisher.example.org/article.pdf", "content-type": "application/pdf" }],
         }] },
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     });
     vi.stubGlobal("fetch", fetchMock);
     const result = await searchPublicWeb("intelligence artificielle");
     expect(result.sources).toHaveLength(11);
-    expect(result.sources.some((source) => source.url === "https://doi.org/10.1000/example")).toBe(true);
+    expect(result.sources.some((source) => source.url === "https://publisher.example.org/article.pdf" && source.downloadable === true)).toBe(true);
+    const crossrefCall = fetchMock.mock.calls.find(([input]) => String(input).includes("api.crossref.org/works"));
+    expect(String(crossrefCall?.[0])).toContain("rows=25");
+    expect(String(crossrefCall?.[0])).toContain("query.bibliographic=");
     expect(result.sources.some((source) => source.provider === "OpenAlex Publishers" && source.title === "Springer Nature" && source.url === "https://openalex.org/P123")).toBe(true);
     expect(result.sources.some((source) => source.provider === "OpenAlex Sources" && source.title === "African Legal Studies" && source.url === "https://openalex.org/S123")).toBe(true);
     expect(result.sources.some((source) => source.provider === "Crossref Members" && source.title === "Global Academic Press")).toBe(true);
