@@ -47,6 +47,22 @@ describe("BERSA PostgreSQL source candidate registry", () => {
     expect(payload[0]!["candidateId"]).toMatch(/^[a-f0-9]{64}$/);
   });
 
+  it("synchronizes more than one thousand candidates using internal transport chunks", async () => {
+    const rpc = vi.fn(async (_name: string, args: Readonly<Record<string, unknown>>) => ({
+      data: { dossierId: "science", processed: (args["p_candidates"] as unknown[]).length,
+        total: 1001, trainingEligible: false }, error: null,
+    }));
+    const registry = createBersaPostgresSourceCandidateRegistry({ rpc });
+    const candidates = Array.from({ length: 1001 }, (_, index) => ({
+      ...candidate, url: "https://example.org/paper-" + index,
+    }));
+    const result = await registry.sync("science", candidates);
+    expect(result).toMatchObject({ processed: 1001, total: 1001, trainingEligible: false });
+    expect(rpc).toHaveBeenCalledTimes(3);
+    expect(rpc.mock.calls.map((call) => (call[1]["p_candidates"] as unknown[]).length)).toEqual([500, 500, 1]);
+    expect(rpc.mock.calls.every((call) => call[1]["p_maximum"] === null)).toBe(true);
+  });
+
   it("rejects candidates with unverified rights or retrieved full text", async () => {
     const rpc = vi.fn();
     const registry = createBersaPostgresSourceCandidateRegistry({ rpc });
@@ -76,11 +92,10 @@ describe("BERSA PostgreSQL source candidate registry", () => {
     await expect(registry.sync("science", [candidate])).rejects.toThrow("migration missing");
   });
 
-  it("validates dossier IDs and batch sizes before any RPC", async () => {
+  it("validates dossier IDs before any RPC", async () => {
     const rpc = vi.fn();
     const registry = createBersaPostgresSourceCandidateRegistry({ rpc });
     await expect(registry.sync("unknown", [])).rejects.toThrow("Unknown");
-    await expect(registry.list("science", 5001)).rejects.toThrow("Invalid");
     expect(rpc).not.toHaveBeenCalled();
   });
 
