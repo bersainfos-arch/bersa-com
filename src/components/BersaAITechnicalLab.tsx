@@ -1350,7 +1350,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           });
           const marked = await markResponse.json() as { error?: string; integrityVerified?: boolean; trainingEligible?: boolean };
           if (!markResponse.ok || marked.integrityVerified !== true || marked.trainingEligible !== true) {
-            throw new Error(marked.error || "Texte trop court ou non admissible : au moins 40 caractères extraits sont requis pour le corpus.");
+            throw new Error(marked.error || "Texte trop court ou non admissible : au moins 200 caractères exploitables sont requis pour le corpus.");
           }
           return { documentId, title: documentId, valid: true,
             detail: content.length.toLocaleString() + " caractères conservés · empreintes SHA-256 vérifiées" };
