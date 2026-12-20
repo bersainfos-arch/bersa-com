@@ -59,6 +59,19 @@ function clampProgress(value: number): number {
   return Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 }
 
+function mergeNativeAndOcrPageText(nativeText: string, ocrText: string): string {
+  const native = nativeText.trim();
+  const recognized = ocrText.trim();
+  if (!native) return recognized;
+  if (!recognized) return native;
+  const compact = (value: string) => value.toLocaleLowerCase().replace(/[\\s\\p{P}]+/gu, "");
+  const nativeCompact = compact(native);
+  const ocrCompact = compact(recognized);
+  if (nativeCompact.includes(ocrCompact)) return native;
+  if (ocrCompact.includes(nativeCompact)) return recognized;
+  return native + "\\n" + recognized;
+}
+
 async function recognizeWithWorker(
   worker: Awaited<ReturnType<typeof createWorker>>,
   image: File | HTMLCanvasElement,
