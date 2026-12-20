@@ -57,7 +57,6 @@ export async function syncBersaCrossrefCandidatesToSupabase(
     "history-culture", "technology", "economy-development", "health", "environment",
   ]);
   if (!allowed.has(dossierId)) throw new Error("Unknown BERSA source dossier.");
-  if (candidates.length > 1000) throw new Error("A BERSA metadata sync batch cannot exceed 1000 candidates.");
   const discoveredAt = now().toISOString();
   const payload = [];
   for (const candidate of candidates) {
@@ -87,26 +86,30 @@ export async function syncBersaCrossrefCandidatesToSupabase(
     dossierId: item.dossierId, candidateId: item.candidateId, canonicalUrl: item.canonicalUrl,
     title: item.title, provider: item.provider, excerpt: item.excerpt,
   })));
-  const { data, error } = await client.rpc("bersa_sync_source_candidates", {
-    p_dossier_id: dossierId,
-    p_candidates: payload,
-    p_maximum: 250000,
-  });
-  if (error) throw new Error("BERSA Supabase metadata registry sync failed: " + error.message);
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error("BERSA Supabase metadata registry returned an invalid report.");
+  let total = 0;
+  let processed = 0;
+  // Bounded transport chunks protect request memory; they are invisible to the
+  // user and do not impose a corpus-size or per-operation admission ceiling.
+  const transportChunkSize = 500;
+  for (let offset = 0; offset < payload.length; offset += transportChunkSize) {
+    const chunk = payload.slice(offset, offset + transportChunkSize);
+    const { data, error } = await client.rpc("bersa_sync_source_candidates", {
+      p_dossier_id: dossierId,
+      p_candidates: chunk,
+      p_maximum: null,
+    });
+    if (error) throw new Error("BERSA Supabase metadata registry sync failed: " + error.message);
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("BERSA Supabase metadata registry returned an invalid report.");
+    }
+    const report = data as Record<string, unknown>;
+    if (report["dossierId"] !== dossierId || report["processed"] !== chunk.length
+      || !Number.isSafeInteger(report["total"]) || report["trainingEligible"] !== false) {
+      throw new Error("BERSA Supabase metadata registry report failed integrity checks.");
+    }
+    processed += Number(report["processed"]);
+    total = Number(report["total"]);
   }
-  const report = data as Record<string, unknown>;
-  if (report["dossierId"] !== dossierId || report["processed"] !== payload.length
-    || !Number.isSafeInteger(report["total"]) || report["trainingEligible"] !== false) {
-    throw new Error("BERSA Supabase metadata registry report failed integrity checks.");
-  }
-  return {
-    dossierId,
-    processed: payload.length,
-    total: report["total"] as number,
-    trainingEligible: false,
-    quality,
-  };
+  return { dossierId, processed, total, trainingEligible: false, quality };
 }
 
