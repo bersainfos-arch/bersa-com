@@ -16,7 +16,7 @@ function retiredReviewEndpoint(): Response {
 export const Route = createFileRoute("/api/bersa-corpus-review")({
   server: {
     handlers: {
-      GET: async () => retiredReviewEndpoint(),
+      GET: async () => Response.json({ error: "Authentification requise." }, { status: 401, headers: { "cache-control": "no-store" } }),
       POST: async () => retiredReviewEndpoint(),
       PUT: async () => retiredReviewEndpoint(),
       DELETE: async () => retiredReviewEndpoint(),
