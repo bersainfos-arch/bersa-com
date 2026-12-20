@@ -5,8 +5,8 @@
  * bucket adapter, a local test adapter or another BERSA-owned store can
  * implement it without introducing an AI vendor dependency.
  */
-import { dequantizeBersaTensor, quantizeBersaTensor, type BersaInt8Tensor } from "./quantization";
-import type { BersaCheckpointTensor } from "./checkpoint";
+import { dequantizeBersaTensor, quantizeBersaTensor, type BersaInt8Tensor } from "./quantization.ts";
+import type { BersaCheckpointTensor } from "./checkpoint.ts";
 
 export interface BersaArtifactStore {
   get(key: string): Promise<Uint8Array | null>;
