@@ -148,13 +148,23 @@ async function handleOperatorCheck(request) {
     // performed only for the document the operator explicitly validates; hashing
     // every original and extracted file on each dossier refresh made quarantine
     // navigation scale with the entire corpus and blocked rapid additions.
-    const documents = listedDocuments.map((document) => ({
-      ...document,
-      extraction_pending: document.training_eligible !== true
+    const documents = listedDocuments.map((document) => {
+      const ocrCapableSource = document.media_type === "application/pdf"
+        || String(document.media_type).startsWith("image/");
+      const partialOcrNeedsRetry = document.ocr_partial === true && ocrCapableSource;
+      const nativeExtractionNeedsOcr = document.training_eligible !== true
         && Number(document.extracted_characters) < 200
         && document.extraction_method === "native"
-        && (document.media_type === "application/pdf" || String(document.media_type).startsWith("image/")),
-    }));
+        && ocrCapableSource;
+      return {
+        ...document,
+        // A partial OCR result must remain a durable retry item even when the
+        // legacy DB column is NULL. Do not let NULL look like a completed job.
+        extraction_pending: document.extraction_pending === true
+          || partialOcrNeedsRetry
+          || nativeExtractionNeedsOcr,
+      };
+    });
     return Response.json({
       dossierId,
       documents,
