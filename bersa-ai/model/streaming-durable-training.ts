@@ -27,7 +27,6 @@ export interface BersaStreamingTrainingOptions {
   readonly store: BersaArtifactStore;
   readonly checkpointPrefix: string;
   readonly epochs: number;
-  readonly shuffleSeed?: number;
   readonly optimizerConfig?: AdamWConfig;
   readonly optimizerState?: AdamWState;
   readonly startingEpoch?: number;
