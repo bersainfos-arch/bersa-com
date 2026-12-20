@@ -4,6 +4,7 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { buildResearchQueries, buildSocialResearchQueries, rankResearchSources } from "../bersa-ai/src/research/research-engine";
 import { createLocalBersaProvider } from "../bersa-ai/src/local-provider";
+import { createBersaSupabaseEdgeProvider } from "../bersa-ai/src/supabase-edge-provider";
 import { createBersaServiceBindingProvider, type BersaServiceBinding } from "../bersa-ai/src/service-binding-provider";
 import { BersaAIError } from "../bersa-ai/src/types";
 import { createExperimentalBersaStreamResponse } from "../bersa-ai/src/experimental-answer-engine";
@@ -243,10 +244,26 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   const selfHostedConfigured = hasAuthenticatedBersaInferenceConfig(selfHostedBaseUrl, selfHostedModel, selfHostedToken);
   const nativeCompute = env["BERSA_NATIVE_COMPUTE"] as BersaServiceBinding | undefined;
   const nativeComputeConfigured = Boolean(nativeCompute && typeof nativeCompute.fetch === "function");
+  const supabaseEdgeEnabled = env["BERSA_AI_EDGE_ENABLED"] === true
+    || (typeof env["BERSA_AI_EDGE_ENABLED"] === "string" && String(env["BERSA_AI_EDGE_ENABLED"]).trim().toLowerCase() === "true");
+  const supabaseEdgeUrl = typeof env["SUPABASE_URL"] === "string"
+    ? String(env["SUPABASE_URL"]).trim()
+    : typeof env["VITE_SUPABASE_URL"] === "string" ? String(env["VITE_SUPABASE_URL"]).trim() : "";
+  const supabaseEdgePublishableKey = typeof env["SUPABASE_PUBLISHABLE_KEY"] === "string"
+    ? String(env["SUPABASE_PUBLISHABLE_KEY"]).trim()
+    : typeof env["VITE_SUPABASE_PUBLISHABLE_KEY"] === "string"
+      ? String(env["VITE_SUPABASE_PUBLISHABLE_KEY"]).trim()
+      : typeof env["SUPABASE_ANON_KEY"] === "string" ? String(env["SUPABASE_ANON_KEY"]).trim() : "";
+  const supabaseEdgeConfigured = supabaseEdgeEnabled && Boolean(supabaseEdgeUrl && supabaseEdgePublishableKey);
+  if (supabaseEdgeEnabled && !supabaseEdgeConfigured) {
+    return Response.json({ error: "La configuration du moteur Supabase Edge BERSA est incomplète." }, {
+      status: 503, headers: { "cache-control": "no-store" },
+    });
+  }
 
   // Protect private inference from unauthenticated public access. The identity is
   // verified by Supabase Auth; never trust a user ID supplied in the request body.
-  if (selfHostedConfigured || nativeComputeConfigured) {
+  if (selfHostedConfigured || nativeComputeConfigured || supabaseEdgeConfigured) {
     const authentication = await authenticateBersaWorkerRequest(request, env);
     if (!authentication.authenticated) {
       const status = authentication.reason === "unavailable" ? 503 : 401;
@@ -295,7 +312,7 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   // Le chat BERSA ne dépend plus d'un fournisseur IA externe ni d'un quota tiers.
   // Tant que le moteur privé n'est pas raccordé, il échoue explicitement plutôt
   // que de basculer vers Workers AI ou un autre service commercial.
-  if (!selfHostedConfigured && !nativeComputeConfigured) {
+  if (!selfHostedConfigured && !nativeComputeConfigured && !supabaseEdgeConfigured) {
     // A partial or insecure private configuration must remain fail-closed.
     if (hasPrivateBaseUrl !== hasPrivateModel) {
       return Response.json({ error: "La configuration du moteur privé BERSA est incomplète." }, {
@@ -337,7 +354,14 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
             ...(selfHostedToken ? { internalToken: selfHostedToken } : {}),
             requestTimeoutMs: 120_000,
           })
-        : undefined;
+        : supabaseEdgeConfigured
+          ? createBersaSupabaseEdgeProvider({
+              supabaseUrl: supabaseEdgeUrl,
+              publishableKey: supabaseEdgePublishableKey,
+              authorizationHeader: request.headers.get("authorization") ?? "",
+              requestTimeoutMs: 120_000,
+            })
+          : undefined;
     if (provider) {
       const iterator = provider.stream({
         messages: [{ role: "system", content: systemInstruction }, ...messages] as Array<{ role: "system" | "user" | "assistant"; content: string }>,
