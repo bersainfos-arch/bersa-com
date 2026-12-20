@@ -407,6 +407,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
           requireSourceUrl: true,
           appendOnly: true,
         },
+        BUCKET,
       );
       trainingImports.push({
         dossierId,
