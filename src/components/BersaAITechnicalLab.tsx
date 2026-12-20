@@ -1119,7 +1119,13 @@ export function BersaAITechnicalLab({ owner }: Props) {
       // Le contrôle vérifie l'intégrité du fichier et du texte, pas un seuil
       // arbitraire de longueur ni le caractère complet/partiel d'un OCR.
       // La reprise OCR reste une action explicite dans la quarantaine.
-      const report = await Promise.all(idsToVerify.map(async (documentId) => {
+      const report: Array<{ documentId: string; title: string; valid: boolean; detail: string }> = [];
+      const verificationChunkSize = 20;
+      for (let start = 0; start < idsToVerify.length; start += verificationChunkSize) {
+        const chunk = idsToVerify.slice(start, start + verificationChunkSize);
+        setQuarantineMessage("Contrôle documentaire · " + Math.min(start + chunk.length, idsToVerify.length)
+          + " / " + idsToVerify.length + " documents…");
+        const chunkReport = await Promise.all(chunk.map(async (documentId) => {
         try {
           const response = await fetch("/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId), {
             headers: { authorization: "Bearer " + token }, cache: "no-store",
@@ -1160,7 +1166,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
           return { documentId, title: documentId, valid: false,
             detail: cause instanceof Error ? cause.message : "Vérification impossible" };
         }
-      }));
+        }));
+        report.push(...chunkReport);
+        setQualityReport([...report]);
+      }
       setQualityReport(report);
       // Ce rapport confirme uniquement la qualité technique des documents sélectionnés.
       setWorkflowStep(3);
