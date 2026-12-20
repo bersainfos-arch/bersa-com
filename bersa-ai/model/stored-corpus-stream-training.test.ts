@@ -21,7 +21,6 @@ describe("legacy durable corpus stream trainer", () => {
         minimumRecordsPerDossier: 1,
       },
       epochs: 1,
-      maximumTrainingExamplesPerEpoch: 8,
     })).rejects.toThrow("BERSA training blocked");
   });
 });
