@@ -2,9 +2,9 @@
  * Autoregressive BERSA token generation.
  * Uses only the supplied BERSA weights and native forward pass.
  */
-import type { BersaModelConfig } from "./architecture";
-import type { BersaModelWeights } from "./model";
-import { bersaStep, createBersaModelKVCache } from "./model";
+import type { BersaModelConfig } from "./architecture.ts";
+import type { BersaModelWeights } from "./model.ts";
+import { bersaStep, createBersaModelKVCache } from "./model.ts";
 
 export interface BersaGenerationOptions {
   readonly maxNewTokens: number;
