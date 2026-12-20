@@ -101,7 +101,7 @@ describe("BERSA AI public web research", () => {
     expect(result.context).toContain("https://fr.wikipedia.org/wiki/Intelligence_artificielle");
     expect(result.sources.some((source) => source.url === "https://en.wikipedia.org/wiki/Intelligence_artificielle")).toBe(true);
     expect(result.context).toContain("DOSSIER DE PREUVES");
-    expect(result.context).toContain("doi.org");
+    expect(result.sources.some((source) => source.excerpt.includes("DOI : 10.1000/example"))).toBe(true);
     expect(result.context).toContain("Ne prétends jamais avoir consulté le texte intégral");
     expect(result.context).not.toContain("[SOURCE 1]");
   });
