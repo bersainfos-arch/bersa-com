@@ -3,7 +3,7 @@
  * Reads one persisted batch at a time; never assembles the full text corpus.
  */
 import type { BersaArtifactStore } from "./artifact-store";
-import { corpusFingerprint, corpusSourceGroupFingerprint, hasObviousTextCorruption } from "../src/corpus-preparation";
+import { corpusFingerprint, corpusSourceGroupFingerprint, detectBersaDocumentLanguage, hasObviousTextCorruption } from "../src/corpus-preparation";
 import {
   readBersaCorpusStoreManifest,
   readBersaPreparedCorpusBatch,
@@ -197,7 +197,10 @@ export async function assessBersaStoredCorpusAdmission(
           splitCounts[record.split] += 1;
         } else failures.push(`Partition invalide : ${record.id}.`);
         dossierCounts[batch.dossierId] = (dossierCounts[batch.dossierId] ?? 0) + 1;
-        const language = record.language?.trim();
+        const storedLanguage = record.language?.trim();
+        // Re-evaluate legacy "und" records with the current deterministic detector.
+        // This changes only the audit classification; the persisted source text and metadata stay untouched.
+        const language = storedLanguage === "und" ? detectBersaDocumentLanguage(record.text) : storedLanguage;
         if (!language || !/^(?:und|[a-z]{2,3}(?:-[A-Z]{2})?)$/u.test(language)) {
           failures.push(`Code de langue absent ou invalide : ${record.id}.`);
         } else {
