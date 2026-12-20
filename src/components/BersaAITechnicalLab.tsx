@@ -883,6 +883,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
       }
       const documents = [...latestByOriginal.values()];
       setQuarantineDocuments(documents);
+      if (!failedDossiers.length) {
+        const visibleIds = new Set(documents.map((document) => document.document_id));
+        setSelectedQuarantineDocumentIds((current) => current.filter((id) => visibleIds.has(id)));
+      }
       if (failedDossiers.length) {
         setQuarantineMessage("Liste partiellement actualisée : " + documents.length + " document(s) affiché(s). Dossiers temporairement indisponibles : " +
           failedDossiers.map((item) => item.dossierId).join(", ") + ". Vos fichiers restent conservés ; utilisez Actualiser pour réessayer.");
