@@ -90,7 +90,7 @@ describe("BERSA durable corpus batch store", () => {
     const root = await mkdtemp(join(tmpdir(), "bersa-corpus-filesystem-"));
     try {
       const store = createBersaFilesystemArtifactStore({ rootDirectory: root });
-      const options = { prefix: "corpus", corpusId: "filesystem-run-001" };
+      const options = { prefix: "corpus", corpusId: "bersa-filesystem-run-001" };
       const first = await appendBersaPreparedCorpusBatch(store, options, {
         dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
         records: [record], rejectedCount: 0,
