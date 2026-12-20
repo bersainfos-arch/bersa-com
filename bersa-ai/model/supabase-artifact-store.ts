@@ -85,7 +85,23 @@ export function createBersaSupabaseArtifactStore(
         contentType,
         upsert: mutableRegistryRecord,
       });
-      if (error) throw new Error("BERSA Supabase artifact upload failed: " + error.message);
+      if (error) {
+        // Immutable writes may race: another worker can publish the same
+        // content-addressed shard after our initial read. Treat Storage's
+        // 409 "resource already exists" as success only after byte-for-byte
+        // verification; never enable upsert for immutable model/corpus data.
+        if (!mutableRegistryRecord && /already exists|duplicate|\\b409\\b/i.test(error.message)) {
+          const { data: existing, error: readError } = await options.bucket.download(path);
+          if (!readError && existing) {
+            const persisted = new Uint8Array(await existing.arrayBuffer());
+            const expected = new Uint8Array(value);
+            if (persisted.byteLength === expected.byteLength
+              && persisted.every((byte, index) => byte === expected[index])) return;
+            throw new Error("BERSA immutable artifact conflict: the existing object has different bytes: " + key);
+          }
+        }
+        throw new Error("BERSA Supabase artifact upload failed: " + error.message);
+      }
     },
   };
 }
