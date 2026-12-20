@@ -93,6 +93,18 @@ describe("BERSA JSONL durable ingestion", () => {
     expect(stored[0]?.sourceMetadata).toEqual(sourceMetadata);
   });
 
+  it("does not publish an empty training batch when every source record is rejected", async () => {
+    const store = new MemoryStore();
+    await expect(ingestBersaDossierJsonlToStore("science", source([
+      await document("missing-provenance"),
+    ]), {
+      store,
+      storage: { prefix: "corpus", corpusId: "no-empty-batch" },
+      recordsPerBatch: 10,
+    })).rejects.toThrow("Aucun document complet n'a été admis");
+    expect(store.values.size).toBe(0);
+  });
+
   it("refuses to overwrite a previously persisted batch", async () => {
     const store = new MemoryStore();
     const storage = { prefix: "corpus", corpusId: "ingestion-002" };
