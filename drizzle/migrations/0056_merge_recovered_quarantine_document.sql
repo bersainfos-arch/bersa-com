@@ -38,7 +38,7 @@ BEGIN
     OR v_pending.source_byte_length IS DISTINCT FROM v_replacement.source_byte_length
     OR v_replacement.extracted_characters <= 20
     OR v_replacement.sha256 !~ '^[a-f0-9]{64}$'
-    OR v_replacement.storage_path !~ ('^quarantine/' || v_replacement.dossier_id || '/' || v_replacement.candidate_id || '/[a-f0-9]{64}\\.txt$') THEN
+    OR v_replacement.storage_path !~ ('^quarantine/' || v_replacement.dossier_id || '/' || v_replacement.candidate_id || '/[a-f0-9]{64}\.txt$') THEN
     RAISE EXCEPTION 'OCR recovery cannot be linked: document identity, original file or extracted text does not match';
   END IF;
 
