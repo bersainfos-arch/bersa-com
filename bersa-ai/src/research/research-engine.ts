@@ -8,6 +8,7 @@ export interface RankedResearchSource {
   publishedAt?: string;
   updatedAt?: string;
   downloadable?: boolean;
+  openAccess?: boolean;
   contentFetched?: boolean;
 }
 const LEGAL_TERMS = /droit|jurid|loi|code|constitution|jurisprudence|tribunal|cour|cpi|ohada|rdc|congo|décret|arrêté|ordonnance|législation|responsabilité|infraction|pénal/i;
@@ -211,7 +212,8 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
         // PDF link is useful, but its file format alone is not evidence of quality.
         + (source.contentFetched === true ? 5 : 0)
         + Math.min(3, Math.floor((source.excerpt?.length || 0) / 500))
-        + (source.downloadable === true ? 4 : 0),
+        + (source.openAccess === true ? 7 : 0)
+        + (source.downloadable === true ? 3 : 0),
       host: domainOf(source.url),
     };
   }).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
