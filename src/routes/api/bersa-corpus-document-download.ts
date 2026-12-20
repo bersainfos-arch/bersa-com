@@ -60,7 +60,7 @@ async function assertDocumentRobotsAllows(target: URL) {
   const matching = policy.rules.filter((rule) => {
     const terminal = rule.path.endsWith("$");
     const rawPattern = terminal ? rule.path.slice(0, -1) : rule.path;
-    const escaped = rawPattern.split("").map((character) => ".+?^$()|[]".includes(character) ? "\\" + character : character).join("").replace(/\*/g, ".*");
+    const escaped = rawPattern.split("").map((character) => ".+?^$()|[]".includes(character) ? "\" + character : character).join("").replace(/\*/g, ".*");
     try { return new RegExp("^" + escaped + (terminal ? "$" : "")).test(path); } catch { return false; }
   }).sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
   if (matching.length && !matching[0]!.allow) {
@@ -71,10 +71,10 @@ async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | nul
   let doi = "";
   try {
     const url = new URL(sourceUrl);
-    if (!/(^|\\.)doi\\.org$/i.test(url.hostname)) return null;
-    doi = decodeURIComponent(url.pathname.replace(/^\\//, "")).trim();
+    if (!/(^|\.)doi\.org$/i.test(url.hostname)) return null;
+    doi = decodeURIComponent(url.pathname.replace(/^\//, "")).trim();
   } catch { return null; }
-  if (!/^10\\.\\d{4,9}\\/[a-z0-9._;()/:+-]+$/i.test(doi)) return null;
+  if (!/^10\.\d{4,9}\/[a-z0-9._;()/:+-]+$/i.test(doi)) return null;
   try {
     const endpoint = "https://api.openalex.org/works/https://doi.org/" + encodeURIComponent(doi);
     const response = await fetch(endpoint, {
@@ -88,7 +88,7 @@ async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | nul
       if (typeof candidate !== "string" || !candidate.trim()) continue;
       try {
         const pdfUrl = safeUrl(candidate);
-        if (/\\.pdf(?:$|[?#])/i.test(pdfUrl.pathname + pdfUrl.search)) return pdfUrl;
+        if (/\.pdf(?:$|[?#])/i.test(pdfUrl.pathname + pdfUrl.search)) return pdfUrl;
       } catch { /* Ignore unsafe or malformed provider URLs. */ }
     }
   } catch { /* Provider failures never bypass source access policies. */ }
@@ -273,7 +273,7 @@ async function handleDownload(request: Request) {
     } catch (sourceError) {
       const reason = sourceError instanceof Error ? sourceError.message : "";
       const mayResolvePublicPdf = url.searchParams.get("resolvePdf") === "1"
-        && /robots\\.txt|lecture automatisée|refusée par robots/i.test(reason);
+        && /robots\.txt|lecture automatisée|refusée par robots/i.test(reason);
       if (!mayResolvePublicPdf) throw sourceError;
       const openPdf = await resolveOpenAccessPdfFromDoi(originalSourceUrl);
       if (!openPdf) throw new Error("La page DOI bloque la lecture automatisée et aucun PDF en accès ouvert n’a été trouvé dans les métadonnées publiques. Vous pouvez ajouter manuellement le PDF depuis votre navigateur.");
@@ -435,7 +435,7 @@ async function handleDownload(request: Request) {
     const extension = contentType === "text/html" || contentType === "application/xhtml+xml"
       ? ".html" : pathExtension || mimeExtensions[contentType] || "";
     const fallbackName = (candidate.title || "document-bersa").normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || "document-bersa";
-    const suppliedName = (originalFilename || fallbackName).split(/[\\/]/).pop() || fallbackName;
+    const suppliedName = (originalFilename || fallbackName).split(/[\/]/).pop() || fallbackName;
     const safeName = suppliedName.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-|-$/g, "").slice(0, 120) || fallbackName;
     const filename = /\.[a-z0-9]{1,8}$/i.test(safeName) ? safeName : safeName + (extension || ".bin");
     return new Response(bytes, {
