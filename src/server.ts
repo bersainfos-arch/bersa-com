@@ -933,6 +933,14 @@ export default {
           worker: "bersa",
           inference: edgeConfigured ? "supabase-edge-micro" : "self-hosted",
           privateServerConfigured: configured,
+          diagnostics: {
+            nativeComputeConfigured,
+            privateHttpConfigured,
+            edgeEnabled,
+            edgeUrlConfigured: Boolean(edgeUrl),
+            edgeKeyConfigured: Boolean(edgeKey),
+            edgeConfigured,
+          },
         },
         { status: available ? 200 : 503, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
       );
