@@ -3,6 +3,7 @@
  * This function is never scheduled or exposed as a public HTTP route.
  */
 import { getBersaServerSupabaseArtifactStore } from "./supabase-artifact-store.server";
+import { rebuildBersaCorpusDocumentIndexes } from "./corpus-batch-store";
 import {
   ingestBersaDossierJsonlToStore,
   type BersaJsonlStoreIngestionOptions,
@@ -13,14 +14,19 @@ export type BersaServerJsonlIngestionOptions = Omit<
   "store"
 >;
 
-export function ingestBersaDossierJsonlToDedicatedStore(
+export async function ingestBersaDossierJsonlToDedicatedStore(
   dossierId: string,
   chunks: AsyncIterable<string>,
   options: BersaServerJsonlIngestionOptions,
   bucketName?: string,
 ) {
-  return ingestBersaDossierJsonlToStore(dossierId, chunks, {
+  const store = getBersaServerSupabaseArtifactStore(bucketName);
+  const report = await ingestBersaDossierJsonlToStore(dossierId, chunks, {
     ...options,
-    store: getBersaServerSupabaseArtifactStore(bucketName),
+    store,
   });
+  // Backfill and repair every document pointer from the committed manifest.
+  // This also restores indexes for legacy records and interrupted prior imports.
+  const documentIndex = await rebuildBersaCorpusDocumentIndexes(store, options.storage);
+  return { ...report, documentIndex };
 }
