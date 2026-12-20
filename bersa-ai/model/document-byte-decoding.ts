@@ -10,13 +10,13 @@ export interface BersaDecodedDocumentBytes {
 }
 
 function declaredCharset(bytes: Uint8Array, contentType: string): string | undefined {
-  const header = contentType.match(/charset\\s*=\\s*["']?([^;\\s"']+)/i)?.[1];
+  const header = contentType.match(/charset\s*=\s*["']?([^;\s"']+)/i)?.[1];
   if (header) return header.trim().toLowerCase();
   const sample = new TextDecoder("ascii").decode(bytes.subarray(0, Math.min(bytes.length, 4096)));
-  const xml = sample.match(/<\\?xml[^>]+encoding\\s*=\\s*["']([^"']+)["']/i)?.[1];
+  const xml = sample.match(/<\?xml[^>]+encoding\s*=\s*["']([^"']+)["']/i)?.[1];
   if (xml) return xml.trim().toLowerCase();
-  const html = sample.match(/<meta[^>]+charset\\s*=\\s*["']?([^\\s"'/>;]+)/i)?.[1]
-    ?? sample.match(/<meta[^>]+content=["'][^"']*charset=([^\\s"';]+)/i)?.[1];
+  const html = sample.match(/<meta[^>]+charset\s*=\s*["']?([^\s"'/>;]+)/i)?.[1]
+    ?? sample.match(/<meta[^>]+content=["'][^"']*charset=([^\s"';]+)/i)?.[1];
   return html?.trim().toLowerCase();
 }
 
