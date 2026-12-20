@@ -12,7 +12,6 @@ import { runBersaDocumentOcr } from "../../bersa-ai/model/document-ocr";
 type TestResult = { id: string; label: string; status: "success" | "warning" | "error" | "running"; detail: string };
 
 type RightsCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; status: string; latestReview: null | { reviewId: string; decision: string; authorization: string; evidenceUrl: string; evidenceDescription: string; humanReviewed: boolean; commercialUseConfirmed?: boolean; derivativeUseConfirmed?: boolean } };
-type DetectedRightsEvidence = { kind: string; label: string; matchedText: string; scope: string; source: string };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; acquisition_method?: string };
 type QuarantinePreview = { document: { documentId: string; sha256: string; extractionStatus: string; trainingEligible: boolean }; content: string };
 
@@ -56,26 +55,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
   const [rightsSelectedId, setRightsSelectedId] = useState("");
   const autoInspectedRightsCandidates = useRef(new Set<string>());
-  const [rightsEvidenceUrl, setRightsEvidenceUrl] = useState("");
-  const [rightsEvidenceDescription, setRightsEvidenceDescription] = useState("");
-  const [rightsEvidenceMode, setRightsEvidenceMode] = useState<"automatic" | "manual">("automatic");
-  const rightsEvidenceManuallyEdited = useRef(false);
-  const [rightsHumanAttestation, setRightsHumanAttestation] = useState(false);
-  const [rightsAuthorization, setRightsAuthorization] = useState("");
-  const [rightsDecision, setRightsDecision] = useState<"" | "approved" | "rejected" | "revoked">("");
-  const [rightsCommercial, setRightsCommercial] = useState(false);
-  const [rightsDerivative, setRightsDerivative] = useState(false);
   const [rightsLoading, setRightsLoading] = useState(false);
-  const [rightsBusy, setRightsBusy] = useState(false);
-  const [rightsSaveStatus, setRightsSaveStatus] = useState<"pending" | "success" | "error" | null>(null);
-  const [rightsInspectBusy, setRightsInspectBusy] = useState(false);
-  const [rightsInspectionMessage, setRightsInspectionMessage] = useState("");
-  const [rightsOcrFile, setRightsOcrFile] = useState<File | null>(null);
-  const [rightsOcrBusy, setRightsOcrBusy] = useState(false);
-  const [rightsOcrRestriction, setRightsOcrRestriction] = useState(false);
-  const [rightsOcrMessage, setRightsOcrMessage] = useState("");
-  const [rightsDetectedEvidence, setRightsDetectedEvidence] = useState<DetectedRightsEvidence[]>([]);
-  const [rightsDetectedRestriction, setRightsDetectedRestriction] = useState(false);
   const [rightsMessage, setRightsMessage] = useState("");
   const [quarantineContent, setQuarantineContent] = useState("");
   const [quarantineContentType, setQuarantineContentType] = useState("text/html");
@@ -347,194 +327,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } finally { setRightsLoading(false); }
   }
 
-  async function inspectSelectedLicense() {
-    const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
-    if (!selected || rightsInspectBusy) return;
-    setRightsInspectBusy(true);
-    setRightsInspectionMessage("Analyse de la page source et recherche de sa licence…");
-    try {
-      const { data, error } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-review", {
-        method: "POST",
-        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ mode: "automatic", dossierId: selected.dossierId, candidateId: selected.candidateId }),
-      });
-      const result = await response.json() as {
-        status?: string; error?: string; message?: string; authorization?: string;
-        licenseLabel?: string; licenseUrl?: string; sourceUrl?: string;
-        evidenceDescription?: string; commercialUseSuggested?: boolean; derivativeUseSuggested?: boolean;
-        review?: { reviewId?: string; authorization?: string; decision?: string; evidenceUrl?: string; evidenceDescription?: string; commercialUseConfirmed?: boolean; derivativeUseConfirmed?: boolean };
-        rightsEvidence?: DetectedRightsEvidence[]; imageAnalysis?: { imageElementsFound?: number; embeddedMediaElementsFound?: number; imageMetadataAndCaptionsScanned?: boolean; pixelTextOcr?: string };
-      };
-      if (!response.ok) throw new Error(result.error || "Analyse de la licence impossible.");
-      const detectedEvidence = result.rightsEvidence ?? [];
-      setRightsDetectedEvidence((current) => [...detectedEvidence, ...current.filter((item) => item.scope === "ocr")]);
-      // Préremplir avec la page source si aucune URL de licence distincte n’a été détectée.
-      // Cette URL est une référence de provenance, pas une preuve de licence en soi.
-      if (!rightsEvidenceManuallyEdited.current) setRightsEvidenceUrl(result.licenseUrl || result.review?.evidenceUrl || result.sourceUrl || selected.canonicalUrl || "");
-      // Brouillon factuel prérempli : il ne vaut jamais décision juridique.
-      // L’opérateur doit le relire et attester personnellement avant l’enregistrement.
-      const evidenceReference = result.licenseUrl || result.review?.evidenceUrl || result.sourceUrl || selected.canonicalUrl;
-      const detectedSummary = detectedEvidence.slice(0, 5)
-        .map((item) => item.label + " : " + item.matchedText)
-        .join(" ; ");
-      const draftDescription = (result.licenseLabel
-        ? "Brouillon à vérifier : la source présente la licence « " + result.licenseLabel + " ». Référence : " + evidenceReference + ". Vérifier que cette licence couvre le document intégral, les images et les éléments tiers, ainsi que les usages envisagés."
-        : "Brouillon à vérifier : aucune licence suffisamment précise n’a été confirmée. Examiner la page source, le document intégral, les mentions de droits et les éventuelles permissions écrites avant toute décision.")
-        + (detectedSummary ? " Mentions relevées à contrôler : " + detectedSummary : "")
-        + " La décision finale dépend de la vérification du document exact et d’une preuve juridique applicable.";
-      if (!rightsEvidenceManuallyEdited.current) setRightsEvidenceDescription(draftDescription.slice(0, 2000));
-      setRightsHumanAttestation(false);
-      if (["license-detected", "already-approved"].includes(result.status ?? "") && (result.evidenceDescription || result.review?.evidenceDescription || result.licenseLabel)) {
-        const effectiveAuthorization = result.authorization || result.review?.authorization || "";
-        const restricted = effectiveAuthorization === "unknown";
-        setRightsDetectedRestriction(restricted);
-        if (result.status === "already-approved") setRightsDecision("approved");
-        const approved = result.status === "already-approved";
-        setRightsAuthorization(["cc0", "cc-by", "cc-by-sa", "explicit-permission", "public-domain"].includes(effectiveAuthorization) ? effectiveAuthorization : "");
-        // Reprendre exactement la portée enregistrée ; ne jamais élargir une licence
-        // en supposant que les usages commerciaux et dérivés sont tous deux permis.
-        setRightsCommercial(approved && result.review?.commercialUseConfirmed === true);
-        setRightsDerivative(approved && result.review?.derivativeUseConfirmed === true);
-        if (!approved) setRightsDecision("");
-        setRightsInspectionMessage((result.licenseLabel || "Licence enregistrée") + " · " + (result.message || "Preuve disponible.") + " " + (result.licenseUrl || result.review?.evidenceUrl ? "Preuve : " + (result.licenseUrl || result.review?.evidenceUrl) : "") + (approved ? " · Décision humaine déjà enregistrée." : " · Aucune approbation humaine enregistrée."));
-      } else {
-        setRightsDetectedRestriction(true);
-        setRightsInspectionMessage(result.message || "Aucune licence automatiquement vérifiable. Une recherche manuelle reste nécessaire.");
-      }
-      if (result.status === "already-approved") {
-        await loadRightsCandidates();
-        setRightsInspectionMessage("Une décision humaine est déjà enregistrée. Le document peut passer à l’étape suivante après actualisation du registre.");
-      }
-    } catch (error) {
-      setRightsDetectedRestriction(true);
-      setRightsHumanAttestation(false);
-      const selectedSource = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
-      if (selectedSource && !rightsEvidenceManuallyEdited.current) {
-        setRightsEvidenceUrl(selectedSource.canonicalUrl);
-        setRightsEvidenceDescription(("Après consultation du document « " + selectedSource.title + " », vérifier le titulaire des droits, les conditions de réutilisation, l’attribution, les usages commerciaux, les adaptations et les éléments tiers. L’accès automatique à la page de licence n’a pas abouti ; joindre une preuve officielle ou une permission écrite avant toute approbation.").slice(0, 2000));
-      }
-      setRightsInspectionMessage((error instanceof Error ? error.message : "Analyse de licence impossible.") + " · Le lien source et un brouillon de vérification ont été conservés ; aucune licence n’est présumée.");
-    } finally { setRightsInspectBusy(false); }
-  }
-
-  async function inspectSelectedDocumentOcr() {
-    if (!rightsOcrFile || rightsOcrBusy) return;
-    setRightsOcrBusy(true);
-    setRightsOcrMessage("OCR local en cours : aucune donnée du fichier n’est envoyée à un service externe…");
-    try {
-      const result = await runBersaDocumentOcr(rightsOcrFile, {
-        maximumBytes: 47 * 1024 * 1024,
-        maximumPdfPages: 300,
-        maximumImageDimension: 1400,
-        onProgress: (progress, status) => {
-          setRightsOcrMessage(status + " · " + Math.round(progress * 100) + " %");
-        },
-      });
-      setRightsDetectedEvidence((current) => [
-        ...current.filter((item) => item.scope !== "ocr"),
-        ...result.evidence.map((item) => ({
-          kind: item.kind, label: item.label, matchedText: item.matchedText,
-          scope: item.scope, source: item.source,
-        })),
-      ]);
-      const blockingEvidence = result.evidence.some((item) =>
-        item.authorization === "unknown" || item.commercialUse === false ||
-        item.derivativeUse === false || item.kind !== "license"
-      );
-      setRightsOcrRestriction(blockingEvidence);
-      // Une détection de restriction ne choisit pas la décision à la place de l’opérateur.
-      const details = [
-        result.pagesScanned + " page(s)/image(s) analysée(s)",
-        result.evidence.length + " mention(s) de droits détectée(s)",
-        result.warnings.join(" "),
-      ].filter(Boolean).join(" · ");
-      setRightsOcrMessage(details + (blockingEvidence
-        ? " · Restriction ou mention non permissive détectée : approbation conditionnée à une permission écrite explicite."
-        : result.evidence.length
-          ? " · Licence permissive détectée : vérifiez la preuve et les éléments tiers du document exact."
-          : " · Aucune mention détectée ; cela ne constitue pas une preuve d’autorisation."));
-    } catch (error) {
-      setRightsOcrMessage(error instanceof Error ? error.message : "Échec de l’OCR du document.");
-    } finally {
-      setRightsOcrBusy(false);
-    }
-  }
-
-  async function submitRightsReview() {
-    const selected = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
-    if (!selected || rightsBusy) return;
-    const reject = (message: string) => {
-      setRightsSaveStatus("error");
-      setRightsMessage(message);
-    };
-    if (!rightsDecision) {
-      reject("Choisissez une décision : approuver après vérification, refuser ou révoquer.");
-      return;
-    }
-    if (!rightsAuthorization) {
-      reject("Sélectionnez le fondement juridique réellement vérifié dans la preuve.");
-      return;
-    }
-    if ((rightsDetectedRestriction || rightsOcrRestriction) && rightsDecision === "approved" && rightsAuthorization !== "explicit-permission") {
-      reject("Échec : une restriction a été détectée. Sélectionnez « Permission écrite explicite » et joignez la preuve du titulaire des droits.");
-      return;
-    }
-    // En mode manuel, la page du document sélectionné sert de référence de dossier
-    // si l'opérateur n'a pas de lien séparé vers la permission écrite.
-    const evidenceUrl = rightsEvidenceUrl.trim() || (rightsEvidenceMode === "manual" ? selected.canonicalUrl : "");
-    if (!evidenceUrl || rightsEvidenceDescription.trim().length < 10) {
-      reject("Ajoutez une référence de preuve (ou utilisez la référence du document en mode manuel) et une description d’au moins 10 caractères.");
-      return;
-    }
-    if (!rightsHumanAttestation) {
-      setRightsMessage("Le brouillon doit être relu dans le champ « Justification préremplie », puis la case de confirmation humaine doit être cochée. Le texte est conservé ci-dessous.");
-      setRightsSaveStatus("error");
-      document.getElementById("bersa-rights-draft")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      document.getElementById("bersa-rights-draft")?.focus();
-      return;
-    }
-    if (rightsDecision === "approved" && (!rightsCommercial || !rightsDerivative)) {
-      reject("Échec : confirmez explicitement les droits d’usage commercial et d’adaptation.");
-      return;
-    }
-    setRightsBusy(true);
-    setRightsSaveStatus("pending");
-    setRightsMessage("Enregistrement de la décision humaine…");
-    try {
-      const { data, error } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-review", {
-        method: "POST",
-        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({
-          dossierId: selected.dossierId, candidateId: selected.candidateId,
-          decision: rightsDecision, authorization: rightsAuthorization,
-          evidenceUrl, evidenceDescription: rightsEvidenceDescription.trim(),
-          humanAttestationConfirmed: rightsHumanAttestation,
-          commercialUseConfirmed: rightsCommercial, derivativeUseConfirmed: rightsDerivative,
-          ...(selected.latestReview?.reviewId ? { supersedesReviewId: selected.latestReview.reviewId } : {}),
-        }),
-      });
-      const result = await response.json() as { error?: string; review?: { decision: string } };
-      if (!response.ok) throw new Error(result.error || "Décision non enregistrée.");
-      const refreshed = await loadRightsCandidates();
-      setRightsSaveStatus("success");
-      setRightsMessage(
-        "Réussite : décision humaine « " + (result.review?.decision ?? rightsDecision) +
-        " » enregistrée et confirmée par le serveur." +
-        (refreshed ? " Le registre a été actualisé." : " La décision est enregistrée, mais le rafraîchissement du registre a échoué ; utilisez « Charger les sources » pour actualiser.") +
-        " L’admission au corpus reste une étape distincte."
-      );
-    } catch (error) {
-      setRightsSaveStatus("error");
-      setRightsMessage("Échec de l’enregistrement : " + (error instanceof Error ? error.message : "erreur inconnue."));
-    } finally { setRightsBusy(false); }
-  }
-
   async function saveRetrievedPageToQuarantine(candidate: RightsCandidate, contentType: string, content: string) {
     try {
       if (!content.trim() || new TextEncoder().encode(content).byteLength > 47 * 1024 * 1024) {
@@ -717,7 +509,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setRightsDetectedRestriction(false);
     setRightsInspectionMessage("");
     setRightsSaveStatus(null);
-    rightsEvidenceManuallyEdited.current = false;
+
     setRightsSelectedId(candidate.candidateId);
     setQuarantineMessage("");
     try {
