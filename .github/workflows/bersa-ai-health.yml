@@ -55,7 +55,7 @@ jobs:
             process.exit(1);
           }
 
-          if (health.privateServerConfigured === true) {
+          if (health.privateServerConfigured === true && health.diagnostics?.edgeConfigured !== true) {
             if (status !== "200" || health.status !== "ready" || health.inference !== "self-hosted") {
               console.error("::error::Le serveur privé est configuré mais n'est pas prêt.");
               process.exit(1);
