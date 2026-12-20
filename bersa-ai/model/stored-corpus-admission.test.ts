@@ -188,6 +188,7 @@ describe("BERSA stored corpus admission", () => {
     const report = await assessBersaStoredCorpusAdmission(store, storage, {
       minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
       minimumValidationRecords: 0, minimumTestRecords: 0,
+      allowSingleDocumentPilot: true,
       requiredLanguagesByDossier: { [dossier.id]: ["und"] },
     });
     expect(report.passed).toBe(true);
