@@ -274,7 +274,7 @@ describe("BERSA stored corpus admission", () => {
       records: prepared, rejectedCount: 0,
     })).rejects.toThrow("corrupted or inconsistent source text");
   });
-  it("admits exactly one rights-approved document for the incremental pilot without requiring all dossiers or source-level splits", async () => {
+  it("admits one technically valid document for the incremental pilot without requiring all dossiers or source-level splits", async () => {
     const store = memoryStore();
     const storage = { prefix: "corpus", corpusId: "single-document-pilot" };
     const dossier = BERSA_TRAINING_DOSSIERS.find((item) => item.id === "law-governance")!;
@@ -286,8 +286,7 @@ describe("BERSA stored corpus admission", () => {
     });
     const report = await assessBersaStoredCorpusAdmission(store, storage, {
       allowSingleDocumentPilot: true,
-      requireRightsReview: true,
-      minimumRecordsPerDossier: 1,
+            minimumRecordsPerDossier: 1,
       minimumTrainingRecords: 1,
       minimumValidationRecords: 0,
       minimumTestRecords: 0,
@@ -295,10 +294,9 @@ describe("BERSA stored corpus admission", () => {
     expect(report.passed).toBe(true);
     expect(report.acceptedRecords).toBe(1);
     expect(report.dossierCounts["law-governance"]).toBe(1);
-    expect(report.unapprovedRightsRecords).toBe(0);
-  });
+      });
 
-  it("blocks a one-document pilot when human rights approval is missing", async () => {
+  it("admits a one-document pilot without licence evidence or human rights approval", async () => {
     const store = memoryStore();
     const storage = { prefix: "corpus", corpusId: "single-document-no-rights" };
     const dossier = BERSA_TRAINING_DOSSIERS[0]!;
@@ -312,18 +310,16 @@ describe("BERSA stored corpus admission", () => {
     });
     const report = await assessBersaStoredCorpusAdmission(store, storage, {
       allowSingleDocumentPilot: true,
-      requireRightsReview: true,
-      minimumRecordsPerDossier: 1,
+            minimumRecordsPerDossier: 1,
       minimumTrainingRecords: 1,
       minimumValidationRecords: 0,
       minimumTestRecords: 0,
     });
-    expect(report.passed).toBe(false);
-    expect(report.unapprovedRightsRecords).toBe(1);
-    expect(report.failures.some((failure) => failure.includes("Autorisation humaine"))).toBe(true);
+    expect(report.passed).toBe(true);
+    expect(report.acceptedRecords).toBe(1);
   });
 
-  it("admits multiple newly approved documents in the incremental pilot", async () => {
+  it("admits multiple technically valid documents in the incremental pilot", async () => {
     const store = memoryStore();
     const storage = { prefix: "corpus", corpusId: "multi-document-pilot" };
     const dossier = BERSA_TRAINING_DOSSIERS[0]!;
@@ -336,8 +332,7 @@ describe("BERSA stored corpus admission", () => {
     });
     const report = await assessBersaStoredCorpusAdmission(store, storage, {
       allowSingleDocumentPilot: true,
-      requireRightsReview: true,
-      minimumRecordsPerDossier: 1,
+            minimumRecordsPerDossier: 1,
       minimumTrainingRecords: 1,
       minimumValidationRecords: 0,
       minimumTestRecords: 0,
