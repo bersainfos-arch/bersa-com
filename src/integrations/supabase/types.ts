@@ -898,6 +898,7 @@ export type Database = {
     Functions: {
       bersa_admin_stats: { Args: never; Returns: Json }
       bersa_list_training_completed_documents: { Args: { p_corpus_id: string }; Returns: Json }
+      bersa_set_extracted_document_extraction_incomplete: { Args: { p_document_id: string; p_incomplete: boolean }; Returns: boolean }
       bersa_delete_training_completed_documents: { Args: { p_corpus_id: string; p_document_ids: string[] }; Returns: number }
       can_access_book: { Args: { _book: string }; Returns: boolean }
       can_access_course: { Args: { cid: string }; Returns: boolean }
