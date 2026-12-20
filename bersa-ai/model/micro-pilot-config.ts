@@ -2,8 +2,8 @@
  * Strict resource and identifier bounds for the manually triggered BERSA-MICRO pilot.
  * These limits protect the temporary CPU runner from unbounded dispatch inputs.
  */
-/** A one-document pilot is a smoke-training run, not a full-quality corpus target. */
-export const BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER = 1;
+/** Minimum real training coverage per dossier; a one-document smoke run cannot become a candidate. */
+export const BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER = 1_000;
 
 export interface BersaMicroPilotConfig {
   readonly corpusId: string;
