@@ -115,10 +115,15 @@ export async function extractBersaPdfText(
   if (input.byteLength > maximumBytes) {
     return result("", "unsupported", ["PDF supérieur à la limite de taille autorisée."]);
   }
-  const signature = new TextDecoder("ascii").decode(input.subarray(0, 8));
-  if (!signature.startsWith("%PDF-")) {
-    return result("", "unsupported", ["Signature PDF invalide."]);
+  // ISO 32000 permits the PDF header to appear within the first 1,024
+  // bytes. Some mobile scanners prepend a small BOM or application marker;
+  // normalize that prefix before handing the byte stream to PDF.js.
+  const headerWindow = new TextDecoder("ascii").decode(input.subarray(0, Math.min(1024, input.byteLength)));
+  const headerOffset = headerWindow.indexOf("%PDF-");
+  if (headerOffset < 0) {
+    return result("", "unsupported", ["Signature PDF introuvable dans les 1 024 premiers octets."]);
   }
+  const pdfInput = headerOffset === 0 ? input : input.subarray(headerOffset);
 
   const parser = options.parser ?? await defaultPdfParser();
   let document: BersaPdfDocument | undefined;
@@ -131,7 +136,7 @@ export async function extractBersaPdfText(
   let characters = 0;
   const sparseTextPages: number[] = [];
   try {
-    document = await parser.load(input, { maximumPages });
+    document = await parser.load(pdfInput, { maximumPages });
     if (!Number.isSafeInteger(document.numPages) || document.numPages < 1
       || document.numPages > maximumPages) {
       throw new Error("PDF page count is invalid or exceeds the BERSA limit.");
