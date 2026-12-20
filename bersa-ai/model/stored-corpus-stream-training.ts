@@ -1,7 +1,7 @@
 /**
  * End-to-end, fail-closed training entrypoint from the durable admitted corpus.
- * Documents and token windows are streamed; only the bounded epoch reservoir
- * is retained by the optimizer. No hosted model/provider is used.
+ * Documents and token windows are streamed through every epoch without a
+ * corpus-size cap. No hosted model/provider is used.
  */
 import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
