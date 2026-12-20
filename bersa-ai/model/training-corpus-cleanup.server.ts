@@ -63,13 +63,34 @@ export async function cleanupBersaTrainingCorpusSources(corpusId: string): Promi
   if (error) throw new Error("Lecture des documents entraînés impossible : " + error.message);
   const documents = Array.isArray(data) ? data as unknown as CompletedSourceDocument[] : [];
   for (const document of documents) {
-    if (!/^[0-9a-f-]{36}$/i.test(document.documentId || "")
-      || !/^[a-z-]+$/.test(document.dossierId || "")
-      || !/^[a-f0-9]{64}$/.test(document.candidateId || "")
-      || !/^[a-f0-9]{64}$/.test(document.sha256 || "")
-      || document.storagePath !== "quarantine/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".txt"
-      || (document.originalStoragePath && !new RegExp("^original/" + document.dossierId + "/" + document.candidateId + "/[a-f0-9]{64}\\.bin$").test(document.originalStoragePath))) {
-      throw new Error("Métadonnées d'un document entraîné incohérentes : nettoyage suspendu pour protéger les fichiers.");
+    const documentId = typeof document.documentId === "string" ? document.documentId : "";
+    const dossierId = typeof document.dossierId === "string" ? document.dossierId : "";
+    const candidateId = typeof document.candidateId === "string" ? document.candidateId : "";
+    const sha256 = typeof document.sha256 === "string" ? document.sha256 : "";
+    const storagePath = typeof document.storagePath === "string" ? document.storagePath : "";
+    const originalStoragePath = typeof document.originalStoragePath === "string"
+      ? document.originalStoragePath
+      : null;
+    const originalParts = originalStoragePath?.split("/") ?? [];
+    const originalFilename = originalParts[3] ?? "";
+    const validOriginalPath = originalStoragePath === null || (
+      originalParts.length === 4
+      && originalParts[0] === "original"
+      && originalParts[1] === dossierId
+      && originalParts[2] === candidateId
+      && /^[a-f0-9]{64}\\.bin$/.test(originalFilename)
+    );
+    const validMetadata = /^[0-9a-f-]{36}$/i.test(documentId)
+      && /^[a-z-]+$/.test(dossierId)
+      && /^[a-f0-9]{64}$/.test(candidateId)
+      && /^[a-f0-9]{64}$/.test(sha256)
+      && storagePath === "quarantine/" + dossierId + "/" + candidateId + "/" + sha256 + ".txt"
+      && validOriginalPath;
+    if (!validMetadata) {
+      throw new Error(
+        "Métadonnées d'un document entraîné incohérentes : nettoyage suspendu pour protéger les fichiers (document "
+        + (documentId || "sans identifiant") + ").",
+      );
     }
   }
 
