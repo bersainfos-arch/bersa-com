@@ -132,7 +132,10 @@ export function hasObviousTextCorruption(value: string): boolean {
 }
 
 function validLanguage(value: string): boolean {
-  return /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(value.trim());
+  // "und" is the valid BCP 47 language subtag for undetermined language.
+  // Source ingestion must preserve such documents rather than rejecting them
+  // merely because upstream metadata did not identify a language.
+  return /^(?:und|[a-z]{2,3}(?:-[A-Z]{2})?)$/.test(value.trim());
 }
 
 /**
