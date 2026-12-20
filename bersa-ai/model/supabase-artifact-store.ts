@@ -72,12 +72,11 @@ export function createBersaSupabaseArtifactStore(
           || /^corpus\/candidate-registry\/(general|education|science|mathematics|law-governance|history-culture|technology|economy-development|health|environment)\.json$/.test(key)
           // Corpus manifests and per-record dedup pointers are mutable control files;
           // the actual JSONL batch payloads and model artifacts remain immutable.
-          || /^corpora\/[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/manifest\.json$/.test(key)
-          || /^corpora\/[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content)\/[A-Za-z0-9._%-]+\.json$/.test(key)
-          // The live corpus writer uses the singular "corpus" namespace; keep
-          // its manifest and dedup pointers mutable without opening batch payloads.
-          || /^corpus\/[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/manifest\.json$/.test(key)
-          || /^corpus\/[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content)\/[A-Za-z0-9._%-]+\.json$/.test(key)
+          || /^corpora\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/manifest\.json$/.test(key)
+          || /^corpora\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content)\/[A-Za-z0-9._%-]+\.json$/.test(key)
+          // The filesystem/test corpus namespace is singular; keep only BERSA IDs mutable.
+          || /^corpus\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/manifest\.json$/.test(key)
+          || /^corpus\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content)\/[A-Za-z0-9._%-]+\.json$/.test(key)
           || /^training-sessions\/[a-zA-Z0-9][a-zA-Z0-9_-]{2,79}\/session\.json$/.test(key));
       if (metadata["bersa-mutable"] === "true" && !mutableRegistryRecord) {
         throw new Error("Only explicitly allowlisted BERSA model or corpus registry control records may be updated.");
