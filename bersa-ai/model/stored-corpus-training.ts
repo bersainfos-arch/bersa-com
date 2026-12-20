@@ -65,6 +65,7 @@ export async function trainBersaFromStoredCorpus(
         authorization,
         sourceUrl: record.sourceUrl,
         attribution: record.attribution,
+        ...(record.sourceMetadata ? { sourceMetadata: record.sourceMetadata } : {}),
         ...(record.dossierId ? { dossierId: record.dossierId } : {}),
         ...(record.rightsReview ? { rightsReview: record.rightsReview } : {}),
         includeInTraining: true,
