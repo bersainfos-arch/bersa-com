@@ -245,7 +245,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
 
   async function loadRightsCandidates(query = ""): Promise<boolean> {
     setRightsLoading(true);
-    setRightsMessage("Recherche en cours…");
+    setRightsMessage("Recherche élargie en cours : Web, Wikipédia, publications, médias et discussions publiques…");
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -259,72 +259,53 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       });
       const discovery = await discoveryResponse.json().catch(() => ({})) as {
         error?: string; found?: number; total?: number; warnings?: string[];
-        sourceUrlsByDossier?: Record<string, string[]>;
+        sources?: Array<{ dossierId: string; title: string; url: string; provider: string; excerpt: string; publishedAt?: string }>;
       };
       if (!discoveryResponse.ok) throw new Error(discovery.error || "Recherche Internet impossible.");
-      const dossierIds = ["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"];
-      const lists = await Promise.all(dossierIds.map(async (dossierId): Promise<{ candidates: RightsCandidate[]; warning?: string }> => {
-        const urls = new Set(discovery.sourceUrlsByDossier?.[dossierId] ?? []);
-        if (!urls.size) return { candidates: [] };
+      const sources = (discovery.sources ?? []).flatMap((source): RightsCandidate[] => {
         try {
-          const response = await fetch("/api/bersa-corpus-review?dossierId=" + encodeURIComponent(dossierId) + "&limit=5000", {
-            headers: { authorization: "Bearer " + token }, cache: "no-store",
-            signal: AbortSignal.timeout(800),
-          });
-          const result = await response.json().catch(() => ({})) as { error?: string; candidates?: RightsCandidate[] };
-          if (!response.ok) return {
-            candidates: [],
-            warning: "Registre " + dossierId + " momentanément indisponible : " + (result.error || "HTTP " + response.status),
-          };
-          return { candidates: (result.candidates ?? []).filter((candidate) => urls.has(candidate.canonicalUrl)) };
-        } catch (error) {
-          return {
-            candidates: [],
-            warning: "Registre " + dossierId + " non chargé : " + (error instanceof Error ? error.message : "erreur réseau"),
-          };
-        }
-      }));
-      const candidates = lists.flatMap((item) => item.candidates);
-      const registryWarnings = lists.flatMap((item) => item.warning ? [item.warning] : []);
-      const candidateUrls = new Set(candidates.map((candidate) => candidate.canonicalUrl));
-      const registeredSources: ResearchSource[] = candidates.flatMap((candidate) => {
-        try {
-          const parsed = new URL(candidate.canonicalUrl);
-          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return [];
+          const parsed = new URL(source.url);
+          if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !source.title?.trim()) return [];
           return [{
-            title: candidate.title, url: parsed.toString(), excerpt: candidate.excerpt,
-            provider: candidate.provider as ResearchSource["provider"], contentFetched: false,
+            dossierId: source.dossierId || "general",
+            candidateId: "",
+            canonicalUrl: parsed.toString(),
+            title: source.title.slice(0, 300),
+            provider: source.provider || parsed.hostname,
+            excerpt: (source.excerpt || "").slice(0, 2000),
+            status: "candidate_only",
+            latestReview: null,
           }];
         } catch {
           return [];
         }
       });
-      // Ne pas perdre les URLs découvertes simplement parce que leur notice n’est
-      // pas encore présente dans le registre de téléchargement/quarantaine.
-      const discoveredUrls = [...new Set(Object.values(discovery.sourceUrlsByDossier ?? {}).flat())];
-      const unregisteredSources: ResearchSource[] = discoveredUrls.flatMap((rawUrl) => {
-        if (candidateUrls.has(rawUrl)) return [];
-        try {
-          const parsed = new URL(rawUrl);
-          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return [];
-          return [{
-            title: parsed.hostname, url: parsed.toString(),
-            excerpt: "Source web découverte. Ouvrez le lien pour consulter le contenu original.",
-            provider: "URL directe" as const, contentFetched: false,
-          }];
-        } catch { return []; }
-      });
+      const unique = new Map<string, RightsCandidate>();
+      for (const source of sources) if (!unique.has(source.canonicalUrl)) unique.set(source.canonicalUrl, source);
+      const candidates = [...unique.values()];
+      const providers = new Set(candidates.map((candidate) => candidate.provider));
+      const hosts = new Set(candidates.map((candidate) => {
+        try { return new URL(candidate.canonicalUrl).hostname.replace(/^www\./i, ""); }
+        catch { return candidate.canonicalUrl; }
+      }));
       setRightsCandidates(candidates);
-      setDocumentSearchSources([...registeredSources, ...unregisteredSources]);
-      setDocumentSearchWarnings([...(discovery.warnings ?? []), ...registryWarnings].slice(0, 20));
+      setDocumentSearchSources(candidates.map((candidate) => ({
+        title: candidate.title,
+        url: candidate.canonicalUrl,
+        excerpt: candidate.excerpt,
+        provider: candidate.provider as ResearchSource["provider"],
+        contentFetched: candidate.excerpt.length >= 500,
+      })));
+      setDocumentSearchWarnings((discovery.warnings ?? []).slice(0, 20));
       setRightsSelectedId("");
-      setRightsMessage((discovery.found ?? candidates.length) + " résultat(s)." +
-        (registryWarnings.length ? " Certains registres seront actualisés ultérieurement." : ""));
-      return true;
+      setRightsMessage(candidates.length + " résultats provenant de " + hosts.size + " sites et " + providers.size + " familles de sources.");
+      return candidates.length > 0;
     } catch (error) {
       setRightsMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
       return false;
-    } finally { setRightsLoading(false); }
+    } finally {
+      setRightsLoading(false);
+    }
   }
 
   async function saveRetrievedPageToQuarantine(candidate: RightsCandidate, contentType: string, content: string) {
@@ -1370,7 +1351,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     }
   }
 
-  const selectedWorkflowCandidate = rightsCandidates.find((item) => item.candidateId === rightsSelectedId);
+  const selectedWorkflowCandidate = rightsCandidates.find((item) => item.canonicalUrl === selectedSource?.url)
+    || (rightsSelectedId ? rightsCandidates.find((item) => item.candidateId === rightsSelectedId) : undefined);
   const dossierLabel = (id: string) => ({
     general: "Général / à préciser", education: "Éducation", science: "Sciences",
     mathematics: "Mathématiques", "law-governance": "Droit et gouvernance",
