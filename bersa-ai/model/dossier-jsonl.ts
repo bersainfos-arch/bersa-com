@@ -113,7 +113,9 @@ export function importBersaDossierJsonl(
       issues.push({ line, reason: "Titre invalide ou supérieur à 300 caractères.", recordId: id });
       continue;
     }
-    if (!/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(language)) {
+    // BCP 47 "und" represents an undetermined language; preserve the
+    // source metadata instead of rejecting otherwise valid corpus records.
+    if (!/^(?:und|[a-z]{2,3}(?:-[A-Z]{2})?)$/.test(language)) {
       issues.push({ line, reason: "Code de langue invalide (ex. fr, en, sw).", recordId: id });
       continue;
     }
