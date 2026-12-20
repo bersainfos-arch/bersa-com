@@ -496,20 +496,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     setSourceContentVisible(false);
     setWorkflowDocumentReady(false);
     setSourceDownloadLinks([]);
-    // Ne jamais transporter la décision ou la portée juridique du document
-    // précédent vers la nouvelle source sélectionnée.
-    setRightsHumanAttestation(false);
-    setRightsAuthorization("");
-    setRightsDecision("");
-    setRightsCommercial(false);
-    setRightsDerivative(false);
-    setRightsEvidenceUrl("");
-    setRightsEvidenceDescription("");
-    setRightsDetectedEvidence([]);
-    setRightsDetectedRestriction(false);
-    setRightsInspectionMessage("");
-    setRightsSaveStatus(null);
-
     setRightsSelectedId(candidate.candidateId);
     setQuarantineMessage("");
     try {
