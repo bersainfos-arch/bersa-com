@@ -14,10 +14,10 @@ on:
         default: ""
         type: string
       epochs:
-        description: "Nombre d'époques du pilote"
+        description: "Nombre d'époques du pilote (maximum autorisé : 3)"
         required: true
         type: number
-        default: 1
+        default: 3
       maximum_tokenizer_bytes:
         description: "Taille maximale autorisée du tokenizer en octets"
         required: true
