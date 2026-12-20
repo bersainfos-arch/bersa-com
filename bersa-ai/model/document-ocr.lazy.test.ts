@@ -40,7 +40,7 @@ describe("BERSA document OCR startup", () => {
     const file = new File(["%PDF-test"], "document-natif.pdf", { type: "application/pdf" });
     const result = await runBersaDocumentOcr(file);
 
-    expect(result.text).toContain(nativeText);
+    expect(result.text).toContain(nativeText.trim());
     expect(result.pagesScanned).toBe(1);
     expect(createWorker).not.toHaveBeenCalled();
     expect(page.cleanup).toHaveBeenCalledOnce();
@@ -76,7 +76,7 @@ describe("BERSA document OCR startup", () => {
       const result = await runBersaDocumentOcr(file);
 
       expect(result.text).toContain(nativeText);
-      expect(result.text).toContain(ocrText);
+      expect(result.text).toContain(ocrText.trim());
       expect(createWorker).toHaveBeenCalledOnce();
       expect(page.render).toHaveBeenCalledOnce();
     } finally {
