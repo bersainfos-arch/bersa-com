@@ -1,9 +1,9 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { verifyBersaSupabaseReadiness } from "../model/supabase-readiness";
+import { DEFAULT_BERSA_AI_STORAGE_BUCKET } from "../model/supabase-artifact-store.server";
 
 async function main(): Promise<void> {
-  const bucketName = process.env["BERSA_AI_STORAGE_BUCKET"]?.trim();
-  if (!bucketName) throw new Error("BERSA_AI_STORAGE_BUCKET is required.");
+  const bucketName = process.env["BERSA_AI_STORAGE_BUCKET"]?.trim() || DEFAULT_BERSA_AI_STORAGE_BUCKET;
   const report = await verifyBersaSupabaseReadiness(
     supabaseAdmin as never,
     bucketName,
