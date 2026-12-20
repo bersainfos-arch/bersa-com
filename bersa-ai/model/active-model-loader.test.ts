@@ -76,7 +76,7 @@ describe("active BERSA model loader", () => {
     await validateBersaModelVersion(store, "test-version-1", {
       passed: true,
       evaluatedAt: new Date().toISOString(),
-      validationExamples: 12,
+      validationExamples: 100,
       validationLoss: 1.2,
       validationPerplexity: Math.exp(1.2),
       languageCoverage: ["fr"],
