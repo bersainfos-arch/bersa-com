@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { corpusFingerprint, prepareTrainingCorpus, type CorpusInputRecord } from "../src/corpus-preparation";
 import type { BersaArtifactStore } from "./artifact-store";
-import { appendBersaCorpusRejectionDiagnostics, appendBersaPreparedCorpusBatch } from "./corpus-batch-store";
+import { appendBersaCorpusRejectionDiagnostics, appendBersaPreparedCorpusBatch, markBersaCorpusRecordsRemoved } from "./corpus-batch-store";
 import { assertBersaStoredCorpusAdmitted, assessBersaStoredCorpusAdmission } from "./stored-corpus-admission";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
 
@@ -66,6 +66,30 @@ describe("BERSA stored corpus admission", () => {
     expect(report.acceptedRecords).toBe(0);
     expect(report.rejectionDiagnostics[0]?.reasons[0]?.reason)
       .toContain("Texte corrompu");
+    expect(report.failures).toContain("Le pilote documentaire exige au moins un document admis dans un dossier.");
+  });
+
+  it("excludes quarantined documents deleted after durable batch acceptance", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "deleted-source-exclusion" };
+    const dossier = BERSA_TRAINING_DOSSIERS[0]!;
+    const prepared = prepareTrainingCorpus([record("deleted-source", dossier.id)]).records
+      .map((item) => ({ ...item, dossierId: dossier.id }));
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: prepared, rejectedCount: 0,
+    });
+    await expect(markBersaCorpusRecordsRemoved(store, storage, ["deleted-source"])).resolves.toBe(1);
+    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+      allowSingleDocumentPilot: true,
+      minimumRecordsPerDossier: 1,
+      minimumTrainingRecords: 0,
+      minimumValidationRecords: 0,
+      minimumTestRecords: 0,
+    });
+    expect(report.acceptedRecords).toBe(0);
+    expect(report.dossierCounts[dossier.id]).toBe(0);
+    expect(report.passed).toBe(false);
     expect(report.failures).toContain("Le pilote documentaire exige au moins un document admis dans un dossier.");
   });
 
