@@ -130,7 +130,6 @@ export async function trainBersaFromStoredCorpusStreams(
       store: options.store,
       checkpointPrefix: checkpointBase + "/" + corpusGenerationFingerprint,
       epochs: options.epochs,
-      maximumTrainingExamplesPerEpoch: options.maximumTrainingExamplesPerEpoch,
       ...(options.shuffleSeed !== undefined ? { shuffleSeed: options.shuffleSeed } : {}),
       ...(options.optimizerConfig ? { optimizerConfig: options.optimizerConfig } : {}),
       ...(options.onEpochSaved ? { onEpochSaved: options.onEpochSaved } : {}),
