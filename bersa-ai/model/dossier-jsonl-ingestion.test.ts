@@ -57,6 +57,42 @@ describe("BERSA JSONL durable ingestion", () => {
     expect(stored[1]?.authorization).toBe("unknown");
   });
 
+  it("persists the exact extracted text and quarantine metadata into the durable batch", async () => {
+    const store = new MemoryStore();
+    const sourceUrl = "https://example.org/full-document";
+    const exactText = "  Étude BERSA — caractères accentués : é, à, œ.\r\nSection suivante avec ponctuation ; et retours conservés.  ";
+    const sourceMetadata = {
+      authors: ["Auteur principal"],
+      doi: "10.1234/bersa.2026",
+      mediaType: "application/pdf",
+      pageCount: 24,
+      originalSha256: "c".repeat(64),
+      extractionMethod: "native",
+    };
+    const record = {
+      id: "full-document",
+      title: "Étude intégrale",
+      text: exactText,
+      language: "fr",
+      authorization: "unknown",
+      includeInTraining: true,
+      attribution: "Notice bibliographique et source",
+      sourceUrl,
+      candidateId: await candidateId(sourceUrl),
+      sourceMetadata,
+    };
+    const report = await ingestBersaDossierJsonlToStore("science", source([JSON.stringify(record)]), {
+      store,
+      storage: { prefix: "corpus", corpusId: "preserve-document" },
+      recordsPerBatch: 10,
+    });
+    expect(report.newlyAcceptedRecords).toBe(1);
+    const stored = await readBersaPreparedCorpusBatch(store, report.manifest.batches[0]!.contentKey);
+    expect(stored[0]?.text).toBe(exactText);
+    expect(stored[0]?.characterCount).toBe(exactText.length);
+    expect(stored[0]?.sourceMetadata).toEqual(sourceMetadata);
+  });
+
   it("refuses to overwrite a previously persisted batch", async () => {
     const store = new MemoryStore();
     const storage = { prefix: "corpus", corpusId: "ingestion-002" };
