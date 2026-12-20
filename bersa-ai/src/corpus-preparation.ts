@@ -24,6 +24,7 @@ export interface BersaCorpusSourceMetadata {
   abstract?: string;
   metadataText?: string;
   provider?: string;
+  sourceExcerpt?: string;
   publisher?: string;
   finalUrl?: string;
   mediaType?: string;
