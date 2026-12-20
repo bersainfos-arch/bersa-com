@@ -225,7 +225,7 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
     if (["OpenAlex", "Crossref", "Europe PMC", "arXiv", "HAL", "Zenodo", "OpenAIRE"].includes(item.source.provider)) return "scholarly";
     if (item.source.provider === "Google News" || item.source.provider === "GDELT"
       || ["radiookapi.net", "actualite.cd", "mediacongo.net", "deskeco.com", "zoom-eco.net", "7sur7.cd", "acp.cd", "jeuneafrique.com", "france24.com", "dw.com", "bbc.com"].some((domain) => isDomain(host, domain))) return "news";
-    if (/\\.gov$|\\.gov\\.|\\.gouv\\.|\\.go\\.[a-z]{2,}$|\\.gov\\.[a-z]{2,}$/.test(host)
+    if (host.endsWith(".gov") || host.includes(".gov.") || host.includes(".gouv.") || host.includes(".go.")
       || ["un.org", "who.int", "unesco.org", "worldbank.org", "afdb.org", "imf.org", "oecd.org", "ohchr.org", "au.int", "justice.gouv.cd", "journalofficiel.cd"].some((domain) => isDomain(host, domain))) return "official";
     return "web";
   };
