@@ -752,7 +752,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
     const isDocx = quarantineContentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     const isBinaryFile = Boolean(quarantinePdfFile);
     if (isBinaryFile ? !quarantinePdfFile : !quarantineContent.trim()) {
-      setQuarantineMessage(isBinaryFile ? "Sélectionnez le fichier original PDF, Word ou image." : "Collez le texte intégral ou le contenu HTML/XML du document vérifié.");
+      setQuarantineMessage(isBinaryFile ? "Sélectionnez un fichier PDF, DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF, EPUB ou une image." : "Collez le texte intégral ou le contenu HTML/XML du document vérifié.");
       return;
     }
     if (isBinaryFile ? (quarantinePdfFile?.size ?? 0) > 47 * 1024 * 1024 : new TextEncoder().encode(quarantineContent).byteLength > 47 * 1024 * 1024) {
