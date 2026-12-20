@@ -207,6 +207,30 @@ export function BersaAITechnicalLab({ owner }: Props) {
           }
           setCorpusOperator(response.ok ? "allowed" : response.status === 401 ? "signed-out" : response.status === 403 ? "not-allowlisted" : "unavailable");
         }
+        if (response.ok) {
+          const statusResponse = await fetch(
+            "/api/bersa-corpus-document-quarantine?corpusStatus=1&corpusId=" + encodeURIComponent(corpusId),
+            { headers: { authorization: "Bearer " + token }, cache: "no-store", signal: AbortSignal.timeout(15_000) },
+          );
+          const status = await statusResponse.json().catch(() => ({})) as {
+            corpusId?: string; trainingPreparedCount?: number; trainingCorpusTotalRecords?: number;
+            documents?: Array<{ documentId: string; dossierId: string; title: string }>;
+          };
+          if (active && statusResponse.ok) {
+            const documents = Array.isArray(status.documents) ? status.documents : [];
+            setCorpusIntegrationResult({
+              accepted: 0,
+              alreadyIndexed: status.trainingPreparedCount || documents.length,
+              groups: new Set(documents.map((document) => document.dossierId)).size,
+              corpusId: status.corpusId || corpusId,
+              trainingPrepared: status.trainingPreparedCount || documents.length,
+              trainingTotal: status.trainingCorpusTotalRecords || 0,
+              trainingImportErrors: [],
+              trainingImportDiagnostics: [],
+              documents,
+            });
+          }
+        }
       } catch {
         if (active) setCorpusOperator("unavailable");
       }
