@@ -73,6 +73,28 @@ describe("BERSA Supabase artifact store", () => {
     })).rejects.toThrow("allowlisted");
   });
 
+  it("allows only singular corpus manifests and dedup pointers to be updated", async () => {
+    const bucket = makeBucket();
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    const mutable = { "content-type": "application/json", "bersa-mutable": "true" };
+    const manifest = "corpus/bersa-general-20261216/manifest.json";
+    const idPointer = "corpus/bersa-general-20261216/index/ids/document-001.json";
+    const contentPointer = "corpus/bersa-general-20261216/index/content/0123456789abcdef.json";
+    await store.put(manifest, new Uint8Array([1]), mutable);
+    await store.put(manifest, new Uint8Array([2]), mutable);
+    await store.put(idPointer, new Uint8Array([1]), mutable);
+    await store.put(idPointer, new Uint8Array([2]), mutable);
+    await store.put(contentPointer, new Uint8Array([1]), mutable);
+    await store.put(contentPointer, new Uint8Array([2]), mutable);
+    expect(bucket.upload).toHaveBeenLastCalledWith(contentPointer, expect.any(Blob), {
+      contentType: "application/json", upsert: true,
+    });
+    await expect(store.put("corpus/bersa-general-20261216/batches/general/00000001.json",
+      new Uint8Array([3]), mutable)).rejects.toThrow("allowlisted");
+    await expect(store.put("corpus/other-path/manifest.json",
+      new Uint8Array([4]), mutable)).rejects.toThrow("allowlisted");
+  });
+
   it("allows updates only to a validated durable corpus manifest", async () => {
     const bucket = makeBucket();
     const store = createBersaSupabaseArtifactStore({ bucket, prefix: "bersa-ai" });
