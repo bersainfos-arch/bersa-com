@@ -105,7 +105,7 @@ async function runBersaDocumentOcrInternal(
   }
 
   const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-  const isImage = file.type.startsWith("image/");
+  const isImage = file.type.startsWith("image/") && file.type !== "image/svg+xml";
   if (!isPdf && !isImage) {
     throw new Error("Format OCR non pris en charge : choisissez un PDF ou une image.");
   }
