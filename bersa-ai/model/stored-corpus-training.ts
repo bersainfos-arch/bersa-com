@@ -26,7 +26,6 @@ import { trainBersaModelFromAsyncStreams, resumeBersaStreamingTrainingFromLatest
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
 import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
-import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
 import { assertBersaGeneratedAsyncExampleCoverage, assertBersaHeldOutExampleCoverage } from "./training-example-coverage";
 
 export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
