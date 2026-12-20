@@ -127,7 +127,7 @@ async function main(): Promise<void> {
       generatedText,
       inferenceMilliseconds: Date.now() - startedAt,
       availableMemoryBytes,
-      estimatedLoadMemoryBytes: memoryEstimate.totalBytes,
+      estimatedLoadMemoryBytes: memoryEstimate.estimatedPeakBytes,
       candidateStatus: version.status,
       validationReport: version.validation,
       trainingReport,
