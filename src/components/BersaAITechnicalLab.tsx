@@ -1580,7 +1580,23 @@ export function BersaAITechnicalLab({ owner }: Props) {
             const file = event.currentTarget.files?.[0];
             if (!file) return;
             const extension = file.name.split(".").pop()?.toLowerCase() || "";
-            const inferredType = extension === "pdf" ? "application/pdf" : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : extension === "html" || extension === "htm" ? "text/html" : extension === "xhtml" ? "application/xhtml+xml" : extension === "xml" ? "application/xml" : extension === "json" ? "application/json" : extension === "csv" ? "text/csv" : extension === "md" || extension === "markdown" ? "text/markdown" : extension === "tsv" ? "text/tab-separated-values" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : "application/octet-stream";
+            const inferredType = ({
+              pdf: "application/pdf",
+              docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+              pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+              odt: "application/vnd.oasis.opendocument.text",
+              ods: "application/vnd.oasis.opendocument.spreadsheet",
+              odp: "application/vnd.oasis.opendocument.presentation",
+              epub: "application/epub+zip",
+              rtf: "application/rtf",
+              html: "text/html", htm: "text/html", xhtml: "application/xhtml+xml",
+              xml: "application/xml", json: "application/json", csv: "text/csv",
+              md: "text/markdown", markdown: "text/markdown", tsv: "text/tab-separated-values",
+              txt: "text/plain", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
+              webp: "image/webp", gif: "image/gif", bmp: "image/bmp", tif: "image/tiff", tiff: "image/tiff",
+              svg: "image/svg+xml",
+            } as Record<string, string>)[extension] || "application/octet-stream";
             setQuarantinePdfFile(file);
             setQuarantineContentType(file.type && file.type !== "application/octet-stream" ? file.type : inferredType);
             setQuarantineContent("");
