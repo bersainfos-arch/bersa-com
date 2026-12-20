@@ -307,8 +307,10 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       candidateCache.set(document.dossierId, candidates);
     }
     const candidate = candidateCache.get(document.dossierId).find((item) => item.candidateId === document.candidateId);
-    const title = typeof candidate?.title === "string" && candidate.title.trim()
-      ? candidate.title.trim().slice(0, 300) : "Document BERSA " + documentId.slice(0, 8);
+    const title = typeof documentMetadata.title === "string" && documentMetadata.title.trim()
+      ? documentMetadata.title.trim().slice(0, 300)
+      : typeof candidate?.title === "string" && candidate.title.trim()
+        ? candidate.title.trim().slice(0, 300) : "Document BERSA " + documentId.slice(0, 8);
     const metadataPath = `metadata/${document.dossierId}/${document.candidateId}/${document.sha256}.json`;
     let documentMetadata = {};
     const { data: metadataFile, error: metadataReadError } = await supabaseAdmin.storage.from(BUCKET).download(metadataPath);
@@ -348,6 +350,35 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       dossierId: document.dossierId,
       candidateId: document.candidateId,
       quarantineDocumentId: documentId,
+      sourceMetadata: {
+        authors: Array.isArray(documentMetadata.authors) ? documentMetadata.authors.slice(0, 30) : [],
+        publicationDate: typeof documentMetadata.publicationDate === "string" ? documentMetadata.publicationDate : undefined,
+        doi: typeof documentMetadata.doi === "string" ? documentMetadata.doi : undefined,
+        abstract: typeof documentMetadata.abstract === "string" ? documentMetadata.abstract : undefined,
+        metadataText: typeof documentMetadata.metadataText === "string" ? documentMetadata.metadataText : undefined,
+        provider: typeof candidate?.provider === "string" ? candidate.provider : undefined,
+        publisher: typeof documentMetadata.publisher === "string" ? documentMetadata.publisher : undefined,
+        finalUrl: typeof document.finalUrl === "string" ? document.finalUrl : undefined,
+        mediaType: typeof document.mediaType === "string" ? document.mediaType : undefined,
+        format: typeof documentMetadata.format === "string" ? documentMetadata.format : undefined,
+        pageCount: Number.isSafeInteger(documentMetadata.pageCount) ? documentMetadata.pageCount : undefined,
+        wordCount: Number.isSafeInteger(documentMetadata.wordCount) ? documentMetadata.wordCount : undefined,
+        paragraphCount: Number.isSafeInteger(documentMetadata.paragraphCount) ? documentMetadata.paragraphCount : undefined,
+        extractedCharacters: Number.isSafeInteger(documentMetadata.extractedCharacters) ? documentMetadata.extractedCharacters : content.length,
+        extractionMethod: typeof documentMetadata.extractionMethod === "string" ? documentMetadata.extractionMethod : undefined,
+        extractionPending: documentMetadata.extractionPending === true,
+        ocrPagesScanned: Number.isSafeInteger(documentMetadata.ocrPagesScanned) ? documentMetadata.ocrPagesScanned : undefined,
+        ocrPartial: documentMetadata.ocrPartial === true,
+        extractionWarnings: Array.isArray(documentMetadata.extractionWarnings)
+          ? documentMetadata.extractionWarnings.filter((item) => typeof item === "string").slice(0, 50)
+          : [],
+        sourceByteLength: Number.isSafeInteger(documentMetadata.sourceByteLength) ? documentMetadata.sourceByteLength : Number(document.sourceByteLength),
+        sha256: typeof document.sha256 === "string" ? document.sha256 : undefined,
+        originalSha256: typeof documentMetadata.originalSha256 === "string" ? documentMetadata.originalSha256 : undefined,
+        acquisitionMethod: typeof documentMetadata.acquisitionMethod === "string" ? documentMetadata.acquisitionMethod : undefined,
+        capturedAt: typeof documentMetadata.capturedAt === "string" ? documentMetadata.capturedAt : undefined,
+        requestedUrl: typeof document.requestedUrl === "string" ? document.requestedUrl : undefined,
+      },
       includeInTraining: true,
     });
     trainingRecordsByDossier.set(document.dossierId, records);
