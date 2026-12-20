@@ -1113,15 +1113,27 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
       const dossierIds = ["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"];
+      // Une panne réseau sur un seul dossier ne doit pas faire disparaître
+      // les documents déjà récupérés dans les neuf autres dossiers.
       const responses = await Promise.all(dossierIds.map(async (dossierId) => {
-        const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(dossierId) + "&limit=100", {
-          headers: { authorization: "Bearer " + token }, cache: "no-store",
-        });
-        const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
-        if (!response.ok) throw new Error(result.error || "Lecture du dossier " + dossierId + " impossible.");
-        return result.documents ?? [];
+        try {
+          const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(dossierId) + "&limit=100", {
+            headers: { authorization: "Bearer " + token }, cache: "no-store",
+            signal: AbortSignal.timeout(20_000),
+          });
+          const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
+          if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
+          return { dossierId, documents: result.documents ?? [], error: "" };
+        } catch (cause) {
+          return { dossierId, documents: [] as QuarantineDocument[], error: cause instanceof Error ? cause.message : "Erreur réseau" };
+        }
       }));
-      const sortedDocuments = responses.flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      const successfulResponses = responses.filter((item) => !item.error);
+      const failedDossiers = responses.filter((item) => item.error);
+      if (!successfulResponses.length) {
+        throw new Error("Aucun dossier de quarantaine n’a pu être actualisé. Vos documents déjà enregistrés restent conservés ; réessayez l’actualisation.");
+      }
+      const sortedDocuments = responses.flatMap((item) => item.documents).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
       // A completed OCR version supersedes the pending placeholder for the same
       // original file. Keep one visible row while retaining both audit records.
       const latestByOriginal = new Map<string, QuarantineDocument>();
@@ -1131,6 +1143,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       }
       const documents = [...latestByOriginal.values()];
       setQuarantineDocuments(documents);
+      if (failedDossiers.length) {
+        setQuarantineMessage("Liste partiellement actualisée : " + documents.length + " document(s) affiché(s). Dossiers temporairement indisponibles : " +
+          failedDossiers.map((item) => item.dossierId).join(", ") + ". Vos fichiers restent conservés ; utilisez Actualiser pour réessayer.");
+      }
       // Resume every durable pending/partial OCR item in a single-file queue.
       // If the app was closed, the original is still stored and this list rebuilds the queue.
       for (const item of documents) {
@@ -1484,8 +1500,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             && metadata.documentId === documentId
             && metadata.extractionStatus === "quarantined"
             && typeof metadata.dossierId === "string" && metadata.dossierId.length > 0
-            && typeof metadata.candidateId === "string" && /^[a-f0-9]{64}$/.test(metadata.candidateId)
-            && typeof metadata.sha256 === "string" && /^[a-f0-9]{64}$/.test(metadata.sha256)
+            // L’identifiant candidat est une clé de provenance, pas une empreinte.
+            // Le serveur contrôle déjà son format et son chemin de stockage privé.
+            && typeof metadata.candidateId === "string" && metadata.candidateId.trim().length > 0
+            && typeof metadata.sha256 === "string" && /^[a-f0-9]{64}$/i.test(metadata.sha256)
             && typeof metadata.requestedUrl === "string" && typeof metadata.finalUrl === "string"
             && typeof metadata.mediaType === "string";
           if (!metadataValid) return { documentId, title: documentId, valid: false,
@@ -1850,10 +1868,10 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         
         {qualityReport.length > 0 && <div className="space-y-2">
           {qualityReport.map((item) => {
-            return <div key={item.documentId} className="min-w-0 space-y-2 rounded-xl border p-3">
-              <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                <span className="min-w-0 break-words text-xs font-semibold text-slate-800">{item.title}</span>
-                <span className={"text-xs font-semibold " + (item.valid ? "text-green-700" : "text-red-700")}>{item.valid ? "Intégrité vérifiée" : item.detail}</span>
+            return <div key={item.documentId} className="w-full min-w-0 space-y-2 overflow-hidden rounded-xl border p-3">
+              <div className="flex w-full min-w-0 flex-col items-start gap-2">
+                <span className="block w-full min-w-0 break-all font-mono text-[11px] font-semibold leading-5 text-slate-800">{item.title}</span>
+                <span className={"block w-full min-w-0 whitespace-normal break-words text-xs font-semibold leading-5 " + (item.valid ? "text-green-700" : "text-red-700")}>{item.valid ? "Intégrité vérifiée" : item.detail}</span>
               </div>
               {item.valid && <p className="text-xs leading-5 text-slate-600">Contrôle technique réussi. Aucune autorisation humaine n’est encore enregistrée : vous devrez l’accorder séparément avant l’indexation. Cette autorisation documentaire ne constitue pas une licence de réutilisation et ne rend pas le document admissible à l’entraînement.</p>}
             </div>;
