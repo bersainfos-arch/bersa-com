@@ -1246,7 +1246,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
                   onClick={() => void shareSelectedSource(selectedSource)}>
                   <Share2 className="mr-1 size-3.5" />Partager
                 </Button>
-                {/^https?:\\/\\/(?:dx\\.)?doi\\.org\\/10\\./i.test(selectedSource?.url || "") && <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
+                {/^https?:\/\/(?:dx\.)?doi\.org\/10\./i.test(selectedSource?.url || "") && <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
                   disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", false, true, selectedSource?.url || "", true)}>
                   <Download className="mr-1 size-3.5" />PDF ouvert
                 </Button>}
