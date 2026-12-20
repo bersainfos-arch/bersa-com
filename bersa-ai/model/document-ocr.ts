@@ -117,12 +117,39 @@ async function runBersaDocumentOcrInternal(
   let recognizedCharacters = 0;
   try {
     if (isImage) {
-      const result = await recognizeWithWorker(worker, file);
-      const imageText = result.text.slice(0, 500_000);
-      recognized.push(imageText);
-      pagesScanned = 1;
-      if (result.text.length > 500_000) warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
-      if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
+      let imageInput: File | HTMLCanvasElement = file;
+      let resizedCanvas: HTMLCanvasElement | null = null;
+      let bitmap: ImageBitmap | null = null;
+      try {
+        // Decode and downscale oversized phone photos before OCR. This cuts
+        // pixel count dramatically without changing the stored original file.
+        if (typeof createImageBitmap === "function") {
+          bitmap = await createImageBitmap(file);
+          const longestSide = Math.max(bitmap.width, bitmap.height);
+          if (longestSide > maximumDimension) {
+            const scale = maximumDimension / longestSide;
+            resizedCanvas = document.createElement("canvas");
+            resizedCanvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            resizedCanvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            const context = resizedCanvas.getContext("2d", { alpha: false });
+            if (!context) throw new Error("Canvas indisponible pour optimiser l’image OCR.");
+            context.drawImage(bitmap, 0, 0, resizedCanvas.width, resizedCanvas.height);
+            imageInput = resizedCanvas;
+          }
+        }
+        const result = await recognizeWithWorker(worker, imageInput);
+        const imageText = result.text.slice(0, 500_000);
+        recognized.push(imageText);
+        pagesScanned = 1;
+        if (result.text.length > 500_000) warnings.push("OCR limité au plafond de 500 000 caractères ; le document peut être incomplet.");
+        if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
+      } finally {
+        bitmap?.close();
+        if (resizedCanvas) {
+          resizedCanvas.width = 1;
+          resizedCanvas.height = 1;
+        }
+      }
     } else {
       pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
       const bytes = new Uint8Array(await file.arrayBuffer());
