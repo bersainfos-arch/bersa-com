@@ -42,8 +42,8 @@ export function createBersaCandidateTrainingReport(
   if (!Number.isFinite(Date.parse(createdAt)) || !modelName.trim()) {
     throw new Error("BERSA candidate report requires a valid timestamp and model name.");
   }
-  if (!/^[a-f0-9]{64}$/.test(result.corpusFingerprint)) {
-    throw new Error("BERSA candidate report requires a valid admitted corpus fingerprint.");
+  if (!/^[a-f0-9]{16}$/.test(result.corpusFingerprint)) {
+    throw new Error("BERSA candidate report requires a valid admitted corpus generation fingerprint.");
   }
   if (!Number.isSafeInteger(result.parameterCount) || result.parameterCount <= 0
     || !Number.isSafeInteger(result.tokenizerVocabularySize) || result.tokenizerVocabularySize <= 0) {
