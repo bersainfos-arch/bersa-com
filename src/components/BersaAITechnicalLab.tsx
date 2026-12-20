@@ -1404,7 +1404,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         completedDocumentIds?: string[];
       };
       const selectedIds = [...new Set(selectedQuarantineDocumentIds)];
-      const chunkSize = 50;
+      const chunkSize = 2;
       const importResults: CorpusImportResult[] = [];
       for (let start = 0; start < selectedIds.length; start += chunkSize) {
         const chunk = selectedIds.slice(start, start + chunkSize);
