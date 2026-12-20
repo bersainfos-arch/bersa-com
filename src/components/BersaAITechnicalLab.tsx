@@ -867,7 +867,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
               sourceProvider: quarantineSourceProvider || selected.provider,
               sourceExcerpt: quarantineSourceExcerpt || selected.excerpt,
               sourceFileName: quarantinePdfFile?.name || "",
-              sourceContent, ocrText: ocr.text,
+              sourceContent,
+              ...(result.document?.documentId ? { completedPendingDocumentId: result.document.documentId } : {}),
+              ocrText: ocr.text,
               ocrPagesScanned: ocr.pagesScanned, ocrTotalPages: ocr.totalPages,
               ocrPartial: ocr.pagesScanned < ocr.totalPages,
               ocrWarnings: ocr.warnings,
@@ -892,7 +894,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
               sourceProvider: quarantineSourceProvider || selected.provider,
               sourceExcerpt: quarantineSourceExcerpt || selected.excerpt,
               sourceFileName: quarantinePdfFile?.name || "",
-              sourceContent, mode: "store-original",
+              sourceContent,
+              ...(result.document?.documentId ? { completedPendingDocumentId: result.document.documentId } : {}),
+              mode: "store-original",
             }),
           });
           result = await retry.json() as typeof result;
