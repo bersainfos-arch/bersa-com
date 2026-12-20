@@ -151,8 +151,11 @@ async function handleOperatorCheck(request) {
     const documents = listedDocuments.map((document) => {
       const ocrCapableSource = document.media_type === "application/pdf"
         || String(document.media_type).startsWith("image/");
-      const partialOcrNeedsRetry = document.ocr_partial === true && ocrCapableSource;
-      const nativeExtractionNeedsOcr = document.training_eligible !== true
+      const partialOcrNeedsRetry = document.ocr_partial === true
+        && document.extraction_pending !== false
+        && ocrCapableSource;
+      const nativeExtractionNeedsOcr = document.extraction_pending !== false
+        && document.training_eligible !== true
         && Number(document.extracted_characters) < 200
         && document.extraction_method === "native"
         && ocrCapableSource;
