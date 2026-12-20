@@ -35,9 +35,10 @@ async function main(): Promise<void> {
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage: { prefix: "corpora", corpusId: pilot.corpusId },
     config: micro.config,
-    // Every source group is held out wholly in one split. Candidate training
-    // does not begin until the independent validation and test sets are large
-    // enough for the same checks used by the independent candidate validator.
+    // Match the read-only preflight: admit the populated dossiers in this
+    // corpus instead of requiring all ten dossier templates before a first pilot.
+    // This is not a corpus-size cap; every admitted training example is consumed.
+    allowSingleDocumentPilot: true,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 1,
