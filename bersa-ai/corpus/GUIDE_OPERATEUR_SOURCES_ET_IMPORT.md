@@ -47,7 +47,7 @@ L'écran Résultat distingue :
 
 Lorsque le corpus contient des enregistrements persistés, le lien **Ouvrir le workflow BERSA-MICRO** mène au lancement manuel dans GitHub Actions. Le formulaire utilise par défaut le corpus `bersa-general-20261216` et une époque. Aucun plafond du nombre de documents ou d'exemples n'est appliqué : chaque exemple du flux d'entraînement est consommé une fois par époque, sans charger tout le corpus en mémoire. Le versionnement est généré automatiquement si aucun identifiant n'est fourni.
 
-Le mode pilote découpe chaque document admis en segments train, validation et test distincts afin de pouvoir tester la chaîne même avec un petit corpus. Ce découpage technique ne constitue pas une évaluation scientifique définitive : il ne prouve ni la qualité scientifique, ni la représentativité, ni les performances d'un modèle destiné à la production. Le candidat entraîné n'est jamais activé automatiquement.
+Le pilote utilise les partitions train, validation et test déjà attribuées aux documents dans le corpus. Un document ne doit apparaître que dans une seule partition ; il n'est pas artificiellement découpé entre les trois. Les trois partitions doivent contenir des exemples réels. Ce pilote technique ne constitue pas une évaluation scientifique définitive : il ne prouve ni la qualité scientifique, ni la représentativité, ni les performances d'un modèle destiné à la production. Le candidat entraîné n'est jamais activé automatiquement.
 
 ## 6. Sécurité et limites
 
