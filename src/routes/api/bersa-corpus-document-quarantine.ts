@@ -1010,8 +1010,77 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   }, { headers: { "cache-control": "no-store" } });
 }
 
+
+async function handleDeleteDocument(request) {
+  const access = await authorize(request);
+  if (access.response) return access.response;
+  let payload = {};
+  try { payload = await request.json(); } catch {
+    return Response.json({ error: "Requête de suppression invalide." }, { status: 400 });
+  }
+  const documentId = String(payload.documentId || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(documentId)) {
+    return Response.json({ error: "Identifiant de document invalide." }, { status: 400 });
+  }
+  try {
+    const { data: document, error } = await supabaseAdmin.rpc("bersa_get_extracted_document", {
+      p_document_id: documentId,
+    });
+    if (error) throw new Error(error.message);
+    if (!document || document.extractionStatus !== "quarantined" || document.storageBucket !== BUCKET
+      || !DOSSIERS.has(document.dossierId) || !/^[a-f0-9]{64}$/.test(String(document.candidateId || ""))
+      || !/^[a-f0-9]{64}$/.test(String(document.sha256 || ""))) {
+      return Response.json({ error: "Document introuvable ou métadonnées de quarantaine incohérentes." }, { status: 404 });
+    }
+    const extractedPath = String(document.storagePath || "");
+    const originalPath = String(document.originalStoragePath || "");
+    const expectedExtracted = "quarantine/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".txt";
+    const originalParts = originalPath.split("/");
+    if (extractedPath !== expectedExtracted || originalParts.length !== 4
+      || originalParts[0] !== "original" || originalParts[1] !== document.dossierId
+      || originalParts[2] !== document.candidateId || !/^[a-f0-9]{64}\\.bin$/.test(originalParts[3])) {
+      return Response.json({ error: "Chemins de stockage non conformes : suppression suspendue pour protéger les autres fichiers." }, { status: 409 });
+    }
+    const [otherExtracted, otherOriginal, otherMetadata] = await Promise.all([
+      supabaseAdmin.from("bersa_ai_extracted_documents").select("document_id")
+        .eq("storage_path", extractedPath).neq("document_id", documentId).limit(1),
+      supabaseAdmin.from("bersa_ai_extracted_documents").select("document_id")
+        .eq("original_storage_path", originalPath).neq("document_id", documentId).limit(1),
+      supabaseAdmin.from("bersa_ai_extracted_documents").select("document_id")
+        .eq("candidate_id", document.candidateId).eq("sha256", document.sha256)
+        .neq("document_id", documentId).limit(1),
+    ]);
+    for (const result of [otherExtracted, otherOriginal, otherMetadata]) {
+      if (result.error) throw new Error("Vérification des fichiers partagés impossible : " + result.error.message);
+    }
+    const { data: deletedRows, error: deleteError } = await supabaseAdmin
+      .from("bersa_ai_extracted_documents").delete().eq("document_id", documentId).select("document_id");
+    if (deleteError) throw new Error("Suppression du registre impossible : " + deleteError.message);
+    if (!Array.isArray(deletedRows) || deletedRows.length !== 1) {
+      return Response.json({ error: "Le document a déjà été supprimé ou n’est plus disponible." }, { status: 404 });
+    }
+    const paths = [];
+    if (!otherExtracted.data?.length) paths.push(extractedPath);
+    if (!otherOriginal.data?.length) paths.push(originalPath);
+    if (!otherMetadata.data?.length) paths.push("metadata/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".json");
+    const { error: storageError } = paths.length
+      ? await supabaseAdmin.storage.from(BUCKET).remove(paths)
+      : { error: null };
+    return Response.json({
+      status: "deleted",
+      documentId,
+      storageCleaned: !storageError,
+      ...(storageError ? { warning: "Fiche supprimée ; certains fichiers partagés ou temporaires restent à nettoyer : " + storageError.message } : {}),
+    }, { headers: { "cache-control": "no-store" } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Suppression du document impossible.";
+    return Response.json({ error: message.slice(0, 400) }, { status: 422, headers: { "cache-control": "no-store" } });
+  }
+}
+
 export async function handleBersaCorpusDocumentQuarantine(request: Request): Promise<Response> {
   if (request.method === "GET" || request.method === "HEAD") return handleOperatorCheck(request);
+  if (request.method === "DELETE") return handleDeleteDocument(request);
   if (request.method === "POST" && new URL(request.url).searchParams.get("action") === "validate") return handleValidateDocument(request);
   return handleQuarantine(request);
 }
@@ -1020,5 +1089,6 @@ export const Route = createFileRoute("/api/bersa-corpus-document-quarantine")({
   server: { handlers: {
     GET: async ({ request }) => handleOperatorCheck(request),
     POST: async ({ request }) => new URL(request.url).searchParams.get("action") === "validate" ? handleValidateDocument(request) : handleQuarantine(request),
+    DELETE: async ({ request }) => handleDeleteDocument(request),
   } },
 });
