@@ -13,7 +13,7 @@ services:
       BERSA_MODEL_ARTIFACTS_DIR: /var/lib/bersa/model-artifacts
       BERSA_NATIVE_COMPUTE_HOST: 0.0.0.0
       BERSA_NATIVE_COMPUTE_PORT: "8788"
-      BERSA_AI_MODEL: BERSA-LM-110M
+      BERSA_AI_MODEL: ${BERSA_AI_MODEL:-BERSA-LM-110M}
     ports:
       # Accessible only from the host itself. A separately secured HTTPS
       # reverse proxy/tunnel must be configured before the Cloudflare Worker
