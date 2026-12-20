@@ -901,22 +901,22 @@ async function handleQuarantine(request) {
     // Quarantine never invokes OCR. For mixed PDFs, keep only the native text layer:
     // photographs, illustrations and other raster elements are ignored. Scanned-only
     // PDFs/images are preserved as originals with extraction pending, never mislabelled as text.
-    const useOcr = isImage || (isPdf && nativeExtraction.extractionStatus !== "extracted");
-    if (useOcr && suppliedOcrText.length > 500_000) {
+    const requiresTextRecovery = isImage || (isPdf && nativeExtraction.extractionStatus !== "extracted");
+    if (requiresTextRecovery && suppliedOcrText.length > 500_000) {
       return Response.json({
         error: "Le texte OCR dépasse la limite de 500 000 caractères par document.",
         extractedCharacters: suppliedOcrText.length,
         maximumCharacters: 500_000,
       }, { status: 413 });
     }
-    const pendingOcr = storeOriginalOnly && useOcr && suppliedOcrText.length === 0 && (isPdf || isImage);
-    if (!pendingOcr && !useOcr && !String(nativeExtraction.text || "").trim()) {
+    const pendingOcr = storeOriginalOnly && requiresTextRecovery && suppliedOcrText.length === 0 && (isPdf || isImage);
+    if (!pendingOcr && !requiresTextRecovery && !String(nativeExtraction.text || "").trim()) {
       return Response.json({
         error: "Aucun texte exploitable n'a été extrait de ce fichier. L'original n'a pas été admis au corpus ; vérifiez le fichier ou fournissez une version PDF/texte lisible.",
         extractionWarnings: nativeExtraction.warnings || [],
       }, { status: 422 });
     }
-    if (useOcr && !pendingOcr && ((!isPdf && !isImage) || !suppliedOcrText.trim())) {
+    if (requiresTextRecovery && !pendingOcr && ((!isPdf && !isImage) || !suppliedOcrText.trim())) {
       return Response.json({
         error: "Le texte OCR est vide. Le fichier original reste conservé et peut être repris.",
         extractionStatus: nativeExtraction.extractionStatus,
@@ -924,7 +924,7 @@ async function handleQuarantine(request) {
         ocrRequired: isPdf || isImage,
       }, { status: 422 });
     }
-    const ocrPagesScanned = useOcr && Number.isSafeInteger(payload.ocrPagesScanned) && payload.ocrPagesScanned > 0
+    const ocrPagesScanned = requiresTextRecovery && Number.isSafeInteger(payload.ocrPagesScanned) && payload.ocrPagesScanned > 0
       ? Math.min(30_000, payload.ocrPagesScanned) : 0;
     const sourcePdfPages = isPdf && Number.isSafeInteger(nativeExtraction.pageCount)
       ? nativeExtraction.pageCount : 0;
@@ -937,7 +937,7 @@ async function handleQuarantine(request) {
     const expectedOcrPages = isPdf ? (sourcePdfPages || reportedOcrTotalPages) : (isImage ? 1 : 0);
     const pageCountMismatch = sourcePdfPages > 0 && reportedOcrTotalPages > 0
       && sourcePdfPages !== reportedOcrTotalPages;
-    const ocrPartial = pendingOcr ? false : useOcr && (payload.ocrPartial === true || ocrReportsIncomplete
+    const ocrPartial = pendingOcr ? false : requiresTextRecovery && (payload.ocrPartial === true || ocrReportsIncomplete
       || ocrPagesScanned === 0 || expectedOcrPages === 0 || ocrPagesScanned < expectedOcrPages || pageCountMismatch);
     const extracted = pendingOcr
       ? {
@@ -946,9 +946,9 @@ async function handleQuarantine(request) {
           characterCount: "OCR EN ATTENTE".length,
           paragraphCount: 0,
           extractionStatus: "insufficient_text",
-          warnings: [...(nativeExtraction.warnings || []), "Original conservé immédiatement ; reconnaissance OCR en attente de traitement."],
+          warnings: [...(nativeExtraction.warnings || []), "Aucune couche textuelle exploitable détectée. Original conservé ; aucune reconnaissance d’image n’est lancée."],
         }
-      : useOcr
+      : requiresTextRecovery
         ? { ...nativeExtraction, text: suppliedOcrText, characterCount: suppliedOcrText.length, paragraphCount: suppliedOcrText.split(/\n\s*\n/).filter(Boolean).length, extractionStatus: "extracted", warnings: [
             ...(nativeExtraction.warnings || []).filter((warning) => !/OCR requis|OCR obligatoire/i.test(warning)),
             ...suppliedOcrWarnings.map((warning) => "OCR : " + warning),
@@ -1037,12 +1037,12 @@ async function handleQuarantine(request) {
       doi: extracted.doi || null,
       abstract: extracted.abstract || null,
       metadataText: extracted.metadataText || null,
-      format: extracted.format || (isPdf ? "pdf" : isDocx ? "docx" : isImage ? "image-ocr" : "unknown"),
-      pageCount: Number(extracted.pageCount) || (useOcr && ocrPagesScanned > 0 ? ocrPagesScanned : (isImage ? 1 : null)),
+      format: extracted.format || (isPdf ? "pdf" : isDocx ? "docx" : isImage ? "image-original" : "unknown"),
+      pageCount: Number(extracted.pageCount) || (requiresTextRecovery && ocrPagesScanned > 0 ? ocrPagesScanned : (isImage ? 1 : null)),
       wordCount: (extracted.text.match(/\S+/gu) || []).length,
       paragraphCount: Number(extracted.paragraphCount) || 0,
       extractedCharacters: extracted.characterCount,
-      extractionMethod: pendingOcr ? "pending-ocr" : useOcr ? "ocr" : "native",
+      extractionMethod: pendingOcr ? "original-only" : requiresTextRecovery ? "text-recovery-required" : "native",
       extractionPending: pendingOcr,
       ocrPagesScanned,
       ocrPartial,
@@ -1081,7 +1081,7 @@ async function handleQuarantine(request) {
       p_source_byte_length: sourceByteLength,
       p_extracted_characters: extracted.characterCount,
       p_retrieved_at: new Date().toISOString(),
-      p_extraction_method: pendingOcr ? "native" : useOcr ? "ocr" : "native",
+      p_extraction_method: pendingOcr ? "native" : requiresTextRecovery ? "ocr" : "native",
       p_ocr_pages_scanned: ocrPagesScanned,
       p_ocr_partial: ocrPartial,
     });
@@ -1197,7 +1197,7 @@ async function handleQuarantine(request) {
       title: extracted.title ?? candidate.title,
       authors: extracted.authors,
       characterCount: extracted.characterCount,
-      pageCount: Number(extracted.pageCount) || (useOcr && ocrPagesScanned > 0 ? ocrPagesScanned : (isImage ? 1 : null)),
+      pageCount: Number(extracted.pageCount) || (requiresTextRecovery && ocrPagesScanned > 0 ? ocrPagesScanned : (isImage ? 1 : null)),
       wordCount: (extracted.text.match(/\S+/gu) || []).length,
       paragraphCount: extracted.paragraphCount,
       trainingEligible,
