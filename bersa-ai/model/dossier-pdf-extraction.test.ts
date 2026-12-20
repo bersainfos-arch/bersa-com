@@ -67,6 +67,18 @@ describe("BERSA PDF text extraction", () => {
     expect(result.trainingEligible).toBe(false);
   });
 
+  it("flags sparse pages for OCR even when other pages contain enough native text", async () => {
+    const result = await extractBersaPdfText(pdfBytes(), {
+      parser: fakeParser([
+        "Cette page contient un texte natif suffisamment long pour constituer une couche textuelle complète sur cette page. ".repeat(3),
+        "",
+      ]),
+      minimumTextCharacters: 1,
+    });
+    expect(result.extractionStatus).toBe("extracted");
+    expect(result.warnings.join(" ")).toMatch(/OCR requis/);
+  });
+
   it("rejects a non-PDF signature before invoking the parser", async () => {
     const parser = fakeParser(["Texte"]);
     const load = vi.spyOn(parser, "load");
