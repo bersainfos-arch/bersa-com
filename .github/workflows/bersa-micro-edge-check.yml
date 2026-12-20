@@ -1,0 +1,27 @@
+name: BERSA-MICRO — contrôle Edge Runtime
+
+on:
+  push:
+    branches: [icon-512.png]
+    paths:
+      - "supabase/functions/bersa-micro-inference/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+        with:
+          ref: icon-512.png
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier le runtime Edge et ses dépendances
+        run: deno check supabase/functions/bersa-micro-inference/index.ts
