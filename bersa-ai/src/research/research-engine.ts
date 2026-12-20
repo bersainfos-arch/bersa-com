@@ -1,5 +1,5 @@
 /** Search-query planning and source ranking shared by BERSA AI research routes. */
-export type ResearchProvider = "DuckDuckGo" | "Bing" | "Google" | "Google Documents" | "Google News";
+export type ResearchProvider = "DuckDuckGo" | "Bing" | "Google" | "Google Documents" | "Google News" | "Wikimedia" | "OpenAlex" | "Crossref" | "GDELT";
 export interface RankedResearchSource {
   title: string;
   url: string;
@@ -38,6 +38,7 @@ export function buildSocialResearchQueries(query: string): string[] {
   return [
     normalized + " site:reddit.com OR site:youtube.com OR site:youtu.be OR site:x.com OR site:twitter.com",
     normalized + " site:facebook.com OR site:instagram.com OR site:tiktok.com OR site:linkedin.com",
+    normalized + " discussions opinions experiences forum (site:reddit.com OR site:quora.com OR site:stackexchange.com OR site:stackoverflow.com OR site:medium.com OR site:substack.com)",
   ];
 }
 
@@ -82,7 +83,7 @@ export function buildResearchQueries(query: string): string[] {
   for (const domains of OPEN_ACCESS_DOMAIN_BATCHES) {
     queries.push(normalized + " (article OR publication OR information OR rapport OR étude OR full text) (" + domains.map((domain) => "site:" + domain).join(" OR ") + ")");
   }
-  return [...new Set(queries)].slice(0, 12);
+  return [...new Set(queries)];
 }
 
 function domainOf(rawUrl: string): string {
@@ -210,11 +211,20 @@ export function rankResearchSources<T extends RankedResearchSource>(sources: rea
   }).sort((a, b) => b.score - a.score || b.source.excerpt.length - a.source.excerpt.length);
   const selected: T[] = [];
   const domainCounts = new Map<string, number>();
+  const maxResults = Math.max(1, Math.min(30, limit));
+  // Première passe : une source par domaine pour éviter les pages répétées.
   for (const item of ranked) {
-    if ((domainCounts.get(item.host) ?? 0) >= 2) continue;
+    if ((domainCounts.get(item.host) ?? 0) !== 0) continue;
     selected.push(item.source);
-    domainCounts.set(item.host, (domainCounts.get(item.host) ?? 0) + 1);
-    if (selected.length >= Math.max(1, Math.min(30, limit))) break;
+    domainCounts.set(item.host, 1);
+    if (selected.length >= maxResults) return selected;
+  }
+  // Deuxième passe : une seconde page n’est admise que si la diversité est préservée.
+  for (const item of ranked) {
+    if ((domainCounts.get(item.host) ?? 0) !== 1) continue;
+    selected.push(item.source);
+    domainCounts.set(item.host, 2);
+    if (selected.length >= maxResults) break;
   }
   return selected;
 }
