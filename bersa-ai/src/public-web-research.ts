@@ -135,10 +135,11 @@ function boundedResearchSignal(signal?: AbortSignal, timeoutMs = 6500): AbortSig
 // Shared provider pacing prevents concurrent bursts (especially the three OpenAlex
 // endpoints). Retry only transient responses; permanent 403 responses are not retried.
 const providerRequestQueues = new Map<string, Promise<void>>();
+const providerCooldownUntil = new Map<string, number>();
 async function paceResearchProvider(input: RequestInfo | URL): Promise<void> {
   let host = "";
   try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch { return; }
-  const delayMs = host === "api.openalex.org" ? 300 : host === "www.ebi.ac.uk" ? 100 : 30;
+  const delayMs = host === "api.openalex.org" ? 750 : host === "www.ebi.ac.uk" ? 180 : 60;
   const previous = providerRequestQueues.get(host) ?? Promise.resolve();
   let release!: () => void;
   const current = new Promise<void>((resolve) => { release = resolve; });
@@ -149,11 +150,23 @@ async function paceResearchProvider(input: RequestInfo | URL): Promise<void> {
 }
 async function fetchResearchResponse(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const retryable = new Set([429, 500, 502, 503, 504]);
+  let host = "";
+  try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch { /* URL validation occurs in fetch. */ }
+  const cooldown = providerCooldownUntil.get(host) ?? 0;
+  if (host && cooldown > Date.now()) return new Response(null, { status: 503, statusText: "Provider temporarily cooling down" });
   for (let attempt = 0; attempt < 2; attempt++) {
     if (init.signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
     await paceResearchProvider(input);
     const response = await fetch(input, init);
-    if (!retryable.has(response.status) || attempt === 1) return response;
+    if (response.status === 403) {
+      if (host) providerCooldownUntil.set(host, Date.now() + 15 * 60_000);
+      return response;
+    }
+    if (!retryable.has(response.status) || attempt === 1) {
+      if (host && response.status === 429) providerCooldownUntil.set(host, Date.now() + 60_000);
+      else if (host && response.status === 503) providerCooldownUntil.set(host, Date.now() + 20_000);
+      return response;
+    }
     const retryAfter = Number(response.headers.get("retry-after"));
     const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
       ? Math.min(2000, retryAfter * 1000)
