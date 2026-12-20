@@ -51,7 +51,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
   const [qualityBusy, setQualityBusy] = useState(false);
   const [humanIndexApproval, setHumanIndexApproval] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
-  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; rightsPending: number; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
+  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; rightsPending: number; trainingImportErrors: Array<{ dossierId: string; error: string }>; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [rightsCandidates, setRightsCandidates] = useState<RightsCandidate[]>([]);
@@ -1535,7 +1535,9 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const result = await response.json() as {
         error?: string; humanAuthorizationRecorded?: boolean; archivedCount?: number; alreadyIndexedCount?: number;
         dossierCount?: number; collectionId?: string; trainingEligible?: boolean; indexed?: boolean; trainingPreparedCount?: number;
-        trainingPendingRightsCount?: number; trainingCorpusTotalRecords?: number; documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
+        trainingPendingRightsCount?: number; trainingCorpusTotalRecords?: number;
+        trainingImportErrors?: Array<{ dossierId: string; error: string }>;
+        documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
       };
       if (!response.ok || result.indexed !== true || result.humanAuthorizationRecorded !== true) {
         throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
@@ -1548,6 +1550,7 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
         trainingPrepared: result.trainingPreparedCount || 0,
         trainingTotal: result.trainingCorpusTotalRecords || 0,
         rightsPending: result.trainingPendingRightsCount || 0,
+        trainingImportErrors: Array.isArray(result.trainingImportErrors) ? result.trainingImportErrors : [],
         documents: result.documents || [],
       });
       setWorkflowStep(5);
@@ -1901,6 +1904,11 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Total dans le corpus</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.trainingTotal}</p></div>
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">Hors entraînement</p><p className="mt-1 text-2xl font-bold tabular-nums">{corpusIntegrationResult.rightsPending}</p></div>
           </div>
+          {corpusIntegrationResult.trainingImportErrors.length > 0 && <div className="col-span-2 space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
+            <p className="text-xs font-semibold text-red-900">Préparation du corpus d’entraînement incomplète</p>
+            {corpusIntegrationResult.trainingImportErrors.map((item, index) => <p key={item.dossierId + "-" + index} className="text-xs leading-5 text-red-800">{dossierLabel(item.dossierId)} : {item.error}</p>)}
+            <p className="text-xs text-red-800">L’indexation documentaire peut avoir réussi, mais les lots d’entraînement signalés ici ne sont pas confirmés. Corrigez la cause puis relancez l’intégration.</p>
+          </div>}
           {corpusIntegrationResult.trainingTotal > 0 && <div className="col-span-2 space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3">
             <p className="text-xs leading-5 text-blue-900">Le corpus contient des documents admis. Le précontrôle vérifiera à nouveau l’intégralité des extractions, les droits et les exemples train/validation/test avant toute allocation de poids.</p>
             <a href="https://github.com/bersainfos-arch/bersa-com/actions/workflows/bersa-supabase-micro-training.yml" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white">
