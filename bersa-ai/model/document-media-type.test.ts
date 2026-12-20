@@ -19,6 +19,14 @@ describe("BERSA document media type detection", () => {
     expect(resolveBersaDocumentMediaType("application/octet-stream", "https://example.org/file.docx", "", zip)).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     expect(resolveBersaDocumentMediaType("application/octet-stream", "https://example.org/file.docx", "", new Uint8Array([1,2,3]))).toBe("application/octet-stream");
   });
+  it("infers Office archive types when servers return generic ZIP MIME types", () => {
+    expect(resolveBersaDocumentMediaType("application/zip", "https://example.org/report.xlsx", "", zip))
+      .toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(resolveBersaDocumentMediaType("application/x-zip-compressed", "https://example.org/book.odt", "", zip))
+      .toBe("application/vnd.oasis.opendocument.text");
+    expect(resolveBersaDocumentMediaType("application/zip", "https://example.org/slides.pptx", "", zip))
+      .toBe("application/vnd.openxmlformats-officedocument.presentationml.presentation");
+  });
   it("uses the server-provided filename extension when the URL has none", () => {
     expect(resolveBersaDocumentMediaType("application/octet-stream", "https://example.org/download", 'attachment; filename="article.csv"', new TextEncoder().encode("a,b"))).toBe("text/csv");
   });
