@@ -6,7 +6,7 @@ import JSZip from "jszip";
 import { extractBersaDocumentText, type BersaExtractedDocument } from "./dossier-document-extraction";
 
 const MAX_SELECTED_UNCOMPRESSED_BYTES = 32 * 1024 * 1024;
-const MAX_EXTRACTED_CHARACTERS = 500_000;
+const MAX_EXTRACTED_CHARACTERS = 1_000_000;
 
 function decodeEntities(value: string): string {
   return value.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
