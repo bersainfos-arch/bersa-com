@@ -9,6 +9,7 @@ import { decodeBersaDocumentBytes } from "../../../bersa-ai/model/document-byte-
 import { classifyBersaSourceDossier } from "../../../bersa-ai/model/dossier-source-discovery";
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 import { canonicalizeBersaCorpusSourceUrl, createBersaCorpusCandidateId } from "../../../bersa-ai/model/reviewed-corpus-preparation";
+import { detectBersaDocumentLanguage } from "../../../bersa-ai/src/corpus-preparation";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { extractBersaOfficeArchiveText, extractBersaRtfText } from "../../../bersa-ai/model/office-archive-extraction";
 import { getBersaServerSupabaseArtifactStore } from "../../../bersa-ai/model/supabase-artifact-store.server";
@@ -461,9 +462,12 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         trainingEligible: false,
       }]);
     }
-    const languageCandidate = typeof documentMetadata.language === "string"
+    const languageMetadata = typeof documentMetadata.language === "string"
       ? documentMetadata.language : typeof candidate?.language === "string" ? candidate.language : "und";
-    const language = /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(languageCandidate) ? languageCandidate : "und";
+    const normalizedLanguageMetadata = /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(languageMetadata)
+      ? languageMetadata : "und";
+    const language = normalizedLanguageMetadata !== "und"
+      ? normalizedLanguageMetadata : detectBersaDocumentLanguage(content);
     const records = trainingRecordsByDossier.get(document.dossierId) || [];
     records.push({
       id: "quarantine-" + documentId,
@@ -484,7 +488,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       quarantineDocumentId: documentId,
       sourceMetadata: {
         originalTitle: typeof documentMetadata.title === "string" ? documentMetadata.title : undefined,
-        language: typeof documentMetadata.language === "string" ? documentMetadata.language : language,
+        language,
         authors: Array.isArray(documentMetadata.authors) ? documentMetadata.authors.slice(0, 30).map((author) => String(author).slice(0, 300)) : [],
         publicationDate: typeof documentMetadata.publicationDate === "string" ? documentMetadata.publicationDate : undefined,
         doi: typeof documentMetadata.doi === "string" ? documentMetadata.doi : undefined,
