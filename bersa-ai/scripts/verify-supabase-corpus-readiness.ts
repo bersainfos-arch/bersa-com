@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     minimumTestRecords: 0,
   } as const;
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
-  const blockers = [...admission.failures];
+  const trainingDeferrals: string[] = [];
   const warnings: string[] = [];
   for (const diagnostic of admission.rejectionDiagnostics.slice(-5)) {
     const reasons = diagnostic.reasons.map((item) => item.reason + " (" + item.count + ")").join(" ; ");
@@ -91,7 +91,7 @@ async function main(): Promise<void> {
       tokenizerPrepared = true;
     } catch (error) {
       datasetPreparationError = error instanceof Error ? error.message : "Préparation du jeu de données impossible.";
-      blockers.push("Corpus admis, mais pilote différé : " + datasetPreparationError);
+      trainingDeferrals.push("Préparation du jeu de données différée : " + datasetPreparationError);
     }
   }
   const coverageReady = tokenizerPrepared
@@ -103,22 +103,23 @@ async function main(): Promise<void> {
     && everyDocumentHasOnePartition;
   if (tokenizerPrepared) {
     if ((generatedExamples.byDossier["general"] ?? 0) < BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER) {
-      blockers.push("Exemples d'entraînement insuffisants dans le dossier general : "
+      trainingDeferrals.push("Exemples d'entraînement insuffisants dans le dossier general : "
         + (generatedExamples.byDossier["general"] ?? 0) + "/"
         + BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER + ".");
     }
-    if (validationExamples < 100) blockers.push("Validation indépendante insuffisante : " + validationExamples + "/100 exemples.");
-    if (testExamples < 100) blockers.push("Test indépendant insuffisant : " + testExamples + "/100 exemples.");
-    if (!everyDocumentHasOnePartition) blockers.push("Chaque document doit appartenir à une seule partition sans fuite entre train, validation et test.");
+    if (validationExamples < 100) trainingDeferrals.push("Validation indépendante insuffisante : " + validationExamples + "/100 exemples.");
+    if (testExamples < 100) trainingDeferrals.push("Test indépendant insuffisant : " + testExamples + "/100 exemples.");
+    if (!everyDocumentHasOnePartition) trainingDeferrals.push("Chaque document doit appartenir à une seule partition sans fuite entre train, validation et test.");
   }
-  if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
+  if (!tokenizerPrepared) trainingDeferrals.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
 
   if (process.env['GITHUB_OUTPUT']) {
     const fs = await import("node:fs/promises");
     await fs.appendFile(process.env['GITHUB_OUTPUT'], "admission_passed=" + String(admission.passed) + "\ntraining_ready=" + String(coverageReady) + "\n");
   }
   process.stdout.write(JSON.stringify({
-    status: coverageReady ? "corpus-ready-for-incremental-micro-pilot" : "corpus-audit-blocked",
+    status: !admission.passed ? "corpus-admission-rejected" : coverageReady
+      ? "corpus-ready-for-incremental-micro-pilot" : "documents-admitted-training-deferred",
     corpusId,
     acceptedRecords: admission.acceptedRecords,
     rejectedRecords: admission.rejectedRecords,
@@ -141,7 +142,8 @@ async function main(): Promise<void> {
     admissionFailures: admission.failures,
     rejectionDiagnostics: admission.rejectionDiagnostics,
     tokenizerPrepared,
-    blockers: [...new Set(blockers)],
+    blockers: [...new Set(admission.failures)],
+    trainingDeferrals: [...new Set(trainingDeferrals)],
     datasetPreparationError,
     warnings: [...new Set(warnings)],
     modelWeightsAllocated: false,
