@@ -71,10 +71,10 @@ async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | nul
   let doi = "";
   try {
     const url = new URL(sourceUrl);
-    if (!/(^|\.)doi\.org$/i.test(url.hostname)) return null;
-    doi = decodeURIComponent(url.pathname.replace(/^\//, "")).trim();
+    if (url.hostname !== "doi.org" && url.hostname !== "dx.doi.org") return null;
+    doi = decodeURIComponent(url.pathname.slice(1)).trim();
   } catch { return null; }
-  if (!/^10\.\d{4,9}\/[a-z0-9._;()/:+-]+$/i.test(doi)) return null;
+  if (!doi.startsWith("10.") || !doi.includes("/") || doi.length < 8) return null;
   const candidates: string[] = [];
   try {
     const endpoint = "https://api.openalex.org/works/https://doi.org/" + doi;
@@ -96,10 +96,10 @@ async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | nul
       if (response.ok) {
         const result = await response.json() as { message?: { link?: Array<{ URL?: string; "content-type"?: string }> } };
         candidates.push(...(result.message?.link || [])
-          .filter((item) => /pdf/i.test((item["content-type"] || "") + " " + (item.URL || "")))
+          .filter((item) => (item["content-type"] || "").toLowerCase().includes("pdf") || (item.URL || "").toLowerCase().includes(".pdf"))
           .map((item) => item.URL || ""));
       }
-    } catch { /* Metadata lookup is best-effort and never bypasses robots rules. */ }
+    } catch { /* Metadata lookup never bypasses robots rules. */ }
   }
   for (const candidate of candidates) {
     if (!candidate) continue;
