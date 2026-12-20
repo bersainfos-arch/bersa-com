@@ -20,7 +20,7 @@ describe("BERSA adaptive model capacity planner", () => {
   it("preflights Micro exactly and never substitutes a larger tier", () => {
     const fit = planBersaModelCapacity({
       measurements: {
-        availableMemoryBytes: 128 * 1024 * 1024,
+        availableMemoryBytes: 1024 * 1024 * 1024,
         freeDiskBytes: 20 * 1024 * 1024 * 1024,
         requiredDiskBytes: 1024 * 1024 * 1024,
         logicalCpuCores: 4,
@@ -50,13 +50,13 @@ describe("BERSA adaptive model capacity planner", () => {
   it("selects the largest candidate that fits measured memory and disk", () => {
     const plan = planBersaModelCapacity({
       measurements: {
-        availableMemoryBytes: 128 * 1024 * 1024,
+        availableMemoryBytes: 1024 * 1024 * 1024,
         freeDiskBytes: 20 * 1024 * 1024 * 1024,
         requiredDiskBytes: 1024 * 1024 * 1024,
         logicalCpuCores: 4,
       },
       requiredDiskBytes: 1024 * 1024 * 1024,
-      maximumTokenizerBytes: 2 * 1024 * 1024,
+      maximumTokenizerBytes: 8 * 1024 * 1024,
     });
 
     expect(plan.selected).not.toBeNull();
@@ -89,13 +89,13 @@ describe("BERSA adaptive model capacity planner", () => {
   it("never treats the candidate list as proof of training or model quality", () => {
     const plan = planBersaModelCapacity({
       measurements: {
-        availableMemoryBytes: 128 * 1024 * 1024,
+        availableMemoryBytes: 1024 * 1024 * 1024,
         freeDiskBytes: 20 * 1024 * 1024 * 1024,
         requiredDiskBytes: 1024 * 1024 * 1024,
         logicalCpuCores: 2,
       },
       requiredDiskBytes: 1024 * 1024 * 1024,
-      maximumTokenizerBytes: 2 * 1024 * 1024,
+      maximumTokenizerBytes: 8 * 1024 * 1024,
     });
 
     expect(plan.assessment?.trainingPerformanceVerified).toBe(false);
