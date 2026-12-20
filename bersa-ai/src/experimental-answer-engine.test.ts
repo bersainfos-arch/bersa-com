@@ -34,7 +34,7 @@ describe("BERSA experimental answer engine", () => {
   it("uses local analysis as a distinct evidence category", () => {
     const result = buildExperimentalBersaAnswer([
       { role: "user", content: "Quel est le total des montants ?" },
-    ], "ANALYSE LOCALE DES DONNÉES:\nLe total calculé des montants est de 125.");
+    ], "ANALYSE LOCALE DES DONNÉES:\nLe total calculé des montants enregistrés dans le tableau est égal à 125.");
     expect(result.mode).toBe("evidence-synthesis");
     expect(result.text).toContain("[Analyse locale]");
   });
