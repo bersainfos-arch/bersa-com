@@ -5,7 +5,6 @@ const valid = {
   corpusId: "bersa-general-20261216",
   versionId: "micro-pilot-v1",
   epochs: 1,
-  maximumTrainingExamplesPerEpoch: 128,
   maximumTokenizerArtifactBytes: 8 * 1024 * 1024,
 };
 
@@ -14,14 +13,12 @@ describe("parseBersaMicroPilotConfig", () => {
     expect(BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER).toBe(1);
   });
 
-  it("accepts the bounded default pilot configuration", () => {
+  it("accepts the complete-corpus pilot configuration", () => {
     expect(parseBersaMicroPilotConfig(valid)).toEqual(valid);
   });
 
-  it("rejects excessive epochs, examples and tokenizer sizes", () => {
+  it("rejects excessive epochs and tokenizer sizes", () => {
     expect(() => parseBersaMicroPilotConfig({ ...valid, epochs: 4 })).toThrow(/BERSA_TRAINING_EPOCHS/);
-    expect(() => parseBersaMicroPilotConfig({ ...valid, maximumTrainingExamplesPerEpoch: 513 }))
-      .toThrow(/BERSA_TRAINING_MAX_EXAMPLES/);
     expect(() => parseBersaMicroPilotConfig({
       ...valid, maximumTokenizerArtifactBytes: 16 * 1024 * 1024 + 1,
     })).toThrow(/BERSA_TRAINING_MAX_TOKENIZER_BYTES/);
