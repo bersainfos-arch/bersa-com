@@ -378,8 +378,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         sourceUrl: candidate.canonicalUrl,
         sourceContent: btoa(binary),
       };
-      // Store the original first. If OCR is needed, the server creates a durable
-      // pending record and the browser resumes recognition without blocking intake.
+      // Store the original first. The quarantine intake never runs image recognition.
       const response = await fetch("/api/bersa-corpus-document-quarantine", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
@@ -573,7 +572,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
     let quarantinedSuccessfully = false;
     let humanActionRequired = false;
     let quarantinedDocumentId = "";
-    let quarantinedOcrPending = false;
+    let quarantinedTextPending = false;
     let downloadedName = "document";
     let pageCapturedAsDocx = false;
     let pageQuarantineDocumentId = "";
@@ -707,14 +706,13 @@ export function BersaAITechnicalLab({ owner }: Props) {
       }
       setDownloadFallbackUrl("");
 
-      // Le serveur conserve l'original et son extraction dans la même requête
-      // que le téléchargement. Seuls les documents scannés nécessitent un OCR navigateur.
+      // Le serveur conserve l'original et extrait uniquement la couche textuelle native ; aucun OCR navigateur.
       const serverQuarantineStatus = pageCapturedAsDocx ? "quarantined" : response.headers.get("x-bersa-quarantine-status") || "failed";
       const serverQuarantineError = pageCapturedAsDocx ? "" : response.headers.get("x-bersa-quarantine-error") || "";
       if (serverQuarantineStatus === "quarantined") {
         quarantinedSuccessfully = true;
         quarantinedDocumentId = pageCapturedAsDocx ? pageQuarantineDocumentId : response.headers.get("x-bersa-quarantine-document-id") || "";
-        quarantinedOcrPending = response.headers.get("x-bersa-quarantine-ocr-pending") === "1";
+        quarantinedTextPending = response.headers.get("x-bersa-quarantine-ocr-pending") === "1";
       } else if (saveToSpace && !canQuarantine) {
         throw new Error("Ce fichier a été téléchargé dans son format original. Son type (" + contentType + ") n'est pas encore extractible pour l'archivage documentaire BERSA.");
       } else if (saveToSpace && serverQuarantineStatus === "ocr-required"
@@ -732,7 +730,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         setQuarantinePdfFile(null);
         setQuarantineContent("");
         const quarantineListLoaded = await loadQuarantinedDocuments(true, selected.candidateId);
-        setQuarantineMessage(quarantinedOcrPending
+        setQuarantineMessage(quarantinedTextPending
           ? "Original conservé en quarantaine ; les textes disponibles sont extraits sans OCR."
           : quarantineListLoaded
             ? "Document conservé en quarantaine."
@@ -1527,10 +1525,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
                     : document.training_eligible === true ? "bg-emerald-50 text-emerald-800"
                     : "bg-slate-100 text-slate-700"
                   )}>
-                    {document.extraction_pending === true ? "Extraction en cours"
+                    {document.extraction_pending === true ? "Original conservé · aucun texte natif"
                       : document.extraction_incomplete === true ? "Extraction incomplète · original conservé"
                       : document.training_eligible === true ? "Prêt pour intégration"
-                      : document.ocr_partial === true ? "OCR partiel · original conservé"
+                      : document.ocr_partial === true ? "Texte partiel · original conservé"
                       : document.extracted_characters === 0
                         ? "Original conservé · extraction à compléter"
                         : "Prêt pour contrôle"}
