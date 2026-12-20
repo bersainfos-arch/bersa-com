@@ -18,7 +18,7 @@ const fixture = {
     }],
   }],
   testEvaluation: { loss: 1.3, perplexity: 3.7, examples: 12, tokens: 500 },
-  corpusFingerprint: "a".repeat(64),
+  corpusFingerprint: "a".repeat(16),
   parameterCount: 110_000_000,
   tokenizerVocabularySize: 8192,
 } as unknown as BersaStreamingStoredCorpusTrainingResult;
