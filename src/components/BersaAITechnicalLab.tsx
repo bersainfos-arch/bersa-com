@@ -1073,6 +1073,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         + encodeURIComponent(document.document_id);
       let downloaded = false;
       let downloadLabel = "";
+      let ocrFailureMessage = "";
 
       // Reprendre récupère d'abord l'original vérifié, sans modifier ni supprimer
       // la fiche. Si l'original historique n'existe pas, le texte extrait reste
@@ -1131,8 +1132,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
               + " caractères reconnus et conservés. " + (refreshed ? "Liste actualisée." : "Actualisez la liste pour vérifier le nouvel état."));
             return;
           } catch (error) {
-            setQuarantineMessage((error instanceof Error ? error.message : "Reprise OCR impossible.")
-              + " L’original va être téléchargé sans être supprimé.");
+            ocrFailureMessage = error instanceof Error ? error.message : "Reprise OCR impossible.";
+            setQuarantineMessage(ocrFailureMessage + " L’original va être téléchargé sans être supprimé.");
           }
         }
         const objectUrl = URL.createObjectURL(blob);
@@ -1177,8 +1178,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
       // relit le registre et met à jour l'état sans toucher aux fichiers.
       const refreshed = await loadQuarantinedDocuments(true);
       if (downloaded) {
-        setQuarantineMessage("Reprise effectuée : " + downloadLabel
-          + " téléchargé. " + (refreshed ? "État de la quarantaine actualisé." : "Le téléchargement est conservé ; actualisation à réessayer."));
+        setQuarantineMessage(ocrFailureMessage
+          ? "OCR non terminé : " + ocrFailureMessage + " · " + downloadLabel + " téléchargé et original conservé. Relancez après correction du fichier ou vérifiez sa lisibilité."
+          : "Reprise effectuée : " + downloadLabel + " téléchargé. "
+            + (refreshed ? "État de la quarantaine actualisé." : "Le téléchargement est conservé ; actualisation à réessayer."));
       } else {
         setQuarantineMessage(refreshed
           ? "État actualisé. Aucun original ni texte exploitable n'est disponible pour ce document ; l'original reste conservé en quarantaine."
