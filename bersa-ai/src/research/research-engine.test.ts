@@ -110,6 +110,21 @@ describe("BERSA research engine planning", () => {
     expect(ranked).toHaveLength(3);
   });
 
+  it("reserves result slots for scholarly text, news, Wikipedia and public discussions", () => {
+    const sources = [
+      ...Array.from({ length: 8 }, (_, index) => ({ title: "Institution " + index, url: "https://agency" + index + ".gov/report", excerpt: "intelligence artificielle recherche", provider: "Google" as const })),
+      { title: "Academic abstract", url: "https://openalex.org/W123", excerpt: "intelligence artificielle recherche abstract", provider: "OpenAlex" as const, contentFetched: true },
+      { title: "News article", url: "https://radiookapi.net/article", excerpt: "intelligence artificielle recherche", provider: "GDELT" as const },
+      { title: "Wikipedia article", url: "https://fr.wikipedia.org/wiki/Intelligence_artificielle", excerpt: "intelligence artificielle recherche", provider: "Wikimedia" as const, contentFetched: true },
+      { title: "Public discussion", url: "https://www.reddit.com/r/example/comments/1", excerpt: "intelligence artificielle recherche", provider: "Bing" as const },
+    ];
+    const ranked = rankResearchSources(sources, "intelligence artificielle recherche", 12);
+    expect(ranked.some((source) => source.url.includes("openalex.org"))).toBe(true);
+    expect(ranked.some((source) => source.url.includes("radiookapi.net"))).toBe(true);
+    expect(ranked.some((source) => source.url.includes("wikipedia.org"))).toBe(true);
+    expect(ranked.some((source) => source.url.includes("reddit.com"))).toBe(true);
+  });
+
   it("ranks official and scholarly sources above general encyclopedias", () => {
     const sources = [
       { title: "Overview", url: "https://fr.wikipedia.org/wiki/Test", excerpt: "RDC responsabilité pénale", provider: "DuckDuckGo" as const },
