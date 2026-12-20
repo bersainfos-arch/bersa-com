@@ -544,7 +544,9 @@ export async function searchPublicWeb(query: string, signal?: AbortSignal, onPro
     ...(settled[0]?.status === "rejected" ? ["La recherche Web générale est momentanément indisponible."] : []),
   ];
   const unique = rankResearchSources(sources, normalized, 80);
-  const context = buildResearchEvidenceContext(unique);
+  // Keep chat context bounded while exposing the full ranked result list to the
+  // document-discovery interface, which paginates results on demand.
+  const context = buildResearchEvidenceContext(unique.slice(0, 30));
   const googleLink = webResult?.googleSearchUrl ? "\nLien de recherche Google complémentaire : " + webResult.googleSearchUrl : "";
   return { context: context + googleLink, sources: unique, warnings, ...(webResult?.googleSearchUrl ? { googleSearchUrl: webResult.googleSearchUrl } : {}) };
 }
