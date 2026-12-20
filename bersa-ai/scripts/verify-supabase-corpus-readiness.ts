@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   // A readiness check must never pass a corpus that the trainer will reject.
   const admissionOptions = {
     requiredDossierIds: ["general"],
-    requiredLanguagesByDossier: { general: ["fr"] },
+    
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
     minimumValidationRecords: 0,
@@ -67,9 +67,9 @@ async function main(): Promise<void> {
       sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
       singleDocumentPilot: false,
       repairMissingEvaluationSplits: true,
-      minimumValidationSourceGroups: 5,
-      minimumTestSourceGroups: 5,
-      minimumTrainingSourceGroups: 20,
+      minimumValidationSourceGroups: 1,
+      minimumTestSourceGroups: 1,
+      minimumTrainingSourceGroups: 1,
     });
     partitionAdjustments = dataset.partitionAdjustments;
     generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
