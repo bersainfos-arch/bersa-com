@@ -1825,9 +1825,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
                   )}>
                     {document.extraction_pending === true && document.extracted_characters <= 20 ? "Original conservé · OCR à reprendre"
                       : document.extraction_pending === true ? "Texte OCR partiel ou en attente · original conservé"
-                      : document.extraction_incomplete === true ? "Extraction incomplète · original conservé"
+                      : document.extraction_incomplete === true ? "Document conservé · reconnaissance à poursuivre"
                       : document.training_eligible === true ? "Prêt pour intégration"
-                      : document.ocr_partial === true ? "Texte partiel · original conservé"
+                      : document.ocr_partial === true ? "Texte reconnu en partie · document conservé"
                       : document.extracted_characters === 0
                         ? "Original conservé · extraction à compléter"
                         : "Prêt pour contrôle"}
