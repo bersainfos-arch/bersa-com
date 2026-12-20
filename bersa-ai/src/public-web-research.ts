@@ -193,7 +193,7 @@ async function searchHal(query: string, signal?: AbortSignal): Promise<ResearchS
     const title = item.label_s?.trim();
     const file = item.fileMain_s?.startsWith("http") ? item.fileMain_s : "";
     const landing = item.uri_s?.startsWith("http") ? item.uri_s : "";
-    const link = file || landing;
+    const link = landing || file;
     if (!title || !link) return [];
     return [{ title: cleanText(title), url: link, excerpt: [item.docType_s, item.producedDateY_i ? String(item.producedDateY_i) : "", file ? "Fichier principal déposé dans HAL" : "Notice HAL ; fichier direct non fourni"].filter(Boolean).join(" · "), provider: "HAL" as const, downloadable: Boolean(file), ...(item.producedDateY_i ? { publishedAt: String(item.producedDateY_i) } : {}) }];
   });
@@ -226,7 +226,7 @@ async function searchWorldBankDocuments(query: string, signal?: AbortSignal): Pr
   const data = await response.json() as WorldBankResponse;
   return Object.values(data.documents ?? {}).flatMap((item) => {
     const title = item.display_title?.trim();
-    const link = item.pdfurl || item.url;
+    const link = item.url || item.pdfurl;
     if (!title || !link || !link.startsWith("http")) return [];
     return [{ title: cleanText(title), url: link, excerpt: [item.docdt, item.abstract ? cleanText(item.abstract).slice(0, 700) : "", item.pdfurl ? "Document PDF public de la Banque mondiale" : "Document public ; lien PDF direct non fourni"].filter(Boolean).join(" · "), provider: "World Bank Documents" as const, downloadable: Boolean(item.pdfurl), ...(item.docdt ? { publishedAt: item.docdt } : {}) }];
   });
@@ -234,7 +234,7 @@ async function searchWorldBankDocuments(query: string, signal?: AbortSignal): Pr
 
 async function searchOpenAlex(query: string, signal?: AbortSignal): Promise<ResearchSource[]> {
   const url = new URL("https://api.openalex.org/works");
-  url.search = new URLSearchParams({ search: query, "per_page": "5", select: "id,doi,title,publication_year,primary_location,best_oa_location,open_access,authorships" }).toString();
+  url.search = new URLSearchParams({ search: query, "per_page": "5", select: "id,doi,title,publication_year,abstract_inverted_index,primary_location,best_oa_location,open_access,authorships" }).toString();
   const response = await fetch(url, { signal: boundedResearchSignal(signal), headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("OpenAlex HTTP " + response.status);
   const data = await response.json() as OpenAlexResponse;
@@ -300,9 +300,9 @@ async function searchEuropePmc(query: string, signal?: AbortSignal): Promise<Res
   const data = await response.json() as EuropePmcResponse;
   return (data.resultList?.result ?? []).flatMap((item) => {
     if (!item.title) return [];
-    const link = item.pmcid && item.isOpenAccess === "Y" ? "https://pmc.ncbi.nlm.nih.gov/articles/" + item.pmcid + "/pdf/" : item.doi ? "https://doi.org/" + item.doi : item.pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + item.pmid + "/" : "";
+    const link = item.pmcid ? "https://pmc.ncbi.nlm.nih.gov/articles/" + item.pmcid + "/" : item.doi ? "https://doi.org/" + item.doi : item.pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + item.pmid + "/" : "";
     if (!link) return [];
-    return [{ title: cleanText(item.title), url: link, excerpt: [item.authorString, item.firstPublicationDate, item.pmcid && item.isOpenAccess === "Y" ? "PDF intégral PMC en libre accès" : "Notice Europe PMC ; texte intégral non confirmé", item.abstractText ? cleanText(item.abstractText).slice(0, 650) : ""].filter(Boolean).join(" · "), provider: "Europe PMC" as const, downloadable: Boolean(item.pmcid && item.isOpenAccess === "Y"), ...(item.firstPublicationDate ? { publishedAt: item.firstPublicationDate } : {}) }];
+    return [{ title: cleanText(item.title), url: link, excerpt: [item.authorString, item.firstPublicationDate, item.pmcid && item.isOpenAccess === "Y" ? "PDF intégral PMC en libre accès" : "Notice Europe PMC ; texte intégral non confirmé", item.abstractText ? cleanText(item.abstractText).slice(0, 650) : ""].filter(Boolean).join(" · "), provider: "Europe PMC" as const, contentFetched: Boolean(item.abstractText && cleanText(item.abstractText).length >= 100), downloadable: Boolean(item.pmcid && item.isOpenAccess === "Y"), ...(item.firstPublicationDate ? { publishedAt: item.firstPublicationDate } : {}) }];
   });
 }
 
@@ -316,11 +316,11 @@ async function searchArxiv(query: string, signal?: AbortSignal): Promise<Researc
     const entry = match[1] ?? "";
     const title = cleanText(entry.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
     const abstractLink = entry.match(/<id>(https?:\/\/arxiv\.org\/abs\/[^<]+)<\/id>/i)?.[1];
-    const link = abstractLink?.replace("/abs/", "/pdf/");
+    const link = abstractLink;
     const summary = cleanText(entry.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i)?.[1] ?? "");
     const published = entry.match(/<published>([^<]+)<\/published>/i)?.[1];
     if (!title || !link) return [];
-    return [{ title, url: link, excerpt: summary.slice(0, 900), provider: "arXiv" as const, downloadable: true, ...(published ? { publishedAt: published } : {}) }];
+    return [{ title, url: link, excerpt: summary.slice(0, 900), provider: "arXiv" as const, contentFetched: summary.length >= 100, downloadable: false, ...(published ? { publishedAt: published } : {}) }];
   });
 }
 
@@ -349,8 +349,9 @@ async function searchCrossref(query: string, signal?: AbortSignal): Promise<Rese
     if (!title || !link) return [];
     const authors = (item.author ?? []).slice(0, 3).map((author) => [author.given, author.family].filter(Boolean).join(" ")).join(", ");
     const year = item.published?.["date-parts"]?.[0]?.[0];
-    const excerpt = [authors, year ? String(year) : "", item.abstract ? cleanText(item.abstract).slice(0, 650) : ""].filter(Boolean).join(" · ");
-    return [{ title, url: link, excerpt, provider: "Crossref" as const }];
+    const abstract = item.abstract ? cleanText(item.abstract).slice(0, 1600) : "";
+    const excerpt = [authors, year ? String(year) : "", abstract].filter(Boolean).join(" · ");
+    return [{ title, url: link, excerpt, provider: "Crossref" as const, contentFetched: abstract.length >= 100 }];
   });
 }
 
