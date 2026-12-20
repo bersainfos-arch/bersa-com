@@ -210,7 +210,7 @@ async function runBersaDocumentOcrInternal(
               const base = page.getViewport({ scale: 1 });
               // A 1 400 px ceiling reduces mobile pixel work while preserving
               // enough detail for normal scanned documents.
-              const scale = Math.max(0.5, Math.min(1.9, Math.min(1600, maximumDimension) / Math.max(base.width, base.height)));
+              const scale = Math.max(0.5, Math.min(2.4, Math.min(2200, maximumDimension) / Math.max(base.width, base.height)));
               const viewport = page.getViewport({ scale });
               const canvas = document.createElement("canvas");
               try {
