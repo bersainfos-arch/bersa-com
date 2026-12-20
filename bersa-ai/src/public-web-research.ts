@@ -490,7 +490,7 @@ export function buildResearchEvidenceContext(sources: readonly ResearchSource[])
       "Adresse de référence (ne pas reproduire dans la réponse) : " + source.url,
       "Nature du contenu : " + (source.provider === "OpenAlex Publishers" || source.provider === "Crossref Members" ? "notice d'annuaire d'un éditeur ou organisme membre, utile pour retrouver son catalogue mais pas une preuve sur le contenu d'une publication" : source.provider === "OpenAlex Sources" ? "notice de répertoire d'une revue, conférence, plateforme ou dépôt, pas une preuve sur le contenu d'une publication" : source.contentFetched ? "extrait récupéré directement sur la page publique (lecture partielle)" : "extrait du moteur ou notice bibliographique, page non confirmée comme consultée"),
       "Accès au document : " + (source.downloadable === true ? "fichier ou texte intégral en libre accès signalé par la source" : source.downloadable === false ? "document intégral non confirmé ou notice seulement" : "statut de téléchargement non vérifié"),
-      "Contenu disponible : " + source.excerpt.slice(0, 2400),
+      "Contenu disponible : " + source.excerpt.slice(0, 1_100),
     ].join("\n");
   }).join("\n\n");
   return [
