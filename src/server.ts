@@ -438,16 +438,53 @@ export function parseDuckDuckGoResults(html: string): WebSearchItem[] {
   return results;
 }
 
+// Pace public search providers and retry transient throttling/service errors.
+const publicSearchProviderQueues = new Map<string, Promise<void>>();
+async function pacePublicSearchProvider(input: RequestInfo | URL): Promise<void> {
+  let host = "";
+  try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch { return; }
+  const delayMs = host.includes("google.") ? 180 : 120;
+  const previous = publicSearchProviderQueues.get(host) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => { release = resolve; });
+  publicSearchProviderQueues.set(host, previous.then(() => current));
+  await previous;
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
+  release();
+}
+async function fetchPublicSearchProvider(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const retryable = new Set([429, 500, 502, 503, 504]);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (init.signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
+    await pacePublicSearchProvider(input);
+    let response: Response;
+    try {
+      response = await fetch(input, init);
+    } catch (error) {
+      if (attempt === 1 || init.signal?.aborted) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      continue;
+    }
+    if (!retryable.has(response.status) || attempt === 1) return response;
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
+      ? Math.min(1500, retryAfter * 1000)
+      : 300;
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
+  throw new Error("Fournisseur de recherche temporairement indisponible");
+}
+
 async function searchDuckDuckGo(query: string): Promise<WebSearchItem[]> {
   const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
-  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html" }, signal: AbortSignal.timeout(3800) });
+  const response = await fetchPublicSearchProvider(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "text/html" }, signal: AbortSignal.timeout(3800) });
   if (!response.ok) throw new Error("DuckDuckGo HTTP " + response.status);
   return parseDuckDuckGoResults(await readTextWithLimit(response, 512_000));
 }
 
 async function searchBing(query: string): Promise<WebSearchItem[]> {
   const url = "https://www.bing.com/search?format=rss&q=" + encodeURIComponent(query);
-  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "application/rss+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(3800) });
+  const response = await fetchPublicSearchProvider(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; BERSA-AI/1.0)", accept: "application/rss+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(3800) });
   if (!response.ok) throw new Error("Bing HTTP " + response.status);
   const xml = await readTextWithLimit(response, 512_000);
   const results: WebSearchItem[] = [];
@@ -763,7 +800,10 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   const enrichedSources = await Promise.all(sources.slice(0, 4).map((source) => readSearchPage(source)));
   // Keep search snippets when a host is slow or disallows automated page reading.
   const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(2)], query, 30);
-  const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
+  const failedProviderCount = settled.filter((item) => item.status === "rejected").length;
+  if (failedProviderCount > 0) console.warn("[BERSA recherche] Fournisseurs publics temporairement indisponibles :", failedProviderCount);
+  // Never return raw HTTP status, timeout, or provider diagnostics to the interface.
+  const warnings: string[] = [];
   return Response.json({ sources: finalSources, warnings, googleSearchUrl: "https://www.google.com/search?q=" + encodeURIComponent(query) }, {
     headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
   });
