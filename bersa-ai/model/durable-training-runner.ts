@@ -121,6 +121,7 @@ export async function trainBersaModelWithDurableCheckpoints(
     await options.store.put(`${prefix}/latest.json`, new TextEncoder().encode(JSON.stringify(journal)), {
       "content-type": "application/json",
       "bersa-format": "training-journal-v1",
+      "bersa-mutable": "true",
     });
     history.push(metrics);
     latestCheckpointKey = checkpointKey;
