@@ -49,6 +49,9 @@ describe("BERSA JSONL durable ingestion", () => {
     expect(report.newlyRejectedRecords).toBe(1);
     expect(report.manifest.acceptedRecords).toBe(2);
     expect(report.manifest.rejectedRecords).toBe(1);
+    expect(report.rejectionReasons).toContainEqual({
+      reason: "URL de provenance absente : une source traçable est obligatoire.", count: 1,
+    });
     const stored = await readBersaPreparedCorpusBatch(store, report.manifest.batches[0]!.contentKey);
     expect(stored.map((record) => record.id)).toEqual(["cc-by-source", "unknown-source"]);
     expect(stored[1]?.authorization).toBe("unknown");
@@ -110,6 +113,9 @@ describe("BERSA JSONL durable ingestion", () => {
     expect(report.newlyRejectedRecords).toBe(1);
     expect(report.manifest.acceptedRecords).toBe(0);
     expect(report.manifest.rejectedRecords).toBe(1);
+    expect(report.rejectionReasons).toContainEqual({
+      reason: "La source ne correspond pas à l'identifiant du candidat enregistré.", count: 1,
+    });
   });
 
   it("still respects an explicit exclusion from training", async () => {
