@@ -857,13 +857,27 @@ export function BersaAITechnicalLab({ owner }: Props) {
       // les documents déjà récupérés dans les neuf autres dossiers.
       const responses = await Promise.all(dossierIds.map(async (dossierId) => {
         try {
-          const response = await fetch("/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(dossierId) + "&limit=100", {
-            headers: { authorization: "Bearer " + token }, cache: "no-store",
-            signal: AbortSignal.timeout(20_000),
-          });
-          const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
-          if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
-          return { dossierId, documents: result.documents ?? [], error: "" };
+          const dossierDocuments: QuarantineDocument[] = [];
+          const pageSize = 100;
+          for (let offset = 0; ; offset += pageSize) {
+            const response = await fetch(
+              "/api/bersa-corpus-document-quarantine?dossierId=" + encodeURIComponent(dossierId)
+                + "&limit=" + pageSize + "&offset=" + offset,
+              {
+                headers: { authorization: "Bearer " + token }, cache: "no-store",
+                signal: AbortSignal.timeout(30_000),
+              },
+            );
+            const result = await response.json().catch(() => ({})) as { error?: string; documents?: QuarantineDocument[] };
+            if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
+            const page = result.documents ?? [];
+            dossierDocuments.push(...page);
+            if (page.length < pageSize) break;
+            if (offset + pageSize > Number.MAX_SAFE_INTEGER - pageSize) {
+              throw new Error("Pagination documentaire interrompue : limite technique de parcours atteinte.");
+            }
+          }
+          return { dossierId, documents: dossierDocuments, error: "" };
         } catch (cause) {
           return { dossierId, documents: [] as QuarantineDocument[], error: cause instanceof Error ? cause.message : "Erreur réseau" };
         }
