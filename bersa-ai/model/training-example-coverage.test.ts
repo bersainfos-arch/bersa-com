@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
-import { assertBersaGeneratedAsyncExampleCoverage, assertBersaGeneratedExampleCoverage, countBersaGeneratedAsyncExamples } from "./training-example-coverage";
+import { assertBersaGeneratedAsyncExampleCoverage, assertBersaGeneratedExampleCoverage, assertBersaHeldOutExampleCoverage, countBersaGeneratedAsyncExamples } from "./training-example-coverage";
 import type { BersaTrainingExample } from "./dataset";
 
 function example(dossierId: string, index: number): BersaTrainingExample {
@@ -45,6 +45,15 @@ describe("BERSA generated next-token example coverage", () => {
     expect(report.total).toBe(7);
     expect(report.byDossier["general"]).toBe(7);
     expect(report.byDossier["education"]).toBe(0);
+  });
+
+  it("blocks candidate training when either independent evaluation split has fewer than 100 examples", () => {
+    expect(() => assertBersaHeldOutExampleCoverage(99, 100)).toThrow("held-out evaluation coverage is insufficient");
+    expect(() => assertBersaHeldOutExampleCoverage(100, 99)).toThrow("held-out evaluation coverage is insufficient");
+    expect(assertBersaHeldOutExampleCoverage(100, 100)).toEqual({
+      validationExamples: 100,
+      testExamples: 100,
+    });
   });
 
   it("counts repeatable asynchronous streams without materializing their contents", async () => {
