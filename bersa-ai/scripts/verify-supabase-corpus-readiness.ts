@@ -60,33 +60,39 @@ async function main(): Promise<void> {
   let tokenizerPrepared = false;
   let everyDocumentHasOnePartition = false;
   let partitionAdjustments: readonly import("../model/dataset").BersaDatasetPartitionAdjustment[] = [];
+  let datasetPreparationError: string | null = null;
   if (admission.passed) {
-    const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
-      ...admissionOptions,
-      vocabularySize: micro.config.vocabularySize,
-      sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
-      singleDocumentPilot: false,
-      repairMissingEvaluationSplits: true,
-      minimumValidationSourceGroups: 1,
-      minimumTestSourceGroups: 1,
-      minimumTrainingSourceGroups: 1,
-    });
-    partitionAdjustments = dataset.partitionAdjustments;
-    generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
-    validationExamples = (await countBersaGeneratedAsyncExamples([dataset.createValidationExamples])).total;
-    testExamples = (await countBersaGeneratedAsyncExamples([dataset.createTestExamples])).total;
-    const trainByRecord = new Set<string>();
-    const validationByRecord = new Set<string>();
-    const testByRecord = new Set<string>();
-    for await (const example of dataset.createTrainingExamples()) trainByRecord.add(example.recordId);
-    for await (const example of dataset.createValidationExamples()) validationByRecord.add(example.recordId);
-    for await (const example of dataset.createTestExamples()) testByRecord.add(example.recordId);
-    const sourceDocumentIds: string[] = [];
-    for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
-    everyDocumentHasOnePartition = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) =>
-      [trainByRecord, validationByRecord, testByRecord].filter((partition) => partition.has(id)).length === 1,
-    );
-    tokenizerPrepared = true;
+    try {
+      const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
+        ...admissionOptions,
+        vocabularySize: micro.config.vocabularySize,
+        sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
+        singleDocumentPilot: false,
+        repairMissingEvaluationSplits: true,
+        minimumValidationSourceGroups: 1,
+        minimumTestSourceGroups: 1,
+        minimumTrainingSourceGroups: 1,
+      });
+      partitionAdjustments = dataset.partitionAdjustments;
+      generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
+      validationExamples = (await countBersaGeneratedAsyncExamples([dataset.createValidationExamples])).total;
+      testExamples = (await countBersaGeneratedAsyncExamples([dataset.createTestExamples])).total;
+      const trainByRecord = new Set<string>();
+      const validationByRecord = new Set<string>();
+      const testByRecord = new Set<string>();
+      for await (const example of dataset.createTrainingExamples()) trainByRecord.add(example.recordId);
+      for await (const example of dataset.createValidationExamples()) validationByRecord.add(example.recordId);
+      for await (const example of dataset.createTestExamples()) testByRecord.add(example.recordId);
+      const sourceDocumentIds: string[] = [];
+      for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
+      everyDocumentHasOnePartition = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) =>
+        [trainByRecord, validationByRecord, testByRecord].filter((partition) => partition.has(id)).length === 1,
+      );
+      tokenizerPrepared = true;
+    } catch (error) {
+      datasetPreparationError = error instanceof Error ? error.message : "Préparation du jeu de données impossible.";
+      blockers.push("Corpus admis, mais pilote différé : " + datasetPreparationError);
+    }
   }
   const coverageReady = tokenizerPrepared
     && requiredDossierIds.length > 0
@@ -107,6 +113,10 @@ async function main(): Promise<void> {
   }
   if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
 
+  if (process.env.GITHUB_OUTPUT) {
+    const fs = await import("node:fs/promises");
+    await fs.appendFile(process.env.GITHUB_OUTPUT, "admission_passed=" + String(admission.passed) + "\\ntraining_ready=" + String(coverageReady) + "\\n");
+  }
   process.stdout.write(JSON.stringify({
     status: coverageReady ? "corpus-ready-for-incremental-micro-pilot" : "corpus-audit-blocked",
     corpusId,
@@ -132,6 +142,7 @@ async function main(): Promise<void> {
     rejectionDiagnostics: admission.rejectionDiagnostics,
     tokenizerPrepared,
     blockers: [...new Set(blockers)],
+    datasetPreparationError,
     warnings: [...new Set(warnings)],
     modelWeightsAllocated: false,
     trainingStarted: false,
