@@ -52,6 +52,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const quarantineOcrQueuedIdsRef = useRef(new Set<string>());
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
   const [sourceReaderBusy, setSourceReaderBusy] = useState(false);
+  const [sourceReaderBlocked, setSourceReaderBlocked] = useState(false);
   const [sourceContentVisible, setSourceContentVisible] = useState(false);
   const [sourceDownloadLinks, setSourceDownloadLinks] = useState<Array<{ url: string; label: string; format: string }>>([]);
   const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
@@ -349,6 +350,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
     const requestId = ++sourceReaderRequestRef.current;
     setSelectedSource(source);
     setSourceReaderBusy(true);
+    setSourceReaderBlocked(false);
     setSourceReader(null);
     setSourceContentVisible(false);
     setSourceDownloadLinks([]);
@@ -480,6 +482,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       // extrait. Laisser le lecteur afficher l'URL réelle et proposer son ouverture
       // externe lorsque le serveur distant interdit l'intégration en iframe.
       setSourceReader(null);
+      setSourceReaderBlocked(true);
       setSourceContentVisible(false);
       setWorkflowDocumentReady(false);
       setQuarantineMessage("Le chargement intégré a échoué : " + detail + " Ouvrez le lien original. Les actions d’acquisition apparaîtront lorsque le contenu sera affiché.");
@@ -1233,7 +1236,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
               <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Fermer le lecteur" title="Fermer" onClick={() => { sourceReaderRequestRef.current += 1; setSourceReaderBusy(false); setSelectedSource(null); setSourceReader(null); setSourceContentVisible(false); setWorkflowDocumentReady(false); setSourceDownloadLinks([]); }}>
                 <X className="size-4" />
               </Button>
-              {sourceContentVisible && !sourceReaderBusy && <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+              {selectedSource && !sourceReaderBusy && <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs" disabled={!selectedSource || sourceDownloadBusy}
                   onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", true, true, selectedSource?.url || "")}>
                   {sourceDownloadBusy ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}Télécharger
@@ -1287,6 +1290,11 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 <p className="mb-3 border-b pb-2 text-xs font-semibold text-slate-500">CONTENU RÉCUPÉRÉ PAR BERSA · {sourceReader.contentType}</p>
                 <pre className="whitespace-pre-wrap break-words font-sans">{sourceReader.text}</pre>
               </article>
+            ) : sourceReaderBlocked ? (
+              <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 rounded-lg border bg-white p-5 text-center">
+                <p className="text-sm font-semibold text-slate-800">Lecture directe indisponible</p>
+                <p className="text-xs leading-5 text-slate-600">BERSA conserve le lien d’origine. Essayez « PDF ouvert » si un DOI est disponible, ou utilisez un fichier PDF accessible publiquement. Le site original n’est pas chargé dans ce lecteur.</p>
+              </div>
             ) : (
               <iframe
                 src={selectedSource.url}
