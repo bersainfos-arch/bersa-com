@@ -267,7 +267,7 @@ async function handleImport(request: Request): Promise<Response> {
         storage: { prefix: "corpora", corpusId },
         recordsPerBatch: 25,
         maxLineCharacters: 1_000_000,
-        maxTotalRecords: 1_000,
+        maxTotalRecords: Number.MAX_SAFE_INTEGER,
         maximumCharactersPerRecord: 1_000_000,
         requireSourceUrl: true,
         appendOnly: true,
