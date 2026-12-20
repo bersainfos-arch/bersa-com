@@ -453,7 +453,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         {
           storage: { prefix: "corpora", corpusId: collectionId },
           recordsPerBatch: 25,
-          maxLineCharacters: 500_000,
+          maxLineCharacters: 1_000_000,
           maxTotalRecords: 100_000,
           maximumCharactersPerRecord: 500_000,
           requireSourceUrl: true,
