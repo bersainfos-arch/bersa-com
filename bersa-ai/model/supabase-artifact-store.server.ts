@@ -1,7 +1,7 @@
 /**
  * Trusted server-only entry point for BERSA AI artifacts in Supabase Storage.
  *
- * The dedicated bucket is configured explicitly with BERSA_AI_STORAGE_BUCKET.
+ * The existing private bucket bersa-lm-storage is the default; an explicit override is optional.
  * Existing application buckets are rejected. The service-role client is
  * imported only from this .server.ts module and must never reach browser code.
  */
@@ -46,8 +46,8 @@ export function createBersaServerSupabaseArtifactStore(
 }
 
 /**
- * Resolves the production store lazily. It fails closed when the dedicated
- * bucket is not configured; it never guesses or falls back to an app bucket.
+ * Resolves the production store lazily. It defaults to the verified private BERSA-LM
+ * bucket and rejects reserved application buckets; it never falls back to books/community.
  */
 export function getBersaServerSupabaseArtifactStore(bucketNameOverride?: string): BersaArtifactStore {
   const bucketName = bucketNameOverride?.trim()
