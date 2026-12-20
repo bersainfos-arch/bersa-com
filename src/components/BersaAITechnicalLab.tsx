@@ -63,18 +63,16 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const sourceReaderSectionRef = useRef<HTMLElement | null>(null);
   const sourceReaderRequestRef = useRef(0);
   const manualQuarantineFileInputRef = useRef<HTMLInputElement | null>(null);
-  const integratedDocumentIds = new Set(
-    corpusIntegrationResult?.documents.map((document) => document.documentId) ?? [],
-  );
-  const unintegratedEligibleDocumentIds = corpusIntegrationResult
-    ? quarantineDocuments.filter((document) =>
-        document.training_eligible === true
-        && document.extraction_pending !== true
-        && document.extraction_incomplete !== true
-        && document.ocr_partial !== true
-        && !integratedDocumentIds.has(document.document_id),
-      ).map((document) => document.document_id)
-    : [];
+  // The quarantine list already excludes documents whose durable corpus
+  // import was confirmed. Keep eligible-but-rejected documents selectable so
+  // they can be retried after their source identity or extraction is repaired.
+  // This must work before the first import as well as after partial imports.
+  const unintegratedEligibleDocumentIds = quarantineDocuments.filter((document) =>
+    document.training_eligible === true
+    && document.extraction_pending !== true
+    && document.extraction_incomplete !== true
+    && document.ocr_partial !== true,
+  ).map((document) => document.document_id);
   const allEligibleDocumentsSelected = unintegratedEligibleDocumentIds.length > 0
     && unintegratedEligibleDocumentIds.every((id) => selectedQuarantineDocumentIds.includes(id));
   const workflowStorageKey = "bersa-document-workflow:" + (owner || "anonymous");
@@ -1732,7 +1730,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={!corpusIntegrationResult || !unintegratedEligibleDocumentIds.length || quarantineListBusy || qualityBusy || corpusIntegrationBusy}
+                disabled={!unintegratedEligibleDocumentIds.length || quarantineListBusy || qualityBusy || corpusIntegrationBusy}
                 onClick={() => setSelectedQuarantineDocumentIds((current) =>
                   allEligibleDocumentsSelected
                     ? current.filter((id) => !unintegratedEligibleDocumentIds.includes(id))
