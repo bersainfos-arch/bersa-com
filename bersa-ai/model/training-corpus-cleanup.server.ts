@@ -78,7 +78,8 @@ export async function cleanupBersaTrainingCorpusSources(corpusId: string): Promi
       && originalParts[0] === "original"
       && originalParts[1] === dossierId
       && originalParts[2] === candidateId
-      && /^[a-f0-9]{64}\\.bin$/.test(originalFilename)
+      && originalFilename.endsWith(".bin")
+      && /^[a-f0-9]{64}$/.test(originalFilename.slice(0, -4))
     );
     const validMetadata = /^[0-9a-f-]{36}$/i.test(documentId)
       && /^[a-z-]+$/.test(dossierId)
