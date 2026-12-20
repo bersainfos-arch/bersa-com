@@ -181,8 +181,8 @@ async function main(): Promise<void> {
     const validationDossierIds = trainingReport.finalValidation.dossiers.map((group) => group.id).sort();
     const actualLanguageIds = validation.byLanguage.map((group) => group.groupId).sort();
     const actualDossierIds = validation.byDossier.map((group) => group.groupId).sort();
-    const frenchValidationExamples = validation.byLanguage.find((group) => group.groupId === "fr")?.examples ?? 0;
-    const frenchTestExamples = test.byLanguage.find((group) => group.groupId === "fr")?.examples ?? 0;
+    const frenchValidationExamples = validation.byLanguage.find((group) => group.groupId === "fr")?.examplesEvaluated ?? 0;
+    const frenchTestExamples = test.byLanguage.find((group) => group.groupId === "fr")?.examplesEvaluated ?? 0;
     if (validation.overall.examples !== validationReportExamples
       || validation.overall.examples < 100 || test.overall.examples < 100
       || frenchValidationExamples < 100 || frenchTestExamples < 100
