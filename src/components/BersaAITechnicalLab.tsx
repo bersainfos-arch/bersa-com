@@ -1835,10 +1835,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
                   disabled={quarantineResumeBusyIds.includes(document.document_id) || quarantineDeleteBusyIds.includes(document.document_id) || quarantineDownloadBusyIds.includes(document.document_id)}
                   onClick={(event) => { event.stopPropagation(); void resumeQuarantinedDocument(document); }}>
                   {quarantineResumeBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <FileText className="mr-1 size-3.5" />}
-                  Relancer OCR
+                  Reprendre
                 </Button>}
                 <Button type="button" size="sm" variant="outline" className="min-h-10 border-slate-300 px-2 text-[11px] text-slate-700"
-                  disabled={quarantineDownloadBusyIds.includes(document.document_id) || quarantineDeleteBusyIds.includes(document.document_id)}
+                  disabled={quarantineDownloadBusyIds.includes(document.document_id) || quarantineDeleteBusyIds.includes(document.document_id) || quarantineResumeBusyIds.includes(document.document_id)}
                   onClick={(event) => { event.stopPropagation(); void downloadQuarantinedOriginal(document); }}>
                   {quarantineDownloadBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}
                   Original
