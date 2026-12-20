@@ -1096,7 +1096,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
           maximumBytes: 47 * 1024 * 1024,
           maximumPdfPages: 30_000,
           maximumImageDimension: 1400,
-          forceOcrAllPages: downloadedContentType === "application/pdf",
+          // Extract embedded text first; OCR only scanned or sparse pages.
+          // Forcing OCR on every page needlessly rasterized born-digital PDFs
+          // and made large manual uploads extremely slow on mobile devices.
+          forceOcrAllPages: false,
           onProgress: (progress, status) =>
             setQuarantineMessage("Reprise OCR · " + status + " · " + Math.round(progress * 100) + " %"),
         });
