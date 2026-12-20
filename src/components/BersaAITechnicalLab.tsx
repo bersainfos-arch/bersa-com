@@ -8,6 +8,17 @@ import { CheckCircle2, Database, Download, ExternalLink, FileText, LoaderCircle,
 type ResearchCandidate = { dossierId: string; candidateId: string; canonicalUrl: string; title: string; provider: string; excerpt: string; downloadable?: boolean; openAccess?: boolean; contentFetched?: boolean };
 type QuarantineDocument = { document_id: string; dossier_id: string; candidate_id: string; requested_url: string; final_url: string; media_type: string; sha256: string; source_byte_length: number; extracted_characters: number; extraction_status: string; training_eligible: boolean; retrieved_at: string; created_at: string; original_storage_path?: string | null; extraction_method?: string; ocr_pages_scanned?: number; ocr_partial?: boolean; extraction_pending?: boolean; extraction_incomplete?: boolean; acquisition_method?: string };
 
+function hasResolvableDoi(rawUrl?: string): boolean {
+  if (!rawUrl) return false;
+  try {
+    const url = new URL(rawUrl);
+    const decoded = decodeURIComponent(url.pathname + " " + url.search);
+    return /10\.\d{4,9}\/[0-9A-Z._;()/:+-]+/i.test(decoded);
+  } catch {
+    return false;
+  }
+}
+
 interface Props { owner: string }
 
 export function BersaAITechnicalLab({ owner }: Props) {
@@ -1677,7 +1688,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
                   onClick={() => void shareSelectedSource(selectedSource)}>
                   <Share2 className="mr-1 size-3.5" />Partager
                 </Button>
-                {/^https?:\/\/(?:dx\.)?doi\.org\/10\./i.test(selectedSource?.url || "") && <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
+                {hasResolvableDoi(selectedSource?.url) && <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
                   disabled={sourceDownloadBusy} onClick={() => void downloadSelectedSourceDocument(selectedWorkflowCandidate?.candidateId || "", false, true, selectedSource?.url || "", true)}>
                   <Download className="mr-1 size-3.5" />PDF ouvert
                 </Button>}
