@@ -41,7 +41,7 @@ describe("BERSA retrieve-extract pipeline", () => {
     expect(result.extraction.trainingEligible).toBe(false);
   });
 
-  it("rejects invalid UTF-8 rather than silently corrupting source text", async () => {
+  it("decodes legacy Windows-1252 source text without losing accents", async () => {\n    const bytes = new Uint8Array([0xc9,0x74,0x75,0x64,0x65,0x20,0x73,0x63,0x69,0x65,0x6e,0x74,0x69,0x66,0x69,0x71,0x75,0x65,0x2e,0x20,...new Array(20).fill(0x45)]);\n    const legacy: BersaTrustedEgress = { async request(url) { return { status: 200, finalUrl: url.toString(), contentType: "text/plain", body: new ReadableStream<Uint8Array>({ start(c) { c.enqueue(bytes); c.close(); } }) }; } };\n    const result = await retrieveAndExtractBersaDocument("https://papers.example.org/a", legacy, { allowedHosts: ["papers.example.org"] });\n    expect(result.extraction.text).toContain("Étude");\n  });\n\n  it("rejects invalid UTF-8 rather than silently corrupting source text", async () => {
     const bytes = new Uint8Array([0xff, 0xfe, 0xfd]);
     const badTransport: BersaTrustedEgress = { async request(url) {
       return { status: 200, finalUrl: url.toString(), contentType: "text/plain",
