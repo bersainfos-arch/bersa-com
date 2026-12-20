@@ -17,7 +17,7 @@ const fixtures = vi.hoisted(() => {
   return {
     documentId, candidateId, sha256, document,
     readRuntimeEnvironment: vi.fn(async () => ({})),
-    authenticate: vi.fn(async () => ({ authenticated: true, identity: { userId: "operator-user" } })),
+    authenticate: vi.fn(async () => ({ authenticated: true, identity: { userId: "f54939e1-c2fa-4c4e-9286-210c5ad4f9cd" } })),
     rpc: vi.fn(async () => ({ data: document, error: null })),
     storageList: vi.fn(async (path: string) => path === "corpora"
       ? [{ name: "collection-a", id: null }]
