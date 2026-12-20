@@ -347,7 +347,6 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     || new Set(documentIds).size !== documentIds.length) {
     return Response.json({ error: "Sélection invalide : l’indexation traite automatiquement un document maximum par opération pour respecter la capacité du Worker." }, { status: 400 });
   }
-  const candidateCache = new Map();
   const archived = [];
   const alreadyArchived = [];
   const trainingRecordsByDossier = new Map();
@@ -399,24 +398,17 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       }
     }
 
-    if (!candidateCache.has(document.dossierId)) {
-      const { data: candidates, error: candidateError } = await supabaseAdmin.rpc("bersa_list_source_candidates", {
-        p_dossier_id: document.dossierId, p_limit: 5000,
-      });
-      if (candidateError || !Array.isArray(candidates)) throw new Error("Index des sources indisponible pour " + document.dossierId);
-      candidateCache.set(document.dossierId, candidates);
+    // Fetch only the exact source candidate. Listing up to 5,000 candidates
+    // for a single document inflated response payloads and consumed Worker
+    // subrequest budget without adding validation value.
+    const { data: exactCandidates, error: exactCandidateError } = await supabaseAdmin.rpc("bersa_get_source_candidates_by_ids", {
+      p_dossier_id: document.dossierId,
+      p_candidate_ids: [document.candidateId],
+    });
+    if (exactCandidateError || !Array.isArray(exactCandidates) || exactCandidates.length > 1) {
+      throw new Error("Source documentaire introuvable dans le registre : " + documentId);
     }
-    let candidate = candidateCache.get(document.dossierId).find((item) => item.candidateId === document.candidateId);
-    if (!candidate) {
-      const { data: exactCandidates, error: exactCandidateError } = await supabaseAdmin.rpc("bersa_get_source_candidates_by_ids", {
-        p_dossier_id: document.dossierId,
-        p_candidate_ids: [document.candidateId],
-      });
-      if (exactCandidateError || !Array.isArray(exactCandidates)) {
-        throw new Error("Source documentaire introuvable dans le registre : " + documentId);
-      }
-      candidate = exactCandidates[0];
-    }
+    const candidate = exactCandidates[0];
     const metadataPath = `metadata/${document.dossierId}/${document.candidateId}/${document.sha256}.json`;
     let documentMetadata = {};
     const { data: metadataFile, error: metadataReadError } = await supabaseAdmin.storage.from(BUCKET).download(metadataPath);
