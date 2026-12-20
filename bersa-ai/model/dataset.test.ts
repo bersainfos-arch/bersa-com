@@ -108,6 +108,40 @@ describe("BERSA leakage-aware dataset builder", () => {
       && example.targetTokenIds.length === 5)).toBe(true);
   });
 
+  it("streams every document through all three pilot partitions without corpus truncation", async () => {
+    const longText = Array.from({ length: 160 }, (_, index) =>
+      `Paragraphe ${index} : BERSA développe la connaissance scientifique, la recherche et l'innovation.\\n`).join("");
+    const records = [
+      record("pilot-document-a", longText, "train"),
+      record("pilot-document-b", longText.replaceAll("scientifique", "juridique"), "train"),
+    ];
+    async function* readRecords() {
+      for (const item of records) yield item;
+    }
+    const prepared = await prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128,
+      sequenceLength: 16,
+      stride: 16,
+      maximumUniqueSegments: 10_000,
+      singleDocumentPilot: true,
+    });
+    const collect = async (source: AsyncIterable<BersaTrainingExample>) => {
+      const ids = new Set<string>();
+      for await (const example of source) ids.add(example.recordId);
+      return ids;
+    };
+    const [train, validation, test] = await Promise.all([
+      collect(prepared.createTrainingExamples()),
+      collect(prepared.createValidationExamples()),
+      collect(prepared.createTestExamples()),
+    ]);
+    for (const id of ["pilot-document-a", "pilot-document-b"]) {
+      expect(train.has(id + "::pilot-train")).toBe(true);
+      expect(validation.has(id + "::pilot-validation")).toBe(true);
+      expect(test.has(id + "::pilot-test")).toBe(true);
+    }
+  });
+
   it("prepares independent repeatable train, validation and test streams", () => {
     const records = [
       record("train-stream", "La science développe le savoir par observation.", "train"),
