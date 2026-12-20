@@ -1052,7 +1052,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       }
       const downloadedContentType = (downloadResponse.headers.get("content-type") || source.media_type || "application/octet-stream")
         .split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
-      const requiresOcr = downloadedContentType === "application/pdf" || downloadedContentType.startsWith("image/");
+      const requiresOcr = downloadedContentType === "application/pdf" || (downloadedContentType.startsWith("image/") && downloadedContentType !== "image/svg+xml");
       let ocr: Awaited<ReturnType<typeof runBersaDocumentOcr>> | null = null;
       if (requiresOcr) {
         const file = new File([originalBlob], "bersa-source-original", { type: downloadedContentType });
