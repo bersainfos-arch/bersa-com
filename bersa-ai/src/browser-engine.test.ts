@@ -47,7 +47,7 @@ describe("BERSA hosted response transport", () => {
     } as Awaited<ReturnType<typeof supabase.auth.getSession>>);
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse documentaire BERSA"}\\n\\ndata: [DONE]\\n\\n'));
+        controller.enqueue(new TextEncoder().encode('data: {"response":"Réponse documentaire BERSA"}\n\ndata: [DONE]\n\n'));
         controller.close();
       },
     });
