@@ -316,7 +316,17 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       if (candidateError || !Array.isArray(candidates)) throw new Error("Index des sources indisponible pour " + document.dossierId);
       candidateCache.set(document.dossierId, candidates);
     }
-    const candidate = candidateCache.get(document.dossierId).find((item) => item.candidateId === document.candidateId);
+    let candidate = candidateCache.get(document.dossierId).find((item) => item.candidateId === document.candidateId);
+    if (!candidate) {
+      const { data: exactCandidates, error: exactCandidateError } = await supabaseAdmin.rpc("bersa_get_source_candidates_by_ids", {
+        p_dossier_id: document.dossierId,
+        p_candidate_ids: [document.candidateId],
+      });
+      if (exactCandidateError || !Array.isArray(exactCandidates)) {
+        throw new Error("Source documentaire introuvable dans le registre : " + documentId);
+      }
+      candidate = exactCandidates[0];
+    }
     const metadataPath = `metadata/${document.dossierId}/${document.candidateId}/${document.sha256}.json`;
     let documentMetadata = {};
     const { data: metadataFile, error: metadataReadError } = await supabaseAdmin.storage.from(BUCKET).download(metadataPath);
