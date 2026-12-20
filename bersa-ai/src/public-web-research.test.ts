@@ -90,7 +90,7 @@ describe("BERSA AI public web research", () => {
     expect(result.sources.some((source) => source.provider === "Crossref Members" && source.title === "Global Academic Press")).toBe(true);
     expect(result.sources.some((source) => source.provider === "Internet Archive" && source.url === "https://archive.org/details/example-book")).toBe(true);
     expect(result.sources.some((source) => source.provider === "Zenodo" && source.url === "https://zenodo.org/api/records/987/files/paper.pdf/content" && source.downloadable === true)).toBe(true);
-    expect(result.sources.some((source) => source.provider === "HAL" && source.url === "https://hal.science/hal-123/document" && source.downloadable === true)).toBe(true);
+    expect(result.sources.some((source) => source.provider === "HAL" && source.url === "https://hal.science/hal-123" && source.downloadable === true)).toBe(true);
     expect(result.sources.some((source) => source.provider === "OpenAIRE" && source.url === "https://repository.example/open.pdf" && source.downloadable === true)).toBe(true);
     expect(result.sources.some((source) => source.provider === "World Bank Documents" && source.url === "https://documents.worldbank.org/report.pdf" && source.downloadable === true)).toBe(true);
     expect(result.context).toContain("Notice d'annuaire");
