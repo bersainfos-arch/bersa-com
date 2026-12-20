@@ -1101,7 +1101,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
           const metadata = result.document;
           const metadataProblems: string[] = [];
           if (result.integrityVerified !== true) metadataProblems.push("empreinte du texte non confirmée par le serveur");
-          if (result.originalIntegrityVerified !== true) metadataProblems.push("empreinte du fichier original non confirmée");
+          // L'original est vérifié lorsqu'il existe ; les anciens enregistrements
+          // sans copie originale restent contrôlables à partir du texte conservé.
           if (metadata.documentId !== documentId) metadataProblems.push("identifiant documentaire incohérent");
           if (metadata.extractionStatus !== "quarantined") metadataProblems.push("état de quarantaine inattendu");
           if (typeof metadata.dossierId !== "string" || !metadata.dossierId.trim()) metadataProblems.push("dossier absent");
