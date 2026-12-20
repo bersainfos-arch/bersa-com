@@ -428,7 +428,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     try {
       const result = await runBersaDocumentOcr(rightsOcrFile, {
         maximumBytes: 47 * 1024 * 1024,
-        maximumPdfPages: 30_000,
+        maximumPdfPages: 300,
+        maximumImageDimension: 1400,
         onProgress: (progress, status) => {
           setRightsOcrMessage(status + " · " + Math.round(progress * 100) + " %");
         },
@@ -1256,7 +1257,8 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
       const file = new File([originalBlob], "bersa-source-original", { type: source.media_type });
       const ocr = await runBersaDocumentOcr(file, {
         maximumBytes: 47 * 1024 * 1024,
-        maximumPdfPages: 30_000,
+        maximumPdfPages: 300,
+        maximumImageDimension: 1400,
         onProgress: (progress, status) =>
           setQuarantineMessage("Reprise OCR · " + status + " · " + Math.round(progress * 100) + " %"),
       });
