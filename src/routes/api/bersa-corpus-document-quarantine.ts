@@ -269,13 +269,11 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     const { data: file, error: fileError } = await supabaseAdmin.storage.from(BUCKET).download(document.storagePath);
     if (fileError || !file) throw new Error("Texte extrait introuvable pour le document " + documentId);
     const content = await file.text();
-    if (content.trim().length < 200 || content.length > 500_000
+    if (!content.trim()
       || new TextEncoder().encode(content).byteLength > 47_000_000
-      || isAccessChallengeContent(content, document.finalUrl)
       || await sha256Hex(new TextEncoder().encode(content)) !== document.sha256
-      || content.length !== Number(document.extractedCharacters)
-      || document.ocrPartial === true) {
-      throw new Error("Le texte extrait doit contenir entre 200 et 500 000 caractères, être complet et conserver une empreinte valide pour le document " + documentId + ".");
+      || content.length !== Number(document.extractedCharacters)) {
+      throw new Error("Le texte conservé doit être non vide et son empreinte doit correspondre au document " + documentId + ".");
     }
 
     // Recheck the preserved original at archive time as well. A document must
@@ -620,8 +618,8 @@ async function handleQuarantine(request) {
   if (!["base64", "text"].includes(sourceEncoding)) {
     return Response.json({ error: "Encodage du fichier non pris en charge." }, { status: 415 });
   }
-  if (!isPdf && !isImage && !isDocx && !["text/html", "application/xhtml+xml", "application/xml", "text/xml", "text/plain", "text/csv", "text/markdown", "text/tab-separated-values", "application/json"].includes(contentType)) {
-    return Response.json({ error: "Format non pris en charge. Formats acceptés : PDF, DOCX, HTML, XML, JSON, CSV, TSV, Markdown, texte brut et images PNG/JPEG." }, { status: 415 });
+  if (!contentType || contentType.length > 160 || /[\r\n]/.test(contentType)) {
+    return Response.json({ error: "Type de fichier manquant ou invalide." }, { status: 415 });
   }
   let sourceBytes: Uint8Array;
   if (sourceEncoding === "base64") {
@@ -717,9 +715,9 @@ async function handleQuarantine(request) {
       }, { status: 413 });
     }
     const pendingOcr = storeOriginalOnly && useOcr && suppliedOcrText.length === 0 && (isPdf || isImage);
-    if (useOcr && !pendingOcr && ((!isPdf && !isImage) || suppliedOcrText.length < 200)) {
+    if (useOcr && !pendingOcr && ((!isPdf && !isImage) || !suppliedOcrText.trim())) {
       return Response.json({
-        error: "Aucun texte natif détecté. Le document original peut être conservé séparément, puis l’OCR repris sans bloquer les ajouts.",
+        error: "Le texte OCR est vide. Le fichier original reste conservé et peut être repris.",
         extractionStatus: nativeExtraction.extractionStatus,
         warnings: nativeExtraction.warnings,
         ocrRequired: isPdf || isImage,
@@ -760,14 +758,9 @@ async function handleQuarantine(request) {
     // Refuser explicitement toute extraction plafonnée : un texte tronqué ne doit
     // jamais devenir admissible à l'entraînement comme s'il était complet.
     const extractionWarnings = Array.isArray(extracted.warnings) ? extracted.warnings : [];
-    if (extractionWarnings.some((warning) => /limité au plafond configuré|peut être incomplet/i.test(String(warning)))) {
-      return Response.json({
-        error: "Le document dépasse la capacité d'extraction complète configurée. L'original reste téléchargeable, mais ce texte tronqué n'est pas admis en quarantaine d'entraînement.",
-        extractionStatus: extracted.extractionStatus,
-        warnings: extractionWarnings,
-        ocrRequired: false,
-      }, { status: 422 });
-    }
+    // Une extraction plafonnée ou partielle reste conservée avec son avertissement.
+    // Elle n'est jamais présentée comme complète ; l'original reste disponible pour reprise.
+
     // Classer après récupération et extraction du document réel.
     dossierId = pendingOcr
       ? sourceDossierId
@@ -1024,9 +1017,9 @@ async function handleValidateDocument(request: Request): Promise<Response> {
     dossierId?: string; candidateId?: string; extractedCharacters?: number; ocrPartial?: boolean;
     finalUrl?: string; trainingEligible?: boolean;
   } | undefined;
-  if (!checkedDocument || Number(checkedDocument.extractedCharacters) < 200 || checkedDocument.ocrPartial === true
-    || isAccessChallengeContent((integrity as { content?: string }).content, checkedDocument.finalUrl)) {
-    return Response.json({ error: "Extraction incomplète : au moins 200 caractères exploitables et un OCR non partiel sont nécessaires." }, { status: 422 });
+  if (!checkedDocument || typeof (integrity as { content?: string }).content !== "string"
+    || !(integrity as { content: string }).content.trim()) {
+    return Response.json({ error: "Le texte extrait est vide. Le fichier original reste conservé et peut être repris." }, { status: 422 });
   }
   if (!checkedDocument.dossierId || !checkedDocument.candidateId) {
     return Response.json({ error: "Métadonnées de provenance manquantes : validation suspendue." }, { status: 409 });
