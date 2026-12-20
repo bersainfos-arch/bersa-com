@@ -250,7 +250,7 @@ jobs:
             const [bodyFile, headersFile] = process.argv.slice(2);
             const body = readFileSync(bodyFile, "utf8");
             const headers = readFileSync(headersFile, "utf8").toLowerCase();
-            const events = body.split(/\\r?\\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim());
+            const events = body.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim());
             const text = events.filter((event) => event !== "[DONE]").map((event) => {
               try { return JSON.parse(event).choices?.[0]?.delta?.content ?? ""; } catch { return ""; }
             }).join("");
