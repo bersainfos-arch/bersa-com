@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { corpusFingerprint, normalizeCorpusText, prepareTrainingCorpus, type CorpusInputRecord } from "./corpus-preparation";
+import { corpusFingerprint, detectBersaDocumentLanguage, normalizeCorpusText, prepareTrainingCorpus, type CorpusInputRecord } from "./corpus-preparation";
 
 const base = (overrides: Partial<CorpusInputRecord> = {}): CorpusInputRecord => ({
   id: "source-1",
@@ -21,6 +21,13 @@ const base = (overrides: Partial<CorpusInputRecord> = {}): CorpusInputRecord => 
 });
 
 describe("BERSA corpus preparation", () => {
+  it("detects French and English locally while leaving uncertain text undetermined", () => {
+    const french = "La recherche scientifique est menée dans le cadre de cette étude. Les données sont analysées pour comprendre les résultats et les effets. ".repeat(4);
+    const english = "The scientific research is conducted within this study. The data are analyzed to understand the results and their effects. ".repeat(4);
+    expect(detectBersaDocumentLanguage(french)).toBe("fr");
+    expect(detectBersaDocumentLanguage(english)).toBe("en");
+    expect(detectBersaDocumentLanguage("Texte très court.")).toBe("und");
+  });
   it("normalizes line endings and repeated whitespace", () => {
     expect(normalizeCorpusText("  Bonjour\r\n\r\n monde   ici  ")).toBe("Bonjour\n\nmonde ici");
   });
