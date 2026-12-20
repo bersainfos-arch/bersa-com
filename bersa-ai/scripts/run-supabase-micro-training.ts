@@ -41,9 +41,11 @@ async function main(): Promise<void> {
     allowSingleDocumentPilot: true,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 3,
+    minimumValidationRecords: 5,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
-    minimumTestRecords: 3,
+    minimumValidationExamples: 100,
+    minimumTestExamples: 100,
+    minimumTestRecords: 5,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
     // A 256-token training window is a practical first CPU pilot; the model
     // retains the full 2,048-token inference context and shared vocabulary.
@@ -54,8 +56,8 @@ async function main(): Promise<void> {
       // When the durable corpus has no held-out partitions, move whole canonical source groups out of train.
       // This keeps every document intact and prevents URL-level leakage between train/validation/test.
       repairMissingEvaluationSplits: true,
-      minimumValidationSourceGroups: 3,
-      minimumTestSourceGroups: 3,
+      minimumValidationSourceGroups: 5,
+      minimumTestSourceGroups: 5,
     },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
