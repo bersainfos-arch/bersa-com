@@ -996,6 +996,35 @@ export function BersaAITechnicalLab({ owner }: Props) {
     }
   }
 
+  async function runMainDocumentSearch() {
+    const query = documentSearchQuery.trim();
+    if (query.length < 3 || documentSearchBusy) return;
+    setWorkflowStep(1);
+    setWorkflowDocumentReady(false);
+    setResearchSelectedId("");
+    setSelectedSource(null);
+    setSourceReader(null);
+    setSourceContentVisible(false);
+    setDownloadReady(null);
+    setDownloadFallbackUrl("");
+    setSelectedQuarantineDocumentIds([]);
+    setQualityReport([]);
+    setCorpusIntegrationResult(null);
+    setQuarantineMessage("");
+    setDocumentSearchBusy(true);
+    setDocumentSearchSources([]);
+    setDocumentSearchWarnings([]);
+    setDocumentSearchGoogleUrl("");
+    try {
+      const ok = await loadResearchCandidates(query);
+      if (!ok) setDocumentSearchWarnings(["La recherche n’a pas abouti. Vérifiez votre connexion et votre accès opérateur."]);
+    } catch (error) {
+      setDocumentSearchWarnings([error instanceof Error ? error.message : "La recherche documentaire est momentanément indisponible."]);
+    } finally {
+      setDocumentSearchBusy(false);
+    }
+  }
+
   async function validateSelectedQuarantineDocuments() {
     if (!selectedQuarantineDocumentIds.length || qualityBusy) return;
     setQualityBusy(true);
