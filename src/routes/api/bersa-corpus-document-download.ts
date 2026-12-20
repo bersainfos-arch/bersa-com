@@ -76,7 +76,7 @@ async function resolveOpenAccessPdfFromDoi(sourceUrl: string): Promise<URL | nul
   } catch { return null; }
   if (!/^10\.\d{4,9}\/[a-z0-9._;()/:+-]+$/i.test(doi)) return null;
   try {
-    const endpoint = "https://api.openalex.org/works/https://doi.org/" + encodeURIComponent(doi);
+    const endpoint = "https://api.openalex.org/works/https://doi.org/" + doi;
     const response = await fetch(endpoint, {
       headers: { accept: "application/json", "user-agent": "BERSA-LM-OpenAccessResolver/1.0" },
       signal: AbortSignal.timeout(5000), cache: "no-store",
@@ -280,8 +280,17 @@ async function handleDownload(request: Request) {
       current = openPdf;
       fetched = await fetchTrustedDocument(current);
     }
-    const response = fetched.response;
+    let response = fetched.response;
     current = fetched.url;
+    if (!response.ok && [401, 403].includes(response.status) && url.searchParams.get("resolvePdf") === "1") {
+      const openPdf = await resolveOpenAccessPdfFromDoi(originalSourceUrl);
+      if (openPdf) {
+        current = openPdf;
+        fetched = await fetchTrustedDocument(current);
+        response = fetched.response;
+        current = fetched.url;
+      }
+    }
     if (!response.ok) throw new Error("Le document source ne répond pas correctement (HTTP " + response.status + ").");
     let contentType = (response.headers.get("content-type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
     let bytes = await readLimitedBody(response);
