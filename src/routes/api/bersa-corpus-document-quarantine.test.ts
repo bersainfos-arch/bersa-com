@@ -22,7 +22,7 @@ const fixtures = vi.hoisted(() => {
     storageList: vi.fn(async (path: string) => path === "corpora"
       ? [{ name: "collection-a", id: null }]
       : [{ name: documentId + ".json", id: "index-file" }]),
-    storageRemove: vi.fn(async () => ({ error: null })),
+    storageRemove: vi.fn(async (_paths: string[]) => ({ error: null as { message: string } | null })),
     tableDelete: vi.fn(async () => ({ data: [{ document_id: documentId }], error: null })),
     selectLimit: vi.fn(async () => ({ data: [], error: null })),
   };
