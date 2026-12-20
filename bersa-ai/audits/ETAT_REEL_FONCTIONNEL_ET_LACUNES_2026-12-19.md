@@ -357,3 +357,21 @@ Les captures du laboratoire ont permis d'identifier deux défauts d'interface/pa
 Commit du correctif Android : `1c8616c021ce815e6de656ee76cac6ec5ce50b4f`.
 
 Validation : GitHub Actions CI et surveillance de production ont été déclenchés pour ce commit, mais étaient encore en file d'attente lors du dernier contrôle. Aucune conclusion de réussite ni nouveau déploiement n'est donc revendiquée. Le point de progression OCR à 26 % nécessite encore une observation d'exécution complète sur le téléphone ; ce pourcentage seul ne prouve ni réussite ni blocage.
+
+
+## Clarification du périmètre des droits dans le parcours mobile — 20 décembre 2026
+
+Le code du parcours d'indexation a été contrôlé directement :
+
+- Recherche, ouverture de la page, capture, conversion DOCX, quarantaine, vérification d'intégrité et indexation documentaire ne consultent pas le registre des licences pour autoriser ces opérations.
+- L'indexation du corpus documentaire est déjà indépendante de la revue de droits. La revue éventuelle est lue en complément pour déterminer si un document peut également être préparé pour l'entraînement.
+- La confirmation humaine du bouton de l'étape 3 concerne uniquement le classement/indexation du lot choisi ; ce n'est ni une preuve de licence ni une décision juridique.
+- Les documents sans revue de droits peuvent donc être indexés dans le corpus documentaire, tout en restant séparés des données préparées pour l'entraînement.
+- Le flux d'import direct de JSONL d'entraînement (`/api/bersa-corpus-import`) exige encore une revue humaine approuvée, une attribution et une preuve enregistrée. Ce verrou ne peut pas être supprimé en prétendant que les contenus trouvés en ligne sont tous libres de réutilisation. L'entraînement doit utiliser des contenus autorisés ou couverts par une base légale applicable.
+
+Commit d'interface clarifiant l'absence d'exigence de licence/preuve pour l'indexation : `41305f24cc5701b6dc0d471a12ab38221b7c5207`.
+
+Validation :
+- Commit antérieur `1c8616c021ce815e6de656ee76cac6ec5ce50b4f) : CI complète réussie (lint ciblé, TypeScript, tests, tests modèles/entraînement, build) et déploiement Cloudflare réussi.
+- Le commit d'interface `41305f24cc5701b6dc0d471a12ab38221b7c5207) n'a pas encore de résultat CI retourné et ne doit pas être annoncé comme déployé.
+- Aucun nouvel essai réel de reprise OCR ni admission réelle à l'entraînement n'est confirmé par cet audit.
