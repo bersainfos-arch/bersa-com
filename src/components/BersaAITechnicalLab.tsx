@@ -298,7 +298,6 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
     } catch (error) {
       setResearchMessage(error instanceof Error ? error.message : "Chargement des sources impossible.");
       return false;
-    } finally {
     }
   }
 
