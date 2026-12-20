@@ -1164,9 +1164,15 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (!response.ok || result.indexed !== true) {
         throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
       }
-      const completedIds = new Set((result.documents || []).map((item) => item.documentId));
-      // Les documents intégrés quittent le flux de travail : leur original et
-      // leur index restent conservés dans le corpus durable.
+      const failedDossiers = new Set([
+        ...(result.trainingImportErrors || []).map((item) => item.dossierId),
+        ...(result.trainingImports || []).filter((item) => Number(item.newlyRejectedRecords) > 0).map((item) => item.dossierId),
+      ]);
+      const completedIds = new Set((result.documents || [])
+        .filter((item) => !failedDossiers.has(item.dossierId))
+        .map((item) => item.documentId));
+      // Seuls les documents indexés ET admis sans rejet au lot durable quittent
+      // le parcours. Les autres restent visibles et peuvent être repris.
       setQuarantineDocuments((current) => current.filter((item) => !completedIds.has(item.document_id)));
       setSelectedQuarantineDocumentIds((current) => current.filter((id) => !completedIds.has(id)));
       setQualityReport((current) => current.filter((item) => !completedIds.has(item.documentId)));
