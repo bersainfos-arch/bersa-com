@@ -21,14 +21,16 @@ sources réitérables plutôt que des tableaux contenant tout le corpus.
   Chaque document est émis une seule fois : les petits groupes ne sont ni
   dupliqués ni artificiellement suréchantillonnés. Le producteur reste chargé
   de définir les groupes et de vérifier leur couverture réelle.
-- Le prélèvement de chaque époque est stratifié en deux parcours bornés par
-  couple dossier/langue : le premier compte les groupes, le second constitue
-  un réservoir indépendant pour chaque groupe. Le quota total reste limité à
-  `maximumTrainingExamplesPerEpoch`. Si ce plafond ne permet pas de réserver
-  au moins un exemple à chaque groupe observé, l'entraînement s'arrête au lieu
-  d'ignorer silencieusement une langue ou un dossier. Les groupes sont ensuite
-  entrelacés de façon déterministe. La source doit être réitérable et identique
-  entre les deux parcours.
+- Le trainer de production consomme directement chaque exemple du flux
+  d'entraînement, exactement une fois par époque. Il ne prélève pas un
+  échantillon limité et ne fixe aucun plafond global au nombre de documents ou
+  d'exemples. La mémoire consacrée au corpus reste bornée : un seul exemple et
+  ses tenseurs de calcul sont traités à la fois. Le flux doit être réitérable
+  et identique à chaque époque ; les partitions validation et test restent
+  séparées et ne participent jamais à l'optimisation.
+- L'utilitaire `sampleBalancedBersaExamplesFromAsyncStream` reste disponible
+  pour des diagnostics ou des expériences d'échantillonnage explicites, mais
+  il n'est plus utilisé par le chemin d'entraînement complet.
 - Le registre des droits est revérifié avant chaque époque dans le parcours
   d'entraînement depuis le corpus persistant ; une autorisation révoquée bloque
   les époques suivantes. La révision initiale des droits reste obligatoire.
