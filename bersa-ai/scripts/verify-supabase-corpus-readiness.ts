@@ -113,9 +113,9 @@ async function main(): Promise<void> {
   }
   if (!tokenizerPrepared) blockers.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
 
-  if (process.env.GITHUB_OUTPUT) {
+  if (process.env['GITHUB_OUTPUT']) {
     const fs = await import("node:fs/promises");
-    await fs.appendFile(process.env.GITHUB_OUTPUT, "admission_passed=" + String(admission.passed) + "\ntraining_ready=" + String(coverageReady) + "\n");
+    await fs.appendFile(process.env['GITHUB_OUTPUT'], "admission_passed=" + String(admission.passed) + "\ntraining_ready=" + String(coverageReady) + "\n");
   }
   process.stdout.write(JSON.stringify({
     status: coverageReady ? "corpus-ready-for-incremental-micro-pilot" : "corpus-audit-blocked",
