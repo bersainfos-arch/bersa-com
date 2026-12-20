@@ -32,7 +32,6 @@ describe("audited persisted-corpus training entrypoint", () => {
       training: {
         checkpointPrefix: "training/bersa-lm",
         epochs: 1,
-        maximumTrainingExamplesPerEpoch: 8,
       },
     })).rejects.toThrow("BERSA training blocked");
   });
