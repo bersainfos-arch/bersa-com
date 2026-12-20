@@ -300,10 +300,12 @@ export async function trainBersaTokenizerFromAsyncSource(
   // Apply restored merges once, then update each segment only with the newly
   // selected merge. Replaying the entire merge history on every BPE round was
   // quadratic in merge count and made real-corpus tokenizer preparation slow.
-  const segmentStates = [...segmentFrequencies].map(([segment, frequency]) => ({
-    symbols: applyMerges(segment, merges),
-    frequency,
-  }));
+  const segmentStates: Array<{ symbols: string[]; frequency: number }> = [];
+  for (const [segment, frequency] of segmentFrequencies) {
+    segmentStates.push({ symbols: applyMerges(segment, merges), frequency });
+  }
+  // The mutable symbol arrays now replace the full segment-string map.
+  segmentFrequencies.clear();
   while (tokens.length < vocabularyLimit) {
     const counts = new Map<string, { left: string; right: string; count: number }>();
     for (const state of segmentStates) {
