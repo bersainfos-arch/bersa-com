@@ -148,7 +148,7 @@ export function extractBersaDocumentText(
     abstract = input.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i)?.[1];
     const main = input.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)\s*>/i)?.[1];
     text = stripMarkup(main ?? input);
-  } else if (mime.startsWith("text/") || (!mime && !/[<>]/.test(prefix))) {
+  } else if (mime.startsWith("text/") || mime === "application/json" || mime.endsWith("+json") || (!mime && !/[<>]/.test(prefix))) {
     format = "plain-text";
     text = normalizePlainText(input);
   } else {
