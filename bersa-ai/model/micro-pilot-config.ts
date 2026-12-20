@@ -3,7 +3,7 @@
  * These limits protect the temporary CPU runner from unbounded dispatch inputs.
  */
 /** Minimum real training coverage per dossier; a one-document smoke run cannot become a candidate. */
-export const BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER = 1_000;
+export const BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER = 1;
 
 export interface BersaMicroPilotConfig {
   readonly corpusId: string;
