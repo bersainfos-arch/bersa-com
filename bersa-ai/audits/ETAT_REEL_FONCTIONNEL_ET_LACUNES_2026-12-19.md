@@ -255,3 +255,36 @@ Projet BERSA : `ccjpusegbsguqczyinuu` (état Supabase `ACTIVE_HEALTHY`, PostgreS
 - Isolation des conversations, mémoires et connaissances : **VERT selon les politiques RLS inspectées**.
 - Corpus d'entraînement : **BLOQUÉ — 0 document admissible** ; 15 extractions complètes restent en attente d'une preuve/décision de droits propre à leur source.
 - Entraînement et modèle actif : **BLOQUÉS — aucun modèle enregistré ni activé**.
+
+
+## Réparation du passage intégration → corpus → pilote MICRO — 20 décembre 2026
+
+Commit déployé : `bf91695e183d52d49e00a1fc1851195fc65e0cff`.
+Version Worker Cloudflare : `bea2c365-facf-4e53-9132-869097d3faea`.
+
+### Défauts détectés et corrigés
+- L'intégration documentaire construisait l'entrée d'index avec une variable `rightsApproved` inexistante. Ce défaut d'exécution était masqué par le `@ts-nocheck` du fichier de route. La route utilise maintenant un helper typé `buildBersaCorpusIndexRightsStatus`, qui refuse l'admissibilité si aucune décision humaine identifiée n'est fournie. Des tests couvrent l'absence de décision et la présence d'une décision.
+- Le pilote MICRO avait une incohérence entre son audit de préparation (un exemple réel par dossier présent) et le moteur d'entraînement (seuil par défaut de 1 000 exemples). Le runner MICRO transmet désormais explicitement un minimum d'un exemple réel par dossier pour ce pilote uniquement. Les seuils du parcours d'entraînement complet ne sont pas modifiés. Un test verrouille ce seuil.
+- La liste de quarantaine affiche maintenant séparément l'état OCR/extraction et l'admissibilité d'entraînement. Un document de 200 caractères n'est plus présenté implicitement comme prêt à entraîner : droits et intégrité restent affichés séparément.
+
+### Vérification
+- CI `50577941617` : succès.
+- TypeScript, tests automatisés, tests conversationnels, tests modèles/entraînement/Image, build et contrôle d'indépendance : succès.
+- Déploiement Cloudflare : succès.
+- Version Worker : `bea2c365-facf-4e53-9132-869097d3faea`.
+- Smoke test : route `/bersa-lm` accessible ; 30 sources de recherche dont 25 pages Web et 5 liens de fichiers ; contrat de santé Worker valide.
+- Moteur privé : toujours non configuré, `privateServerConfigured=false`, HTTP 503.
+
+### État Supabase réel à cette date
+- 24 documents de quarantaine et leurs 24 originaux sont référencés dans le bucket privé ; aucune référence d'objet manquante.
+- 15 extractions complètes selon le seuil technique agrégé ; 9 documents restent techniquement incomplets/partiels.
+- 23 documents n'ont pas de décision de droits liée à leur couple dossier/source ; un document possède une décision humaine approuvée mais reste techniquement incomplet.
+- 0 document admissible à l'entraînement ; aucun manifeste de corpus ni lot préparé dans `corpora/bersa-general-20261216`.
+- Aucun registre de modèle ni version de modèle active.
+
+### Feu vert précis
+- Recherche Web en production : **VERT**.
+- Intégration documentaire et calcul du statut des droits : **CORRIGÉ ET TESTÉ PAR CI** ; essai authentifié réel à confirmer.
+- Pilote MICRO avec seuil de 1 exemple : **CORRIGÉ ET TESTÉ AU NIVEAU DU CODE** ; aucun entraînement réel exécuté.
+- Corpus d'entraînement réel : **BLOQUÉ — aucun document actuellement admissible**.
+- Entraînement natif et modèle activé : **NON DÉMONTRÉS**.
