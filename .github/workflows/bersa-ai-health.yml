@@ -61,18 +61,24 @@ jobs:
               process.exit(1);
             }
             appendFileSync(output, "private_configured=true\n");
+            appendFileSync(output, "edge_configured=false\n");
             console.log("OK : Worker accessible et moteur privé BERSA prêt.");
           } else {
             if (status !== "503") {
               console.error("::error::Le moteur privé est absent mais le endpoint ne signale pas son indisponibilité.");
               process.exit(1);
             }
+            const edgeConfigured = health.diagnostics?.edgeConfigured === true;
             appendFileSync(output, "private_configured=false\n");
-            console.log("OK : Worker accessible. Moteur privé non raccordé : état d'attente attendu, aucune fausse disponibilité.");
+            appendFileSync(output, "edge_configured=" + String(edgeConfigured) + "\n");
+            console.log(edgeConfigured
+              ? "OK : Worker accessible et fonction Supabase Edge configurée ; aucun modèle validé n'est encore actif."
+              : "OK : Worker accessible ; aucun moteur privé configuré, le chat expérimental doit être testé séparément.");
           }
           NODE
 
       - name: Vérifier la route de conversation sans consommer de génération
+        id: chat_route
         env:
           BASE_URL: https://bersa.comai.workers.dev
         run: |
@@ -103,6 +109,52 @@ jobs:
             echo "::error::Réponse inattendue de la route chat : HTTP $status."
             exit 1
           fi
+
+      - name: Vérifier une réponse réelle du chat expérimental sans session
+        id: chat_smoke
+        env:
+          BASE_URL: https://bersa.comai.workers.dev
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --location --no-buffer \
+            --connect-timeout 10 --max-time 35 \
+            --output /tmp/bersa-chat-answer.sse --write-out "%{http_code}" \
+            -H "content-type: application/json" \
+            -H "accept: text/event-stream" \
+            -X POST "$BASE_URL/api/bersa-ai/chat" \
+            --data '{"messages":[{"role":"user","content":"Réponds en une phrase simple : quel est le rôle du savoir dans la société ?"}]}')" || {
+              echo "::error::Le chat BERSA n'a pas répondu au niveau réseau."
+              exit 1
+            }
+          if [ "$status" != "200" ]; then
+            cat /tmp/bersa-chat-answer.sse
+            echo "::error::Le chat BERSA a répondu HTTP $status au test réel."
+            exit 1
+          fi
+          node --input-type=module - /tmp/bersa-chat-answer.sse "$GITHUB_OUTPUT" <<'NODE'
+          import { readFileSync, appendFileSync } from "node:fs";
+          const body = readFileSync(process.argv[2], "utf8");
+          let answer = "";
+          for (const line of body.split(/\r?\n/)) {
+            if (!line.startsWith("data:")) continue;
+            const data = line.slice(5).trim();
+            if (!data || data === "[DONE]") continue;
+            try {
+              const event = JSON.parse(data);
+              if (event.error) throw new Error(String(event.error));
+              answer += event.choices?.[0]?.delta?.content ?? "";
+            } catch (error) {
+              if (error instanceof SyntaxError) continue;
+              throw error;
+            }
+          }
+          if (answer.trim().length < 12) {
+            console.error("::error::Le flux du chat ne contient pas de réponse exploitable.");
+            process.exit(1);
+          }
+          appendFileSync(process.argv[3], "experimental_chat_available=true\n");
+          console.log("OK : le chat BERSA a produit une réponse réelle (" + answer.trim().length + " caractères).");
+          NODE
 
       - name: Vérifier la route de recherche sans lancer de recherche externe
         env:
@@ -228,25 +280,32 @@ jobs:
         env:
           PRIVATE_CONFIGURED: ${{ steps.health.outputs.private_configured }}
         run: |
+          EXPERIMENTAL_CHAT_AVAILABLE="${{ steps.chat_smoke.outputs.experimental_chat_available }}"
           if [ "$PRIVATE_CONFIGURED" = "true" ]; then
             {
               echo "## BERSA-LM — état de production"
               echo ""
               echo "**Moteur privé : PRÊT.** Le contrôle de génération réelle est exécuté hors planification."
             } >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$EXPERIMENTAL_CHAT_AVAILABLE" = "true" ]; then
+            {
+              echo "## BERSA-LM — état de production"
+              echo ""
+              echo "**Chat expérimental : OPÉRATIONNEL.** Une réponse réelle a été reçue du Worker."
+              echo ""
+              echo "**Modèle BERSA-MICRO : NON ACTIVÉ.** Aucune version n'a encore passé la validation indépendante ; ce résultat ne constitue pas le feu vert du modèle entraîné."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Chat expérimental disponible ; BERSA-MICRO reste non activé faute de validation indépendante."
           else
             {
               echo "## BERSA-LM — état de production"
               echo ""
-              echo "**Moteur privé : BLOQUÉ / NON RACCORDÉ.** Le Worker Cloudflare répond, mais le endpoint de santé retourne HTTP 503 et aucune génération autonome n'est disponible."
-              echo ""
-              echo "La réussite de ce workflow confirme uniquement la disponibilité du Worker et les contrôles de routes. Elle ne constitue pas un feu vert de génération du modèle."
+              echo "**Chat et moteur privé : NON VALIDÉS.** Le contrôle réel de réponse a échoué."
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::warning::BERSA-LM n'est pas opérationnel : serveur privé non raccordé (HTTP 503)."
           fi
 
-      - name: Refuser le feu vert si le moteur privé est absent
-        if: always() && steps.health.outputs.private_configured != 'true'
+      - name: Refuser le feu vert si aucun chat opérationnel ni moteur privé
+        if: always() && steps.health.outputs.private_configured != 'true' && steps.chat_smoke.outputs.experimental_chat_available != 'true'
         run: |
-          echo "::error::FEU VERT REFUSÉ : le moteur privé BERSA-LM n'est pas raccordé. Le Worker et les tests de routes ne prouvent pas une génération autonome."
+          echo "::error::Aucune génération BERSA vérifiée : le chat expérimental et le moteur privé sont indisponibles."
           exit 1
