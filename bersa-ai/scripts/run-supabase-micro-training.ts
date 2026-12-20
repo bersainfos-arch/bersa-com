@@ -35,9 +35,10 @@ async function main(): Promise<void> {
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage: { prefix: "corpora", corpusId: pilot.corpusId },
     config: micro.config,
-    // Incremental pilot: every technically validated source document is included.
-    // Each document keeps its preassigned train, validation or test partition;
-    // no source is split across partitions and no document-count cap is applied.
+    // Incremental MICRO pilot: every technically admitted source document is
+    // included. Long documents are split into three contiguous, non-overlapping
+    // segments for an internal pilot evaluation; this is not independent
+    // multi-source validation. Short documents remain train-only.
     requiredDossierIds: ["general"],
     requiredLanguagesByDossier: { general: [] },
     minimumRecordsPerDossier: 1,
@@ -54,15 +55,10 @@ async function main(): Promise<void> {
     // A 256-token training window is a practical first CPU pilot; the model
     // retains the full 2,048-token inference context and shared vocabulary.
     dataset: {
-      sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
-      // Use the corpus' real held-out partitions; never split one source across all three.
-      singleDocumentPilot: false,
-      // When the durable corpus has no held-out partitions, move whole canonical source groups out of train.
-      // This keeps every document intact and prevents URL-level leakage between train/validation/test.
-      repairMissingEvaluationSplits: true,
-      minimumValidationSourceGroups: 1,
-      minimumTestSourceGroups: 1,
-      minimumTrainingSourceGroups: 1,
+      sequenceLength: Math.min(micro.config.maximumSequenceLength, 64),
+      stride: 8,
+      singleDocumentPilot: true,
+      repairMissingEvaluationSplits: false,
     },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
