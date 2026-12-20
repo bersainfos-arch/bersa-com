@@ -261,7 +261,7 @@ jobs:
               throw new Error("Le Worker n'a pas confirmé le mode conversationnel expérimental.");
             }
             console.log("Chat BERSA testé en production : réponse SSE reçue et terminée.");
-            NODE
+          NODE
           fi
 
       - name: Signaler le déploiement différé
