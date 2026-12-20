@@ -329,6 +329,36 @@ describe("BERSA leakage-aware dataset builder", () => {
       minimumTrainingSourceGroups: 4,
     })).rejects.toThrow("independent training source groups");
   });
+  it("selects substantial whole source groups for held-out partitions before short records", async () => {
+    const records = [
+      { ...record("short-source", "Texte bref exploitable pour BERSA.", "train"), sourceUrl: "https://example.org/short", dossierId: "general" },
+      { ...record("long-source", "La recherche scientifique documente les méthodes et les résultats vérifiables. ".repeat(200), "train"), sourceUrl: "https://example.org/long", dossierId: "general" },
+      { ...record("medium-source", "La connaissance progresse grâce aux observations et aux publications scientifiques. ".repeat(80), "train"), sourceUrl: "https://example.org/medium", dossierId: "general" },
+    ];
+    async function* readRecords() { for (const item of records) yield item; }
+    const prepared = await prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128, sequenceLength: 32, stride: 32,
+      repairMissingEvaluationSplits: true,
+    });
+    expect(prepared.partitionAdjustments).toHaveLength(2);
+    expect(prepared.partitionAdjustments[0]).toMatchObject({
+      sourceGroupFingerprint: corpusSourceGroupFingerprint("https://example.org/long"),
+      to: "validation",
+    });
+    expect(prepared.partitionAdjustments[1]).toMatchObject({
+      sourceGroupFingerprint: corpusSourceGroupFingerprint("https://example.org/medium"),
+      to: "test",
+    });
+    const validation: BersaTrainingExample[] = [];
+    const test: BersaTrainingExample[] = [];
+    for await (const example of prepared.createValidationExamples()) validation.push(example);
+    for await (const example of prepared.createTestExamples()) test.push(example);
+    expect(validation.length).toBeGreaterThan(1);
+    expect(test.length).toBeGreaterThan(1);
+    expect(validation.every((item) => item.recordId === "long-source")).toBe(true);
+    expect(test.every((item) => item.recordId === "medium-source")).toBe(true);
+  });
+
   it("prepares independent repeatable train, validation and test streams", () => {
     const records = [
       record("train-stream", "La science développe le savoir par observation.", "train"),
