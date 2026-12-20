@@ -40,6 +40,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [quarantineContent, setQuarantineContent] = useState("");
   const [quarantineContentType, setQuarantineContentType] = useState("text/html");
   const [quarantineSourceUrl, setQuarantineSourceUrl] = useState("");
+  const [quarantineSourceTitle, setQuarantineSourceTitle] = useState("");
+  const [quarantineSourceProvider, setQuarantineSourceProvider] = useState("");
+  const [quarantineSourceExcerpt, setQuarantineSourceExcerpt] = useState("");
   const [quarantinePdfFile, setQuarantinePdfFile] = useState<File | null>(null);
   const [quarantineBusy, setQuarantineBusy] = useState(false);
   const [sourceDownloadBusy, setSourceDownloadBusy] = useState(false);
@@ -768,6 +771,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
           sourceEncoding: isBinaryFile ? "base64" : "text",
           acquisitionMethod: isBinaryFile ? "manual_file_upload" : "manual_text",
           sourceUrl: quarantineSourceUrl || selected.canonicalUrl,
+          sourceTitle: quarantineSourceTitle || selected.title,
+          sourceProvider: quarantineSourceProvider || selected.provider,
+          sourceExcerpt: quarantineSourceExcerpt || selected.excerpt,
           sourceContent,
         }),
       });
@@ -783,8 +789,11 @@ export function BersaAITechnicalLab({ owner }: Props) {
             dossierId: selected.dossierId, candidateId: selected.candidateId,
             contentType: quarantineContentType, sourceEncoding: "base64",
             acquisitionMethod: "manual_file_upload",
-            sourceUrl: quarantineSourceUrl || selected.canonicalUrl, sourceContent,
-            mode: "store-original",
+            sourceUrl: quarantineSourceUrl || selected.canonicalUrl,
+            sourceTitle: quarantineSourceTitle || selected.title,
+            sourceProvider: quarantineSourceProvider || selected.provider,
+            sourceExcerpt: quarantineSourceExcerpt || selected.excerpt,
+            sourceContent, mode: "store-original",
           }),
         });
         result = await retry.json() as typeof result;
@@ -1252,6 +1261,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 setSourceContentVisible(false);
                 setWorkflowDocumentReady(false);
                 setQuarantineSourceUrl(source.url);
+                setQuarantineSourceTitle(source.title || "");
+                setQuarantineSourceProvider(source.provider || "");
+                setQuarantineSourceExcerpt(source.excerpt || "");
               }}
               aria-label={"Ouvrir le résultat original : " + (source.title || source.url)}
               className="block rounded-lg border border-slate-200 px-3 py-3 outline-none transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus-visible:ring-2 focus-visible:ring-blue-600">
@@ -1284,11 +1296,14 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
                   onClick={() => {
                     setQuarantineSourceUrl(selectedSource.url);
+                    setQuarantineSourceTitle(selectedSource.title || "");
+                    setQuarantineSourceProvider(selectedSource.provider || "");
+                    setQuarantineSourceExcerpt(selectedSource.excerpt || "");
                     setWorkflowStep(2);
                     setQuarantineMessage("Source, titre et lien d’origine conservés. Choisissez le fichier téléchargé pour l’ajouter manuellement.");
                     void loadQuarantinedDocuments(true);
                   }}>
-                  <Database className="mr-1 size-3.5" />Transmettre à la quarantaine
+                  <Database className="mr-1 size-3.5" />Transmettre
                 </Button>
                 <Button type="button" size="sm" variant="outline" className="min-h-11 w-full px-1 text-[11px] sm:text-xs"
                   onClick={() => void shareSelectedSource(selectedSource)}>
