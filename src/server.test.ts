@@ -720,6 +720,42 @@ describe("BERSA AI Worker binding", () => {
     expect(cloudflareRun).not.toHaveBeenCalled();
   });
 
+  it("keeps the chat responsive with local evidence synthesis until the native Edge model is active", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "user-1" }))
+      .mockResolvedValueOnce(Response.json({
+        status: "no-active-model",
+        modelName: "BERSA-MICRO",
+      }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await worker.fetch(
+      new Request("https://bersa.test/api/bersa-ai/chat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://bersa.test",
+          authorization: "Bearer valid-user-token",
+          "cf-connecting-ip": "192.0.2.125",
+        },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+      }),
+      {
+        BERSA_AI_EDGE_ENABLED: "true",
+        SUPABASE_URL: "https://edge-fallback-test.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      },
+      {},
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    await expect(response.text()).resolves.toContain("Bonjour BERSA");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [, healthInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(healthInit.method).toBe("GET");
+    expect(new Headers(healthInit.headers).get("authorization")).toBeNull();
+  });
+
   it("answers through the experimental engine without Workers AI when private inference is absent", async () => {
     const run = vi.fn();
     const response = await worker.fetch(
