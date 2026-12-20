@@ -32,6 +32,29 @@ describe("BERSA Supabase artifact store", () => {
     expect([...(await store.get("v1/weights/000001.i8"))!]).toEqual([2, 4, 8]);
   });
 
+  it("accepts a concurrent immutable upload only when the stored bytes are identical", async () => {
+    const bucket = makeBucket();
+    const originalUpload = bucket.upload.getMockImplementation()!;
+    bucket.upload.mockImplementationOnce(async (key, body, options) => {
+      bucket.objects.set(key, body);
+      return { data: null, error: { message: "The resource already exists", statusCode: "409" } };
+    });
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    await expect(store.put("corpora/batch-001.jsonl", new Uint8Array([7, 8, 9])))
+      .resolves.toBeUndefined();
+    expect(bucket.objects.has("corpora/batch-001.jsonl")).toBe(true);
+    bucket.upload.mockImplementation(originalUpload);
+  });
+
+  it("rejects a duplicate immutable path when its bytes differ", async () => {
+    const bucket = makeBucket();
+    bucket.objects.set("corpora/batch-002.jsonl", new Blob([new Uint8Array([1, 2, 3])]));
+    bucket.upload.mockResolvedValueOnce({ data: null, error: { message: "The resource already exists" } });
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    await expect(store.put("corpora/batch-002.jsonl", new Uint8Array([3, 2, 1])))
+      .rejects.toThrow("existing object has different bytes");
+  });
+
   it("does not overwrite an existing versioned artifact key", async () => {
     const bucket = makeBucket();
     const store = createBersaSupabaseArtifactStore({ bucket });
