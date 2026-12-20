@@ -41,10 +41,16 @@ describe("BERSA leakage-aware dataset builder", () => {
     expect(segments.every((item) => item.characterCount === item.text.length)).toBe(true);
   });
 
-  it("refuses a one-document pilot too short to form three real sequence windows", () => {
-    expect(() => splitBersaSingleDocumentPilotRecord(
-      record("short-pilot", "Texte court.".repeat(20), "train"), 32,
-    )).toThrow("requires at least");
+  it("keeps a short one-document pilot in training without inventing validation or test data", () => {
+    const short = record("short-pilot", "Texte court.".repeat(20), "train");
+    const result = splitBersaSingleDocumentPilotRecord(short, 32);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      id: short.id,
+      split: "train",
+      text: short.text,
+      characterCount: short.text.length,
+    });
   });
 
   it("keeps short admissible records with a variable-length training window", async () => {
