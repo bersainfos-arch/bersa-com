@@ -139,9 +139,12 @@ async function handleOperatorCheck(request) {
     if (!DOSSIERS.has(dossierId)) {
       return Response.json({ error: "Précisez un dossier BERSA valide." }, { status: 400 });
     }
-    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || "50")));
+    const requestedLimit = Number(url.searchParams.get("limit") || "100");
+    const requestedOffset = Number(url.searchParams.get("offset") || "0");
+    const limit = Number.isSafeInteger(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 100;
+    const offset = Number.isSafeInteger(requestedOffset) ? Math.max(0, requestedOffset) : 0;
     const { data, error } = await supabaseAdmin.rpc("bersa_list_extracted_documents", {
-      p_dossier_id: dossierId, p_limit: limit,
+      p_dossier_id: dossierId, p_limit: limit, p_offset: offset,
     });
     if (error) throw new Error(error.message);
     const listedDocuments = Array.isArray(data) ? data : [];
@@ -243,10 +246,15 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(collectionId) || collectionId.includes("..")) {
     return Response.json({ error: "Identifiant de corpus invalide." }, { status: 400 });
   }
-  if (!documentIds.length || documentIds.length > 100
+  if (!documentIds.length
     || documentIds.some((id) => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))
     || new Set(documentIds).size !== documentIds.length) {
-    return Response.json({ error: "Sélection de documents invalide (1 à 100 documents uniques)." }, { status: 400 });
+    return Response.json({ error: "Sélection de documents invalide : fournissez des identifiants uniques valides." }, { status: 400 });
+  }
+  // L'interface envoie des lots techniques successifs ; le nombre total
+  // d'éléments sélectionnés sur l'ensemble du parcours n'est pas plafonné.
+  if (documentIds.length > 100) {
+    return Response.json({ error: "Lot technique trop volumineux. Réessayez avec un lot plus petit." }, { status: 413 });
   }
 
   const candidateCache = new Map();
