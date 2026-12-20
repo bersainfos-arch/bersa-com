@@ -64,12 +64,12 @@ function mergeNativeAndOcrPageText(nativeText: string, ocrText: string): string 
   const recognized = ocrText.trim();
   if (!native) return recognized;
   if (!recognized) return native;
-  const compact = (value: string) => value.toLocaleLowerCase().replace(/[\\s\\p{P}]+/gu, "");
+  const compact = (value: string) => value.toLocaleLowerCase().replace(/[\s\p{P}]+/gu, "");
   const nativeCompact = compact(native);
   const ocrCompact = compact(recognized);
   if (nativeCompact.includes(ocrCompact)) return native;
   if (ocrCompact.includes(nativeCompact)) return recognized;
-  return native + "\\n" + recognized;
+  return native + "\n" + recognized;
 }
 
 async function recognizeWithWorker(
