@@ -97,7 +97,9 @@ async function handleOperatorCheck(request) {
           : document.mediaType === "application/json" ? "json"
           : document.mediaType.includes("xml") ? "xml"
           : document.mediaType === "image/png" ? "png"
-          : document.mediaType === "image/jpeg" ? "jpg" : "html";
+          : document.mediaType === "image/jpeg" ? "jpg"
+          : typeof document.originalFileName === "string" && /\.[a-z0-9]{1,10}$/i.test(document.originalFileName)
+            ? document.originalFileName.split(".").pop().toLowerCase() : "bin";
         return new Response(original, { headers: {
           "content-type": document.mediaType || "application/octet-stream",
           "content-disposition": 'attachment; filename="bersa-source-original.' + extension + '"',
@@ -637,7 +639,10 @@ async function handleQuarantine(request) {
   }
   const decodedSource = isPdf || isImage || isDocx
     ? { text: "", encoding: "binary" }
-    : decodeBersaDocumentBytes(sourceBytes, declaredContentType || contentType);
+    : (() => {
+        try { return decodeBersaDocumentBytes(sourceBytes, declaredContentType || contentType); }
+        catch { return { text: "", encoding: "binary-unparsed" }; }
+      })();
   const sourceText = decodedSource.text;
   const sourceByteLength = sourceBytes.byteLength;
   if (!sourceContent.trim() || sourceByteLength > MAX_SOURCE_BYTES) {
