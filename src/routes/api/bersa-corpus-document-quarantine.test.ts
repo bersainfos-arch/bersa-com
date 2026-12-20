@@ -83,6 +83,12 @@ vi.mock("../../../bersa-ai/model/source-candidate-discovery.server", () => ({
 vi.mock("../../../bersa-ai/model/dossier-pdf-extraction", () => ({
   extractBersaPdfText: vi.fn(),
 }));
+vi.mock("../../../bersa-ai/model/corpus-batch-store", () => ({
+  markBersaCorpusRecordsRemoved: vi.fn(async () => 0),
+}));
+vi.mock("../../../bersa-ai/model/supabase-artifact-store.server", () => ({
+  getBersaServerSupabaseArtifactStore: vi.fn(() => ({})),
+}));
 vi.mock("../../../bersa-ai/model/document-source-url", () => ({
   isAllowedTrustedDocumentRedirect: vi.fn(),
   isSafeBersaPublicHttpsUrl: vi.fn(),
