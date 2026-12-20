@@ -60,7 +60,7 @@ describe("BERSA Supabase artifact store", () => {
     const store = createBersaSupabaseArtifactStore({ bucket });
     await store.put("models/v1/manifest.json", new Uint8Array([1]));
     await expect(store.put("models/v1/manifest.json", new Uint8Array([2])))
-      .rejects.toThrow("Object already exists");
+      .rejects.toThrow("existing object has different bytes");
     expect(bucket.objects.get("models/v1/manifest.json")).toBeInstanceOf(Blob);
     expect([...(await store.get("models/v1/manifest.json"))!]).toEqual([1]);
   });
