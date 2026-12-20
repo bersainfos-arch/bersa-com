@@ -5,7 +5,7 @@
  * validation and test examples. It never allocates model weights or writes artifacts.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
-import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER } from "../model/micro-pilot-config";
+import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, hasBersaMicroIndependentEvaluationCoverage } from "../model/micro-pilot-config";
 import { countBersaGeneratedAsyncExamples } from "../model/training-example-coverage";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
 import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
@@ -45,8 +45,8 @@ async function main(): Promise<void> {
       .filter(([, count]) => count > 0).map(([dossierId]) => dossierId),
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 0,
-    minimumTestRecords: 0,
+    minimumValidationRecords: 1,
+    minimumTestRecords: 1,
   } as const;
   const trainingAdmission = admission.passed
     ? await assessBersaStoredCorpusAdmission(store, storage, trainingAdmissionOptions)
@@ -75,17 +75,24 @@ async function main(): Promise<void> {
   let everyDocumentHasOnePartition = false;
   let partitionAdjustments: readonly import("../model/dataset").BersaDatasetPartitionAdjustment[] = [];
   let datasetPreparationError: string | null = null;
+  const evaluationSequenceLength = Math.min(micro.config.maximumSequenceLength, 256);
   if (admission.passed) {
     try {
       const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
         ...admissionOptions,
+        minimumTrainingRecords: 1,
+        minimumValidationRecords: 1,
+        minimumTestRecords: 1,
         vocabularySize: micro.config.vocabularySize,
-        sequenceLength: Math.min(micro.config.maximumSequenceLength, 64),
-        stride: 8,
-        // Internal, non-overlapping segments let a small corpus run a genuine
-        // MICRO experiment without pretending it has independent source coverage.
-        singleDocumentPilot: true,
-        repairMissingEvaluationSplits: false,
+        sequenceLength: evaluationSequenceLength,
+        stride: evaluationSequenceLength,
+        // Mirror the independent candidate validator: whole source groups are
+        // held out; a document is never split across train/validation/test.
+        singleDocumentPilot: false,
+        repairMissingEvaluationSplits: true,
+        minimumTrainingSourceGroups: 1,
+        minimumValidationSourceGroups: 1,
+        minimumTestSourceGroups: 1,
       });
       partitionAdjustments = dataset.partitionAdjustments;
       generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
@@ -103,9 +110,8 @@ async function main(): Promise<void> {
         const train = trainByRecord.has(id) || trainByRecord.has(id + "::pilot-train");
         const validation = validationByRecord.has(id + "::pilot-validation");
         const test = testByRecord.has(id + "::pilot-test");
-        // Long documents contribute three disjoint segments; short documents
-        // remain train-only and are not copied into validation/test.
-        return (train && validation && test) || (train && !validation && !test);
+        // Every source document belongs to exactly one independent split.
+        return Number(train) + Number(validation) + Number(test) === 1;
       });
       tokenizerPrepared = true;
     } catch (error) {
@@ -120,14 +126,21 @@ async function main(): Promise<void> {
     && requiredDossierIds.length > 0
     && requiredDossierIds.every((dossierId) =>
       (generatedExamples.byDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER)
-    && everyDocumentHasOnePartition;
+    && everyDocumentHasOnePartition
+    && hasBersaMicroIndependentEvaluationCoverage(validationExamples, testExamples);
   if (tokenizerPrepared) {
     for (const dossierId of requiredDossierIds) {
       if ((generatedExamples.byDossier[dossierId] ?? 0) < BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER) {
         trainingDeferrals.push("Aucun exemple d'entraînement exploitable dans le dossier " + dossierId + ".");
       }
     }
-    if (!everyDocumentHasOnePartition) trainingDeferrals.push("Chaque document doit appartenir à une seule partition sans fuite entre train, validation et test.");
+    if (!everyDocumentHasOnePartition) trainingDeferrals.push("Chaque document doit appartenir à une seule partition indépendante sans fuite entre train, validation et test.");
+    if (validationExamples < BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES) {
+      trainingDeferrals.push("Validation indépendante insuffisante : " + validationExamples + " / " + BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES + " exemples requis.");
+    }
+    if (testExamples < BERSA_MICRO_MINIMUM_TEST_EXAMPLES) {
+      trainingDeferrals.push("Test indépendant insuffisant : " + testExamples + " / " + BERSA_MICRO_MINIMUM_TEST_EXAMPLES + " exemples requis.");
+    }
   }
   if (!tokenizerPrepared) trainingDeferrals.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
 
@@ -149,8 +162,8 @@ async function main(): Promise<void> {
     requiredDossiers: requiredDossierIds,
     requiredTrainingExamplesTotal: requiredDossierIds.length,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
-    minimumValidationExamples: 0,
-    minimumTestExamples: 0,
+    minimumValidationExamples: BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES,
+    minimumTestExamples: BERSA_MICRO_MINIMUM_TEST_EXAMPLES,
     generatedValidationExamples: validationExamples,
     generatedTestExamples: testExamples,
     everyDocumentHasOnePartition,
