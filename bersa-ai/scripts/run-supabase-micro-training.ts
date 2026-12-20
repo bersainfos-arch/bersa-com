@@ -42,13 +42,17 @@ async function main(): Promise<void> {
     allowSingleDocumentPilot: true,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 1,
-    minimumValidationRecords: 0,
+    minimumValidationRecords: 1,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
-    minimumTestRecords: 0,
+    minimumTestRecords: 1,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
     // A 256-token training window is a practical first CPU pilot; the model
     // retains the full 2,048-token inference context and shared vocabulary.
-    dataset: { sequenceLength: Math.min(micro.config.maximumSequenceLength, 256) },
+    dataset: {
+      sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
+      // Use the corpus' real held-out partitions; never split one source across all three.
+      singleDocumentPilot: false,
+    },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
       checkpointPrefix: `training/checkpoints/${pilot.corpusId}/${pilot.versionId}`,
