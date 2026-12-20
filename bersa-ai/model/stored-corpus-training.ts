@@ -80,7 +80,7 @@ export async function trainBersaFromStoredCorpus(
   }
   return trainBersaFromAuthorizedCorpus(inputs, options.config, {
     ...options.training,
-    minimumGeneratedExamplesPerDossier: options.training.minimumGeneratedExamplesPerDossier ?? 1_000,
+    minimumGeneratedExamplesPerDossier: options.training.minimumGeneratedExamplesPerDossier ?? 1,
     requiredDossierIds: options.training.requiredDossierIds ?? BERSA_TRAINING_DOSSIERS.map((dossier) => dossier.id),
   });
 }
