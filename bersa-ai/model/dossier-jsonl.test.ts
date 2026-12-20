@@ -69,6 +69,21 @@ describe("BERSA dossier JSONL importer", () => {
     expect(rejected.issues[0]?.reason).toContain("quarantineDocumentId");
   });
 
+  it("preserves structured quarantine metadata through JSONL import", () => {
+    const sourceMetadata = {
+      authors: ["Auteur scientifique"],
+      doi: "10.1234/bersa",
+      pageCount: 17,
+      mediaType: "application/pdf",
+      originalSha256: "b".repeat(64),
+    };
+    const result = importBersaDossierJsonl("science", JSON.stringify({
+      ...valid, sourceMetadata,
+    }));
+    expect(result.records).toHaveLength(1);
+    expect(result.records[0]?.sourceMetadata).toEqual(sourceMetadata);
+  });
+
   it("rejects duplicate IDs within a dossier", () => {
     const line = JSON.stringify(valid);
     const result = importBersaDossierJsonl("science", line + "\n" + line);
