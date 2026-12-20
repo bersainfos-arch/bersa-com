@@ -358,11 +358,6 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       indexedAt: document.createdAt || document.retrievedAt || new Date().toISOString(),
       trainingEligible: true,
       trainingStatus: "technical-validation",
-      humanIndexConfirmation: {
-        confirmed: true,
-        confirmedBy: operatorUserId,
-        confirmedAt: new Date().toISOString(),
-      },
       text: content,
     };
     const encoded = new TextEncoder().encode(JSON.stringify(indexRecord));
