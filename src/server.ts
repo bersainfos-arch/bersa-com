@@ -440,6 +440,7 @@ export function parseDuckDuckGoResults(html: string): WebSearchItem[] {
 
 // Pace public search providers and retry transient throttling/service errors.
 const publicSearchProviderQueues = new Map<string, Promise<void>>();
+const publicSearchProviderCooldowns = new Map<string, number>();
 async function pacePublicSearchProvider(input: RequestInfo | URL): Promise<void> {
   let host = "";
   try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch { return; }
@@ -454,6 +455,10 @@ async function pacePublicSearchProvider(input: RequestInfo | URL): Promise<void>
 }
 export async function fetchPublicSearchProvider(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const retryable = new Set([429, 500, 502, 503, 504]);
+  let host = "";
+  try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch { /* fetch reports invalid URLs. */ }
+  const cooldown = publicSearchProviderCooldowns.get(host) ?? 0;
+  if (host && cooldown > Date.now()) return new Response(null, { status: 503, statusText: "Provider temporarily cooling down" });
   for (let attempt = 0; attempt < 2; attempt++) {
     if (init.signal?.aborted) throw new DOMException("Recherche annulée", "AbortError");
     await pacePublicSearchProvider(input);
@@ -465,7 +470,15 @@ export async function fetchPublicSearchProvider(input: RequestInfo | URL, init: 
       await new Promise((resolve) => setTimeout(resolve, 250));
       continue;
     }
-    if (!retryable.has(response.status) || attempt === 1) return response;
+    if (response.status === 403) {
+      if (host) publicSearchProviderCooldowns.set(host, Date.now() + 15 * 60_000);
+      return response;
+    }
+    if (!retryable.has(response.status) || attempt === 1) {
+      if (host && response.status === 429) publicSearchProviderCooldowns.set(host, Date.now() + 60_000);
+      else if (host && response.status === 503) publicSearchProviderCooldowns.set(host, Date.now() + 20_000);
+      return response;
+    }
     const retryAfter = Number(response.headers.get("retry-after"));
     const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
       ? Math.min(1500, retryAfter * 1000)
