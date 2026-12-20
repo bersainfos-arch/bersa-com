@@ -13,6 +13,19 @@ export type LocalEngineProgress = {
   text: string;
 };
 
+function truncateUtf8(value: string, maximumBytes: number): string {
+  const encoder = new TextEncoder();
+  let output = "";
+  let used = 0;
+  for (const character of value) {
+    const size = encoder.encode(character).byteLength;
+    if (used + size > maximumBytes) break;
+    output += character;
+    used += size;
+  }
+  return output;
+}
+
 // Exports conservés pour compatibilité avec l'interface historique.
 // Ils ne désignent plus de modèle téléchargeable ni de moteur local actif.
 export const LOCAL_BERSA_MODELS = [
@@ -130,7 +143,7 @@ export async function* streamHostedBersaResponse(
         headers: { "content-type": "application/json", accept: "text/event-stream", authorization: "Bearer " + accessToken },
         body: JSON.stringify({
           messages: boundedMessages,
-          ...(options.researchContext ? { researchContext: new TextDecoder().decode(encoder.encode(options.researchContext).slice(0, 10_000)) } : researchContext ? { researchContext } : {}),
+          ...(options.researchContext ? { researchContext: truncateUtf8(options.researchContext, 10_000) } : researchContext ? { researchContext: truncateUtf8(researchContext, 10_000) } : {}),
           maxTokens: options.maxTokens,
           temperature: options.temperature,
         }),
