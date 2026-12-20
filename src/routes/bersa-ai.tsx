@@ -783,7 +783,7 @@ function BersaAIPage() {
           </Button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <BersaAITechnicalLab owner={knowledgeOwner} items={knowledgeItems} engineReady={engineReady} onActivateEngine={() => setComposerNotice("L’inférence locale est désactivée ; aucun modèle ne sera téléchargé sur cet appareil.")} />
+          <BersaAITechnicalLab owner={knowledgeOwner} />
         </div>
       </div>
     </AppShell>
