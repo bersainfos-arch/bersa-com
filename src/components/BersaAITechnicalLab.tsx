@@ -1042,6 +1042,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           maximumBytes: 47 * 1024 * 1024,
           maximumPdfPages: 30_000,
           maximumImageDimension: 1400,
+          forceOcrAllPages: downloadedContentType === "application/pdf",
           onProgress: (progress, status) =>
             setQuarantineMessage("Reprise OCR · " + status + " · " + Math.round(progress * 100) + " %"),
         });
