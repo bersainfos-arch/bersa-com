@@ -61,7 +61,7 @@ export async function cleanupBersaTrainingCorpusSources(corpusId: string): Promi
     p_corpus_id: corpusId,
   });
   if (error) throw new Error("Lecture des documents entraînés impossible : " + error.message);
-  const documents = Array.isArray(data) ? data as CompletedSourceDocument[] : [];
+  const documents = Array.isArray(data) ? data as unknown as CompletedSourceDocument[] : [];
   for (const document of documents) {
     if (!/^[0-9a-f-]{36}$/i.test(document.documentId || "")
       || !/^[a-z-]+$/.test(document.dossierId || "")
