@@ -75,6 +75,15 @@ export async function createBersaWebPageDocx(
       ?.getAttribute("content")?.trim();
     return value ? [key + " : " + value.slice(0, 500)] : [];
   });
+  // Le plafond porte sur tout le texte réellement écrit dans le DOCX, y compris
+  // les liens et les descriptions d’images, pas seulement le corps de l’article.
+  const completeCaptureText = [
+    title || parsed?.title || "Publication Web", "Source originale : " + sourceUrl,
+    ...metaLines, ...structuredDataLines, pageText, ...imageLines, ...linkLines,
+  ].join("\\n");
+  if (completeCaptureText.length > 500_000) {
+    throw new Error("La page et ses éléments annexes dépassent 500 000 caractères. Aucun contenu tronqué ne sera enregistré.");
+  }
 
   const paragraphs = [
     new Paragraph({ children: [new TextRun({ text: title || parsed?.title || "Publication Web", bold: true, size: 32 })] }),
