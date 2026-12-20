@@ -21,6 +21,7 @@ import { countBersaParameters, type BersaModelConfig } from "./architecture";
 import { estimateBersaTrainingMemory } from "./initialize";
 import { initializeBersaModelWeights } from "./initialize";
 import { prepareBersaStoredCorpusDataset, type BersaStoredDatasetOptions } from "./stored-corpus-dataset";
+import type { BersaDatasetPartitionAdjustment } from "./dataset";
 import { trainBersaModelFromAsyncStreams, resumeBersaStreamingTrainingFromLatestCheckpoint, evaluateBersaAsyncExamples, type BersaStreamingTrainingOptions, type BersaStreamingTrainingResult } from "./streaming-durable-training";
 import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
@@ -115,6 +116,7 @@ export interface BersaStreamingStoredCorpusTrainingResult extends BersaStreaming
   readonly tokenizerArtifactBytes: Uint8Array;
   readonly parameterCount: number;
   readonly estimatedTrainingBytes: number;
+  readonly partitionAdjustments: readonly BersaDatasetPartitionAdjustment[];
 }
 
 /**
@@ -242,6 +244,7 @@ export async function trainBersaStreamingFromStoredCorpus(
     tokenizerArtifactBytes,
     parameterCount: initialized.parameterCount,
     estimatedTrainingBytes: initialized.estimatedTrainingBytes,
+    partitionAdjustments: dataset.partitionAdjustments,
   };
 }
 
@@ -320,5 +323,6 @@ export async function resumeBersaStreamingFromStoredCorpus(
     tokenizerArtifactBytes: encodeBersaTokenizer(dataset.tokenizer),
     parameterCount: countBersaParameters(options.config).total,
     estimatedTrainingBytes: estimateBersaTrainingMemory(options.config).totalBytes,
+    partitionAdjustments: dataset.partitionAdjustments,
   };
 }
