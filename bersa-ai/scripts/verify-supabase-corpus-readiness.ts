@@ -107,7 +107,10 @@ async function main(): Promise<void> {
       trainingDeferrals.push("Préparation du jeu de données différée : " + datasetPreparationError);
     }
   }
-  if (admission.passed && trainingAdmission && !trainingAdmission.passed) {\n    trainingDeferrals.push(...trainingAdmission.failures.map((failure) => "Préparation du pilote différée : " + failure));\n  }\n  const coverageReady = tokenizerPrepared
+  if (admission.passed && trainingAdmission && !trainingAdmission.passed) {
+    trainingDeferrals.push(...trainingAdmission.failures.map((failure) => "Préparation du pilote différée : " + failure));
+  }
+  const coverageReady = tokenizerPrepared
     && requiredDossierIds.length > 0
     && requiredDossierIds.every((dossierId) =>
       (generatedExamples.byDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER)
@@ -152,7 +155,8 @@ async function main(): Promise<void> {
     partitionAdjustments,
     trainingCoverageReady: coverageReady,
     admissionPassed: admission.passed,
-    admissionFailures: admission.failures,\n    trainingAdmissionFailures: trainingAdmission?.failures ?? [],
+    admissionFailures: admission.failures,
+    trainingAdmissionFailures: trainingAdmission?.failures ?? [],
     rejectionDiagnostics: admission.rejectionDiagnostics,
     tokenizerPrepared,
     blockers: [...new Set(admission.failures)],
