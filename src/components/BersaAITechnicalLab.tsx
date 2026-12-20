@@ -50,7 +50,9 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [quarantineMessage, setQuarantineMessage] = useState("");
   const [quarantineDocuments, setQuarantineDocuments] = useState<QuarantineDocument[]>([]);
   const [quarantineListBusy, setQuarantineListBusy] = useState(false);
-  const [quarantineActionBusyIds, setQuarantineActionBusyIds] = useState<string[]>([]);
+  const [quarantineResumeBusyIds, setQuarantineResumeBusyIds] = useState<string[]>([]);
+  const [quarantineDeleteBusyIds, setQuarantineDeleteBusyIds] = useState<string[]>([]);
+  const [quarantineDownloadBusyIds, setQuarantineDownloadBusyIds] = useState<string[]>([]);
   const [pendingOcrRecoveryBusy, setPendingOcrRecoveryBusy] = useState(false);
   const [visibleResearchResults, setVisibleResearchResults] = useState(20);
   const [sourceReader, setSourceReader] = useState<{ candidateId: string; contentType: string; text: string; url: string } | null>(null);
@@ -1005,10 +1007,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
   }
 
   async function deleteQuarantinedDocument(document: QuarantineDocument) {
-    if (quarantineActionBusyIds.includes(document.document_id)) return;
+    if (quarantineDeleteBusyIds.includes(document.document_id)) return;
     const confirmed = window.confirm("Supprimer définitivement ce document de BERSA ? Son original, son texte extrait et ses index seront supprimés ; les fichiers réellement partagés avec un autre document seront préservés.");
     if (!confirmed) return;
-    setQuarantineActionBusyIds((current) => [...current, document.document_id]);
+    setQuarantineDeleteBusyIds((current) => [...current, document.document_id]);
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -1055,13 +1057,13 @@ export function BersaAITechnicalLab({ owner }: Props) {
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Suppression du document impossible.");
     } finally {
-      setQuarantineActionBusyIds((current) => current.filter((id) => id !== document.document_id));
+      setQuarantineDeleteBusyIds((current) => current.filter((id) => id !== document.document_id));
     }
   }
 
   async function resumeQuarantinedDocument(document: QuarantineDocument) {
-    if (quarantineActionBusyIds.includes(document.document_id)) return;
-    setQuarantineActionBusyIds((current) => [...current, document.document_id]);
+    if (quarantineResumeBusyIds.includes(document.document_id)) return;
+    setQuarantineResumeBusyIds((current) => [...current, document.document_id]);
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -1085,8 +1087,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         const disposition = originalResponse.headers.get("content-disposition") || "";
         const fileName = disposition.match(/filename="([^"]+)"/i)?.[1]
           || ("bersa-original-" + document.document_id.slice(0, 8));
-        const needsOcrRecovery = document.extraction_pending === true
-          || document.extraction_incomplete === true || document.ocr_partial === true;
+        const needsOcrRecovery = true; // Explicit operator action always performs a fresh OCR pass.
         const ocrCapableOriginal = document.media_type === "application/pdf"
           || document.media_type.startsWith("image/");
         if (needsOcrRecovery && ocrCapableOriginal) {
@@ -1186,7 +1187,49 @@ export function BersaAITechnicalLab({ owner }: Props) {
     } catch (error) {
       setQuarantineMessage(error instanceof Error ? error.message : "Reprise du document impossible.");
     } finally {
-      setQuarantineActionBusyIds((current) => current.filter((id) => id !== document.document_id));
+      setQuarantineResumeBusyIds((current) => current.filter((id) => id !== document.document_id));
+    }
+  }
+
+  async function downloadQuarantinedOriginal(document: QuarantineDocument) {
+    if (quarantineDownloadBusyIds.includes(document.document_id)) return;
+    setQuarantineDownloadBusyIds((current) => [...current, document.document_id]);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      const endpoint = "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(document.document_id) + "&original=1";
+      const response = await fetch(endpoint, {
+        headers: { authorization: "Bearer " + token }, cache: "no-store",
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (response.ok) {
+        const blob = await response.blob();
+        const disposition = response.headers.get("content-disposition") || "";
+        const fileName = disposition.match(/filename="([^"]+)"/i)?.[1]
+          || ("bersa-original-" + document.document_id.slice(0, 8));
+        const objectUrl = URL.createObjectURL(blob);
+        const link = window.document.createElement("a");
+        link.href = objectUrl; link.download = fileName; link.style.display = "none";
+        window.document.body.appendChild(link); link.click(); link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        setQuarantineMessage("Fichier original téléchargé. Le document et son texte n’ont pas été modifiés.");
+        return;
+      }
+      // Legacy entries may not have a private original copy. Offer the exact
+      // source URL saved during step one rather than silently failing.
+      const sourceUrl = document.final_url || document.requested_url;
+      if (sourceUrl && /^https?:\\/\\//i.test(sourceUrl)) {
+        window.open(sourceUrl, "_blank", "noopener,noreferrer");
+        setQuarantineMessage("Copie originale indisponible dans le stockage privé : lien de la première étape ouvert.");
+      } else {
+        const detail = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(detail.error || "Original et lien source indisponibles.");
+      }
+    } catch (error) {
+      setQuarantineMessage(error instanceof Error ? error.message : "Téléchargement original impossible.");
+    } finally {
+      setQuarantineDownloadBusyIds((current) => current.filter((id) => id !== document.document_id));
     }
   }
 
@@ -1692,7 +1735,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           (document.extraction_pending === true || document.extraction_incomplete === true || document.ocr_partial === true)
           && (document.media_type === "application/pdf" || document.media_type.startsWith("image/"))
         ) && <Button type="button" variant="outline" className="min-h-11 w-full justify-center"
-          disabled={pendingOcrRecoveryBusy || quarantineActionBusyIds.length > 0 || quarantineListBusy}
+          disabled={pendingOcrRecoveryBusy || quarantineResumeBusyIds.length > 0 || quarantineDeleteBusyIds.length > 0 || quarantineDownloadBusyIds.length > 0 || quarantineListBusy}
           onClick={() => void resumePendingOcrDocuments()}>
           {pendingOcrRecoveryBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <FileText className="mr-2 size-4" />}
           {pendingOcrRecoveryBusy ? "Reconnaissance OCR en cours…" : "Reprendre automatiquement les OCR en attente"}
@@ -1787,16 +1830,22 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 </span>
               </label>
               <div className="flex shrink-0 flex-col gap-2">
-                <Button type="button" size="sm" variant="outline" className="min-h-10 border-blue-200 px-2 text-[11px] text-blue-700 hover:bg-blue-50"
-                  disabled={quarantineActionBusyIds.includes(document.document_id)}
-                  onClick={() => void resumeQuarantinedDocument(document)}>
-                  {quarantineActionBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}
-                  Reprendre
+                {(document.media_type === "application/pdf" || document.media_type.startsWith("image/")) && <Button type="button" size="sm" variant="outline" className="min-h-10 border-blue-200 px-2 text-[11px] text-blue-700 hover:bg-blue-50"
+                  disabled={quarantineResumeBusyIds.includes(document.document_id) || quarantineDeleteBusyIds.includes(document.document_id) || quarantineDownloadBusyIds.includes(document.document_id)}
+                  onClick={(event) => { event.stopPropagation(); void resumeQuarantinedDocument(document); }}>
+                  {quarantineResumeBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <FileText className="mr-1 size-3.5" />}
+                  Relancer OCR
+                </Button>}
+                <Button type="button" size="sm" variant="outline" className="min-h-10 border-slate-300 px-2 text-[11px] text-slate-700"
+                  disabled={quarantineDownloadBusyIds.includes(document.document_id) || quarantineDeleteBusyIds.includes(document.document_id)}
+                  onClick={(event) => { event.stopPropagation(); void downloadQuarantinedOriginal(document); }}>
+                  {quarantineDownloadBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}
+                  Original
                 </Button>
                 <Button type="button" size="sm" variant="outline" className="min-h-10 border-red-200 px-2 text-[11px] text-red-700 hover:bg-red-50"
-                  disabled={quarantineActionBusyIds.includes(document.document_id)}
-                  onClick={() => void deleteQuarantinedDocument(document)}>
-                  <Trash2 className="mr-1 size-3.5" />
+                  disabled={quarantineDeleteBusyIds.includes(document.document_id) || quarantineResumeBusyIds.includes(document.document_id) || quarantineDownloadBusyIds.includes(document.document_id)}
+                  onClick={(event) => { event.stopPropagation(); void deleteQuarantinedDocument(document); }}>
+                  {quarantineDeleteBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Trash2 className="mr-1 size-3.5" />}
                   Supprimer
                 </Button>
               </div>
