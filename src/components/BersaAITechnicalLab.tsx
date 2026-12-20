@@ -1316,7 +1316,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
               }}
               aria-label={"Ouvrir le résultat original : " + (source.title || source.url)}
               className="block rounded-lg border border-slate-200 px-3 py-3 outline-none transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus-visible:ring-2 focus-visible:ring-blue-600">
-              <span className="mb-1 inline-flex max-w-full rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{source.provider}</span>
+              <span className="mb-1 inline-flex flex-wrap items-center gap-1">
+                <span className="inline-flex max-w-full rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{source.provider}</span>
+                {source.downloadable && <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">Lien de fichier direct détecté</span>}
+              </span>
               <span className="block break-words text-sm font-semibold leading-5 text-blue-800 underline underline-offset-2">{source.title || source.url}</span>
               <span className="mt-1 block break-all text-[11px] text-blue-700 underline">{source.url}</span>
               {source.excerpt && <span className="mt-2 block line-clamp-3 text-xs leading-5 text-slate-600">{source.excerpt}</span>}
