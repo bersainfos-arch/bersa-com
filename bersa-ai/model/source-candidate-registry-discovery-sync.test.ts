@@ -25,6 +25,20 @@ describe("syncBersaDiscoveredSourcesToSupabase", () => {
     expect(payload[0]?.["trainingEligible"]).toBe(false);
     expect(payload[0]?.["discoveryStatus"]).toBe("candidate_only");
   });
+  it("synchronizes more than one thousand sources without a total or operation cap", async () => {
+    const rpc = vi.fn(async (_name: string, args: Record<string, unknown>) => ({
+      data: { dossierId: "science", processed: (args["p_candidates"] as unknown[]).length,
+        total: 1001, trainingEligible: false }, error: null,
+    }));
+    const candidates = Array.from({ length: 1001 }, (_, index) => ({
+      ...source, url: "https://example.org/research-" + index,
+    }));
+    const report = await syncBersaDiscoveredSourcesToSupabase({ rpc }, "science", candidates);
+    expect(report.processed).toBe(1001);
+    expect(rpc).toHaveBeenCalledTimes(3);
+    expect(rpc.mock.calls.map((call) => (call[1]["p_candidates"] as unknown[]).length)).toEqual([500, 500, 1]);
+  });
+
   it("rejects candidates with unreviewed rights fields altered", async () => {
     const rpc = vi.fn(async () => ({ data: null, error: null }));
     await expect(syncBersaDiscoveredSourcesToSupabase({ rpc }, "science", [
