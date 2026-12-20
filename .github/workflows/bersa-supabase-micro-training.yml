@@ -18,11 +18,6 @@ on:
         required: true
         type: number
         default: 1
-      maximum_training_examples_per_epoch:
-        description: "Plafond d'exemples d'entraînement par époque"
-        required: true
-        type: number
-        default: 128
       maximum_tokenizer_bytes:
         description: "Taille maximale autorisée du tokenizer en octets"
         required: true
@@ -76,7 +71,6 @@ jobs:
           BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
           BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id }}
           BERSA_TRAINING_EPOCHS: ${{ inputs.epochs }}
-          BERSA_TRAINING_MAX_EXAMPLES: ${{ inputs.maximum_training_examples_per_epoch }}
           BERSA_TRAINING_MAX_TOKENIZER_BYTES: ${{ inputs.maximum_tokenizer_bytes }}
         run: |
           set -euo pipefail
