@@ -1245,7 +1245,7 @@ async function handleDeleteDocument(request) {
     const removedFromTrainingCorpus = await markBersaCorpusRecordsRemoved(
       getBersaServerSupabaseArtifactStore(),
       { prefix: "corpora", corpusId: "bersa-general-20261216" },
-      [documentId],
+      ["quarantine-" + documentId],
     );
     // Une suppression définitive doit aussi retirer chaque copie de l'index
     // documentaire. On inventorie d'abord les index et on échoue sans toucher
