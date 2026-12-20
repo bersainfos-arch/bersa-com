@@ -89,18 +89,24 @@ async function handleOperatorCheck(request) {
         if (originalPathParts[3] !== originalDigest + ".bin" || originalBytes.byteLength !== Number(document.sourceByteLength)) {
           return Response.json({ error: "Le fichier original conservé ne correspond pas à son empreinte ou à sa taille enregistrée." }, { status: 409 });
         }
-        const extension = document.mediaType === "application/pdf" ? "pdf"
-          : document.mediaType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? "docx"
-          : document.mediaType === "text/plain" ? "txt"
-          : document.mediaType === "text/csv" ? "csv"
-          : document.mediaType === "text/markdown" ? "md"
-          : document.mediaType === "text/tab-separated-values" ? "tsv"
-          : document.mediaType === "application/json" ? "json"
-          : document.mediaType.includes("xml") ? "xml"
-          : document.mediaType === "image/png" ? "png"
-          : document.mediaType === "image/jpeg" ? "jpg"
-          : typeof document.originalFileName === "string" && /\.[a-z0-9]{1,10}$/i.test(document.originalFileName)
-            ? document.originalFileName.split(".").pop().toLowerCase() : "bin";
+        const extensionByMediaType = {
+          "application/pdf": "pdf",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+          "application/vnd.oasis.opendocument.text": "odt",
+          "application/vnd.oasis.opendocument.spreadsheet": "ods",
+          "application/vnd.oasis.opendocument.presentation": "odp",
+          "application/epub+zip": "epub",
+          "application/rtf": "rtf", "text/rtf": "rtf",
+          "text/plain": "txt", "text/csv": "csv", "text/markdown": "md",
+          "text/tab-separated-values": "tsv", "application/json": "json",
+          "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp",
+          "image/gif": "gif", "image/bmp": "bmp", "image/tiff": "tiff", "image/svg+xml": "svg",
+        };
+        const extension = extensionByMediaType[document.mediaType]
+          || (typeof document.originalFileName === "string" && /\.[a-z0-9]{1,10}$/i.test(document.originalFileName)
+            ? document.originalFileName.split(".").pop().toLowerCase() : "bin");
         return new Response(original, { headers: {
           "content-type": document.mediaType || "application/octet-stream",
           "content-disposition": 'attachment; filename="bersa-source-original.' + extension + '"',
