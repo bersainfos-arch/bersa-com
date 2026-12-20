@@ -49,7 +49,7 @@ jobs:
           cat response.json
           test "$(jq -r '.status // empty' response.json)" = "candidate-edge-inference-smoke-passed"
           test "$(jq -r '.generatedTokens // 0' response.json)" -eq 128
-          test "$(jq -r '.activated // true' response.json)" = "false"
+          test "$(jq -r '.activated' response.json)" = "false"
           load_ms=$(jq -r '.loadMilliseconds // 999999' response.json)
           generation_ms=$(jq -r '.generationMilliseconds // 999999' response.json)
           test "$load_ms" -le 5000
