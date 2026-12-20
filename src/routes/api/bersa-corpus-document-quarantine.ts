@@ -1232,6 +1232,13 @@ async function handleDeleteDocument(request) {
     }
     const extractedPath = String(document.storagePath || "");
     const originalPath = String(document.originalStoragePath || "");
+    const expectedExtracted = "quarantine/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".txt";
+    const originalParts = originalPath ? originalPath.split("/") : [];
+    if (extractedPath !== expectedExtracted || (originalPath && (originalParts.length !== 4
+      || originalParts[0] !== "original" || originalParts[1] !== document.dossierId
+      || originalParts[2] !== document.candidateId || !/^[a-f0-9]{64}\.bin$/.test(originalParts[3])))) {
+      return Response.json({ error: "Chemins de stockage non conformes : suppression suspendue pour protéger les autres fichiers." }, { status: 409 });
+    }
     // A durable JSONL batch is immutable. A deletion therefore publishes a
     // manifest tombstone before removing quarantine files, so future training
     // excludes this document even if its earlier import had lost its status update.
@@ -1240,13 +1247,6 @@ async function handleDeleteDocument(request) {
       { prefix: "corpora", corpusId: "bersa-general-20261216" },
       [documentId],
     );
-    const expectedExtracted = "quarantine/" + document.dossierId + "/" + document.candidateId + "/" + document.sha256 + ".txt";
-    const originalParts = originalPath ? originalPath.split("/") : [];
-    if (extractedPath !== expectedExtracted || (originalPath && (originalParts.length !== 4
-      || originalParts[0] !== "original" || originalParts[1] !== document.dossierId
-      || originalParts[2] !== document.candidateId || !/^[a-f0-9]{64}\.bin$/.test(originalParts[3])))) {
-      return Response.json({ error: "Chemins de stockage non conformes : suppression suspendue pour protéger les autres fichiers." }, { status: 409 });
-    }
     // Une suppression définitive doit aussi retirer chaque copie de l'index
     // documentaire. On inventorie d'abord les index et on échoue sans toucher
     // à la fiche si l'inventaire est incomplet.
