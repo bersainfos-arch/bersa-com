@@ -80,7 +80,6 @@ function BersaAIPage() {
   const [input, setInput] = useState("");
   const [editingMessageId, setEditingMessageId] = useState("");
   const [busy, setBusy] = useState(false);
-  const engineReady = false; // L'inférence sur appareil est volontairement désactivée.
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
@@ -835,7 +834,7 @@ function BersaAIPage() {
             </div>}
           </div>
 
-          {technicalLabOpen && <BersaAITechnicalLab owner={knowledgeOwner} items={knowledgeItems} engineReady={engineReady} onActivateEngine={() => setComposerNotice("L’inférence locale est désactivée ; aucun modèle ne sera téléchargé sur cet appareil.")} />}
+          {technicalLabOpen && <BersaAITechnicalLab owner={knowledgeOwner} />}
           {libraryOpen && <BersaAILibraryPanel
             items={knowledgeItems} busy={libraryBusy} error={libraryError}
             title={memoryTitle} text={memoryText}
