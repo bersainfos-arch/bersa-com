@@ -1881,6 +1881,12 @@ export function BersaAITechnicalLab({ owner, items, engineReady, onActivateEngin
               <div className="flex w-full min-w-0 flex-col items-start gap-2">
                 <span className="block w-full min-w-0 break-all font-mono text-[11px] font-semibold leading-5 text-slate-800">{item.title}</span>
                 <span className={"block w-full min-w-0 whitespace-normal break-words text-xs font-semibold leading-5 " + (item.valid ? "text-green-700" : "text-red-700")}>{item.valid ? "Intégrité vérifiée" : item.detail}</span>
+                {!item.valid && <Button type="button" size="sm" variant="outline" className="min-h-10 w-full"
+                  onClick={() => {
+                    setSelectedQuarantineDocumentIds((current) => current.filter((id) => id !== item.documentId));
+                    setHumanIndexApproval(false);
+                    setWorkflowStep(2);
+                  }}>Retirer ce document de la sélection pour le corriger</Button>}
               </div>
               {item.valid && <p className="text-xs leading-5 text-slate-600">Contrôle technique réussi. La licence et une preuve de droits ne sont pas demandées pour conserver le document dans la quarantaine ni pour l’indexer dans le corpus documentaire. Une confirmation humaine distincte sert uniquement à valider son classement dans votre corpus BERSA.</p>}
             </div>;
