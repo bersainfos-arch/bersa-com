@@ -2,15 +2,15 @@
  * BERSA native decoder-only language model forward pass.
  * Loads weights supplied by BERSA checkpoints; it does not fetch model services.
  */
-import { validateBersaModelConfig, type BersaModelConfig } from "./architecture";
-import { layerNorm, matrix, type Matrix } from "./tensor";
+import { validateBersaModelConfig, type BersaModelConfig } from "./architecture.ts";
+import { layerNorm, matrix, type Matrix } from "./tensor.ts";
 import {
   createBersaLayerKVCache,
   transformerBlockForward,
   transformerBlockStep,
   type BersaLayerKVCache,
   type BersaTransformerBlockWeights,
-} from "./transformer-block";
+} from "./transformer-block.ts";
 
 export interface BersaModelWeights {
   readonly tokenEmbeddings: Matrix;
