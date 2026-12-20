@@ -277,7 +277,7 @@ describe("BERSA AI Worker binding", () => {
           origin: "https://bersa.test",
           "cf-connecting-ip": "192.0.2.129",
         },
-        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour BERSA" }] }),
+        body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour" }] }),
       }),
       {
         BERSA_AI_BASE_URL: "https://inference.bersa.example",
@@ -749,7 +749,7 @@ describe("BERSA AI Worker binding", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/event-stream");
-    await expect(response.text()).resolves.toContain("Bonjour");
+    await expect(response.text()).resolves.toContain("Je suis BERSA");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const [, healthInit] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(healthInit.method).toBe("GET");
