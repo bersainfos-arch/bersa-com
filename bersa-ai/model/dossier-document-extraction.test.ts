@@ -24,6 +24,16 @@ describe("BERSA dossier document extraction", () => {
     expect(result.trainingEligible).toBe(false);
   });
 
+  it("preserves mathematical symbols, SVG labels and document header/footer text", () => {
+    const html = '<html><body><header>En-tête documentaire</header><main><p>Résultat scientifique</p><math><mi>α</mi><mo>+</mo><mi>β</mi></math><svg><text>Schéma expérimental</text></svg></main><footer>Références documentaires</footer></body></html>';
+    const result = extractBersaDocumentText(html, "text/html", { minimumTextCharacters: 1 });
+    expect(result.text).toContain("α");
+    expect(result.text).toContain("β");
+    expect(result.text).toContain("Schéma expérimental");
+    expect(result.text).toContain("En-tête documentaire");
+    expect(result.text).toContain("Références documentaires");
+  });
+
   it("extracts TEI XML and normalizes paragraph text", () => {
     const xml = '<TEI><teiHeader><fileDesc><titleStmt><title>Chronique historique</title><author>Jean Exemple</author></titleStmt></fileDesc></teiHeader><text><body><p>Ce passage historique documente les transformations institutionnelles et sociales d’une région sur plusieurs décennies.</p></body></text></TEI>';
     const result = extractBersaDocumentText(xml, "application/tei+xml");
