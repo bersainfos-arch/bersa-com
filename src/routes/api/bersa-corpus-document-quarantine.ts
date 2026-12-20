@@ -1251,7 +1251,7 @@ async function handleValidateDocument(request: Request): Promise<Response> {
     return Response.json({ error: "Métadonnées de provenance manquantes : validation suspendue." }, { status: 409 });
   }
   const extractedText = (integrity as { content: string }).content;
-  const hasUsableTrainingText = Boolean(extractedText.trim())
+  const hasUsableTrainingText = extractedText.trim().length >= 40
     && extractedText.trim().toUpperCase() !== "OCR EN ATTENTE"
     && checkedDocument.extractionPending !== true;
   let trainingEligible = false;
@@ -1268,6 +1268,9 @@ async function handleValidateDocument(request: Request): Promise<Response> {
     integrityVerified: true,
     originalIntegrityVerified: integrity.originalIntegrityVerified === true,
     trainingEligible,
+    ...(extractedText.trim().length < 40
+      ? { error: "Texte trop court : au moins 40 caractères extraits sont requis pour l’intégration au corpus." }
+      : {}),
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
 }
