@@ -838,6 +838,12 @@ async function handleQuarantine(request) {
       }, { status: 413 });
     }
     const pendingOcr = storeOriginalOnly && useOcr && suppliedOcrText.length === 0 && (isPdf || isImage);
+    if (!pendingOcr && !useOcr && !String(nativeExtraction.text || "").trim()) {
+      return Response.json({
+        error: "Aucun texte exploitable n'a été extrait de ce fichier. L'original n'a pas été admis au corpus ; vérifiez le fichier ou fournissez une version PDF/texte lisible.",
+        extractionWarnings: nativeExtraction.warnings || [],
+      }, { status: 422 });
+    }
     if (useOcr && !pendingOcr && ((!isPdf && !isImage) || !suppliedOcrText.trim())) {
       return Response.json({
         error: "Le texte OCR est vide. Le fichier original reste conservé et peut être repris.",
