@@ -268,13 +268,15 @@ export async function prepareBersaAsyncDatasetStream(
   }
   const datasetReadRecords: () => AsyncIterable<PreparedCorpusRecord> = options.singleDocumentPilot
     ? async function* () {
-      const sourceRecords: PreparedCorpusRecord[] = [];
-      for await (const record of readRecords()) sourceRecords.push(record);
-      if (sourceRecords.length === 0) {
-        throw new Error("BERSA document-segment pilot requires at least one admitted source document.");
-      }
-      for (const record of sourceRecords) {
+      // Split one source record at a time. Never materialize the full corpus:
+      // the pilot remains bounded-memory regardless of document count/size.
+      let foundSourceRecord = false;
+      for await (const record of readRecords()) {
+        foundSourceRecord = true;
         yield* splitBersaSingleDocumentPilotRecord(record, sequenceLength);
+      }
+      if (!foundSourceRecord) {
+        throw new Error("BERSA document-segment pilot requires at least one admitted source document.");
       }
     }
     : readRecords;
