@@ -760,7 +760,7 @@ async function handleBersaAIResearch(request: Request): Promise<Response> {
   // Enrichir les résultats les plus crédibles sans rendre la recherche bloquante pour la rédaction.
   // Read only the two strongest pages in parallel: richer evidence without
   // letting slow publisher sites hold up the answer.
-  const enrichedSources = await Promise.all(sources.slice(0, 5).map((source) => readSearchPage(source)));
+  const enrichedSources = await Promise.all(sources.slice(0, 4).map((source) => readSearchPage(source)));
   // Keep search snippets when a host is slow or disallows automated page reading.
   const finalSources = rankResearchSources([...enrichedSources, ...sources.slice(2)], query, 30);
   const warnings = settled.flatMap((item) => item.status === "rejected" ? [item.reason instanceof Error ? item.reason.message : "Un moteur de recherche est indisponible."] : []);
