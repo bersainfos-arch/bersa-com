@@ -73,6 +73,22 @@ describe("BERSA Supabase artifact store", () => {
     })).rejects.toThrow("allowlisted");
   });
 
+  it("allows updates only to a validated durable corpus manifest", async () => {
+    const bucket = makeBucket();
+    const store = createBersaSupabaseArtifactStore({ bucket, prefix: "bersa-ai" });
+    const key = "corpora/bersa-general-20261216/manifest.json";
+    const mutable = { "content-type": "application/json", "bersa-mutable": "true" };
+    await store.put(key, new Uint8Array([1]), mutable);
+    await store.put(key, new Uint8Array([2]), mutable);
+    expect(bucket.upload).toHaveBeenLastCalledWith(
+      "bersa-ai/" + key, expect.any(Blob), { contentType: "application/json", upsert: true },
+    );
+    await expect(store.put("corpora/bersa-general-20261216/batches/general/00000001.json",
+      new Uint8Array([3]), { "bersa-mutable": "true" })).rejects.toThrow("allowlisted");
+    await expect(store.put("corpora/../manifest.json", new Uint8Array([4]),
+      { "bersa-mutable": "true" })).rejects.toThrow("key");
+  });
+
   it("returns null for a missing object and propagates other storage errors", async () => {
     const bucket = makeBucket();
     const store = createBersaSupabaseArtifactStore({ bucket });
