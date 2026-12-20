@@ -13,7 +13,7 @@ export interface BersaSupabaseEdgeProviderOptions {
   readonly supabaseUrl: string;
   readonly publishableKey: string;
   /** Full Authorization header from the authenticated incoming Worker request. */
-  readonly authorizationHeader: string;
+  readonly authorizationHeader?: string;
   readonly requestTimeoutMs?: number;
 }
 
@@ -27,13 +27,12 @@ export function createBersaSupabaseEdgeProvider(
 ): BersaProvider {
   const supabaseUrl = options.supabaseUrl.trim().replace(/\/+$/g, "");
   const publishableKey = options.publishableKey.trim();
-  const authorizationHeader = options.authorizationHeader.trim();
+  const authorizationHeader = options.authorizationHeader?.trim() ?? "";
   const endpoint = new URL("/functions/v1/bersa-micro-inference", supabaseUrl).toString();
   const requestTimeoutMs = options.requestTimeoutMs ?? 120_000;
 
-  if (!/^https:\/\//i.test(supabaseUrl) || !publishableKey
-    || !/^Bearer\s+\S+/i.test(authorizationHeader)) {
-    throw new Error("BERSA Supabase Edge provider requires HTTPS, a publishable key and an authenticated user JWT.");
+  if (!/^https:\/\//i.test(supabaseUrl) || !publishableKey) {
+    throw new Error("BERSA Supabase Edge provider requires HTTPS and a publishable key.");
   }
 
   function createRequestSignal(signal?: AbortSignal): {
@@ -74,6 +73,9 @@ export function createBersaSupabaseEdgeProvider(
       return result;
     },
     async *stream(request: BersaGenerationRequest) {
+      if (!/^Bearer\s+\S+/i.test(authorizationHeader)) {
+        throw new BersaAIError("Une session Supabase authentifiée est nécessaire pour le chat BERSA.", 401);
+      }
       const requestSignal = createRequestSignal(request.signal);
       let response: Response;
       try {
@@ -157,7 +159,6 @@ export function createBersaSupabaseEdgeProvider(
         const response = await fetch(endpoint, {
           method: "GET",
           headers: {
-            authorization: authorizationHeader,
             apikey: publishableKey,
             accept: "application/json",
           },
