@@ -78,7 +78,7 @@ export async function assessBersaStoredCorpusAdmission(
     if (!BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === dossierId)
       || !Array.isArray(languages)
       || languages.some((language) => typeof language !== "string"
-        || !/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(language))
+        || !/^(?:und|[a-z]{2,3}(?:-[A-Z]{2})?)$/u.test(language))
       || new Set(languages).size !== languages.length) {
       throw new Error("Invalid BERSA required-language configuration.");
     }
@@ -90,7 +90,7 @@ export async function assessBersaStoredCorpusAdmission(
       throw new Error("Invalid BERSA per-language corpus threshold configuration.");
     }
     for (const [language, count] of Object.entries(languageMinimum)) {
-      if (!/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(language)
+      if (!/^(?:und|[a-z]{2,3}(?:-[A-Z]{2})?)$/u.test(language)
         || !Number.isSafeInteger(count) || count < 1) {
         throw new Error("Invalid BERSA per-language corpus threshold configuration.");
       }
@@ -186,7 +186,7 @@ export async function assessBersaStoredCorpusAdmission(
         } else failures.push(`Partition invalide : ${record.id}.`);
         dossierCounts[batch.dossierId] = (dossierCounts[batch.dossierId] ?? 0) + 1;
         const language = record.language?.trim();
-        if (!language || !/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(language)) {
+        if (!language || !/^(?:und|[a-z]{2,3}(?:-[A-Z]{2})?)$/u.test(language)) {
           failures.push(`Code de langue absent ou invalide : ${record.id}.`);
         } else {
           const counts = languageCountsByDossier[batch.dossierId]!;
