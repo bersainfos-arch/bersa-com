@@ -16,6 +16,8 @@ describe("BERSA experimental answer engine", () => {
     expect(result.mode).toBe("evidence-synthesis");
     expect(result.text).toContain("transparence");
     expect(result.text).toContain("[1]");
+    expect(result.text).toContain("Voici l’essentiel");
+    expect(result.text).not.toContain("- La gouvernance");
   });
 
   it("uses the user's private BERSA library without mislabeling it as a web source", () => {
