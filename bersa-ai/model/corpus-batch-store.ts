@@ -106,9 +106,13 @@ function parseManifest(bytes: Uint8Array, corpusId: string, prefix: string): Ber
         || typeof diagnostic.recordedAt !== "string" || !Number.isFinite(Date.parse(diagnostic.recordedAt))
         || !Number.isSafeInteger(diagnostic.rejectedCount) || diagnostic.rejectedCount < 1
         || !Array.isArray(diagnostic.reasons) || diagnostic.reasons.length > 20
-        || diagnostic.reasons.some((item) => !item || typeof item.reason !== "string"
-          || !item.reason.trim() || item.reason.length > 240
-          || !Number.isSafeInteger(item.count) || item.count < 1)) {
+        || diagnostic.reasons.some((item: unknown) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) return true;
+          const reason = (item as Record<string, unknown>)["reason"];
+          const count = (item as Record<string, unknown>)["count"];
+          return typeof reason !== "string" || !reason.trim() || reason.length > 240
+            || !Number.isSafeInteger(count) || Number(count) < 1;
+        })) {
         throw new Error("Invalid BERSA corpus rejection diagnostic entry.");
       }
     }
