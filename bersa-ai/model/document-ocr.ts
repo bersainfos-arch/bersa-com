@@ -195,7 +195,11 @@ async function runBersaDocumentOcrInternal(
                 if (!context) throw new Error("Canvas indisponible pour l’OCR PDF.");
                 await page.render({ canvas, canvasContext: context, viewport }).promise;
                 const result = await recognizeWithWorker(worker, canvas);
-                pageText = result.text;
+                // Preserve short native fragments (page numbers, headings,
+                // footnotes) instead of discarding them when OCR is needed for
+                // the scanned body of the same page. OCR sees the rendered page,
+                // not the PDF text layer, so the two representations are distinct.
+                pageText = [nativeText, result.text].filter(Boolean).join("\\n");
                 confidence = result.confidence;
               } finally {
                 // Release large phone canvas backing stores even when rendering
