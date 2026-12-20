@@ -27,7 +27,7 @@ import type { DifferentiableBersaModelWeights } from "./autograd-model";
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
 import { encodeBersaTokenizer } from "./tokenizer-checkpoint";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
-import { assertBersaGeneratedAsyncExampleCoverage } from "./training-example-coverage";
+import { assertBersaGeneratedAsyncExampleCoverage, assertBersaHeldOutExampleCoverage } from "./training-example-coverage";
 
 export interface BersaStoredCorpusTrainingOptions extends BersaStoredCorpusAdmissionOptions {
   readonly store: BersaArtifactStore;
@@ -101,6 +101,9 @@ export interface BersaStreamingStoredCorpusTrainingOptions extends BersaStoredCo
   readonly maximumTokenizerArtifactBytes?: number;
   /** Minimum generated train examples for each required dossier (default: 1,000). */
   readonly minimumTrainingExamplesPerDossier?: number;
+  /** Minimum independently held-out next-token examples in each evaluation split. */
+  readonly minimumValidationExamples?: number;
+  readonly minimumTestExamples?: number;
   /** Dossiers required for the current training batch; pilot mode infers its sole dossier. */
   readonly requiredDossierIds?: readonly string[];
   /** Optional live host sampler, called after tokenizer construction and before weight allocation. */
@@ -167,9 +170,14 @@ export async function trainBersaStreamingFromStoredCorpus(
   };
   const validationCounts = await countByRecord(dataset.createValidationExamples);
   const testCounts = await countByRecord(dataset.createTestExamples);
-  if (validationCounts.size === 0 || testCounts.size === 0) {
-    throw new Error("BERSA training blocked before weight allocation: non-empty, non-overlapping validation and test examples are required.");
-  }
+  const validationExampleCount = [...validationCounts.values()].reduce((total, count) => total + count, 0);
+  const testExampleCount = [...testCounts.values()].reduce((total, count) => total + count, 0);
+  assertBersaHeldOutExampleCoverage(
+    validationExampleCount,
+    testExampleCount,
+    options.minimumValidationExamples ?? 1,
+    options.minimumTestExamples ?? 1,
+  );
   if (datasetOptions.singleDocumentPilot) {
     const sourceDocumentIds: string[] = [];
     for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
