@@ -121,7 +121,7 @@ export async function ingestBersaDossierJsonlToStore(
       ...record,
       dossierId,
     }));
-    const batchNumber = options.appendOnly ? nextAppendBatchNumber : batch.batchNumber;
+    let batchNumber = options.appendOnly ? nextAppendBatchNumber : batch.batchNumber;
     const existingBatchIndex = options.appendOnly ? -1 : latest?.batches.findIndex((item) =>
       item.dossierId === dossierId && item.batchNumber === batchNumber) ?? -1;
     let duplicateBaseline = latest;
@@ -175,6 +175,18 @@ export async function ingestBersaDossierJsonlToStore(
       continue;
     }
 
+    if (options.appendOnly) {
+      // A previous interrupted import can leave an immutable batch object
+      // that was uploaded before its manifest entry was committed. Never
+      // overwrite that orphan: reserve the next unused batch key and keep
+      // every existing object intact.
+      const batchPrefix = `${options.storage.prefix}/${options.storage.corpusId}/batches/${dossierId}/`;
+      while (await options.store.get(batchPrefix + String(batchNumber).padStart(8, "0") + ".json")) {
+        batchNumber += 1;
+        if (!Number.isSafeInteger(batchNumber)) throw new Error("BERSA corpus batch sequence exhausted.");
+      }
+      nextAppendBatchNumber = batchNumber;
+    }
     latest = await appendBersaPreparedCorpusBatch(options.store, options.storage, {
       dossierId,
       batchNumber,
@@ -191,7 +203,7 @@ export async function ingestBersaDossierJsonlToStore(
         reasons: [...batchReasonCounts.entries()].map(([reason, count]) => ({ reason, count })),
       });
     }
-    if (options.appendOnly) nextAppendBatchNumber += 1;
+    if (options.appendOnly) nextAppendBatchNumber = batchNumber + 1;
     if (existingBatchIndex < 0) {
       newlyAcceptedRecords += accepted.length;
       newlyRejectedRecords += rejectedCount;
