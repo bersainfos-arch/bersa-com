@@ -50,7 +50,7 @@ export async function retrieveAndExtractBersaDocument(
       extraction = { ...extraction, warnings: [...extraction.warnings, ...docx.messages.map((item) => "DOCX : " + item.message)] };
     }
   } else if (isTextual(retrieved.mediaType)) {
-    const decoded = decodeBersaDocumentBytes(retrieved.bytes, retrieved.mediaType);
+    const decoded = decodeBersaDocumentBytes(retrieved.bytes, retrieved.sourceContentType || retrieved.mediaType);
     extraction = extractBersaDocumentText(decoded.text, retrieved.mediaType, options.text);
     if (decoded.encoding !== "utf-8") {
       extraction = { ...extraction, warnings: [...extraction.warnings, "Encodage source détecté : " + decoded.encoding + "."] };
