@@ -412,9 +412,7 @@ export async function appendBersaPreparedCorpusBatch(
     batches: [...previous, batch],
     acceptedRecords: (current?.acceptedRecords ?? 0) + batch.recordCount,
     rejectedRecords: (current?.rejectedRecords ?? 0) + batch.rejectedCount,
-    ...(current?.removedRecordIds?.length ? {
-      removedRecordIds: current.removedRecordIds.filter((id) => !batchIds.has(id)),
-    } : {}),
+    ...(current?.removedRecordIds?.length ? { removedRecordIds: current.removedRecordIds } : {}),
     ...(current?.rejectionDiagnostics ? { rejectionDiagnostics: current.rejectionDiagnostics } : {}),
   };
   await store.put(manifestKey, new TextEncoder().encode(JSON.stringify(next)), {
