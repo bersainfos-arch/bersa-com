@@ -33,7 +33,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          BERSA_AI_STORAGE_BUCKET: ${{ secrets.BERSA_AI_STORAGE_BUCKET }}
+          BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
         run: bun run bersa:supabase:preflight
       - name: Découvrir des sources web dans les dix dossiers et enregistrer les métadonnées
         env:
