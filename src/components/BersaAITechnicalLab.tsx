@@ -1100,7 +1100,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
           const content = result.content.trim();
           const metadata = result.document;
           const metadataProblems: string[] = [];
-          if (!content.trim()) metadataProblems.push("aucun texte extrait ; reprendre le document original");
           if (result.integrityVerified !== true) metadataProblems.push("empreinte du texte non confirmée par le serveur");
           if (result.originalIntegrityVerified !== true) metadataProblems.push("empreinte du fichier original non confirmée");
           if (metadata.documentId !== documentId) metadataProblems.push("identifiant documentaire incohérent");
@@ -1440,7 +1439,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
             const file = event.currentTarget.files?.[0];
             if (!file) return;
             const extension = file.name.split(".").pop()?.toLowerCase() || "";
-            const inferredType = extension === "pdf" ? "application/pdf" : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : extension === "html" || extension === "htm" ? "text/html" : extension === "xhtml" ? "application/xhtml+xml" : extension === "xml" ? "application/xml" : extension === "json" ? "application/json" : extension === "csv" ? "text/csv" : extension === "md" || extension === "markdown" ? "text/markdown" : extension === "tsv" ? "text/tab-separated-values" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : "text/plain";
+            const inferredType = extension === "pdf" ? "application/pdf" : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : extension === "html" || extension === "htm" ? "text/html" : extension === "xhtml" ? "application/xhtml+xml" : extension === "xml" ? "application/xml" : extension === "json" ? "application/json" : extension === "csv" ? "text/csv" : extension === "md" || extension === "markdown" ? "text/markdown" : extension === "tsv" ? "text/tab-separated-values" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : "application/octet-stream";
             setQuarantinePdfFile(file);
             setQuarantineContentType(file.type && file.type !== "application/octet-stream" ? file.type : inferredType);
             setQuarantineContent("");
