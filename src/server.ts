@@ -363,6 +363,14 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
             })
           : undefined;
     if (provider) {
+      if (supabaseEdgeConfigured && !(await provider.health())) {
+        // Keep the chat responsive while the native model is not yet activated.
+        // This fallback is local evidence synthesis, never a third-party LLM.
+        return createExperimentalBersaStreamResponse(
+          messages as Array<{ role: "user" | "assistant"; content: string }>,
+          researchContext,
+        );
+      }
       const iterator = provider.stream({
         messages: [{ role: "system", content: systemInstruction }, ...messages] as Array<{ role: "system" | "user" | "assistant"; content: string }>,
         temperature: Number.isFinite(payload.temperature)
