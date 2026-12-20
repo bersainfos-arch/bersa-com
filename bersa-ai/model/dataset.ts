@@ -284,6 +284,7 @@ async function planBersaMissingEvaluationPartitions(
     split: CorpusSplit;
     recordIds: string[];
     dossierIds: Set<string>;
+    characterCount: number;
   }>();
   for await (const record of readRecords()) {
     const sourceGroupFingerprint = bersaRecordSourceGroupFingerprint(record);
@@ -295,9 +296,11 @@ async function planBersaMissingEvaluationPartitions(
       split: record.split,
       recordIds: [],
       dossierIds: new Set<string>(),
+      characterCount: 0,
     };
     group.recordIds.push(record.id);
     group.dossierIds.add(record.dossierId ?? "general");
+    group.characterCount += record.text.length;
     groups.set(sourceGroupFingerprint, group);
   }
   if (groups.size === 0) throw new Error("BERSA corpus has no admitted source groups.");
@@ -329,6 +332,14 @@ async function planBersaMissingEvaluationPartitions(
         ),
       );
       candidates.sort((left, right) => {
+        // Prefer the largest complete source groups for held-out evaluation.
+        // A one-group split containing a tiny document can yield only one
+        // next-token example and falsely stall an otherwise useful corpus.
+        // Whole canonical groups remain indivisible; this is not text-level
+        // sampling and never introduces cross-split source leakage.
+        if (left[1].characterCount !== right[1].characterCount) {
+          return right[1].characterCount - left[1].characterCount;
+        }
         const leftCapacity = Math.min(...[...left[1].dossierIds].map(
           (id) => remainingTrainGroupsByDossier.get(id) ?? 0,
         ));
