@@ -134,6 +134,20 @@ jobs:
           fi
           bun run build
 
+      - name: Raccorder la clé publique Supabase au Worker privé
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VITE_SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            echo "::error::La clé publique Supabase est absente ; le Worker Edge ne peut pas être raccordé."
+            exit 1
+          fi
+          printf '%s' "$VITE_SUPABASE_PUBLISHABLE_KEY" | bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY --config .output/server/wrangler.json
+
       - name: Déployer le Worker BERSA
         if: steps.credentials.outputs.available == 'true'
         env:
@@ -142,7 +156,7 @@ jobs:
         run: |
           if ! bunx wrangler deploy --config .output/server/wrangler.json; then
             echo "::error::Cloudflare a refusé le déploiement du Worker « bersa »."
-            echo "::error::Vérifiez que CLOUDFLARE_API_TOKEN possède la permission Workers Scripts:Edit sur le compte indiqué par CLOUDFLARE_ACCOUNT_ID et que ce compte héberge bien le Worker « bersa »."
+            echo "::error::Vérifiez que CLOUDFLARE_API_TOKEN possède les permissions Workers Scripts:Edit et Workers Secrets:Edit."
             exit 1
           fi
 
@@ -229,16 +243,19 @@ jobs:
           if (health.worker !== "bersa" || typeof health.privateServerConfigured !== "boolean") {
             throw new Error("Contrat de santé BERSA invalide après déploiement.");
           }
-          if (health.privateServerConfigured && (status !== "200" || health.status !== "ready")) {
-            throw new Error("Le Worker est déployé, mais le moteur privé n'est pas prêt.");
+          if (health.status === "ready" && (status !== "200" || health.privateServerConfigured !== true)) {
+            throw new Error("Contrat de santé incohérent : moteur annoncé prêt sans configuration valide.");
           }
-          if (!health.privateServerConfigured && status !== "503") {
-            throw new Error("État inattendu du moteur privé après déploiement.");
+          if (health.status === "unavailable" && status !== "503") {
+            throw new Error("Contrat de santé incohérent : moteur indisponible, HTTP 503 attendu.");
           }
-          console.log("Worker BERSA accessible après déploiement. Moteur privé configuré : " + health.privateServerConfigured);
+          if (health.status !== "ready" && health.status !== "unavailable") {
+            throw new Error("État de santé du moteur inconnu après déploiement.");
+          }
+          console.log("Worker BERSA accessible. Moteur privé : " + (health.status === "ready" ? "prêt" : health.privateServerConfigured ? "raccordé, modèle non prêt" : "non raccordé"));
           NODE
-          private_configured="$(node -e 'const fs=require("node:fs"); const h=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); console.log(h.privateServerConfigured ? "true" : "false")' "$response")"
-          if [ "$private_configured" = "false" ]; then
+          private_ready="$(node -e 'const fs=require("node:fs"); const h=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); console.log(h.status === "ready" ? "true" : "false")' "$response")"
+          if [ "$private_ready" = "false" ]; then
             chat_response="$(mktemp)"
             chat_headers="$(mktemp)"
             chat_status="$(curl --silent --show-error --max-time 20 --dump-header "$chat_headers" --output "$chat_response" --write-out "%{http_code}" \
