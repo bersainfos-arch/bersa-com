@@ -79,7 +79,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           documentSearchSources?: ResearchSource[]; documentSearchWarnings?: string[];
           documentSearchGoogleUrl?: string; selectedSource?: ResearchSource | null;
           selectedQuarantineDocumentIds?: string[]; qualityReport?: Array<{ documentId: string; title: string; valid: boolean; detail: string }>;
-          corpusIntegrationResult?: typeof corpusIntegrationResult; corpusDossier?: string; corpusId?: string;
+          corpusIntegrationResult?: typeof corpusIntegrationResult; corpusDossier?: string;
           researchCandidates?: ResearchCandidate[]; researchSelectedId?: string; quarantineMessage?: string;
         };
         if (Number.isInteger(saved.workflowStep) && saved.workflowStep! >= 1 && saved.workflowStep! <= 5) setWorkflowStep(saved.workflowStep!);
@@ -93,7 +93,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
         if (Array.isArray(saved.qualityReport)) setQualityReport(saved.qualityReport);
         if (saved.corpusIntegrationResult) setCorpusIntegrationResult(saved.corpusIntegrationResult);
         if (typeof saved.corpusDossier === "string") setCorpusDossier(saved.corpusDossier);
-        if (typeof saved.corpusId === "string") setCorpusId(saved.corpusId);
         if (Array.isArray(saved.researchCandidates)) setResearchCandidates(saved.researchCandidates);
         if (typeof saved.researchSelectedId === "string") setResearchSelectedId(saved.researchSelectedId);
         if (typeof saved.quarantineMessage === "string") setQuarantineMessage(saved.quarantineMessage);
