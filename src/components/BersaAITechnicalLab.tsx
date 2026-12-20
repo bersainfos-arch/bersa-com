@@ -1219,7 +1219,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       // Legacy entries may not have a private original copy. Offer the exact
       // source URL saved during step one rather than silently failing.
       const sourceUrl = document.final_url || document.requested_url;
-      if (sourceUrl && /^https?:\\/\\//i.test(sourceUrl)) {
+      if (sourceUrl && /^https?:\/\//i.test(sourceUrl)) {
         window.open(sourceUrl, "_blank", "noopener,noreferrer");
         setQuarantineMessage("Copie originale indisponible dans le stockage privé : lien de la première étape ouvert.");
       } else {
