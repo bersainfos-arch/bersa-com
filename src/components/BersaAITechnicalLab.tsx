@@ -31,7 +31,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [qualityReport, setQualityReport] = useState<Array<{ documentId: string; title: string; valid: boolean; detail: string }>>([]);
   const [qualityBusy, setQualityBusy] = useState(false);
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
-  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; trainingImportErrors: Array<{ dossierId: string; error: string }>; trainingImportDiagnostics: Array<{ dossierId: string; newlyRejectedRecords: number; preparationDuplicates: number }>; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
+  const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; trainingImportErrors: Array<{ dossierId: string; error: string }>; trainingImportDiagnostics: Array<{ dossierId: string; newlyRejectedRecords: number; preparationDuplicates: number; rejectionReasons?: Array<{ reason: string; count: number }> }>; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
   const [researchCandidates, setResearchCandidates] = useState<ResearchCandidate[]>([]);
   const [researchSelectedId, setResearchSelectedId] = useState("");
@@ -109,12 +109,16 @@ export function BersaAITechnicalLab({ owner }: Props) {
                   Boolean(item && typeof item.dossierId === "string" && typeof item.error === "string"))
               : [],
             trainingImportDiagnostics: Array.isArray(legacyResult.trainingImportDiagnostics)
-              ? legacyResult.trainingImportDiagnostics.filter((item): item is { dossierId: string; newlyRejectedRecords: number; preparationDuplicates: number } =>
+              ? legacyResult.trainingImportDiagnostics.filter((item): item is { dossierId: string; newlyRejectedRecords: number; preparationDuplicates: number; rejectionReasons?: Array<{ reason: string; count: number }> } =>
                   Boolean(item && typeof item.dossierId === "string"))
                   .map((item) => ({
                     dossierId: item.dossierId,
                     newlyRejectedRecords: Number(item.newlyRejectedRecords) || 0,
                     preparationDuplicates: Number(item.preparationDuplicates) || 0,
+                    rejectionReasons: Array.isArray(item.rejectionReasons)
+                      ? item.rejectionReasons.filter((reason) => reason && typeof reason.reason === "string")
+                        .slice(0, 12).map((reason) => ({ reason: reason.reason.slice(0, 240), count: Number(reason.count) || 0 }))
+                      : [],
                   }))
               : [],
             documents: Array.isArray(legacyResult.documents)
@@ -1125,7 +1129,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         dossierCount?: number; collectionId?: string; trainingEligible?: boolean; indexed?: boolean; trainingPreparedCount?: number;
         trainingCorpusTotalRecords?: number;
         trainingImportErrors?: Array<{ dossierId: string; error: string }>;
-        trainingImports?: Array<{ dossierId: string; newlyRejectedRecords?: number; preparationDuplicates?: number }>;
+        trainingImports?: Array<{ dossierId: string; newlyRejectedRecords?: number; preparationDuplicates?: number; rejectionReasons?: Array<{ reason: string; count: number }> }>;
         documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
       };
       if (!response.ok || result.indexed !== true) {
@@ -1143,6 +1147,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
           dossierId: item.dossierId,
           newlyRejectedRecords: Number(item.newlyRejectedRecords) || 0,
           preparationDuplicates: Number(item.preparationDuplicates) || 0,
+          rejectionReasons: Array.isArray(item.rejectionReasons)
+            ? item.rejectionReasons.filter((reason) => reason && typeof reason.reason === "string")
+              .slice(0, 12).map((reason) => ({ reason: reason.reason.slice(0, 240), count: Number(reason.count) || 0 }))
+            : [],
         })) : [],
         documents: result.documents || [],
       });
@@ -1493,7 +1501,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           </div>
           {(corpusIntegrationResult.trainingImportDiagnostics ?? []).some((item) => item.newlyRejectedRecords > 0 || item.preparationDuplicates > 0) && <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="text-xs font-semibold text-amber-900">Contrôle des enregistrements du corpus</p>
-            {(corpusIntegrationResult.trainingImportDiagnostics ?? []).map((item) => <p key={item.dossierId} className="text-xs leading-5 text-amber-800">{dossierLabel(item.dossierId)} : {item.newlyRejectedRecords} rejet(s) technique(s), {item.preparationDuplicates} doublon(s) écarté(s).</p>)}
+            {(corpusIntegrationResult.trainingImportDiagnostics ?? []).map((item) => <div key={item.dossierId} className="text-xs leading-5 text-amber-800"><p>{dossierLabel(item.dossierId)} : {item.newlyRejectedRecords} rejet(s) technique(s), {item.preparationDuplicates} doublon(s) écarté(s).</p>{(item.rejectionReasons ?? []).map((reason, index) => <p key={item.dossierId + "-reason-" + index} className="pl-2">• {reason.count} × {reason.reason}</p>)}</div>)}
           </div>}
           {(corpusIntegrationResult.trainingImportErrors ?? []).length > 0 && <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
             <p className="text-xs font-semibold text-red-900">Préparation du corpus incomplète</p>
