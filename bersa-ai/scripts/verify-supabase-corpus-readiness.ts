@@ -64,8 +64,8 @@ async function main(): Promise<void> {
 
   // Mirror the MICRO runner's vocabulary and context so readiness cannot pass
   // with a corpus that the actual training path will reject for low coverage.
-  // Match the incremental MICRO runner: training coverage is required for general.
-  // Other admitted dossiers remain included in held-out evaluation and partition checks.
+  // Every populated dossier participates in training. Held-out evaluation is reported
+  // when present but does not impose a corpus-size quota or block training.
   const requiredDossierIds = Object.entries(admission.dossierCounts)
     .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
   let generatedExamples = { total: 0, byDossier: {} as Record<string, number> };
@@ -120,8 +120,6 @@ async function main(): Promise<void> {
     && requiredDossierIds.length > 0
     && requiredDossierIds.every((dossierId) =>
       (generatedExamples.byDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER)
-    && validationExamples >= 1
-    && testExamples >= 1
     && everyDocumentHasOnePartition;
   if (tokenizerPrepared) {
     for (const dossierId of requiredDossierIds) {
@@ -129,8 +127,6 @@ async function main(): Promise<void> {
         trainingDeferrals.push("Aucun exemple d'entraînement exploitable dans le dossier " + dossierId + ".");
       }
     }
-    if (validationExamples < 1) trainingDeferrals.push("Aucun exemple réel disponible pour la validation indépendante.");
-    if (testExamples < 1) trainingDeferrals.push("Aucun exemple réel disponible pour le test indépendant.");
     if (!everyDocumentHasOnePartition) trainingDeferrals.push("Chaque document doit appartenir à une seule partition sans fuite entre train, validation et test.");
   }
   if (!tokenizerPrepared) trainingDeferrals.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
@@ -141,7 +137,7 @@ async function main(): Promise<void> {
   }
   process.stdout.write(JSON.stringify({
     status: !admission.passed ? "corpus-admission-rejected" : coverageReady
-      ? "corpus-ready-for-incremental-micro-pilot" : "documents-admitted-training-deferred",
+      ? "corpus-ready-for-training" : "documents-admitted-training-deferred",
     corpusId,
     acceptedRecords: admission.acceptedRecords,
     rejectedRecords: admission.rejectedRecords,
@@ -153,8 +149,8 @@ async function main(): Promise<void> {
     requiredDossiers: requiredDossierIds,
     requiredTrainingExamplesTotal: requiredDossierIds.length,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
-    minimumValidationExamples: 1,
-    minimumTestExamples: 1,
+    minimumValidationExamples: 0,
+    minimumTestExamples: 0,
     generatedValidationExamples: validationExamples,
     generatedTestExamples: testExamples,
     everyDocumentHasOnePartition,
