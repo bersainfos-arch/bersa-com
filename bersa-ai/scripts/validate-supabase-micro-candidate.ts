@@ -181,8 +181,11 @@ async function main(): Promise<void> {
     const validationDossierIds = trainingReport.finalValidation.dossiers.map((group) => group.id).sort();
     const actualLanguageIds = validation.byLanguage.map((group) => group.groupId).sort();
     const actualDossierIds = validation.byDossier.map((group) => group.groupId).sort();
+    const frenchValidationExamples = validation.byLanguage.find((group) => group.groupId === "fr")?.examples ?? 0;
+    const frenchTestExamples = test.byLanguage.find((group) => group.groupId === "fr")?.examples ?? 0;
     if (validation.overall.examples !== validationReportExamples
       || validation.overall.examples < 100 || test.overall.examples < 100
+      || frenchValidationExamples < 100 || frenchTestExamples < 100
       || validation.overall.perplexity === null || validation.overall.perplexity > 100
       || test.overall.perplexity === null || test.overall.perplexity > 100
       || !closeEnough(validation.overall.loss, trainingReport.finalValidation.loss)
@@ -196,7 +199,8 @@ async function main(): Promise<void> {
         "BERSA candidate failed independent evaluation: validation=" + validation.overall.examples
         + " examples / perplexity " + String(validation.overall.perplexity)
         + ", test=" + test.overall.examples + " examples / perplexity " + String(test.overall.perplexity)
-        + ". Both splits require at least 100 examples and perplexity at most 100.",
+        + ", French validation/test examples=" + frenchValidationExamples + "/" + frenchTestExamples
+        + ". Both splits require at least 100 examples, at least 100 French examples each, and perplexity at most 100.",
       );
     }
 
