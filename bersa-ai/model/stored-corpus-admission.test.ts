@@ -174,6 +174,26 @@ describe("BERSA stored corpus admission", () => {
     expect(report.failures.some((failure) => /droits|preuve|validation humaine/i.test(failure))).toBe(false);
   });
 
+  it("admits a persisted document whose source language is undetermined", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "undetermined-language-admission" };
+    const dossier = BERSA_TRAINING_DOSSIERS[0]!;
+    const prepared = prepareTrainingCorpus([record("und-language-doc", dossier.id, "und")]).records
+      .map((item) => ({ ...item, dossierId: dossier.id }));
+    expect(prepared).toHaveLength(1);
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: dossier.id, batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: prepared, rejectedCount: 0,
+    });
+    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+      minimumRecordsPerDossier: 1, minimumTrainingRecords: 0,
+      minimumValidationRecords: 0, minimumTestRecords: 0,
+      requiredLanguagesByDossier: { [dossier.id]: ["und"] },
+    });
+    expect(report.passed).toBe(true);
+    expect(report.languageCountsByDossier[dossier.id]?.["und"]).toBe(1);
+  });
+
   it("blocks legacy persisted batches until a SHA-256 payload fingerprint is published", async () => {
     const values = new Map<string, Uint8Array>();
     const store: BersaArtifactStore = {
