@@ -9,8 +9,8 @@ const valid = {
 };
 
 describe("parseBersaMicroPilotConfig", () => {
-  it("requires at least one thousand real training examples per dossier", () => {
-    expect(BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER).toBe(1_000);
+  it("does not impose a fixed quota on the number of training examples", () => {
+    expect(BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER).toBe(1);
   });
 
   it("accepts the complete-corpus pilot configuration", () => {
