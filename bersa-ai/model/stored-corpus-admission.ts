@@ -38,6 +38,12 @@ export interface BersaStoredCorpusAdmissionReport {
   readonly languageCountsByDossier: Readonly<Record<string, Readonly<Record<string, number>>>>;
   readonly missingAttribution: number;
   readonly missingSourceUrl: number;
+  readonly rejectionDiagnostics: readonly {
+    readonly dossierId: string;
+    readonly recordedAt: string;
+    readonly rejectedCount: number;
+    readonly reasons: readonly { readonly reason: string; readonly count: number }[];
+  }[];
   readonly failures: readonly string[];
 }
 
@@ -238,6 +244,7 @@ export async function assessBersaStoredCorpusAdmission(
     languageCountsByDossier,
     missingAttribution,
     missingSourceUrl,
+    rejectionDiagnostics: manifest?.rejectionDiagnostics ?? [],
     failures: [...new Set(failures)],
   };
 }
