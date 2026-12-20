@@ -170,7 +170,7 @@ export function importBersaDossierJsonl(
       ...(typeof parsed["candidateId"] === "string" ? { candidateId: parsed["candidateId"] } : {}),
       ...(typeof parsed["quarantineDocumentId"] === "string" ? { quarantineDocumentId: parsed["quarantineDocumentId"] } : {}),
       ...(typeof parsed["attribution"] === "string" ? { attribution: parsed["attribution"] } : {}),
-      ...(isObject(parsed["sourceMetadata"]) ? { sourceMetadata: parsed["sourceMetadata"] as CorpusInputRecord["sourceMetadata"] } : {}),
+      ...(isObject(parsed["sourceMetadata"]) ? { sourceMetadata: parsed["sourceMetadata"] as NonNullable<CorpusInputRecord["sourceMetadata"]> } : {}),
       ...(parsed["rightsReview"] && typeof parsed["rightsReview"] === "object" && !Array.isArray(parsed["rightsReview"])
         ? { rightsReview: parsed["rightsReview"] as NonNullable<CorpusInputRecord["rightsReview"]> } : {}),
       ...(typeof parsed["userConsent"] === "boolean" ? { userConsent: parsed["userConsent"] } : {}),
