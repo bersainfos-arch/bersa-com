@@ -21,6 +21,21 @@ export interface BersaModelConfig {
   readonly parameterDtype: "float32";
 }
 
+export const BERSA_MICRO_CONFIG: BersaModelConfig = Object.freeze({
+  name: "BERSA-MICRO",
+  architecture: "decoder-only-transformer",
+  vocabularySize: 32_000,
+  hiddenSize: 32,
+  layerCount: 2,
+  attentionHeadCount: 2,
+  feedForwardSize: 128,
+  maximumSequenceLength: 2_048,
+  tiedTokenEmbeddings: true,
+  normalization: "layernorm",
+  positionEncoding: "learned",
+  parameterDtype: "float32",
+});
+
 export const BERSA_110M_CONFIG: BersaModelConfig = Object.freeze({
   name: "BERSA-LM-110M",
   architecture: "decoder-only-transformer",
