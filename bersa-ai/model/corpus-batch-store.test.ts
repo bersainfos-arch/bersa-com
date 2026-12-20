@@ -442,4 +442,49 @@ describe("BERSA durable corpus batch store", () => {
       .rejects.toThrow("invalid prepared record");
   });
 
+  it("creates a durable document index for every admitted source", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "document-index" };
+    const indexedRecord: PreparedCorpusRecord = {
+      ...record,
+      sourceMetadata: { mediaType: "application/pdf", pageCount: 12 },
+    };
+    await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [indexedRecord], rejectedCount: 0,
+    });
+    const bytes = await store.get("corpus/document-index/index/documents/record-1.json");
+    expect(bytes).not.toBeNull();
+    const index = JSON.parse(new TextDecoder().decode(bytes!));
+    expect(index).toMatchObject({
+      format: "BERSA-CORPUS-DOCUMENT-INDEX",
+      documentId: "record-1",
+      dossierId: "science",
+      contentFingerprint: record.contentFingerprint,
+      mediaType: "application/pdf",
+      characterCount: record.text.length,
+    });
+    expect(index.contentKey).toBe("corpus/document-index/batches/science/00000001.json");
+  });
+
+  it("repairs malformed deduplication pointers instead of blocking a valid document", async () => {
+    const store = new MemoryStore();
+    const options = { prefix: "corpus", corpusId: "repair-index" };
+    store.values.set("corpus/repair-index/index/ids/record-1.json", new TextEncoder().encode("{broken"));
+    store.values.set(
+      "corpus/repair-index/index/content/" + encodeURIComponent(record.contentFingerprint) + ".json",
+      new TextEncoder().encode(JSON.stringify({ invalid: true })),
+    );
+    const result = await filterBersaCorpusDuplicates(store, options, [record], null);
+    expect(result.records).toEqual([record]);
+    expect(result.duplicates).toHaveLength(0);
+    await appendBersaPreparedCorpusBatch(store, options, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    });
+    const repaired = await store.get("corpus/repair-index/index/documents/record-1.json");
+    expect(repaired).not.toBeNull();
+    expect(JSON.parse(new TextDecoder().decode(repaired!)).documentId).toBe("record-1");
+  });
+
 });
