@@ -28,6 +28,11 @@ describe("BERSA corpus preparation", () => {
     expect(detectBersaDocumentLanguage(english)).toBe("en");
     expect(detectBersaDocumentLanguage("Texte très court.")).toBe("und");
   });
+  it("recognizes formal French legal and administrative prose", () => {
+    const legalFrench = "Conformément aux dispositions du présent article, les personnes qui sont concernées par cette mesure doivent, lorsque cela est nécessaire, présenter leur demande auprès de l'autorité compétente. Toutefois, elles peuvent également saisir la juridiction qui est compétente selon les règles prévues par la loi. ".repeat(3);
+    expect(detectBersaDocumentLanguage(legalFrench)).toBe("fr");
+  });
+
   it("normalizes line endings and repeated whitespace", () => {
     expect(normalizeCorpusText("  Bonjour\r\n\r\n monde   ici  ")).toBe("Bonjour\n\nmonde ici");
   });
