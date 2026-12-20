@@ -3,7 +3,6 @@
  * This function is never scheduled or exposed as a public HTTP route.
  */
 import { getBersaServerSupabaseArtifactStore } from "./supabase-artifact-store.server";
-import { rebuildBersaCorpusDocumentIndexes } from "./corpus-batch-store";
 import {
   ingestBersaDossierJsonlToStore,
   type BersaJsonlStoreIngestionOptions,
@@ -21,12 +20,11 @@ export async function ingestBersaDossierJsonlToDedicatedStore(
   bucketName?: string,
 ) {
   const store = getBersaServerSupabaseArtifactStore(bucketName);
-  const report = await ingestBersaDossierJsonlToStore(dossierId, chunks, {
+  // Per-document ID, fingerprint and document pointers are committed by
+  // appendBersaPreparedCorpusBatch. Do not scan and rewrite the entire corpus
+  // inside this Worker invocation: that makes subrequests grow with corpus size.
+  return ingestBersaDossierJsonlToStore(dossierId, chunks, {
     ...options,
     store,
   });
-  // Backfill and repair every document pointer from the committed manifest.
-  // This also restores indexes for legacy records and interrupted prior imports.
-  const documentIndex = await rebuildBersaCorpusDocumentIndexes(store, options.storage);
-  return { ...report, documentIndex };
 }
