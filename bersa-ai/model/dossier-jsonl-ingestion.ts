@@ -76,16 +76,21 @@ export async function ingestBersaDossierJsonlToStore(
   for await (const batch of streamBersaDossierJsonlChunks(dossierId, chunks, options)) {
     const eligible: BersaCorpusImportInput[] = [];
     let sourceUrlRejected = 0;
+    let candidateIdRejected = 0;
     for (const record of batch.records as readonly BersaJsonlCorpusInput[]) {
-      if ((requireSourceUrl && !record.sourceUrl?.trim()) || !record.candidateId) {
-        sourceUrlRejected += 1;
+      const missingUrl = requireSourceUrl && !record.sourceUrl?.trim();
+      const missingCandidate = !record.candidateId;
+      if (missingUrl || missingCandidate) {
+        if (missingUrl) sourceUrlRejected += 1;
+        if (missingCandidate) candidateIdRejected += 1;
         continue;
       }
       eligible.push(record as BersaCorpusImportInput);
     }
 
     for (const issue of batch.issues) addRejectionReason(issue.reason);
-    if (sourceUrlRejected > 0) addRejectionReason("URL source ou identifiant de candidat absent.", sourceUrlRejected);
+    if (sourceUrlRejected > 0) addRejectionReason("URL de provenance absente : une source traçable est obligatoire.", sourceUrlRejected);
+    if (candidateIdRejected > 0) addRejectionReason("Identifiant de candidat absent : la source ne peut pas être reliée au registre.", candidateIdRejected);
     const prepared = await prepareBersaCorpusImport(eligible, maximumCharacters);
     for (const rejection of prepared.rejected) addRejectionReason(rejection.reason);
     if (prepared.duplicatesRemoved > 0) addRejectionReason("Contenu identique à un autre document de ce lot.", prepared.duplicatesRemoved);
@@ -121,7 +126,7 @@ export async function ingestBersaDossierJsonlToStore(
     const accepted = duplicateCheck.records;
     const persistentDuplicates = duplicateCheck.duplicates.length;
     if (persistentDuplicates > 0) addRejectionReason("Document déjà présent dans le corpus durable.", persistentDuplicates);
-    const rejectedCount = batch.issues.length + sourceUrlRejected + prepared.rejected.length
+    const rejectedCount = batch.issues.length + sourceUrlRejected + candidateIdRejected + prepared.rejected.length
       + prepared.duplicatesRemoved + (options.appendOnly ? 0 : persistentDuplicates);
     if (options.appendOnly && accepted.length === 0 && rejectedCount === 0) {
       // Idempotent replay of an already committed document: do not publish an
