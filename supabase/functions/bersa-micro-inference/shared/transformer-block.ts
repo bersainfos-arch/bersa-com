@@ -11,7 +11,7 @@ import {
   linear,
   matrix,
   type Matrix,
-} from "./tensor";
+} from "./tensor.ts";
 
 export interface BersaTransformerBlockWeights {
   readonly attentionNormScale: Float32Array;
