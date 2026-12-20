@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildBersaDataset, prepareBersaDatasetStream, prepareBersaAsyncDatasetStream, splitBersaSingleDocumentPilotRecord, streamBersaDatasetExamples } from "./dataset";
-import type { PreparedCorpusRecord } from "../src/corpus-preparation";
+import { corpusSourceGroupFingerprint, type PreparedCorpusRecord } from "../src/corpus-preparation";
 import type { BersaTrainingExample } from "./dataset";
 
 function record(id: string, text: string, split: PreparedCorpusRecord["split"]): PreparedCorpusRecord {
@@ -129,6 +129,59 @@ describe("BERSA leakage-aware dataset builder", () => {
     expect(streamed).toEqual(dataset.splits.train.examples);
     expect(streamed.every((example) => example.inputTokenIds.length === 5
       && example.targetTokenIds.length === 5)).toBe(true);
+  });
+
+  it("repairs a missing test partition by moving an entire canonical source group", async () => {
+    const urls = [
+      "https://example.org/source-a",
+      "https://example.org/source-b",
+      "https://example.org/source-c",
+    ].sort((left, right) =>
+      corpusSourceGroupFingerprint(left).localeCompare(corpusSourceGroupFingerprint(right)),
+    );
+    const text = "La recherche scientifique produit des connaissances vérifiables et documente les résultats. ".repeat(12);
+    const records = [
+      { ...record("train-duplicate-1", text, "train"), sourceUrl: urls[0], dossierId: "general" },
+      { ...record("train-duplicate-2", text, "train"), sourceUrl: urls[0], dossierId: "general" },
+      { ...record("train-source-b", text, "train"), sourceUrl: urls[1], dossierId: "general" },
+      { ...record("train-source-c", text, "train"), sourceUrl: urls[2], dossierId: "general" },
+      { ...record("validation-source", text, "validation"), sourceUrl: "https://example.org/validation", dossierId: "general" },
+    ];
+    async function* readRecords() {
+      for (const item of records) yield item;
+    }
+    const prepared = await prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128,
+      sequenceLength: 32,
+      stride: 32,
+      repairMissingEvaluationSplits: true,
+    });
+    expect(prepared.partitionAdjustments).toHaveLength(1);
+    expect(prepared.partitionAdjustments[0]).toMatchObject({
+      sourceGroupFingerprint: corpusSourceGroupFingerprint(urls[0]!),
+      from: "train",
+      to: "test",
+      recordIds: ["train-duplicate-1", "train-duplicate-2"],
+    });
+
+    const collect = async (source: AsyncIterable<BersaTrainingExample>) => {
+      const ids = new Set<string>();
+      for await (const example of source) ids.add(example.recordId);
+      return ids;
+    };
+    const [train, validation, test] = await Promise.all([
+      collect(prepared.createTrainingExamples()),
+      collect(prepared.createValidationExamples()),
+      collect(prepared.createTestExamples()),
+    ]);
+    for (const id of ["train-duplicate-1", "train-duplicate-2"]) {
+      expect(train.has(id)).toBe(false);
+      expect(validation.has(id)).toBe(false);
+      expect(test.has(id)).toBe(true);
+    }
+    expect(train.size).toBeGreaterThan(0);
+    expect(validation.has("validation-source")).toBe(true);
+    expect(test.size).toBeGreaterThan(0);
   });
 
   it("streams every document through all three pilot partitions without corpus truncation", async () => {
