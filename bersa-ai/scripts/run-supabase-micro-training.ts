@@ -57,26 +57,30 @@ async function main(): Promise<void> {
   const requiredLanguagesByDossier = Object.fromEntries(
     requiredDossierIds.map((dossierId) => [dossierId, ["fr"]]),
   );
+  // The durable manifest may not yet label all three partitions. The dataset
+  // builder repairs missing held-out partitions by whole source groups below;
+  // admission must therefore validate documents/languages, not stale split labels.
   await assertBersaStoredCorpusAdmitted(store, storage, {
     requiredDossierIds,
+    requiredLanguagesByDossier,
     minimumRecordsPerDossier: 1,
-    minimumTrainingRecords: 1,
-    minimumValidationRecords: 1,
-    minimumTestRecords: 1,
+    minimumTrainingRecords: 0,
+    minimumValidationRecords: 0,
+    minimumTestRecords: 0,
   });
 
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage,
     config: micro.config,
-    // Match the read-only preflight: require only populated dossiers, with
-    // French coverage and independent train/validation/test records.
+    // Require populated dossiers and French coverage. Independent held-out
+    // partitions are created and measured by the dataset builder below.
     // This is not a corpus-size cap; every admitted training example is consumed.
     requiredDossierIds,
     requiredLanguagesByDossier,
     minimumRecordsPerDossier: 1,
-    minimumTrainingRecords: 1,
-    minimumValidationRecords: 1,
-    minimumTestRecords: 1,
+    minimumTrainingRecords: 0,
+    minimumValidationRecords: 0,
+    minimumTestRecords: 0,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
     minimumValidationExamples: BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES,
     minimumTestExamples: BERSA_MICRO_MINIMUM_TEST_EXAMPLES,
