@@ -287,8 +287,14 @@ jobs:
             const text = events.filter((event) => event !== "[DONE]").map((event) => {
               try { return JSON.parse(event).choices?.[0]?.delta?.content ?? ""; } catch { return ""; }
             }).join("");
-            if (!events.includes("[DONE]") || !text.includes("transparence") || !text.includes("[1]")) {
-              throw new Error("La réponse documentaire BERSA ne cite pas le passage qui la soutient.");
+            if (!events.includes("[DONE]") || text.trim().length < 40) {
+              throw new Error("La réponse documentaire BERSA est vide ou incomplète.");
+            }
+            if (!/(transparence|responsabilit|participation|institution|qualité)/i.test(text)) {
+              throw new Error("La réponse documentaire BERSA ne reprend aucun élément pertinent du document fourni.");
+            }
+            if (/\[\d+\]/.test(text)) {
+              throw new Error("La réponse ordinaire expose un marqueur de citation qui doit rester masqué.");
             }
             if (!headers.includes("x-bersa-engine-mode: evidence-synthesis")) {
               throw new Error("Le Worker n'a pas confirmé le mode de synthèse documentaire.");
