@@ -73,9 +73,9 @@ describe("BERSA dossier document extraction", () => {
     expect(result.trainingEligible).toBe(false);
   });
 
-  it("rejects a configured text ceiling above 500,000 characters", () => {
+  it("rejects a configured text ceiling above 1,000,000 characters", () => {
     expect(() => extractBersaDocumentText("<article><p>Texte scientifique vérifiable.</p></article>", "application/xml", {
-      maximumOutputCharacters: 500_001,
+      maximumOutputCharacters: 1_000_001,
     })).toThrow("Invalid BERSA document extraction limits.");
   });
 
