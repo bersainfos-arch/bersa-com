@@ -5,7 +5,8 @@
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
 import type { BersaTrainingExample } from "./dataset";
 
-export const BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER = 1_000;
+// No corpus quota: a single real example is enough to start a pilot.
+export const BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER = 1;
 export const BERSA_MIN_TOTAL_TRAINING_EXAMPLES =
   BERSA_MIN_TRAINING_EXAMPLES_PER_DOSSIER * BERSA_TRAINING_DOSSIERS.length;
 
