@@ -42,6 +42,8 @@ export interface BersaJsonlStoreIngestionReport {
   readonly newlyRejectedRecords: number;
   readonly preparationDuplicates: number;
   readonly rejectionReasons: readonly { reason: string; count: number }[];
+  /** Source record IDs that passed technical admission or were already present as duplicates. */
+  readonly processedRecordIds: readonly string[];
 }
 
 /**
@@ -65,6 +67,7 @@ export async function ingestBersaDossierJsonlToStore(
   let newlyRejectedRecords = 0;
   let preparationDuplicates = 0;
   const rejectionReasonCounts = new Map<string, number>();
+  const processedRecordIds = new Set<string>();
   const addRejectionReason = (reason: string, count = 1) => {
     const normalized = reason.trim().slice(0, 240) || "Rejet technique non détaillé.";
     rejectionReasonCounts.set(normalized, (rejectionReasonCounts.get(normalized) ?? 0) + count);
@@ -85,11 +88,13 @@ export async function ingestBersaDossierJsonlToStore(
     let sourceUrlRejected = 0;
     let candidateIdRejected = 0;
     let rejectedSourceRecords = 0;
+    const rejectedRecordIds = new Set<string>();
     for (const record of batch.records as readonly BersaJsonlCorpusInput[]) {
       const missingUrl = requireSourceUrl && !record.sourceUrl?.trim();
       const missingCandidate = !record.candidateId;
       if (missingUrl || missingCandidate) {
         rejectedSourceRecords += 1;
+        if (typeof record.id === "string" && record.id.trim()) rejectedRecordIds.add(record.id.trim());
         if (missingUrl) sourceUrlRejected += 1;
         if (missingCandidate) candidateIdRejected += 1;
         continue;
@@ -101,7 +106,16 @@ export async function ingestBersaDossierJsonlToStore(
     if (sourceUrlRejected > 0) recordBatchReason("URL de provenance absente : une source traçable est obligatoire.", sourceUrlRejected);
     if (candidateIdRejected > 0) recordBatchReason("Identifiant de candidat absent : la source ne peut pas être reliée au registre.", candidateIdRejected);
     const prepared = await prepareBersaCorpusImport(eligible, maximumCharacters);
-    for (const rejection of prepared.rejected) recordBatchReason(rejection.reason);
+    for (const rejection of prepared.rejected) {
+      recordBatchReason(rejection.reason);
+      if (rejection.id && rejection.id !== "(sans identifiant)") rejectedRecordIds.add(rejection.id);
+    }
+    // Track admission per source record, not per dossier: one bad document
+    // must not keep every valid neighbour trapped in quarantine.
+    for (const record of batch.records as readonly BersaJsonlCorpusInput[]) {
+      const id = typeof record.id === "string" ? record.id.trim() : "";
+      if (id && !rejectedRecordIds.has(id)) processedRecordIds.add(id);
+    }
     if (prepared.duplicatesRemoved > 0) recordBatchReason("Contenu identique à un autre document de ce lot.", prepared.duplicatesRemoved);
     const preparedForDossier: PreparedCorpusRecord[] = prepared.records.map((record) => ({
       ...record,
@@ -207,5 +221,6 @@ export async function ingestBersaDossierJsonlToStore(
       .sort((left, right) => right[1] - left[1])
       .slice(0, 12)
       .map(([reason, count]) => ({ reason, count })),
+    processedRecordIds: [...processedRecordIds],
   };
 }
