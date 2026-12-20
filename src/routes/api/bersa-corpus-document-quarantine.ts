@@ -882,7 +882,11 @@ async function handleQuarantine(request) {
           maximumOutputCharacters: 500_000,
           minimumTextCharacters: 1,
         });
-    if (nativeExtraction.extractionStatus === "unsupported") {
+    // A PDF parser failure is not a reason to reject the source file before
+    // the OCR recovery path has a chance to preserve and process it. In
+    // particular, malformed-but-recognizable PDFs and scanned PDFs must first
+    // enter quarantine as an original-only pending extraction.
+    if (nativeExtraction.extractionStatus === "unsupported" && !isPdf && !isImage) {
       return Response.json({
         error: "Format non pris en charge ou fichier illisible. Le texte original n'a pas été altéré ; utilisez PDF, DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF, EPUB, image ou un format texte.",
         extractionWarnings: nativeExtraction.warnings || [],
