@@ -281,22 +281,24 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     // never enter the searchable corpus solely because its extracted text matches.
     const originalPathParts = typeof document.originalStoragePath === "string"
       ? document.originalStoragePath.split("/") : [];
-    if (originalPathParts.length !== 4 || originalPathParts[0] !== "original"
+    if (document.originalStoragePath && (originalPathParts.length !== 4 || originalPathParts[0] !== "original"
       || originalPathParts[1] !== document.dossierId
       || originalPathParts[2] !== document.candidateId
-      || !/^[a-f0-9]{64}\.bin$/.test(originalPathParts[3])) {
-      throw new Error("Le fichier original du document " + documentId + " est absent ou mal référencé.");
+      || !/^[a-f0-9]{64}\.bin$/.test(originalPathParts[3]))) {
+      throw new Error("Le chemin du fichier original du document " + documentId + " est invalide.");
     }
-    const { data: originalFile, error: originalError } = await supabaseAdmin.storage
-      .from(BUCKET).download(document.originalStoragePath);
-    if (originalError || !originalFile) {
-      throw new Error("Le fichier original du document " + documentId + " est introuvable.");
-    }
-    const originalBytes = new Uint8Array(await originalFile.arrayBuffer());
-    const originalDigest = await sha256Hex(originalBytes);
-    if (originalDigest !== originalPathParts[3].slice(0, -4)
-      || originalBytes.byteLength !== Number(document.sourceByteLength)) {
-      throw new Error("L’intégrité du fichier original du document " + documentId + " n’est plus vérifiée.");
+    if (document.originalStoragePath) {
+      const { data: originalFile, error: originalError } = await supabaseAdmin.storage
+        .from(BUCKET).download(document.originalStoragePath);
+      if (originalError || !originalFile) {
+        throw new Error("Le fichier original du document " + documentId + " est introuvable.");
+      }
+      const originalBytes = new Uint8Array(await originalFile.arrayBuffer());
+      const originalDigest = await sha256Hex(originalBytes);
+      if (originalDigest !== originalPathParts[3].slice(0, -4)
+        || originalBytes.byteLength !== Number(document.sourceByteLength)) {
+        throw new Error("L’intégrité du fichier original du document " + documentId + " n’est plus vérifiée.");
+      }
     }
 
     if (!candidateCache.has(document.dossierId)) {
@@ -948,34 +950,37 @@ async function handleQuarantine(request) {
       }
     }
 
-    // L'admission technique ne dépend d'aucune analyse de licence, preuve ou décision.
-    // Le document reste soumis à l'intégrité, à une extraction suffisante et à l'OCR complet.
+    // Validation technique indépendante de la longueur extraite et du statut OCR.
+    // L'original est contrôlé lorsqu'il existe ; l'empreinte du texte stocké reste obligatoire.
     let trainingEligible = false;
-    if (Number(extracted.characterCount) >= 200 && (!useOcr || !ocrPartial)
-      && !isAccessChallengeContent(extracted.text, finalUrl.toString())) {
-      try {
-        const [storedOriginal, storedExtracted] = await Promise.all([
-          supabaseAdmin.storage.from(BUCKET).download(originalStoragePath),
-          supabaseAdmin.storage.from(BUCKET).download(storagePath),
-        ]);
-        if (!storedOriginal.error && storedOriginal.data && !storedExtracted.error && storedExtracted.data) {
-          const storedOriginalBytes = new Uint8Array(await storedOriginal.data.arrayBuffer());
-          const storedExtractedBytes = new Uint8Array(await storedExtracted.data.arrayBuffer());
-          const storedText = new TextDecoder().decode(storedExtractedBytes);
-          const hashesMatch = await sha256Hex(storedOriginalBytes) === originalSha256
-            && await sha256Hex(storedExtractedBytes) === sha256
-            && storedOriginalBytes.byteLength === sourceByteLength
-            && storedText.length === extracted.characterCount;
-          if (hashesMatch) {
-            const { data: validated, error: validationError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
-              p_document_id: stored.documentId,
-            });
-            trainingEligible = !validationError && validated?.trainingEligible === true;
+    try {
+      const { data: storedExtracted, error: extractedError } = await supabaseAdmin.storage
+        .from(BUCKET).download(storagePath);
+      if (!extractedError && storedExtracted) {
+        const storedExtractedBytes = new Uint8Array(await storedExtracted.arrayBuffer());
+        const storedText = new TextDecoder().decode(storedExtractedBytes);
+        const extractedMatches = await sha256Hex(storedExtractedBytes) === sha256
+          && storedText.length === extracted.characterCount;
+        let originalMatches = true;
+        if (originalStoragePath) {
+          const { data: storedOriginal, error: originalReadError } = await supabaseAdmin.storage
+            .from(BUCKET).download(originalStoragePath);
+          if (originalReadError || !storedOriginal) originalMatches = false;
+          else {
+            const storedOriginalBytes = new Uint8Array(await storedOriginal.arrayBuffer());
+            originalMatches = await sha256Hex(storedOriginalBytes) === originalSha256
+              && storedOriginalBytes.byteLength === sourceByteLength;
           }
         }
-      } catch {
-        // Keep the document safely quarantined; the operator can retry validation.
+        if (extractedMatches && originalMatches) {
+          const { data: validated, error: validationError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
+            p_document_id: stored.documentId,
+          });
+          trainingEligible = !validationError && validated?.trainingEligible === true;
+        }
       }
+    } catch {
+      // Le document reste conservé ; l'opérateur peut relancer le contrôle.
     }
 
     return Response.json({
