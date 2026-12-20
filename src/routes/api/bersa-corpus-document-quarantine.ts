@@ -1121,8 +1121,13 @@ async function handleQuarantine(request) {
       const { data: previousDocument } = await supabaseAdmin.rpc("bersa_get_extracted_document", {
         p_document_id: payload.completedPendingDocumentId,
       });
+      const previousNeedsRecovery = previousDocument?.extractionPending === true
+        || Number(previousDocument?.extractedCharacters) <= 20
+        || previousDocument?.extractionIncomplete === true
+        || previousDocument?.ocrPartial === true;
       if (previousDocument?.dossierId === sourceDossierId
-        && previousDocument?.candidateId === String(payload.candidateId || "")) {
+        && previousDocument?.candidateId === String(payload.candidateId || "")
+        && previousNeedsRecovery) {
         const { error: pendingClearError } = await supabaseAdmin.rpc(
           "bersa_set_extracted_document_extraction_pending",
           { p_document_id: payload.completedPendingDocumentId, p_pending: false },
