@@ -461,7 +461,7 @@ async function handleDownload(request: Request) {
     const extension = contentType === "text/html" || contentType === "application/xhtml+xml"
       ? ".html" : pathExtension || mimeExtensions[contentType] || "";
     const fallbackName = (candidate.title || "document-bersa").normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || "document-bersa";
-    const suppliedName = (originalFilename || fallbackName).split(/[\/]/).pop() || fallbackName;
+    const suppliedName = (originalFilename || fallbackName).split(/[\\/]/).pop() || fallbackName;
     const safeName = suppliedName.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-|-$/g, "").slice(0, 120) || fallbackName;
     const filename = /\.[a-z0-9]{1,8}$/i.test(safeName) ? safeName : safeName + (extension || ".bin");
     return new Response(bytes, {
