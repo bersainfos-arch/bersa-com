@@ -4,6 +4,7 @@
  */
 import {
   BERSA_110M_CONFIG,
+  BERSA_MICRO_CONFIG,
   countBersaParameters,
   type BersaModelConfig,
 } from "./architecture";
@@ -38,20 +39,7 @@ export interface BersaCapacityPlan {
  */
 export const BERSA_CAPACITY_CANDIDATES: readonly BersaCapacityCandidate[] = Object.freeze([
   {
-    config: {
-      name: "BERSA-MICRO",
-      architecture: "decoder-only-transformer",
-      vocabularySize: BERSA_110M_CONFIG.vocabularySize,
-      hiddenSize: 32,
-      layerCount: 2,
-      attentionHeadCount: 2,
-      feedForwardSize: 128,
-      maximumSequenceLength: BERSA_110M_CONFIG.maximumSequenceLength,
-      tiedTokenEmbeddings: true,
-      normalization: "layernorm",
-      positionEncoding: "learned",
-      parameterDtype: "float32",
-    },
+    config: BERSA_MICRO_CONFIG,
     maximumTensorArtifactBytes: 8 * 1024 * 1024,
   },
   {
