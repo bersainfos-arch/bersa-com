@@ -969,6 +969,32 @@ export function BersaAITechnicalLab({ owner }: Props) {
       if (!downloadResponse.ok && source.final_url && source.final_url !== requestedSourceUrl) {
         downloadResponse = await downloadFromSource(source.final_url);
       }
+      let usedManualFallback = false;
+      // Les imports manuels n'ont pas de véritable URL publique à re-télécharger.
+      // Dans ce seul cas, reprendre l'original privé conservé ou le texte manuel.
+      if (!downloadResponse.ok && source.acquisition_method === "manual_file_upload") {
+        const storedOriginal = await fetch(
+          "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId) + "&original=1",
+          { headers: { authorization: "Bearer " + token }, cache: "no-store" },
+        );
+        if (storedOriginal.ok) {
+          downloadResponse = storedOriginal;
+          usedManualFallback = true;
+        }
+      }
+      if (!downloadResponse.ok && source.acquisition_method === "manual_text") {
+        const storedText = await fetch(
+          "/api/bersa-corpus-document-quarantine?documentId=" + encodeURIComponent(documentId),
+          { headers: { authorization: "Bearer " + token }, cache: "no-store" },
+        );
+        const storedResult = await storedText.json().catch(() => ({})) as { error?: string; content?: string };
+        if (storedText.ok && typeof storedResult.content === "string") {
+          downloadResponse = new Response(storedResult.content, {
+            status: 200, headers: { "content-type": "text/plain; charset=utf-8" },
+          });
+          usedManualFallback = true;
+        }
+      }
       if (!downloadResponse.ok) {
         const failure = await downloadResponse.json().catch(() => ({})) as { error?: string };
         throw new Error(failure.error || "Le document n’a pas pu être téléchargé de nouveau depuis son lien source.");
@@ -1009,7 +1035,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
           candidateId: source.candidate_id,
           contentType: downloadedContentType,
           sourceEncoding: "base64",
-          acquisitionMethod: "automatic_download",
+          acquisitionMethod: usedManualFallback ? (source.acquisition_method || "manual_file_upload") : "automatic_download",
           sourceUrl: requestedSourceUrl,
           sourceContent: btoa(binary),
           completedPendingDocumentId: documentId,
