@@ -625,20 +625,42 @@ export function BersaAITechnicalLab({ owner }: Props) {
       setQuarantineSourceUrl(resolvedSourceUrl);
       const disposition = response.headers.get("content-disposition") || "";
       const declaredName = pageCapturedAsDocx ? "" : disposition.match(/filename="([^"]+)"/i)?.[1];
-      const extension = contentType === "application/pdf" ? ".pdf"
-        : contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? ".docx"
-        : contentType === "text/html" || contentType === "application/xhtml+xml" ? ".html"
-        : contentType.includes("xml") ? ".xml" : contentType === "text/csv" ? ".csv" : contentType === "text/markdown" ? ".md" : contentType === "text/tab-separated-values" ? ".tsv" : contentType === "text/plain" ? ".txt" : contentType === "image/png" ? ".png" : contentType === "image/jpeg" ? ".jpg" : ".bin";
+      const extensionByType: Record<string, string> = {
+        "application/pdf": ".pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+        "application/vnd.oasis.opendocument.text": ".odt",
+        "application/vnd.oasis.opendocument.spreadsheet": ".ods",
+        "application/vnd.oasis.opendocument.presentation": ".odp",
+        "application/epub+zip": ".epub",
+        "application/rtf": ".rtf", "text/rtf": ".rtf",
+        "text/html": ".html", "application/xhtml+xml": ".html",
+        "application/xml": ".xml", "text/xml": ".xml",
+        "text/csv": ".csv", "text/markdown": ".md",
+        "text/tab-separated-values": ".tsv", "text/plain": ".txt",
+        "application/json": ".json",
+        "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp",
+        "image/gif": ".gif", "image/bmp": ".bmp", "image/tiff": ".tiff", "image/svg+xml": ".svg",
+      };
+      const extension = extensionByType[contentType] || ".bin";
       const fileName = declaredName || ((selected.title || "document-bersa").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 70) || "document-bersa") + extension;
       downloadedName = fileName;
-      if (contentType === "application/pdf" || contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+      const binaryDocumentTypes = new Set([
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.oasis.opendocument.text",
+        "application/vnd.oasis.opendocument.spreadsheet",
+        "application/vnd.oasis.opendocument.presentation",
+        "application/epub+zip", "application/rtf", "text/rtf",
+      ]);
+      const isRasterImage = contentType.startsWith("image/") && contentType !== "image/svg+xml";
+      if (binaryDocumentTypes.has(contentType) || isRasterImage) {
         setQuarantineContentType(contentType);
         setQuarantinePdfFile(new File([blob], fileName, { type: contentType }));
         setQuarantineContent("");
-      } else if (contentType === "image/png" || contentType === "image/jpeg") {
-        setQuarantineContentType(contentType);
-        setQuarantineContent("");
-        setQuarantinePdfFile(new File([blob], fileName, { type: contentType }));
       } else if (canQuarantine) {
         const normalizedType = contentType === "application/xhtml+xml" ? "text/html" : contentType === "text/xml" ? "application/xml" : contentType;
         setQuarantineContentType(normalizedType);
@@ -674,7 +696,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       } else if (saveToSpace && !canQuarantine) {
         throw new Error("Ce fichier a été téléchargé dans son format original. Son type (" + contentType + ") n'est pas encore extractible pour l'archivage documentaire BERSA.");
       } else if (saveToSpace && serverQuarantineStatus === "ocr-required"
-        && (contentType === "application/pdf" || contentType === "image/png" || contentType === "image/jpeg")) {
+        && (contentType === "application/pdf" || (contentType.startsWith("image/") && contentType !== "image/svg+xml"))) {
         throw new Error(serverQuarantineError || "Conservation de l’original en quarantaine impossible.");
       } else if (saveToSpace) {
         throw new Error(serverQuarantineError || "Le fichier a été téléchargé, mais sa conservation privée n’a pas abouti.");
