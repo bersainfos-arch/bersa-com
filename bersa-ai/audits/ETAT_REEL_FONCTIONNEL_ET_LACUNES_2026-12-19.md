@@ -344,3 +344,16 @@ Correctifs commités :
 - `466fe49bc96a52a234df8d429326604f00707294` : l'identification de la reprise s'appuie sur le dossier et le candidat d'origine, même si le reclassement automatique place le nouveau résultat dans un autre dossier.
 
 État de validation : correctifs commités, mais pas encore de nouvelle exécution CI/build/déploiement confirmée sur ces derniers commits. La reprise OCR d'un vrai PDF doit encore être observée en production avant de déclarer ce sous-parcours vert.
+
+
+## Correctifs issus des captures Android — 20 décembre 2026
+
+Les captures du laboratoire ont permis d'identifier deux défauts d'interface/parcours et une ambiguïté de comptage :
+
+- La carte de vérification pouvait laisser les identifiants longs se contracter dans une colonne étroite. La présentation est désormais en pleine largeur, avec police monospace, retour contrôlé des identifiants et message d'état séparé. La contrainte de SHA-256 reste stricte ; l'identifiant de candidat est traité comme une clé de provenance non vide, et non comme une empreinte. Le serveur conserve ses contrôles stricts du format, du chemin privé et de l'empreinte.
+- Le rafraîchissement de quarantaine utilisait une stratégie tout-ou-rien : une seule erreur réseau parmi les dix dossiers faisait échouer l'ensemble, même si les autres réponses étaient disponibles. Le chargement conserve maintenant les dossiers récupérés, signale explicitement ceux qui sont indisponibles et permet une nouvelle actualisation. Si aucun dossier ne répond, l'erreur reste visible et les fichiers déjà enregistrés ne sont pas supprimés.
+- Le résultat « 8 nouveaux documents / 0 déjà indexé / 4 dossiers » représente trois unités différentes : huit documents ajoutés, aucun document déjà présent, répartis dans quatre dossiers. Ces chiffres ne sont pas contradictoires et ne doivent pas être artificiellement égalisés.
+
+Commit du correctif Android : `1c8616c021ce815e6de656ee76cac6ec5ce50b4f`.
+
+Validation : GitHub Actions CI et surveillance de production ont été déclenchés pour ce commit, mais étaient encore en file d'attente lors du dernier contrôle. Aucune conclusion de réussite ni nouveau déploiement n'est donc revendiquée. Le point de progression OCR à 26 % nécessite encore une observation d'exécution complète sur le téléphone ; ce pourcentage seul ne prouve ni réussite ni blocage.
