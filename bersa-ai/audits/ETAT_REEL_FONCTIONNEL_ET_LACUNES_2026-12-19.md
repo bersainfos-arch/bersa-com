@@ -333,3 +333,14 @@ Commits :
 - CI/build/déploiement des deux derniers commits OCR : **NON CONFIRMÉS** ; aucune exécution GitHub Actions n'a été retournée pour le commit `c69a63651c0e3e6a1c429011f36fe5267279b6be`.
 
 Ne pas démarrer l'entraînement tant qu'un document n'a pas franchi tous les contrôles, ni présenter la reprise OCR comme réussie avant une nouvelle extraction complète et une nouvelle validation.
+
+
+### Correctif supplémentaire : boucle infinie de reprises OCR
+L'inspection du parcours de reprise a révélé un défaut supplémentaire : après une nouvelle OCR toujours partielle, le rechargement de la liste pouvait remettre immédiatement le nouveau document dans la file automatique. Comme chaque reprise crée une nouvelle entrée, cela pouvait provoquer une chaîne de relances sans fin.
+
+Correctifs commités :
+- `0e3f017b1c435422de2cde2c21d754c323ea8edf` : première OCR partielle planifiée pour une reprise automatique ; si la reprise échoue encore, son état est explicitement arrêté à `extraction_pending=false`. Le document reste conservé et une relance manuelle reste possible depuis l'aperçu.
+- `22fdf7a75b0b8116adf1b052e4a2fd630eed4fd8` : la liste respecte cet arrêt explicite et ne ré-enfile pas une OCR partielle déjà tentée.
+- `466fe49bc96a52a234df8d429326604f00707294` : l'identification de la reprise s'appuie sur le dossier et le candidat d'origine, même si le reclassement automatique place le nouveau résultat dans un autre dossier.
+
+État de validation : correctifs commités, mais pas encore de nouvelle exécution CI/build/déploiement confirmée sur ces derniers commits. La reprise OCR d'un vrai PDF doit encore être observée en production avant de déclarer ce sous-parcours vert.
