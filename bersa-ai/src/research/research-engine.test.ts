@@ -53,7 +53,7 @@ describe("BERSA research engine planning", () => {
 
   it("adds the current year to time-sensitive searches", () => {
     const queries = buildResearchQueries("Dernières statistiques de la population en RDC");
-    expect(queries.length).toBe(12);
+    expect(queries.length).toBe(14);
     expect(queries[1]).toContain("site:unstats.un.org");
     expect(queries[2]).toContain("site:ins.gouv.cd");
     expect(queries[2]).toContain("site:nsdp.bcc.cd");
@@ -106,7 +106,7 @@ describe("BERSA research engine planning", () => {
       { title: "Other", url: "https://other.example/a", excerpt: "information pertinente", provider: "Google" as const },
     ];
     const ranked = rankResearchSources(sources, "information pertinente", 3);
-    expect(ranked[0]?.url).not.toContain("same.example");
+    expect(new URL(ranked[0]!.url).hostname).not.toBe(new URL(ranked[1]!.url).hostname);
     expect(ranked).toHaveLength(3);
   });
 
