@@ -10,6 +10,7 @@ import { classifyBersaSourceDossier } from "../../../bersa-ai/model/dossier-sour
 import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
 import { extractBersaPdfText } from "../../../bersa-ai/model/dossier-pdf-extraction";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
+import { buildBersaCorpusIndexRightsStatus } from "../../../bersa-ai/model/corpus-index-rights";
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 80 * 1024 * 1024;
@@ -346,6 +347,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       trainingPendingRightsCount += 1;
     }
 
+    const indexRightsStatus = buildBersaCorpusIndexRightsStatus(approvedRightsReview);
     const indexRecord = {
       format: "BERSA-LM-SEARCH-INDEX",
       version: 1,
@@ -361,8 +363,8 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       sha256: document.sha256,
       extractedCharacters: content.length,
       indexedAt: document.createdAt || document.retrievedAt || new Date().toISOString(),
-      trainingEligible: rightsApproved,
-      trainingStatus: rightsApproved ? "human-approved" : "not-authorized-for-training",
+      trainingEligible: indexRightsStatus.trainingEligible,
+      trainingStatus: indexRightsStatus.trainingStatus,
       humanIndexConfirmation: {
         confirmed: true,
         confirmedBy: operatorUserId,
