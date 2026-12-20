@@ -48,7 +48,7 @@ function stripMarkup(value: string): string {
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<\?xml[\s\S]*?\?>/gi, " ")
     .replace(/<!DOCTYPE[\s\S]*?>/gi, " ")
-    .replace(/<(script|style|noscript|svg|math|nav|footer|header)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(script|style|noscript|nav)[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/sec|\/abstract|\/title|\/p|\/l)\b[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, " "))
     .replace(/[\u00a0\t\f\v ]+/g, " ")
