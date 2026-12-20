@@ -304,6 +304,15 @@ describe("BERSA leakage-aware dataset builder", () => {
     expect(train.size).toBe(3);
     expect(validation.size).toBe(2);
     expect(test.size).toBe(2);
+    await expect(prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128,
+      sequenceLength: 8,
+      stride: 8,
+      repairMissingEvaluationSplits: true,
+      minimumValidationSourceGroups: 2,
+      minimumTestSourceGroups: 2,
+      minimumTrainingSourceGroups: 4,
+    })).rejects.toThrow("independent training source groups");
   });
   it("prepares independent repeatable train, validation and test streams", () => {
     const records = [
