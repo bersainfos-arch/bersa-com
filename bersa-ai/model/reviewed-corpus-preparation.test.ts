@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prepareBersaCorpusImport, type BersaCorpusImportInput } from "./reviewed-corpus-preparation";
+import { canonicalizeBersaCorpusSourceUrl, createBersaCorpusCandidateId, prepareBersaCorpusImport, type BersaCorpusImportInput } from "./reviewed-corpus-preparation";
 
 async function candidateId(dossierId: string, url: string): Promise<string> {
   const bytes = new TextEncoder().encode(dossierId + "\n" + url);
@@ -18,6 +18,16 @@ async function input(overrides: Partial<BersaCorpusImportInput> = {}): Promise<B
   };
 }
 describe("BERSA corpus import preparation", () => {
+  it("reconciles candidate fingerprints against the exact canonical source URL", async () => {
+    const canonical = canonicalizeBersaCorpusSourceUrl("https://ARXIV.org/abs/2602.09373v2/?utm_source=bersa#abstract");
+    expect(canonical).toBe("https://arxiv.org/abs/2602.09373v2");
+    const first = await createBersaCorpusCandidateId("general", canonical);
+    const second = await createBersaCorpusCandidateId("general", canonical);
+    expect(first).toMatch(/^[a-f0-9]{64}$/);
+    expect(second).toBe(first);
+    expect(await createBersaCorpusCandidateId("science", canonical)).not.toBe(first);
+  });
+
   it("accepts traceable material without licence proof or human legal review", async () => {
     const source = await input();
     const report = await prepareBersaCorpusImport([source]);
