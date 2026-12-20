@@ -261,16 +261,22 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     });
   }
 
-  // Protect private inference from unauthenticated public access. The identity is
-  // verified by Supabase Auth; never trust a user ID supplied in the request body.
+  // L'inférence privée exige une identité Supabase vérifiée. En revanche,
+  // l'expérience publique bornée reste accessible sans compte tant qu'aucun
+  // modèle privé n'est effectivement utilisé. Un jeton invalide reste refusé.
+  let allowPublicExperimental = false;
   if (selfHostedConfigured || nativeComputeConfigured || supabaseEdgeConfigured) {
     const authentication = await authenticateBersaWorkerRequest(request, env);
     if (!authentication.authenticated) {
-      const status = authentication.reason === "unavailable" ? 503 : 401;
-      return Response.json(
-        { error: status === 401 ? "Connectez-vous pour utiliser BERSA AI." : "La vérification de votre session est momentanément indisponible." },
-        { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
-      );
+      if (supabaseEdgeConfigured && authentication.reason === "missing-token") {
+        allowPublicExperimental = true;
+      } else {
+        const status = authentication.reason === "unavailable" ? 503 : 401;
+        return Response.json(
+          { error: status === 401 ? "Connectez-vous pour utiliser BERSA AI." : "La vérification de votre session est momentanément indisponible." },
+          { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
+        );
+      }
     }
   }
 
@@ -307,6 +313,15 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     new TextEncoder().encode(message.content).byteLength > 16_000
   )) {
     return Response.json({ error: "Un message est vide, invalide ou dépasse 16 000 octets." }, { status: 400 });
+  }
+
+  // Sans session, ne jamais appeler le moteur privé Supabase Edge : répondre
+  // uniquement avec le moteur public expérimental, borné et sans fournisseur tiers.
+  if (allowPublicExperimental) {
+    return createExperimentalBersaStreamResponse(
+      messages as Array<{ role: "user" | "assistant"; content: string }>,
+      researchContext,
+    );
   }
 
   // Le chat BERSA ne dépend plus d'un fournisseur IA externe ni d'un quota tiers.
