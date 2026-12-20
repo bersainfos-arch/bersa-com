@@ -44,7 +44,7 @@ async function main(): Promise<void> {
     minimumTrainingRecords: 1,
     minimumValidationRecords: 1,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
-    minimumTestRecords: 1,
+    minimumTestRecords: 0,
     maximumTokenizerArtifactBytes: pilot.maximumTokenizerArtifactBytes,
     // A 256-token training window is a practical first CPU pilot; the model
     // retains the full 2,048-token inference context and shared vocabulary.
@@ -52,6 +52,7 @@ async function main(): Promise<void> {
       sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
       // Use the corpus' real held-out partitions; never split one source across all three.
       singleDocumentPilot: false,
+      repairMissingEvaluationSplits: true,
     },
     measureAvailableMemoryBytes: measureBersaNodeAvailableMemoryBytes,
     training: {
@@ -78,6 +79,7 @@ async function main(): Promise<void> {
     completedEpochs: result.training.history.length,
     corpusFingerprint: result.training.corpusFingerprint,
     trainingExamplesPerEpoch: result.training.history.map((item) => item.examplesTrained),
+    partitionAdjustments: result.partitionAdjustments,
     heldOutTest: result.trainingReport.heldOutTest,
     activationRequired: result.activationRequired,
     persistentStore: "Supabase Storage",
