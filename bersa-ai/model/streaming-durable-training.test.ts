@@ -101,6 +101,7 @@ describe("BERSA streaming durable trainer", () => {
     const journal = JSON.parse(new TextDecoder().decode(journalBytes!));
     expect(journal.metrics.validationByLanguage).toHaveLength(2);
     expect(journal.metrics.validationByDossier).toHaveLength(2);
+    expect(journal.sampling).toEqual({ method: "full-stream", seenExamples: 5, retainedExamples: 0 });
   });
 
   it("runs the authorization recheck before opening each training epoch", async () => {
