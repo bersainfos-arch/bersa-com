@@ -36,8 +36,8 @@ export function buildSocialResearchQueries(query: string): string[] {
   const normalized = query.trim().replace(/\s+/g, " ").slice(0, 200);
   if (normalized.length < 3) return [];
   return [
-    normalized + " site:reddit.com OR site:youtube.com OR site:youtu.be OR site:x.com OR site:twitter.com",
-    normalized + " site:facebook.com OR site:instagram.com OR site:tiktok.com OR site:linkedin.com",
+    normalized + " (site:reddit.com OR site:youtube.com OR site:youtu.be OR site:x.com OR site:twitter.com)",
+    normalized + " (site:facebook.com OR site:instagram.com OR site:tiktok.com OR site:linkedin.com)",
     normalized + " discussions opinions experiences forum (site:reddit.com OR site:quora.com OR site:stackexchange.com OR site:stackoverflow.com OR site:medium.com OR site:substack.com)",
   ];
 }
