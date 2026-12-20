@@ -481,7 +481,7 @@ describe("BERSA durable corpus batch store", () => {
     store.values.delete("corpus/document-index-rebuild/index/content/" + encodeURIComponent(record.contentFingerprint) + ".json");
 
     const report = await rebuildBersaCorpusDocumentIndexes(store, options);
-    expect(report).toEqual({ scannedRecords: 1, indexedRecords: 1, removedRecords: 0 });
+    expect(report).toEqual({ scannedRecords: 1, indexedRecords: 1, removedRecords: 0, unverifiedRecords: 0 });
     const bytes = await store.get("corpus/document-index-rebuild/index/documents/record-1.json");
     expect(JSON.parse(new TextDecoder().decode(bytes!))).toMatchObject({
       documentId: "record-1", mediaType: "application/pdf", active: true,
