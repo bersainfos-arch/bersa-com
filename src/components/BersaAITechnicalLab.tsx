@@ -587,6 +587,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
           body: JSON.stringify({
             dossierId: selected.dossierId || corpusDossier, candidateId: selected.candidateId || "",
             sourceUrl: resolvedSourceUrl, contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            sourceTitle: selected.title, sourceProvider: selected.provider, sourceExcerpt: selected.excerpt,
+            sourceFileName: (selected.title || "document-bersa").slice(0, 180) + ".docx",
             sourceEncoding: "base64", sourceContent: btoa(binary), acquisitionMethod: "automatic_page_capture",
           }),
         });
