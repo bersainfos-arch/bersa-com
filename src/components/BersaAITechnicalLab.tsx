@@ -1178,16 +1178,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch("/api/bersa-corpus-document-quarantine", {
-        method: "POST",
-        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({
-          mode: "archive",
-          collectionId: corpusId,
-          documentIds: selectedQuarantineDocumentIds,
-        }),
-      });
-      const result = await response.json() as {
+      type CorpusImportResult = {
         error?: string; archivedCount?: number; alreadyIndexedCount?: number;
         dossierCount?: number; collectionId?: string; trainingEligible?: boolean; indexed?: boolean; trainingPreparedCount?: number;
         trainingCorpusTotalRecords?: number;
@@ -1195,8 +1186,45 @@ export function BersaAITechnicalLab({ owner }: Props) {
         trainingImports?: Array<{ dossierId: string; newlyRejectedRecords?: number; preparationDuplicates?: number; rejectionReasons?: Array<{ reason: string; count: number }> }>;
         documents?: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }>;
       };
-      if (!response.ok || result.indexed !== true) {
-        throw new Error(result.error || "Indexation dans le corpus BERSA-LM impossible.");
+      const selectedIds = [...new Set(selectedQuarantineDocumentIds)];
+      const chunkSize = 50;
+      const importResults: CorpusImportResult[] = [];
+      for (let start = 0; start < selectedIds.length; start += chunkSize) {
+        const chunk = selectedIds.slice(start, start + chunkSize);
+        setCorpusMessage("Intégration du lot " + (Math.floor(start / chunkSize) + 1)
+          + " · " + Math.min(start + chunk.length, selectedIds.length) + " / " + selectedIds.length + " documents…");
+        const response = await fetch("/api/bersa-corpus-document-quarantine", {
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify({
+            mode: "archive",
+            collectionId: corpusId,
+            documentIds: chunk,
+          }),
+        });
+        const batchResult = await response.json().catch(() => ({})) as CorpusImportResult;
+        if (!response.ok || batchResult.indexed !== true) {
+          const completed = importResults.reduce((total, item) => total + (item.archivedCount || 0) + (item.alreadyIndexedCount || 0), 0);
+          throw new Error((batchResult.error || "Indexation dans le corpus BERSA-LM impossible.")
+            + (completed ? " " + completed + " document(s) du parcours ont déjà été traités ; relancez l'intégration pour reprendre sans doublons." : ""));
+        }
+        importResults.push(batchResult);
+      }
+      const result: CorpusImportResult = {
+        indexed: importResults.length > 0 && importResults.every((item) => item.indexed === true),
+        collectionId: corpusId,
+        archivedCount: importResults.reduce((total, item) => total + (item.archivedCount || 0), 0),
+        alreadyIndexedCount: importResults.reduce((total, item) => total + (item.alreadyIndexedCount || 0), 0),
+        dossierCount: new Set(importResults.flatMap((item) => item.documents || []).map((item) => item.dossierId)).size,
+        trainingPreparedCount: importResults.reduce((total, item) => total + (item.trainingPreparedCount || 0), 0),
+        trainingCorpusTotalRecords: importResults.length
+          ? importResults[importResults.length - 1].trainingCorpusTotalRecords : 0,
+        trainingImportErrors: importResults.flatMap((item) => item.trainingImportErrors || []),
+        trainingImports: importResults.flatMap((item) => item.trainingImports || []),
+        documents: importResults.flatMap((item) => item.documents || []),
+      };
+      if (result.indexed !== true) {
+        throw new Error("Aucun lot documentaire n'a été confirmé par le corpus.");
       }
       const failedDossiers = new Set([
         ...(result.trainingImportErrors || []).map((item) => item.dossierId),
