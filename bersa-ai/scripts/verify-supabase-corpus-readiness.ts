@@ -19,7 +19,6 @@ function required(name: string): string {
 async function main(): Promise<void> {
   required("SUPABASE_URL");
   required("SUPABASE_SERVICE_ROLE_KEY");
-  required("BERSA_AI_STORAGE_BUCKET");
   const corpusId = required("BERSA_TRAINING_CORPUS_ID");
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$/.test(corpusId)) {
     throw new Error("BERSA_TRAINING_CORPUS_ID must contain 3 to 80 safe characters.");
