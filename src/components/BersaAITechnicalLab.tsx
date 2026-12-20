@@ -1005,6 +1005,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
       const { data, error } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
+      await quarantineOcrQueueRef.current;
       const idsToVerify = [...selectedQuarantineDocumentIds];
       // Le bouton « Vérifier » relance automatiquement les PDF/images dont l'OCR
       // est partiel ou trop court ; aucune action supplémentaire n'encombre l'étape 2.
