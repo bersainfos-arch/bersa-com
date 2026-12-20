@@ -334,7 +334,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
     records.push({
       id: "quarantine-" + documentId,
       title,
-      text: content,
+      text: content.trim().toUpperCase() === "OCR EN ATTENTE" ? "" : content,
       language,
       authorization: "unknown",
       // The candidate fingerprint is derived from canonicalUrl. Use that exact
@@ -408,8 +408,9 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
       sha256: document.sha256,
       extractedCharacters: content.length,
       indexedAt: document.createdAt || document.retrievedAt || new Date().toISOString(),
-      trainingEligible: true,
-      trainingStatus: "technical-validation",
+      trainingEligible: Boolean(content.trim()) && content.trim().toUpperCase() !== "OCR EN ATTENTE",
+      trainingStatus: !content.trim() || content.trim().toUpperCase() === "OCR EN ATTENTE"
+        ? "awaiting-extraction" : "technical-validation",
       text: content,
     };
     const encoded = new TextEncoder().encode(JSON.stringify(indexRecord));
@@ -960,7 +961,10 @@ async function handleQuarantine(request) {
         const storedExtractedBytes = new Uint8Array(await storedExtracted.arrayBuffer());
         const storedText = new TextDecoder().decode(storedExtractedBytes);
         const extractedMatches = await sha256Hex(storedExtractedBytes) === sha256
-          && storedText.length === extracted.characterCount;
+          && storedText.length === extracted.characterCount
+          && Boolean(storedText.trim())
+          && storedText.trim().toUpperCase() !== "OCR EN ATTENTE"
+          && payload.extractionPending !== true;
         let originalMatches = true;
         if (originalStoragePath) {
           const { data: storedOriginal, error: originalReadError } = await supabaseAdmin.storage
@@ -1032,18 +1036,24 @@ async function handleValidateDocument(request: Request): Promise<Response> {
   if (!checkedDocument.dossierId || !checkedDocument.candidateId) {
     return Response.json({ error: "Métadonnées de provenance manquantes : validation suspendue." }, { status: 409 });
   }
-  const { data: marked, error: markError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
-    p_document_id: documentId,
-  });
-  if (markError || marked?.trainingEligible !== true) {
-    return Response.json({ error: markError?.message || "Validation technique non enregistrée." }, { status: 409 });
+  const extractedText = (integrity as { content: string }).content;
+  const hasUsableTrainingText = Boolean(extractedText.trim())
+    && extractedText.trim().toUpperCase() !== "OCR EN ATTENTE"
+    && checkedDocument.extractionPending !== true;
+  let trainingEligible = false;
+  if (hasUsableTrainingText) {
+    const { data: marked, error: markError } = await supabaseAdmin.rpc("bersa_mark_extracted_document_validated", {
+      p_document_id: documentId,
+    });
+    if (markError) return Response.json({ error: markError.message }, { status: 409 });
+    trainingEligible = marked?.trainingEligible === true;
   }
   return Response.json({
     status: "validated",
     document: integrity.document,
     integrityVerified: true,
     originalIntegrityVerified: integrity.originalIntegrityVerified === true,
-    trainingEligible: true,
+    trainingEligible,
     trainingStarted: false,
   }, { headers: { "cache-control": "no-store" } });
 }
