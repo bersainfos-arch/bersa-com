@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { getServerBersaSourceRightsReviewRegistry } from "../../../bersa-ai/model/source-rights-review-registry.server";
 
 // 4.5M Unicode characters can require up to ~18 MiB in UTF-8; leave JSON overhead headroom.
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
@@ -118,7 +117,6 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
   const seenDocuments = new Set<string>();
   let verified = 0;
   const sanitizedRecords: Record<string, unknown>[] = [];
-  const rightsRegistry = getServerBersaSourceRightsReviewRegistry();
   for (let offset = 0; offset < rows.length; offset += 8) {
     const results = await Promise.all(rows.slice(offset, offset + 8).map(async (line) => {
       let record: Record<string, unknown>;
@@ -159,7 +157,6 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
       if (record.includeInTraining === false || typeof record.attribution !== "string" || !record.attribution.trim()) {
         throw new Error("Chaque document doit être explicitement inclus et comporter une attribution vérifiable.");
       }
-      const rightsReview = await rightsRegistry.getApprovedCorpusEvidence(dossierId, candidateId);
       return {
         ...record,
         dossierId,
@@ -167,8 +164,7 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
         quarantineDocumentId: documentId,
         sourceUrl: document.requestedUrl,
         text: sourceText,
-        authorization: rightsReview.authorization,
-        rightsReview,
+        authorization: "unknown",
         includeInTraining: true,
       };
     }));
