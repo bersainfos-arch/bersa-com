@@ -151,8 +151,8 @@ export function importBersaDossierJsonl(
     }
     if (parsed["sourceMetadata"] !== undefined) {
       const metadata = parsed["sourceMetadata"];
-      if (!isObject(metadata) || JSON.stringify(metadata).length > 20_000) {
-        issues.push({ line, reason: "sourceMetadata doit être un objet JSON valide de 20 000 caractères maximum.", recordId: id });
+      if (!isObject(metadata) || JSON.stringify(metadata).length > 64_000) {
+        issues.push({ line, reason: "sourceMetadata doit être un objet JSON valide de 64 000 caractères maximum.", recordId: id });
         continue;
       }
     }
