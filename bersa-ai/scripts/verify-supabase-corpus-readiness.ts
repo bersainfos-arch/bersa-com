@@ -148,9 +148,11 @@ async function main(): Promise<void> {
     trainingStarted: false,
     durableStore: "Supabase Storage",
   }) + "\n");
-  if (!coverageReady || !admission.passed) {
-    process.stderr.write("BERSA training remains blocked: review the JSON blockers before any training attempt.\n");
+  if (!admission.passed) {
+    process.stderr.write("BERSA corpus admission failed: review the JSON diagnostics.\\n");
     process.exitCode = 1;
+  } else if (!coverageReady) {
+    process.stderr.write("BERSA documents are admitted; pilot training is deferred until sufficient independent coverage exists.\\n");
   }
 }
 
