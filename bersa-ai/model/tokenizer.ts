@@ -296,21 +296,29 @@ export async function trainBersaTokenizerFromAsyncSource(
     tokenSet.add(merge.result);
   }
   if (tokens.length > vocabularyLimit) throw new Error('Tokenizer checkpoint exceeds the vocabulary limit.');
+
+  // Apply restored merges once, then update each segment only with the newly
+  // selected merge. Replaying the entire merge history on every BPE round was
+  // quadratic in merge count and made real-corpus tokenizer preparation slow.
+  const segmentStates = [...segmentFrequencies].map(([segment, frequency]) => ({
+    symbols: applyMerges(segment, merges),
+    frequency,
+  }));
   while (tokens.length < vocabularyLimit) {
     const counts = new Map<string, { left: string; right: string; count: number }>();
-    for (const [segment, frequency] of segmentFrequencies) {
-      const symbols = applyMerges(segment, merges);
+    for (const state of segmentStates) {
+      const symbols = state.symbols;
       for (let index = 0; index + 1 < symbols.length; index += 1) {
         const left = symbols[index]!;
         const right = symbols[index + 1]!;
         const key = pairKey(left, right);
         const current = counts.get(key);
-        if (current) current.count += frequency;
+        if (current) current.count += state.frequency;
         else {
           if (counts.size >= maximumPairCandidates) {
             throw new Error("Tokenizer pair statistics exceeded the configured memory limit.");
           }
-          counts.set(key, { left, right, count: frequency });
+          counts.set(key, { left, right, count: state.frequency });
         }
       }
     }
@@ -329,6 +337,24 @@ export async function trainBersaTokenizerFromAsyncSource(
     merges.push({ left: best.left, right: best.right, result });
     tokens.push(result);
     tokenSet.add(result);
+
+    // One left-to-right pass per unique segment applies only this merge.
+    for (const state of segmentStates) {
+      const symbols = state.symbols;
+      let read = 0;
+      let write = 0;
+      while (read < symbols.length) {
+        if (read + 1 < symbols.length
+          && symbols[read] === best.left && symbols[read + 1] === best.right) {
+          symbols[write++] = result;
+          read += 2;
+        } else {
+          symbols[write++] = symbols[read]!;
+          read += 1;
+        }
+      }
+      symbols.length = write;
+    }
     if (checkpoint && merges.length % 25 === 0) {
       await checkpoint.save({ formatVersion: 1, corpusFingerprint, vocabularyLimit, merges: [...merges] });
     }
