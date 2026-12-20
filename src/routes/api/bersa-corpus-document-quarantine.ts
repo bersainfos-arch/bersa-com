@@ -830,6 +830,7 @@ async function handleQuarantine(request) {
         (acquisitionUpdateError?.message || "registre introuvable"));
     }
 
+    let completedPendingRetry = false;
     if (pendingOcr) {
       const { data: pendingUpdated, error: pendingError } = await supabaseAdmin.rpc(
         "bersa_set_extracted_document_extraction_pending",
@@ -852,6 +853,20 @@ async function handleQuarantine(request) {
         if (pendingClearError) {
           throw new Error("OCR enregistré, mais l’état de reprise n’a pas pu être actualisé : " + pendingClearError.message);
         }
+        completedPendingRetry = true;
+      }
+    }
+    if (!pendingOcr && ocrPartial) {
+      // Une première OCR partielle déclenche une reprise automatique. Si cette
+      // reprise échoue encore, on arrête la boucle automatique : le document
+      // reste visible et l’opérateur peut relancer manuellement depuis l’aperçu.
+      const { data: retryStateUpdated, error: retryStateError } = await supabaseAdmin.rpc(
+        "bersa_set_extracted_document_extraction_pending",
+        { p_document_id: stored.documentId, p_pending: !completedPendingRetry },
+      );
+      if (retryStateError || retryStateUpdated !== true) {
+        throw new Error("OCR conservé, mais son état de reprise n’a pas pu être enregistré : " +
+          (retryStateError?.message || "document introuvable"));
       }
     }
 
