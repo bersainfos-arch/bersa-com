@@ -23,10 +23,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [corpusOperatorEmail, setCorpusOperatorEmail] = useState("");
   const [operatorAccessReason, setOperatorAccessReason] = useState<"operator_list_missing" | "identity_not_listed" | "unknown">("unknown");
   const [operatorSetupMessage, setOperatorSetupMessage] = useState("");
-  const [corpusFile, setCorpusFile] = useState<File | null>(null);
   const [corpusDossier, setCorpusDossier] = useState("general");
   const corpusId = "bersa-general-20261216";
-  const [corpusBusy, setCorpusBusy] = useState(false);
   const [workflowStep, setWorkflowStep] = useState(1);
   const [workflowDocumentReady, setWorkflowDocumentReady] = useState(false);
   const [selectedQuarantineDocumentIds, setSelectedQuarantineDocumentIds] = useState<string[]>([]);
@@ -35,7 +33,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
   const [corpusIntegrationBusy, setCorpusIntegrationBusy] = useState(false);
   const [corpusIntegrationResult, setCorpusIntegrationResult] = useState<{ accepted: number; alreadyIndexed: number; groups: number; corpusId: string; trainingPrepared: number; trainingTotal: number; trainingImportErrors: Array<{ dossierId: string; error: string }>; documents: Array<{ documentId: string; title: string; dossierId: string; sourceUrl?: string; finalUrl?: string }> } | null>(null);
   const [corpusMessage, setCorpusMessage] = useState("");
-  const [firstCorpusDocumentAccepted, setFirstCorpusDocumentAccepted] = useState(false);
   const [researchCandidates, setResearchCandidates] = useState<ResearchCandidate[]>([]);
   const [researchSelectedId, setResearchSelectedId] = useState("");
   const autoInspectedResearchCandidates = useRef(new Set<string>());
@@ -111,7 +108,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
         workflowStep, workflowDocumentReady, documentSearchQuery, documentSearchSources,
         documentSearchWarnings, documentSearchGoogleUrl, selectedSource,
         selectedQuarantineDocumentIds, qualityReport, corpusIntegrationResult,
-        corpusDossier, corpusId, researchCandidates, researchSelectedId, quarantineMessage,
         savedAt: new Date().toISOString(),
       }));
     } catch {
@@ -120,7 +116,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
   }, [workflowRestoredFor, workflowStorageKey, workflowStep, workflowDocumentReady,
     documentSearchQuery, documentSearchSources, documentSearchWarnings, documentSearchGoogleUrl,
     selectedSource, selectedQuarantineDocumentIds, qualityReport, corpusIntegrationResult,
-    corpusDossier, corpusId, researchCandidates, researchSelectedId, quarantineMessage]);
 
   useEffect(() => {
     if (workflowRestoredFor === workflowStorageKey && workflowStep >= 2) void loadQuarantinedDocuments(true);
@@ -179,48 +174,6 @@ export function BersaAITechnicalLab({ owner }: Props) {
     })();
     return () => { active = false; };
   }, []);
-
-  async function importReviewedCorpus() {
-    if (!corpusFile || !corpusId.trim() || corpusBusy) return;
-    if (corpusFile.size > 20 * 1024 * 1024) {
-      setCorpusMessage("Fichier trop volumineux : maximum 20 Mio.");
-      return;
-    }
-    setCorpusBusy(true);
-    setCorpusMessage("Préparation de l’import vers Supabase…");
-    try {
-      const { data, error } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (error || !token) throw new Error("Session expirée. Reconnectez-vous.");
-      const jsonl = await corpusFile.text();
-      if (new TextEncoder().encode(jsonl).byteLength > 20 * 1024 * 1024) throw new Error("Le fichier dépasse la limite de transport de 20 Mio.");
-      const response = await fetch("/api/bersa-corpus-import", {
-        method: "POST",
-        headers: {
-          authorization: "Bearer " + token,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ dossierId: corpusDossier, corpusId: corpusId.trim(), jsonl }),
-      });
-      const result = await response.json() as {
-        error?: string; newlyAcceptedRecords?: number; newlyRejectedRecords?: number;
-        totalAcceptedRecords?: number; trainingStarted?: boolean;
-      };
-      if (!response.ok) throw new Error(result.error || "Import refusé par le serveur.");
-      if ((result.newlyAcceptedRecords ?? 0) > 0 || (result.totalAcceptedRecords ?? 0) > 0) setFirstCorpusDocumentAccepted(true);
-      setCorpusMessage(
-        "Import terminé : " + (result.newlyAcceptedRecords ?? 0) + " document(s) accepté(s), " +
-        (result.newlyRejectedRecords ?? 0) + " rejeté(s). Total accepté : " +
-        (result.totalAcceptedRecords ?? 0) + ". Entraînement non démarré."
-      );
-      setCorpusFile(null);
-    } catch (error) {
-      setCorpusMessage(error instanceof Error ? error.message : "Import impossible.");
-    } finally {
-      setCorpusBusy(false);
-    }
-  }
-
 
   async function loadResearchCandidates(query = ""): Promise<boolean> {
     setResearchMessage("Recherche élargie en cours : Web, Wikipédia, publications, médias et discussions publiques…");
@@ -1122,7 +1075,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({
           mode: "archive",
-          collectionId: corpusId.trim() || "bersa-general-20261216",
+          collectionId: corpusId,
           documentIds: selectedQuarantineDocumentIds,
         }),
       });
@@ -1140,7 +1093,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         accepted: result.archivedCount || 0,
         alreadyIndexed: result.alreadyIndexedCount || 0,
         groups: result.dossierCount || 0,
-        corpusId: result.collectionId || corpusId.trim() || "bersa-general-20261216",
+        corpusId: result.collectionId || corpusId,
         trainingPrepared: result.trainingPreparedCount || 0,
         trainingTotal: result.trainingCorpusTotalRecords || 0,
         trainingImportErrors: Array.isArray(result.trainingImportErrors) ? result.trainingImportErrors : [],
