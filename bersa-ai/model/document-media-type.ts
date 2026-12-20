@@ -20,7 +20,7 @@ export function resolveBersaDocumentMediaType(
 
   const byExtension: Record<string, string> = {
     html: "text/html", htm: "text/html", xhtml: "application/xhtml+xml",
-    txt: "text/plain", md: "text/markdown", markdown: "text/markdown",
+    txt: "text/plain", jsonl: "text/plain", tex: "text/plain", bib: "text/plain", bibtex: "text/plain", rst: "text/plain", yaml: "text/plain", yml: "text/plain", log: "text/plain", ini: "text/plain", toml: "text/plain", sql: "text/plain", css: "text/plain", js: "text/plain", ts: "text/plain", py: "text/plain", r: "text/plain", sh: "text/plain", md: "text/markdown", markdown: "text/markdown",
     csv: "text/csv", xml: "application/xml", rtf: "application/rtf",
     docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
