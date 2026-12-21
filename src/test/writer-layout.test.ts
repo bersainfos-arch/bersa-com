@@ -33,7 +33,7 @@ describe("commandes Writer persistantes", () => {
     expect(normalizeLegacyLineSpacing("1.2")).toBe("1.15");
   });
   it("calcule la pagination des formats A5 et Legal", () => {
-    expect(pageGeometry(559, false, "A5").height).toBeCloseTo(794, 0);
+    expect(pageGeometry(559, false, "A5").height).toBeCloseTo(559 * 210 / 148, 3);
     expect(pageGeometry(816, false, "Legal").height).toBeCloseTo(1344, 0);
   });
   it("conserve le signet dans la structure sauvegardée", () => {
