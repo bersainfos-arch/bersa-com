@@ -99,7 +99,7 @@ export function buildPaginationPlan(
   for (let index = 0; index < normalized.length; index++) {
     const fragment = normalized[index]!;
     const next = normalized[index + 1];
-    const pairHeight = fragment.height + (fragment.keepWithNext && next && !next.breakBefore ? next.height : 0);
+    const pairHeight = fragment.height + (fragment.keepWithNext && !fragment.breakAfter && next && !next.breakBefore ? next.height : 0);
 
     if (fragment.breakBefore && current?.fragments.length) current = undefined;
     if (!current) startPage();
@@ -115,6 +115,7 @@ export function buildPaginationPlan(
     // Un bloc lié au suivant est déplacé ensemble s'il tient sur une page vide.
     if (
       fragment.keepWithNext &&
+      !fragment.breakAfter &&
       next &&
       !next.breakBefore &&
       current!.fragments.length > 0 &&
@@ -132,12 +133,10 @@ export function buildPaginationPlan(
     if (fragment.breakAfter && index < normalized.length - 1) current = undefined;
   }
 
-  const sourceRange = normalized.length
-    ? {
-        from: Math.min(...normalized.map((fragment) => fragment.from)),
-        to: Math.max(...normalized.map((fragment) => fragment.to)),
-      }
-    : null;
+  const sourceRange = normalized.reduce<{ from: number; to: number } | null>((range, fragment) => ({
+    from: range ? Math.min(range.from, fragment.from) : fragment.from,
+    to: range ? Math.max(range.to, fragment.to) : fragment.to,
+  }), null);
 
   return {
     pages,
