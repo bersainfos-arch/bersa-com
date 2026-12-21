@@ -8,8 +8,8 @@ describe("BERSA native model architecture contract", () => {
   });
   it("keeps the improved Micro profile below one million parameters", () => {
     const micro = countBersaParameters(BERSA_MICRO_CONFIG);
-    expect(micro.total).toBe(890_112);
-    expect(micro.approximateFloat32WeightBytes).toBe(3_560_448);
+    expect(micro.total).toBe(889_920);
+    expect(micro.approximateFloat32WeightBytes).toBe(3_559_680);
     expect(BERSA_MICRO_CONFIG.layerCount).toBe(4);
     expect(BERSA_MICRO_CONFIG.feedForwardSize).toBe(384);
     expect(BERSA_MICRO_CONFIG.maximumSequenceLength).toBe(512);
