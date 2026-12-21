@@ -45,6 +45,7 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentStructurePrompt('lettre_mission', 'Mission', '', 'administratif')).toContain('document administratif');
     expect(getDocumentStructurePrompt('contrat_prestation', 'Contrat', '', 'juridique')).toContain('document juridique');
     expect(getDocumentStructurePrompt('syllabus', 'Cours')).toContain('support pédagogique');
+    expect(getDocumentStructurePrompt('cv_classique', 'Candidature', '', 'cv')).toContain('CV professionnel');
     expect(getDocumentStructurePrompt('rapport-stage', 'Stage')).toContain('Rapport de stage');
   });
 
