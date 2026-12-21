@@ -37,7 +37,8 @@ export function getDocumentFormat(title: string, category?: string | null, mimeT
   if (["html", "htm", "xml", "json"].includes(ext)) return "code";
   if (["zip", "rar", "7z"].includes(ext)) return "archive";
   if (category?.toLowerCase().includes("cv") || /curriculum|\bcv\b/i.test(title)) return "cv";
-  return "document";
+  // Les documents créés dans l’éditeur BERSA sont du texte riche lorsqu’aucun format de fichier n’est détectable.
+  return "text";
 }
 
 export function DocumentFormatIcon({ format, className = "" }: { format: DocumentFormat; className?: string }) {
