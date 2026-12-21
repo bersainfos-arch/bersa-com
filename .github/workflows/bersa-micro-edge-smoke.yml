@@ -5,12 +5,6 @@ on:
     workflows: ["BERSA — Entraînement pilote MICRO (Supabase)"]
     types: [completed]
     branches: [icon-512.png]
-  # Re-test the currently validated candidate whenever this smoke contract changes.
-  # The default candidate ID is explicit below; no activation or promotion occurs.
-  push:
-    branches: [icon-512.png]
-    paths:
-      - ".github/workflows/bersa-micro-edge-smoke.yml"
   workflow_dispatch:
     inputs:
       version_id:
@@ -30,7 +24,7 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      BERSA_CANDIDATE_VERSION_ID: ${{ github.event_name == 'workflow_run' && format('micro-{0}-{1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) || github.event.inputs.version_id || 'micro-50781015328-1' }}
+      BERSA_CANDIDATE_VERSION_ID: ${{ github.event_name == 'workflow_run' && format('micro-{0}-{1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) || github.event.inputs.version_id }}
     steps:
       - name: Vérifier la configuration privée
         shell: bash
