@@ -1,6 +1,12 @@
 name: BERSA — Entraînement pilote MICRO (Supabase)
 
 on:
+  push:
+    branches: [icon-512.png]
+    paths:
+      - "bersa-ai/model/dataset.ts"
+      - "bersa-ai/model/dataset.test.ts"
+      - ".github/workflows/bersa-supabase-micro-training.yml"
   workflow_dispatch:
     inputs:
       corpus_id:
@@ -17,7 +23,7 @@ on:
         description: "Nombre d'époques du pilote (maximum autorisé : 3)"
         required: true
         type: number
-        default: 1
+        default: 3
       maximum_tokenizer_bytes:
         description: "Taille maximale autorisée du tokenizer en octets"
         required: true
