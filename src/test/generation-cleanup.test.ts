@@ -167,8 +167,8 @@ describe('validation obligatoire du plan', () => {
 });
 
 describe('plan et fin du document', () => {
-  it('ajoute toujours la bibliographie, les annexes puis la table des matières au plan', () => {
-    expect(ensurePlanEndMatter('INTRODUCTION\\nChapitre premier : Cadre\\nCONCLUSION\\nVIII. Bibliographie', 'memoire_fin_etudes').split('\\n').slice(-1))
+  it('ne force pas les annexes et le sommaire sans indication du plan', () => {
+    expect(ensurePlanEndMatter('INTRODUCTION\nChapitre premier : Cadre\nCONCLUSION\nVIII. Bibliographie', 'memoire_fin_etudes').split('\n').slice(-1))
       .toEqual(['BIBLIOGRAPHIE']);
   });
 
