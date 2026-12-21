@@ -247,21 +247,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     } catch {}
   }, []);
 
-  // Protection abonnement Standard : bloque copier/couper sur un document académique sans abonnement actif.
+  // Le contrôle doit être synchrone pendant l’événement presse-papiers :
+  // preventDefault() appelé après une requête réseau ne peut plus bloquer la copie.
   useEffect(() => {
     if (!isAcademicGenerated) return;
+    if (hasStandardPlan === null) void checkStandardSubscription();
     const handleClipboard = (e: ClipboardEvent) => {
-      const isCopy = e.type === "copy";
-      const isCut = e.type === "cut";
-      if (!isCopy && !isCut) return;
-      void checkStandardSubscription().then((hasSub) => {
-        if (!hasSub) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          setSubscriptionActionName(isCut ? "couper" : "copier");
-          setShowSubscriptionModal(true);
-        }
-      });
+      if (hasStandardPlan === true) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setSubscriptionActionName(e.type === "cut" ? "couper" : "copier");
+      setShowSubscriptionModal(true);
     };
     document.addEventListener("copy", handleClipboard, true);
     document.addEventListener("cut", handleClipboard, true);
