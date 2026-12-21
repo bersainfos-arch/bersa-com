@@ -1952,7 +1952,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .home-ai-sheet {
   --writer-page-bleed: 94px;
 }
-.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap) {
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
+.home-editor .home-ai-sheet .page-break {
   display: block !important;
   box-sizing: border-box !important;
   width: calc(100% + 2 * var(--writer-page-bleed)) !important;
@@ -1970,8 +1971,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
   z-index: 1;
   user-select: none !important;
 }
-.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::before,
-.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::after {
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
+.home-editor .home-ai-sheet .page-break::before,
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
+.home-editor .home-ai-sheet .page-break::after {
   content: "";
   position: absolute;
   left: 0;
@@ -1980,11 +1983,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: rgba(100,116,139,.28);
   pointer-events: none;
 }
-.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::before { top: 0; }
-.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::after { bottom: 0; }
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
+.home-editor .home-ai-sheet .page-break::before { top: 0; }
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
+.home-editor .home-ai-sheet .page-break::after { bottom: 0; }
 @media (max-width: 768px) {
   .home-editor .home-ai-sheet { --writer-page-bleed: 14px; }
-  .home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap) {
+  .home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
+.home-editor .home-ai-sheet .page-break {
     width: calc(100% + 2 * var(--writer-page-bleed)) !important;
     margin-left: calc(-1 * var(--writer-page-bleed)) !important;
     margin-right: calc(-1 * var(--writer-page-bleed)) !important;
