@@ -129,17 +129,17 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Objet et références", placeholder: "Ex. Objet précis, lieu, date, numéro si existant…" },
     { label: "Demande ou action attendue", placeholder: "Ex. Décision sollicitée, délai, pièces jointes…" },
   ];
-  if (category === "administratif" || /lettre|note_de_service|convocation|circulaire/.test(id)) return [
-    { label: "Émetteur et fonction", placeholder: "Ex. Nom, qualité, service ou administration…" },
-    { label: "Destinataire et qualité", placeholder: "Ex. Nom, titre, organisme, adresse…" },
-    { label: "Objet, date et référence", placeholder: "Ex. Objet précis, lieu, date, numéro si existant…" },
-    { label: "Demande ou action attendue", placeholder: "Ex. Décision sollicitée, délai, pièce jointe…" },
-  ];
   if (/proces_verbal_ag|pv_assemblee|pv_ag/.test(id)) return [
     { label: "Assemblée et organe compétent", placeholder: "Ex. Assemblée générale ordinaire ou extraordinaire, organe…" },
     { label: "Convocation, présence et quorum", placeholder: "Ex. Convocations, membres présents/représentés, quorum vérifié…" },
     { label: "Ordre du jour et résolutions", placeholder: "Ex. Délibérations, votes, résultats et réserves…" },
     { label: "Signataires et formalités", placeholder: "Ex. Président, secrétaire, certification et dépôt requis…" },
+  ];
+  if (category === "administratif" || /lettre|note_de_service|convocation|circulaire/.test(id)) return [
+    { label: "Émetteur et fonction", placeholder: "Ex. Nom, qualité, service ou administration…" },
+    { label: "Destinataire et qualité", placeholder: "Ex. Nom, titre, organisme, adresse…" },
+    { label: "Objet, date et référence", placeholder: "Ex. Objet précis, lieu, date, numéro si existant…" },
+    { label: "Demande ou action attendue", placeholder: "Ex. Décision sollicitée, délai, pièce jointe…" },
   ];
   if (/contrat/.test(id)) return [
     { label: "Parties et capacité de signature", placeholder: "Ex. Identités, formes juridiques, représentants habilités…" },
@@ -343,7 +343,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
   const reset = () => {
     if (uid) localStorage.removeItem(`bersa_document_wizard_${model.id}_${uid}`);
     setSubject(""); setDetail(""); setSpecificValues({}); setAudience(""); setContext(""); setCountry("RDC"); setLevel("Universitaire");
-    setInstructions(""); setPlan(""); setAttachments([]); setStep(1); setWordCount(10000); setPlanOption("automatic");
+    setInstructions(""); setPlan(""); setAttachments([]); setStep(1); setWordCount(["affiches", "flyers", "invitations"].includes(model.category) || /affiche|flyer|depliant|invitation|carte_visite|certificat_reussite/.test(model.id) ? 400 : model.category === "administratif" || model.category === "cv" ? 1000 : model.category === "juridique" ? 2500 : /business_plan|business|projet_pro/.test(model.id) ? 6000 : /support_pedagogique|expose/.test(model.id) ? 5000 : 10000); setPlanOption("automatic");
     setLanguage("Français"); setTone("Clair, structuré et approfondi"); setCitationStyle("APA (7e édition)");
   };
 
