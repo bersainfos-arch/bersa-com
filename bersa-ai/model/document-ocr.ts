@@ -257,10 +257,54 @@ async function runBersaDocumentOcrInternal(
             if (confidence < 45) warnings.push("Confiance OCR faible à la page " + pageNumber + ".");
             pageSucceeded = true;
           } catch (error) {
-            // One damaged page must not cancel text already recovered from the
-            // rest of a long PDF. Keep the original and mark the result partial.
-            const detail = error instanceof Error ? error.message.slice(0, 180) : "erreur de lecture inconnue";
-            warnings.push("Page " + pageNumber + " ignorée après une erreur PDF/OCR : " + detail);
+            // Retry a failed page once with a fresh PDF.js page and a smaller
+            // render surface. Transient canvas/Tesseract failures on mobile
+            // must not permanently turn an otherwise readable PDF into a
+            // partial corpus document.
+            const firstDetail = error instanceof Error ? error.message.slice(0, 120) : "erreur de lecture inconnue";
+            let retryPage: Awaited<ReturnType<typeof pdf.getPage>> | null = null;
+            let retryCanvas: HTMLCanvasElement | null = null;
+            try {
+              retryPage = await pdf.getPage(pageNumber);
+              const retryBase = retryPage.getViewport({ scale: 1 });
+              const retryScale = Math.max(0.5, Math.min(1.6, 1600 / Math.max(retryBase.width, retryBase.height)));
+              const retryViewport = retryPage.getViewport({ scale: retryScale });
+              retryCanvas = document.createElement("canvas");
+              retryCanvas.width = Math.ceil(retryViewport.width);
+              retryCanvas.height = Math.ceil(retryViewport.height);
+              const retryContext = retryCanvas.getContext("2d", { alpha: false });
+              if (!retryContext) throw new Error("Canvas indisponible pendant la seconde tentative.");
+              await retryPage.render({ canvas: retryCanvas, canvasContext: retryContext, viewport: retryViewport }).promise;
+              const retryResult = await recognizeWithWorker(await getWorker(), retryCanvas);
+              if (!retryResult.text.trim()) throw new Error("Aucun texte reconnu à la seconde tentative.");
+              const labelledRetryText = "[Page " + pageNumber + "]\\n" + retryResult.text.trim();
+              const separatorLength = recognized.length ? 2 : 0;
+              const remainingCharacters = maximumOutputCharacters - recognizedCharacters - separatorLength;
+              if (remainingCharacters <= 0) {
+                warnings.push("OCR limité au plafond de " + maximumOutputCharacters.toLocaleString() + " caractères ; le document peut être incomplet.");
+                stopAfterCurrentPage = true;
+              } else {
+                recognized.push(labelledRetryText.slice(0, remainingCharacters));
+                recognizedCharacters += Math.min(labelledRetryText.length, remainingCharacters) + separatorLength;
+                if (labelledRetryText.length > remainingCharacters) {
+                  warnings.push("OCR limité au plafond de " + maximumOutputCharacters.toLocaleString() + " caractères ; le document peut être incomplet.");
+                  stopAfterCurrentPage = true;
+                }
+                warnings.push("Page " + pageNumber + " récupérée après une seconde tentative OCR.");
+                if (retryResult.confidence < 45) warnings.push("Confiance OCR faible à la page " + pageNumber + ".");
+                pageSucceeded = true;
+              }
+            } catch (retryError) {
+              const retryDetail = retryError instanceof Error ? retryError.message.slice(0, 120) : "erreur inconnue";
+              warnings.push("Page " + pageNumber + " ignorée après deux tentatives PDF/OCR : "
+                + firstDetail + " · " + retryDetail);
+            } finally {
+              if (retryCanvas) {
+                retryCanvas.width = 1;
+                retryCanvas.height = 1;
+              }
+              retryPage?.cleanup();
+            }
           } finally {
             // PDF.js page resources are released even if extraction or OCR fails.
             page.cleanup();
