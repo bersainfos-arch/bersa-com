@@ -372,8 +372,9 @@ export async function rollbackBersaModelVersion(
   const targetVersionId = validateId(targetVersionIdValue, "Version ID");
   const target = await readVersion(store, targetVersionId);
   if (target.modelName !== modelName || !target.validation?.passed
+    || target.validation.promotionEligible !== true
     || (target.status !== "archived" && target.status !== "validated" && target.status !== "active")) {
-    throw new Error("Rollback target must be a previously validated version of this model.");
+    throw new Error("Rollback target must have explicit passing model-quality approval for this model.");
   }
   validatePassingReport(target.validation);
   validateTimestamp(changedAt, "Rollback timestamp");
