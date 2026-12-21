@@ -47,19 +47,49 @@ export function changeIndent(editor: Editor, delta: 1 | -1) {
   return updated.size > 0;
 }
 
-/** Rechercher/remplacer dans les nœuds texte, sans détruire la structure ni l'historique. */
+/** Rechercher/remplacer dans chaque paragraphe, même lorsque le texte traverse
+ * plusieurs marques (gras, italique, liens). Les limites des blocs restent intactes. */
 export function replaceAllText(editor: Editor, find: string, replacement: string): number {
   if (!find) return 0;
   const matches: Array<{ from: number; to: number }> = [];
-  editor.state.doc.descendants((node, pos) => {
-    if (!node.isText || !node.text) return;
-    let i = node.text.indexOf(find);
-    while (i !== -1) { matches.push({ from: pos + i, to: pos + i + find.length }); i = node.text.indexOf(find, i + find.length); }
+
+  editor.state.doc.descendants((block, blockPos) => {
+    if (!block.isTextblock) return;
+    let runText = "";
+    let runStart = -1;
+    let runEnd = -1;
+
+    const collectRun = () => {
+      if (!runText) return;
+      let offset = runText.indexOf(find);
+      while (offset !== -1) {
+        matches.push({ from: runStart + offset, to: runStart + offset + find.length });
+        offset = runText.indexOf(find, offset + Math.max(1, find.length));
+      }
+      runText = "";
+      runStart = -1;
+      runEnd = -1;
+    };
+
+    block.descendants((child, childPos) => {
+      if (!child.isText || !child.text) {
+        if (child.isInline) collectRun();
+        return;
+      }
+      const absoluteStart = blockPos + 1 + childPos;
+      if (runEnd !== absoluteStart) collectRun();
+      if (!runText) runStart = absoluteStart;
+      runText += child.text;
+      runEnd = absoluteStart + child.nodeSize;
+    });
+    collectRun();
   });
+
   if (!matches.length) return 0;
   const tr = editor.state.tr;
-  for (const m of matches.reverse()) {
-    if (replacement) tr.insertText(replacement, m.from, m.to); else tr.delete(m.from, m.to);
+  for (const match of matches.reverse()) {
+    if (replacement) tr.insertText(replacement, match.from, match.to);
+    else tr.delete(match.from, match.to);
   }
   editor.view.dispatch(tr);
   return matches.length;
