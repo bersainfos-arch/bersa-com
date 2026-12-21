@@ -6,6 +6,7 @@
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
 import { assessBersaStoredCorpusAdmission, assertBersaStoredCorpusAdmitted } from "../model/stored-corpus-admission";
 import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
+import { createBersaTokenizerCheckpointAdapter } from "../model/tokenizer-training-checkpoint";
 import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, parseBersaMicroPilotConfig } from "../model/micro-pilot-config";
 import { trainAndRegisterBersaCandidateOnDedicatedStore } from "../model/stored-corpus-training.server";
 import { measureBersaNodeAvailableMemoryBytes } from "../src/node-memory-budget.server";
@@ -102,6 +103,11 @@ async function main(): Promise<void> {
     dataset: {
       sequenceLength: Math.min(micro.config.maximumSequenceLength, 256),
       stride: Math.min(micro.config.maximumSequenceLength, 256),
+      // Persist BPE segment statistics and merge checkpoints per immutable candidate.
+      // A retry of this exact version resumes tokenizer work instead of rebuilding it.
+      tokenizerCheckpoint: createBersaTokenizerCheckpointAdapter(
+        store, `training/tokenizers/${pilot.versionId}`,
+      ),
       singleDocumentPilot: false,
       repairMissingEvaluationSplits: true,
       minimumTrainingSourceGroups: 1,
