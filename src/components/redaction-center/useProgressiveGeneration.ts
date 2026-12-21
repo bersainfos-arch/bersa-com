@@ -30,6 +30,7 @@ import {
   deduplicateRepeatedParagraphs,
   hasUsableBibliography,
   requiresBibliography,
+  planIncludesTableOfContents,
   buildSectionContinuityMemory,
   type GenerationPart,
 } from '@/lib/redaction-center/generation-progress';
@@ -574,7 +575,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       let plannedParts = partsRef.current;
 
       if (plannedParts.every(p => p.kind === 'analysis' || p.kind === 'research' || p.kind === 'plan')) {
-        plannedParts = documentParts(rawTitles, true, data.modelId, includeAnnexes);
+        plannedParts = documentParts(rawTitles, true, data.modelId, includeAnnexes, planIncludesTableOfContents(planRef.current || plan));
         setParts(plannedParts);
         partsRef.current = plannedParts;
         persist();
@@ -981,7 +982,8 @@ ${verifiedSourceContext || 'Aucune notice supplémentaire vérifiable reçue.'}
       validatedTitles,
       true,
       data.modelId,
-      includeAnnexes
+      includeAnnexes,
+      planIncludesTableOfContents(cur)
     );
     const currentBody = partsRef.current.filter(part => part.kind === 'body');
     const expectedBody = freshBody.filter(part => part.kind === 'body');
