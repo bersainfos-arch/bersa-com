@@ -40,3 +40,21 @@ export function splitTextblockPreservingMarks(
     offset,
   };
 }
+
+
+/**
+ * Reconstitue un bloc logique à partir de deux fragments contigus.
+ * Les fragments doivent partager exactement le même type, les mêmes
+ * attributs et les mêmes marques de bloc ; le contenu inline est concaténé
+ * sans aplatir les marques (gras, italique, liens, etc.).
+ */
+export function joinTextblockFragments(
+  before: ProseMirrorNode,
+  after: ProseMirrorNode,
+): ProseMirrorNode {
+  if (!before.isTextblock || !after.isTextblock || !before.sameMarkup(after)) {
+    throw new Error("Les fragments doivent être des blocs de texte compatibles.");
+  }
+
+  return before.copy(before.content.append(after.content));
+}
