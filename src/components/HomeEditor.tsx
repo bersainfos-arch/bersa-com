@@ -13,7 +13,7 @@ import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table
 import Highlight from "@tiptap/extension-highlight";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
-import { ParagraphIndent, findTextMatches } from "@/lib/writer-commands";
+import { ParagraphIndent } from "@/lib/writer-commands";
 import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
 import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
@@ -56,9 +56,6 @@ import { ArrowUp, Share2,
   Folder,
   FileText,
   Paintbrush,
-  Search,
-  ChevronLeft,
-  ChevronRight,
   Undo2,
   Redo2,
 } from "lucide-react";
@@ -135,7 +132,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [showHistory, setShowHistory] = useState(false);
   
   const [dockPanel, setDockPanel] = useState<"improve" | "styles" | "insert" | "tools" | null>(null);
-  const [dockSearch, setDockSearch] = useState("");
+  
   const [generatedResponse, setGeneratedResponse] = useState("");
   const [showResultCard, setShowResultCard] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -1194,25 +1191,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     else chain.toggleBlockquote().run();
     setDockPanel(null);
     toast.success("Style appliqué.");
-  };
-
-  const navigateDockSearch = (direction: 1 | -1) => {
-    if (!editor || !dockSearch.trim()) {
-      toast.info("Saisissez un mot ou une expression à rechercher.");
-      return;
-    }
-    const matches = findTextMatches(editor, dockSearch.trim());
-    if (!matches.length) {
-      toast.info("Aucun résultat dans ce document.");
-      return;
-    }
-    const current = editor.state.selection.from;
-    const next = direction > 0
-      ? matches.find(match => match.from > current) ?? matches[0]
-      : [...matches].reverse().find(match => match.from < current) ?? matches[matches.length - 1];
-    if (!next) return;
-    editor.chain().focus().setTextSelection(next).scrollIntoView().run();
-    toast.success(`${matches.indexOf(next) + 1} / ${matches.length}`);
   };
 
     return (
