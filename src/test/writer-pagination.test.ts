@@ -42,6 +42,23 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     expect(plan.pages.every(page => page.fragments.length > 0)).toBe(true);
   });
 
+  it("applique un saut manuel après un bloc sans ajouter de page vide finale", () => {
+    const input = [
+      fragment("before", 0, 5, 20, { breakAfter: true }),
+      fragment("after", 5, 10, 20),
+      fragment("last", 10, 15, 20, { breakAfter: true }),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages.map(page => page.fragments.map(item => item.blockId))).toEqual([["before"], ["after", "last"]]);
+    expect(plan.pages.every(page => page.fragments.length > 0)).toBe(true);
+  });
+
+  it("inclut les notes comme fragments paginables", () => {
+    const input = [fragment("note-1", 0, 4, 25, { kind: "footnote" })];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages[0]?.fragments[0]?.kind).toBe("footnote");
+  });
+
   it("conserve une rangée de tableau indivisible", () => {
     const input = [
       fragment("table-row-1", 0, 8, 65, { kind: "table-row" }),
