@@ -244,11 +244,11 @@ function Opportunites() {
     <AppShell>
       <PageHeader
         title="Opportunités et emplois"
-        subtitle="Emplois, stages, bourses et appels d'offres publiés par des organisations, vérifiés avant mise en ligne."
+         
       />
       <PublicationSlideshow label="Dernières opportunités" items={rows.filter(r=>r.status==="active").map(r=>({id:r.id,title:r.title,subtitle:r.organisation,image:images[r.id],created_at:r.created_at}))}/>
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -299,15 +299,15 @@ function Opportunites() {
             </CardContent>
           </Card>
         ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
             {visible.map((r) => {
               const kind = KINDS.find((k) => k.v === r.kind);
               return (
-                <Card key={r.id} className="relative overflow-hidden flex flex-col border border-slate-200 transition hover:shadow-md">
+                <Card key={r.id} className="relative overflow-hidden flex flex-col border-0 bg-white shadow-none transition-colors hover:bg-slate-50">
                   <div className="absolute top-3 right-3 z-10">
                     <ItemShareMenu id={r.id} title={r.title} path={`/opportunites?id=${r.id}`} />
                   </div>
-                  <CardHeader className="gap-1">
+                  <CardHeader className="gap-1 p-3 pb-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="outline">{kind?.fr ?? r.kind}</Badge>
                       <Badge variant="secondary">{r.domain}</Badge>
@@ -316,7 +316,7 @@ function Opportunites() {
                     <CardTitle className="text-xl">{r.title}</CardTitle>
                     <p className="text-sm font-semibold text-primary">{r.organisation}</p>
                   </CardHeader>
-                  <CardContent className="flex flex-1 flex-col gap-3 text-sm">
+                  <CardContent className="flex flex-1 flex-col gap-2 p-3 pt-1 text-sm">
                     {r.location && (
                       <p className="flex items-center gap-1.5 text-muted-foreground">
                         <MapPin className="h-4 w-4" /> {r.location}
@@ -345,7 +345,7 @@ function Opportunites() {
                         {r.conditions}
                       </p>
                     )}
-                    <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                    <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       <Button size="sm" onClick={() => setApplyTo(r)}>
                         <Send className="mr-1 h-4 w-4" /> Postuler
                       </Button>
