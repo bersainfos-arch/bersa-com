@@ -78,20 +78,20 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = []): string {
   }).join("");
 }
 
-function para(n: JNode, extra = "", style = ""): string {
+function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const al = n.attrs?.textAlign; const jc = al === "center" ? "center" : al === "right" ? "right" : al === "justify" ? "both" : "";
   const indent = Number(n.attrs?.indent) || 0;
   const spacing = n.attrs?.paragraphSpacing ? Math.round(parseFloat(n.attrs.paragraphSpacing) * 20) : null;
   const line = n.attrs?.paragraphLine ? Math.round(Number(n.attrs.paragraphLine) * 240) : null;
   const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${extra}${jc ? `<w:jc w:val="${jc}"/>` : ""}${indent ? `<w:ind w:left="${Math.round(indent * 1.25 * 567)}"/>` : ""}${spacing !== null || line !== null ? `<w:spacing${spacing !== null ? ` w:after="${spacing}"` : ""}${line !== null ? ` w:line="${line}" w:lineRule="auto"` : ""}/>` : ""}${n.attrs?.keepTogether ? '<w:keepLines/>' : ""}`;
-  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content)}</w:p>`;
+  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links)}</w:p>`;
 }
 
-function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; list?: { num: number; lvl: number } | undefined; widthTwips: number }): string {
+function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?: { num: number; lvl: number } | undefined; widthTwips: number }): string {
   return nodes.map(n => {
     switch (n.type) {
-      case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "");
-      case "heading": return para(n, "", `Heading${Math.min(3, n.attrs?.level ?? 1)}`);
+      case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links);
+      case "heading": return para(n, "", `Heading${Math.min(3, n.attrs?.level ?? 1)}`, ctx.links);
       case "blockquote": return blocks(n.content, ctx).replace(/<w:p>(<w:pPr>)?/g, (_m, p) => `<w:p><w:pPr><w:ind w:left="720"/>${p ? "" : "</w:pPr>"}`);
       case "codeBlock": return (n.content?.[0]?.text ?? "").split("\n").map(l => `<w:p><w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/></w:rPr><w:t xml:space="preserve">${esc(l)}</w:t></w:r></w:p>`).join("");
       case "bulletList": case "orderedList": {
