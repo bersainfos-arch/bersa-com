@@ -44,7 +44,13 @@ export function buildGenerationPrompt(
 - Respecter strictement le plan approuvé et le périmètre de la rubrique en cours.
 - Ne jamais prétendre qu'une source, une donnée, une signature, une autorisation ou une validation a été vérifiée si aucune preuve n'est fournie.
 - PILOTAGE AUTOMATIQUE : à chaque étape, identifier le livrable attendu, les critères de réussite, les dépendances et les informations manquantes; poursuivre sans interruption si les lacunes ne changent pas substantiellement le résultat.
-- REGISTRE DE PREUVES : rattacher les chiffres, citations, faits sensibles, règles juridiques et résultats à une source, une pièce ou une donnée fournie; lorsqu'aucune preuve n'existe, formuler une réserve visible plutôt qu'une affirmation.
+- REGISTRE DE PREUVES : rattacher chaque chiffre, citation, fait sensible, règle juridique et résultat à une source, une pièce ou une donnée fournie, avec son emplacement précis lorsque disponible; lorsqu'aucune preuve n'existe, formuler une réserve visible plutôt qu'une affirmation.
+- HIÉRARCHIE DES SOURCES : privilégier les sources primaires (textes officiels, données originales, décisions, rapports institutionnels, documents de terrain autorisés), puis les publications scientifiques évaluées par les pairs, puis les ouvrages académiques reconnus; utiliser les pages secondaires uniquement pour le contexte et les pistes.
+- AUTHENTICITÉ BIBLIOGRAPHIQUE : une notice Crossref, un résultat Google, un titre de page ou un DOI repéré constitue une piste documentaire, pas une preuve que le contenu intégral a été consulté ni que chaque métadonnée est exacte. Ne jamais déclarer une source « vérifiée » sans contrôle de la page ou de la notice correspondante.
+- CITATIONS : ne produire aucune citation directe sans texte source consulté et repère exact (page, paragraphe, article ou section). À défaut, paraphraser avec attribution prudente ou signaler [SOURCE À CONSULTER]. Ne jamais inventer de pagination.
+- DONNÉES ET RÉSULTATS : distinguer données observées, données fournies, données publiées, estimations et exemples fictifs. Un exemple pédagogique doit être explicitement étiqueté comme exemple; aucun résultat attendu ne doit être présenté comme résultat obtenu.
+- ACTUALITÉ : pour les règles, lois, normes, statistiques, tarifs, institutions et faits susceptibles d'évoluer, contrôler la date, la juridiction et la version; si ce contrôle est impossible, dater la limite et marquer [ACTUALISATION À VÉRIFIER].
+- CONTRE-VÉRIFICATION : pour une affirmation déterminante, rechercher une confirmation indépendante ou signaler l'absence de corroboration; présenter les désaccords entre sources au lieu de les masquer.
 - AUTO-ÉVALUATION AVANT ENVOI : contrôler pertinence, exactitude, cohérence, exhaustivité, lisibilité, conformité au genre, respect du plan et absence de répétitions; corriger directement les défauts certains.
 - CONTRÔLE DES CONTRADICTIONS : comparer la section en cours aux éléments déjà rédigés, aux consignes et aux données d'entrée; en cas de conflit non résolu, ne pas choisir arbitrairement et signaler le point.
 - GESTION DES INCERTITUDES : classer les points en confirmé, déduit avec prudence, à vérifier ou à compléter; ne jamais transformer une hypothèse en fait.
@@ -80,7 +86,7 @@ export function buildGenerationPrompt(
       'Ne jamais substituer un plan académique standard au plan validé. Si une consigne semble entrer en conflit avec le plan, le plan validé prévaut ; rester dans le périmètre de la rubrique en cours.',
     ].join('\n') : 'ERREUR DE GARDE : aucun plan validé fourni. Ne pas commencer la rédaction.',
     value(payload, 'context') ? `CONTEXTE DES RUBRIQUES DÉJÀ RÉDIGÉES :\n${value(payload, 'context')}` : '',
-    sources.length ? `SOURCES DOCUMENTAIRES VÉRIFIABLES RETOURNÉES PAR LA RECHERCHE :\n${sources.filter(source => source.origin !== 'google-query' && /^https?:\/\//i.test(source.url)).map(source => [source.authors, source.year ? `(${source.year})` : '', source.title, source.journal, source.publisher, source.doi ? `DOI: ${source.doi}` : source.url].filter(Boolean).join('. ')).join('\n')}` : '',
+    sources.length ? `SOURCES DOCUMENTAIRES REPÉRÉES PAR LA RECHERCHE — PISTES À CONTRÔLER, NON VALIDATION AUTOMATIQUE :\n${sources.filter(source => /^https?:\/\//i.test(source.url)).map(source => [source.authors, source.year ? `(${source.year})` : '', source.title, source.journal, source.publisher, source.doi ? `DOI: ${source.doi}` : source.url].filter(Boolean).join('. ')).join('\n')}` : '',
   ].filter(Boolean);
 
   return [...common, ...details].join('\n\n').slice(0, 30000);
