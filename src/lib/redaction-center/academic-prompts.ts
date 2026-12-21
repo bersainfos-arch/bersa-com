@@ -147,6 +147,11 @@ Identifier la juridiction et le régime applicables, puis choisir la structure a
 Identifier administration, émetteur, destinataire, compétence, objet et modèle officiel. Choisir la structure adaptée : lettre, note de service, note de synthèse, procès-verbal, compte rendu, rapport, circulaire, convocation ou recours. Ne jamais imposer introduction, chapitres ou bibliographie à une correspondance administrative. Ne jamais inventer signature, cachet, référence, décision, quorum, date ou fondement juridique. Marquer les champs manquants [À COMPLÉTER].`;
   }
 
+  if (/cv|curriculum|resume|profil_professionnel/.test(id) || group === 'cv') {
+    return `Sujet : "${title}". Type : CV professionnel.
+Identifier le poste, le secteur, le pays et le canal de candidature. Construire un CV fidèle aux seules expériences, formations et compétences fournies. Selon le profil : en-tête et coordonnées choisies; titre ciblé; résumé professionnel facultatif; expériences; formation; compétences techniques; langues avec niveaux honnêtes; certifications, projets, publications ou bénévolat pertinents. Pour un débutant, valoriser stages et projets sans les présenter comme emplois. Adapter les mots-clés à l'offre uniquement si les compétences sont démontrées. Ne jamais inventer dates, diplômes, résultats, employeurs ou niveaux. Signaler les champs manquants [À COMPLÉTER].`;
+  }
+
   if (/business|plan_affaires|projet_entreprise/.test(id)) {
     return `Sujet : "${title}". Type : plan d'affaires/projet.
 Prévoir selon le projet : résumé exécutif; promoteur et équipe; problème/opportunité; proposition de valeur; marché et segments; concurrence; modèle économique; stratégie commerciale; opérations; ressources humaines; cadre juridique/fiscal à vérifier; risques; mise en œuvre; prévisions financières, hypothèses, trésorerie, seuil de rentabilité et scénarios. Ne pas inventer données de marché ou coûts : distinguer sources, hypothèses et estimations.`;
