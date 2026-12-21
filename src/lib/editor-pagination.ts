@@ -3,6 +3,22 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry } from "./writer-layout";
 
+/** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
+export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
+  const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
+  let used = Number.isFinite(initialUsed) ? Math.max(0, initialUsed) : 0;
+  const breaks: Array<{ index: number; usedBefore: number }> = [];
+  rowHeights.forEach((rawHeight, index) => {
+    const height = Number.isFinite(rawHeight) ? Math.max(0, rawHeight) : 0;
+    if (used > 0 && used + height > limit) {
+      breaks.push({ index, usedBefore: used });
+      used = 0;
+    }
+    used += height;
+  });
+  return { breaks, used };
+}
+
 export const AutoPages = Extension.create({
   name: "autoPages",
   addProseMirrorPlugins() {
@@ -20,13 +36,26 @@ export const AutoPages = Extension.create({
           let timer: ReturnType<typeof setTimeout>;
           let running = false;
 
-          const gapWidget = (pos: number, rest: number, page: number, inline: boolean) => Decoration.widget(
+          const gapWidget = (pos: number, rest: number, page: number, inline: boolean, tableColumns?: number) => Decoration.widget(
             pos,
             () => {
-              const el = document.createElement(inline ? "span" : "div");
-              el.className = "auto-page-gap";
-              el.style.setProperty("height", `${rest + padding * 2 + 16}px`, "important");
+              const el = tableColumns
+                ? document.createElement("tr")
+                : document.createElement(inline ? "span" : "div");
+              el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : "auto-page-gap";
+              const gapHeight = rest + padding * 2 + 16;
+              el.style.setProperty("height", `${gapHeight}px`, "important");
               el.style.setProperty("--gap-rest", `${rest}px`);
+              if (tableColumns && el instanceof HTMLTableRowElement) {
+                const cell = el.insertCell();
+                cell.colSpan = tableColumns;
+                cell.setAttribute("aria-hidden", "true");
+                cell.style.height = `${gapHeight}px`;
+                cell.style.padding = "0";
+                cell.style.border = "0";
+                cell.style.fontSize = "0";
+                cell.style.lineHeight = "0";
+              }
               el.setAttribute("contenteditable", "false");
               el.dataset["nextPage"] = String(page);
               return el;
@@ -71,6 +100,40 @@ export const AutoPages = Extension.create({
                 used = 0;
                 number++;
                 return;
+              }
+
+              if (node.type.name === "table") {
+                const rowEntries: Array<{ pos: number; height: number }> = [];
+                const tableRect = element.getBoundingClientRect();
+                const tableScale = tableRect.width / (element.offsetWidth || 1) || 1;
+                const tableStyle = getComputedStyle(element);
+                const marginTop = parseFloat(tableStyle.marginTop) || 0;
+                const marginBottom = parseFloat(tableStyle.marginBottom) || 0;
+                node.forEach((row, rowOffset, rowIndex) => {
+                  const rowPos = pos + 1 + rowOffset;
+                  const rowDom = view.nodeDOM(rowPos);
+                  if (!(rowDom instanceof HTMLElement)) return;
+                  let rowHeight = rowDom.offsetHeight * tableScale;
+                  if (rowIndex === 0) rowHeight += marginTop;
+                  if (rowIndex === node.childCount - 1) rowHeight += marginBottom;
+                  rowEntries.push({ pos: rowPos, height: rowHeight });
+                });
+                if (rowEntries.length === node.childCount) {
+                  const rowLayout = calculateTableRowBreaks(rowEntries.map(row => row.height), usable, used);
+                  const columns = Math.max(1, ...Array.from({ length: node.childCount }, (_, index) => {
+                    const row = node.child(index);
+                    let count = 0;
+                    row.forEach(cell => { count += Math.max(1, Number(cell.attrs.colspan) || 1); });
+                    return count;
+                  }));
+                  rowLayout.breaks.forEach(point => {
+                    number++;
+                    const row = rowEntries[point.index];
+                    if (row) decos.push(gapWidget(row.pos, Math.max(0, pageHeight - padding * 2 - point.usedBefore), number, false, columns));
+                  });
+                  used = rowLayout.used;
+                  return;
+                }
               }
 
               const rect = element.getBoundingClientRect();
