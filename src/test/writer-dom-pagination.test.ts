@@ -11,6 +11,14 @@ const fakeEditor = (root: HTMLElement) => ({
     state: { doc: { textBetween: () => "" } },
     dom: root,
     posAtDOM: (node: Node, offset: number) => {
+      if (node === root) {
+        const child = root.childNodes[offset] as HTMLElement | undefined;
+        if (offset === root.childNodes.length) {
+          const previous = root.childNodes[offset - 1] as HTMLElement | undefined;
+          return previous ? Number(previous.dataset["to"]) : 0;
+        }
+        return child ? Number(child.dataset["from"]) : -1;
+      }
       const element = node instanceof HTMLElement ? node : node.parentElement;
       if (!element) return -1;
       return Number(offset === 0 ? element.dataset["from"] : element.dataset["to"]);
@@ -41,6 +49,21 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(measured.fragments[0]?.breakBefore).toBeUndefined();
     expect(measured.fragments[1]?.breakBefore).toBe(true);
     expect(measured.unmappedElements).toBe(0);
+  });
+
+  it("mesure une image atomique de bloc sans lui inventer de texte", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<img data-from="1" data-to="2" src="image-test.png" alt="Illustration">';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    const image = root.querySelector("img")!;
+    vi.spyOn(image, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 240, bottom: 160, width: 240, height: 160, toJSON: () => ({}),
+    });
+    const measured = measureEditorPaginationFragments(fakeEditor(root), geometry);
+    expect(measured.fragments).toHaveLength(1);
+    expect(measured.fragments[0]).toMatchObject({ from: 1, to: 2, height: 160, kind: "block" });
+    expect(measured.unmappedElements).toBe(0);
+    expect(measured.textCoverage).toBe(true);
   });
 
   it("mesure les rangées d'un tableau enveloppé et ignore les rangées séparatrices", () => {
