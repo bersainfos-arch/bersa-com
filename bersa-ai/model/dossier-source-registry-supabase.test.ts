@@ -64,7 +64,7 @@ describe("BERSA discovery to Supabase candidate registry", () => {
     expect(bucket.upload).toHaveBeenLastCalledWith(
       "corpus/candidate-registry/science.json",
       expect.any(Blob),
-      { contentType: "application/json", upsert: true },
+      { contentType: "application/json", cacheControl: "0", upsert: true },
     );
     expect(await readBersaCandidateRegistry(store, registryOptions, "science")).toHaveLength(1);
   });
