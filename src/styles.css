@@ -2164,3 +2164,19 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .home-paper-content .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap) {
   height: var(--writer-gap-height, auto) !important;
 }
+
+
+/* BERSA Writer — correction des repères de marge visibles comme des bandes bleues.
+   Les limites de page restent portées par le contour réel de chaque feuille ;
+   les traits horizontaux décoratifs ne doivent pas traverser la zone imprimable. */
+.home-editor .bersa-writer-workspace .home-ai-sheet::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Les notes de bas de page doivent conserver exactement la couleur du papier,
+   y compris lorsqu'une couleur personnalisée est sélectionnée. */
+.home-editor .bersa-writer-workspace .writer-internal-notes {
+  background: var(--writer-page-color, #ffffff) !important;
+  color: var(--paper-ink, #111827) !important;
+}
