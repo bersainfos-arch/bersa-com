@@ -171,3 +171,9 @@ Le module expérimental expose maintenant deux opérations complémentaires :
 - `joinTextblockFragments` reconstitue le bloc d'origine seulement si les deux fragments ont un balisage compatible.
 
 Les tests couvrent le round-trip d'un paragraphe avec gras/italique, la conservation des attributs d'un titre et le refus de recoller deux titres de niveaux différents. Cela ne constitue pas encore une pagination automatique ni une exportation DOCX fidèle ; il manque notamment un identifiant de continuation persistant et des tests sur liens, notes, tableaux, images et undo/redo.
+
+### Contrôle strict des espaces du texte source
+
+Le contrôle `textCoverage` ne doit pas supprimer les espaces horizontaux avant comparaison : une normalisation qui retire tous les espaces pourrait masquer la fusion accidentelle de deux mots. Le contrôle conserve désormais les espaces et tabulations, neutralise uniquement les retours à la ligne structurels ajoutés par les blocs mesurés ainsi que les caractères invisibles de largeur nulle/BOM. Un test DOM dédié vérifie qu'une source « Deux mots » n'est pas considérée comme couverte par une mesure « Deuxmots ».
+
+Cette garde reste conservatrice : elle ne remplace pas les tests de sélection et de reconstitution des paragraphes à travers une frontière de page.
