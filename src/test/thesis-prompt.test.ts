@@ -37,7 +37,7 @@ describe("hiérarchie du plan généré", () => {
       null,
       plan[0]!.id,
       plan[1]!.id,
-      plan[0].id,
+      plan[0]!.id,
       null,
     ]);
     expect(plan.map(section => section.order)).toEqual([0, 1, 2, 3, 4]);
