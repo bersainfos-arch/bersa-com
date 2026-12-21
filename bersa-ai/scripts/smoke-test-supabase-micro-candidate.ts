@@ -144,8 +144,10 @@ async function main(): Promise<void> {
       temperature: 0.2,
       maxTokens: 48,
     })) chunks.push(chunk);
-    const generatedText = chunks.join("").trim();
-    process.stdout.write(`[smoke] stream ended; chunks=${chunks.length}, characters=${generatedText.length}\n`);
+    const rawGeneratedText = chunks.join("");
+    process.stdout.write(`[smoke] raw stream=${JSON.stringify(rawGeneratedText)}\n`);
+    const generatedText = rawGeneratedText.trim();
+    process.stdout.write(`[smoke] stream ended; chunks=${chunks.length}, rawCharacters=${rawGeneratedText.length}, trimmedCharacters=${generatedText.length}\n`);
     if (!generatedText) throw new Error("Candidate loaded but produced no streamed text.");
     assertUsefulFrenchAnswer(generatedText);
     process.stdout.write(JSON.stringify({
