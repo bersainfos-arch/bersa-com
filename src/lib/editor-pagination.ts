@@ -44,7 +44,7 @@ export const AutoPages = Extension.create({
                 : document.createElement(inline ? "span" : "div");
               el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : "auto-page-gap";
               const gapHeight = rest + padding * 2 + 16;
-              el.style.setProperty("height", `${gapHeight}px`, "important");
+              el.style.height = `${gapHeight}px`;
               el.style.setProperty("--gap-rest", `${rest}px`);
               if (tableColumns && el instanceof HTMLTableRowElement) {
                 const cell = el.insertCell();
@@ -94,7 +94,7 @@ export const AutoPages = Extension.create({
 
               if (node.type.name === "pageBreak") {
                 const rest = Math.max(0, pageHeight - padding * 2 - used);
-                element.style.setProperty("height", `${rest + padding * 2 + 16}px`, "important");
+                element.style.height = `${rest + padding * 2 + 16}px`;
                 element.style.setProperty("--gap-rest", `${rest}px`);
                 element.classList.add("writer-explicit-gap");
                 used = 0;
@@ -173,7 +173,7 @@ export const AutoPages = Extension.create({
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.create(view.state.doc, decos)));
             if (desk) desk.scrollTop = scrollTop;
             dom.dataset["pages"] = String(number);
-            dom.style.setProperty("min-height", `${number * pageHeight + (number - 1) * 16}px`, "important");
+            dom.style.setProperty("min-height", `${pageHeight}px`);
             running = false;
           };
 
