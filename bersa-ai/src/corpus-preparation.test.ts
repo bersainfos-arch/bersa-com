@@ -88,6 +88,12 @@ describe("BERSA corpus preparation", () => {
     expect(report.rejected[0]?.reason).toContain("découpage documentaire requis");
     expect(() => prepareTrainingCorpus([base()], 39)).toThrow("at least 40 characters");
   });
+  it("accepts documents larger than one million characters under the ten-million per-document default", () => {
+    const longText = "Recherche scientifique BERSA. ".repeat(40_000);
+    const report = prepareTrainingCorpus([base({ text: longText })]);
+    expect(report.records).toHaveLength(1);
+    expect(report.records[0]?.text.length).toBe(longText.length);
+  });
   it("rejects records that were not explicitly approved for training", () => {
     const report = prepareTrainingCorpus([base({ includeInTraining: false })]);
     expect(report.records).toHaveLength(0);
