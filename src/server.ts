@@ -7,7 +7,6 @@ import { createLocalBersaProvider } from "../bersa-ai/src/local-provider";
 import { createBersaSupabaseEdgeProvider } from "../bersa-ai/src/supabase-edge-provider";
 import { createBersaServiceBindingProvider, type BersaServiceBinding } from "../bersa-ai/src/service-binding-provider";
 import { BersaAIError } from "../bersa-ai/src/types";
-import { createExperimentalBersaStreamResponse } from "../bersa-ai/src/experimental-answer-engine";
 import { authenticateBersaWorkerRequest } from "./lib/bersa-worker-auth";
 import { handleBersaConversations } from "./lib/bersa-conversations-api";
 
@@ -264,19 +263,14 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
   // L'inférence privée exige une identité Supabase vérifiée. En revanche,
   // l'expérience publique bornée reste accessible sans compte tant qu'aucun
   // modèle privé n'est effectivement utilisé. Un jeton invalide reste refusé.
-  let allowPublicExperimental = false;
   if (selfHostedConfigured || nativeComputeConfigured || supabaseEdgeConfigured) {
     const authentication = await authenticateBersaWorkerRequest(request, env);
     if (!authentication.authenticated) {
-      if (supabaseEdgeConfigured && authentication.reason === "missing-token") {
-        allowPublicExperimental = true;
-      } else {
-        const status = authentication.reason === "unavailable" ? 503 : 401;
-        return Response.json(
-          { error: status === 401 ? "Connectez-vous pour utiliser BERSA AI." : "La vérification de votre session est momentanément indisponible." },
-          { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
-        );
-      }
+      const status = authentication.reason === "unavailable" ? 503 : 401;
+      return Response.json(
+        { error: status === 401 ? "Connectez-vous pour utiliser BERSA AI." : "La vérification de votre session est momentanément indisponible." },
+        { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
+      );
     }
   }
 
@@ -315,15 +309,6 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
     return Response.json({ error: "Un message est vide, invalide ou dépasse 16 000 octets." }, { status: 400 });
   }
 
-  // Sans session, ne jamais appeler le moteur privé Supabase Edge : répondre
-  // uniquement avec le moteur public expérimental, borné et sans fournisseur tiers.
-  if (allowPublicExperimental) {
-    return createExperimentalBersaStreamResponse(
-      messages as Array<{ role: "user" | "assistant"; content: string }>,
-      researchContext,
-    );
-  }
-
   // Le chat BERSA ne dépend plus d'un fournisseur IA externe ni d'un quota tiers.
   // Tant que le moteur privé n'est pas raccordé, il échoue explicitement plutôt
   // que de basculer vers Workers AI ou un autre service commercial.
@@ -339,11 +324,9 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
         status: 503, headers: { "cache-control": "no-store" },
       });
     }
-    // No private inference endpoint configured: use bounded evidence synthesis,
-    // without Workers AI or any commercial inference provider.
-    return createExperimentalBersaStreamResponse(
-      messages as Array<{ role: "user" | "assistant"; content: string }>,
-      researchContext,
+    return Response.json(
+      { error: "Le moteur BERSA n'est pas encore raccordé à un runtime privé actif. Aucune réponse expérimentale ne sera présentée comme une réponse du modèle." },
+      { status: 503, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
     );
   }
   try {
@@ -379,11 +362,9 @@ async function handleBersaAIChat(request: Request, env: Record<string, unknown>)
           : undefined;
     if (provider) {
       if (supabaseEdgeConfigured && !(await provider.health())) {
-        // Keep the chat responsive while the native model is not yet activated.
-        // This fallback is local evidence synthesis, never a third-party LLM.
-        return createExperimentalBersaStreamResponse(
-          messages as Array<{ role: "user" | "assistant"; content: string }>,
-          researchContext,
+        return Response.json(
+          { error: "Le runtime privé BERSA est indisponible ou aucun modèle actif n'est prêt. Réessayez après le contrôle du moteur." },
+          { status: 503, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } },
         );
       }
       const iterator = provider.stream({
