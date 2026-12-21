@@ -1341,11 +1341,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
   async function resumePendingOcrDocuments() {
     if (pendingOcrRecoveryBusy) return;
     const pendingDocuments = quarantineDocuments.filter((document) =>
-      (document.extraction_pending === true || document.extraction_incomplete === true || document.ocr_partial === true)
-      && (document.media_type === "application/pdf" || document.media_type.startsWith("image/")),
+      document.extraction_pending === true || document.extraction_incomplete === true || document.ocr_partial === true,
     );
     if (!pendingDocuments.length) {
-      setQuarantineMessage("Aucun PDF ou image en attente d’OCR.");
+      setQuarantineMessage("Aucune extraction incomplète en attente.");
       return;
     }
     setPendingOcrRecoveryBusy(true);
@@ -1355,15 +1354,16 @@ export function BersaAITechnicalLab({ owner }: Props) {
       for (let index = 0; index < pendingDocuments.length; index += 1) {
         const document = pendingDocuments[index];
         if (!document) continue;
-        setQuarantineMessage("OCR automatique · document " + (index + 1) + "/" + pendingDocuments.length
-          + " · " + document.extracted_characters.toLocaleString() + " caractères actuellement reconnus…");
+        const isOcrSource = document.media_type === "application/pdf" || document.media_type.startsWith("image/");
+        setQuarantineMessage((isOcrSource ? "OCR" : "Extraction native") + " · document " + (index + 1) + "/" + pendingDocuments.length
+          + " · " + document.extracted_characters.toLocaleString() + " caractères actuellement extraits…");
         if (await resumeQuarantinedDocument(document)) recoveredCount += 1;
         else failedCount += 1;
         // Continue through the queue so one damaged PDF cannot block recovery
         // of the remaining documents; count only server-confirmed OCR saves.
       }
       await loadQuarantinedDocuments(true);
-      setQuarantineMessage("OCR confirmé pour " + recoveredCount + "/" + pendingDocuments.length
+      setQuarantineMessage("Extraction confirmée pour " + recoveredCount + "/" + pendingDocuments.length
         + " document(s). " + failedCount + " reprise(s) à vérifier. Les originaux restent conservés.");
     } finally {
       setPendingOcrRecoveryBusy(false);
@@ -1871,13 +1871,12 @@ export function BersaAITechnicalLab({ owner }: Props) {
           <h2 className="text-base font-bold text-slate-900">Quarantaine documentaire</h2>
         </div>
         {quarantineDocuments.some((document) =>
-          (document.extraction_pending === true || document.extraction_incomplete === true || document.ocr_partial === true)
-          && (document.media_type === "application/pdf" || document.media_type.startsWith("image/"))
+          document.extraction_pending === true || document.extraction_incomplete === true || document.ocr_partial === true
         ) && <Button type="button" variant="outline" className="min-h-11 w-full justify-center"
           disabled={pendingOcrRecoveryBusy || quarantineResumeBusyIds.length > 0 || quarantineDeleteBusyIds.length > 0 || quarantineDownloadBusyIds.length > 0 || quarantineListBusy}
           onClick={() => void resumePendingOcrDocuments()}>
           {pendingOcrRecoveryBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <FileText className="mr-2 size-4" />}
-          {pendingOcrRecoveryBusy ? "Reconnaissance OCR en cours…" : "Reprendre automatiquement les OCR en attente"}
+          {pendingOcrRecoveryBusy ? "Reprise des extractions en cours…" : "Reprendre toutes les extractions incomplètes"}
         </Button>}
         <div className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">
           <div>
@@ -1976,7 +1975,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
                 </span>
               </label>
               <div className="relative z-0 isolate flex w-24 shrink-0 flex-col gap-2">
-                {(document.media_type === "application/pdf" || document.media_type.startsWith("image/")) && <Button type="button" size="sm" variant="outline" className="relative z-10 min-h-10 w-full touch-manipulation border-blue-200 px-2 text-[11px] text-blue-700 hover:bg-blue-50"
+                {(document.extraction_pending === true || document.extraction_incomplete === true || document.ocr_partial === true) && <Button type="button" size="sm" variant="outline" className="relative z-10 min-h-10 w-full touch-manipulation border-blue-200 px-2 text-[11px] text-blue-700 hover:bg-blue-50"
                   disabled={quarantineResumeBusyIds.includes(document.document_id) || quarantineDeleteBusyIds.includes(document.document_id) || quarantineDownloadBusyIds.includes(document.document_id)}
                   onPointerDown={(event) => { event.stopPropagation(); }}
                   onClick={(event) => { event.preventDefault(); event.stopPropagation(); void resumeQuarantinedDocument(document); }}>
