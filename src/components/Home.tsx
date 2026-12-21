@@ -189,7 +189,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
       }
     }
     void loadUserDocs();
-  }, [user]);
+  }, [user, refresh]);
   
   // Ouverture d'un modèle : transmet l'instruction à l'Atelier
   const handleOpenTemplate = (tmpl: TemplateItem) => {
