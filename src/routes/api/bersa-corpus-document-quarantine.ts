@@ -219,9 +219,11 @@ async function handleOperatorCheck(request) {
       // retry loops, but it must NOT hide the operator's manual recovery action.
       // Also include legacy rows marked incomplete even when ocr_partial=false:
       // native extraction can be truncated without the browser OCR flag.
-      const partialOcrNeedsRetry = (document.ocr_partial === true
-        || document.extraction_incomplete === true)
-        && ocrCapableSource;
+      // Any incomplete extraction can be retried from its preserved original:
+      // PDF/images use browser OCR; DOCX/RTF/EPUB/text use native extraction.
+      // Only the OCR-partial flag itself is restricted to OCR-capable sources.
+      const incompleteExtractionNeedsRetry = document.extraction_incomplete === true
+        || (document.ocr_partial === true && ocrCapableSource);
       const nativeExtractionNeedsOcr = document.extraction_pending !== false
         && document.training_eligible !== true
         && Number(document.extracted_characters) < 1
@@ -256,7 +258,7 @@ async function handleOperatorCheck(request) {
         ...document,
         // Keep legacy placeholders and partial OCR jobs resumable after reload.
         extraction_pending: document.extraction_pending === true
-          || partialOcrNeedsRetry
+          || incompleteExtractionNeedsRetry
           || nativeExtractionNeedsOcr
           || storedOcrPlaceholder,
       };
