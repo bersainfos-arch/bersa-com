@@ -93,7 +93,7 @@ describe("BERSA admitted stored dataset bridge", () => {
     const storage = { prefix: "corpus", corpusId: "dataset-one-pass-partitions" };
     const repeated = "La recherche scientifique analyse les données, les méthodes et les résultats. ";
     const makeRecord = (id: string): PreparedCorpusRecord => {
-      const text = repeated.repeat(18);
+      const text = repeated.repeat(18) + " Source unique " + id + ".";
       return {
         id, title: "Source " + id, text, language: "fr", authorization: "cc-by",
         sourceUrl: "https://example.org/" + id, attribution: "Source attribuée",
