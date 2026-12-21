@@ -309,10 +309,11 @@ export function sectionDirectives(
 - DENSITÉ ET COHÉRENCE : privilégie des paragraphes développés et substantiels, des articulations logiques explicites, des transitions naturelles et une progression sans répétitions. Chaque sous-point doit recevoir un traitement réel, proportionné à son importance.
 - FIDÉLITÉ AU PLAN : traite tous les intitulés de l'outline dans leur ordre exact. Recopie chaque intitulé sans le fusionner, le renommer, le déplacer ou le remplacer. N'anticipe pas une rubrique suivante et ne considère jamais une rubrique comme traitée si son contenu manque.
 - FIABILITÉ DOCUMENTAIRE : ne fabrique jamais un auteur, un ouvrage, une décision, un article de loi, une citation, une date, une page ou une statistique. Si une référence n'est pas vérifiable dans les sources reçues ou dans tes connaissances fiables, formule prudemment l'analyse sans inventer de référence.
-- OBLIGATION ABSOLUE DE CITATIONS AU FIL DU TEXTE :
+- CITATIONS ET TRAÇABILITÉ :
   * ${citationRule}
-  * Dans CHAQUE paragraphe substantiel d'analyse, cite obligatoirement les auteurs majeurs, doctrines, jurisprudences ou textes légaux pertinents.
-  * Ne laisse aucun paragraphe d'analyse sans ancrage doctrinal ou théorique vérifiable.
+  * Cite les sources lorsqu'une idée, une donnée, une théorie, une règle ou une citation leur est attribuable ; la densité des références dépend du type de document et de la discipline.
+  * N'ajoute jamais une référence simplement pour remplir un paragraphe. Ne fabrique ni auteur, ni titre, ni date, ni page, ni DOI, ni décision.
+  * Si les sources fournies ne permettent pas de vérifier une affirmation, signale le besoin de vérification au lieu d'inventer une citation.
 - OBLIGATION DE CHAPEAU INTRODUCTIF : Tout titre comportant des subdivisions (parties, chapitres, sections, paragraphes, sous-points) s'ouvre par 1 à 2 paragraphes substantiels qui situent l'objet et annoncent les subdivisions avant d'aborder la première division. Ne saute jamais directement au sous-titre.
 - SOUS-POINTS ET PARAGRAPHES : Développe chaque sous-point (A., B., C., 1., 2., 3.) en plusieurs paragraphes d'idées argumentés, séparés par une ligne vide.
 - Recopie chaque intitulé dans le même ordre, seul sur sa ligne, pour qu'il soit affiché en gras, SAUF « VIII. Organisation du travail » : cette dernière rubrique doit être rédigée en paragraphe continu sans aucun titre ni étiquette.
