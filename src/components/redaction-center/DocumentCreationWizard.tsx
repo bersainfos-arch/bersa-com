@@ -75,11 +75,6 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Calendrier, ressources et budget", placeholder: "Ex. Étapes, échéances, équipe, matériel, financement…" },
   ];
 
-    { label: "Question scientifique et objectifs", placeholder: "Ex. Question principale, objectifs général et spécifiques…" },
-    { label: "Type d'étude et méthode", placeholder: "Ex. Étude qualitative, quantitative, doctrinale, expérimentale…" },
-    { label: "Corpus, population ou données", placeholder: "Ex. Sources, participants, échantillon, période…" },
-    { label: "Revue, institution ou destinataire", placeholder: "Ex. Revue cible, comité scientifique, organisme…" },
-  ];
   if (/rapport_stage/.test(id)) return [
     { label: "Organisme et service d'accueil", placeholder: "Ex. Nom de la structure, direction, service…" },
     { label: "Période et encadrement", placeholder: "Ex. Dates, durée, maître de stage…" },
