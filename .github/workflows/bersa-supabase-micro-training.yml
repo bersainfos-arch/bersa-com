@@ -75,6 +75,7 @@ jobs:
 
       - name: Exécuter le pilote BERSA-MICRO avec stockage Supabase
         timeout-minutes: 90
+        # A [train-micro] commit is an explicit, auditable request to train this new architecture.
         if: (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[train-micro]')) && steps.corpus_audit.outputs.training_ready == 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
