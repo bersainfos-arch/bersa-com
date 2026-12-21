@@ -1,0 +1,26 @@
+import JSZip from "jszip";
+import { describe, expect, it } from "vitest";
+import { buildDocxBytes } from "./docx-export";
+
+const sample = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Document BERSA de contrôle" }] }] };
+
+describe("export DOCX BERSA", () => {
+  it.each([
+    ["A4", 11906, 16838], ["A5", 8391, 11906], ["Letter", 12240, 15840],
+    ["A3", 16838, 23811], ["Legal", 12240, 20160],
+  ] as const)("respecte les dimensions Word du papier %s", async (format, width, height) => {
+    const bytes = buildDocxBytes(sample, { format });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain(`<w:pgSz w:w="${width}" w:h="${height}"`);
+    expect(xml).toContain("Document BERSA de contrôle");
+  });
+
+  it("exporte les colonnes et la bordure de page au lieu de les laisser en simple aperçu", async () => {
+    const bytes = buildDocxBytes(sample, { columns: 2, pageBorder: true });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:cols w:num="2"');
+    expect(xml).toContain("<w:pgBorders");
+  });
+});
