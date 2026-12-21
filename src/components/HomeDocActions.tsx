@@ -6,6 +6,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { sanitizeDocumentHtml } from "@/lib/document-import";
 
@@ -48,6 +49,8 @@ function printPdf(doc: Full) {
 export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen: () => void; onChanged: () => void }) {
   const [preview, setPreview] = useState<Full | null>(null);
   const [props, setProps] = useState<Full | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const run = (fn: (d: Full) => Promise<void> | void) => async () => { try { await fn(await fetchDoc(doc.id)); } catch (e) { toast.error((e as Error).message); } };
 
@@ -74,9 +77,14 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
     error ? toast.error("Déplacement impossible.") : (toast.success(`Déplacé vers « ${folder} ».`), onChanged());
   });
   const remove = async () => {
-    if (!window.confirm(`Supprimer « ${doc.title} » définitivement ?`)) return;
+    if (deleting) return;
+    setDeleting(true);
     const { error } = await supabase.from("user_docs").delete().eq("id", doc.id);
-    error ? toast.error("Suppression impossible.") : (toast.success("Document supprimé."), onChanged());
+    setDeleting(false);
+    if (error) { toast.error("Suppression impossible."); return; }
+    setDeleteOpen(false);
+    toast.success("Document supprimé.");
+    onChanged();
   };
   const shortcut = () => {
     localStorage.setItem("bersa-pinned-doc", doc.id);
@@ -93,7 +101,7 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64 rounded-xl p-1.5 shadow-lg" onClick={(e) => e.stopPropagation()}>
-          <DropdownMenuItem onClick={onOpen}><FolderOpen className="mr-2 h-4 w-4" />Ouvrir</DropdownMenuItem>
+          <DropdownMenuItem onClick={onOpen}><FolderOpen className="mr-2 h-4 w-4" />Ouvrir dans le lecteur</DropdownMenuItem>
           <DropdownMenuItem onClick={run((d) => setPreview(d))}><Eye className="mr-2 h-4 w-4" />Visualiser</DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger><Download className="mr-2 h-4 w-4" />Enregistrer sous…</DropdownMenuSubTrigger>
@@ -113,10 +121,22 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
           <DropdownMenuItem onClick={shortcut}><Smartphone className="mr-2 h-4 w-4" />Épingler sur cet appareil</DropdownMenuItem>
           <DropdownMenuItem onClick={run((d) => setProps(d))}><History className="mr-2 h-4 w-4" />Dates et propriétés</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={remove} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" />Supprimer</DropdownMenuItem>
+          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setDeleteOpen(true); }} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" />Supprimer</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
+      <AlertDialog open={deleteOpen} onOpenChange={(open) => !deleting && setDeleteOpen(open)}>
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Voulez-vous supprimer « {doc.title} » ?</AlertDialogTitle>
+            <AlertDialogDescription>Ce fichier sera supprimé de vos documents BERSA.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-end gap-2">
+            <AlertDialogCancel disabled={deleting}>Annuler</AlertDialogCancel>
+            <AlertDialogAction disabled={deleting} onClick={(e) => { e.preventDefault(); void remove(); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{deleting ? "Suppression…" : "Supprimer"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-h-[88vh] w-[96vw] max-w-3xl overflow-y-auto">
           <DialogHeader><DialogTitle className="truncate">{preview?.title}</DialogTitle></DialogHeader>
