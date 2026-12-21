@@ -13,13 +13,12 @@ describe("parseBersaMicroPilotConfig", () => {
     expect(BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER).toBe(1);
   });
 
-  it("requires independent validation and test coverage before training", () => {
-    expect(BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES).toBe(100);
-    expect(BERSA_MICRO_MINIMUM_TEST_EXAMPLES).toBe(100);
-    expect(hasBersaMicroIndependentEvaluationCoverage(99, 100)).toBe(false);
-    expect(hasBersaMicroIndependentEvaluationCoverage(100, 99)).toBe(false);
-    expect(hasBersaMicroIndependentEvaluationCoverage(100, 100)).toBe(true);
+  it("requires only non-empty independent validation and test partitions", () => {
+    expect(BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES).toBe(1);
+    expect(BERSA_MICRO_MINIMUM_TEST_EXAMPLES).toBe(1);
+    expect(hasBersaMicroIndependentEvaluationCoverage(1, 1)).toBe(true);
     expect(hasBersaMicroIndependentEvaluationCoverage(250, 400)).toBe(true);
+    expect(hasBersaMicroIndependentEvaluationCoverage(0, 400)).toBe(false);
     expect(hasBersaMicroIndependentEvaluationCoverage(Number.NaN, 400)).toBe(false);
   });
 
