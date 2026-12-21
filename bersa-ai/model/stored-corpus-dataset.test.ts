@@ -113,7 +113,7 @@ describe("BERSA admitted stored dataset bridge", () => {
       minimumTestRecords: 0,
       requiredDossierIds: ["science"],
       requiredLanguagesByDossier: { science: ["fr"] },
-      vocabularySize: 128,
+      vocabularySize: 512,
       sequenceLength: 8,
       stride: 8,
       repairMissingEvaluationSplits: true,
