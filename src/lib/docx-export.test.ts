@@ -16,6 +16,12 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain("Document BERSA de contrôle");
   });
 
+  it("exporte la numérotation réelle des lignes dans Word", async () => {
+    const bytes = buildDocxBytes(sample, { lineNumbers: true });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:lnNumType w:countBy="1" w:restart="continuous"');
+  });
   it("exporte les colonnes et la bordure de page au lieu de les laisser en simple aperçu", async () => {
     const bytes = buildDocxBytes(sample, { columns: 2, pageBorder: true });
     const archive = await JSZip.loadAsync(bytes);
