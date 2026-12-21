@@ -8,23 +8,15 @@ export type DomPaginationMeasurement = {
   warnings: string[];
 };
 
-const elementHeight = (element: HTMLElement) => {
-  const rect = element.getBoundingClientRect();
-  return Math.max(0, rect.height);
-};
-
 function sourcePosition(editor: Editor, x: number, y: number): number | null {
   const hit = editor.view.posAtCoords({ left: x, top: y });
   return hit && Number.isInteger(hit.pos) ? hit.pos : null;
 }
 
 /**
- * Mesure l'arbre ProseMirror sans le modifier.
- *
- * Les lignes de texte sont relevées séparément afin de pouvoir répartir un
- * paragraphe long. Les rangées de tableau restent indivisibles. Cette couche
- * est volontairement expérimentale : le résultat doit être validé par les
- * tests navigateur avant d'être utilisé pour le rendu des pages.
+ * Mesure le document ProseMirror sans le modifier.
+ * Les lignes de texte sont mesurées séparément ; les rangées de tableau restent
+ * indivisibles. Toute position non résolue rend le résultat impropre au rendu.
  */
 export function measureEditorPaginationFragments(
   editor: Editor,
@@ -34,13 +26,11 @@ export function measureEditorPaginationFragments(
   const fragments: PaginationFragment[] = [];
   const warnings: string[] = [];
   let unmappedElements = 0;
-  const rootRect = root.getBoundingClientRect();
+  let pendingManualBreak = false;
 
   const topLevel = Array.from(root.children).filter(
     (node): node is HTMLElement => node instanceof HTMLElement && !node.classList.contains("auto-page-gap"),
   );
-
-  let pendingManualBreak = false;
 
   topLevel.forEach((element, blockIndex) => {
     if (element.matches(".page-break")) {
@@ -48,6 +38,7 @@ export function measureEditorPaginationFragments(
       return;
     }
 
+    // Les tableaux Tiptap peuvent être enveloppés dans un div.tableWrapper.
     const rows = Array.from(element.querySelectorAll("tr"));
     if (rows.length) {
       rows.forEach((row, rowIndex) => {
@@ -63,16 +54,19 @@ export function measureEditorPaginationFragments(
           blockId: `table-${blockIndex}-row-${rowIndex}`,
           from,
           to,
-          height: rect.height,
+          height: Math.max(0, rect.height),
           kind: "table-row",
+          ...(pendingManualBreak && rowIndex === 0 ? { breakBefore: true } : {}),
         });
       });
+      pendingManualBreak = false;
       return;
     }
 
     const range = document.createRange();
     range.selectNodeContents(element);
     const rects = Array.from(range.getClientRects()).filter(rect => rect.height > 0 && rect.width > 0);
+
     if (!rects.length) {
       const from = editor.view.posAtDOM(element, 0);
       const to = editor.view.posAtDOM(element, element.childNodes.length);
@@ -81,38 +75,44 @@ export function measureEditorPaginationFragments(
           blockId: `block-${blockIndex}`,
           from,
           to,
-          height: elementHeight(element),
-          kind: element.matches("p, h1, h2, h3, h4, h5, h6") ? "paragraph-line" : "block",\n          ...(pendingManualBreak ? { breakBefore: true } : {}),
+          height: Math.max(0, element.getBoundingClientRect().height),
+          kind: element.matches("p, h1, h2, h3, h4, h5, h6") ? "paragraph-line" : "block",
+          ...(pendingManualBreak ? { breakBefore: true } : {}),
         });
       } else {
         unmappedElements++;
+        warnings.push(`block-position-unmapped:${blockIndex}`);
       }
+      pendingManualBreak = false;
       return;
     }
 
+    let appliedBreak = false;
     rects.forEach((rect, lineIndex) => {
       const y = rect.top + rect.height / 2;
-      const from = sourcePosition(editor, rect.left + Math.min(1, rect.width / 2), y);
-      const to = sourcePosition(editor, Math.max(rect.left + 1, rect.right - 1), y);
-      if (from === null || to === null || to <= from) {
+      const left = sourcePosition(editor, rect.left + Math.min(1, rect.width / 2), y);
+      const right = sourcePosition(editor, Math.max(rect.left + 1, rect.right - 1), y);
+      if (left === null || right === null || left === right) {
         unmappedElements++;
         warnings.push(`line-position-unmapped:${blockIndex}:${lineIndex}`);
         return;
       }
       fragments.push({
         blockId: `text-${blockIndex}-line-${lineIndex}`,
-        from,
-        to,
-        height: rect.height,
+        from: Math.min(left, right),
+        to: Math.max(left, right),
+        height: Math.max(0, rect.height),
         kind: "paragraph-line",
+        ...(pendingManualBreak && !appliedBreak ? { breakBefore: true } : {}),
       });
+      appliedBreak = true;
     });
+    pendingManualBreak = false;
   });
 
-  if (rootRect.width + 1 < geometry.contentWidth) {
-    warnings.push("editor-content-width-smaller-than-page-content");
-  }
+  if (!fragments.length && topLevel.length) warnings.push("no-measurable-editor-fragments");
   if (unmappedElements) warnings.push("measurement-incomplete-no-safe-pagination");
+
   return {
     fragments,
     measuredHeight: fragments.reduce((sum, fragment) => sum + fragment.height, 0),
