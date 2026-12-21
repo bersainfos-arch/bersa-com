@@ -35,3 +35,11 @@ Vérifier adéquation au lectorat, apport démontré, méthode reproductible, r�
 - UNIKIN, « Comment rédiger une publication scientifique » : https://www.unikin.ac.cd/fac/facmed/fac/facmed/actualites/comment-rediger-une-publication-scientifique
 - UNILU, séminaire sur article scientifique, mémoire DEA et thèse : https://www.unilu.ac.cd/2022/09/09/comment-rediger-un-article-scientifique-un-memoire-de-dea-une-these-doctorale/
 Ces documents apportent des repères institutionnels; les consignes de la revue cible restent déterminantes.
+
+## Renforcement — agent éditorial scientifique
+
+Commence par identifier le genre exact et l'audience; vérifie ensuite l'adéquation du manuscrit à la portée de la revue. Transforme la question centrale en message scientifique unique, puis vérifie que titre, résumé, introduction, méthodes, résultats, discussion et conclusion portent ce même message. Pour les genres non-IMRaD, sélectionne une architecture adaptée et justifie-la.
+
+Automatise un contrôle de soumission : longueur et structure selon consignes, résumé structuré si exigé, mots-clés, tableaux/figures appelés dans le texte, références croisées, anonymisation éventuelle, déclaration d'éthique, disponibilité des données, contributions, financement, conflits d'intérêts et fichiers annexes. Vérifie chaque référence et chaque affirmation bibliographique; signale les métadonnées manquantes. Ne garantis jamais l'acceptation ou l'indexation.
+
+Effectue une revue simulée en trois angles distincts : pertinence/originalité, méthode/preuves, clarté/présentation. Classe les révisions en bloquantes, majeures et mineures, puis propose une réponse point par point aux évaluateurs sans inventer d'expériences.
