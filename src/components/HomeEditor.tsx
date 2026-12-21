@@ -1194,7 +1194,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         <input
   ref={openFileInput}
   type="file"
-  accept=".docx,.doc,.pdf,.txt,.md,.csv,.html,.htm"
+  accept=".docx,.doc,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp"
   className="hidden"
   onChange={handleOpenLocalFile}
 />
