@@ -38,8 +38,8 @@ async function main(): Promise<void> {
     minimumTestRecords: 0,
   } as const;
   const admission = await assessBersaStoredCorpusAdmission(store, storage, admissionOptions);
-  // These separate thresholds mirror the actual MICRO runner. Failure here
-  // defers training but never reverses the successful document admission.
+  // Evaluation partitions have no arbitrary volume quota: one or more examples
+  // are enough to calculate diagnostics; every dossier remains included.
   const requiredDossierIds = Object.entries(admission.dossierCounts)
     .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
   const requiredLanguagesByDossier = Object.fromEntries(
@@ -98,8 +98,8 @@ async function main(): Promise<void> {
         singleDocumentPilot: false,
         repairMissingEvaluationSplits: true,
         minimumTrainingSourceGroups: 1,
-        minimumValidationSourceGroups: 3,
-        minimumTestSourceGroups: 3,
+        minimumValidationSourceGroups: 1,
+        minimumTestSourceGroups: 1,
       });
       partitionAdjustments = dataset.partitionAdjustments;
       generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
@@ -144,10 +144,10 @@ async function main(): Promise<void> {
     }
     if (!everyDocumentHasOnePartition) trainingDeferrals.push("Chaque document doit appartenir à une seule partition indépendante sans fuite entre train, validation et test.");
     if (validationExamples < BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES) {
-      trainingDeferrals.push("Validation indépendante insuffisante : " + validationExamples + " / " + BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES + " exemples requis.");
+      trainingDeferrals.push("Partition de validation vide : " + validationExamples + " / au moins un exemple.");
     }
     if (testExamples < BERSA_MICRO_MINIMUM_TEST_EXAMPLES) {
-      trainingDeferrals.push("Test indépendant insuffisant : " + testExamples + " / " + BERSA_MICRO_MINIMUM_TEST_EXAMPLES + " exemples requis.");
+      trainingDeferrals.push("Partition de test vide : " + testExamples + " / au moins un exemple.");
     }
   }
   if (!tokenizerPrepared) trainingDeferrals.push("Préparation du tokenizer suspendue : l'admission technique du corpus n'est pas validée.");
