@@ -47,16 +47,34 @@ function profile(modelId: string) {
 
 type SpecializedField = { label: string; placeholder: string };
 
-function specializedFields(model: ModelItem): SpecializedField[] {
+export function specializedFields(model: ModelItem): SpecializedField[] {
   const id = model.id.toLowerCase();
   const category = model.category;
+  if (/these|doctorat/.test(id)) return [
+    { label: "Contribution scientifique originale", placeholder: "Ex. Apport inédit, lacune scientifique et valeur ajoutée…" },
+    { label: "État de l'art et controverses", placeholder: "Ex. Travaux majeurs, débats, limites des connaissances…" },
+    { label: "Cadre doctoral et direction", placeholder: "Ex. École doctorale, laboratoire, directeur, co-encadrement…" },
+    { label: "Terrain, corpus et protocole", placeholder: "Ex. Données, population, sources, méthode et validation…" },
+  ];
   if (/these|memoire|dissertation|tfc|travail_pratique/.test(id)) return [
     { label: "Établissement, faculté et filière", placeholder: "Ex. Université, faculté, département, option…" },
     { label: "Discipline et niveau exact", placeholder: "Ex. Droit privé, Licence 3, Master…" },
     { label: "Problème, question ou objectifs", placeholder: "Ex. Question centrale et résultats recherchés…" },
     { label: "Terrain, corpus et méthode", placeholder: "Ex. Institution étudiée, période, textes, données, méthode…" },
   ];
-  if (/protocole|projet_recherche|article|revue_litterature/.test(id)) return [
+  if (/article|revue_litterature/.test(id)) return [
+    { label: "Type d'article et question", placeholder: "Ex. Recherche originale, revue, étude de cas, article doctrinal…" },
+    { label: "Revue cible et consignes", placeholder: "Ex. Nom de la revue, longueur, style, consignes auteurs…" },
+    { label: "Données, résultats ou corpus", placeholder: "Ex. Résultats réels, corpus, période, matériaux analysés…" },
+    { label: "Auteurs et déclarations", placeholder: "Ex. Contributeurs, financement, conflits d'intérêts, éthique…" },
+  ];
+  if (/protocole|projet_recherche/.test(id)) return [
+    { label: "Problématique et objectifs", placeholder: "Ex. Problème à résoudre, objectif général et objectifs spécifiques…" },
+    { label: "Méthode et dispositif", placeholder: "Ex. Type d'étude, instruments, procédure, analyse…" },
+    { label: "Population, échantillon ou corpus", placeholder: "Ex. Critères, taille prévue, période, sources…" },
+    { label: "Calendrier, ressources et budget", placeholder: "Ex. Étapes, échéances, équipe, matériel, financement…" },
+  ];
+
     { label: "Question scientifique et objectifs", placeholder: "Ex. Question principale, objectifs général et spécifiques…" },
     { label: "Type d'étude et méthode", placeholder: "Ex. Étude qualitative, quantitative, doctrinale, expérimentale…" },
     { label: "Corpus, population ou données", placeholder: "Ex. Sources, participants, échantillon, période…" },
