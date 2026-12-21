@@ -41,7 +41,7 @@ jobs:
             --arg version "$BERSA_CANDIDATE_VERSION_ID" \
             --arg system "Tu es BERSA-MICRO. Réponds en français, brièvement." \
             --arg prompt "Explique en une phrase ce qu'est la recherche scientifique." \
-            '{mode: "candidate_smoke", versionId: $version, maxTokens: 128, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
+            '{mode: "candidate_smoke", versionId: $version, maxTokens: 128, temperature: 0, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
           curl --fail-with-body --silent --show-error \
             --output response.json \
             --write-out "COLD_HTTP_STATUS=%{http_code}\nCOLD_TOTAL_SECONDS=%{time_total}\n" \
@@ -60,7 +60,7 @@ jobs:
             --arg version "$BERSA_CANDIDATE_VERSION_ID" \
             --arg system "Tu es BERSA-MICRO. Réponds en français, brièvement." \
             --arg prompt "Explique en une phrase ce qu'est la recherche scientifique." \
-            '{mode: "candidate_stream_smoke", versionId: $version, maxTokens: 32, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
+            '{mode: "candidate_stream_smoke", versionId: $version, maxTokens: 32, temperature: 0, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
           curl --fail-with-body --silent --show-error --no-buffer \
             --output stream.txt \
             --write-out "STREAM_HTTP_STATUS=%{http_code}\nSTREAM_TOTAL_SECONDS=%{time_total}\n" \
