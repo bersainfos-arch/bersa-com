@@ -88,11 +88,11 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" onClick={(e) => e.stopPropagation()} aria-label={`Options de ${doc.title}`} className="shrink-0 text-muted-foreground">
-            <MoreVertical className="h-5 w-5" />
+          <Button type="button" variant="ghost" size="icon" onClick={(e) => e.stopPropagation()} aria-label={`Options de ${doc.title}`} className="h-9 w-9 shrink-0 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900">
+            <MoreVertical className="h-4 w-4 stroke-[2.5]" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenuContent align="end" className="w-64 rounded-xl p-1.5 shadow-lg" onClick={(e) => e.stopPropagation()}>
           <DropdownMenuItem onClick={onOpen}><FolderOpen className="mr-2 h-4 w-4" />Ouvrir</DropdownMenuItem>
           <DropdownMenuItem onClick={run((d) => setPreview(d))}><Eye className="mr-2 h-4 w-4" />Visualiser</DropdownMenuItem>
           <DropdownMenuSub>
