@@ -1946,24 +1946,26 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* BERSA Writer — vraie séparation visuelle des feuilles.
-   Le widget occupe toute la largeur physique, y compris les marges latérales :
-   aucun petit coin blanc ne doit relier la feuille précédente à la suivante. */
+/* BERSA Writer — séparation pleine largeur entre deux feuilles.
+   Les marges latérales du papier sont incluses dans le séparateur, sans toucher
+   aux dimensions ni au contenu imprimé de chaque feuille. */
 .home-editor .home-ai-sheet {
   --writer-page-bleed: 94px;
 }
 .home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
-.home-editor .home-ai-sheet .page-break {
+.home-editor .home-ai-sheet .page-break,
+.home-editor .home-ai-sheet .a4-page-break {
   display: block !important;
   box-sizing: border-box !important;
   width: calc(100% + 2 * var(--writer-page-bleed)) !important;
+  min-height: 22px !important;
+  height: 22px !important;
   max-width: none !important;
-  margin-left: calc(-1 * var(--writer-page-bleed)) !important;
-  margin-right: calc(-1 * var(--writer-page-bleed)) !important;
+  margin: 0 calc(-1 * var(--writer-page-bleed)) !important;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: var(--editor-desk, #e9eef5) !important;
+  background: var(--editor-desk, #e2e8f0) !important;
   box-shadow: none !important;
   flex: none !important;
   clear: both !important;
@@ -1971,10 +1973,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   z-index: 1;
   user-select: none !important;
 }
-.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::before,
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::after,
 .home-editor .home-ai-sheet .page-break::before,
-.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
-.home-editor .home-ai-sheet .page-break::after {
+.home-editor .home-ai-sheet .page-break::after,
+.home-editor .home-ai-sheet .a4-page-break::before,
+.home-editor .home-ai-sheet .a4-page-break::after {
   content: "";
   position: absolute;
   left: 0;
@@ -1983,29 +1987,33 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: rgba(100,116,139,.28);
   pointer-events: none;
 }
-.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
-.home-editor .home-ai-sheet .page-break::before { top: 0; }
-.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
-.home-editor .home-ai-sheet .page-break::after { bottom: 0; }
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::before,
+.home-editor .home-ai-sheet .page-break::before,
+.home-editor .home-ai-sheet .a4-page-break::before { top: 0; }
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::after,
+.home-editor .home-ai-sheet .page-break::after,
+.home-editor .home-ai-sheet .a4-page-break::after { bottom: 0; }
 @media (max-width: 768px) {
   .home-editor .home-ai-sheet { --writer-page-bleed: 14px; }
   .home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
-.home-editor .home-ai-sheet .page-break {
+  .home-editor .home-ai-sheet .page-break,
+  .home-editor .home-ai-sheet .a4-page-break {
     width: calc(100% + 2 * var(--writer-page-bleed)) !important;
+    min-height: 20px !important;
+    height: 20px !important;
     margin-left: calc(-1 * var(--writer-page-bleed)) !important;
     margin-right: calc(-1 * var(--writer-page-bleed)) !important;
   }
 }
 @media print {
   .home-editor .home-ai-sheet .auto-page-gap,
-  .home-editor .home-ai-sheet .auto-page-gap::before,
-  .home-editor .home-ai-sheet .auto-page-gap::after {
-    background: transparent !important;
-    border: 0 !important;
+  .home-editor .home-ai-sheet .page-break,
+  .home-editor .home-ai-sheet .a4-page-break {
+    display: none !important;
   }
 }
 
-/* Compteurs hors de la feuille : ils ne consomment jamais de hauteur A4. */
+/* Compteurs indépendants de la feuille et de ses dimensions A4. */
 .home-editor .bersa-writer-statusbar {
   z-index: 61;
   min-height: 28px;
