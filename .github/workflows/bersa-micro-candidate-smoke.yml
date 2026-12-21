@@ -1,18 +1,13 @@
 name: BERSA-MICRO — smoke test d'inférence candidat
 
 on:
-  push:
-    branches:
-      - icon-512.png
-    paths:
-      - "bersa-ai/scripts/smoke-test-supabase-micro-candidate.ts"
-      - ".github/workflows/bersa-micro-candidate-smoke.yml"
+  # A candidate smoke test must always target an explicitly selected version.
+  # Do not run automatically on code pushes with a stale hard-coded candidate.
   workflow_dispatch:
     inputs:
       version_id:
         description: Identifiant exact de la version candidate BERSA-MICRO
         required: true
-        default: micro-50628586366-1
         type: string
 
 permissions:
