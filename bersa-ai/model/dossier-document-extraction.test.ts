@@ -73,9 +73,17 @@ describe("BERSA dossier document extraction", () => {
     expect(result.trainingEligible).toBe(false);
   });
 
-  it("rejects a configured text ceiling above 1,000,000 characters", () => {
+  it("accepts a configured text ceiling up to 10,000,000 characters", () => {
+    const result = extractBersaDocumentText("<article><p>" + "Texte scientifique vérifiable. ".repeat(20) + "</p></article>", "application/xml", {
+      maximumOutputCharacters: 10_000_000,
+    });
+    expect(result.extractionStatus).toBe("extracted");
+    expect(result.trainingEligible).toBe(false);
+  });
+
+  it("rejects a configured text ceiling above 10,000,000 characters", () => {
     expect(() => extractBersaDocumentText("<article><p>Texte scientifique vérifiable.</p></article>", "application/xml", {
-      maximumOutputCharacters: 1_000_001,
+      maximumOutputCharacters: 10_000_001,
     })).toThrow("Invalid BERSA document extraction limits.");
   });
 
