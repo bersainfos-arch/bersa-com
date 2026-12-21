@@ -132,3 +132,19 @@ Aucune migration de schéma ne doit être écrite avant d'avoir choisi et testé
 Ne pas remplacer le schéma doc(block+) par doc(writerPage+) sur la seule base d'un rendu visuel. Le prochain prototype doit comparer au minimum deux stratégies : pages structurelles avec blocs indivisibles, et pages structurelles avec fragments de paragraphes reliés par un identifiant de continuation. Le choix doit être documenté par des tests de round-trip JSON/HTML et de sélection avant toute intégration à HomeEditor.
 
 Cette étape est un verrou de conception, pas une fonctionnalité terminée. Elle évite de livrer de fausses feuilles blanches qui masqueraient les difficultés de l'édition réelle.
+
+
+## Prototype de feuilles et de fragments de paragraphes
+
+Un prototype isolé `WriterPageNode` a été ajouté sans l'enregistrer dans `HomeEditor`. Il crée un `NodeView` de page avec un `contentDOM` dédié pour chaque page, dans un seul `EditorView`. Les tests couvrent deux feuilles, le round-trip HTML, une sélection traversant la frontière et une insertion dans la seconde feuille sans disparition du conteneur.
+
+Le nœud de page n'est pas isolant : une frontière visuelle de page ne doit pas interdire par défaut les opérations d'édition ProseMirror entre les contenus. Cela ne prouve toutefois pas encore le comportement du clavier mobile, de la suppression à la frontière, du collage multi-page ni des commandes complexes.
+
+Un utilitaire pur `splitTextblockPreservingMarks` commence à tester le fractionnement d'un paragraphe en deux blocs de même type, en conservant l'ordre des caractères et les marques inline. Il refuse les positions invalides et les coupures à travers un nœud inline atomique. Il ne crée pas encore d'identifiant de continuation, ne recolle pas automatiquement les fragments à l'export et ne pilote pas le reflow visuel.
+
+### État de preuve
+
+- Le prototype de page vérifie la structure DOM et le modèle de sélection dans jsdom ; il ne constitue pas une capture de rendu mobile.
+- Le fractionnement est une primitive de modèle ; il ne garantit pas encore les attributs métier, les notes, les liens, les images inline ou les interactions de clavier.
+- Les deux prototypes ne sont pas branchés dans l'éditeur en production.
+- Toute intégration reste bloquée jusqu'aux tests de continuation de paragraphe, undo/redo, collage, tableaux, images, styles, pagination stable et export/print.
