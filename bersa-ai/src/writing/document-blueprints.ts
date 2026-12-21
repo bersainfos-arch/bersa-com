@@ -7,7 +7,11 @@ export type BersaDocumentKind =
   | "ebook"
   | "protocol"
   | "case-study"
-  | "professional-study";
+  | "professional-study"
+  | "administrative"
+  | "business-plan"
+  | "teaching-material"
+  | "internship-report";
 
 export interface DocumentBlueprint {
   kind: BersaDocumentKind;
@@ -91,5 +95,34 @@ export const DOCUMENT_BLUEPRINTS: Record<BersaDocumentKind, DocumentBlueprint> =
     requiredSections: ["Résumé exécutif", "Contexte et mandat", "Diagnostic", "Analyse", "Scénarios", "Recommandations", "Plan d'action"],
     optionalSections: ["Budget", "Indicateurs de suivi", "Annexes"],
     writingRules: [...COMMON_ACADEMIC_RULES, "Formuler des recommandations réalistes, hiérarchisées et assorties d'indicateurs."],
+  },,
+
+  administrative: {
+    kind: "administrative",
+    label: "Document administratif",
+    requiredSections: ["Objet", "Contexte et faits vérifiés", "Demande, instruction ou décision"],
+    optionalSections: ["Références", "Pièces jointes", "Visa et signature à valider"],
+    writingRules: ["Adapter la structure au type exact de document administratif.", "Ne jamais inventer autorité, signature, cachet, référence ou décision.", "Utiliser [À COMPLÉTER] pour les informations manquantes."],
+  },
+  "business-plan": {
+    kind: "business-plan",
+    label: "Plan d'affaires",
+    requiredSections: ["Résumé exécutif", "Proposition de valeur", "Marché et clients", "Modèle économique", "Plan opérationnel", "Plan financier", "Risques et mise en œuvre"],
+    optionalSections: ["Équipe", "Cadre juridique", "Annexes"],
+    writingRules: [...COMMON_ACADEMIC_RULES, "Distinguer données vérifiées, hypothèses et projections financières.", "Présenter les hypothèses, scénarios et limites des prévisions."],
+  },
+  "teaching-material": {
+    kind: "teaching-material",
+    label: "Support pédagogique",
+    requiredSections: ["Public et prérequis", "Objectifs d'apprentissage", "Contenus", "Activités", "Évaluation"],
+    optionalSections: ["Références", "Ressources", "Corrigés", "Barème"],
+    writingRules: ["Aligner objectifs, activités et évaluations.", "Adapter le niveau et le vocabulaire au public visé.", "Ne pas inventer un programme officiel."],
+  },
+  "internship-report": {
+    kind: "internship-report",
+    label: "Rapport de stage",
+    requiredSections: ["Contexte et organisme d'accueil", "Objectifs et cadre du stage", "Activités réellement effectuées", "Compétences acquises", "Analyse et conclusion"],
+    optionalSections: ["Recommandations", "Annexes", "Attestation disponible"],
+    writingRules: [...COMMON_ACADEMIC_RULES, "Ne jamais inventer une activité, une présence, une appréciation ou une attestation."],
   },
 };
