@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { FileText, Plus, Star, Trash2, Search } from "lucide-react";
+import { FileText, Plus, Star, Search } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/docs";
+import { HomeDocActions } from "@/components/HomeDocActions";
 
 export const Route = createFileRoute("/documents")({
   head: () => ({
@@ -44,15 +45,6 @@ function Page() {
     if (error || !data) { toast.error(error?.message ?? "Erreur"); return; }
     nav({ to: "/editeur/$id", params: { id: data.id } });
   }
-  async function remove(d: Doc) {
-    if (!window.confirm(`Supprimer « ${d.title} » ? Cette action est définitive.`)) return;
-    const { error } = await supabase.from("user_docs").delete().eq("id", d.id);
-    if (error) toast.error(error.message); else { toast.success("Document supprimé"); load(); }
-  }
-  async function toggleFav(d: Doc) {
-    await supabase.from("user_docs").update({ favorite: !d.favorite }).eq("id", d.id);
-    load();
-  }
 
   const list = useMemo(() => {
     let l = (docs ?? []).filter((d) =>
@@ -89,21 +81,23 @@ function Page() {
             <Button className="mt-4" onClick={create}><Plus className="h-4 w-4" /> Créer mon premier document</Button>
           </div>
         ) : (
-          <ul className="space-y-1 rounded-xl bg-white">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((d) => (
-              <li key={d.id} className="flex items-center gap-2 rounded-lg px-2 py-2">
-                <button onClick={() => toggleFav(d)} aria-label="Favori"><Star className={`h-4 w-4 ${d.favorite ? "fill-gold text-gold" : "text-muted-foreground"}`} /></button>
-                <Link to="/editeur/$id" params={{ id: d.id }} className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{d.title}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {CATEGORIES.find((c) => c.id === d.category)?.label} · {d.word_count} mots · {new Date(d.updated_at).toLocaleDateString("fr-FR")}
-                    {d.tags.length > 0 && " · " + d.tags.map((t) => "#" + t).join(" ")}
-                  </p>
+              <article key={d.id} className="flex min-h-[76px] items-center gap-2.5 rounded-xl bg-white px-3 py-2 shadow-sm transition-colors hover:bg-slate-50">
+                <Link to="/editeur/$id" params={{ id: d.id }} aria-label={`Ouvrir ${d.title}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                  <FileText className="h-5 w-5" />
                 </Link>
-                <Button variant="ghost" size="icon" onClick={() => remove(d)} aria-label="Supprimer"><Trash2 className="h-4 w-4" /></Button>
-              </li>
+                <Link to="/editeur/$id" params={{ id: d.id }} className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-slate-900">{d.title}</p>
+                  <p className="truncate text-[11px] text-slate-500">
+                    {CATEGORIES.find((c) => c.id === d.category)?.label ?? d.category ?? "Général"} · {d.word_count} mots · {new Date(d.updated_at).toLocaleDateString("fr-FR")}
+                  </p>
+                  {d.tags.length > 0 && <p className="truncate text-[10px] text-slate-400">{d.tags.map((t) => "#" + t).join(" ")}</p>}
+                </Link>
+                <HomeDocActions doc={{ id: d.id, title: d.title }} onOpen={() => nav({ to: "/editeur/$id", params: { id: d.id } })} onChanged={() => void load()} />
+              </article>
             ))}
-          </ul>
+          </div>
         )}
       </div>
     </AppShell>
