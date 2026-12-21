@@ -123,7 +123,7 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
           <DropdownMenuSub>
             <DropdownMenuSubTrigger><Download className="mr-2 h-4 w-4" />Enregistrer sous…</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
-              <DropdownMenuItem onClick={run((d) => saveFile(makeFile(d, "doc")))}>Word (.docx)</DropdownMenuItem>
+              <DropdownMenuItem onClick={run(async (d) => saveFile(await makeFile(d, "docx")))}>Word (.docx)</DropdownMenuItem>
               <DropdownMenuItem onClick={run((d) => printPdf(d))}>PDF</DropdownMenuItem>
               <DropdownMenuItem onClick={run((d) => saveFile(await makeFile(d, "txt")))}>Texte (.txt)</DropdownMenuItem>
               <DropdownMenuItem onClick={run((d) => saveFile(await makeFile(d, "html")))}>Page web (.html)</DropdownMenuItem>
