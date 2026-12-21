@@ -18,9 +18,9 @@ export function displayZoomToScale(displayPercent: number, baseScale = MOBILE_BA
 export type WriterPaperFormat = "A4" | "A5" | "Letter" | "A3" | "Legal";
 const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = {
   A4: [794, 1123],
-  A5: [559, 794],
+  A5: [559, 559 * 210 / 148],
   Letter: [816, 1056],
-  A3: [1123, 1587],
+  A3: [1123, 1123 * 420 / 297],
   Legal: [816, 1344],
 };
 
