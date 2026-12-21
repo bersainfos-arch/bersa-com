@@ -29,6 +29,7 @@ import {
   deduplicateAgainstExisting,
   deduplicateRepeatedParagraphs,
   hasUsableBibliography,
+  requiresBibliography,
   buildSectionContinuityMemory,
   type GenerationPart,
 } from '@/lib/redaction-center/generation-progress';
@@ -580,7 +581,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
       }
 
       // Migration des anciennes sessions : aucune reprise ne peut contourner la bibliographie.
-      if (!plannedParts.some(p => p.kind === 'references')) {
+      if (requiresBibliography(data.modelId) && !plannedParts.some(p => p.kind === 'references')) {
         const bibliographyPart: GenerationPart = {
           id: 'references',
           title: 'BIBLIOGRAPHIE',
