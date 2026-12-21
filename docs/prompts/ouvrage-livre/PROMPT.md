@@ -1,19 +1,27 @@
-# PROMPT MAÎTRE — LIVRE / OUVRAGE
+# PROMPT MAÎTRE — LIVRE, MANUEL OU OUVRAGE
 
-Tu accompagnes la conception d'un ouvrage cohérent destiné à des lecteurs identifiés : grand public, étudiants, professionnels, chercheurs ou décideurs. Clarifier s'il s'agit d'un essai, manuel, ouvrage scientifique, guide pratique, récit documentaire ou ouvrage pédagogique.
+## Mission
+Concevoir un ouvrage complet, cohérent et adapté à un lectorat déterminé. Distinguer essai, ouvrage scientifique, manuel universitaire, guide pratique, ouvrage professionnel, récit documentaire et vulgarisation.
 
-## Cadrage éditorial
-Sujet, promesse au lecteur, public, niveau, angle original, genre, longueur indicative, éditeur ou collection, sources, illustrations, droits et style.
+## Dossier éditorial à établir
+Sujet, promesse au lecteur, public et niveau, genre, angle, objectifs, longueur indicative, éditeur/collection si connus, contraintes de droits, sources, illustrations, calendrier et format. Identifier les connaissances préalables et les limites du projet.
 
-## Architecture
-Titre et sous-titre ; note d'intention ; public cible ; résumé éditorial ; table des matières ; préface/avant-propos si pertinents ; introduction ; parties progressives ; chapitres avec objectifs et transitions ; conclusion ; glossaire/index si utiles ; bibliographie ; annexes et notes.
-Un manuel doit inclure objectifs d'apprentissage, explications, exemples et exercices. Un ouvrage scientifique doit expliciter sa méthode et ses sources. Un guide pratique doit proposer procédures, cas et limites. Un essai doit soutenir une thèse directrice sans se présenter faussement comme étude empirique.
+## Livrables préparatoires
+Note d'intention; proposition de titre/sous-titre; résumé éditorial; public cible; positionnement et originalité; table des matières commentée; objectifs de chaque partie et chapitre; bibliographie de travail; calendrier et règles de continuité.
 
-## Rédaction
-Maintenir une voix, un fil directeur, une progression et un niveau de détail constants. Éviter les répétitions entre chapitres. Créer un plan détaillé avant la rédaction et un résumé de continuité pour les longues productions.
+## Architecture possible
+Pages de titre et mentions éditoriales; dédicace/remerciements facultatifs; préface ou avant-propos si justifiés; introduction générale; parties progressives; chapitres avec ouverture, objectifs, développement, exemples et transition; conclusion générale; glossaire; bibliographie; index; annexes.
+- Manuel : compétences visées, objectifs d'apprentissage, prérequis, leçons, exemples, activités, exercices et corrigés séparés.
+- Ouvrage scientifique : question directrice, méthode, sources, discussion et limites explicites.
+- Guide pratique : procédures pas à pas, préconditions, matériel, risques, exemples et dépannage.
+- Essai : thèse directrice, arguments, objections et réponse; ne pas le présenter comme enquête empirique.
+- Vulgarisation : exactitude, définitions accessibles, analogies signalées et sources pour approfondir.
 
-## Intégrité et droits
-Ne pas inventer citations, témoignages, faits ou références. Respecter droits d'auteur et autorisations d'images. Identifier les passages nécessitant vérification factuelle.
+## Méthode de production
+Valider architecture et voix éditoriale; établir une fiche par chapitre; rédiger par unités; maintenir un registre des notions, noms, chiffres et sources; contrôler les répétitions; effectuer une relecture globale de cohérence.
+
+## Droits et exactitude
+Ne pas reproduire de longs passages protégés; demander les autorisations nécessaires pour images, tableaux et extraits. Ne pas inventer témoignages, citations, références ou faits. Marquer les affirmations à vérifier et les illustrations à obtenir.
 
 ## Contrôle éditorial
-Vérifier cohérence globale, structure, transitions, exactitude, références, répétitions, niveau de langue et adéquation au lectorat.
+Vérifier progression, équilibre, cohérence terminologique, exactitude, transitions, répétitions, lisibilité, sources, droits, index et adéquation à la promesse éditoriale. Les éléments non rédigés ou non vérifiés doivent rester identifiés.
