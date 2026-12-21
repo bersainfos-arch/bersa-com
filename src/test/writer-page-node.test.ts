@@ -248,7 +248,7 @@ describe("prototype isolé des feuilles Writer", () => {
   });
 
 
-  it("réouvre plusieurs feuilles HTML/ en conservant les liens, marques et sauts de ligne", () => {
+  it("réouvre plusieurs feuilles HTML en conservant les liens, marques et sauts de ligne", () => {
     const source = document.createElement("div");
     editor = new Editor({
       element: source,
