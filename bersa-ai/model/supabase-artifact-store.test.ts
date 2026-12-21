@@ -151,7 +151,23 @@ describe("BERSA Supabase artifact store", () => {
       new Uint8Array([3]), mutable)).rejects.toThrow("allowlisted");
   });
 
-  it("allows only the scoped latest BERSA checkpoint journal to be updated", async () => {\n    const bucket = makeBucket();\n    const store = createBersaSupabaseArtifactStore({ bucket });\n    const key = "training/checkpoints/bersa-general-20261216/micro-50691225245-1/efc597c3410d11cd/latest.json";\n    const mutable = { "content-type": "application/json", "bersa-mutable": "true" };\n    await store.put(key, new Uint8Array([1]), mutable);\n    await store.put(key, new Uint8Array([2]), mutable);\n    expect(bucket.upload).toHaveBeenLastCalledWith(key, expect.any(Blob), {\n      contentType: "application/json", upsert: true,\n    });\n    await expect(store.put("training/checkpoints/bersa-general-20261216/micro-50691225245-1/efc597c3410d11cd/epoch-00000001.bersackp",\n      new Uint8Array([3]), mutable)).rejects.toThrow("allowlisted");\n    await expect(store.put("training/checkpoints/other-corpus/micro-50691225245-1/efc597c3410d11cd/latest.json",\n      new Uint8Array([4]), mutable)).rejects.toThrow("allowlisted");\n  });\n\n  it("returns null for a missing object and propagates other storage errors", async () => {
+  it("allows only the scoped latest BERSA checkpoint journal to be updated", async () => {
+    const bucket = makeBucket();
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    const key = "training/checkpoints/bersa-general-20261216/micro-50691225245-1/efc597c3410d11cd/latest.json";
+    const mutable = { "content-type": "application/json", "bersa-mutable": "true" };
+    await store.put(key, new Uint8Array([1]), mutable);
+    await store.put(key, new Uint8Array([2]), mutable);
+    expect(bucket.upload).toHaveBeenLastCalledWith(key, expect.any(Blob), {
+      contentType: "application/json", upsert: true,
+    });
+    await expect(store.put("training/checkpoints/bersa-general-20261216/micro-50691225245-1/efc597c3410d11cd/epoch-00000001.bersackp",
+      new Uint8Array([3]), mutable)).rejects.toThrow("allowlisted");
+    await expect(store.put("training/checkpoints/other-corpus/micro-50691225245-1/efc597c3410d11cd/latest.json",
+      new Uint8Array([4]), mutable)).rejects.toThrow("allowlisted");
+  });
+
+  it("returns null for a missing object and propagates other storage errors", async () => {
     const bucket = makeBucket();
     const store = createBersaSupabaseArtifactStore({ bucket });
     expect(await store.get("missing.bin")).toBeNull();
