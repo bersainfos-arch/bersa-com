@@ -68,9 +68,9 @@ const paragraphs = (text: string) => stripMarkdown(text).split(/\n/).map(line =>
 // Le document natif créé dans BERSA Writer est un document Word (.docx).
 // Remplace une extension connue au lieu d'empiler .docx.docx.
 const withDocumentExtension = (value: string, extension: "docx" | "pdf" | "txt") => {
-  const base = (value || "Document_BERSA").trim().replace(/\\.(?:docx?|pdf|txt)$/i, "").replace(/[.\\s]+$/g, "");
-  const safe = base.replace(/[^a-zA-Z0-9_\\-]/g, "_") || "Document_BERSA";
-  return `${safe}.${extension}`;
+  const base = (value || "Document_BERSA").trim().replace(/\.(?:docx?|pdf|txt)$/i, "").replace(/[.\s]+$/g, "");
+  const safe = base.replace(/[^a-zA-Z0-9_-]/g, "_") || "Document_BERSA";
+  return safe + "." + extension;
 };
 
 export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
@@ -602,7 +602,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   };
   const prepareDocument = async () => {
     if (!editor) return null;
-    const name = (docFileName.trim() || "Document_BERSA").replace(/[^a-zA-Z0-9_\-]/g, "_");
+    const name = withDocumentExtension(docFileName, exportFormat).replace(/\.(?:docx|pdf|txt)$/i, "");
     const marginPx = settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 94;
     let blob: Blob;
     if (exportFormat === "docx") {
