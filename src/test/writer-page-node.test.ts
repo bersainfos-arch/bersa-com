@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor, Node } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
+import Image from "@tiptap/extension-image";
+import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode } from "@/lib/writer-page-node";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
@@ -133,6 +135,57 @@ describe("prototype isolé des feuilles Writer", () => {
     const paragraph = editor.schema.nodes["paragraph"]!.create();
     const nestedPage = pageType.create(null, [pageType.create(null, [paragraph])]);
     expect(() => nestedPage.check()).toThrow();
+  });
+
+  it("conserve les nœuds image et tableau réels dans les feuilles", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [
+        ...writerExtensions,
+        Image,
+        Table.configure({ resizable: true }),
+        TableRow,
+        TableHeader,
+        TableCell,
+      ],
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageId: "rich-page" },
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Avant image" }] },
+            { type: "image", attrs: { src: "https://example.test/illustration.png", alt: "Illustration", title: null, width: null, height: null } },
+            { type: "table", content: [
+              { type: "tableRow", content: [
+                { type: "tableHeader", content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne A" }] }] },
+                { type: "tableHeader", content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne B" }] }] },
+              ] },
+              { type: "tableRow", content: [
+                { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Valeur 1" }] }] },
+                { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Valeur 2" }] }] },
+              ] },
+            ] },
+          ],
+        }],
+      },
+    });
+
+    const page = editor.state.doc.firstChild!;
+    expect(page.childCount).toBe(3);
+    expect(page.child(1).type.name).toBe("image");
+    expect(page.child(2).type.name).toBe("table");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
+    expect(editor.view.dom.querySelector(".writer-page-node-content img")?.getAttribute("src")).toBe("https://example.test/illustration.png");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node-content table tr")).toHaveLength(2);
+
+    const json = editor.getJSON();
+    expect(json.content?.[0]?.content?.[1]).toMatchObject({ type: "image", attrs: { alt: "Illustration" } });
+    expect(json.content?.[0]?.content?.[2]?.type).toBe("table");
+    const html = editor.getHTML();
+    expect(html).toContain("<img");
+    expect(html).toContain("<table");
   });
 
   it("préserve la structure des pages dans le round-trip HTML", () => {
