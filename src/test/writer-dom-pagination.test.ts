@@ -129,4 +129,24 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(measured.unmappedElements).toBe(1);
     expect(measured.warnings).toContain("measurement-incomplete-no-safe-pagination");
   });
+  it("détecte la perte d'un espace entre deux mots", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-from="1" data-to="9">Deux mots</p>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [],
+    } as unknown as Range);
+    vi.spyOn(root.querySelector("p")!, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20, toJSON: () => ({}),
+    });
+    const editor = fakeEditor(root);
+    (editor as unknown as { getText: () => string }).getText = () => "Deux mots";
+    (editor.view.state.doc as unknown as { textBetween: () => string }).textBetween = () => "Deuxmots";
+
+    const measured = measureEditorPaginationFragments(editor, geometry);
+    expect(measured.textCoverage).toBe(false);
+    expect(measured.warnings).toContain("source-text-coverage-mismatch");
+  });
+
 });
