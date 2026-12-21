@@ -15,7 +15,7 @@ import { extractBersaOfficeArchiveText, extractBersaRtfText } from "../../../ber
 import { getBersaServerSupabaseArtifactStore } from "../../../bersa-ai/model/supabase-artifact-store.server";
 import { markBersaCorpusRecordsRemoved, readBersaCorpusStoreManifest } from "../../../bersa-ai/model/corpus-batch-store";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
-import { BERSA_MAX_DOCUMENT_CHARACTERS, isWithinBersaDocumentCharacterLimit } from "../../../bersa-ai/model/document-limits";
+import { BERSA_MAX_DOCUMENT_CHARACTERS, BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS, isWithinBersaDocumentCharacterLimit } from "../../../bersa-ai/model/document-limits";
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 80 * 1024 * 1024;
@@ -592,7 +592,7 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         {
           storage: { prefix: "corpora", corpusId: collectionId },
           recordsPerBatch: 25,
-          maxLineCharacters: BERSA_MAX_DOCUMENT_CHARACTERS,
+          maxLineCharacters: BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS,
           maxTotalRecords: Number.MAX_SAFE_INTEGER,
           maximumCharactersPerRecord: BERSA_MAX_DOCUMENT_CHARACTERS,
           requireSourceUrl: true,
