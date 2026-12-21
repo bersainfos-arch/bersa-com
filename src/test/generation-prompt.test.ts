@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildGenerationPrompt } from '@/lib/redaction-center/generation-prompt';
-import { requestedDocumentWordCount, sectionWordTarget } from '@/lib/redaction-center/academic-prompts';
+import { requestedDocumentWordCount, sectionDirectives, sectionWordTarget } from '@/lib/redaction-center/academic-prompts';
 import type { GenerationFormData } from '@/lib/redaction-center/redaction-types';
 
 const data: GenerationFormData = {
@@ -99,4 +99,39 @@ describe('buildGenerationPrompt', () => {
     expect(prompt).toContain('Traiter exclusivement la rubrique actuellement demandée');
     expect(prompt).toContain('CONTEXTE DES RUBRIQUES DÉJÀ RÉDIGÉES :\nContenu déjà rédigé.');
   });
+
+  it('n’impose pas de chapeau académique ni de sous-points artificiels aux documents administratifs courts', () => {
+    const directives = sectionDirectives(
+      'body',
+      'Objet\\nFaits\\nDemande',
+      ['Objet', 'Faits', 'Demande'],
+      400,
+      'AUTO',
+      true,
+      '',
+      'lettre_demande_emploi',
+      'administratif'
+    );
+    expect(directives).toContain('Rédige directement selon la forme utile au document court');
+    expect(directives).toContain('N’invente aucune rubrique universitaire');
+    expect(directives).not.toContain('chapeau substantiel qui situe l’objet du chapitre');
+    expect(directives).not.toContain('Sous chaque paragraphe, traite les sous-points A, B, C');
+  });
+
+  it('conserve les chapeaux introductifs pour les développements académiques longs', () => {
+    const directives = sectionDirectives(
+      'body',
+      'Chapitre I\\nSection 1\\nSection 2',
+      ['Chapitre I', 'Section 1', 'Section 2'],
+      1800,
+      'APA',
+      true,
+      'Droit',
+      'memoire_fin_etudes',
+      'juridique'
+    );
+    expect(directives).toContain('Commence impérativement par un chapeau substantiel');
+    expect(directives).toContain('Sous chaque section, insère un chapeau');
+  });
+
 });
