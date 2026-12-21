@@ -73,7 +73,7 @@ async function main(): Promise<void> {
   let everyDocumentHasOnePartition = false;
   let partitionAdjustments: readonly import("../model/dataset").BersaDatasetPartitionAdjustment[] = [];
   let datasetPreparationError: string | null = null;
-  const evaluationSequenceLength = Math.min(micro.config.maximumSequenceLength, 512);
+  const evaluationSequenceLength = micro.config.maximumSequenceLength;
   if (admission.passed) {
     try {
       const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
