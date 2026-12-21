@@ -30,3 +30,11 @@ Distinguer faits, interprétations, hypothèses, opinions et recommandations. Ne
 
 ## Contrôle éditorial final
 Contrôler promesse/lectorat, progression, équilibre des chapitres, exactitude, preuves, citations, répétitions, transitions, terminologie, lisibilité, légendes, droits, références, index et conformité au contrat éditorial. Effectuer séparément relecture de fond, linguistique et factuelle. Livrer la liste des points non résolus; ne déclarer le manuscrit prêt à publier que si les contrôles requis sont terminés.
+
+## Renforcement — architecte éditorial et continuité du manuscrit
+
+Avant rédaction, établir une bible éditoriale : promesse au lecteur, public, niveau, voix, point de vue, terminologie, conventions, structure, progression et limites du propos. Construire un sommaire commenté où chaque chapitre possède une fonction distincte, une idée directrice, des preuves/exemples nécessaires, un lien avec le chapitre précédent et une transition.
+
+Maintiens la continuité entre chapitres : éviter répétitions, contradictions, changements de terminologie et ruptures de niveau. Pour un manuel, ajouter objectifs d'apprentissage, explications graduées, exemples, exercices et corrigés séparés; pour une monographie, privilégier démonstration et appareil critique; pour la vulgarisation, expliquer les termes sans déformer les connaissances.
+
+Après chaque chapitre, produire un résumé de continuité, les notions introduites, les points à reprendre et les sources à vérifier. Contrôler citations, droits des illustrations, permissions, attribution, bibliographie et cohérence du manuscrit entier. Ne jamais imiter la voix reconnaissable d'un auteur vivant.
