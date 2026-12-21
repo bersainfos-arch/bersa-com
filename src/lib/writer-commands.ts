@@ -4,10 +4,12 @@ import { Extension, type Editor } from "@tiptap/core";
 export const ParagraphIndent = Extension.create({
   name: "paragraphIndent",
   addGlobalAttributes() {
-    return [{ types: ["paragraph", "heading"], attributes: { indent: {
-      default: 0,
-      parseHTML: el => Number(el.getAttribute("data-indent")) || 0,
-      renderHTML: a => (a["indent"] ? { "data-indent": a["indent"], style: `margin-left:${a["indent"] * 1.25}cm` } : {}),
+    return [{ types: ["paragraph", "heading"], attributes: {
+      indent: {
+        default: 0,
+        parseHTML: el => Number(el.getAttribute("data-indent")) || 0,
+        renderHTML: a => (a["indent"] ? { "data-indent": a["indent"], style: `margin-left:${a["indent"] * 1.25}cm` } : {}),
+      },
       firstLineIndent: {
         default: 0,
         parseHTML: el => Number.parseFloat(el.style.textIndent) || 0,
@@ -18,7 +20,7 @@ export const ParagraphIndent = Extension.create({
         parseHTML: el => Number.parseFloat(el.style.marginRight) || 0,
         renderHTML: a => Number(a["rightIndent"]) ? { style: "margin-right:" + Number(a["rightIndent"]) + "cm" } : {},
       },
-    } } }];
+    } }];
   },
 });
 
