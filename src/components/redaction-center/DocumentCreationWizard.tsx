@@ -62,7 +62,7 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Problème, question ou objectifs", placeholder: "Ex. Question centrale et résultats recherchés…" },
     { label: "Terrain, corpus et méthode", placeholder: "Ex. Institution étudiée, période, textes, données, méthode…" },
   ];
-  if (/article|revue_litterature/.test(id)) return [
+  if (/article|art_scientifique|revue_litterature/.test(id)) return [
     { label: "Type d'article et question", placeholder: "Ex. Recherche originale, revue, étude de cas, article doctrinal…" },
     { label: "Revue cible et consignes", placeholder: "Ex. Nom de la revue, longueur, style, consignes auteurs…" },
     { label: "Données, résultats ou corpus", placeholder: "Ex. Résultats réels, corpus, période, matériaux analysés…" },
@@ -105,7 +105,7 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Ordre du jour et débats", placeholder: "Ex. Points examinés, interventions et documents présentés…" },
     { label: "Décisions et signatures prévues", placeholder: "Ex. Résolutions, votes, réserves, personnes habilitées…" },
   ];
-  if (/convocation|invitation_officielle/.test(id)) return [
+  if (/convocation/.test(id)) return [
     { label: "Autorité convocatrice et invités", placeholder: "Ex. Organisme, responsable, personnes ou services invités…" },
     { label: "Objet et ordre du jour", placeholder: "Ex. Motif précis, points à traiter, préparation demandée…" },
     { label: "Date, heure et lieu", placeholder: "Ex. Jour, heure de début, adresse ou lien de réunion…" },
