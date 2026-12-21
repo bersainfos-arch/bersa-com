@@ -51,26 +51,6 @@ jobs:
           generated_tokens=$(jq -r '.generatedTokens // 0' response.json)
           test "$generated_tokens" -gt 0
           test "$generated_tokens" -le 128
-          # A successful HTTP response or alphabetic token stream is not proof of useful language.
-          # Reject collapsed/repetitive output and require a minimal French answer related to the prompt.
-          node --input-type=module <<'NODE'
-          import { readFileSync } from "node:fs";
-          const response = JSON.parse(readFileSync("response.json", "utf8"));
-          const streamed = readFileSync("stream-content.txt", "utf8");
-          const relevant = /\b(recherche|scientifique|science|méthode|méthod|connaissance|question|observation|hypothèse|preuve|donnée|résultat|étude|savoir)\b/u;
-          function assertUsefulFrenchAnswer(value, label) {
-            const normalized = value.normalize("NFKC").toLocaleLowerCase("fr")
-              .replace(/[^\p{L}\p{N}'’-]+/gu, " ").trim();
-            const words = normalized.split(/\s+/).filter(Boolean);
-            const diversity = new Set(words).size / Math.max(1, words.length);
-            if (value.trim().length < 45 || words.length < 8 || diversity < 0.55 || !relevant.test(normalized)) {
-              console.error(label + " is not a useful French response: " + JSON.stringify(value));
-              process.exit(1);
-            }
-          }
-          assertUsefulFrenchAnswer(response.generatedText, "Non-streamed candidate output");
-          assertUsefulFrenchAnswer(streamed, "Streamed candidate output");
-          NODE
           test "$(jq -r '.activated' response.json)" = "false"
           load_ms=$(jq -r '.loadMilliseconds // 999999' response.json)
           generation_ms=$(jq -r '.generationMilliseconds // 999999' response.json)
@@ -91,3 +71,24 @@ jobs:
           grep -q 'data: \[DONE\]' stream.txt
           sed -n 's/^data: //p' stream.txt | grep -v 'DONE' | jq -r '.choices[0].delta.content // empty' | tr -d '\n' > stream-content.txt
           grep -Pq '[A-Za-zÀ-ÖØ-öø-ÿ]{2,}' stream-content.txt
+
+          # A successful HTTP response or alphabetic token stream is not proof of useful language.
+          # Reject collapsed/repetitive output and require a minimal French answer related to the prompt.
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const response = JSON.parse(readFileSync("response.json", "utf8"));
+          const streamed = readFileSync("stream-content.txt", "utf8");
+          const relevant = /\b(recherche|scientifique|science|méthode|méthod|connaissance|question|observation|hypothèse|preuve|donnée|résultat|étude|savoir)\b/u;
+          function assertUsefulFrenchAnswer(value, label) {
+            const normalized = value.normalize("NFKC").toLocaleLowerCase("fr")
+              .replace(/[^\p{L}\p{N}'’-]+/gu, " ").trim();
+            const words = normalized.split(/\s+/).filter(Boolean);
+            const diversity = new Set(words).size / Math.max(1, words.length);
+            if (value.trim().length < 45 || words.length < 8 || diversity < 0.55 || !relevant.test(normalized)) {
+              console.error(label + " is not a useful French response: " + JSON.stringify(value));
+              process.exit(1);
+            }
+          }
+          assertUsefulFrenchAnswer(response.generatedText, "Non-streamed candidate output");
+          assertUsefulFrenchAnswer(streamed, "Streamed candidate output");
+          NODE
