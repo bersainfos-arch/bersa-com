@@ -8,7 +8,6 @@ on:
       - "supabase/functions/bersa-micro-inference/shared/architecture.ts"
       - "bersa-ai/model/dataset.ts"
       - "bersa-ai/model/dataset.test.ts"
-      - ".github/workflows/bersa-supabase-micro-training.yml"
   workflow_dispatch:
     inputs:
       corpus_id:
@@ -73,6 +72,7 @@ jobs:
         run: bun run bersa:supabase:corpus-preflight
 
       - name: Exécuter le pilote BERSA-MICRO avec stockage Supabase
+        id: train_micro
         timeout-minutes: 90
         # A [train-micro] commit is an explicit, auditable request to train this new architecture.
         if: (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[train-micro]')) && steps.corpus_audit.outputs.training_ready == 'true'
@@ -94,7 +94,7 @@ jobs:
 
       - name: Réévaluer indépendamment le candidat depuis son checkpoint persistant
         timeout-minutes: 60
-        if: steps.corpus_audit.outputs.training_ready == 'true'
+        if: steps.corpus_audit.outputs.training_ready == 'true' && (steps.train_micro.outcome == 'success' || contains(github.event.head_commit.message, '[validate-existing]'))
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
