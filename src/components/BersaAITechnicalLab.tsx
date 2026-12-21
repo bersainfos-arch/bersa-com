@@ -1111,7 +1111,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         + encodeURIComponent(document.document_id);
       let downloaded = false;
       let downloadLabel = "";
-      let ocrFailureMessage = "";
+      const ocrFailureMessage = "";
 
       // Reprendre récupère d'abord l'original vérifié, sans modifier ni supprimer
       // la fiche. Si l'original historique n'existe pas, le texte extrait reste
