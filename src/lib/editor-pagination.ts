@@ -45,6 +45,7 @@ export const AutoPages = Extension.create({
               el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : "auto-page-gap";
               const gapHeight = rest + padding * 2 + 16;
               el.style.height = `${gapHeight}px`;
+              el.style.setProperty("--writer-gap-height", `${gapHeight}px`);
               el.style.setProperty("--gap-rest", `${rest}px`);
               if (tableColumns && el instanceof HTMLTableRowElement) {
                 const cell = el.insertCell();
