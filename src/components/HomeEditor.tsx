@@ -1057,12 +1057,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     editor.on("transaction", updateCurrentPage);
     const observer = new ResizeObserver(updateCurrentPage);
     observer.observe(dom);
+    // AutoPages publie le nombre de pages après sa mesure asynchrone.
+    // Observer data-pages évite que la barre d'état reste bloquée sur l'ancien total.
+    const pageObserver = new MutationObserver(updateCurrentPage);
+    pageObserver.observe(dom, { attributes: true, attributeFilter: ["data-pages"] });
     window.addEventListener("resize", updateCurrentPage);
     dom.addEventListener("writer-layout-change", updateCurrentPage);
     return () => {
       editor.off("selectionUpdate", updateCurrentPage);
       editor.off("transaction", updateCurrentPage);
       observer.disconnect();
+      pageObserver.disconnect();
       window.removeEventListener("resize", updateCurrentPage);
       dom.removeEventListener("writer-layout-change", updateCurrentPage);
     };
