@@ -31,4 +31,4 @@ export function writerTextFit(
 }
 
 /** Displayed line spacing is calibrated to the requested reading reference. */
-export const writerLineSpacing = (display: number) => display * 1.5;
+export const writerLineSpacing = (display: number) => display;
