@@ -1152,7 +1152,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         <div className="no-print mx-auto mb-1.5 flex w-full max-w-[794px] flex-col gap-1.5 px-1 sm:px-0 min-w-0">
         <div className="writer-main-toolbar flex min-w-0 flex-wrap items-center justify-between gap-1 rounded-lg border border-border/60 bg-card/90 px-1.5 py-1.5 text-xs backdrop-blur-sm">
             
-            {/* 1. Outils Word avec boutons Annuler et Rétablir agrandis et resserrés */}
+            {/* Commandes rapides conservées au-dessus du papier : Annuler et Rétablir. */}
             <div className="flex items-center gap-1 shrink-0">
               <div className="flex items-center gap-0.5 border-l border-border/60 pl-1 ml-1">
                 <Button
@@ -1351,7 +1351,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   attach={() => openFileInput.current?.click()}
                   save={() => void save()}
                   correct={() => { setAction("correct"); void run("correct"); }}
-                  translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\\n\\n${t}`); }}
+                  translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
                   exportPdf={() => void exportPdf()}
                   saveVersion={() => void saveVersion()}
                   openVersions={() => void openVersions()}
