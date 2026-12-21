@@ -301,7 +301,7 @@ export function EditorRibbon({
 
   const tableActive = editor.isActive("table");
   const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Afficher", Eye]];
-  const moreMenus = ["Mise en page", "Fichier", "Références", "Révision"];
+  const moreMenus: Array<[string, any]> = [["Mise en page", Layout], ["Fichier", FileText], ["Références", BookOpen], ["Révision", CheckSquare]];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "13") || 13;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
   const askTable = () => setTableDialogOpen(true);
@@ -336,12 +336,17 @@ export function EditorRibbon({
       {/* Onglets principaux du Ruban WPS / Word */}
       <div className="flex flex-nowrap items-center gap-0.5 px-1.5 pt-0.5 border-b border-border/60 overflow-x-auto scrollbar-none">
         {menus.map(([m, Icon]) => (
-          <Button variant="ghost" key={m} type="button" onClick={() => setActiveMenu(m)} aria-pressed={activeMenu === m}
-            className={`shrink-0 flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold rounded-md transition-colors ${activeMenu === m ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/40"}`}>
-            <Icon className="h-4 w-4" />{m}
+          <Button variant="ghost" key={m} type="button" onClick={() => setActiveMenu(m)} aria-pressed={activeMenu === m} aria-label={m} title={m}
+            className={`writer-ribbon-tab shrink-0 flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${activeMenu === m ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/40"}`}>
+            <Icon className="h-[18px] w-[18px]" /><span className="hidden min-[420px]:inline">{m}</span>
           </Button>
         ))}
-        {moreMenus.map(m => <Button key={m} variant="ghost" size="sm" aria-pressed={activeMenu === m} onClick={() => setActiveMenu(m)} className="shrink-0 text-[11px]">{m}</Button>)}
+        {moreMenus.map(([m, Icon]) => (
+          <Button key={m} type="button" variant="ghost" size="sm" aria-pressed={activeMenu === m} aria-label={m} title={m} onClick={() => setActiveMenu(m)}
+            className={`writer-ribbon-tab shrink-0 flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-md ${activeMenu === m ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/40"}`}>
+            <Icon className="h-[18px] w-[18px]" /><span className="hidden min-[420px]:inline">{m}</span>
+          </Button>
+        ))}
 
 
       </div>
