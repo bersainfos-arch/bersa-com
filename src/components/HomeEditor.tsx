@@ -559,6 +559,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     try {
       const result = await importDocumentFile(file);
       editor.commands.setContent(result.html);
+      const localUid = currentEditorUserId.current;
+      if (localUid) localStorage.removeItem("bersa_current_draft_" + localUid);
       const cleanTitle = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
       setDocFileName(cleanTitle);
       setCloudId(null);
