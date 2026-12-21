@@ -76,7 +76,7 @@ export function HomeFeed() {
         setProfileMeta(data);
         if (!data.avatar_url) return;
         try {
-          const url = /^https?:\\/\\//i.test(data.avatar_url) ? data.avatar_url : await signedCommunity(data.avatar_url);
+          const url = /^https?:\/\//i.test(data.avatar_url) ? data.avatar_url : await signedCommunity(data.avatar_url);
           if (active) setAvatarUrl(url);
         } catch { if (active) setAvatarUrl(""); }
       });
