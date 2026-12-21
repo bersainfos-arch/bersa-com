@@ -62,11 +62,19 @@ describe('buildGenerationPrompt', () => {
         publisher: 'Google Search',
         url: 'https://example.org/source',
         origin: 'google',
+      }, {
+        title: 'Requête de recherche, pas une source',
+        authors: '',
+        year: '',
+        publisher: 'Google Search',
+        url: 'https://www.google.com/search?q=exemple',
+        origin: 'google-query',
       }]
     );
     expect(prompt).toContain('PISTES À CONTRÔLER, NON VALIDATION AUTOMATIQUE');
     expect(prompt).toContain('https://doi.org/10.0000/example');
     expect(prompt).toContain('https://example.org/source');
+    expect(prompt).not.toContain('https://www.google.com/search?q=exemple');
     expect(prompt).toContain('pas une preuve que le contenu intégral a été consulté');
     expect(prompt).toContain('Ne jamais déclarer une source');
   });
