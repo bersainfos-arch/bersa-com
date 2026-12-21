@@ -8,7 +8,8 @@ import {
   importBersaDossierJsonl,
   type BersaJsonlImportIssue,
   type BersaJsonlImportOptions,
-} from "./dossier-jsonl";\nimport { BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS } from "./document-limits";
+} from "./dossier-jsonl";
+import { BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS } from "./document-limits";
 
 export interface BersaStreamingJsonlBatch {
   readonly dossierId: string;
