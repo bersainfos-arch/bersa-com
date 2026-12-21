@@ -30,7 +30,7 @@ export function buildGenerationPrompt(
     `PAYS / JURIDICTION : ${data.country ?? 'non précisé'} / ${data.jurisdiction ?? 'non précisée'}`,
     `INSTITUTION : ${data.institution ?? 'non précisée'}`,
     `LONGUEUR DEMANDÉE : ${data.wordCount ?? data.customPages ?? data.length}`,
-    `NORME DE CITATION : ${data.citationStyle ?? 'APA'}`,
+    `NORME DE CITATION : ${data.citationStyle || 'AUTOMATIQUE — guide officiel et discipline prioritaires; norme à confirmer si nécessaire'}`,
     `CONSIGNES DU FORMULAIRE : ${data.instructions || 'Aucune consigne complémentaire.'}`,
     `SECTIONS DEMANDÉES : ${data.selectedSections.join(', ') || 'document complet'}`,
     masterPrompt ? `PROMPT MAÎTRE SPÉCIFIQUE AU DOCUMENT — CONSIGNE DE RÉFÉRENCE :\n${masterPrompt}` : '',
