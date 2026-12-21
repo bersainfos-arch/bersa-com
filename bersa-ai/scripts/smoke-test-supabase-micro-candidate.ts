@@ -1,5 +1,5 @@
 /**
- * Read-only inference smoke test for an unvalidated BERSA-MICRO candidate.
+ * Read-only inference smoke test for a validated or unvalidated BERSA-MICRO version.
  * It loads the exact versioned INT8 weights from private Supabase, verifies
  * manifest/tokenizer/report hashes, and streams a short response. It never
  * validates, promotes or activates the candidate.
@@ -62,8 +62,8 @@ async function main(): Promise<void> {
   const store = getBersaServerSupabaseArtifactStore();
 
   const version = await getBersaModelVersionRecord(store, versionId);
-  if (version.status !== "candidate" || version.modelName !== config.name) {
-    throw new Error("Smoke test accepts only an unvalidated BERSA-MICRO candidate.");
+  if ((version.status !== "candidate" && version.status !== "validated") || version.modelName !== config.name) {
+    throw new Error("Smoke test accepts only a candidate or validated BERSA-MICRO version; active and archived versions are excluded.");
   }
   const expectedManifestKey = `${version.artifactPrefix.replace(/\/+$/g, "")}/manifest.json`;
   if (version.artifactManifestKey !== expectedManifestKey) {
