@@ -58,9 +58,9 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence")
   return true;
 }
 
-export function pageGeometry(width: number, landscape = false, format: "A4" | "A5" | "Letter" | "A3" | "Legal" = "A4") {
+export function pageGeometry(width: number, landscape = false, format: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal" = "A4") {
   const dimensions: Record<string, [number, number]> = {
-    A4: [210, 297], A5: [148, 210], Letter: [215.9, 279.4], A3: [297, 420], Legal: [215.9, 355.6],
+    A4: [210, 297], A5: [148, 210], B5: [176, 250], Letter: [215.9, 279.4], A3: [297, 420], Legal: [215.9, 355.6],
   };
   const [paperWidth, paperHeight] = dimensions[format] ?? dimensions["A4"]!;
   const height = width * (landscape ? paperWidth / paperHeight : paperHeight / paperWidth);
