@@ -138,6 +138,30 @@ describe("BERSA model version registry", () => {
     expect(validated.validation?.validationPerplexity).toBe(308.08);
   });
 
+  it("re-evaluates an inactive validated version without changing its activation state", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "revalidate-inactive");
+    await registerBersaModelVersion(store, {
+      versionId: "revalidate-inactive",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
+    });
+    await validateBersaModelVersion(store, "revalidate-inactive", {
+      ...report,
+      promotionEligible: false,
+      notes: "Integrity validated; quality policy not configured.",
+    });
+    const revalidated = await validateBersaModelVersion(store, "revalidate-inactive", {
+      ...report,
+      promotionEligible: true,
+      notes: "All configured held-out quality gates passed.",
+    });
+    expect(revalidated.status).toBe("validated");
+    expect(revalidated.validation?.promotionEligible).toBe(true);
+    expect(await getActiveBersaModelVersion(store, "BERSA-LM-110M")).toBeNull();
+  });
+
   it("still rejects empty validation evidence", async () => {
     const store = new MemoryStore();
     const artifacts = await publishTestArtifacts(store, "empty-validation");
