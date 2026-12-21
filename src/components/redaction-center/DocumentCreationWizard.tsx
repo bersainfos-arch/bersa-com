@@ -131,6 +131,23 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
   ];
 }
 
+function wordOptionsFor(model: ModelItem) {
+  const id = model.id.toLowerCase();
+  if (model.category === "administratif" || model.category === "cv" || /lettre|note_de_service|convocation|attestation|certificat|cv_/.test(id)) {
+    return [{ value: 300, label: "300 mots", pages: "1 page" }, { value: 600, label: "600 mots", pages: "1–2 pages" }, { value: 1000, label: "1 000 mots", pages: "2–3 pages" }, { value: 1500, label: "1 500 mots", pages: "3–4 pages" }, { value: 2500, label: "2 500 mots", pages: "4–6 pages" }];
+  }
+  if (model.category === "juridique") {
+    return [{ value: 1000, label: "1 000 mots", pages: "acte court" }, { value: 2500, label: "2 500 mots", pages: "acte détaillé" }, { value: 5000, label: "5 000 mots", pages: "dossier" }, { value: 8000, label: "8 000 mots", pages: "analyse juridique" }, { value: 12000, label: "12 000 mots", pages: "étude approfondie" }];
+  }
+  if (/business_plan|business|projet_pro/.test(id)) {
+    return [{ value: 1500, label: "1 500 mots", pages: "synthèse" }, { value: 3000, label: "3 000 mots", pages: "dossier court" }, { value: 6000, label: "6 000 mots", pages: "plan détaillé" }, { value: 10000, label: "10 000 mots", pages: "dossier complet" }, { value: 15000, label: "15 000 mots", pages: "étude développée" }];
+  }
+  if (/support_pedagogique|expose/.test(id)) {
+    return [{ value: 1000, label: "1 000 mots", pages: "fiche / exposé court" }, { value: 2500, label: "2 500 mots", pages: "séquence" }, { value: 5000, label: "5 000 mots", pages: "cours" }, { value: 8000, label: "8 000 mots", pages: "module" }, { value: 12000, label: "12 000 mots", pages: "manuel de cours" }];
+  }
+  return WORD_OPTIONS;
+}
+
 export function DocumentCreationWizard({ model, isOpen, onClose, onStartGeneration }: Props) {
   const [step, setStep] = useState(1);
   const [subject, setSubject] = useState("");
@@ -143,7 +160,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
   const [instructions, setInstructions] = useState("");
   const [planOption, setPlanOption] = useState<"automatic" | "provided">("automatic");
   const [plan, setPlan] = useState("");
-  const [wordCount, setWordCount] = useState(10000);
+  const [wordCount, setWordCount] = useState(model.category === "administratif" || model.category === "cv" ? 1000 : model.category === "juridique" ? 2500 : /business_plan|business|projet_pro/.test(model.id) ? 6000 : /support_pedagogique|expose/.test(model.id) ? 5000 : 10000);
   const [language, setLanguage] = useState("Français");
   const [tone, setTone] = useState("Clair, structuré et approfondi");
   const [citationStyle, setCitationStyle] = useState("APA (7e édition)");
@@ -153,6 +170,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
   const [restored, setRestored] = useState(false);
   const p = useMemo(() => profile(model.id), [model.id]);
   const fields = useMemo(() => specializedFields(model), [model.id, model.category]);
+  const availableWordOptions = useMemo(() => wordOptionsFor(model), [model.id, model.category]);
   const storageKey = `bersa_document_wizard_${model.id}_${uid}`;
 
   useEffect(() => {
@@ -170,7 +188,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
             setSubject(d.subject ?? ""); setDetail(d.detail ?? ""); setSpecificValues(d.specificValues ?? {}); setAudience(d.audience ?? "");
             setContext(d.context ?? ""); setCountry(d.country ?? "RDC"); setLevel(d.level ?? "Universitaire");
             setInstructions(d.instructions ?? ""); setPlanOption(d.planOption ?? "automatic"); setPlan(d.plan ?? "");
-            setWordCount(d.wordCount ?? 10000); setLanguage(d.language ?? "Français");
+            setWordCount(d.wordCount ?? (model.category === "administratif" || model.category === "cv" ? 1000 : model.category === "juridique" ? 2500 : /business_plan|business|projet_pro/.test(model.id) ? 6000 : /support_pedagogique|expose/.test(model.id) ? 5000 : 10000)); setLanguage(d.language ?? "Français");
             setTone(d.tone ?? "Clair, structuré et approfondi"); setCitationStyle(d.citationStyle ?? "APA (7e édition)");
           }
         } catch { /* Un brouillon illisible ne bloque pas le formulaire. */ }
@@ -279,7 +297,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
           {stepTitles.map((title, index) => <div key={title} className={`h-1.5 rounded-full ${index < step ? "bg-primary" : "bg-muted"}`} />)}
         </div>
         <main className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-          {step === 1 && <section className="space-y-4">
+          {step === 1 && <section className="flex min-h-full flex-col justify-between gap-5">
             <div className="space-y-1.5"><Label>{p.subject} *</Label><Textarea rows={3} value={subject} onChange={e => setSubject(e.target.value)} placeholder="Décrivez précisément le sujet, la question ou l'idée centrale…" /></div>
             {renderField(p.detail, detail, setDetail, p.detailPlaceholder)}
             <div className="grid grid-cols-1 gap-4">{fields.slice(0, 2).map((field, index) => <div key={field.label} className="space-y-1.5"><Label>{field.label}</Label><Textarea rows={3} value={specificValues[String(index)] ?? ""} onChange={e => setSpecificValues(current => ({ ...current, [String(index)]: e.target.value }))} placeholder={field.placeholder} /></div>)}</div>
@@ -295,7 +313,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
               <div className="space-y-1.5"><Label>Niveau / degré de technicité</Label><select value={level} onChange={e => setLevel(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Secondaire</option><option>Graduat / Licence</option><option>Universitaire</option><option>Master</option><option>Doctorat</option><option>Professionnel</option><option>Grand public</option></select></div>
             </div>
           </section>}
-          {step === 3 && <section className="space-y-4">
+          {step === 3 && <section className="flex min-h-full flex-col justify-between gap-5">
             <div className="space-y-2"><Label>{p.plan}</Label>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button type="button" onClick={() => setPlanOption("automatic")} className={`rounded-lg border p-3 text-left text-sm ${planOption === "automatic" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}><strong>Plan automatique</strong></button>
@@ -307,9 +325,9 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
             <div className="space-y-2"><Label>Consignes, références et contexte complémentaire</Label><Textarea rows={4} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Exigences de forme, documents à exploiter, méthode, données disponibles, personnages, scènes…" /></div>
             <div className="space-y-2 rounded-lg border border-dashed border-border p-3"><div className="flex items-center gap-2 text-xs font-semibold"><FileText className="h-4 w-4" />Pièces jointes ({attachments.length})</div><label className="inline-flex cursor-pointer items-center gap-2 text-xs text-primary"><Upload className="h-3.5 w-3.5" />{uploading ? "Importation…" : "Joindre PDF, Word, TXT ou image"}<input type="file" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg" className="hidden" disabled={uploading} onChange={e => void upload(e)} /></label>{attachments.map(file => <p key={file.name} className="text-xs text-muted-foreground">{file.name}</p>)}</div>
           </section>}
-          {step === 4 && <section className="space-y-4">
+          {step === 4 && <section className="flex min-h-full flex-col justify-between gap-5">
             <div className="space-y-2"><Label>Volume cible souhaité</Label><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {WORD_OPTIONS.map(option => <button key={option.value} type="button" onClick={() => setWordCount(option.value)} className={`rounded-lg border p-3 text-left transition-colors ${wordCount === option.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary"}`}><span className="block text-sm font-bold">{option.label}</span><span className={`mt-1 block text-[11px] ${wordCount === option.value ? "opacity-90" : "text-muted-foreground"}`}>{option.pages}</span></button>)}
+              {availableWordOptions.map(option => <button key={option.value} type="button" onClick={() => setWordCount(option.value)} className={`rounded-lg border p-3 text-left transition-colors ${wordCount === option.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary"}`}><span className="block text-sm font-bold">{option.label}</span><span className={`mt-1 block text-[11px] ${wordCount === option.value ? "opacity-90" : "text-muted-foreground"}`}>{option.pages}</span></button>)}
             </div></div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5"><Label>Langue</Label><select value={language} onChange={e => setLanguage(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Français</option><option>Anglais</option><option>Espagnol</option></select></div>
@@ -317,8 +335,8 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
             </div>
             {!/roman/.test(model.id) && <div className="space-y-1.5"><Label>Norme de citation (si applicable)</Label><select value={citationStyle} onChange={e => setCitationStyle(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>APA (7e édition)</option><option>Chicago Notes & Bibliographie</option><option>Harvard</option><option>Vancouver</option><option>ISO 690</option></select></div>}
           </section>}
-          {step === 5 && <section className="space-y-3">
-            <div className="rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm font-bold"><Check className="h-4 w-4 text-emerald-600" />Vérifiez votre demande</div><dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Type</dt><dd className="font-medium">{model.title}</dd></div><div><dt className="text-xs text-muted-foreground">Volume</dt><dd className="font-medium">{wordCount.toLocaleString("fr-FR")} mots minimum</dd></div><div><dt className="text-xs text-muted-foreground">Langue</dt><dd className="font-medium">{language}</dd></div><div><dt className="text-xs text-muted-foreground">Plan</dt><dd className="font-medium">{planOption === "automatic" ? "À élaborer par l’IA" : "Plan fourni"}</dd></div></dl><p className="mt-3 text-sm font-semibold">{subject}</p></div>
+          {step === 5 && <section className="flex min-h-full flex-col justify-between gap-5">
+            <div className="rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm font-bold"><Check className="h-4 w-4 text-emerald-600" />Vérifiez votre demande</div><dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Type</dt><dd className="font-medium">{model.title}</dd></div><div><dt className="text-xs text-muted-foreground">Volume</dt><dd className="font-medium">{wordCount.toLocaleString("fr-FR")} mots minimum</dd></div><div><dt className="text-xs text-muted-foreground">Langue</dt><dd className="font-medium">{language}</dd></div><div><dt className="text-xs text-muted-foreground">Plan</dt><dd className="font-medium">{planOption === "automatic" ? "À élaborer par l’IA" : "Plan fourni"}</dd></div></dl><p className="mt-3 text-sm font-semibold">{subject}</p><div className="mt-3 space-y-2">{fields.map((field, index) => specificValues[String(index)]?.trim() ? <div key={field.label} className="text-xs"><dt className="text-muted-foreground">{field.label}</dt><dd className="font-medium">{specificValues[String(index)]}</dd></div> : null)}</div></div>
             
           </section>}
         </main>
