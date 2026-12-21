@@ -29,6 +29,13 @@ function RedactionPage() {
   const userInitiatedNavigation = useRef(false);
 
   useEffect(() => {
+    try {
+      if (sessionStorage.getItem("bersa-document-id")) {
+        userInitiatedNavigation.current = true;
+        setView("editor");
+        return;
+      }
+    } catch {}
     let active = true;
     void supabase.auth.getSession().then(({ data: auth }) => {
       // Ne jamais restaurer une ancienne session par-dessus une nouvelle demande
