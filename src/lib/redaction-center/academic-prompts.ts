@@ -226,8 +226,15 @@ export function estimateDocumentTokensFromWords(words: number): number {
   return Math.ceil(Math.floor(words) * ESTIMATED_TOKENS_PER_WORD);
 }
 
-export function requestedDocumentWordCount(data: { length?: string; wordCount?: number }): number {
+export function requestedDocumentWordCount(data: { length?: string; wordCount?: number; modelId?: string; category?: string }): number {
   if (data.wordCount && data.wordCount > 0) return data.wordCount;
+  const id = (data.modelId || '').toLowerCase();
+  const formalShort = /lettre_|note_de_service|convocation|demission|motivation|demande_emploi|demande_stage|attestation|certificat|invitation/.test(id);
+  if (formalShort) return data.length === 'long' || data.length === 'tres_long' ? 900 : data.length === 'moyen' ? 650 : 400;
+  if (/proces_verbal|compte_rendu|expose_acad/.test(id)) return data.length === 'long' || data.length === 'tres_long' ? 1800 : data.length === 'moyen' ? 1200 : 700;
+  if (/contrat_|mise_en_demeure|statuts_|juridique/.test(id)) return data.length === 'long' || data.length === 'tres_long' ? 3000 : data.length === 'moyen' ? 1800 : 1000;
+  if (/rapport_stage|rapport_pro|rapport_activite|travail_pratique/.test(id)) return data.length === 'long' || data.length === 'tres_long' ? 7000 : data.length === 'moyen' ? 4000 : 2500;
+  if (/cv_|affiche_|flyer_|carte_visite|certificat_reussite/.test(id)) return 350;
   switch (data.length) {
     case 'court': return 5000;
     case 'moyen': return 10000;
@@ -235,7 +242,8 @@ export function requestedDocumentWordCount(data: { length?: string; wordCount?: 
     case 'tres_long': return 50000;
     default: return 10000;
   }
-    }
+}
+
 function formatCitationStyleInstruction(style = 'APA'): string {
   const normalized = (style || 'APA').toUpperCase();
   if (normalized.includes('CHICAGO')) {
