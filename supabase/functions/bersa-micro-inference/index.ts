@@ -295,7 +295,7 @@ function validateMessages(value: unknown): Array<{ role: "system" | "user" | "as
   return messages;
 }
 
-function buildPrompt(messages: Array<{ role: "system" | "user" | "assistant"; content: string }>): string {
+function buildPrompt(messages: readonly { role: "system" | "user" | "assistant"; content: string }[]): string {
   return messages.map((message) =>
     `<| ${message.role} |>\n${message.content.trim()}\n`
   ).join("\n") + "<| assistant |>\n";
