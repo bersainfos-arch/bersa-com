@@ -123,10 +123,44 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
         return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img.id.replace("rIdImg", "")}" name="Image"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="img"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${img.id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       }
       case "table": {
-        const rows = n.content ?? []; const cols = Math.max(1, ...rows.map(r => (r.content ?? []).reduce((sum, cell) => sum + Math.max(1, Number(cell.attrs?.colspan) || 1), 0)));
+        const rows = n.content ?? [];
+        const cols = Math.max(1, ...rows.map(r => (r.content ?? []).reduce((sum, cell) => sum + Math.max(1, Number(cell.attrs?.colspan) || 1), 0)));
         const cw = Math.floor(ctx.widthTwips / cols);
         const b = '<w:top w:val="single" w:sz="4" w:color="888888"/><w:left w:val="single" w:sz="4" w:color="888888"/><w:bottom w:val="single" w:sz="4" w:color="888888"/><w:right w:val="single" w:sz="4" w:color="888888"/><w:insideH w:val="single" w:sz="4" w:color="888888"/><w:insideV w:val="single" w:sz="4" w:color="888888"/>';
-        return `<w:tbl><w:tblPr><w:tblW w:w="${cw * cols}" w:type="dxa"/><w:tblBorders>${b}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${Array.from({ length: cols }, () => `<w:gridCol w:w="${cw}"/>`).join("")}</w:tblGrid>${rows.map((r, rowIndex) => { const repeatHeader = rowIndex === 0 && (r.content ?? []).some(c => c.type === "tableHeader"); return `<w:tr><w:trPr><w:cantSplit/>${repeatHeader ? '<w:tblHeader w:val="true"/>' : ""}</w:trPr>${(r.content ?? []).map(c => { const span = Math.max(1, Number(c.attrs?.colspan) || 1); const width = cw * span; return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ""}${c.type === "tableHeader" ? '<w:shd w:val="clear" w:color="auto" w:fill="DBEAFE"/>' : ""}</w:tcPr>${blocks(c.content, { ...ctx, list: undefined, widthTwips: width }) || "<w:p/>"}</w:tc>`; }).join("")}</w:tr>`; }).join("")}</w:tbl><w:p/>`;
+        const active = new Map<number, { span: number; remaining: number }>();
+        const renderedRows = rows.map((r, rowIndex) => {
+          const repeatHeader = rowIndex === 0 && (r.content ?? []).some(c => c.type === "tableHeader");
+          const next = new Map<number, { span: number; remaining: number }>();
+          const cells: string[] = [];
+          let col = 0;
+          let cellIndex = 0;
+          while (col < cols) {
+            const merged = active.get(col);
+            if (merged) {
+              const width = cw * merged.span;
+              cells.push('<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + (merged.span > 1 ? '<w:gridSpan w:val="' + merged.span + '"/>' : '') + '<w:vMerge w:val="continue"/></w:tcPr><w:p/></w:tc>');
+              if (merged.remaining > 1) next.set(col, { span: merged.span, remaining: merged.remaining - 1 });
+              col += merged.span;
+              continue;
+            }
+            const c = r.content?.[cellIndex++];
+            if (!c) {
+              cells.push('<w:tc><w:tcPr><w:tcW w:w="' + cw + '" w:type="dxa"/></w:tcPr><w:p/></w:tc>');
+              col++;
+              continue;
+            }
+            const span = Math.max(1, Math.min(cols - col, Number(c.attrs?.colspan) || 1));
+            const rowSpan = Math.max(1, Math.min(rows.length - rowIndex, Number(c.attrs?.rowspan) || 1));
+            const width = cw * span;
+            if (rowSpan > 1) next.set(col, { span, remaining: rowSpan - 1 });
+            cells.push('<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + (span > 1 ? '<w:gridSpan w:val="' + span + '"/>' : '') + (rowSpan > 1 ? '<w:vMerge w:val="restart"/>' : '') + (c.type === "tableHeader" ? '<w:shd w:val="clear" w:color="auto" w:fill="DBEAFE"/>' : '') + '</w:tcPr>' + (blocks(c.content, { ...ctx, list: undefined, widthTwips: width }) || '<w:p/>') + '</w:tc>');
+            col += span;
+          }
+          active.clear();
+          next.forEach((value, key) => active.set(key, value));
+          return '<w:tr><w:trPr><w:cantSplit/>' + (repeatHeader ? '<w:tblHeader w:val="true"/>' : '') + '</w:trPr>' + cells.join('') + '</w:tr>';
+        }).join('');
+        return '<w:tbl><w:tblPr><w:tblW w:w="' + (cw * cols) + '" w:type="dxa"/><w:tblBorders>' + b + '</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + Array.from({ length: cols }, () => '<w:gridCol w:w="' + cw + '"/>').join('') + '</w:tblGrid>' + renderedRows + '</w:tbl><w:p/>';
       }
       default: return n.content ? blocks(n.content, ctx) : "";
     }
