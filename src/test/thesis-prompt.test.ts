@@ -13,6 +13,13 @@ describe("prompt doctoral BERSA", () => {
     expect(prompt).not.toContain("deux ou trois GRANDES PARTIES");
   });
 
+  it("détermine automatiquement la norme de citation sans imposer APA", () => {
+    const prompt = sectionDirectives("body", "Chapitre", [], 1200, "AUTO");
+    expect(prompt).toContain("DÉTERMINATION AUTOMATIQUE CONTRÔLÉE");
+    expect(prompt).toContain("N'impose pas APA par défaut");
+    expect(prompt).toContain("[NORME À CONFIRMER]");
+  });
+
   it("n'impose pas une citation artificielle dans chaque paragraphe", () => {
     const prompt = sectionDirectives("body", "Chapitre", [], 1400, "APA");
     expect(prompt).toContain("CITATIONS ET TRAÇABILITÉ");
