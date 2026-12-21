@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPaginationPlan, validatePaginationPlan, type PaginationFragment } from "@/lib/writer-pagination";
+import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -112,4 +112,18 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     plan.pages.push({ index: 2, fragments: [], usedHeight: 0, overflow: false });
     expect(validatePaginationPlan(input, plan).valid).toBe(false);
   });
+});
+
+it("expose des tranches de pages stables pour le rendu partagé", () => {
+  const input = [fragment("a", 0, 5, 60), fragment("b", 5, 10, 60)];
+  const plan = buildPaginationPlan(input, { pageHeight: 100 });
+  expect(toPageSlices(plan).map(page => [page.pageIndex, page.from, page.to])).toEqual([
+    [1, 0, 5], [2, 5, 10],
+  ]);
+});
+it("utilise la hauteur utile issue de la géométrie canonique", () => {
+  const geometry = { width: 794, height: 1123, top: 80, right: 60, bottom: 90, left: 60, contentWidth: 674, contentHeight: 953 };
+  const plan = buildPaginationPlan([fragment("a", 0, 5, 953), fragment("b", 5, 10, 1)], { geometry });
+  expect(plan.pages).toHaveLength(2);
+  expect(plan.geometry).toEqual(geometry);
 });
