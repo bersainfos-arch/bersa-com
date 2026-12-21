@@ -64,7 +64,7 @@ export function pageGeometry(width: number, landscape = false) {
   return { height, stride: height + 16 };
 }
 /** Page layout (header/footer/numbering) saved alongside document HTML as a trailing comment. */
-export type SavedLayout = { headerText?: string; footerText?: string; pageNumbers?: boolean; differentFirstPage?: boolean; margin?: string; orientation?: string; pageNumberAlign?: PageNumberAlign | undefined; pageNumberFormat?: PageNumberFormat | undefined };
+export type SavedLayout = { headerText?: string; footerText?: string; pageNumbers?: boolean; differentFirstPage?: boolean; margin?: string; orientation?: string; format?: string; columns?: number; pageBorder?: boolean; pageColor?: string; lineSpacing?: string; watermark?: string; lineNumbers?: boolean; ruler?: boolean; viewMode?: string; nightMode?: boolean; eyeCare?: boolean; spellcheck?: boolean; showComments?: boolean; showRevisions?: boolean; showMarks?: boolean; fontFamily?: string; fontSize?: string; pageNumberAlign?: PageNumberAlign | undefined; pageNumberFormat?: PageNumberFormat | undefined };
 const LAYOUT_RE = /<!--BERSA_LAYOUT:([A-Za-z0-9+/=]*)-->\s*$/;
 export function attachLayout(html: string, layout: SavedLayout): string {
   const clean = html.replace(LAYOUT_RE, "");
