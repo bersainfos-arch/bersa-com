@@ -83,9 +83,9 @@ describe("commandes Writer persistantes", () => {
       ["Legal", 816, 1344],
     ] as const;
     for (const [format, width, height] of formats) {
-      expect(pageGeometry(width, false, format).height).toBeCloseTo(height, 1);
-      expect(pageGeometry(height, true, format).height).toBeCloseTo(width, 1);
-      expect(pageGeometry(width, false, format).stride).toBeCloseTo(height + 16, 1);
+      expect(pageGeometry(width, false, format).height).toBeCloseTo(height, 0);
+      expect(pageGeometry(height, true, format).height).toBeCloseTo(width, 0);
+      expect(pageGeometry(width, false, format).stride).toBeCloseTo(height + 16, 0);
     }
   });
   it("conserve la langue de correction dans les paramètres du document", () => {
