@@ -42,6 +42,35 @@ describe('buildGenerationPrompt', () => {
     expect(prompt).toContain("Ne jamais prétendre qu'une source");
   });
 
+  it('traite les résultats de recherche comme des pistes et préserve leur provenance', () => {
+    const prompt = buildGenerationPrompt(
+      { phase: 'generation', action: 'write_section', sectionTitle: 'Sources' },
+      data,
+      'Introduction\\nSources\\nConclusion',
+      [{
+        title: 'Notice bibliographique',
+        authors: 'Auteur confirmé dans la notice',
+        year: '2024',
+        publisher: 'Crossref',
+        url: 'https://doi.org/10.0000/example',
+        doi: '10.0000/example',
+        origin: 'crossref',
+      }, {
+        title: 'Résultat Google à examiner',
+        authors: '',
+        year: '',
+        publisher: 'Google Search',
+        url: 'https://example.org/source',
+        origin: 'google',
+      }]
+    );
+    expect(prompt).toContain('PISTES À CONTRÔLER, NON VALIDATION AUTOMATIQUE');
+    expect(prompt).toContain('https://doi.org/10.0000/example');
+    expect(prompt).toContain('https://example.org/source');
+    expect(prompt).toContain('ne constitue pas une preuve');
+    expect(prompt).toContain('Ne jamais déclarer une source');
+  });
+
   it('conserve les directives, le plan validé et le contexte pour chaque section', () => {
     const prompt = buildGenerationPrompt({
       phase: 'generation',
