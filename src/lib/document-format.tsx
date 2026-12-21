@@ -61,9 +61,9 @@ function FormatArtwork({ format }: { format: DocumentFormat }) {
 
 export function getDocumentFormat(title: string, category?: string | null, mimeType?: string | null): DocumentFormat {
   // Les noms importés peuvent contenir une URL, une query string ou des espaces finaux.
-  const cleanTitle = (title || "").trim().split(/[?#]/, 1)[0].replace(/\\/g, "/");
+  const cleanTitle = ((title || "").trim().split(/[?#]/, 1)[0] ?? "").replace(/\\/g, "/");
   const ext = (cleanTitle.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? "").toLowerCase();
-  const mime = (mimeType || "").split(";", 1)[0].trim().toLowerCase();
+  const mime = ((mimeType || "").split(";", 1)[0] ?? "").trim().toLowerCase();
   if (mime === "application/pdf") return "pdf";
   if (mime.includes("wordprocessingml") || mime === "application/msword" || mime === "application/rtf") return "word";
   if (mime.startsWith("image/")) return "image";
