@@ -28,27 +28,33 @@ const DOCUMENT_MASTER_PROMPTS = {
   supportPedagogique,
 } as const;
 
-/** Select exactly one full master prompt for the document currently being generated. */
+function normalizeDocumentPromptKey(value: string): string {
+  return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
+    .replace(/[\\s-]+/g, '_').replace(/[^a-z0-9_+]/g, '').replace(/_+/g, '_');
+}
+
+/** Select exactly one full master prompt using document type aliases and category fallback. */
 export function getDocumentMasterPrompt(typeId: string, academicLevel = '', category = ''): string {
-  const id = typeId.toLowerCase();
-  const level = academicLevel.toLowerCase();
+  const id = normalizeDocumentPromptKey(typeId);
+  const group = normalizeDocumentPromptKey(category);
+  const level = normalizeDocumentPromptKey(academicLevel);
   let prompt: string | undefined;
 
   if (/these|doctorat|phd/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.theseDoctorat;
-  else if (/memoire/.test(id)) {
-    prompt = /licence|graduat|bachelor|bac\s*\+?\s*3/.test(level)
+  else if (/memoire|dissertation/.test(id)) {
+    prompt = /licence|graduat|bachelor|bac_?\\+?_?3|undergraduate/.test(level)
       ? DOCUMENT_MASTER_PROMPTS.memoireLicence
       : DOCUMENT_MASTER_PROMPTS.memoireMaster;
-  } else if (/travail_pratique|tfc|graduat/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.tfcGraduat;
-  else if (/protocole_recherche|projet_recherche/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.projetProtocole;
-  else if (/art_scientifique/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.articleScientifique;
-  else if (/rapport_stage/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportStage;
-  else if (/rapport_pro|rapport_activite|etude_cas/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportRecherche;
-  else if (/ebook_livre|roman_fiction/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.ouvrageLivre;
-  else if (/business_plan/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.businessPlan;
-  else if (/juridique/.test(category) || /contrat_|statuts_|mise_en_demeure|proces_verbal_ag/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.documentJuridique;
-  else if (/administratif/.test(category) || /lettre_|note_de_service|convocation|circulaire/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.documentAdministratif;
-  else if (/support_pedagogique|syllabus|fiche_cours|module_pedagogique/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.supportPedagogique;
+  } else if (/tfc|travail_pratique|travail_fin_cycle|graduat/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.tfcGraduat;
+  else if (/protocole|projet_recherche|research_proposal/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.projetProtocole;
+  else if (/article|publication_scientifique|scientific_paper/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.articleScientifique;
+  else if (/rapport_stage|stage_report/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportStage;
+  else if (/rapport_recherche|rapport_pro|rapport_activite|etude_cas|evaluation_report/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportRecherche;
+  else if (/business_plan|plan_affaires|plan_entreprise/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.businessPlan;
+  else if (/juridique|contrat|statuts|mise_en_demeure|proces_verbal_ag|requete|conclusions/.test(group + '_' + id)) prompt = DOCUMENT_MASTER_PROMPTS.documentJuridique;
+  else if (/administratif|correspondance|lettre|note_de_service|convocation|circulaire|proces_verbal/.test(group + '_' + id)) prompt = DOCUMENT_MASTER_PROMPTS.documentAdministratif;
+  else if (/support_pedagogique|syllabus|fiche_cours|module_pedagogique|lesson_plan|teaching_material/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.supportPedagogique;
+  else if (/ouvrage|livre|ebook|roman_fiction|monographie|manuel|book/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.ouvrageLivre;
 
   return prompt?.trim() ?? '';
 }
