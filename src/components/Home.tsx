@@ -386,8 +386,8 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
                 onClick={() => handleOpenTemplate(tmpl)}
                 className={
                   (tmpl.id in PANEL_BANDS || tmpl.id === "cv")
-                    ? "group relative h-24 min-w-0 overflow-hidden rounded-xl p-0 whitespace-normal bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col text-left"
-                    : "relative h-24 min-w-0 overflow-hidden flex flex-col justify-between items-start gap-1 rounded-xl p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+                    ? "group relative h-[132px] min-w-0 overflow-hidden rounded-xl p-0 whitespace-normal bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col text-left"
+                    : "relative h-[132px] min-w-0 overflow-hidden flex flex-col justify-between items-start gap-1 rounded-xl p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
                 }
               >
                 {tmpl.id === "cv" ? (
