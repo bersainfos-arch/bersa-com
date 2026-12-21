@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "locale": "fr-CD",
   "selectionRule": "Sélectionner exactement un type de document. Charger uniquement son prompt maître. Les normes de l'établissement/faculté fournies par l'utilisateur priment.",
   "categories": [
@@ -71,31 +71,44 @@
   ],
   "automationContract": {
     "mode": "specialized-document-agent",
+    "selection": "one_exact_master_prompt",
     "steps": [
-      "classify_document",
-      "resolve_requirements",
-      "diagnose_missing_information",
-      "build_adaptive_outline",
-      "draft_section_by_section",
-      "verify_claims_and_sources",
-      "run_consistency_checks",
-      "revise_and_finalize"
+      "classify_document_and_subtype",
+      "resolve_official_and_user_requirements",
+      "diagnose_missing_inputs_and_evidence",
+      "build_adaptive_outline_with_section_purposes",
+      "wait_for_plan_approval_when_required",
+      "draft_section_by_section_with_continuity_memory",
+      "trace_claims_data_and_sources",
+      "audit_structure_consistency_and_completeness",
+      "self_correct_verified_defects",
+      "run_document_specific_quality_gates",
+      "finalize_and_report_unresolved_checks"
     ],
-    "rules": [
-      "load_exactly_one_specialized_prompt",
-      "institutional_guidelines_override_generic_templates",
-      "never_invent_facts_sources_signatures_results_or_requirements",
-      "mark_unknowns_for_confirmation",
-      "maintain_source_and_decision_traceability",
-      "require_human_validation_for_official_or_high_stakes_documents"
+    "stateModel": [
+      "DRAFT",
+      "NEEDS_INPUT",
+      "READY_FOR_REVIEW",
+      "REVISION_REQUIRED",
+      "FINAL_CHECKED"
     ],
     "qualityGates": [
-      "document_type_fit",
-      "structural_completeness",
-      "evidence_traceability",
-      "internal_consistency",
-      "language_and_format",
-      "final_human_review"
+      "document_genre_and_audience_fit",
+      "institutional_requirement_traceability",
+      "approved_outline_compliance",
+      "claim_and_source_traceability",
+      "fact_hypothesis_interpretation_separation",
+      "cross_section_consistency",
+      "numerical_and_reference_integrity",
+      "privacy_rights_and_professional_boundaries",
+      "document_specific_completeness"
+    ],
+    "safetyRules": [
+      "never_invent_sources_data_results_signatures_dates_or_authorizations",
+      "mark_unverified_information_explicitly",
+      "do_not_claim_human_or_institutional_approval",
+      "do_not_mix_master_prompts_between_document_types",
+      "keep_audit_notes_out_of_the_final_document_unless_requested"
     ]
   }
 }
