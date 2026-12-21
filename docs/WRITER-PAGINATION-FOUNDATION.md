@@ -138,7 +138,7 @@ Cette étape est un verrou de conception, pas une fonctionnalité terminée. Ell
 
 Un prototype isolé `WriterPageNode` a été ajouté sans l'enregistrer dans `HomeEditor`. Il crée un `NodeView` de page avec un `contentDOM` dédié pour chaque page, dans un seul `EditorView`. Les tests couvrent deux feuilles, le round-trip HTML, une sélection traversant la frontière et une insertion dans la seconde feuille sans disparition du conteneur.
 
-Le nœud de page n'est pas isolant : une frontière visuelle de page ne doit pas interdire par défaut les opérations d'édition ProseMirror entre les contenus. Cela ne prouve toutefois pas encore le comportement du clavier mobile, de la suppression à la frontière, du collage multi-page ni des commandes complexes.
+Le nœud de page est maintenant isolant au niveau structurel : les opérations de suppression et de fusion ne doivent pas effacer accidentellement les conteneurs de pages. La sélection ProseMirror peut néanmoins traverser les feuilles dans le prototype. Cette protection doit encore être éprouvée sur les suppressions partielles, le collage multi-page, les commandes de paragraphe et le clavier mobile.
 
 Un utilitaire pur `splitTextblockPreservingMarks` commence à tester le fractionnement d'un paragraphe en deux blocs de même type, en conservant l'ordre des caractères et les marques inline. Il refuse les positions invalides et les coupures à travers un nœud inline atomique. Il ne crée pas encore d'identifiant de continuation, ne recolle pas automatiquement les fragments à l'export et ne pilote pas le reflow visuel.
 
