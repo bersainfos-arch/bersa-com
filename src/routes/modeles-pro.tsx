@@ -33,8 +33,8 @@ function ModelesPro() {
         <p className="mt-1 text-sm text-muted-foreground">Touchez un modèle pour l’ouvrir et le modifier dans l’Atelier.</p>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {list.map(t => (
-            <button key={t.id} onClick={() => open(t.html, t.label)} className="overflow-hidden rounded-xl border bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="pointer-events-none border-b bg-white"><CvPreview html={letterSheet(t.html)} /></div>
+            <button key={t.id} onClick={() => open(t.html, t.label)} className="overflow-hidden rounded-xl bg-card text-left transition hover:-translate-y-0.5">
+              <div className="pointer-events-none bg-white"><CvPreview html={letterSheet(t.html)} /></div>
               <p className="p-2 text-xs font-semibold text-foreground">{t.label}</p>
             </button>
           ))}
