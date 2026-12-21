@@ -525,11 +525,11 @@ export function EditorRibbon({
 
         {/* 7. AFFICHER */}
         {activeMenu === "Afficher" && (
-          <div className="flex flex-nowrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(o => !o), findOpen)}
             {findOpen && <>
-              <Input placeholder="Rechercher" value={findText} onChange={e => setFindText(e.target.value)} className="h-8 w-24 shrink-0 text-xs" />
-              <Input placeholder="Remplacer par" value={replaceText} onChange={e => setReplaceText(e.target.value)} className="h-8 w-24 shrink-0 text-xs" />
+              <Input aria-label="Texte à rechercher" placeholder="Rechercher" value={findText} onChange={e => setFindText(e.target.value)} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
+              <Input aria-label="Texte de remplacement" placeholder="Remplacer par" value={replaceText} onChange={e => setReplaceText(e.target.value)} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
               <Button type="button" size="sm" variant="secondary" className="h-8 shrink-0 text-xs" onClick={handleFindReplace}><Replace className="mr-1 h-3 w-3" />Remplacer</Button>
             </>}
             {btn(<Eye className="w-4 h-4" />, "Mode nuit", () => setSettings(s => ({ ...s, nightMode: !s.nightMode, eyeCare: false })), !!settings.nightMode)}
