@@ -12,6 +12,7 @@ export interface BersaOcrOptions {
   readonly maximumBytes?: number;
   readonly maximumPdfPages?: number;
   readonly maximumImageDimension?: number;
+  readonly maximumOutputCharacters?: number;
   readonly forceOcrAllPages?: boolean;
   readonly onProgress?: (progress: number, status: string) => void;
 }
@@ -92,11 +93,13 @@ async function runBersaDocumentOcrInternal(
   const maximumBytes = options.maximumBytes ?? 47 * 1024 * 1024;
   const maximumPdfPages = options.maximumPdfPages ?? 30_000;
   const maximumDimension = options.maximumImageDimension ?? 1600;
+  const maximumOutputCharacters = options.maximumOutputCharacters ?? 10_000_000;
   if (!file || file.size <= 0 || file.size > maximumBytes) {
     throw new Error("Fichier vide ou supérieur à la limite OCR configurée.");
   }
   if (!Number.isSafeInteger(maximumPdfPages) || maximumPdfPages < 1 || maximumPdfPages > 30_000
-    || !Number.isSafeInteger(maximumDimension) || maximumDimension < 800 || maximumDimension > 3000) {
+    || !Number.isSafeInteger(maximumDimension) || maximumDimension < 800 || maximumDimension > 3000
+    || !Number.isSafeInteger(maximumOutputCharacters) || maximumOutputCharacters < 200 || maximumOutputCharacters > 10_000_000) {
     throw new Error("Paramètres OCR BERSA invalides.");
   }
 
@@ -152,11 +155,11 @@ async function runBersaDocumentOcrInternal(
           }
         }
         const result = await recognizeWithWorker(await getWorker(), imageInput);
-        const imageText = result.text.slice(0, 1_000_000);
+        const imageText = result.text.slice(0, maximumOutputCharacters);
         recognized.push(imageText);
         pagesScanned = 1;
         totalPages = 1;
-        if (result.text.length > 1_000_000) warnings.push("OCR limité au plafond de 1 000 000 caractères ; le document peut être incomplet.");
+        if (result.text.length > maximumOutputCharacters) warnings.push("OCR limité au plafond de " + maximumOutputCharacters.toLocaleString() + " caractères ; le document peut être incomplet.");
         if (result.confidence < 45) warnings.push("Confiance OCR faible : vérification visuelle indispensable.");
       } finally {
         bitmap?.close();
@@ -236,9 +239,9 @@ async function runBersaDocumentOcrInternal(
             if (pageText) {
               const labelledPageText = "[Page " + pageNumber + "]\n" + pageText;
               const separatorLength = recognized.length ? 2 : 0;
-              const remainingCharacters = 1_000_000 - recognizedCharacters - separatorLength;
+              const remainingCharacters = maximumOutputCharacters - recognizedCharacters - separatorLength;
               if (remainingCharacters <= 0) {
-                warnings.push("OCR limité au plafond de 1 000 000 caractères ; le document peut être incomplet.");
+                warnings.push("OCR limité au plafond de " + maximumOutputCharacters.toLocaleString() + " caractères ; le document peut être incomplet.");
                 stopAfterCurrentPage = true;
               } else if (labelledPageText.length > remainingCharacters) {
                 recognized.push(labelledPageText.slice(0, remainingCharacters));
@@ -298,7 +301,7 @@ async function runBersaDocumentOcrInternal(
                 const combined = "[Page " + nativePage.pageNumber + "]\n" + nativePage.text + "\n" + ocrText.trim();
                 const otherLength = recognized.reduce((total, item, itemIndex) => total + (itemIndex === index ? 0 : item.length), 0)
                   + Math.max(0, recognized.length - 1) * 2;
-                const remaining = Math.max(0, 1_000_000 - otherLength);
+                const remaining = Math.max(0, maximumOutputCharacters - otherLength);
                 recognized[index] = combined.slice(0, remaining);
                 recognizedCharacters = recognized.reduce((total, item) => total + item.length, 0)
                   + Math.max(0, recognized.length - 1) * 2;
