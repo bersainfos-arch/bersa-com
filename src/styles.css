@@ -1950,7 +1950,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
    Les marges latérales du papier sont incluses dans le séparateur, sans toucher
    aux dimensions ni au contenu imprimé de chaque feuille. */
 .home-editor .home-ai-sheet {
-  --writer-page-bleed: 94px;
+  /* La coupure doit traverser les marges réelles de la feuille, quel que soit le zoom. */
+  --writer-page-bleed: var(--pad-x, 94px);
 }
 .home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
 .home-editor .home-ai-sheet .page-break,
@@ -1965,15 +1966,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
-  /* Le séparateur conserve le bas blanc de la feuille, puis laisse un vrai vide de bureau.
-     La hauteur totale est calculée par AutoPages selon l'espace restant sur la page. */
-  background: linear-gradient(
-    to bottom,
-    var(--writer-page-color, #ffffff) 0,
-    var(--writer-page-color, #ffffff) calc(100% - 16px),
-    var(--editor-desk, #e2e8f0) calc(100% - 16px),
-    var(--editor-desk, #e2e8f0) 100%
-  ) !important;
+  /* Transparent sur toute la hauteur utile : le papier blanc reste continu.
+     Seule la bande inférieure représente l'espace entre deux feuilles. */
+  background: transparent !important;
   box-shadow: none !important;
   flex: none !important;
   clear: both !important;
@@ -2000,12 +1995,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .home-ai-sheet .a4-page-break::before {
   top: auto;
   bottom: 16px;
+  background: rgba(100,116,139,.22);
 }
 .home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::after,
 .home-editor .home-ai-sheet .page-break::after,
-.home-editor .home-ai-sheet .a4-page-break::after { display: none; }
+.home-editor .home-ai-sheet .a4-page-break::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  background: var(--editor-desk, #e2e8f0);
+  pointer-events: none;
+}
 @media (max-width: 768px) {
-  .home-editor .home-ai-sheet { --writer-page-bleed: 14px; }
   .home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap),
   .home-editor .home-ai-sheet .page-break,
   .home-editor .home-ai-sheet .a4-page-break {
