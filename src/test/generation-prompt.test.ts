@@ -29,6 +29,19 @@ describe('buildGenerationPrompt', () => {
     expect(prompt).not.toContain('"action"');
   });
 
+  it('injecte le contrat intelligent et le prompt spécialisé dans le plan', () => {
+    const prompt = buildGenerationPrompt({ phase: 'plan', action: 'plan' }, {
+      ...data,
+      modelId: 'article_scientifique',
+      category: 'publication',
+    });
+    expect(prompt).toContain('PROMPT MAÎTRE SPÉCIFIQUE AU DOCUMENT');
+    expect(prompt).toContain('ARTICLE SCIENTIFIQUE');
+    expect(prompt).toContain('CONTRAT D’EXÉCUTION INTELLIGENTE');
+    expect(prompt).toContain('[À CONFIRMER]');
+    expect(prompt).toContain('Ne jamais prétendre qu’une source');
+  });
+
   it('conserve les directives, le plan validé et le contexte pour chaque section', () => {
     const prompt = buildGenerationPrompt({
       phase: 'generation',
