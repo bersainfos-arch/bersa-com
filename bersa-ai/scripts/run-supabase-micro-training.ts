@@ -113,7 +113,7 @@ async function main(): Promise<void> {
           validationLoss: metrics.validationLoss,
           optimizerStep: metrics.optimizerStep,
           checkpointKey,
-        }) + "\\n");
+        }) + "\n");
       },
     },
     candidate: {
