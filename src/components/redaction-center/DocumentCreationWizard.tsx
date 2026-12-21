@@ -45,10 +45,78 @@ function profile(modelId: string) {
   return { subject: "Sujet ou titre du document", detail: "Domaine / catégorie", detailPlaceholder: "Précisez le domaine", audience: "Public visé", context: "Institution / organisation", contextPlaceholder: "Nom de l'organisation (facultatif)", plan: "Plan ou structure souhaitée" };
 }
 
+type SpecializedField = { label: string; placeholder: string };
+
+function specializedFields(model: ModelItem): SpecializedField[] {
+  const id = model.id.toLowerCase();
+  const category = model.category;
+  if (/these|memoire|dissertation|tfc|travail_pratique/.test(id)) return [
+    { label: "Établissement, faculté et filière", placeholder: "Ex. Université, faculté, département, option…" },
+    { label: "Discipline et niveau exact", placeholder: "Ex. Droit privé, Licence 3, Master…" },
+    { label: "Problème, question ou objectifs", placeholder: "Ex. Question centrale et résultats recherchés…" },
+    { label: "Terrain, corpus et méthode", placeholder: "Ex. Institution étudiée, période, textes, données, méthode…" },
+  ];
+  if (/protocole|projet_recherche|article|revue_litterature/.test(id)) return [
+    { label: "Question scientifique et objectifs", placeholder: "Ex. Question principale, objectifs général et spécifiques…" },
+    { label: "Type d'étude et méthode", placeholder: "Ex. Étude qualitative, quantitative, doctrinale, expérimentale…" },
+    { label: "Corpus, population ou données", placeholder: "Ex. Sources, participants, échantillon, période…" },
+    { label: "Revue, institution ou destinataire", placeholder: "Ex. Revue cible, comité scientifique, organisme…" },
+  ];
+  if (/rapport_stage/.test(id)) return [
+    { label: "Organisme et service d'accueil", placeholder: "Ex. Nom de la structure, direction, service…" },
+    { label: "Période et encadrement", placeholder: "Ex. Dates, durée, maître de stage…" },
+    { label: "Missions réellement effectuées", placeholder: "Ex. Activités, responsabilités et tâches confiées…" },
+    { label: "Outils, résultats et difficultés", placeholder: "Ex. Logiciels, méthodes, productions, obstacles…" },
+  ];
+  if (/rapport|compte_rendu|etude_cas/.test(id)) return [
+    { label: "Commanditaire et destinataire", placeholder: "Ex. Direction, institution, responsable de mission…" },
+    { label: "Mandat, période et périmètre", placeholder: "Ex. Objet, dates couvertes, services concernés…" },
+    { label: "Constats et éléments de preuve", placeholder: "Ex. Faits observés, documents, indicateurs, données…" },
+    { label: "Décisions ou recommandations attendues", placeholder: "Ex. Mesures, responsables, échéances…" },
+  ];
+  if (/ouvrage|livre|ebook|roman/.test(id)) return [
+    { label: "Genre et promesse éditoriale", placeholder: "Ex. Essai, manuel, guide, fiction, ouvrage scientifique…" },
+    { label: "Lecteurs et niveau visés", placeholder: "Ex. Débutants, professionnels, étudiants, grand public…" },
+    { label: "Angle, univers ou progression", placeholder: "Ex. Thèse défendue, intrigue, époque, chapitres…" },
+    { label: "Éditeur, collection ou références", placeholder: "Ex. Maison d'édition, consignes, ouvrages de référence…" },
+  ];
+  if (category === "administratif" || /lettre|note_de_service|convocation|circulaire/.test(id)) return [
+    { label: "Émetteur et fonction", placeholder: "Ex. Nom, qualité, service ou administration…" },
+    { label: "Destinataire et qualité", placeholder: "Ex. Nom, titre, organisme, adresse…" },
+    { label: "Objet, date et référence", placeholder: "Ex. Objet précis, lieu, date, numéro si existant…" },
+    { label: "Demande ou action attendue", placeholder: "Ex. Décision sollicitée, délai, pièce jointe…" },
+  ];
+  if (category === "juridique" || /contrat|statuts|mise_en_demeure|proces_verbal/.test(id)) return [
+    { label: "Parties et qualités", placeholder: "Ex. Identité, forme juridique, représentant habilité…" },
+    { label: "Juridiction et droit applicable", placeholder: "Ex. RDC, OHADA, droit du travail, juridiction…" },
+    { label: "Objet, obligations et délais", placeholder: "Ex. Engagements, prix, durée, échéances…" },
+    { label: "Faits, pièces et clauses particulières", placeholder: "Ex. Chronologie, documents, garanties, résiliation…" },
+  ];
+  if (/business_plan|business|projet_pro/.test(id)) return [
+    { label: "Entreprise, activité et localisation", placeholder: "Ex. Nom du projet, secteur, ville, statut…" },
+    { label: "Clients et besoin du marché", placeholder: "Ex. Clients visés, problème résolu, zone de marché…" },
+    { label: "Offre, prix et concurrence", placeholder: "Ex. Produits, tarifs, concurrents, avantage…" },
+    { label: "Investissement et financement", placeholder: "Ex. Coûts, apports, crédit, revenus attendus…" },
+  ];
+  if (/support_pedagogique|expose/.test(id) || category === "personnalises") return [
+    { label: "Public apprenant et prérequis", placeholder: "Ex. Classe, filière, niveau, connaissances préalables…" },
+    { label: "Programme et compétences", placeholder: "Ex. Matières, objectifs d'apprentissage, compétences…" },
+    { label: "Durée et modalités", placeholder: "Ex. Heures, séances, présentiel ou distance…" },
+    { label: "Activités et évaluations", placeholder: "Ex. Exercices, travaux pratiques, critères, barème…" },
+  ];
+  return [
+    { label: "Destinataire ou public visé", placeholder: "Ex. Personnes concernées par le document…" },
+    { label: "Contexte et objectif", placeholder: "Ex. Situation de départ et résultat attendu…" },
+    { label: "Informations essentielles", placeholder: "Ex. Dates, lieux, acteurs, données disponibles…" },
+    { label: "Contraintes et résultat attendu", placeholder: "Ex. Normes, délais, format, décision ou livrable…" },
+  ];
+}
+
 export function DocumentCreationWizard({ model, isOpen, onClose, onStartGeneration }: Props) {
   const [step, setStep] = useState(1);
   const [subject, setSubject] = useState("");
   const [detail, setDetail] = useState("");
+  const [specificValues, setSpecificValues] = useState<Record<string, string>>({});
   const [audience, setAudience] = useState("");
   const [context, setContext] = useState("");
   const [country, setCountry] = useState("RDC");
@@ -65,6 +133,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
   const [uid, setUid] = useState("");
   const [restored, setRestored] = useState(false);
   const p = useMemo(() => profile(model.id), [model.id]);
+  const fields = useMemo(() => specializedFields(model), [model.id, model.category]);
   const storageKey = `bersa_document_wizard_${model.id}_${uid}`;
 
   useEffect(() => {
@@ -79,7 +148,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
           const raw = localStorage.getItem(`bersa_document_wizard_${model.id}_${userId}`);
           if (raw) {
             const d = JSON.parse(raw);
-            setSubject(d.subject ?? ""); setDetail(d.detail ?? ""); setAudience(d.audience ?? "");
+            setSubject(d.subject ?? ""); setDetail(d.detail ?? ""); setSpecificValues(d.specificValues ?? {}); setAudience(d.audience ?? "");
             setContext(d.context ?? ""); setCountry(d.country ?? "RDC"); setLevel(d.level ?? "Universitaire");
             setInstructions(d.instructions ?? ""); setPlanOption(d.planOption ?? "automatic"); setPlan(d.plan ?? "");
             setWordCount(d.wordCount ?? 10000); setLanguage(d.language ?? "Français");
@@ -95,9 +164,9 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
   useEffect(() => {
     if (!restored || !uid) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ subject, detail, audience, context, country, level, instructions, planOption, plan, wordCount, language, tone, citationStyle }));
+      localStorage.setItem(storageKey, JSON.stringify({ subject, detail, specificValues, audience, context, country, level, instructions, planOption, plan, wordCount, language, tone, citationStyle }));
     } catch { /* Le formulaire reste utilisable si le stockage local est plein. */ }
-  }, [restored, storageKey, uid, subject, detail, audience, context, country, level, instructions, planOption, plan, wordCount, language, tone, citationStyle]);
+  }, [restored, storageKey, uid, subject, detail, specificValues, audience, context, country, level, instructions, planOption, plan, wordCount, language, tone, citationStyle]);
 
   if (!isOpen) return null;
 
@@ -125,7 +194,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
 
   const reset = () => {
     if (uid) localStorage.removeItem(`bersa_document_wizard_${model.id}_${uid}`);
-    setSubject(""); setDetail(""); setAudience(""); setContext(""); setCountry("RDC"); setLevel("Universitaire");
+    setSubject(""); setDetail(""); setSpecificValues({}); setAudience(""); setContext(""); setCountry("RDC"); setLevel("Universitaire");
     setInstructions(""); setPlan(""); setAttachments([]); setStep(1); setWordCount(10000); setPlanOption("automatic");
     setLanguage("Français"); setTone("Clair, structuré et approfondi"); setCitationStyle("APA (7e édition)");
   };
@@ -144,6 +213,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
       `${p.detail} : ${detail || "Non précisé"}`,
       `${p.audience} : ${audience || "Non précisé"}`,
       `${p.context} : ${context || "Non précisé"}`,
+      ...fields.map((field, index) => specificValues[String(index)]?.trim() ? `${field.label} : ${specificValues[String(index)].trim()}` : ""),
       `Pays / cadre : ${country}`,
       `Niveau : ${level}`,
       `Volume cible : environ ${wordCount} mots (tolérance de ± 10 %)`,
@@ -175,7 +245,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="document-wizard-title">
-      <div className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl">
+      <div className="flex h-[96dvh] max-h-[96dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl">
         <header className="flex items-center justify-between border-b border-border bg-primary px-4 py-3 text-primary-foreground">
           <div className="min-w-0">
             <h2 id="document-wizard-title" className="truncate text-base font-bold">{model.title}</h2>
@@ -189,13 +259,13 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
         <div className="grid grid-cols-5 gap-1 border-b border-border bg-muted/40 px-4 py-3">
           {stepTitles.map((title, index) => <div key={title} className={`h-1.5 rounded-full ${index < step ? "bg-primary" : "bg-muted"}`} />)}
         </div>
-        <main className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        <main className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {step === 1 && <section className="space-y-4">
             <div className="space-y-1.5"><Label>{p.subject} *</Label><Textarea rows={3} value={subject} onChange={e => setSubject(e.target.value)} placeholder="Décrivez précisément le sujet, la question ou l'idée centrale…" /></div>
             {renderField(p.detail, detail, setDetail, p.detailPlaceholder)}
-            <p className="text-xs text-muted-foreground">Le formulaire et les consignes de génération seront adaptés au type : {model.title}.</p>
+            <div className="grid grid-cols-1 gap-4">{fields.slice(0, 2).map((field, index) => <div key={field.label} className="space-y-1.5"><Label>{field.label}</Label><Textarea rows={3} value={specificValues[String(index)] ?? ""} onChange={e => setSpecificValues(current => ({ ...current, [String(index)]: e.target.value }))} placeholder={field.placeholder} /></div>)}</div>
           </section>}
-          {step === 2 && <section className="space-y-4">
+          {step === 2 && <section className="flex min-h-full flex-col justify-between gap-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {renderField(p.audience, audience, setAudience, "Ex. Étudiants, chercheurs, grand public…")}
               {renderField(p.context, context, setContext, p.contextPlaceholder)}
@@ -208,8 +278,8 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
           {step === 3 && <section className="space-y-4">
             <div className="space-y-2"><Label>{p.plan}</Label>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button type="button" onClick={() => setPlanOption("automatic")} className={`rounded-lg border p-3 text-left text-sm ${planOption === "automatic" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}><strong>Plan automatique</strong><p className="mt-1 text-xs text-muted-foreground">L’IA propose une structure adaptée à {model.title.toLowerCase()}.</p></button>
-                <button type="button" onClick={() => setPlanOption("provided")} className={`rounded-lg border p-3 text-left text-sm ${planOption === "provided" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}><strong>Mon propre plan</strong><p className="mt-1 text-xs text-muted-foreground">Saisir ou importer votre plan.</p></button>
+                <button type="button" onClick={() => setPlanOption("automatic")} className={`rounded-lg border p-3 text-left text-sm ${planOption === "automatic" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}><strong>Plan automatique</strong></button>
+                <button type="button" onClick={() => setPlanOption("provided")} className={`rounded-lg border p-3 text-left text-sm ${planOption === "provided" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}><strong>Mon propre plan</strong></button>
               </div>
               {planOption === "provided" && <Textarea rows={5} value={plan} onChange={e => setPlan(e.target.value)} placeholder="Collez ici les parties, chapitres, sections ou scènes à respecter…" />}
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs font-semibold text-primary"><Upload className="h-4 w-4" />Importer un plan<input type="file" accept=".pdf,.doc,.docx,.txt" className="hidden" disabled={uploading} onChange={e => void upload(e, true)} /></label>
@@ -220,7 +290,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
           {step === 4 && <section className="space-y-4">
             <div className="space-y-2"><Label>Volume cible souhaité</Label><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {WORD_OPTIONS.map(option => <button key={option.value} type="button" onClick={() => setWordCount(option.value)} className={`rounded-lg border p-3 text-left transition-colors ${wordCount === option.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary"}`}><span className="block text-sm font-bold">{option.label}</span><span className={`mt-1 block text-[11px] ${wordCount === option.value ? "opacity-90" : "text-muted-foreground"}`}>{option.pages}</span></button>)}
-            </div><p className="text-xs text-muted-foreground">Le volume est une cible répartie entre les différentes parties, avec une tolérance raisonnable de ± 10 %. La génération se poursuit progressivement sans répétition artificielle.</p></div>
+            </div></div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5"><Label>Langue</Label><select value={language} onChange={e => setLanguage(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Français</option><option>Anglais</option><option>Espagnol</option></select></div>
               <div className="space-y-1.5"><Label>Style rédactionnel</Label><select value={tone} onChange={e => setTone(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Clair, structuré et approfondi</option><option>Académique formel</option><option>Analytique et critique</option><option>Professionnel et opérationnel</option><option>Narratif et immersif</option><option>Pédagogique et accessible</option><option>Argumentatif et persuasif</option></select></div>
@@ -229,7 +299,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
           </section>}
           {step === 5 && <section className="space-y-3">
             <div className="rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm font-bold"><Check className="h-4 w-4 text-emerald-600" />Vérifiez votre demande</div><dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Type</dt><dd className="font-medium">{model.title}</dd></div><div><dt className="text-xs text-muted-foreground">Volume</dt><dd className="font-medium">{wordCount.toLocaleString("fr-FR")} mots minimum</dd></div><div><dt className="text-xs text-muted-foreground">Langue</dt><dd className="font-medium">{language}</dd></div><div><dt className="text-xs text-muted-foreground">Plan</dt><dd className="font-medium">{planOption === "automatic" ? "À élaborer par l’IA" : "Plan fourni"}</dd></div></dl><p className="mt-3 text-sm font-semibold">{subject}</p></div>
-            <p className="text-xs text-muted-foreground">Après lancement, BERSA analyse le sujet, prépare le plan, attend votre validation, puis rédige progressivement avec suivi du score.</p>
+            
           </section>}
         </main>
         <footer className="flex items-center justify-between gap-2 border-t border-border bg-muted/20 p-3">
