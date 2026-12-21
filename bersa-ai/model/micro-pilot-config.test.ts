@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, hasBersaMicroIndependentEvaluationCoverage, parseBersaMicroPilotConfig } from "./micro-pilot-config";
+import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, hasBersaMicroIndependentEvaluationCoverage, parseBersaMicroPilotConfig, selectBersaMicroPilotDossiers } from "./micro-pilot-config";
 
 const valid = {
   corpusId: "bersa-general-20261216",
@@ -20,6 +20,13 @@ describe("parseBersaMicroPilotConfig", () => {
     expect(hasBersaMicroIndependentEvaluationCoverage(250, 400)).toBe(true);
     expect(hasBersaMicroIndependentEvaluationCoverage(0, 400)).toBe(false);
     expect(hasBersaMicroIndependentEvaluationCoverage(Number.NaN, 400)).toBe(false);
+  });
+
+  it("selects every populated dossier that actually yields training examples without blocking other admitted dossiers", () => {
+    expect(selectBersaMicroPilotDossiers(["general", "education", "health"], {
+      general: 120, education: 4, health: 0,
+    })).toEqual(["general", "education"]);
+    expect(selectBersaMicroPilotDossiers(["health"], { health: 0 })).toEqual([]);
   });
 
   it("accepts the complete-corpus pilot configuration", () => {
