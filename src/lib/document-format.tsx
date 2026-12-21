@@ -16,9 +16,20 @@ const formats: Record<DocumentFormat, { label: string; color: string; Icon: Luci
 };
 
 export function getDocumentFormat(title: string, category?: string | null, mimeType?: string | null): DocumentFormat {
-  // Les noms importés peuvent contenir une URL, une query string ou des espaces finaux.
-  const cleanTitle = ((title || "").trim().split(/[?#]/, 1)[0] ?? "").replace(/\\/g, "/");
-  const ext = (cleanTitle.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? "").toLowerCase();
+  // Le nom/extension du fichier source est prioritaire : le contenu HTML peut être
+  // une prévisualisation ou une représentation éditable d'un DOCX/PDF importé.
+  const cleanTitle = ((title || "").trim().split(/[?#]/, 1)[0] ?? "").replace(/\\\\/g, "/");
+  const ext = (cleanTitle.match(/\\.([a-z0-9]{1,8})$/i)?.[1] ?? "").toLowerCase();
+  const byExtension: Record<string, DocumentFormat> = {
+    pdf: "pdf", doc: "word", docx: "word", odt: "word", rtf: "word",
+    png: "image", jpg: "image", jpeg: "image", webp: "image", gif: "image", bmp: "image", svg: "image",
+    xls: "spreadsheet", xlsx: "spreadsheet", csv: "spreadsheet", ods: "spreadsheet",
+    ppt: "presentation", pptx: "presentation", odp: "presentation",
+    txt: "text", md: "text", html: "code", htm: "code", xml: "code", json: "code",
+    zip: "archive", rar: "archive", "7z": "archive",
+  };
+  if (byExtension[ext]) return byExtension[ext];
+
   const mime = ((mimeType || "").split(";", 1)[0] ?? "").trim().toLowerCase();
   if (mime === "application/pdf") return "pdf";
   if (mime.includes("wordprocessingml") || mime === "application/msword" || mime === "application/rtf") return "word";
@@ -28,15 +39,9 @@ export function getDocumentFormat(title: string, category?: string | null, mimeT
   if (mime.startsWith("text/plain") || mime === "text/markdown") return "text";
   if (mime.includes("html") || mime.includes("xml") || mime === "application/json") return "code";
   if (mime.includes("zip") || mime.includes("compressed") || mime.includes("rar")) return "archive";
-  if (ext === "pdf") return "pdf";
-  if (["doc", "docx", "odt", "rtf"].includes(ext)) return "word";
-  if (["png", "jpg", "jpeg", "webp", "gif", "bmp", "svg"].includes(ext)) return "image";
-  if (["xls", "xlsx", "csv", "ods"].includes(ext)) return "spreadsheet";
-  if (["ppt", "pptx", "odp"].includes(ext)) return "presentation";
-  if (["txt", "md"].includes(ext)) return "text";
-  if (["html", "htm", "xml", "json"].includes(ext)) return "code";
-  if (["zip", "rar", "7z"].includes(ext)) return "archive";
-  // Les documents créés dans l’éditeur BERSA sont du texte riche lorsqu’aucun format de fichier n’est détectable.
+
+  // Les documents natifs de l'éditeur BERSA sont du texte riche lorsqu'aucun
+  // format de fichier source n'est disponible.
   return "text";
 }
 
