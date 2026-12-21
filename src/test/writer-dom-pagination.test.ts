@@ -10,7 +10,7 @@ const fakeEditor = (root: HTMLElement) => ({
     posAtDOM: (node: Node, offset: number) => {
       const element = node instanceof HTMLElement ? node : node.parentElement;
       if (!element) return -1;
-      return Number(offset === 0 ? element.dataset.from : element.dataset.to);
+      return Number(offset === 0 ? element.dataset["from"] : element.dataset["to"]);
     },
     posAtCoords: () => null,
   },
