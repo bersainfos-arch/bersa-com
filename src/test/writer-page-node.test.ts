@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
+import { TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterPageNode } from "@/lib/writer-page-node";
 
@@ -42,6 +43,40 @@ describe("prototype isolé des feuilles Writer", () => {
     ]);
     const documentText = editor.state.doc.textBetween(0, editor.state.doc.content.size, "");
     expect(documentText).toBe("Première feuilleDeuxième feuille");
+  });
+
+  it("autorise une sélection continue qui traverse deux feuilles", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit, WriterPageNode],
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", content: [{ type: "paragraph", content: [{ type: "text", text: "Alpha" }] }] },
+          { type: "writerPage", content: [{ type: "paragraph", content: [{ type: "text", text: "Bêta" }] }] },
+        ],
+      },
+    });
+
+    const textPositions: Array<{ text: string; from: number; to: number }> = [];
+    editor.state.doc.descendants((node, position) => {
+      if (node.isText && node.text) {
+        textPositions.push({ text: node.text, from: position, to: position + node.nodeSize });
+      }
+    });
+    expect(textPositions.map(item => item.text)).toEqual(["Alpha", "Bêta"]);
+
+    const selection = TextSelection.create(
+      editor.state.doc,
+      textPositions[0].from,
+      textPositions[1].to,
+    );
+    editor.view.dispatch(editor.state.tr.setSelection(selection));
+
+    expect(editor.state.selection.from).toBe(textPositions[0].from);
+    expect(editor.state.selection.to).toBe(textPositions[1].to);
+    expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("AlphaBêta");
   });
 
   it("préserve la structure des pages dans le round-trip HTML", () => {
