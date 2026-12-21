@@ -57,5 +57,33 @@ describe("commandes de paragraphe BERSA Writer", () => {
       expect(editor.state.doc.textContent).toBe("avant  après");
     } finally { editor.destroy(); }
   });
+  it("ne recherche pas à travers un saut de ligne ou une limite de paragraphe", () => {
+    const editor = new Editor({ extensions: [StarterKit], content: "<p>avant<br/>après</p><p>suite</p>" });
+    try {
+      expect(findTextMatches(editor, "avantaprès")).toHaveLength(0);
+      expect(findTextMatches(editor, "aprèssuite")).toHaveLength(0);
+      expect(findTextMatches(editor, "suite")).toHaveLength(1);
+    } finally { editor.destroy(); }
+  });
+
+  it("gère une recherche vide sans modifier le document", () => {
+    const editor = new Editor({ extensions: [StarterKit], content: "<p>Texte intact</p>" });
+    try {
+      const before = editor.getJSON();
+      expect(findTextMatches(editor, "")).toEqual([]);
+      expect(replaceAllText(editor, "", "remplacement")).toBe(0);
+      expect(editor.getJSON()).toEqual(before);
+    } finally { editor.destroy(); }
+  });
+
+  it("trouve toutes les occurrences non chevauchantes dans un même paragraphe", () => {
+    const editor = new Editor({ extensions: [StarterKit], content: "<p>aaaaa</p>" });
+    try {
+      const matches = findTextMatches(editor, "aa");
+      expect(matches).toHaveLength(2);
+      expect(matches.map(match => editor.state.doc.textBetween(match.from, match.to))).toEqual(["aa", "aa"]);
+    } finally { editor.destroy(); }
+  });
+
 
 });
