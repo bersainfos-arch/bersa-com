@@ -166,15 +166,6 @@ export function EditorRibbon({
   const row = (icon: React.ReactNode, label: string, action: () => void) => <Button type="button" variant="ghost" className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
   const group = (title: string, children: React.ReactNode) => <section className="writer-tool-group"><h4>{title}</h4><div className="writer-tool-surface">{children}</div></section>;
 
-  const persistSources = (l: Source[]) => { setSources(l); localStorage.setItem("bersa_sources", JSON.stringify(l)); };
-  const addSource = () => {
-    const author = window.prompt("Auteur(s) (Nom, Initiale) :"); if (!author) return;
-    const year = window.prompt("Année de publication :") || "s.d.";
-    const title = window.prompt("Titre de l'ouvrage ou de l'article :"); if (!title) return;
-    const publisher = window.prompt("Éditeur ou revue (facultatif) :") || "";
-    const s: Source = { id: crypto.randomUUID(), author: author.trim(), year: year.trim(), title: title.trim(), publisher: publisher.trim() };
-    persistSources([...sources, s]); editor.chain().focus().insertContent(" " + citation(s)).run(); toast.success("Source ajoutée et citée");
-  };
   const toggleFull = async () => {
     try {
       if (document.fullscreenElement) { await document.exitFullscreen(); setIsFull(false); }
