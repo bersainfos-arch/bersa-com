@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 
 let editor: Editor | undefined;
@@ -25,6 +25,16 @@ describe("commandes Writer persistantes", () => {
     const first = collectFootnotes(e)[0]; if (!first) throw new Error("Note absente");
     deleteFootnote(e, first.pos);
     expect(collectFootnotes(e).map(x => [x.number, x.note])).toEqual([[1, "B"], [2, "C"]]);
+  });
+  it("convertit les anciens interlignes BERSA en valeurs Word réelles", () => {
+    expect(normalizeLegacyLineSpacing("1.5")).toBe("1");
+    expect(normalizeLegacyLineSpacing("2.25")).toBe("1.5");
+    expect(normalizeLegacyLineSpacing("3")).toBe("2");
+    expect(normalizeLegacyLineSpacing("1.2")).toBe("1.15");
+  });
+  it("calcule la pagination des formats A5 et Legal", () => {
+    expect(pageGeometry(559, false, "A5").height).toBeCloseTo(794, 0);
+    expect(pageGeometry(816, false, "Legal").height).toBeCloseTo(1344, 0);
   });
   it("conserve le signet dans la structure sauvegardée", () => {
     const e = make(); e.commands.setTextSelection({ from: 1, to: 8 }); e.commands.setMark("bookmark", { name: "Début" });
