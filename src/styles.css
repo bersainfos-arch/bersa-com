@@ -2064,3 +2064,90 @@ img, video, canvas, iframe, table { max-width: 100%; }
     opacity: 0 !important;
   }
 }
+
+
+/* BERSA Writer — dimensions physiques fixes et sortie papier multi-formats. */
+.home-editor .bersa-writer-workspace .home-paper-content .home-ai-sheet {
+  box-sizing: border-box !important;
+  height: var(--writer-page-height, 1123px) !important;
+  min-height: var(--writer-page-height, 1123px) !important;
+  overflow: visible !important;
+}
+
+/* Les formats et orientations sélectionnés deviennent des pages d'impression nommées. */
+.home-editor .bersa-writer-workspace.format-A4.orientation-Portrait .home-ai-sheet { page: bersa-a4-portrait; }
+.home-editor .bersa-writer-workspace.format-A4.orientation-Paysage .home-ai-sheet { page: bersa-a4-landscape; }
+.home-editor .bersa-writer-workspace.format-A5.orientation-Portrait .home-ai-sheet { page: bersa-a5-portrait; }
+.home-editor .bersa-writer-workspace.format-A5.orientation-Paysage .home-ai-sheet { page: bersa-a5-landscape; }
+.home-editor .bersa-writer-workspace.format-B5.orientation-Portrait .home-ai-sheet { page: bersa-b5-portrait; }
+.home-editor .bersa-writer-workspace.format-B5.orientation-Paysage .home-ai-sheet { page: bersa-b5-landscape; }
+.home-editor .bersa-writer-workspace.format-Letter.orientation-Portrait .home-ai-sheet { page: bersa-letter-portrait; }
+.home-editor .bersa-writer-workspace.format-Letter.orientation-Paysage .home-ai-sheet { page: bersa-letter-landscape; }
+.home-editor .bersa-writer-workspace.format-Legal.orientation-Portrait .home-ai-sheet { page: bersa-legal-portrait; }
+.home-editor .bersa-writer-workspace.format-Legal.orientation-Paysage .home-ai-sheet { page: bersa-legal-landscape; }
+.home-editor .bersa-writer-workspace.format-A3.orientation-Portrait .home-ai-sheet { page: bersa-a3-portrait; }
+.home-editor .bersa-writer-workspace.format-A3.orientation-Paysage .home-ai-sheet { page: bersa-a3-landscape; }
+
+@page bersa-a4-portrait { size: A4 portrait; margin: 0; }
+@page bersa-a4-landscape { size: A4 landscape; margin: 0; }
+@page bersa-a5-portrait { size: A5 portrait; margin: 0; }
+@page bersa-a5-landscape { size: A5 landscape; margin: 0; }
+@page bersa-b5-portrait { size: B5 portrait; margin: 0; }
+@page bersa-b5-landscape { size: B5 landscape; margin: 0; }
+@page bersa-letter-portrait { size: Letter portrait; margin: 0; }
+@page bersa-letter-landscape { size: Letter landscape; margin: 0; }
+@page bersa-legal-portrait { size: Legal portrait; margin: 0; }
+@page bersa-legal-landscape { size: Legal landscape; margin: 0; }
+@page bersa-a3-portrait { size: A3 portrait; margin: 0; }
+@page bersa-a3-landscape { size: A3 landscape; margin: 0; }
+
+@media print {
+  .home-editor .bersa-writer-workspace {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-paper-host,
+  .home-editor .bersa-writer-workspace .home-paper-content {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    zoom: 1 !important;
+    overflow: visible !important;
+  }
+  .home-editor .bersa-writer-workspace .home-paper-content .home-ai-sheet {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 25mm !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .home-editor .bersa-writer-workspace .auto-page-gap:not(.auto-table-page-gap),
+  .home-editor .bersa-writer-workspace .page-break,
+  .home-editor .bersa-writer-workspace .a4-page-break {
+    display: block !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+  .home-editor .bersa-writer-workspace .auto-page-gap::before,
+  .home-editor .bersa-writer-workspace .auto-page-gap::after,
+  .home-editor .bersa-writer-workspace .page-break::before,
+  .home-editor .bersa-writer-workspace .page-break::after {
+    display: none !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-margin-layer {
+    display: none !important;
+  }
+}
