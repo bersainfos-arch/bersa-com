@@ -2192,3 +2192,49 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .home-paper-content {
   margin-inline: auto !important;
 }
+
+
+/* BERSA Writer — règles de pagination inspirées de Word/WPS.
+   Les paragraphes gardent au moins deux lignes en haut et en bas d'une page ;
+   les titres restent avec le paragraphe suivant et les objets indivisibles
+   (images, légendes et lignes de tableau) ne sont pas coupés en deux. */
+.home-editor .home-ai-sheet p {
+  orphans: 2;
+  widows: 2;
+}
+.home-editor .home-ai-sheet h1,
+.home-editor .home-ai-sheet h2,
+.home-editor .home-ai-sheet h3,
+.home-editor .home-ai-sheet h4,
+.home-editor .home-ai-sheet [data-keep-next="true"] {
+  break-after: avoid-page;
+  page-break-after: avoid;
+}
+.home-editor .home-ai-sheet [data-keep="true"],
+.home-editor .home-ai-sheet figure,
+.home-editor .home-ai-sheet img,
+.home-editor .home-ai-sheet table tr,
+.home-editor .home-ai-sheet .writer-image-block,
+.home-editor .home-ai-sheet .writer-caption {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.home-editor .home-ai-sheet table thead {
+  display: table-header-group;
+}
+.home-editor .home-ai-sheet table tfoot {
+  display: table-footer-group;
+}
+@media print {
+  .home-editor .home-ai-sheet p {
+    orphans: 2;
+    widows: 2;
+  }
+  .home-editor .home-ai-sheet table tr,
+  .home-editor .home-ai-sheet figure,
+  .home-editor .home-ai-sheet img,
+  .home-editor .home-ai-sheet [data-keep="true"] {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+}
