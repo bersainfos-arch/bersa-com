@@ -10,6 +10,7 @@ import { countBersaGeneratedAsyncExamples } from "../model/training-example-cove
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
 import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
 import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
+import { createBersaTokenizerCheckpointAdapter } from "../model/tokenizer-training-checkpoint";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -97,6 +98,11 @@ async function main(): Promise<void> {
         vocabularySize: micro.config.vocabularySize,
         sequenceLength: evaluationSequenceLength,
         stride: evaluationSequenceLength,
+        // Persist the exact tokenizer prepared by this read-only readiness audit.
+        // The subsequent training step reuses this corpus-scoped checkpoint.
+        tokenizerCheckpoint: createBersaTokenizerCheckpointAdapter(
+          store, `training/tokenizers/corpus-${corpusId}`,
+        ),
         // Mirror the independent candidate validator: whole source groups are
         // held out; a document is never split across train/validation/test.
         singleDocumentPilot: false,
