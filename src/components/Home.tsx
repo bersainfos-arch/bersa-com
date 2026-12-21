@@ -46,6 +46,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { queueDocumentFile } from "@/lib/document-import";
 import { HomeDocActions } from "@/components/HomeDocActions";
+import { getDocumentFormat, type DocumentFormat, DocumentFormatIcon } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
 import { LETTER_TEMPLATES, letterPrompt, letterSheet } from "@/lib/letter-templates";
 import { DOC_TEMPLATES } from "@/lib/doc-templates";
@@ -102,7 +103,7 @@ interface RecentDoc {
   title: string;
   date: string;
   size: string;
-  type: "pdf" | "docx";
+  type: DocumentFormat;
 }
 
 export function Home({ catalog = false }: { catalog?: boolean }) {
@@ -163,8 +164,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
           .from("user_docs")
           .select("id, title, category, updated_at")
           .eq("user_id", user.id)
-          .order("updated_at", { ascending: false })
-          .limit(12);
+          .order("updated_at", { ascending: false });
 
         if (data) {
           const mapped: RecentDoc[] = data.map((doc) => ({
@@ -175,7 +175,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               month: "short",
             }),
             size: doc.category === "cv" ? "Curriculum Vitae" : doc.category === "academic" ? "Document académique" : "Document texte",
-            type: doc.title?.toLowerCase().endsWith(".pdf") ? "pdf" : "docx",
+            type: getDocumentFormat(doc.title || "", doc.category),
           }));
           setFilesList(mapped);
           sessionStorage.setItem(key, JSON.stringify(mapped));
@@ -202,8 +202,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
 
   // Ouverture d'un document existant dans l'Atelier
   const handleOpenDoc = (file: RecentDoc) => {
-    sessionStorage.setItem("bersa-document-id", file.id);
-    navigate({ to: "/redaction" });
+    navigate({ to: "/lecteur/$id", params: { id: file.id } });
   };
 
   // Import de fichier depuis l'appareil
@@ -486,12 +485,9 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
             >
               {/* Icône avec coin plié */}
               <Button variant="ghost" size="icon" aria-label={`Ouvrir ${file.title}`} onClick={() => handleOpenDoc(file)}
-                className={`relative w-10 h-10 rounded-lg flex items-center justify-center font-black text-xl text-primary-foreground shrink-0 shadow-sm ${
-                  file.type === "pdf" ? "bg-doc-pdf text-white" : "bg-doc-word text-white"
-                }`}
+                                className="h-10 w-10 shrink-0 rounded-lg p-0 shadow-none"
               >
-                <div className="absolute top-0 right-0 w-3 h-3 bg-card/35 rounded-bl-sm" />
-                <span>{file.type === "pdf" ? "P" : "W"}</span>
+                <DocumentFormatIcon format={file.type} className="h-10 w-10 rounded-lg" />
               </Button>
 
               {/* Titre et détails */}
