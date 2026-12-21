@@ -29,8 +29,8 @@ describe("commandes de paragraphe BERSA Writer", () => {
     try {
       const matches = findTextMatches(editor, "mot");
       expect(matches).toHaveLength(2);
-      expect(editor.state.doc.textBetween(matches[0].from, matches[0].to)).toBe("mot");
-      expect(editor.state.doc.textBetween(matches[1].from, matches[1].to)).toBe("mot");
+      expect(editor.state.doc.textBetween(matches[0]!.from, matches[0]!.to)).toBe("mot");
+      expect(editor.state.doc.textBetween(matches[1]!.from, matches[1]!.to)).toBe("mot");
     } finally { editor.destroy(); }
   });
 
