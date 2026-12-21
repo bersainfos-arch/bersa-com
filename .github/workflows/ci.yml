@@ -11,6 +11,11 @@ on:
         required: true
         type: boolean
         default: false
+      deploy_cloudflare:
+        description: "Autoriser le déploiement Cloudflare après vérification complète"
+        required: true
+        type: boolean
+        default: true
 
 jobs:
   verify:
@@ -87,7 +92,7 @@ jobs:
   deploy-cloudflare:
     name: Déployer BERSA sur Cloudflare Workers
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/icon-512.png'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/icon-512.png') || (github.event_name == 'workflow_dispatch' && inputs.deploy_cloudflare == true)
     concurrency:
       group: bersa-cloudflare-production
       cancel-in-progress: false
