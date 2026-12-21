@@ -113,7 +113,7 @@ const documentTypes: Record<DocumentType, { label: string; Icon: LucideIcon; col
 
 export function getDocumentType(idOrLabel: string): DocumentType {
   const value = idOrLabel.toLowerCase();
-  if (/(^|\\b)(cv|curriculum)(\\b|$)/.test(value)) return "cv";
+  if (/(^|\b)(cv|curriculum)(\b|$)/.test(value)) return "cv";
   if (/(lettre|courrier|administrat|mail)/.test(value)) return "letter";
   if (/(affiche|flyer|poster|publicit)/.test(value)) return "poster";
   if (/(invitation|faire-part|événement|evenement)/.test(value)) return "invitation";
