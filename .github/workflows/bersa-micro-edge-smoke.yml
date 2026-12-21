@@ -1,11 +1,10 @@
 name: BERSA-MICRO — smoke test Supabase Edge
 
 on:
-  push:
+  workflow_run:
+    workflows: ["BERSA — Entraînement pilote MICRO (Supabase)"]
+    types: [completed]
     branches: [icon-512.png]
-    paths:
-      - "supabase/functions/bersa-micro-inference/**"
-      - ".github/workflows/bersa-micro-edge-smoke.yml"
   workflow_dispatch:
     inputs:
       version_id:
@@ -18,13 +17,14 @@ permissions:
 
 jobs:
   edge-smoke:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: bersa-training
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      BERSA_CANDIDATE_VERSION_ID: ${{ github.event.inputs.version_id || 'micro-50781015328-1' }}
+      BERSA_CANDIDATE_VERSION_ID: ${{ github.event_name == 'workflow_run' && format('micro-{0}-{1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) || github.event.inputs.version_id || 'micro-50781015328-1' }}
     steps:
       - name: Vérifier la configuration privée
         shell: bash
