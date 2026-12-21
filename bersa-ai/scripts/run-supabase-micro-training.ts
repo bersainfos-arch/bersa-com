@@ -106,7 +106,7 @@ async function main(): Promise<void> {
       // Persist BPE segment statistics and merge checkpoints per immutable candidate.
       // A retry of this exact version resumes tokenizer work instead of rebuilding it.
       tokenizerCheckpoint: createBersaTokenizerCheckpointAdapter(
-        store, `training/tokenizers/${pilot.versionId}`,
+        store, `training/tokenizers/corpus-${pilot.corpusId}`,
       ),
       singleDocumentPilot: false,
       repairMissingEvaluationSplits: true,
