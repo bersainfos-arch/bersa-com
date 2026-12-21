@@ -38,6 +38,15 @@ describe("formulaires spécialisés du centre de rédaction", () => {
     ["business_plan", "personnalises", "Entreprise, activité et localisation"],
     ["support_pedagogique", "personnalises", "Public apprenant et prérequis"],
     ["cv_classique", "cv", "Poste et objectif professionnel"],
+    ["affiche_recrutement", "affiches", "Employeur et poste à pourvoir"],
+    ["affiche_conf", "affiches", "Thème et organisateur"],
+    ["affiche_pub", "affiches", "Produit, service et marque"],
+    ["flyer_commercial", "flyers", "Organisation et offre présentée"],
+    ["depliant_3_volets", "flyers", "Organisation et offre présentée"],
+    ["invitation_soutenance", "invitations", "Hôte et nature de l'événement"],
+    ["invitation_officielle", "invitations", "Hôte et nature de l'événement"],
+    ["carte_visite", "autres", "Nom et fonction"],
+    ["certificat_reussite", "autres", "Organisme et autorité émettrice"],
   ];
 
   it.each(cases)("fournit des champs adaptés à %s", (id, category, expectedLabel) => {
