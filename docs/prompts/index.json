@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "locale": "fr-CD",
   "selectionRule": "Sélectionner exactement un type de document. Charger uniquement son prompt maître. Les normes de l'établissement/faculté fournies par l'utilisateur priment.",
   "categories": [
@@ -68,5 +68,34 @@
       "label": "Cours et support pédagogique",
       "prompt": "docs/prompts/support-pedagogique/PROMPT.md"
     }
-  ]
+  ],
+  "automationContract": {
+    "mode": "specialized-document-agent",
+    "steps": [
+      "classify_document",
+      "resolve_requirements",
+      "diagnose_missing_information",
+      "build_adaptive_outline",
+      "draft_section_by_section",
+      "verify_claims_and_sources",
+      "run_consistency_checks",
+      "revise_and_finalize"
+    ],
+    "rules": [
+      "load_exactly_one_specialized_prompt",
+      "institutional_guidelines_override_generic_templates",
+      "never_invent_facts_sources_signatures_results_or_requirements",
+      "mark_unknowns_for_confirmation",
+      "maintain_source_and_decision_traceability",
+      "require_human_validation_for_official_or_high_stakes_documents"
+    ],
+    "qualityGates": [
+      "document_type_fit",
+      "structural_completeness",
+      "evidence_traceability",
+      "internal_consistency",
+      "language_and_format",
+      "final_human_review"
+    ]
+  }
 }
