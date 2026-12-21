@@ -3,10 +3,29 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
+import { calculateTableRowBreaks } from "@/lib/editor-pagination";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
 const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, Bookmark, Footnote], content: "<p>Bonjour Bersa</p>" });
+describe("pagination des tableaux Writer", () => {
+  it("déplace une ligne entière quand elle ne tient plus dans la page", () => {
+    const result = calculateTableRowBreaks([20, 30, 25], 100, 70);
+    expect(result.breaks).toEqual([{ index: 2, usedBefore: 120 }]);
+    expect(result.used).toBe(25);
+  });
+  it("garde une ligne trop haute entière et commence la suivante sur une nouvelle page", () => {
+    const result = calculateTableRowBreaks([120, 20], 100);
+    expect(result.breaks).toEqual([{ index: 1, usedBefore: 120 }]);
+    expect(result.used).toBe(20);
+  });
+  it("ignore les hauteurs invalides et protège les limites de page", () => {
+    const result = calculateTableRowBreaks([Number.NaN, 40, 40], 0);
+    expect(result.breaks).toEqual([]);
+    expect(result.used).toBe(80);
+  });
+});
+
 describe("commandes Writer persistantes", () => {
   it("enregistre l’interligne et l’espacement sur le paragraphe sélectionné", () => {
     const e = make(); e.commands.setTextSelection(3);
