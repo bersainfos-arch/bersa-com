@@ -37,9 +37,9 @@ describe('buildGenerationPrompt', () => {
     });
     expect(prompt).toContain('PROMPT MAÎTRE SPÉCIFIQUE AU DOCUMENT');
     expect(prompt).toContain('ARTICLE SCIENTIFIQUE');
-    expect(prompt).toContain('CONTRAT D’EXÉCUTION INTELLIGENTE');
+    expect(prompt).toContain('CONTRAT D'EXÉCUTION INTELLIGENTE');
     expect(prompt).toContain('[À CONFIRMER]');
-    expect(prompt).toContain('Ne jamais prétendre qu’une source');
+    expect(prompt).toContain('Ne jamais prétendre qu'une source');
   });
 
   it('conserve les directives, le plan validé et le contexte pour chaque section', () => {
