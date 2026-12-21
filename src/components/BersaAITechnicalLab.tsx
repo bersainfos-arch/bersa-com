@@ -1137,6 +1137,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
             const ocr = await runBersaDocumentOcr(file, {
               maximumPdfPages: 30_000,
               maximumImageDimension: 2000,
+              maximumOutputCharacters: 10_000_000,
               onProgress: (progress, status) => {
                 setQuarantineMessage(status + " · " + Math.round(progress * 100) + "%");
               },
