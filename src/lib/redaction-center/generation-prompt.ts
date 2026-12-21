@@ -42,7 +42,7 @@ export function buildGenerationPrompt(
       ...common,
       `OBJECTIF DE VOLUME : ${value(payload, 'desiredWords') || 'selon la longueur sélectionnée'} mots.`,
       value(payload, 'currentPlan') ? `PLAN À REFORMULER :\n${value(payload, 'currentPlan')}` : '',
-      getDocumentStructurePrompt(data.modelId, subject),
+      getDocumentStructurePrompt(data.modelId, subject, data.academicLevel ?? '', data.category),
       'Respecter la structure propre au type de document. Commencer par l’introduction. Retourner uniquement les intitulés hiérarchisés, sans paragraphes explicatifs et sans bibliographie.',
     ].filter(Boolean).join('\n\n');
   }
