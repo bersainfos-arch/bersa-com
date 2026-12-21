@@ -81,6 +81,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const hidden = index === 0 && settings.differentFirstPage;
         const number = settings.pageNumbers ? <span className={`writer-page-number align-${align}`}>{formatPageNumber(index + 1, settings.pageNumberFormat)}</span> : null;
         return <div key={index} className="writer-page-margins" style={{ top: index * (layout.height + pageSpacing), height: layout.height }}>
+          {settings.watermark?.trim() && <div className="writer-page-watermark" aria-hidden="true">{settings.watermark}</div>}
           {!hidden && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder="" value={settings.headerText} onChange={e => { autoGrow(e.currentTarget); setSettings(s => ({ ...s, headerText: e.target.value })); }} />}
           <div className="writer-internal-bottom">
             {notes.length > 0 && <section className="writer-internal-notes" aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
