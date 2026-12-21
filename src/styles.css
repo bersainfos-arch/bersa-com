@@ -1336,3 +1336,30 @@ img, video, canvas, iframe, table { max-width: 100%; }
   overflow-wrap: anywhere !important;
   word-break: normal !important;
 }
+
+
+/* Papier multipage BERSA Writer : chaque feuille garde son contour et ses repères. */
+.home-editor .bersa-writer-workspace .writer-page-margins {
+  box-sizing: border-box;
+  border: 1px solid rgba(148, 163, 184, .62);
+  box-shadow: 0 2px 7px rgba(15, 23, 42, .10);
+  background: transparent;
+  pointer-events: none;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins.has-page-border {
+  border: 2px solid var(--primary);
+  box-shadow: 0 2px 9px rgba(15, 23, 42, .14);
+}
+.home-editor .bersa-writer-workspace .writer-internal-header {
+  top: var(--writer-header-distance, 1.25cm) !important;
+  height: auto !important;
+  min-height: 1.4em;
+  z-index: 2;
+}
+.home-editor .bersa-writer-workspace .writer-internal-bottom {
+  bottom: var(--writer-footer-distance, 1.25cm) !important;
+  z-index: 2;
+}
+.home-editor .bersa-writer-workspace .writer-page-watermark { z-index: 1; }
+.home-editor .bersa-writer-workspace .writer-internal-notes,
+.home-editor .bersa-writer-workspace .writer-footer-row { position: relative; z-index: 2; }
