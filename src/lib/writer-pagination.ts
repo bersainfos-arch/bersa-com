@@ -5,7 +5,7 @@
  * fragments déjà mesurés en pages déterministes. Un fragment correspond à une
  * ligne de paragraphe, une rangée de tableau ou un bloc indivisible.
  */
-export type PaginationFragmentKind = "paragraph-line" | "table-row" | "block";
+export type PaginationFragmentKind = "paragraph-line" | "table-row" | "footnote" | "block";
 
 export type PaginationFragment = {
   /** Identifiant stable du bloc source (utile pour regrouper les lignes). */
@@ -22,16 +22,7 @@ export type PaginationFragment = {
   keepWithNext?: boolean;
 };
 
-export type PageGeometry = {
-  width: number;
-  height: number;
-  top: number;
-  right: number;
-  bottom: number;
-  left: number;
-  contentWidth: number;
-  contentHeight: number;
-};
+export type PageGeometry = import("./writer-viewport").WriterPageGeometry;
 
 export type PaginationBlock = PaginationFragment;
 export type PageSlice = {
