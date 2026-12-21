@@ -16,10 +16,10 @@ export const WriterPageNode = Node.create({
   // totale, sans forcer ProseMirror à retirer son conteneur de page.
   content: "paragraph*",
   defining: true,
-  // Une opération de suppression traversant une sélection ne doit pas
-  // supprimer les conteneurs de pages eux-mêmes. Les frontières restent
-  // structurelles, tout en gardant un unique document et un flux de sélection.
-  isolating: true,
+  // Les frontières de page restent traversables par les commandes de sélection
+  // et de suppression : ProseMirror peut alors normaliser une suppression
+  // inter-pages sans laisser un paragraphe orphelin hors d’une feuille.
+  isolating: false,
 
   addAttributes() {
     return {
