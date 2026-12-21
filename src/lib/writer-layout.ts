@@ -27,19 +27,23 @@ export function setParagraphLayout(editor: Editor, attrs: Record<string, unknown
   const { from, to, $from } = editor.state.selection;
   const tr = editor.state.tr;
   const updated = new Set<number>();
+  let changed = false;
   const apply = (node: { type: { name: string }; attrs: Record<string, unknown> }, pos: number) => {
     if (!["paragraph", "heading"].includes(node.type.name) || updated.has(pos)) return;
     updated.add(pos);
-    tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+    const nextAttrs = { ...node.attrs, ...attrs };
+    if (Object.keys(attrs).every(key => Object.is(node.attrs[key], nextAttrs[key]))) return;
+    tr.setNodeMarkup(pos, undefined, nextAttrs);
+    changed = true;
   };
   if (from === to) {
     if (["paragraph", "heading"].includes($from.parent.type.name)) apply($from.parent as never, $from.before());
   } else {
     editor.state.doc.nodesBetween(from, to, (node, pos) => apply(node as never, pos));
   }
-  if (tr.docChanged) editor.view.dispatch(tr);
+  if (changed && tr.docChanged) editor.view.dispatch(tr);
   editor.commands.focus();
-  return updated.size > 0;
+  return changed;
 }
 
 export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence") {
