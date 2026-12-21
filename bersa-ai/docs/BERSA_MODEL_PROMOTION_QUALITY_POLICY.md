@@ -15,6 +15,6 @@ Configure all of the following in the protected GitHub Actions environment used 
 - `BERSA_QUALITY_REQUIRED_LANGUAGES` (comma-separated)
 - `BERSA_QUALITY_REQUIRED_DOSSIERS` (comma-separated)
 
-If none are supplied, the candidate remains integrity-validated but cannot be promoted. A partial policy is rejected. If any configured overall, language, or dossier threshold fails, the candidate remains inactive and the validator reports the exact failed gate.
+If none are supplied, the candidate remains integrity-validated but cannot be promoted. A partial policy is rejected. The GitHub Actions validation workflows forward these values from the protected `bersa-training` Environment; define them as Environment Variables or Secrets (Variables are preferred because thresholds are not credentials). If any configured overall, language, or dossier threshold fails, the candidate remains inactive and the validator reports the exact failed gate.
 
 Do not copy thresholds from examples or select them merely to make a candidate pass. The research team must define them from the intended French/other-language and dossier coverage, the held-out corpus, and the required response-quality evaluation. Promotion and rollback both require explicit quality approval.
