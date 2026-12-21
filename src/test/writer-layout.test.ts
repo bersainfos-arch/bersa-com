@@ -9,6 +9,29 @@ import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
 const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, Bookmark, Footnote], content: "<p>Bonjour Bersa</p>" });
+
+describe("zoom mobile du papier Writer", () => {
+  it("ajuste toute la feuille à la largeur disponible à 100 %, marges comprises", async () => {
+    const { writerTextFit, displayZoomToScale } = await import("@/lib/writer-viewport");
+    const fit = writerTextFit(360, "Portrait", "Normales", "A4");
+    expect(fit.scale).toBeCloseTo(344 / 794, 5);
+    expect(fit.scrollLeft).toBe(0);
+    expect(794 * displayZoomToScale(100, fit.scale)).toBeCloseTo(344, 0);
+  });
+  it("conserve l'échelle naturelle sur écran assez large", async () => {
+    const { writerTextFit } = await import("@/lib/writer-viewport");
+    const fit = writerTextFit(1200, "Portrait", "Normales", "A4");
+    expect(fit.scale).toBe(1);
+    expect(fit.scrollLeft).toBe(0);
+  });
+  it("ajuste aussi le format paysage sans couper les bords", async () => {
+    const { writerTextFit, writerPageSize } = await import("@/lib/writer-viewport");
+    const fit = writerTextFit(360, "Paysage", "Normales", "A4");
+    expect(fit.scale).toBeCloseTo(344 / writerPageSize("A4", "Paysage").width, 5);
+    expect(fit.scrollLeft).toBe(0);
+  });
+});
+
 describe("sauts de page PDF Writer", () => {
   it("n’ajoute pas de page vide après un saut final", () => {
     const root = document.createElement("div");
