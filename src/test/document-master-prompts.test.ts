@@ -57,7 +57,7 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentStructurePrompt('cv_classique', 'Candidature', '', 'cv')).toContain('CV professionnel');
     expect(getDocumentStructurePrompt('affiche_recrutement', 'Recrutement', '', 'affiches')).toContain('support de communication visuelle');
     expect(getDocumentStructurePrompt('expose_acad', 'Exposé')).toContain('support pédagogique');
-    expect(getDocumentStructurePrompt('projet_pro', 'Projet')).toContain('plan d'affaires');
+    expect(getDocumentStructurePrompt('projet_pro', 'Projet')).toContain("plan d'affaires");
     expect(getDocumentStructurePrompt('guide_pratique', 'Guide')).toContain('ouvrage/livre/manuel');
     expect(getDocumentStructurePrompt('rapport-stage', 'Stage')).toContain('Rapport de stage');
   });
