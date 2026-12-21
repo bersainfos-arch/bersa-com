@@ -83,12 +83,91 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
     return { html: pages.map((t) => textHtml(t)).join('<div class="page-break"></div>') };
   }
 
-  // 4. Fichiers texte
-  if (/\.(txt|md|csv)$/i.test(file.name)) return { html: textHtml(await file.text()) };
+  // 4. CSV : tableau lisible avec détection du séparateur et des champs entre guillemets
+  if (/\.csv$/i.test(file.name)) return { html: csvHtml(await file.text()) };
+
+  // 5. Markdown : titres, listes, citations, code et liens sûrs
+  if (/\.md$/i.test(file.name)) return { html: markdownHtml(await file.text()) };
+
+  // 6. Fichiers texte simples
+  if (/\.txt$/i.test(file.name)) return { html: textHtml(await file.text()) };
 
   throw new Error("Choisissez un fichier Word (.docx, .doc), PDF ou texte.");
 }
 
 function textHtml(text: string) {
   return text.split(/\n/).map(line => `<p>${line.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</p>`).join("");
+}
+
+
+function escapeHtml(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function csvHtml(source: string) {
+  const firstLine = source.split(/\\r?\\n/, 1)[0] ?? "";
+  const candidates = [",", ";", "\\t"];
+  const delimiter = candidates.sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0] ?? ",";
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", quoted = false;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '"' && quoted && source[i + 1] === '"') { cell += '"'; i++; }
+    else if (ch === '"') quoted = !quoted;
+    else if (ch === delimiter && !quoted) { row.push(cell); cell = ""; }
+    else if ((ch === "\\n" || ch === "\\r") && !quoted) {
+      if (ch === "\\r" && source[i + 1] === "\\n") i++;
+      row.push(cell); cell = "";
+      if (row.some(value => value.trim())) rows.push(row);
+      row = [];
+    } else cell += ch;
+  }
+  row.push(cell);
+  if (row.some(value => value.trim())) rows.push(row);
+  if (!rows.length) return "<p>Le fichier CSV est vide.</p>";
+  const header = rows[0];
+  const body = rows.slice(1);
+  return '<div class="csv-reader"><table><thead><tr>' + header.map(v => '<th>' + escapeHtml(v) + '</th>').join("") +
+    '</tr></thead><tbody>' + body.map(values => '<tr>' + header.map((_, i) => '<td>' + escapeHtml(values[i] ?? "") + '</td>').join("") + '</tr>').join("") +
+    '</tbody></table></div><p><small>' + body.length.toLocaleString("fr-FR") + ' ligne(s) · ' + header.length.toLocaleString("fr-FR") + ' colonne(s)</small></p>';
+}
+
+function markdownHtml(source: string) {
+  const lines = source.replace(/\\r/g, "").split("\\n");
+  const out: string[] = [];
+  let paragraph: string[] = [], list: "ul" | "ol" | null = null, code: string[] | null = null;
+  const inline = (raw: string) => {
+    let value = escapeHtml(raw);
+    value = value.replace(/`([^`]+)`/g, "<code>$1</code>");
+    value = value.replace(/\\*\\*([^*]+)\\*\\*/g, "<strong>$1</strong>");
+    value = value.replace(/\\*([^*]+)\\*/g, "<em>$1</em>");
+    value = value.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    return value;
+  };
+  const flushParagraph = () => { if (paragraph.length) { out.push("<p>" + paragraph.map(inline).join("<br>") + "</p>"); paragraph = []; } };
+  const closeList = () => { if (list) { out.push("</" + list + ">"); list = null; } };
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      flushParagraph(); closeList();
+      if (code) { out.push("<pre><code>" + escapeHtml(code.join("\\n")) + "</code></pre>"); code = null; }
+      else code = [];
+      continue;
+    }
+    if (code) { code.push(line); continue; }
+    const heading = line.match(/^(#{1,6})\\s+(.+)$/);
+    const bullet = line.match(/^\\s*[-*+]\\s+(.+)$/);
+    const numbered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+    if (heading) { flushParagraph(); closeList(); const level = heading[1].length; out.push("<h" + level + ">" + inline(heading[2]) + "</h" + level + ">"); }
+    else if (bullet || numbered) {
+      flushParagraph(); const nextList = bullet ? "ul" : "ol";
+      if (list !== nextList) { closeList(); out.push("<" + nextList + ">"); list = nextList; }
+      out.push("<li>" + inline((bullet ?? numbered)![1]) + "</li>");
+    } else if (/^\\s*>/.test(line)) { flushParagraph(); closeList(); out.push("<blockquote>" + inline(line.replace(/^\\s*>\\s?/, "")) + "</blockquote>"); }
+    else if (/^\\s*([-*_])\\1{2,}\\s*$/.test(line)) { flushParagraph(); closeList(); out.push("<hr>"); }
+    else if (!line.trim()) { flushParagraph(); closeList(); }
+    else { closeList(); paragraph.push(line); }
+  }
+  if (code) out.push("<pre><code>" + escapeHtml(code.join("\\n")) + "</code></pre>");
+  flushParagraph(); closeList();
+  return out.join("") || "<p></p>";
 }
