@@ -1266,7 +1266,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           style={{ 
             ["--writer-line" as string]: settings.lineSpacing || "1.15", 
             ["--writer-margin-scale" as string]: settings.margin === "Étroites" ? "0.5" : settings.margin === "Larges" ? "1.4" : "1", 
-            ["--writer-page-color" as string]: settings.pageColor || "var(--paper)",
+            ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-page-width" as string]: `${paperSize.width}px`,
             ["--writer-page-height" as string]: `${paperSize.height}px`, 
             ["--writer-header-distance" as string]: settings.headerDistance || "1.25cm",
