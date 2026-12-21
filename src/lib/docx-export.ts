@@ -92,7 +92,7 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const line = lineRaw && Number.isFinite(parsedLine) ? Math.round(parsedLine * (fixedLine ? 20 : 240)) : null;
   const lineRule = fixedLine ? "exact" : "auto";
   const spacingPr = (beforeSpacing !== null || spacing !== null || line !== null) ? '<w:spacing' + (beforeSpacing !== null ? ' w:before="' + beforeSpacing + '"' : '') + (spacing !== null ? ' w:after="' + spacing + '"' : '') + (line !== null ? ' w:line="' + line + '" w:lineRule="' + lineRule + '"' : '') + '/>' : '';
-  const keep = n.attrs?.keepTogether ? '<w:keepLines/>' : "";
+  const keep = (n.attrs?.keepTogether ? '<w:keepLines/>' : "") + (n.attrs?.keepWithNext ? '<w:keepNext/>' : "");
   const frame = n.attrs?.dropCap ? '<w:framePr w:dropCap="drop" w:lines="3"/>' : "";
   const border = n.attrs?.paragraphBorder || n.attrs?.textBox ? '<w:pBdr><w:top w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:left w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:bottom w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:right w:val="single" w:sz="6" w:space="4" w:color="808080"/></w:pBdr>' : "";
   const shading = n.attrs?.textBox ? '<w:shd w:fill="F8FAFC"/>' : "";
