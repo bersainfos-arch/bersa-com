@@ -44,6 +44,30 @@ describe("export DOCX BERSA", () => {
     expect(header).toContain("PowerPlusWaterMarkObject");
     expect(header).toContain("CONFIDENTIEL");
   });
+  it("exporte des en-têtes et pieds distincts sur la première page", async () => {
+    const bytes = buildDocxBytes(sample, { headerText: "En-tête courant", footerText: "Pied courant", firstHeaderText: "Couverture", firstFooterText: "Pied couverture", differentFirstPage: true, pageNumbers: true, headerDistance: "2cm", footerDistance: "1.5cm" });
+    const archive = await JSZip.loadAsync(bytes);
+    const section = await archive.file("word/document.xml")!.async("string");
+    const firstHeader = await archive.file("word/headerFirst.xml")!.async("string");
+    const firstFooter = await archive.file("word/footerFirst.xml")!.async("string");
+    expect(section).toContain("<w:titlePg/>");
+    expect(section).toContain('w:header="1134" w:footer="851"');
+    expect(firstHeader).toContain("Couverture");
+    expect(firstFooter).toContain("Pied couverture");
+    const rels = await archive.file("word/_rels/document.xml.rels")!.async("string");
+    expect(rels).toContain('Target="headerFirst.xml"');
+    expect(rels).toContain('Target="footerFirst.xml"');
+  });
+  it("exporte les retraits de paragraphe et l'espacement avant", async () => {
+    const styled = { type: "doc", content: [{ type: "paragraph", attrs: { indent: 1, firstLineIndent: -0.5, rightIndent: 0.75, paragraphBefore: "12pt", paragraphSpacing: "8pt" }, content: [{ type: "text", text: "Paragraphe avec retraits" }] }] };
+    const archive = await JSZip.loadAsync(buildDocxBytes(styled));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('w:left="708"');
+    expect(xml).toContain('w:hanging="284"');
+    expect(xml).toContain('w:right="425"');
+    expect(xml).toContain('w:before="240"');
+    expect(xml).toContain('w:after="160"');
+  });
   it("exporte la numérotation réelle des lignes dans Word", async () => {
     const bytes = buildDocxBytes(sample, { lineNumbers: true });
     const archive = await JSZip.loadAsync(bytes);
