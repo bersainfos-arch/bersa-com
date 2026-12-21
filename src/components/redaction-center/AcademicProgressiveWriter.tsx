@@ -120,7 +120,7 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
           <div className="flex flex-col truncate">
             <span className="font-semibold text-foreground truncate text-[11px] sm:text-xs">
               {readyToOpen
-                ? '✓ Document universitaire prêt à être ouvert dans l’Atelier'
+                ? '✓ Document prêt à être ouvert dans l’Atelier'
                 : planReady
                 ? 'Plan prêt à être validé ou reformulé'
                 : currentPart?.kind === 'body'
