@@ -26,6 +26,7 @@ Ne jamais affirmer qu'une règle est nationale si elle n'est établie que dans u
 - `business-plan-projet/PROMPT.md` — plan d'affaires et dossier de projet entrepreneurial, associatif ou institutionnel.
 - `support-pedagogique/PROMPT.md` — syllabus, plan de cours, leçon, module, manuel, TP et évaluation.
 - `cv-professionnel/PROMPT.md` — CV ciblé, académique, débutant, cadre ou profil de candidature.
+- `communication-visuelle/PROMPT.md` — affiche, flyer, dépliant, invitation, carte de visite et certificat.
 
 ## Contrat d'exécution commun
 Chaque prompt reçoit, selon le type : type exact, sujet/objet, discipline ou secteur, niveau, institution/organisme, destinataire, consignes officielles, objectif, sources et données, méthode, longueur souhaitée, style de citation, langue et format final. Les champs absents restent « à préciser »; ils ne sont jamais inventés.
