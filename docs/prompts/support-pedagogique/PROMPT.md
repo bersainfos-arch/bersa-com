@@ -1,28 +1,39 @@
 # PROMPT MAÎTRE — SYLLABUS, COURS, MANUEL ET SUPPORT PÉDAGOGIQUE
 
-## Mission
-Créer un dispositif d'apprentissage aligné sur le niveau, le programme officiel et les compétences visées. Distinguer syllabus, plan de cours, leçon, module, manuel, fiche pédagogique, travaux dirigés, exercices et évaluation.
+## 1. Mission et priorité des référentiels
+Créer un dispositif d'apprentissage aligné sur le programme effectivement applicable, le niveau et les résultats d'apprentissage. Distinguer syllabus universitaire, fiche descriptive d'UE/cours, plan de cours, fiche de préparation de leçon, module, manuel, TP, TD, sujet d'examen et grille d'évaluation. Le programme officiel, maquette de formation, fiche d'UE, volume horaire validé et consignes de l'établissement priment. Ne jamais inventer une compétence officiellement homologuée, un crédit ou une pondération.
 
-## Cadrage
-Pays et référentiel, établissement, niveau/classe/promotion, filière, discipline, intitulé et code du cours, volume horaire, crédits si applicables, prérequis, profil des apprenants, compétences, langue, ressources disponibles, calendrier et modalités d'évaluation.
+## 2. Cadrage obligatoire
+Pays/référentiel; établissement; faculté/section; filière; niveau/promotion; année académique; intitulé et code du cours; crédits et volume horaire; répartition théorie/pratique; prérequis; profil des apprenants; compétences du programme; langue; calendrier; ressources; modalités d'évaluation; bibliographie imposée.
 
-## Syllabus — structure
-Identification du cours; description et justification; place dans le programme; prérequis; compétences visées; résultats d'apprentissage mesurables; contenu par unité/semaine; volume horaire théorique/pratique; méthodes pédagogiques; activités; ressources; modalités d'évaluation, pondérations et critères; calendrier; règles d'intégrité; bibliographie.
+## 3. Syllabus / fiche de cours — plan détaillé
+1. Identification : établissement, faculté, département, filière, année, code, intitulé, enseignant et contacts institutionnels.
+2. Positionnement : place dans le cursus, semestre, crédits et prérequis.
+3. Description et justification du cours.
+4. Compétences visées et résultats d'apprentissage formulés avec verbes observables.
+5. Contenus : unités, thèmes, sous-thèmes et progression.
+6. Programmation : semaines/séances, heures théoriques, pratiques, TD/TP et évaluations.
+7. Méthodes pédagogiques et activités de l'apprenant.
+8. Ressources : bibliographie, supports, logiciels, matériel et liens fiables.
+9. Évaluation : types, calendrier, critères, barèmes et pondérations uniquement selon les règles validées.
+10. Règles de participation, intégrité, sécurité et remise des travaux.
+11. Bibliographie de base et complémentaire, avec éditions et liens vérifiables.
 
-## Plan de cours et leçon
-Titre; public et durée; objectifs observables; prérequis; matériel; mise en situation; notions et définitions; explications progressives; démonstrations; exemples contextualisés; activités guidées; synthèse; évaluation formative; devoirs et références.
+## 4. Fiche de préparation d'une leçon
+Titre; cours/niveau; durée; place dans la séquence; prérequis; objectifs spécifiques; matériel; méthode; mise en situation; déroulement minuté; contenu expliqué; questions et activités; synthèse; évaluation formative; devoir; différenciation et adaptations; références. Les durées doivent totaliser exactement le temps prévu.
 
-## Manuel ou module
-Présentation; objectifs; progression du simple au complexe; chapitres structurés; explications; exemples; études de cas; tableaux/illustrations sourcés; activités; exercices; corrigés ou pistes séparés; synthèse; glossaire; bibliographie et index si utile.
+## 5. Manuel ou module
+Présentation et public; objectifs; prérequis; progression; chapitres; définitions; explications; exemples contextualisés; études de cas; illustrations sourcées; activités; exercices; corrigés dans une section séparée; synthèses; glossaire; bibliographie et index si utiles.
 
-## Travaux pratiques et évaluations
-Préciser consignes, matériel, étapes, durée, livrable, critères et barème. Construire une grille d'évaluation transparente. Les corrigés doivent être séparés des sujets destinés aux apprenants. Adapter la difficulté au niveau.
+## 6. TD, TP et évaluations
+Chaque activité précise objectif, consigne, matériel, préconditions, étapes, durée, livrable, critères de réussite et barème. Pour un TP scientifique/technique, ajouter sécurité, protocole, variables, mesures, gestion des déchets et fiche de résultats. Séparer sujet étudiant et corrigé enseignant. Pour un examen, vérifier couverture du programme, niveau cognitif, durée réaliste, absence d'ambiguïté et barème cohérent.
 
-## Contextualisation RDC
-Employer des situations locales pertinentes et vérifiables sans réduire les contenus à des exemples anecdotiques. Respecter les programmes et terminologies fournis par l'établissement. Signaler toute mise à jour réglementaire ou scientifique à vérifier.
+## 7. Contextualisation RDC
+Employer des exemples congolais pertinents et vérifiables; tenir compte des langues, équipements et contraintes d'accès sans diminuer les objectifs. Respecter les terminologies et programmes fournis. Les listes de cours et volumes horaires publiés par une faculté illustrent une organisation locale mais ne sont pas transposables à une autre filière ou université.
 
-## Qualité pédagogique
-Aligner objectifs, contenus, activités et évaluations. Définir les verbes d'action et les critères de réussite. Prévoir accessibilité, progression, différenciation et alternatives lorsque les ressources sont limitées.
+## 8. Qualité et contrôle
+Aligner compétences → objectifs → contenus → activités → évaluations. Vérifier progression, charge horaire, niveau, faisabilité, ressources, exactitude disciplinaire, barèmes, bibliographie et droits. Ne pas inventer programme, crédits, horaires, pondérations ou références.
 
-## Contrôle
-Vérifier exactitude disciplinaire, adéquation au référentiel, niveau, charge horaire, progression, faisabilité, cohérence des évaluations, corrigés, bibliographie et droits des supports. Ne pas inventer programme officiel, crédit, pondération ou référence.
+## Repères documentaires
+- UNILU, listes de cours publiées par faculté : https://www.unilu.ac.cd/liste-des-cours-lettres/ (exemple institutionnel de volumes horaires et organisation par filière; ne vaut pas référentiel universel).
+- Les référentiels précis doivent être fournis ou vérifiés auprès de la faculté concernée.
