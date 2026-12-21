@@ -46,7 +46,7 @@ describe("formulaires spécialisés du centre de rédaction", () => {
     ["invitation_soutenance", "invitations", "Hôte et nature de l'événement"],
     ["invitation_officielle", "invitations", "Hôte et nature de l'événement"],
     ["carte_visite", "autres", "Nom et fonction"],
-    ["certificat_reussite", "autres", "Organisme et autorité émettrice"],
+    ["certificat_reussite", "autres", "Organisme émetteur et signataire habilité"],
     ["cv_moderne", "cv", "Poste et objectif professionnel"],
     ["cv_academique", "cv", "Poste et objectif professionnel"],
     ["cv_creatif", "cv", "Poste et objectif professionnel"],
