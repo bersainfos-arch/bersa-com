@@ -227,11 +227,16 @@ export function EditorRibbon({
 
   // Insertion de lien
   const handleInsertLink = () => {
-    const url = window.prompt("Entrez l'adresse du lien URL :", "https://");
-    if (url) {
-      editor.chain().focus().setLink({ href: url }).run();
-      toast.success("Lien inséré");
-    }
+    const raw = window.prompt("Entrez l'adresse du lien URL :", "https://");
+    if (!raw?.trim()) return;
+    let value = raw.trim();
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = `https://${value}`;
+    try {
+      const parsed = new URL(value);
+      if (!["http:", "https:", "mailto:", "tel:"].includes(parsed.protocol)) throw new Error("Protocole non autorisé");
+      editor.chain().focus().setLink({ href: parsed.href }).run();
+      toast.success("Lien sécurisé inséré");
+    } catch { toast.error("Adresse invalide. Utilisez une adresse HTTPS, HTTP, e-mail ou téléphone."); }
   };
 
   // Table des matières : un titre « TABLE DES MATIÈRES » suivi d'un paragraphe mis à jour automatiquement
