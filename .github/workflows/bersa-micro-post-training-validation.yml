@@ -1,0 +1,70 @@
+name: BERSA-MICRO — validation finale et test natif du candidat
+
+on:
+  workflow_run:
+    workflows: ["BERSA — Entraînement pilote MICRO (Supabase)"]
+    types: [completed]
+    branches: [icon-512.png]
+
+permissions:
+  contents: read
+
+jobs:
+  independent-validation:
+    if: github.event.workflow_run.head_branch == 'icon-512.png'
+    environment: bersa-training
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Récupérer la version actuelle du validateur
+        uses: actions/checkout@v4
+        with:
+          ref: icon-512.png
+
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+
+      - name: Vérifier le stockage privé
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
+        run: bun run bersa:supabase:preflight
+
+      - name: Refaire la validation avec l'architecture et le validateur actuels
+        id: validate_candidate
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
+          BERSA_TRAINING_CORPUS_ID: bersa-general-20261216
+          BERSA_TRAINING_VERSION_ID: ${{ format('micro-{0}-{1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) }}
+          BERSA_QUALITY_MIN_VALIDATION_EXAMPLES: ${{ vars.BERSA_QUALITY_MIN_VALIDATION_EXAMPLES || secrets.BERSA_QUALITY_MIN_VALIDATION_EXAMPLES }}
+          BERSA_QUALITY_MIN_GROUP_VALIDATION_EXAMPLES: ${{ vars.BERSA_QUALITY_MIN_GROUP_VALIDATION_EXAMPLES || secrets.BERSA_QUALITY_MIN_GROUP_VALIDATION_EXAMPLES }}
+          BERSA_QUALITY_MAX_VALIDATION_LOSS: ${{ vars.BERSA_QUALITY_MAX_VALIDATION_LOSS || secrets.BERSA_QUALITY_MAX_VALIDATION_LOSS }}
+          BERSA_QUALITY_MAX_VALIDATION_PERPLEXITY: ${{ vars.BERSA_QUALITY_MAX_VALIDATION_PERPLEXITY || secrets.BERSA_QUALITY_MAX_VALIDATION_PERPLEXITY }}
+          BERSA_QUALITY_MAX_GROUP_LOSS: ${{ vars.BERSA_QUALITY_MAX_GROUP_LOSS || secrets.BERSA_QUALITY_MAX_GROUP_LOSS }}
+          BERSA_QUALITY_MAX_GROUP_PERPLEXITY: ${{ vars.BERSA_QUALITY_MAX_GROUP_PERPLEXITY || secrets.BERSA_QUALITY_MAX_GROUP_PERPLEXITY }}
+          BERSA_QUALITY_REQUIRED_LANGUAGES: ${{ vars.BERSA_QUALITY_REQUIRED_LANGUAGES || secrets.BERSA_QUALITY_REQUIRED_LANGUAGES }}
+          BERSA_QUALITY_REQUIRED_DOSSIERS: ${{ vars.BERSA_QUALITY_REQUIRED_DOSSIERS || secrets.BERSA_QUALITY_REQUIRED_DOSSIERS }}
+        run: bun run bersa:validate:supabase-micro
+
+      - name: Tester une vraie réponse française sans activation
+        if: steps.validate_candidate.outcome == 'success'
+        timeout-minutes: 20
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
+          BERSA_CANDIDATE_VERSION_ID: ${{ format('micro-{0}-{1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) }}
+        run: bun run bersa-ai/scripts/smoke-test-supabase-micro-candidate.ts
+
+      - name: Rappeler que la promotion reste séparée
+        if: always()
+        run: |
+          echo "Validation et génération native terminées."
+          echo "Aucun pointeur de modèle actif n'a été modifié."
+          echo "Toute activation reste une décision distincte après examen du rapport.";
