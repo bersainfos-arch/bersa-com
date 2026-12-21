@@ -111,8 +111,8 @@ export function CourseCatalog() {
   const published = rows.filter((c) => c.status === "published");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto max-w-6xl px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Input
           aria-label="Rechercher une formation"
           placeholder="Rechercher une formation…"
@@ -125,7 +125,7 @@ export function CourseCatalog() {
         </Button>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {published
           .filter((c) => `${c.title} ${c.domain}`.toLowerCase().includes(query.toLowerCase()))
           .map((c) => {
@@ -160,7 +160,7 @@ export function CourseCatalog() {
                     </div>
                   </div>
 
-                  <div className="p-4">
+                  <div className="p-3">
                     <span className="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-800">{c.domain}</span>
                     <h2 className="mt-2 line-clamp-2 text-base font-bold text-slate-900 leading-snug">{c.title}</h2>
                     <p className="mt-1 line-clamp-3 text-xs text-slate-600 leading-relaxed">{c.description}</p>
@@ -168,7 +168,7 @@ export function CourseCatalog() {
                 </div>
 
                 {/* Actions : S'inscrire / Suivre et Télécharger */}
-                <div className="p-4 pt-0">
+                <div className="px-3 pb-3 pt-0">
                   <div className="flex flex-col gap-2">
                     {access || c.user_id === user?.id ? (
                       <>
@@ -201,7 +201,7 @@ export function CourseCatalog() {
 
       {!published.length && <p className="py-10 text-center text-sm text-slate-500">Aucune formation publiée pour le moment.</p>}
 
-      <h2 className="mt-8 text-xl font-semibold text-slate-900">Mes formations publiées</h2>
+      <h2 className="mt-5 text-lg font-semibold text-slate-900">Mes formations publiées</h2>
       <div className="mt-3 space-y-2">
         {rows.filter((c) => c.user_id === user?.id).map((c) => (
           <div key={c.id} className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-xs">
