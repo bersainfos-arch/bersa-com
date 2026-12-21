@@ -47,18 +47,16 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
     return { html: sanitizeDocumentHtml(result.value) };
   }
 
-  // 2. Fichiers Word classiques .doc ou HTML exportés
-  if (/\.(doc|html|htm)$/i.test(file.name)) {
+  // 2. Pages HTML et anciens fichiers .doc exportés en HTML.
+  if (/\.(html|htm|doc)$/i.test(file.name)) {
     const text = await file.text();
-    if (/<\w+[^>]*>/.test(text)) {
+    if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
       return { html: sanitizeDocumentHtml(text) };
     }
-    try {
-      const mammoth = await import("mammoth");
-      const result = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
-      if (result.value.trim()) return { html: sanitizeDocumentHtml(result.value) };
-    } catch {}
-    return { html: textHtml(text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")) };
+    if (/\.doc$/i.test(file.name)) {
+      throw new Error("Ce fichier .doc est un ancien format Word binaire. Ouvrez-le dans Word ou WPS puis enregistrez-le en .docx avant de l’importer.");
+    }
+    return { html: textHtml(text) };
   }
 
   // 3. Fichiers PDF (extraction du texte et pagination)
@@ -92,7 +90,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
   // 6. Fichiers texte simples
   if (/\.txt$/i.test(file.name)) return { html: textHtml(await file.text()) };
 
-  throw new Error("Choisissez un fichier Word (.docx, .doc), PDF ou texte.");
+  throw new Error("Formats acceptés : Word .docx, PDF, HTML, CSV, Markdown, TXT et images PNG/JPEG/WebP.");
 }
 
 function textHtml(text: string) {
