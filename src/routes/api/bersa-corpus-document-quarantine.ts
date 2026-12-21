@@ -856,7 +856,7 @@ async function handleQuarantine(request) {
       ? await extractBersaPdfText(sourceBytes, {
           maximumBytes: MAX_SOURCE_BYTES,
           maximumPages: 30_000,
-          maximumOutputCharacters: 1_000_000,
+          maximumOutputCharacters: 10_000_000,
           minimumTextCharacters: 1,
         })
       : isDocx
@@ -901,11 +901,11 @@ async function handleQuarantine(request) {
     // PDFs/images are preserved as originals with extraction pending, never mislabelled as text.
     const requiresTextRecovery = isImage || (isPdf && (nativeExtraction.extractionStatus !== "extracted"
       || hasIncompleteExtractionWarnings(nativeExtraction.warnings)));
-    if (requiresTextRecovery && suppliedOcrText.length > 1_000_000) {
+    if (requiresTextRecovery && suppliedOcrText.length > 10_000_000) {
       return Response.json({
-        error: "Le texte OCR dépasse la limite de 1 000 000 caractères par document.",
+        error: "Le texte OCR dépasse la limite de 10 000 000 caractères par document.",
         extractedCharacters: suppliedOcrText.length,
-        maximumCharacters: 1_000_000,
+        maximumCharacters: 10_000_000,
       }, { status: 413 });
     }
     const pendingOcr = storeOriginalOnly && requiresTextRecovery && suppliedOcrText.length === 0 && (isPdf || isImage);
