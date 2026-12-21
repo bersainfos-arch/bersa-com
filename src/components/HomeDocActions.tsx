@@ -24,11 +24,20 @@ const safeName = (t: string) => (t || "document").replace(/[\\/:*?"<>|]+/g, "-")
 const toHtml = (c: string) => sanitizeDocumentHtml(/<\w+[^>]*>/.test(c) ? c : c.split(/\n/).map((l) => `<p>${l.replace(/[<>&]/g, (m) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[m] ?? m))}</p>`).join(""));
 const toText = (c: string) => { const d = document.createElement("div"); d.innerHTML = toHtml(c); return d.innerText; };
 
-function makeFile(doc: Full, fmt: "doc" | "txt" | "html"): File {
-  const name = safeName(doc.title);
+async function makeFile(doc: Full, fmt: "docx" | "txt" | "html"): Promise<File> {
+  const name = safeName(doc.title).replace(/\.(?:docx?|pdf|txt|html?)$/i, "") || "Document_BERSA";
   if (fmt === "txt") return new File([toText(doc.content)], `${name}.txt`, { type: "text/plain" });
-  const html = `<html><head><meta charset="utf-8"><title>${name}</title></head><body style="font-family:'Times New Roman';font-size:13pt;line-height:1.6">${toHtml(doc.content)}</body></html>`;
-  return fmt === "doc" ? new File([html], `${name}.doc`, { type: "application/msword" }) : new File([html], `${name}.html`, { type: "text/html" });
+  if (fmt === "html") {
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${name}</title></head><body>${toHtml(doc.content)}</body></html>`;
+    return new File([html], `${name}.html`, { type: "text/html" });
+  }
+  const { Document, Packer, Paragraph, TextRun } = await import("docx");
+  const parsed = new DOMParser().parseFromString(toHtml(doc.content), "text/html");
+  const blocks = Array.from(parsed.body.querySelectorAll("h1,h2,h3,h4,p,li,blockquote,td,th"));
+  const source = blocks.length ? blocks : [parsed.body];
+  const paragraphs = source.map((node) => new Paragraph({ children: [new TextRun({ text: (node.textContent || "").replace(/\s+/g, " ").trim() || " " })] }));
+  const blob = await Packer.toBlob(new Document({ sections: [{ properties: {}, children: paragraphs }] }));
+  return new File([blob], `${name}.docx`, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
 }
 
 async function saveFile(file: File) {
@@ -55,7 +64,7 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
   const run = (fn: (d: Full) => Promise<void> | void) => async () => { try { await fn(await fetchDoc(doc.id)); } catch (e) { toast.error((e as Error).message); } };
 
   const share = run(async (d) => {
-    const file = makeFile(d, "doc");
+    const file = await makeFile(d, "docx");
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: d.title }); } catch {} return; }
     if (navigator.share) { try { await navigator.share({ title: d.title, text: toText(d.content).slice(0, 4000) }); } catch {} return; }
     window.open(`https://wa.me/?text=${encodeURIComponent(`${d.title}\n\n${toText(d.content).slice(0, 1500)}`)}`, "_blank");
@@ -98,7 +107,7 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
     localStorage.setItem("bersa-pinned-doc", doc.id);
     toast.info("Document épinglé. Pour l’icône sur l’écran du téléphone : menu du navigateur › « Ajouter à l’écran d’accueil ».", { duration: 7000 });
   };
-  const openWith = run(async (d) => saveFile(makeFile(d, "doc")));
+  const openWith = run(async (d) => saveFile(await makeFile(d, "docx")));
 
   return (
     <>
@@ -114,10 +123,10 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
           <DropdownMenuSub>
             <DropdownMenuSubTrigger><Download className="mr-2 h-4 w-4" />Enregistrer sous…</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
-              <DropdownMenuItem onClick={run((d) => saveFile(makeFile(d, "doc")))}>Word (.doc)</DropdownMenuItem>
+              <DropdownMenuItem onClick={run((d) => saveFile(makeFile(d, "doc")))}>Word (.docx)</DropdownMenuItem>
               <DropdownMenuItem onClick={run((d) => printPdf(d))}>PDF</DropdownMenuItem>
-              <DropdownMenuItem onClick={run((d) => saveFile(makeFile(d, "txt")))}>Texte (.txt)</DropdownMenuItem>
-              <DropdownMenuItem onClick={run((d) => saveFile(makeFile(d, "html")))}>Page web (.html)</DropdownMenuItem>
+              <DropdownMenuItem onClick={run((d) => saveFile(await makeFile(d, "txt")))}>Texte (.txt)</DropdownMenuItem>
+              <DropdownMenuItem onClick={run((d) => saveFile(await makeFile(d, "html")))}>Page web (.html)</DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuItem onClick={rename}><Pencil className="mr-2 h-4 w-4" />Renommer</DropdownMenuItem>
