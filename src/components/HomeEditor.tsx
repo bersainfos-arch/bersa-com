@@ -768,25 +768,29 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
       // La copie cloud est facultative : une panne réseau ne doit jamais
       // annuler ni empêcher l'enregistrement local déjà effectué.
-      const html = attachLayout(editor.getHTML(), layoutOf());
-      const words = editor.getText().trim().split(/\s+/).filter(Boolean).length;
-      const { data: u } = await supabase.auth.getUser();
-      if (u.user) {
-        const row = {
-          title: file.name.slice(0, 200),
-          content: html,
-          category: isAcademicGenerated ? "academic" : "general",
-          word_count: words,
-        };
-        const cloudResult = cloudId
-          ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).select("id").single()
-          : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
-        if (cloudResult.error || !cloudResult.data) {
-          toast.warning("Fichier enregistré sur l’appareil ; copie BERSA en ligne indisponible.");
-        } else {
-          setCloudId(cloudResult.data.id);
-          lastCloud.current = html;
+      try {
+        const html = attachLayout(editor.getHTML(), layoutOf());
+        const words = editor.getText().trim().split(/\\s+/).filter(Boolean).length;
+        const { data: u } = await supabase.auth.getUser();
+        if (u.user) {
+          const row = {
+            title: file.name.slice(0, 200),
+            content: html,
+            category: isAcademicGenerated ? "academic" : "general",
+            word_count: words,
+          };
+          const cloudResult = cloudId
+            ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).select("id").single()
+            : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
+          if (cloudResult.error || !cloudResult.data) {
+            toast.warning("Fichier enregistré sur l’appareil ; copie BERSA en ligne indisponible.");
+          } else {
+            setCloudId(cloudResult.data.id);
+            lastCloud.current = html;
+          }
         }
+      } catch {
+        toast.warning("Fichier enregistré sur l’appareil ; sauvegarde en ligne non vérifiée.");
       }
 
       setShowSaveModal(false);
