@@ -14,6 +14,10 @@ export const WriterPageNode = Node.create({
   // puisse contenir récursivement une autre page via le groupe "block".
   content: "paragraph+",
   defining: true,
+  // Une opération de suppression traversant une sélection ne doit pas
+  // supprimer les conteneurs de pages eux-mêmes. Les frontières restent
+  // structurelles, tout en gardant un unique document et un flux de sélection.
+  isolating: true,
 
   addAttributes() {
     return {
