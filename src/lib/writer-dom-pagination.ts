@@ -53,7 +53,7 @@ export function measureEditorPaginationFragments(
           warnings.push(`table-row-position-unmapped:${blockIndex}:${rowIndex}`);
           return;
         }
-        measuredText += editor.state.doc.textBetween(from, to, "", "");
+        measuredText += editor.view.state.doc.textBetween(from, to, "", "");
         fragments.push({
           blockId: `table-${blockIndex}-row-${rowIndex}`,
           from,
@@ -75,7 +75,7 @@ export function measureEditorPaginationFragments(
       const from = editor.view.posAtDOM(element, 0);
       const to = editor.view.posAtDOM(element, element.childNodes.length);
       if (Number.isInteger(from) && Number.isInteger(to) && to > from) {
-        measuredText += editor.state.doc.textBetween(from, to, "", "");
+        measuredText += editor.view.state.doc.textBetween(from, to, "", "");
         fragments.push({
           blockId: `block-${blockIndex}`,
           from,
@@ -102,7 +102,7 @@ export function measureEditorPaginationFragments(
         warnings.push(`line-position-unmapped:${blockIndex}:${lineIndex}`);
         return;
       }
-      measuredText += editor.state.doc.textBetween(Math.min(left, right), Math.max(left, right), "", "");
+      measuredText += editor.view.state.doc.textBetween(Math.min(left, right), Math.max(left, right), "", "");
       fragments.push({
         blockId: `text-${blockIndex}-line-${lineIndex}`,
         from: Math.min(left, right),
