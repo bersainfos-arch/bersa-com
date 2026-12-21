@@ -4,6 +4,7 @@ import type { BersaArtifactStore } from "./artifact-store";
 import { appendBersaCorpusRejectionDiagnostics, appendBersaPreparedCorpusBatch, markBersaCorpusRecordsRemoved } from "./corpus-batch-store";
 import { assertBersaStoredCorpusAdmitted, assessBersaStoredCorpusAdmission } from "./stored-corpus-admission";
 import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
+import { BERSA_MAX_DOCUMENT_CHARACTERS } from "./document-limits";
 
 function memoryStore(): BersaArtifactStore {
   const values = new Map<string, Uint8Array>();
@@ -47,6 +48,33 @@ describe("BERSA stored corpus admission", () => {
     expect(report.acceptedRecords).toBe(10);
     expect(report.requiredRecords).toBe(10);
     await expect(assertBersaStoredCorpusAdmitted(store, storage, options)).resolves.toMatchObject({ passed: true });
+  });
+  it("admits a single document above one million characters under the ten-million default", async () => {
+    const store = memoryStore();
+    const storage = { prefix: "corpus", corpusId: "large-document-admission" };
+    const base = record("large-document", "general");
+    const paragraphA = "Le présent document expose les règles de droit administratif et leur application dans les institutions publiques. ";
+    const paragraphB = "La procédure doit respecter les garanties fondamentales, la motivation des décisions et le contrôle juridictionnel. ";
+    let text = "";
+    while (text.length < 1_000_100) text += paragraphA + paragraphB;
+    text = text.slice(0, 1_000_100);
+    const prepared = prepareTrainingCorpus([{ ...base, text }]).records
+      .map((item) => ({ ...item, dossierId: "general" }));
+    expect(prepared).toHaveLength(1);
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: "general", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: prepared, rejectedCount: 0,
+    });
+    const report = await assessBersaStoredCorpusAdmission(store, storage, {
+      allowSingleDocumentPilot: true,
+      minimumRecordsPerDossier: 1,
+      minimumTrainingRecords: 0,
+      minimumValidationRecords: 0,
+      minimumTestRecords: 0,
+    });
+    expect(report.passed).toBe(true);
+    expect(report.acceptedRecords).toBe(1);
+    expect(BERSA_MAX_DOCUMENT_CHARACTERS).toBe(10_000_000);
   });
   it("returns durable rejection diagnostics when the corpus has no accepted batches", async () => {
     const store = memoryStore();
