@@ -985,14 +985,37 @@ export function BersaAITechnicalLab({ owner }: Props) {
         if (!latestByOriginal.has(key)) latestByOriginal.set(key, item);
       }
       const fetchedById = new Map([...latestByOriginal.values()].map((item) => [item.document_id, item]));
+      // Hide documents already committed to the durable training corpus.
+      // The corpus status endpoint is the source of truth after a page reload;
+      // relying only on completedDocumentIds made imported files reappear.
+      let committedDocumentIds = new Set<string>();
+      try {
+        const corpusStatusResponse = await fetch(
+          "/api/bersa-corpus-document-quarantine?corpusStatus=1&corpusId=" + encodeURIComponent(corpusId),
+          { headers: { authorization: "Bearer " + token }, cache: "no-store", signal: AbortSignal.timeout(15_000) },
+        );
+        if (corpusStatusResponse.ok) {
+          const corpusStatus = await corpusStatusResponse.json() as {
+            documents?: Array<{ documentId?: string }>;
+          };
+          committedDocumentIds = new Set((corpusStatus.documents || [])
+            .map((item) => String(item.documentId || ""))
+            .filter(Boolean));
+        }
+      } catch {
+        // A temporary corpus-status outage must not hide documents that may
+        // still need operator review.
+      }
       // A failed dossier is not an empty dossier. Preserve its last known rows
       // so a transient network/API failure cannot make saved documents vanish
       // from the operator's working list.
       const failedDossierIds = new Set(failedDossiers.map((item) => item.dossierId));
-      const documentsById = new Map(fetchedById);
+      const documentsById = new Map([...fetchedById].filter(([id]) => !committedDocumentIds.has(id)));
       if (failedDossierIds.size) {
         for (const previous of quarantineDocuments) {
-          if (failedDossierIds.has(previous.dossier_id) && !documentsById.has(previous.document_id)) {
+          if (failedDossierIds.has(previous.dossier_id)
+            && !committedDocumentIds.has(previous.document_id)
+            && !documentsById.has(previous.document_id)) {
             documentsById.set(previous.document_id, previous);
           }
         }
@@ -1856,19 +1879,22 @@ export function BersaAITechnicalLab({ owner }: Props) {
               <div className="flex shrink-0 flex-col gap-2">
                 {(document.media_type === "application/pdf" || document.media_type.startsWith("image/")) && <Button type="button" size="sm" variant="outline" className="min-h-10 border-blue-200 px-2 text-[11px] text-blue-700 hover:bg-blue-50"
                   disabled={quarantineResumeBusyIds.includes(document.document_id) || quarantineDeleteBusyIds.includes(document.document_id) || quarantineDownloadBusyIds.includes(document.document_id)}
-                  onClick={(event) => { event.stopPropagation(); void resumeQuarantinedDocument(document); }}>
+                  onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
+                  onClick={(event) => { event.preventDefault(); event.stopPropagation(); void resumeQuarantinedDocument(document); }}>
                   {quarantineResumeBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <FileText className="mr-1 size-3.5" />}
                   Reprendre
                 </Button>}
                 <Button type="button" size="sm" variant="outline" className="min-h-10 border-slate-300 px-2 text-[11px] text-slate-700"
                   disabled={quarantineDownloadBusyIds.includes(document.document_id) || quarantineDeleteBusyIds.includes(document.document_id) || quarantineResumeBusyIds.includes(document.document_id)}
-                  onClick={(event) => { event.stopPropagation(); void downloadQuarantinedOriginal(document); }}>
+                  onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
+                  onClick={(event) => { event.preventDefault(); event.stopPropagation(); void downloadQuarantinedOriginal(document); }}>
                   {quarantineDownloadBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Download className="mr-1 size-3.5" />}
                   Original
                 </Button>
                 <Button type="button" size="sm" variant="outline" className="min-h-10 border-red-200 px-2 text-[11px] text-red-700 hover:bg-red-50"
                   disabled={quarantineDeleteBusyIds.includes(document.document_id) || quarantineResumeBusyIds.includes(document.document_id) || quarantineDownloadBusyIds.includes(document.document_id)}
-                  onClick={(event) => { event.stopPropagation(); void deleteQuarantinedDocument(document); }}>
+                  onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
+                  onClick={(event) => { event.preventDefault(); event.stopPropagation(); void deleteQuarantinedDocument(document); }}>
                   {quarantineDeleteBusyIds.includes(document.document_id) ? <LoaderCircle className="mr-1 size-3.5 animate-spin" /> : <Trash2 className="mr-1 size-3.5" />}
                   Supprimer
                 </Button>
