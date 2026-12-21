@@ -186,6 +186,8 @@ export function detectBersaDocumentLanguage(value: string): "fr" | "en" | "und" 
 export function normalizeCorpusText(value: string): string {
   return value.normalize("NFKC")
     .replace(/\r\n?/g, "\n")
+    // PDF extractors commonly use form-feed as a legitimate page separator.
+    .replace(/\f/g, "\n")
     .replace(/[\t\f\v ]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -214,7 +216,7 @@ export function corpusSourceGroupFingerprint(sourceUrl: string): string {
 
 export function hasObviousTextCorruption(value: string): boolean {
   if (value.includes("\u0000") || value.includes("\uFFFD")) return true;
-  if (/[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(value)) return true;
+  if (/[\u0001-\u0008\u000B\u000E-\u001F\u007F]/.test(value)) return true;
   if (/(.)\1{23,}/su.test(value)) return true;
   // Repeated headers, footers and section labels are common in long legal
   // and academic documents. They are not corruption by themselves: rejecting
@@ -249,9 +251,9 @@ export function prepareTrainingCorpus(
   for (const input of inputs) {
     const id = input.id.trim();
     const title = input.title.trim().slice(0, 300);
-    // Preserve the exact extracted text in durable records. Normalization is
-    // reserved for fingerprints; it must not rewrite accents, spacing or lines.
-    const text = typeof input.text === "string" ? input.text : "";
+    // Preserve extracted wording, accents and page boundaries. A form-feed is a
+    // PDF page separator rather than damaged content, so represent it as a newline.
+    const text = typeof input.text === "string" ? input.text.replace(/\f/g, "\n") : "";
     const language = input.language.trim();
 
     if (!id) { rejected.push({ id: "(sans identifiant)", reason: "Identifiant absent." }); continue; }
