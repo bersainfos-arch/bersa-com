@@ -77,7 +77,7 @@ function DocumentReader() {
         <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur">
           <div className="mx-auto flex max-w-4xl gap-2">
             <Button variant="outline" className="flex-1" onClick={() => navigate({ to: "/documents" })}>Fermer</Button>
-            <Button className="flex-1" onClick={() => navigate({ to: "/editeur/$id", params: { id } })}><Pencil className="mr-2 h-4 w-4" />Modifier le document</Button>
+            <Button className="flex-1" onClick={() => { try { sessionStorage.setItem("bersa-document-id", id); } catch {} navigate({ to: "/redaction" }); }}><Pencil className="mr-2 h-4 w-4" />Modifier avec BERSA Rédaction</Button>
           </div>
         </div>
       </div>
