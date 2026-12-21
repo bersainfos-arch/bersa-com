@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/docs";
 import { HomeDocActions } from "@/components/HomeDocActions";
-import { getDocumentFormat, DocumentFormatIcon } from "@/lib/document-format";
+import { getDocumentFormat, getDocumentType, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
 
 export const Route = createFileRoute("/documents")({
   head: () => ({
@@ -86,8 +86,9 @@ function Page() {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((d) => (
               <article key={d.id} role="button" tabIndex={0} onClick={() => nav({ to: "/lecteur/$id", params: { id: d.id } })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nav({ to: "/lecteur/$id", params: { id: d.id } }); } }} className="flex min-h-[76px] cursor-pointer items-center gap-2.5 rounded-xl bg-white px-3 py-2 shadow-sm transition-colors hover:bg-slate-50">
-                <Link to="/lecteur/$id" params={{ id: d.id }} aria-label={`Ouvrir ${d.title}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
-                  <DocumentFormatIcon format={getDocumentFormat(d.title, d.category)} className="h-10 w-10 rounded-lg" />
+                <Link to="/lecteur/$id" params={{ id: d.id }} aria-label={`Ouvrir ${d.title}`} className="flex shrink-0 items-center gap-1 rounded-lg">
+                  <DocumentTypeIcon type={getDocumentType(d.category + " " + d.title)} className="h-9 w-9 rounded-lg" />
+                  <DocumentFormatIcon format={getDocumentFormat(d.title, d.category)} className="h-9 w-9 rounded-lg" />
                 </Link>
                 <Link to="/lecteur/$id" params={{ id: d.id }} className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-slate-900">{d.title}</p>
