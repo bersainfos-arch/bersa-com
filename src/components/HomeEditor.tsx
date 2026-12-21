@@ -753,64 +753,51 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     return () => { active = false; };
   }, [showSaveModal, exportFormat, docFileName, editor, documentRevision, settings]);
 
-    const handleSaveDocument = async () => {
+  const handleSaveDocument = async () => {
     if (!editor) return;
-    if (!(await verifyStandardAccess("enregistrer"))) return;
-
     try {
+      // Le fichier local est prioritaire : le sélecteur du téléphone s'ouvre
+      // avant toute opération réseau et ne dépend pas d'une session BERSA.
       const file = preparedDocument || await prepareDocument();
       if (!file) return;
-
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) {
-        toast.error("Veuillez vous connecter pour sauvegarder votre document.");
-        return;
-      }
-
-      // 1. Sauvegarde vers la base de données sécurisée de l'utilisateur
-      const html = attachLayout(editor.getHTML(), layoutOf());
-      const words = editor.getText().trim().split(/\s+/).filter(Boolean).length;
-      const title = file.name.slice(0, 200);
-
-      const { data: savedDocument, error: cloudSaveError } = await supabase.from("user_docs").insert({
-        user_id: u.user.id,
-        title,
-        content: html,
-        category: isAcademicGenerated ? "academic" : "general",
-        word_count: words,
-      }).select("id").single();
-      if (cloudSaveError || !savedDocument) {
-        toast.error("Le document n'a pas été sauvegardé dans votre espace BERSA. Votre texte reste ouvert.");
-        return;
-      }
-
-      setCloudId(savedDocument.id);
-      lastCloud.current = html;
-
-      // 2. Téléchargement ou enregistrement sur l'appareil
       const result = await saveDeviceFile(file.blob, file.name);
       if (result === "cancelled") {
-        setShowSaveModal(false);
-        toast.info("Document conservé dans votre espace BERSA ; export sur l’appareil annulé.");
+        toast.info("Enregistrement annulé. Votre document reste ouvert.");
         return;
       }
 
-      // 3. Réinitialisation complète de l'atelier sur un papier A4 blanc vierge
-      localStorage.removeItem(`bersa_current_draft_${u.user.id}`);
-      sessionStorage.removeItem("bersa-document-origin");
-      editor.commands.setContent("<p></p>");
-      setDocFileName("Nouveau_Document_BERSA");
-      setCloudId(null);
-      lastCloud.current = "";
-      setSourceFilePath("");
-      setShowSaveModal(false);
+      // La copie cloud est facultative : une panne réseau ne doit jamais
+      // annuler ni empêcher l'enregistrement local déjà effectué.
+      const html = attachLayout(editor.getHTML(), layoutOf());
+      const words = editor.getText().trim().split(/\s+/).filter(Boolean).length;
+      const { data: u } = await supabase.auth.getUser();
+      if (u.user) {
+        const row = {
+          title: file.name.slice(0, 200),
+          content: html,
+          category: isAcademicGenerated ? "academic" : "general",
+          word_count: words,
+        };
+        const cloudResult = cloudId
+          ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).select("id").single()
+          : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
+        if (cloudResult.error || !cloudResult.data) {
+          toast.warning("Fichier enregistré sur l’appareil ; copie BERSA en ligne indisponible.");
+        } else {
+          setCloudId(cloudResult.data.id);
+          lastCloud.current = html;
+        }
+      }
 
-      toast.success("Document enregistré avec succès ! L'atelier est réinitialisé avec un papier vierge.");
+      setShowSaveModal(false);
+      if (result === "saved") toast.success("Document enregistré dans le dossier choisi. Votre feuille reste ouverte.");
+      else if (result === "shared") toast.success("Document transmis depuis le menu de partage. Votre feuille reste ouverte.");
+      else toast.success("Document téléchargé sur l’appareil (dossier Téléchargements). Votre feuille reste ouverte.");
     } catch {
-      toast.error("Enregistrement impossible. Veuillez réessayer.");
+      toast.error("Enregistrement impossible. Votre document reste ouvert ; réessayez.");
     }
   };
-  
+
   const shareGeneratedText = async () => {
     if (!generatedResponse) return;
     try {
@@ -953,18 +940,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       setBusy(false);
     }
   }
-  async function save() {
+  function save() {
     if (!editor) return;
-    const title = prompt("Titre du document", "Texte assisté");
-    if (!title) return;
-    const { data, error: issue } = await supabase.from("user_docs").insert({
-      title: title.slice(0, 200),
-      category: "general",
-      content: attachLayout(editor.getHTML(), layoutOf()),
-      word_count: editor.getText().trim().split(/\s+/).filter(Boolean).length,
-    }).select("id").single();
-    if (issue || !data) { toast.error(issue?.message ?? "Sauvegarde impossible."); return; }
-    nav({ to: "/lecteur/$id", params: { id: data.id } });
+    setShowSaveModal(true);
   }
 
   async function toggleRecord() {
@@ -1070,7 +1048,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, [editor]);
 
       const documentMenuActions = {
-    onSave: () => void handleSaveDocument(),
+    onSave: () => setShowSaveModal(true),
     onSaveAs: () => setShowSaveModal(true),
     onSaveAsWord: () => void (async () => {
       if (!editor) return;
@@ -1205,7 +1183,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </div>
           <div className="flex min-w-0 items-center justify-end gap-1.5">
             <Button type="button" variant="ghost" size="sm" onClick={() => setShowSaveModal(true)} className="h-10 flex items-center gap-1.5 font-semibold text-primary-foreground text-xs bg-primary hover:bg-primary/90 rounded-lg px-2.5 shadow-sm shrink-0 whitespace-nowrap" title="Enregistrer le document (Word, PDF, Texte)">
-              <Save className="h-4 w-4" /><span className="hidden min-[420px]:inline">Enregistrer</span>
+              <Save className="h-4 w-4" /><span>Enregistrer</span>
             </Button>
             <AppShellMenuButton documentActions={documentMenuActions} />
           </div>
