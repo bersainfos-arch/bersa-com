@@ -334,6 +334,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             } catch { toast.warning("Le texte du PDF est importé ; la copie PDF originale n’a pas pu être conservée."); }
           }
           editor.commands.setContent(savedHtml);
+          if (data.user) localStorage.removeItem("bersa_current_draft_" + data.user.id);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
           setDocFileName(importedBaseName);
           setCloudId(null);
