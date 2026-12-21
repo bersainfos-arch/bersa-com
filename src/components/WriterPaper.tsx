@@ -72,6 +72,15 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     return () => observer.disconnect();
   }, [editor, footnotes, layout.height, layout.pages]);
 
+  // Recalcule la hauteur des champs après le chargement d'un document ou
+  // la restauration d'une mise en page : le contenu ne doit jamais être coupé
+  // sur les navigateurs mobiles qui ne gèrent pas field-sizing: content.
+  useEffect(() => {
+    const root = host.current;
+    if (!root) return;
+    root.querySelectorAll<HTMLTextAreaElement>("textarea").forEach(autoGrow);
+  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, footnotes]);
+
   const align = settings.pageNumberAlign || "center";
   const pageSpacing = 16; // Espace régulier et net entre les pages A4
 
