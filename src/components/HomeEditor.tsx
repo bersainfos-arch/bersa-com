@@ -530,7 +530,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       toast.info("Création du PDF…");
       const { buildPdf } = await import("@/lib/pdf-export");
       const blob = await buildPdf(editor.getHTML(), { marginPx: settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 94, lineSpacing: Number(settings.lineSpacing) || 1.6, headerText: settings.headerText, footerText: settings.footerText, differentFirstPage: settings.differentFirstPage, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, landscape: settings.orientation === "Paysage" });
-      const name = `${(docFileName.trim() || "Document_BERSA").replace(/[^a-zA-Z0-9_\-]/g, "_")}.pdf`;
+      const name = withDocumentExtension(docFileName, "pdf");
       const result = await saveDeviceFile(blob, name);
       if (result !== "cancelled") toast.success(result === "saved" ? "PDF enregistré." : result === "shared" ? "PDF transmis à votre appareil." : "PDF téléchargé.");
     } catch { toast.error("Création du PDF impossible."); }
@@ -950,7 +950,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `${docFileName || "Document_BERSA"}.docx`;
+      a.download = withDocumentExtension(docFileName, "docx");
       a.click();
       toast.success("Document Word téléchargé.");
     })(),
@@ -960,7 +960,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const blob = new Blob([editor.getText()], { type: "text/plain" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `${docFileName || "Document_BERSA"}.txt`;
+      a.download = withDocumentExtension(docFileName, "txt");
       a.click();
       toast.success("Fichier texte téléchargé.");
     })(),
@@ -969,7 +969,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const blob = new Blob([editor.getHTML()], { type: "text/html" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `${docFileName || "Document_BERSA"}.html`;
+      a.download = (docFileName || "Document_BERSA").trim().replace(/\.(?:docx?|pdf|txt|html?)$/i, "") + ".html";
       a.click();
       toast.success("Page web HTML téléchargée.");
     })(),
