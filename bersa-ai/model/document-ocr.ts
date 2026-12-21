@@ -277,7 +277,7 @@ async function runBersaDocumentOcrInternal(
               await retryPage.render({ canvas: retryCanvas, canvasContext: retryContext, viewport: retryViewport }).promise;
               const retryResult = await recognizeWithWorker(await getWorker(), retryCanvas);
               if (!retryResult.text.trim()) throw new Error("Aucun texte reconnu à la seconde tentative.");
-              const labelledRetryText = "[Page " + pageNumber + "]\\n" + retryResult.text.trim();
+              const labelledRetryText = "[Page " + pageNumber + "]\n" + retryResult.text.trim();
               const separatorLength = recognized.length ? 2 : 0;
               const remainingCharacters = maximumOutputCharacters - recognizedCharacters - separatorLength;
               if (remainingCharacters <= 0) {
