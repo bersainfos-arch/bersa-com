@@ -409,7 +409,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
         </div>
         <main className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {step === 1 && <section className="flex min-h-full flex-col justify-between gap-5">
-            <div className="space-y-1.5"><Label>{p.subject} *</Label><Textarea rows={3} value={subject} onChange={e => setSubject(e.target.value)} placeholder="Décrivez précisément le sujet, la question ou l'idée centrale…" /></div>
+            <div className="space-y-1.5"><Label>{p.subject} *</Label><Textarea rows={3} value={subject} onChange={e => setSubject(e.target.value)} placeholder="Sujet, question ou idée centrale…" /></div>
             {renderField(p.detail, detail, setDetail, p.detailPlaceholder)}
             <div className="grid grid-cols-1 gap-4">{fields.slice(0, 2).map((field, index) => <div key={field.label} className="space-y-1.5"><Label>{field.label}</Label><Textarea rows={3} value={specificValues[String(index)] ?? ""} onChange={e => setSpecificValues(current => ({ ...current, [String(index)]: e.target.value }))} placeholder={field.placeholder} /></div>)}</div>
           </section>}
