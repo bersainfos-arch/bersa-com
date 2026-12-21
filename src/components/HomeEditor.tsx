@@ -1191,7 +1191,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </div>
           <div className="flex min-w-0 items-center justify-end gap-1.5">
             <Button type="button" variant="ghost" size="sm" onClick={() => setShowSaveModal(true)} className="h-10 flex items-center gap-1.5 font-semibold text-primary-foreground text-xs bg-primary hover:bg-primary/90 rounded-lg px-2.5 shadow-sm shrink-0 whitespace-nowrap" title="Enregistrer le document (Word, PDF, Texte)">
-              <Save className="h-4 w-4" /><span>Enregistrer</span>
+              <Save className="h-4 w-4" /><span className="hidden min-[420px]:inline">Enregistrer</span>
             </Button>
             <AppShellMenuButton documentActions={documentMenuActions} />
           </div>
