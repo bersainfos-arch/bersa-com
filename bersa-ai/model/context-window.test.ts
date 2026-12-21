@@ -14,7 +14,7 @@ describe("BERSA Micro bounded conversation context", () => {
       { role: "assistant", content: "old-answer" },
       { role: "user", content: "latest-question" },
     ];
-    const fitted = fitBersaMessagesToContext(messages, 40, countCharacters);
+    const fitted = fitBersaMessagesToContext(messages, 25, countCharacters);
     expect(fitted).toEqual([
       { role: "system", content: "system" },
       { role: "user", content: "latest-question" },
