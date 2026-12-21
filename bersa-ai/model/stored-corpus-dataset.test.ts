@@ -93,7 +93,11 @@ describe("BERSA admitted stored dataset bridge", () => {
     const storage = { prefix: "corpus", corpusId: "dataset-one-pass-partitions" };
     const repeated = "La recherche scientifique analyse les données, les méthodes et les résultats. ";
     const makeRecord = (id: string): PreparedCorpusRecord => {
-      const text = repeated.repeat(18) + " Source unique " + id + ".";
+      // Put the source-specific identity at the beginning as well as the end.
+      // This makes the fixtures robust against accidental weak-hash collisions
+      // when long documents share an identical prefix.
+      const text = "Document scientifique distinct " + id + ". " + repeated.repeat(18)
+        + " Fin du document " + id + ".";
       return {
         id, title: "Source " + id, text, language: "fr", authorization: "cc-by",
         sourceUrl: "https://example.org/" + id, attribution: "Source attribuée",
@@ -101,9 +105,11 @@ describe("BERSA admitted stored dataset bridge", () => {
         split: "train", characterCount: text.length,
       };
     };
+    const records = [makeRecord("source-a"), makeRecord("source-b"), makeRecord("source-c")];
+    expect(new Set(records.map((record) => record.contentFingerprint)).size).toBe(3);
     await appendBersaPreparedCorpusBatch(store, storage, {
       dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 3,
-      records: [makeRecord("source-a"), makeRecord("source-b"), makeRecord("source-c")],
+      records,
       rejectedCount: 0,
     });
     const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
