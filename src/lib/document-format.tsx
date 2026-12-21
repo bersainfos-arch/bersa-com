@@ -112,16 +112,17 @@ const documentTypes: Record<DocumentType, { label: string; Icon: LucideIcon; col
 };
 
 export function getDocumentType(idOrLabel: string): DocumentType {
-  const value = idOrLabel.toLowerCase();
-  if (/(^|\b)(cv|curriculum)(\b|$)/.test(value)) return "cv";
-  if (/(lettre|courrier|administrat|mail)/.test(value)) return "letter";
-  if (/(affiche|flyer|poster|publicit)/.test(value)) return "poster";
-  if (/(invitation|faire-part|événement|evenement)/.test(value)) return "invitation";
+  const value = (idOrLabel || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[_-]+/g, " ");
+  // Identifiants de catégories BERSA et libellés visibles sont tous reconnus.
+  if (/(^|\\b)(cv|curriculum|resume)(\\b|$)/.test(value)) return "cv";
+  if (/(lettre|courrier|administratif|administrative|mail|letter)/.test(value)) return "letter";
+  if (/(affiche|flyer|poster|publicite)/.test(value)) return "poster";
+  if (/(invitation|faire part|evenement)/.test(value)) return "invitation";
   if (/(contrat|convention|accord)/.test(value)) return "contract";
-  if (/(jurid|plainte|requête|requete|acte|statut)/.test(value)) return "legal";
-  if (/(business|entreprise|affaire|commerce|plan d'affaires)/.test(value)) return "business";
-  if (/(mémoire|memoire|thèse|these|rapport|recherche|académ)/.test(value)) return "academic";
-  if (/(livre|ouvrage|manuel)/.test(value)) return "book";
+  if (/(jurid|plainte|requete|acte|statut|legal)/.test(value)) return "legal";
+  if (/(business|entreprise|affaire|commerce|plan d affaires)/.test(value)) return "business";
+  if (/(memoire|these|rapport|recherche|academ|academic)/.test(value)) return "academic";
+  if (/(livre|ouvrage|manuel|book)/.test(value)) return "book";
   return "generic";
 }
 
