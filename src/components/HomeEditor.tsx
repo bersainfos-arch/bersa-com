@@ -73,6 +73,18 @@ const withDocumentExtension = (value: string, extension: "docx" | "pdf" | "txt")
   return safe + "." + extension;
 };
 
+const downloadDocument = (blob: Blob, name: string) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+};
+
 export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const nav = useNavigate();
   const { quota, setQuota } = useDailyQuota();
@@ -968,32 +980,26 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     onSaveAs: () => setShowSaveModal(true),
     onSaveAsWord: () => void (async () => {
       if (!editor) return;
-      const { buildDocx } = await import("@/lib/docx-export");
-      const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = withDocumentExtension(docFileName, "docx");
-      a.click();
-      toast.success("Document Word téléchargé.");
+      try {
+        const { buildDocx } = await import("@/lib/docx-export");
+        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName });
+        const result = await saveDeviceFile(blob, withDocumentExtension(docFileName, "docx"));
+        if (result !== "cancelled") toast.success("Document Word téléchargé.");
+      } catch { toast.error("Export Word impossible. Le document reste ouvert."); }
     })(),
     onSaveAsPdf: () => void exportPdf(),
     onSaveAsTxt: () => void (async () => {
       if (!editor) return;
-      const blob = new Blob([editor.getText()], { type: "text/plain" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = withDocumentExtension(docFileName, "txt");
-      a.click();
-      toast.success("Fichier texte téléchargé.");
+      const blob = new Blob([editor.getText({ blockSeparator: "\n\n" })], { type: "text/plain;charset=utf-8" });
+      const result = await saveDeviceFile(blob, withDocumentExtension(docFileName, "txt"));
+      if (result !== "cancelled") toast.success("Fichier texte téléchargé.");
     })(),
     onSaveAsHtml: () => void (async () => {
       if (!editor) return;
-      const blob = new Blob([editor.getHTML()], { type: "text/html" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = (docFileName || "Document_BERSA").trim().replace(/\.(?:docx?|pdf|txt|html?)$/i, "") + ".html";
-      a.click();
-      toast.success("Page web HTML téléchargée.");
+      const blob = new Blob([attachLayout(editor.getHTML(), layoutOf())], { type: "text/html;charset=utf-8" });
+      const name = (docFileName || "Document_BERSA").trim().replace(/\.(?:docx?|pdf|txt|html?)$/i, "") + ".html";
+      const result = await saveDeviceFile(blob, name);
+      if (result !== "cancelled") toast.success("Page web HTML téléchargée.");
     })(),
     onNewDoc: () => {
       if (!editor) return;
