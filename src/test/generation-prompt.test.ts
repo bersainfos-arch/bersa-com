@@ -67,7 +67,7 @@ describe('buildGenerationPrompt', () => {
     expect(prompt).toContain('PISTES À CONTRÔLER, NON VALIDATION AUTOMATIQUE');
     expect(prompt).toContain('https://doi.org/10.0000/example');
     expect(prompt).toContain('https://example.org/source');
-    expect(prompt).toContain('ne constitue pas une preuve');
+    expect(prompt).toContain('pas une preuve que le contenu intégral a été consulté');
     expect(prompt).toContain('Ne jamais déclarer une source');
   });
 
