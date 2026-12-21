@@ -32,6 +32,10 @@ export type PageSettings = {
   showRevisions?: boolean;
   showMarks?: boolean;
   differentFirstPage?: boolean;
+  headerDistance?: string;
+  footerDistance?: string;
+  firstHeaderText?: string;
+  firstFooterText?: string;
   zoom: string;
   ruler: boolean;
   watermark: string;
@@ -431,6 +435,8 @@ export function EditorRibbon({
             <Button type="button" size="sm" variant={settings.pageBorder ? "secondary" : "ghost"} className="h-8 text-xs" onClick={() => setSettings(s => ({ ...s, pageBorder: !s.pageBorder }))}><Columns className="w-4 h-4 mr-1" />Bordure de page</Button>
             <Button type="button" size="sm" variant={settings.watermark ? "secondary" : "ghost"} className="h-8 text-xs" onClick={() => { const value = window.prompt("Texte du filigrane :", settings.watermark); if (value !== null) setSettings(s => ({ ...s, watermark: value.trim() })); }}>Filigrane</Button>
             <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "ghost"} className="h-8 text-xs" onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
+            <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">En-tête <select aria-label="Distance de l’en-tête depuis le bord" className="h-8 rounded-md border border-input bg-background px-1 text-xs" value={settings.headerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, headerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+            <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">Pied <select aria-label="Distance du pied depuis le bord" className="h-8 rounded-md border border-input bg-background px-1 text-xs" value={settings.footerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, footerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
             <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => void cropImage()}>✂ Rogner l'image</Button>
             <label className="flex items-center gap-1 text-xs text-muted-foreground">Couleur de page<input aria-label="Couleur de page" type="color" className="h-7 w-8 rounded border border-input" value={settings.pageColor || "#ffffff"} onChange={e => setSettings(s => ({ ...s, pageColor: e.target.value }))} /></label>
             <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { const f = window.prompt("Équation (ex. x^2 + y_1 = sqrt(a))"); if (!f) return; const html = f.replace(/[<>&]/g, "").replace(/sqrt\(([^)]*)\)/g, "√($1)").replace(/\^(\w+)/g, "<sup>$1</sup>").replace(/_(\w+)/g, "<sub>$1</sub>"); editor.chain().focus().insertContent(`<em>${html}</em> `).run(); }}>∑ Équation</Button>
