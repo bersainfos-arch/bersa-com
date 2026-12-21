@@ -114,6 +114,7 @@ export function createBersaTokenizerCheckpointAdapter(
       await store.put(key, new TextEncoder().encode(JSON.stringify(validated)), {
         "content-type": "application/json",
         "bersa-format": "tokenizer-training-checkpoint-v1",
+        "bersa-mutable": "true",
       });
     },
   };
