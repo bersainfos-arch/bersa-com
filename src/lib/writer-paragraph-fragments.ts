@@ -31,6 +31,14 @@ export function splitTextblockPreservingMarks(
     if (offset > cursor && offset < next && !child.isText) {
       throw new RangeError("La coupure ne peut pas traverser un nœud inline atomique.");
     }
+    if (child.isText && offset > cursor && offset < next) {
+      const localOffset = offset - cursor;
+      const previous = child.text?.charCodeAt(localOffset - 1) ?? 0;
+      const current = child.text?.charCodeAt(localOffset) ?? 0;
+      if (previous >= 0xd800 && previous <= 0xdbff && current >= 0xdc00 && current <= 0xdfff) {
+        throw new RangeError("La coupure ne peut pas séparer les deux unités d'un caractère Unicode.");
+      }
+    }
     cursor = next;
   });
 
