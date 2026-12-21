@@ -109,8 +109,8 @@ function Page() {
       <PageHeader title="Bibliothèque BERSA" />
       <PublicationSlideshow label="Derniers ouvrages" items={books.map(b=>({id:b.id,title:b.title,subtitle:b.author??"",image:covers[b.id],created_at:b.created_at}))}/>
       <div className="mx-auto max-w-6xl px-4"><AuthorProfiles/></div>
-      <div className="mx-auto max-w-6xl px-4 pt-6"><BookPublication onSaved={() => setReload(n => n + 1)} />{owned.length > 0 && <section className="mt-5"><h2 className="text-2xl">Mes publications</h2><div className="divide-y">{owned.map(b => <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span>{b.title} · {b.status === "pending" ? "En attente de vérification" : b.status === "published" ? "Publié" : "Refusé"}</span>{b.file_path && <Button size="sm" variant="outline" onClick={() => void download(b.id)}>Mon fichier</Button>}</div>)}</div></section>}</div>
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1fr_380px]">
+      <div className="mx-auto max-w-6xl px-4 pt-3"><BookPublication onSaved={() => setReload(n => n + 1)} />{owned.length > 0 && <section className="mt-5"><h2 className="text-2xl">Mes publications</h2><div className="divide-y">{owned.map(b => <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span>{b.title} · {b.status === "pending" ? "En attente de vérification" : b.status === "published" ? "Publié" : "Refusé"}</span>{b.file_path && <Button size="sm" variant="outline" onClick={() => void download(b.id)}>Mon fichier</Button>}</div>)}</div></section>}</div>
+      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-4 lg:grid-cols-[1fr_340px]">
         <div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant={filter ? "outline" : "default"} onClick={() => setFilter(null)}>{lang === "fr" ? "Tous" : "All"}</Button>
@@ -121,7 +121,7 @@ function Page() {
             ))}
           </div>
           {list.length === 0 && <p className="mt-6 text-muted-foreground">Aucun ouvrage dans ce rayon pour le moment.</p>}
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((b) => (
               <div key={b.id} className="min-w-0 overflow-hidden rounded-xl bg-white p-3">
                 <div className="mb-2 flex items-start gap-2"><div className="min-w-0 flex-1 break-words font-semibold">{b.title}</div><ItemShareMenu id={`livre-${b.id}`} title={b.title} path="/bibliotheque" /></div>
