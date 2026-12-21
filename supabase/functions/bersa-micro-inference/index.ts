@@ -151,7 +151,10 @@ async function loadEngine(versionId: string, expectedStatus: "candidate" | "acti
       "BERSA model manifest mismatch: model=" + manifest.modelName
       + ", parameters=" + manifest.totalParameterCount
       + ", expectedModel=" + MODEL_NAME
-      + ", expectedParameters=" + expectedParameterCount + ".",
+      + ", expectedParameters=" + expectedParameterCount
+      + ", tensors=" + manifest.tensors.map((tensor) =>
+        tensor.name + "[" + tensor.shape.join("x") + "]=" + tensor.byteLength
+      ).join(";") + ".",
     );
   }
 
