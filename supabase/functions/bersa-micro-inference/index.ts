@@ -370,20 +370,23 @@ Deno.serve(async (request: Request): Promise<Response> => {
       const loadStartedAt = Date.now();
       const engine = await getCandidateEngine(payload.versionId);
       const loadMilliseconds = Date.now() - loadStartedAt;
+      const options = generationOptions(
+        engine.tokenizer,
+        Math.min(MAX_NEW_TOKENS, Number(payload.maxTokens) || 32),
+        Number.isFinite(payload.temperature) ? Number(payload.temperature) : 0.2,
+      );
+      const maximumPromptTokens = Math.max(
+        1, BERSA_MICRO_CONFIG.maximumSequenceLength - options.maxNewTokens,
+      );
       const fittedMessages = fitBersaMessagesToContext(
         messages,
-        BERSA_MICRO_CONFIG.maximumSequenceLength,
+        maximumPromptTokens,
         (candidate) => 1 + engine.tokenizer.encode(buildPrompt(candidate)).length,
       );
       if (!fittedMessages) {
         return jsonResponse({ error: "System instructions and the latest message exceed the BERSA-MICRO context window." }, 413);
       }
       const promptTokenIds = [2, ...engine.tokenizer.encode(buildPrompt(fittedMessages))];
-      const options = generationOptions(
-        engine.tokenizer,
-        Math.min(MAX_NEW_TOKENS, Number(payload.maxTokens) || 32),
-        Number.isFinite(payload.temperature) ? Number(payload.temperature) : 0.2,
-      );
       if (payload.mode === "candidate_smoke") {
         const generationStartedAt = Date.now();
         const generated = await withInferenceQueue(async () =>
@@ -462,16 +465,19 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (!activeVersionId) return jsonResponse({ error: "No independently validated BERSA-MICRO version is active." }, 503);
     const messages = validateMessages(payload.messages);
     const engine = await getActiveEngine(activeVersionId);
+    const options = generationOptions(engine.tokenizer, payload.maxTokens, payload.temperature);
+    const maximumPromptTokens = Math.max(
+      1, BERSA_MICRO_CONFIG.maximumSequenceLength - options.maxNewTokens,
+    );
     const fittedMessages = fitBersaMessagesToContext(
       messages,
-      BERSA_MICRO_CONFIG.maximumSequenceLength,
+      maximumPromptTokens,
       (candidate) => 1 + engine.tokenizer.encode(buildPrompt(candidate)).length,
     );
     if (!fittedMessages) {
       return jsonResponse({ error: "System instructions and the latest message exceed the BERSA-MICRO context window." }, 413);
     }
     const promptTokenIds = [2, ...engine.tokenizer.encode(buildPrompt(fittedMessages))];
-    const options = generationOptions(engine.tokenizer, payload.maxTokens, payload.temperature);
     let cancelled = false;
     let iterator: AsyncGenerator<{ tokenId: number }, unknown, unknown> | null = null;
     const stream = new ReadableStream<Uint8Array>({
