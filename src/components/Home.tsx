@@ -376,7 +376,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
           <Link to={catalog ? "/" : "/modeles"} className="shrink-0 text-primary font-semibold text-sm flex items-center">{catalog ? "Accueil" : "Voir tout"}<ChevronRight className="w-4 h-4" /></Link>
         </div>
         {catalog && <div className="mb-4 flex gap-2 overflow-x-auto pb-2">{["Tous", ...TEMPLATE_DOMAINS].map(d => <Button key={d} size="sm" variant={domain === d ? "default" : "outline"} className="shrink-0" onClick={() => setDomain(d)}>{d}</Button>)}</div>}
-          <div className={catalog ? "grid grid-cols-2 gap-3 sm:grid-cols-4" : "grid grid-cols-2 gap-2 sm:grid-cols-4"}>
+          <div className={catalog ? "grid grid-cols-2 gap-3 sm:grid-cols-4" : "flex gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}>
           {displayedTemplates.map(tmpl => {
             const Icon = tmpl.icon;
             return (
@@ -386,8 +386,8 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
                 onClick={() => handleOpenTemplate(tmpl)}
                 className={
                   (tmpl.id in PANEL_BANDS || tmpl.id === "cv")
-                    ? "group relative h-[156px] min-w-0 overflow-hidden rounded-xl p-0 whitespace-normal bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col text-left"
-                    : "relative h-[132px] min-w-0 overflow-hidden flex flex-col justify-between items-start gap-1 rounded-xl p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+                    ? (catalog ? "group relative h-[156px] min-w-0 overflow-hidden rounded-xl p-0 whitespace-normal bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col text-left" : "group relative h-[136px] w-[40%] min-w-[40%] max-w-[40%] shrink-0 snap-start overflow-hidden rounded-xl p-0 whitespace-normal bg-white shadow-sm hover:shadow-md transition-all flex flex-col text-left")
+                    : (catalog ? "relative h-[132px] min-w-0 overflow-hidden flex flex-col justify-between items-start gap-1 rounded-xl p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all" : "relative h-[136px] w-[40%] min-w-[40%] max-w-[40%] shrink-0 snap-start overflow-hidden flex flex-col justify-between items-start gap-1 rounded-xl p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md transition-all")
                 }
               >
                 {(tmpl.id === "cv" || tmpl.id in PANEL_BANDS) && <span className="absolute right-2 top-2 z-20 rounded-xl bg-white/95 p-0.5 shadow-md"><DocumentTypeIcon type={getDocumentType(tmpl.id + " " + tmpl.label)} className="h-8 w-8 rounded-lg" /></span>}
