@@ -67,6 +67,11 @@
       "id": "support-pedagogique",
       "label": "Cours et support pédagogique",
       "prompt": "docs/prompts/support-pedagogique/PROMPT.md"
+    },
+    {
+      "id": "cv-professionnel",
+      "label": "CV professionnel et profil de candidature",
+      "prompt": "docs/prompts/cv-professionnel/PROMPT.md"
     }
   ],
   "automationContract": {
