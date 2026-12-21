@@ -78,13 +78,20 @@ export function parseGeneratedPlan(raw: string): PlanSection[] {
       return title ? [{ title, level }] : [];
     });
   }
-  const sections: PlanSection[] = candidates.flatMap((candidate, index) => {
+  const hierarchy: PlanSection[] = [];
+  const sections: PlanSection[] = [];
+  candidates.forEach((candidate, index) => {
     const title = typeof candidate === "string" ? candidate.trim()
       : typeof candidate.title === "string" ? candidate.title.trim() : "";
-    if (!title) return [];
+    if (!title) return;
     const rawLevel = typeof candidate === "string" ? 1 : Number(candidate.level ?? 1);
     const level = Number.isInteger(rawLevel) ? Math.min(6, Math.max(1, rawLevel)) : 1;
-    return [{ id: makeId(index, title), title, level, parentId: null, order: index }];
+    while (hierarchy.length && hierarchy[hierarchy.length - 1].level >= level) hierarchy.pop();
+    const id = makeId(index, title);
+    const parentId = hierarchy[hierarchy.length - 1]?.id ?? null;
+    const section: PlanSection = { id, title, level, parentId, order: sections.length };
+    sections.push(section);
+    hierarchy.push(section);
   });
   const validation = validateApprovedPlan(sections);
   if (!validation.valid) throw new Error(`Le plan généré est invalide : ${validation.errors.join(" ")}`);
