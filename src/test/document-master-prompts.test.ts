@@ -31,7 +31,7 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentMasterPrompt('lettre_mission', '', 'administratif')).toContain('DOCUMENT ADMINISTRATIF');
     expect(getDocumentMasterPrompt('contrat_prestation', '', 'juridique')).toContain('DOCUMENT JURIDIQUE');
     expect(getDocumentMasterPrompt('syllabus')).toContain('SUPPORT PÉDAGOGIQUE');
-    expect(getDocumentMasterPrompt('rapport_recherche')).toContain('RAPPORT D’ÉTUDE');
+    expect(getDocumentMasterPrompt('rapport_recherche')).toContain('RAPPORT D'ÉTUDE');
   });
 
   it('construit des plans adaptés aux alias de documents et au genre scientifique', () => {
