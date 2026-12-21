@@ -72,7 +72,7 @@ function Settings() {
       <div className="mx-auto max-w-3xl divide-y px-4 py-6">
                 {/* Espace Gestion Administrateur (Réservé à dieudonnedjoma@gmail.com) */}
         {isAdmin && (
-          <section className="py-5 bg-amber-50/70 -mx-4 px-4 rounded-xl border border-amber-300">
+          <section className="py-5 bg-amber-50/50 -mx-4 px-4 rounded-xl">
             <div className="flex items-center gap-2 text-amber-900">
               <ShieldCheck className="h-5 w-5 text-amber-700" />
               <h2 className="text-xl font-bold">Espace de gestion administrateur</h2>
@@ -90,7 +90,7 @@ function Settings() {
         )}
         {/* Profil */}
         <section className="py-5">
-          <h2 className="text-xl font-bold text-slate-900">Profil</h2>
+          <h2 className="text-lg font-semibold text-slate-900">Profil</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Gérez vos informations personnelles et votre biographie.
           </p>
@@ -106,7 +106,7 @@ function Settings() {
         <section className="py-5">
           <div className="flex items-center gap-2">
             <Type className="h-5 w-5 text-blue-600" />
-            <h2 className="text-xl font-bold text-slate-900">Taille du texte de l'application</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Taille du texte de l'application</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
             Ajustez la taille d'affichage de toute l'application pour un meilleur confort visuel.
@@ -141,7 +141,7 @@ function Settings() {
 
         {/* Partage */}
         <section className="py-5">
-          <h2 className="text-xl font-bold text-slate-900">Partage</h2>
+          <h2 className="text-lg font-semibold text-slate-900">Partage</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               onClick={() =>
@@ -166,7 +166,7 @@ function Settings() {
 
         {/* Langues */}
         <section className="py-5">
-          <h2 className="text-xl font-bold text-slate-900">Langue de l'interface</h2>
+          <h2 className="text-lg font-semibold text-slate-900">Langue de l'interface</h2>
           <p className="text-xs text-slate-500 mt-1 mb-3">
             Choisissez parmi nos 25 langues intégrées.
           </p>
@@ -175,7 +175,7 @@ function Settings() {
 
         {/* Téléchargement / PWA */}
         <section className="py-5">
-          <h2 className="text-xl font-bold text-slate-900">Application mobile</h2>
+          <h2 className="text-lg font-semibold text-slate-900">Application mobile</h2>
           <Button
             className="mt-3"
             variant="outline"
@@ -198,7 +198,7 @@ function Settings() {
 
         {/* Support */}
         <section className="py-5">
-          <h2 className="text-xl font-bold text-slate-900">Contact & Support</h2>
+          <h2 className="text-lg font-semibold text-slate-900">Contact & Support</h2>
           <Button asChild variant="link" className="px-0">
             <a href="mailto:bersainfos@gmail.com">
               <Mail className="h-4 w-4 mr-2" />
