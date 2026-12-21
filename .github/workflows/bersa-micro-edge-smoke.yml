@@ -5,6 +5,12 @@ on:
     workflows: ["BERSA — Entraînement pilote MICRO (Supabase)"]
     types: [completed]
     branches: [icon-512.png]
+  # Re-test the currently validated candidate whenever this smoke contract changes.
+  # The default candidate ID is explicit below; no activation or promotion occurs.
+  push:
+    branches: [icon-512.png]
+    paths:
+      - ".github/workflows/bersa-micro-edge-smoke.yml"
   workflow_dispatch:
     inputs:
       version_id:
