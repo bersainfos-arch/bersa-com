@@ -66,18 +66,20 @@ describe("prototype isolé des feuilles Writer", () => {
       }
     });
     expect(textPositions.map(item => item.text)).toEqual(["Alpha", "Bêta"]);
+    const firstText = textPositions[0]!;
+    const secondText = textPositions[1]!;
 
     const selection = TextSelection.create(
       editor.state.doc,
-      textPositions[0].from,
-      textPositions[1].to,
+      firstText.from,
+      secondText.to,
     );
     editor.view.dispatch(editor.state.tr.setSelection(selection));
 
-    expect(editor.state.selection.from).toBe(textPositions[0].from);
-    expect(editor.state.selection.to).toBe(textPositions[1].to);
+    expect(editor.state.selection.from).toBe(firstText.from);
+    expect(editor.state.selection.to).toBe(secondText.to);
     expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("AlphaBêta");
-    editor.view.dispatch(editor.state.tr.insertText("!", textPositions[1].from));
+    editor.view.dispatch(editor.state.tr.insertText("!", secondText.from));
     expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("Alpha!Bêta");
     expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
     expect(
