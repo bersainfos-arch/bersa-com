@@ -2316,3 +2316,50 @@ img, video, canvas, iframe, table { max-width: 100%; }
     zoom: 1 !important;
   }
 }
+
+/* BERSA Writer — une coupure est un espace de pagination mesuré, jamais un bloc extensible.
+   AutoPages calcule la hauteur exacte entre la position du curseur et la prochaine feuille.
+   Le séparateur ne grandit pas avec le contenu et ne remplace pas la surface éditable. */
+.home-editor .bersa-writer-workspace .home-paper-content .home-ai-sheet
+.auto-page-gap:not(.auto-table-page-gap) {
+  display: block !important;
+  box-sizing: border-box !important;
+  flex: 0 0 var(--writer-gap-height) !important;
+  height: var(--writer-gap-height) !important;
+  min-height: var(--writer-gap-height) !important;
+  max-height: var(--writer-gap-height) !important;
+  padding: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+.home-editor .bersa-writer-workspace .home-paper-content .home-ai-sheet
+.auto-page-gap:not(.auto-table-page-gap)::after {
+  content: "" !important;
+  position: absolute !important;
+  left: calc(-1 * var(--writer-page-bleed, 0px)) !important;
+  right: calc(-1 * var(--writer-page-bleed, 0px)) !important;
+  top: calc(var(--gap-rest, 0px) + var(--pad-y, 40px)) !important;
+  bottom: auto !important;
+  height: 16px !important;
+  background: var(--editor-desk, #e2e8f0) !important;
+  border-top: 1px solid rgba(100,116,139,.28) !important;
+  border-bottom: 1px solid rgba(100,116,139,.28) !important;
+  box-shadow: 0 2px 4px rgba(15,23,42,.10), 0 -2px 4px rgba(15,23,42,.08) !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .home-paper-content .home-ai-sheet
+  .auto-page-gap:not(.auto-table-page-gap) {
+    display: block !important;
+    flex: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+}
+
