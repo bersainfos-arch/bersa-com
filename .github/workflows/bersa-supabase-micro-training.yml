@@ -6,7 +6,6 @@ on:
     paths:
       - "bersa-ai/model/dataset.ts"
       - "bersa-ai/model/dataset.test.ts"
-      - "bersa-ai/scripts/validate-supabase-micro-candidate.ts"
       - ".github/workflows/bersa-supabase-micro-training.yml"
   workflow_dispatch:
     inputs:
