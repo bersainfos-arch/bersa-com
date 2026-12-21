@@ -12,6 +12,7 @@ import documentJuridique from '../../../docs/prompts/document-juridique/PROMPT.m
 import businessPlan from '../../../docs/prompts/business-plan-projet/PROMPT.md?raw';
 import supportPedagogique from '../../../docs/prompts/support-pedagogique/PROMPT.md?raw';
 import cvProfessionnel from '../../../docs/prompts/cv-professionnel/PROMPT.md?raw';
+import communicationVisuelle from '../../../docs/prompts/communication-visuelle/PROMPT.md?raw';
 
 const DOCUMENT_MASTER_PROMPTS = {
   theseDoctorat,
@@ -28,6 +29,7 @@ const DOCUMENT_MASTER_PROMPTS = {
   businessPlan,
   supportPedagogique,
   cvProfessionnel,
+  communicationVisuelle,
 } as const;
 
 function normalizeDocumentPromptKey(value: string): string {
@@ -53,6 +55,7 @@ export function getDocumentMasterPrompt(typeId: string, academicLevel = '', cate
   else if (/rapport_stage|stage_report/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportStage;
   else if (/rapport_recherche|rapport_pro|rapport_activite|etude_cas|evaluation_report/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportRecherche;
   else if (/cv|curriculum|resume|profil_professionnel/.test(id) || group === 'cv') prompt = DOCUMENT_MASTER_PROMPTS.cvProfessionnel;
+  else if (/affiche|flyer|depliant|invitation|carte_visite|certificat_reussite/.test(id) || /affiches|flyers|invitations/.test(group)) prompt = DOCUMENT_MASTER_PROMPTS.communicationVisuelle;
   else if (/business_plan|plan_affaires|plan_entreprise/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.businessPlan;
   else if (/juridique|contrat|statuts|mise_en_demeure|proces_verbal_ag|requete|conclusions/.test(group + '_' + id)) prompt = DOCUMENT_MASTER_PROMPTS.documentJuridique;
   else if (/administratif|correspondance|lettre|note_de_service|convocation|circulaire|proces_verbal/.test(group + '_' + id)) prompt = DOCUMENT_MASTER_PROMPTS.documentAdministratif;
@@ -145,6 +148,11 @@ Identifier la juridiction et le régime applicables, puis choisir la structure a
   if (/administratif|correspondance/.test(group + '_' + id) || /lettre|note_de_service|convocation|circulaire|proces_verbal/.test(id)) {
     return `Sujet : "${title}". Type : document administratif.
 Identifier administration, émetteur, destinataire, compétence, objet et modèle officiel. Choisir la structure adaptée : lettre, note de service, note de synthèse, procès-verbal, compte rendu, rapport, circulaire, convocation ou recours. Ne jamais imposer introduction, chapitres ou bibliographie à une correspondance administrative. Ne jamais inventer signature, cachet, référence, décision, quorum, date ou fondement juridique. Marquer les champs manquants [À COMPLÉTER].`;
+  }
+
+  if (/affiche|flyer|depliant|invitation|carte_visite|certificat_reussite/.test(id) || /affiches|flyers|invitations/.test(group)) {
+    return `Sujet : "${title}". Type : support de communication visuelle.
+Identifier le support exact, le public, l'objectif, le format, les informations confirmées, la charte et le canal de diffusion. Organiser le contenu par zones ou panneaux : titre, message principal, informations pratiques, offre ou programme, appel à l'action et contacts selon le support. Pour une invitation, faire ressortir hôte, événement, date, heure, lieu et RSVP. Pour un certificat, utiliser uniquement les faits et signataires autorisés. Ne jamais inventer prix, date, intervenant, adresse, signature, cachet ou numéro. Retourner le texte prêt à placer et les champs restant à compléter.`;
   }
 
   if (/cv|curriculum|resume|profil_professionnel/.test(id) || group === 'cv') {
