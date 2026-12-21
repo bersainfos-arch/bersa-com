@@ -96,6 +96,25 @@ describe("BERSA JSONL durable ingestion", () => {
     expect(stored[0]?.sourceMetadata).toEqual(sourceMetadata);
   });
 
+  it("ingests a document above one million characters with the ten-million default", async () => {
+    const store = new MemoryStore();
+    const sourceUrl = "https://example.org/large-default-document";
+    const base = JSON.parse(await document("large-default", "unknown", sourceUrl)) as Record<string, unknown>;
+    const paragraphA = "Le document présente les règles de droit administratif et les principes de fonctionnement des institutions publiques. ";
+    const paragraphB = "La procédure garantit la motivation des décisions, la transparence et le contrôle juridictionnel des actes. ";
+    let text = "";
+    while (text.length < 1_000_100) text += paragraphA + paragraphB;
+    base["text"] = text.slice(0, 1_000_100);
+    const report = await ingestBersaDossierJsonlToStore("science", source([JSON.stringify(base)]), {
+      store,
+      storage: { prefix: "corpus", corpusId: "large-default-document" },
+      recordsPerBatch: 1,
+    });
+    expect(report.newlyAcceptedRecords).toBe(1);
+    const stored = await readBersaPreparedCorpusBatch(store, report.manifest.batches[0]!.contentKey);
+    expect(stored[0]?.text.length).toBe(1_000_100);
+  });
+
   it("persists rejection reasons without publishing an empty training batch", async () => {
     const store = new MemoryStore();
     const report = await ingestBersaDossierJsonlToStore("science", source([
