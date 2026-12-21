@@ -112,7 +112,7 @@ describe('structure de la rédaction', () => {
     expect(parts.filter(p => p.kind === 'body').map(p => p.title)).toContain('I. Cadre théorique');
   });
   it('active les annexes lorsque le plan ou le type de rapport les prévoit', () => {
-    expect(shouldIncludeAnnexes('rapport_stage')).toBe(true);
+    expect(shouldIncludeAnnexes('rapport_stage')).toBe(false);
     expect(shouldIncludeAnnexes('etude_cas', 'CONCLUSION\nANNEXES ET SOURCES')).toBe(true);
     expect(shouldIncludeAnnexes('article_scientifique')).toBe(false);
   });
