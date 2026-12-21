@@ -765,6 +765,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         toast.info("Enregistrement annulé. Votre document reste ouvert.");
         return;
       }
+      setShowSaveModal(false);
 
       // La copie cloud est facultative : une panne réseau ne doit jamais
       // annuler ni empêcher l'enregistrement local déjà effectué.
@@ -793,7 +794,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         toast.warning("Fichier enregistré sur l’appareil ; sauvegarde en ligne non vérifiée.");
       }
 
-      setShowSaveModal(false);
       if (result === "saved") toast.success("Document enregistré dans le dossier choisi. Votre feuille reste ouverte.");
       else if (result === "shared") toast.success("Document transmis depuis le menu de partage. Votre feuille reste ouverte.");
       else toast.success("Document téléchargé sur l’appareil (dossier Téléchargements). Votre feuille reste ouverte.");
