@@ -2153,3 +2153,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
     display: none !important;
   }
 }
+
+
+/* BERSA Writer — hauteur dynamique des séparateurs de pages calculée par AutoPages. */
+.home-editor .home-paper-content .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap) {
+  height: var(--writer-gap-height, auto) !important;
+}
