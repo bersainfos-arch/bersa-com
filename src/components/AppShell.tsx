@@ -191,7 +191,7 @@ export function AppShell({
                   {/* Actions du document actif (comme dans les 3 points des documents récents) */}
                   {documentActions && (
                     <>
-                      <DropdownMenuLabel className="font-serif text-xs font-bold text-[#0a192f] uppercase tracking-wider px-2 py-1 flex items-center justify-between">
+                      <DropdownMenuLabel className="text-xs font-bold text-[#0a192f] uppercase tracking-wider px-2 py-1 flex items-center justify-between">
                         <span>Options Document</span>
                         <span className="text-[10px] text-amber-600 font-sans font-semibold">Atelier</span>
                       </DropdownMenuLabel>
@@ -308,7 +308,7 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
   return (
     <div className="bg-royal-gradient px-4 py-6 text-royal-foreground md:py-8">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-bold md:text-4xl">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
         {title.includes("BERSA") && <p className="mt-1 font-display text-sm text-gold">Berceau du Savoir</p>}
         {subtitle && <p className="mt-1 max-w-2xl text-xs opacity-85 md:text-sm">{subtitle}</p>}
         <div className="mt-3 h-0.5 w-12 rounded bg-gold" />
