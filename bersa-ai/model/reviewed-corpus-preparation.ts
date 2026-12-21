@@ -1,3 +1,4 @@
+import { BERSA_MAX_DOCUMENT_CHARACTERS } from "./document-limits";
 /**
  * Provenance-preserving BERSA corpus import preparation.
  *
@@ -50,7 +51,7 @@ export async function createBersaCorpusCandidateId(dossierId: string, canonicalU
  */
 export async function prepareBersaCorpusImport(
   inputs: readonly BersaCorpusImportInput[],
-  maximumCharactersPerRecord = 1_000_000,
+  maximumCharactersPerRecord = BERSA_MAX_DOCUMENT_CHARACTERS,
 ): Promise<CorpusPreparationReport> {
   if (!Number.isSafeInteger(maximumCharactersPerRecord) || maximumCharactersPerRecord < 40) {
     throw new Error("BERSA corpus maximum record length must be at least 40 characters.");
