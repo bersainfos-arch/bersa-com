@@ -1,0 +1,77 @@
+# BERSA Writer — refonte de la pagination en pages physiques
+
+Statut : proposition technique isolée, non activée dans l’éditeur de production.
+
+Branche de travail : `writer-pagination-foundation`  
+Base : `beada6dbde8ddecd09e8646fe6870255a59f8aab`
+
+## Diagnostic vérifié
+
+L’éditeur courant utilise un seul éditeur Tiptap/ProseMirror dont le document racine contient les blocs du document. `AutoPages` mesure les éléments DOM et injecte des `Decoration.widget` (`.auto-page-gap`) pour dessiner les coupures. Ces widgets ne sont pas des pages éditables indépendantes et ne constituent pas une structure persistée.
+
+`WriterPaper` affiche les en-têtes, pieds, notes et numéros dans une couche absolue distincte, positionnée à partir du nombre de pages et d’un pas fixe. L’export PDF reconstruit encore ses propres pages à partir des nœuds HTML. Il existe donc trois représentations de pagination : décorations à l’écran, couche de marges, reconstruction PDF.
+
+Conséquence : corriger uniquement le CSS ne peut pas rendre les pages indépendantes. Une nouvelle pagination doit avoir une source de vérité commune.
+
+## Architecture cible
+
+1. Introduire une représentation canonique du document paginé, indépendante du DOM :
+   - un document logique conserve le contenu et les attributs Tiptap ;
+   - un plan de pagination calculé décrit les pages, leurs blocs et les positions de coupure ;
+   - les dimensions physiques viennent d’une seule fonction (format, orientation, marges, zone réservée aux notes).
+2. Rendre chaque page comme un conteneur de dimensions physiques fixes, avec son propre espace de contenu, son en-tête, son pied et ses notes.
+3. Garder une seule transaction éditoriale cohérente pendant la première phase : la pagination visuelle ne doit jamais déplacer le curseur, modifier le texte ou ajouter du contenu fictif dans le document.
+4. Séparer le calcul de pagination du rendu React/ProseMirror. Le calcul doit être déterministe à partir des mesures fournies et testable sans navigateur.
+5. Faire consommer le même plan par l’aperçu, l’impression et l’export PDF. L’export ne doit plus recalculer une pagination différente.
+
+## Règles de compatibilité indispensables
+
+- Les documents HTML/JSON déjà enregistrés doivent rester ouvrables sans conversion destructive.
+- Les marques, styles, liens, signets, commentaires, révisions, notes, images, tableaux et sauts manuels doivent être conservés.
+- Les paragraphes longs doivent pouvoir se poursuivre à une coupure de ligne sans perte de caractères ni duplication.
+- Les tableaux ne doivent pas être coupés au milieu d’une rangée ; une rangée plus haute que la zone imprimable doit rester traitée explicitement.
+- Les blocs indivisibles (image, figure, bloc conservé) doivent être déplacés ou signalés, jamais tronqués silencieusement.
+- Les pages vides intentionnelles doivent être distinguées des pages ajoutées par erreur.
+- Le redimensionnement mobile et le zoom ne doivent jamais changer les dimensions logiques du papier.
+- Le collage, annulation/rétablissement, sélection, navigation clavier et sauvegarde automatique doivent continuer à fonctionner.
+
+## Séquence d’implémentation
+
+### Phase A — modèle et mesures (sans modifier le rendu en production)
+- Définir les types `PageGeometry`, `PaginationBlock`, `PageSlice` et `PaginationPlan`.
+- Écrire un calcul pur qui reçoit les hauteurs mesurées, la géométrie, les contraintes de conservation et les sauts manuels.
+- Ajouter des tests de limites : contenu vide, bloc exactement à la limite, bloc trop haut, paragraphe fractionnable, tableau, note, saut manuel final, A4/A5/Letter, paysage.
+- Vérifier que le plan couvre chaque position du document une fois et une seule.
+
+### Phase B — rendu expérimental
+- Créer un composant de pages isolé derrière un drapeau de développement.
+- Ne pas supprimer `AutoPages` ni modifier l’éditeur existant tant que l’expérience n’a pas passé les tests.
+- Comparer visuellement les dimensions et les positions des coupures sur 360, 390 et 430 px, puis sur écran large.
+
+### Phase C — intégration éditoriale
+- Traiter explicitement les sélections traversant plusieurs pages, les transactions de découpage/fusion et la navigation entre pages.
+- Migrer les en-têtes/pieds/notes vers le plan partagé sans perdre les champs éditables.
+- Tester ouverture, édition, sauvegarde, fermeture et réouverture de documents existants.
+
+### Phase D — impression et livraison
+- Faire utiliser le plan partagé par l’impression et le PDF.
+- Tester les pages avec texte, tableaux, images, notes, orientation paysage et pages suivantes vides.
+- Déployer seulement après CI verte et contrôle visuel mobile réel.
+
+## Critères de feu vert
+
+Le feu vert est interdit tant que tous les points suivants ne sont pas démontrés :
+
+- chaque feuille possède la même largeur et hauteur physique que le format choisi ;
+- le fond du bureau et les séparateurs ne font pas partie de la surface éditable ;
+- aucune grande zone blanche extensible parasite ne remplace une feuille ;
+- le contenu n’est ni perdu, ni dupliqué, ni tronqué lors des coupures ;
+- la saisie et le curseur restent stables au passage d’une page à l’autre ;
+- tableaux, images, notes, en-têtes, pieds et numéros restent correctement positionnés ;
+- les anciens documents sont compatibles ;
+- tests, TypeScript, build et déploiement réussissent ;
+- captures réelles sur téléphone confirment le rendu.
+
+## Décision de sécurité
+
+Ne pas remplacer les décorations actuelles par des `div` CSS décoratives et ne pas enlever les séparateurs existants avant que le rendu expérimental soit complet. Cette branche est une base de conception isolée ; elle ne change pas la branche de production `icon-512.png`.
