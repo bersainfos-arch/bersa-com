@@ -88,7 +88,7 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" onClick={(e) => e.stopPropagation()} aria-label={`Options de ${doc.title}`} className="h-9 w-9 shrink-0 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900">
+          <Button type="button" variant="ghost" size="icon" onClick={(e) => e.stopPropagation()} aria-label={`Options de ${doc.title}`} className="ml-auto h-10 w-10 shrink-0 rounded-full border border-slate-200 bg-slate-100 text-slate-700 shadow-xs hover:bg-slate-200 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-primary">
             <MoreVertical className="h-4 w-4 stroke-[2.5]" />
           </Button>
         </DropdownMenuTrigger>
