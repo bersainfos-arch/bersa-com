@@ -15,6 +15,7 @@ import { extractBersaOfficeArchiveText, extractBersaRtfText } from "../../../ber
 import { getBersaServerSupabaseArtifactStore } from "../../../bersa-ai/model/supabase-artifact-store.server";
 import { markBersaCorpusRecordsRemoved, readBersaCorpusStoreManifest } from "../../../bersa-ai/model/corpus-batch-store";
 import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl } from "../../../bersa-ai/model/document-source-url";
+import { BERSA_MAX_DOCUMENT_CHARACTERS, isWithinBersaDocumentCharacterLimit } from "../../../bersa-ai/model/document-limits";
 
 const BUCKET = "bersa-lm-storage";
 const MAX_BODY_BYTES = 80 * 1024 * 1024;
@@ -591,9 +592,9 @@ async function archiveQuarantinedDocuments(payload, operatorUserId) {
         {
           storage: { prefix: "corpora", corpusId: collectionId },
           recordsPerBatch: 25,
-          maxLineCharacters: 1_000_000,
+          maxLineCharacters: BERSA_MAX_DOCUMENT_CHARACTERS,
           maxTotalRecords: Number.MAX_SAFE_INTEGER,
-          maximumCharactersPerRecord: 1_000_000,
+          maximumCharactersPerRecord: BERSA_MAX_DOCUMENT_CHARACTERS,
           requireSourceUrl: true,
           appendOnly: true,
         },
@@ -903,11 +904,11 @@ async function handleQuarantine(request) {
     // PDFs/images are preserved as originals with extraction pending, never mislabelled as text.
     const requiresTextRecovery = isImage || (isPdf && (nativeExtraction.extractionStatus !== "extracted"
       || hasIncompleteExtractionWarnings(nativeExtraction.warnings)));
-    if (requiresTextRecovery && suppliedOcrText.length > 10_000_000) {
+    if (requiresTextRecovery && !isWithinBersaDocumentCharacterLimit(suppliedOcrText)) {
       return Response.json({
         error: "Le texte OCR dépasse la limite de 10 000 000 caractères par document.",
         extractedCharacters: suppliedOcrText.length,
-        maximumCharacters: 10_000_000,
+        maximumCharacters: BERSA_MAX_DOCUMENT_CHARACTERS,
       }, { status: 413 });
     }
     const pendingOcr = storeOriginalOnly && requiresTextRecovery && suppliedOcrText.length === 0 && (isPdf || isImage);
