@@ -72,6 +72,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
           BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
+          BERSA_TRAINING_REQUIRED_DOSSIERS: ${{ steps.corpus_audit.outputs.pilot_dossier_ids }}
           BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id || format('micro-{0}-{1}', github.run_id, github.run_attempt) }}
           BERSA_TRAINING_EPOCHS: ${{ inputs.epochs }}
           BERSA_TRAINING_MAX_TOKENIZER_BYTES: ${{ inputs.maximum_tokenizer_bytes }}
@@ -90,6 +91,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
           BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id }}
+          BERSA_TRAINING_REQUIRED_DOSSIERS: ${{ steps.corpus_audit.outputs.pilot_dossier_ids }}
           BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id || format('micro-{0}-{1}', github.run_id, github.run_attempt) }}
         run: bun run bersa:validate:supabase-micro
 
