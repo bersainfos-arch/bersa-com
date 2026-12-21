@@ -10,7 +10,9 @@ import { Node, mergeAttributes } from "@tiptap/core";
 export const WriterPageNode = Node.create({
   name: "writerPage",
   group: "block",
-  content: "block+",
+  // Prototype volontairement limité aux paragraphes : évite qu’une page
+  // puisse contenir récursivement une autre page via le groupe "block".
+  content: "paragraph+",
   defining: true,
 
   addAttributes() {
