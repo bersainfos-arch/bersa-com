@@ -444,19 +444,19 @@ export function EditorRibbon({
         {activeMenu === "Mise en page" && (
           <div className="flex flex-nowrap items-center gap-1">
             {fitPaper && btn(<Layout className="w-4 h-4" />, "Ajuster à l’écran", fitPaper)}
-            <span className="text-xs text-muted-foreground font-medium">Marges :</span>
+            <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Marges :</span>
             <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "ghost"} aria-label="Marges normales 2,5 cm" title="Marges normales · 2,5 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>2,5 cm</span></Button>
             <Button type="button" size="sm" variant={settings.margin === "Étroites" ? "secondary" : "ghost"} aria-label="Marges étroites 1,27 cm" title="Marges étroites · 1,27 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Étroites" }))}><PanelTop className="h-4 w-4" /><span>1,27 cm</span></Button>
 
             <div className="h-5 w-[1px] bg-border mx-1" />
 
-            <span className="text-xs text-muted-foreground font-medium">Orientation :</span>
+            <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Orientation :</span>
             <Button type="button" size="sm" variant={settings.orientation === "Portrait" ? "secondary" : "ghost"} aria-label="Orientation portrait A4" title="Portrait · A4" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, orientation: "Portrait" }))}><RectangleVertical className="h-4 w-4" /><span className="hidden min-[420px]:inline">Portrait</span></Button>
             <Button type="button" size="sm" variant={settings.orientation === "Paysage" ? "secondary" : "ghost"} aria-label="Orientation paysage" title="Paysage" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, orientation: "Paysage" }))}><RectangleHorizontal className="h-4 w-4" /><span className="hidden min-[420px]:inline">Paysage</span></Button>
 
             <div className="h-5 w-[1px] bg-border mx-1" />
 
-            <span className="text-xs text-muted-foreground font-medium">Format :</span>
+            <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Format :</span>
             <select aria-label="Format du papier" className="h-8 px-1 text-xs rounded-md border border-input bg-background" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))}>
               <option value="A4">A4 (21 × 29,7 cm)</option>
               <option value="A5">A5 (14,8 × 21 cm)</option>
@@ -467,7 +467,7 @@ export function EditorRibbon({
             </select>
             <Button type="button" size="sm" variant={settings.margin === "Larges" ? "secondary" : "ghost"} aria-label="Marges larges 3,5 cm" title="Marges larges · 3,5 cm" className="h-8 gap-1 px-2 text-xs" onClick={() => setSettings(s => ({ ...s, margin: "Larges" }))}><PanelTop className="h-4 w-4" /><span>3,5 cm</span></Button>
             <div className="h-5 w-[1px] bg-border mx-1" />
-            <span className="text-xs text-muted-foreground font-medium">Colonnes :</span>
+            <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Colonnes :</span>
             {[1, 2, 3].map(n => <Button key={n} type="button" size="sm" variant={(settings.columns || 1) === n ? "secondary" : "ghost"} className="h-8 w-8 text-xs" onClick={() => setSettings(s => ({ ...s, columns: n }))}>{n}</Button>)}
             <Button type="button" size="sm" variant={settings.pageBorder ? "secondary" : "ghost"} aria-label="Bordure de page" title="Bordure de page" className="h-8 gap-1 px-2 text-xs" onClick={() => setSettings(s => ({ ...s, pageBorder: !s.pageBorder }))}><Square className="h-4 w-4" /><span className="hidden min-[420px]:inline">Bordure</span></Button>
             <Button type="button" size="sm" variant={settings.watermark ? "secondary" : "ghost"} aria-label="Filigrane" title="Filigrane" className="h-8 gap-1 px-2 text-xs" onClick={() => { const value = window.prompt("Texte du filigrane :", settings.watermark); if (value !== null) setSettings(s => ({ ...s, watermark: value.trim() })); }}><Stamp className="h-4 w-4" /><span className="hidden min-[420px]:inline">Filigrane</span></Button>
@@ -618,8 +618,8 @@ export function EditorRibbon({
             </div>
             <p className="mt-2 text-xs text-muted-foreground">Maximum : 50 lignes × 20 colonnes.</p>
             <div className="mt-4 flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setTableDialogOpen(false)}>Annuler</Button>
-              <Button type="button" onClick={insertConfiguredTable}>Insérer</Button>
+              <Button type="button" variant="outline" aria-label="Annuler" onClick={() => setTableDialogOpen(false)}><X className="mr-1 h-4 w-4" /><span>Annuler</span></Button>
+              <Button type="button" onClick={insertConfiguredTable}><Plus className="mr-1 h-4 w-4" /><span>Insérer</span></Button>
             </div>
           </section>
         </div>
