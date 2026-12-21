@@ -73,10 +73,10 @@ export function createBersaSupabaseArtifactStore(
           // Corpus manifests and per-record dedup pointers are mutable control files;
           // the actual JSONL batch payloads and model artifacts remain immutable.
           || /^corpora\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/manifest\.json$/.test(key)
-          || /^corpora\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content)\/[A-Za-z0-9._%-]+\.json$/.test(key)
+          || /^corpora\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content|documents)\/[A-Za-z0-9._%-]+\.json$/.test(key)
           // The filesystem/test corpus namespace is singular; keep only BERSA IDs mutable.
           || /^corpus\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/manifest\.json$/.test(key)
-          || /^corpus\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content)\/[A-Za-z0-9._%-]+\.json$/.test(key)
+          || /^corpus\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content|documents)\/[A-Za-z0-9._%-]+\.json$/.test(key)
           || /^training-sessions\/[a-zA-Z0-9][a-zA-Z0-9_-]{2,79}\/session\.json$/.test(key)
           // The latest checkpoint journal is a mutable pointer; epoch checkpoint blobs remain immutable.
           || /^training\/checkpoints\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/micro-[a-zA-Z0-9._-]{3,72}\/[a-f0-9]{16}\/latest\.json$/.test(key));
