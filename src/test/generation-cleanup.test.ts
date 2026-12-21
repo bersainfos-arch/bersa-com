@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanPlanFormatting, ensurePlanEndMatter, planTitles, documentParts, qualityScore, finalizationIssues, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent, hasUsableBibliography, bibliographyEntryCount } from '@/lib/redaction-center/generation-progress';
+import { cleanPlanFormatting, ensurePlanEndMatter, planTitles, documentParts, qualityScore, finalizationIssues, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, planIncludesAnnexes, planIncludesTableOfContents, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent, hasUsableBibliography, bibliographyEntryCount } from '@/lib/redaction-center/generation-progress';
 
 describe('bibliographie obligatoire et exploitable', () => {
   it('refuse une rubrique vide, un simple titre ou un texte de remplacement', () => {
@@ -175,6 +175,26 @@ describe('plan et fin du document', () => {
   it('ne crée aucune rubrique de rédaction après la conclusion', () => {
     const parts = documentParts(planTitles('INTRODUCTION\nChapitre premier : Cadre\nCONCLUSION\nSection après conclusion'), true, 'memoire_fin_etudes');
     expect(parts.filter(part => part.kind === 'body').map(part => part.title)).not.toContain('Section après conclusion');
+  });
+});
+
+describe('éléments finaux adaptés au plan', () => {
+  it('ne force pas les annexes ou la table des matières pour chaque mémoire', () => {
+    expect(shouldIncludeAnnexes('memoire_fin_etudes')).toBe(false);
+    expect(shouldIncludeAnnexes('memoire_fin_etudes', 'ANNEXES')).toBe(true);
+    expect(shouldIncludeAnnexes('memoire_fin_etudes', '', true)).toBe(true);
+    expect(planIncludesAnnexes('Introduction\nChapitre premier')).toBe(false);
+    expect(planIncludesAnnexes('Conclusion\nANNEXES')).toBe(true);
+    expect(planIncludesTableOfContents('Introduction\nChapitre premier')).toBe(false);
+    expect(planIncludesTableOfContents('TABLE DES MATIÈRES')).toBe(true);
+  });
+
+  it('ne crée une étape sommaire que si elle figure dans le plan validé', () => {
+    const titles = planTitles('Introduction\nChapitre premier : Cadre\nConclusion');
+    const withoutContents = documentParts(titles, true, 'memoire_fin_etudes', false, false);
+    const withContents = documentParts(titles, true, 'memoire_fin_etudes', false, true);
+    expect(withoutContents.some(part => part.kind === 'final')).toBe(false);
+    expect(withContents.some(part => part.kind === 'final')).toBe(true);
   });
 });
 
