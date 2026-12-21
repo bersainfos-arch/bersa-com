@@ -22,7 +22,7 @@ describe("document format recognition for file-card icons", () => {
 
 
   it("does not substitute a category icon for an unknown file format", () => {
-    expect(getDocumentFormat("mon document", "cv")).toBe("document");
+    expect(getDocumentFormat("mon document", "cv")).toBe("text");
     expect(getDocumentFormat("rapport.pdf", "cv")).toBe("pdf");
   });
 
