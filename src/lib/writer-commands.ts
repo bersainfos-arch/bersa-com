@@ -47,10 +47,9 @@ export function changeIndent(editor: Editor, delta: 1 | -1) {
   return updated.size > 0;
 }
 
-/** Rechercher/remplacer dans chaque paragraphe, même lorsque le texte traverse
- * plusieurs marques (gras, italique, liens). Les limites des blocs restent intactes. */
-export function replaceAllText(editor: Editor, find: string, replacement: string): number {
-  if (!find) return 0;
+/** Positions des occurrences, y compris lorsque le texte traverse plusieurs marques. */
+export function findTextMatches(editor: Editor, find: string): Array<{ from: number; to: number }> {
+  if (!find) return [];
   const matches: Array<{ from: number; to: number }> = [];
 
   editor.state.doc.descendants((block, blockPos) => {
@@ -85,6 +84,12 @@ export function replaceAllText(editor: Editor, find: string, replacement: string
     collectRun();
   });
 
+  return matches;
+}
+
+/** Remplace toutes les occurrences sans fusionner les blocs du document. */
+export function replaceAllText(editor: Editor, find: string, replacement: string): number {
+  const matches = findTextMatches(editor, find);
   if (!matches.length) return 0;
   const tr = editor.state.tr;
   for (const match of matches.reverse()) {
