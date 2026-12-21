@@ -157,7 +157,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
   useEffect(() => {
     async function loadUserDocs() {
       if (!user) { setFilesList([]); return; }
-      const key = `bersa_recent_${user.id}`;
+      const key = `bersa_recent_v2_${user.id}`;
       try { const cached = JSON.parse(sessionStorage.getItem(key) || "[]") as RecentDoc[]; setFilesList(cached.map((item) => ({ ...item, type: getDocumentFormat(item.title || "") }))); } catch {}
 
       try {
