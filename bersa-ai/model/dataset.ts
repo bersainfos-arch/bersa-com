@@ -28,6 +28,25 @@ export interface BersaDatasetBundle {
 }
 
 /**
+ * Format an admitted source document as a grounded assistant-training turn.
+ * The source wording is preserved verbatim; no synthetic factual answer is
+ * created. This aligns causal-language training with the chat role framing
+ * used by the private inference endpoint.
+ */
+export function formatBersaDocumentTrainingConversation(record: PreparedCorpusRecord): string {
+  const title = record.title.trim();
+  const text = record.text;
+  if (!title || !text.trim()) {
+    throw new Error("BERSA chat training requires a titled source document with text.");
+  }
+  return [
+    "<| system |>\nTu es BERSA-MICRO. Réponds à partir des informations documentaires apprises et n'invente pas de faits.",
+    "<| user |>\nPrésente les informations essentielles du document : " + title,
+    "<| assistant |>\n" + text,
+  ].join("\n\n");
+}
+
+/**
  * Lazily encode records into aligned next-token examples.
  * Only one record's token IDs and one sequence window are needed at a time;
  * callers can feed the iterator into bounded batch preparation.
@@ -43,7 +62,7 @@ export function* streamBersaDatasetExamples(
     throw new Error("Dataset sequence length and stride must be positive integers.");
   }
   for (const record of records) {
-    const ids = tokenizer.encode(record.text, true);
+    const ids = tokenizer.encode(formatBersaDocumentTrainingConversation(record), true);
     // Short but technically admissible documents still contribute one
     // variable-length next-token example instead of disappearing below the
     // configured maximum window. The model context remains unchanged.
@@ -85,7 +104,7 @@ export function buildBersaDataset(
     throw new Error("At least one authorized training-split record is required to train the tokenizer.");
   }
   const tokenizer = trainBersaTokenizerFromSource(
-    function* () { for (const record of trainingRecords) yield record.text; },
+    function* () { for (const record of trainingRecords) yield formatBersaDocumentTrainingConversation(record); },
     vocabularySize,
   );
   const validationRecords = records.filter((record) => record.split === "validation");
@@ -158,7 +177,7 @@ export function prepareBersaDatasetStream(
     for (const record of readRecords()) {
       if (record.split === "train") {
         foundTrainingRecord = true;
-        yield record.text;
+        yield formatBersaDocumentTrainingConversation(record);
       }
     }
     if (!foundTrainingRecord) {
@@ -453,7 +472,7 @@ export async function prepareBersaAsyncDatasetStream(
       throw new Error("At least one authorized training-split record is required to train the tokenizer.");
     }
   }, vocabularySize, options.maximumPairCandidates, options.maximumUniqueSegments,
-  options.tokenizerCheckpoint, options.corpusFingerprint);
+  options.tokenizerCheckpoint, options.corpusFingerprint ? `${options.corpusFingerprint}:chat-format-v1` : undefined);
 
   const createSplit = (split: CorpusSplit) => async function* () {
     async function* selectedRecords() {
@@ -485,7 +504,7 @@ export async function* streamBersaDatasetExamplesFromAsyncRecords(
     throw new Error("Dataset sequence length and stride must be positive integers.");
   }
   for await (const record of records) {
-    const ids = tokenizer.encode(record.text, true);
+    const ids = tokenizer.encode(formatBersaDocumentTrainingConversation(record), true);
     // Short but technically admissible documents still contribute one
     // variable-length next-token example instead of disappearing below the
     // configured maximum window. The model context remains unchanged.
