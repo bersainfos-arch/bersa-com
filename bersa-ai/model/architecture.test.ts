@@ -13,7 +13,7 @@ describe("BERSA native model architecture contract", () => {
     expect(micro.approximateFloat32WeightBytes).toBe(3_559_680);
     expect(BERSA_MICRO_CONFIG.layerCount).toBe(4);
     expect(BERSA_MICRO_CONFIG.feedForwardSize).toBe(384);
-    expect(BERSA_MICRO_CONFIG.maximumSequenceLength).toBe(256);
+    expect(BERSA_MICRO_CONFIG.maximumSequenceLength).toBe(512);
   });
 
   it("defines a standalone decoder-only Transformer above 100 million parameters", () => {
