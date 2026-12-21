@@ -280,8 +280,10 @@ export function EditorRibbon({
     if (!matches.length) { toast.info("Aucune occurrence trouvée"); return; }
     const current = Math.min(activeFindIndex, matches.length - 1);
     const next = (current + direction + matches.length) % matches.length;
+    const match = matches[next];
+    if (!match) return;
     setActiveFindIndex(next);
-    editor.chain().focus().setTextSelection(matches[next]).scrollIntoView().run();
+    editor.chain().focus().setTextSelection(match).scrollIntoView().run();
   };
 
   const handleFindReplace = () => {
