@@ -125,7 +125,8 @@ function csvHtml(source: string) {
   row.push(cell);
   if (row.some(value => value.trim())) rows.push(row);
   if (!rows.length) return "<p>Le fichier CSV est vide.</p>";
-  const header = rows[0];
+  const header = rows[0] ?? [];
+  if (!header.length) return "<p>Le fichier CSV ne contient pas d’en-tête.</p>";
   const body = rows.slice(1);
   return '<div class="csv-reader"><table><thead><tr>' + header.map(v => '<th>' + escapeHtml(v) + '</th>').join("") +
     '</tr></thead><tbody>' + body.map(values => '<tr>' + header.map((_, i) => '<td>' + escapeHtml(values[i] ?? "") + '</td>').join("") + '</tr>').join("") +
@@ -157,11 +158,11 @@ function markdownHtml(source: string) {
     const heading = line.match(/^(#{1,6})\s+(.+)$/);
     const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
-    if (heading) { flushParagraph(); closeList(); const level = heading[1].length; out.push("<h" + level + ">" + inline(heading[2]) + "</h" + level + ">"); }
+    if (heading) { flushParagraph(); closeList(); const level = heading[1]?.length ?? 1; out.push("<h" + level + ">" + inline(heading[2] ?? "") + "</h" + level + ">"); }
     else if (bullet || numbered) {
       flushParagraph(); const nextList = bullet ? "ul" : "ol";
       if (list !== nextList) { closeList(); out.push("<" + nextList + ">"); list = nextList; }
-      out.push("<li>" + inline((bullet ?? numbered)![1]) + "</li>");
+      out.push("<li>" + inline((bullet ?? numbered)?.[1] ?? "") + "</li>");
     } else if (/^\s*>/.test(line)) { flushParagraph(); closeList(); out.push("<blockquote>" + inline(line.replace(/^\s*>\s?/, "")) + "</blockquote>"); }
     else if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { flushParagraph(); closeList(); out.push("<hr>"); }
     else if (!line.trim()) { flushParagraph(); closeList(); }
