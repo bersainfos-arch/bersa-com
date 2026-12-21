@@ -4,6 +4,8 @@
 export type JNode = { type: string; attrs?: any; content?: JNode[]; text?: string; marks?: { type: string; attrs?: any }[] };
 export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; title?: string; format?: "A4" | "A5" | "Letter" | "A3" | "Legal"; columns?: number | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined };
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
+type LinkRef = { id: string; href: string };
+const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : "";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const enc = new TextEncoder();
@@ -47,7 +49,7 @@ const hex = (c?: string): string => {
   const g = (a: any, i: number) => String(a[i]); if (!c) return ""; const m = c.trim().match(/^#?([0-9a-f]{6})$/i) || c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (!m) { const r = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); return r ? [g(r,1), g(r,2), g(r,3)].map(n => Number(n).toString(16).padStart(2, "0")).join("").toUpperCase() : ""; } return (m.length === 4 ? g(m,1) + g(m,1) + g(m,2) + g(m,2) + g(m,3) + g(m,3) : g(m,1)).toUpperCase(); };
 const ptSize = (s?: string) => { if (!s) return 0; const n = parseFloat(s); if (!n) return 0; return Math.round((s.endsWith("px") ? n * 0.75 : n) * 2); };
 
-function runs(nodes: JNode[] = []): string {
+function runs(nodes: JNode[] = [], links: LinkRef[] = []): string {
   return nodes.map(n => {
     if (n.type === "hardBreak") return "<w:r><w:br/></w:r>";
     if (n.type === "footnote") return `<w:r><w:footnoteReference w:id="${Number(n.attrs?.number) || 1}"/></w:r>`;
@@ -68,8 +70,11 @@ function runs(nodes: JNode[] = []): string {
         const sz = ptSize(m.attrs?.fontSize); if (sz) pr += `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`;
       }
     }
-    if (link) pr += '<w:color w:val="1D4ED8"/><w:u w:val="single"/>';
-    return `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(n.text)}</w:t></w:r>`;
+    const href = safeHyperlink(link);
+    if (href) pr += '<w:color w:val="1D4ED8"/><w:u w:val="single"/>';
+    const run = `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(n.text)}</w:t></w:r>`;
+    const relation = links.find(item => item.href === href);
+    return relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
   }).join("");
 }
 
