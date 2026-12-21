@@ -65,7 +65,7 @@ async function main(): Promise<void> {
   const artifactPrefix = "model/artifacts/BERSA-MICRO/" + versionId;
   if (version.format !== "BERSA-MODEL-VERSION" || version.schemaVersion !== 1
     || version.versionId !== versionId || version.modelName !== "BERSA-MICRO"
-    || version.status !== "candidate" || version.artifactPrefix !== artifactPrefix
+    || (version.status !== "candidate" && version.status !== "validated") || version.artifactPrefix !== artifactPrefix
     || version.artifactManifestKey !== artifactPrefix + "/manifest.json"
     || version.trainingReportKey !== artifactPrefix + "/training-report.json"
     || !version.trainingReportSha256 || !version.artifactManifestSha256 || !version.tokenizerSha256) {
@@ -167,20 +167,21 @@ async function main(): Promise<void> {
     }
     const populatedDossierIds = Object.entries(inventory.dossierCounts)
       .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
-    const requiredDossierIds = required("BERSA_TRAINING_REQUIRED_DOSSIERS").split(",").map((id) => id.trim()).filter(Boolean);
+    // Re-evaluation must reproduce the exact held-out groups recorded by this
+    // immutable candidate, not a newer corpus-wide pilot selection.
+    const requiredDossierIds = trainingReport.finalValidation.dossiers.map((group) => group.id).sort();
     if (requiredDossierIds.length === 0 || requiredDossierIds.some((id) => !populatedDossierIds.includes(id))) {
-      throw new Error("BERSA independent validation dossier selection does not match the admitted corpus.");
+      throw new Error("BERSA candidate validation dossier selection does not match its admitted corpus.");
     }
+    const requiredLanguages = trainingReport.finalValidation.languages.map((group) => group.id);
     const requiredLanguagesByDossier = Object.fromEntries(
       requiredDossierIds.map((dossierId) => [
         dossierId,
         Object.keys(inventory.languageCountsByDossier[dossierId] ?? {})
-          .filter((language) => (inventory.languageCountsByDossier[dossierId]?.[language] ?? 0) > 0),
+          .filter((language) => requiredLanguages.includes(language)
+            && (inventory.languageCountsByDossier[dossierId]?.[language] ?? 0) > 0),
       ]),
     );
-    if (requiredDossierIds.length === 0) {
-      throw new Error("BERSA independent validation requires at least one populated dossier.");
-    }
     const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
       requiredDossierIds,
       requiredLanguagesByDossier,
