@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { splitTextblockPreservingMarks } from "@/lib/writer-paragraph-fragments";
+import { joinTextblockFragments, splitTextblockPreservingMarks } from "@/lib/writer-paragraph-fragments";
 
 describe("fragments de paragraphes Writer", () => {
   let editor: Editor | null = null;
@@ -27,6 +27,7 @@ describe("fragments de paragraphes Writer", () => {
     expect(split.before.child(1).marks.map(mark => mark.type.name)).toContain("italic");
     expect(split.after.child(0).marks.map(mark => mark.type.name)).toContain("italic");
     expect(split.before.copy(split.before.content.append(split.after.content)).eq(paragraph)).toBe(true);
+    expect(joinTextblockFragments(split.before, split.after).eq(paragraph)).toBe(true);
 
     const heading = editor.schema.nodes["heading"]!.create(
       { level: 2 },
@@ -39,6 +40,22 @@ describe("fragments de paragraphes Writer", () => {
     expect(headingSplit.after.attrs).toEqual({ ...heading.attrs });
     expect(headingSplit.before.textContent + headingSplit.after.textContent).toBe("Titre continu");
     expect(headingSplit.after.firstChild?.marks.map(mark => mark.type.name)).toContain("bold");
+  });
+
+  it("refuse de recoller des fragments de types ou attributs incompatibles", () => {
+    const element = document.createElement("div");
+    editor = new Editor({ element, extensions: [StarterKit] });
+    const heading = editor.schema.nodes["heading"]!.create(
+      { level: 2 },
+      editor.schema.text("Titre"),
+    );
+    const otherHeading = editor.schema.nodes["heading"]!.create(
+      { level: 3 },
+      editor.schema.text("Suite"),
+    );
+    expect(() => joinTextblockFragments(heading, otherHeading)).toThrow(
+      "Les fragments doivent être des blocs de texte compatibles.",
+    );
   });
 
   it("refuse les positions hors bloc et les blocs non textuels", () => {
