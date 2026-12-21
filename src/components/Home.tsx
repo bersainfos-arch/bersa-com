@@ -370,9 +370,9 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
         </div>
       </header>
 
-      <section className="px-4 mt-4">
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <h2 className="min-w-0 text-foreground font-bold text-lg leading-tight">Modèles de documents et affiches</h2>
+      <section className="px-4 mt-3">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <h2 className="min-w-0 text-foreground font-bold text-base leading-tight">Modèles de documents et affiches</h2>
           <Link to={catalog ? "/" : "/modeles"} className="shrink-0 text-primary font-semibold text-sm flex items-center">{catalog ? "Accueil" : "Voir tout"}<ChevronRight className="w-4 h-4" /></Link>
         </div>
         {catalog && <div className="mb-4 flex gap-2 overflow-x-auto pb-2">{["Tous", ...TEMPLATE_DOMAINS].map(d => <Button key={d} size="sm" variant={domain === d ? "default" : "outline"} className="shrink-0" onClick={() => setDomain(d)}>{d}</Button>)}</div>}
@@ -439,8 +439,8 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
       </section>
 
       {/* 3. ONGLETS RÉCENTS / APPAREIL */}
-      <section className="px-4 mt-6">
-        <div className="flex items-center gap-2 mb-4">
+      <section className="px-4 mt-4">
+        <div className="flex items-center gap-2 mb-3">
           <Button
             type="button"
             onClick={() => setActiveTab("recents")}
@@ -477,7 +477,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
         </div>
 
         {/* Liste des cartes fichiers */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {filteredFiles.length === 0 && <p className="py-4 text-sm text-muted-foreground">Aucun document récent.</p>}
           {filteredFiles.map((file) => (
             <div
@@ -486,7 +486,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               tabIndex={0}
               onClick={() => handleOpenDoc(file)}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpenDoc(file); } }}
-              className="bg-card rounded-lg p-2.5 flex items-center gap-2.5 bg-muted/30 hover:bg-muted/50 cursor-pointer transition-all active:scale-[0.99]"
+              className="bg-card rounded-lg p-2 flex items-center gap-2 bg-muted/30 hover:bg-muted/50 cursor-pointer transition-all active:scale-[0.99]"
             >
               {/* Icône avec coin plié */}
               <Button variant="ghost" size="icon" aria-label={`Ouvrir ${file.title}`} onClick={() => handleOpenDoc(file)}
