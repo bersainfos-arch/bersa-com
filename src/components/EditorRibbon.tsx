@@ -93,6 +93,9 @@ export function EditorRibbon({
   const scanInput = useRef<HTMLInputElement>(null);
   const objectInput = useRef<HTMLInputElement>(null);
   const [findText, setFindText] = useState("");
+  const [tableDialogOpen, setTableDialogOpen] = useState(false);
+  const [tableRows, setTableRows] = useState("3");
+  const [tableCols, setTableCols] = useState("3");
   const [findOpen, setFindOpen] = useState(false);
   const [activeFindIndex, setActiveFindIndex] = useState(-1);
   const [speaking, setSpeaking] = useState(false);
@@ -298,10 +301,22 @@ export function EditorRibbon({
   const moreMenus = ["Mise en page", "Fichier", "Références", "Révision"];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "13") || 13;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
-  const askTable = () => {
-    const r = Number(window.prompt("Nombre de lignes :", "3")); const c = Number(window.prompt("Nombre de colonnes :", "3"));
-    if (!r || !c || r < 1 || c < 1 || r > 50 || c > 20) { toast.error("Dimensions invalides (lignes 1-50, colonnes 1-20)"); return; }
-    editor.chain().focus().insertTable({ rows: r, cols: c, withHeaderRow: true }).run(); toast.success(`Tableau ${r}×${c} inséré`);
+  const askTable = () => setTableDialogOpen(true);
+  const insertConfiguredTable = () => {
+    const r = Number(tableRows), c = Number(tableCols);
+    if (!Number.isInteger(r) || !Number.isInteger(c) || r < 1 || c < 1 || r > 50 || c > 20) {
+      toast.error("Dimensions invalides : 1 à 50 lignes et 1 à 20 colonnes.");
+      return;
+    }
+    const inserted = editor.chain().focus().insertTable({ rows: r, cols: c, withHeaderRow: true }).run();
+    if (!inserted) { toast.error("Insertion impossible. Placez le curseur dans le document puis réessayez."); return; }
+    setTableDialogOpen(false);
+    toast.success(`Tableau de ${r} lignes et ${c} colonnes inséré.`);
+  };
+  const runTableAction = (label: string, action: () => boolean, needsTable = true) => {
+    if (needsTable && !editor.isActive("table")) { toast.info("Placez d’abord le curseur dans un tableau."); return; }
+    if (action()) toast.success(label);
+    else toast.info("Action non disponible pour cette sélection.");
   };
 
   return (
@@ -389,7 +404,7 @@ export function EditorRibbon({
           {group("", <><label className="writer-select-row"><RectangleHorizontal /><span>Forme</span><select aria-label="Formes" value="" onChange={e => { if (e.target.value) editor.chain().focus().setImage({ src: shapeSrc(e.target.value), alt: e.target.value }).run(); }}><option value="">Choisir…</option>{Object.keys(SHAPES).map(n => <option key={n}>{n}</option>)}</select></label>{row(<RectangleHorizontal />, "Zone de texte", () => editor.chain().focus().insertContent({ type: "paragraph", attrs: { textBox: true }, content: [] }).run())}<Button variant="ghost" className="writer-tool-row" disabled={scanning} onClick={() => scanInput.current?.click()}><ScanText /><span>{scanning ? "Lecture en cours…" : "Scanner un Texte"}</span></Button>{row(<FolderOpen />, "Ressources du document", attach)}</>)}
           {group("Pages", <>{row(<FilePlus />, "Page vierge en portrait", () => { setSettings(s => ({ ...s, orientation: "Portrait" })); editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); })}{row(<FilePlus />, "Page vierge Paysage", () => { setSettings(s => ({ ...s, orientation: "Paysage" })); editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); })}{row(<WrapText />, "Sauts", () => editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run())}<label className="writer-tool-row flex items-center gap-1 px-2 text-xs"><Hash className="h-4 w-4" /><span>Numéro de page</span><select aria-label="Position et format du numéro de page" className="ml-auto h-7 rounded border border-input bg-background px-1 text-xs" value={settings.pageNumbers ? `${settings.pageNumberAlign || "center"}-${settings.pageNumberFormat || "arabic"}` : "none"} onChange={e => { const v = e.target.value; if (v === "none") { setSettings(s => ({ ...s, pageNumbers: false })); return; } const [a, f] = v.split("-") as ["left" | "center" | "right", "arabic" | "roman"]; setSettings(s => ({ ...s, pageNumbers: true, pageNumberAlign: a, pageNumberFormat: f })); }}><option value="none">Aucun</option>{(["left", "center", "right"] as const).flatMap(a => (["arabic", "roman"] as const).map(f => <option key={`${a}-${f}`} value={`${a}-${f}`}>{a === "left" ? "Gauche" : a === "center" ? "Milieu" : "Droite"} · {f === "arabic" ? "1, 2, 3" : "i, ii, iii"}</option>))}</select></label>{row(<PanelTop />, "En-tête", () => editMargin("header"))}{row(<PanelTop />, "Pied de page", () => editMargin("footer"))}</>)}
           {group("Notes et objets", <>{row(<FileText />, "Note de fin", () => { const text = window.prompt("Texte de la note de fin :"); if (!text) return; editor.chain().focus().insertContent([{ type: "text", text: "*", marks: [{ type: "superscript" }] }]).run(); editor.chain().focus("end").insertContent([{ type: "horizontalRule" }, { type: "paragraph", content: [{ type: "text", text: `* ${text}` }] }]).run(); })}{row(<Signature />, "Signature", () => fileInputRef.current?.click())}{row(<Calendar />, "Date et heure", () => editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run())}{row(<Link2 />, "Lien", handleInsertLink)}{row(<BookmarkIcon />, "Insérer un signet", addBookmark)}{row(<BookmarkIcon />, "Voir le Signet", seeBookmark)}{row(<CaseSensitive />, "Lettrine", () => setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }))}{row(<PaperclipIcon />, "Insérer un objet à partir du fichier", () => objectInput.current?.click())}<label className="writer-select-row"><Type /><span>Symboles</span><select aria-label="Symboles" value="" onChange={e => { if (e.target.value) editor.chain().focus().insertContent(e.target.value).run(); }}><option value="">Ω</option>{SYMBOLS.map(c => <option key={c}>{c}</option>)}</select></label></>)}
-          {group("Tableau", <>{row(<Columns />, "Fusionner les cellules", () => { if (!editor.chain().focus().mergeCells().run()) toast.info("Sélectionnez plusieurs cellules"); })}{row(<Columns />, "Fractionner la cellule", () => { if (!editor.chain().focus().splitCell().run()) toast.info("Sélectionnez une cellule fusionnée"); })}{row(<Plus />, "Ajouter une ligne", () => editor.chain().focus().addRowAfter().run())}{row(<Plus />, "Ajouter une colonne", () => editor.chain().focus().addColumnAfter().run())}{row(<Trash2 />, "Supprimer une ligne", () => editor.chain().focus().deleteRow().run())}{row(<Trash2 />, "Supprimer une colonne", () => editor.chain().focus().deleteColumn().run())}{row(<Trash2 />, "Supprimer le tableau", () => editor.chain().focus().deleteTable().run())}</>)}
+          {group("Tableau", <>{row(<TableIcon />, "Insérer un tableau", askTable)}{row(<Columns />, "Fusionner les cellules", () => runTableAction("Cellules fusionnées.", () => editor.chain().focus().mergeCells().run()))}{row(<Columns />, "Fractionner la cellule", () => runTableAction("Cellule fractionnée.", () => editor.chain().focus().splitCell().run()))}{row(<Plus />, "Ajouter une ligne après", () => runTableAction("Ligne ajoutée après la sélection.", () => editor.chain().focus().addRowAfter().run()))}{row(<Plus />, "Ajouter une ligne avant", () => runTableAction("Ligne ajoutée avant la sélection.", () => editor.chain().focus().addRowBefore().run()))}{row(<Plus />, "Ajouter une colonne après", () => runTableAction("Colonne ajoutée après la sélection.", () => editor.chain().focus().addColumnAfter().run()))}{row(<Plus />, "Ajouter une colonne avant", () => runTableAction("Colonne ajoutée avant la sélection.", () => editor.chain().focus().addColumnBefore().run()))}{row(<Trash2 />, "Supprimer la ligne", () => runTableAction("Ligne supprimée.", () => editor.chain().focus().deleteRow().run()))}{row(<Trash2 />, "Supprimer la colonne", () => runTableAction("Colonne supprimée.", () => editor.chain().focus().deleteColumn().run()))}{row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}</>)}
         </div>}
         {/* 4. MISE EN PAGE */}
         {activeMenu === "Mise en page" && (
@@ -583,6 +598,30 @@ export function EditorRibbon({
         )}
 
       </div>
+      {tableDialogOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setTableDialogOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="writer-table-dialog-title" className="w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-xl">
+            <div className="mb-1 flex items-center justify-between gap-3">
+              <h3 id="writer-table-dialog-title" className="text-base font-semibold">Insérer un tableau</h3>
+              <Button type="button" size="icon" variant="ghost" aria-label="Fermer" onClick={() => setTableDialogOpen(false)}><X className="h-4 w-4" /></Button>
+            </div>
+            <p className="mb-4 text-xs text-muted-foreground">Choisissez les dimensions. La première ligne sera préparée comme en-tête.</p>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-sm font-medium">Lignes
+                <Input type="number" inputMode="numeric" min="1" max="50" value={tableRows} onChange={e => setTableRows(e.target.value)} className="mt-1 h-10" />
+              </label>
+              <label className="text-sm font-medium">Colonnes
+                <Input type="number" inputMode="numeric" min="1" max="20" value={tableCols} onChange={e => setTableCols(e.target.value)} className="mt-1 h-10" />
+              </label>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Maximum : 50 lignes × 20 colonnes.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setTableDialogOpen(false)}>Annuler</Button>
+              <Button type="button" onClick={insertConfiguredTable}>Insérer</Button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
