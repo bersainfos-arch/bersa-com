@@ -47,7 +47,7 @@ permissions:
 
 jobs:
   train:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[train-micro]') || contains(github.event.head_commit.message, '[validate-existing]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[train-micro]')
     # Configure this protected GitHub Environment with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
     environment: bersa-training
     runs-on: ubuntu-latest
@@ -97,7 +97,7 @@ jobs:
           BERSA_QUALITY_MAX_GROUP_PERPLEXITY: ${{ vars.BERSA_QUALITY_MAX_GROUP_PERPLEXITY || secrets.BERSA_QUALITY_MAX_GROUP_PERPLEXITY }}
           BERSA_QUALITY_REQUIRED_LANGUAGES: ${{ vars.BERSA_QUALITY_REQUIRED_LANGUAGES || secrets.BERSA_QUALITY_REQUIRED_LANGUAGES }}
           BERSA_QUALITY_REQUIRED_DOSSIERS: ${{ vars.BERSA_QUALITY_REQUIRED_DOSSIERS || secrets.BERSA_QUALITY_REQUIRED_DOSSIERS }}
-          BERSA_TRAINING_VERSION_ID: ${{ contains(github.event.head_commit.message, '[validate-existing]') && 'micro-50781015328-1' || inputs.version_id || format('micro-{0}-{1}', github.run_id, github.run_attempt) }}
+          BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id || format('micro-{0}-{1}', github.run_id, github.run_attempt) }}
           BERSA_TRAINING_EPOCHS: ${{ inputs.epochs || 3 }}
           BERSA_TRAINING_MAX_TOKENIZER_BYTES: ${{ inputs.maximum_tokenizer_bytes || 8388608 }}
         run: |
@@ -109,7 +109,7 @@ jobs:
 
       - name: Réévaluer indépendamment le candidat depuis son checkpoint persistant
         timeout-minutes: 120
-        if: steps.corpus_audit.outputs.training_ready == 'true' && (steps.train_micro.outcome == 'success' || contains(github.event.head_commit.message, '[validate-existing]'))
+        if: steps.corpus_audit.outputs.training_ready == 'true' && steps.train_micro.outcome == 'success'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
