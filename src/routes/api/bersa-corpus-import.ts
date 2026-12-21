@@ -3,10 +3,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { BERSA_MAX_DOCUMENT_CHARACTERS, isWithinBersaDocumentCharacterLimit } from "../../../bersa-ai/model/document-limits";
 
-// 4.5M Unicode characters can require up to ~18 MiB in UTF-8; leave JSON overhead headroom.
-const MAX_BODY_BYTES = 20 * 1024 * 1024;
-const MAX_JSONL_CHARACTERS = 4_500_000;
+// Aggregate request limits are transport safeguards; the 10M character limit applies independently to each document.
+const MAX_BODY_BYTES = 80 * 1024 * 1024;
+const MAX_JSONL_CHARACTERS = 40_000_000;
 const DOSSIERS = new Set([
   "general", "education", "science", "mathematics", "law-governance",
   "history-culture", "technology", "economy-development", "health", "environment",
@@ -150,8 +151,8 @@ async function verifyQuarantinedJsonl(dossierId: string, jsonl: string): Promise
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceText));
         const actualSha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
         if (actualSha256 !== document.sha256 || record.text !== sourceText
-          || sourceText.trim().length < 200 || sourceText.length > 1_000_000) {
-          throw new Error("Texte extrait différent de l'original vérifié, trop court ou supérieur à 1 000 000 caractères.");
+          || sourceText.trim().length < 200 || !isWithinBersaDocumentCharacterLimit(sourceText)) {
+          throw new Error("Texte extrait différent de l'original vérifié, trop court ou supérieur à " + BERSA_MAX_DOCUMENT_CHARACTERS.toLocaleString("fr-FR") + " caractères.");
         }
         if (typeof record.sourceUrl !== "string"
           || canonicalAdmissionUrl(record.sourceUrl) !== canonicalAdmissionUrl(document.requestedUrl)) {
@@ -245,7 +246,7 @@ async function handleImport(request: Request): Promise<Response> {
     return Response.json({ error: "Identifiant de corpus invalide (3 à 80 caractères sûrs)." }, { status: 400 });
   }
   if (!jsonl.trim() || jsonl.length > MAX_JSONL_CHARACTERS) {
-    return Response.json({ error: "Le fichier JSONL est vide ou dépasse la limite de 4,5 millions de caractères." }, { status: 413 });
+    return Response.json({ error: "Le fichier JSONL est vide ou dépasse la limite de transport de 40 millions de caractères." }, { status: 413 });
   }
 
   try {
@@ -266,9 +267,9 @@ async function handleImport(request: Request): Promise<Response> {
       {
         storage: { prefix: "corpora", corpusId },
         recordsPerBatch: 25,
-        maxLineCharacters: 1_000_000,
+        maxLineCharacters: BERSA_MAX_DOCUMENT_CHARACTERS,
         maxTotalRecords: Number.MAX_SAFE_INTEGER,
-        maximumCharactersPerRecord: 1_000_000,
+        maximumCharactersPerRecord: BERSA_MAX_DOCUMENT_CHARACTERS,
         requireSourceUrl: true,
         appendOnly: true,
       },
