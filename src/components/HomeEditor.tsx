@@ -636,7 +636,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
     const handleSaveDocument = async () => {
     if (!editor) return;
-    if (!verifyStandardAccess("enregistrer")) return;
+    if (!(await verifyStandardAccess("enregistrer"))) return;
 
     try {
       const file = preparedDocument || await prepareDocument();
