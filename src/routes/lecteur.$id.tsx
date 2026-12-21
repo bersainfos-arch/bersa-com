@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeDocumentHtml } from "@/lib/document-import";
 import { getDocumentFormat, documentFormatLabel, DocumentFormatIcon } from "@/lib/document-format";
+import { signedCommunity } from "@/lib/community";
 
 export const Route = createFileRoute("/lecteur/$id")({ component: DocumentReader });
 
@@ -16,13 +17,18 @@ function DocumentReader() {
   const navigate = useNavigate();
   const [doc, setDoc] = useState<ReaderDoc | null>(null);
   const [error, setError] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
   useEffect(() => {
     let active = true;
     void supabase.from("user_docs").select("id,title,content,category,updated_at,word_count").eq("id", id).maybeSingle()
-      .then(({ data, error: e }) => {
+      .then(async ({ data, error: e }) => {
         if (!active) return;
         if (e || !data) { setError("Ce document est introuvable ou vous n’y avez pas accès."); return; }
         setDoc(data);
+        const sourcePath = data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1];
+        if (sourcePath && /\.pdf$/i.test(data.title)) {
+          try { const url = await signedCommunity(sourcePath); if (active) setSourceUrl(url); } catch { if (active) setSourceUrl(""); }
+        }
       });
     return () => { active = false; };
   }, [id]);
@@ -61,7 +67,8 @@ function DocumentReader() {
 
         <main className="mx-auto mt-4 w-full max-w-[820px] px-3">
           <article className="min-h-[65vh] overflow-hidden rounded-xl bg-white px-5 py-7 text-slate-900 shadow-sm sm:px-12 sm:py-12">
-            {format === "image" && !/<img\b/i.test(html) ? <div className="flex min-h-64 flex-col items-center justify-center gap-2 text-center text-slate-500"><FileText className="h-10 w-10" /><p className="text-sm">Aucune image originale n’est intégrée à ce document.</p></div> :
+            {format === "pdf" && sourceUrl ? <iframe src={sourceUrl} title={"Lecteur PDF — " + doc.title} className="h-[72vh] min-h-[520px] w-full rounded-lg border-0 bg-slate-100" /> :
+              format === "image" && !/<img\b/i.test(html) ? <div className="flex min-h-64 flex-col items-center justify-center gap-2 text-center text-slate-500"><FileText className="h-10 w-10" /><p className="text-sm">Aucune image originale n’est intégrée à ce document.</p></div> :
               <div className="document-reader-content break-words text-[15px] leading-[1.75] [&_img]:mx-auto [&_img]:h-auto [&_img]:max-w-full [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 [&_.page-break]:my-8 [&_.page-break]:border-t [&_.page-break]:border-dashed [&_.page-break]:border-slate-300 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6" dangerouslySetInnerHTML={{ __html: html }} />}
           </article>
           <p className="mt-3 text-center text-[11px] text-muted-foreground">Dernière modification : {new Date(doc.updated_at).toLocaleString("fr-FR")}</p>
