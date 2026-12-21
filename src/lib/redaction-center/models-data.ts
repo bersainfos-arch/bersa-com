@@ -67,7 +67,7 @@ export const ACADEMIC_SECTIONS_DEFAULT = [
 ];
 
 export const ALL_MODELS: ModelItem[] = [
-  // 1. Documents personnalisés (19 modèles)
+  // 1. Documents personnalisés (20 modèles)
   {
     id: "art_scientifique",
     category: "personnalises",
@@ -237,6 +237,15 @@ export const ALL_MODELS: ModelItem[] = [
     description: "Feuille de route de carrière et plan d'évolution opérationnel.",
     iconName: "UserCheck",
     colorScheme: "from-indigo-600 to-violet-800",
+  },
+  {
+    id: "support_pedagogique",
+    category: "personnalises",
+    title: "Support pédagogique",
+    subtitle: "Cours, syllabus, module et exercices",
+    description: "Prépare des supports alignés sur le programme, les objectifs, les activités et les évaluations.",
+    iconName: "GraduationCap",
+    colorScheme: "from-emerald-600 to-teal-800",
   },
   {
     id: "autres_docs",
