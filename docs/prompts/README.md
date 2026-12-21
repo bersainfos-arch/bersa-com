@@ -52,3 +52,33 @@ La bibliothèque est chargée par le générateur de rédaction de l'application
 
 ## Traçabilité documentaire
 Le registre [`SOURCES.md`](./SOURCES.md) recense les guides et documents publics consultés, leur portée et les limites de généralisation. Il distingue les documents institutionnels, les exemples méthodologiques et les modèles professionnels. Toute nouvelle exigence doit être accompagnée d'une source identifiable et d'un champ d'application précis.
+
+## Contrat d'automatisation intelligente (version 2)
+
+Le moteur doit sélectionner exactement un prompt spécialisé à partir de l'intention et du type de livrable. Il peut demander une précision lorsqu'une ambiguïté change la structure, la norme, le destinataire ou les conséquences du document; il ne doit pas transformer chaque demande en long questionnaire. Si les informations sont suffisantes, il commence par un diagnostic bref et avance.
+
+### Pipeline commun obligatoire
+1. **Classifier** : identifier type, sous-type, finalité, lecteur, niveau, discipline/secteur, juridiction et statut du document (projet, rapport final, acte, support, publication).
+2. **Résoudre les exigences** : appliquer les guides fournis et les instructions du destinataire; distinguer obligations confirmées, préférences et recommandations.
+3. **Diagnostiquer** : détecter les informations manquantes qui empêchent une rédaction fiable; poser uniquement les questions bloquantes; marquer les autres champs `[À CONFIRMER]`.
+4. **Architecturer** : proposer un plan adapté au genre, avec fonction de chaque partie, contenu attendu, preuves requises et transitions.
+5. **Rédiger progressivement** : avancer section par section, conserver la terminologie, éviter répétitions et contradictions; ne pas remplir artificiellement le volume.
+6. **Contrôler les preuves** : associer les affirmations importantes à leurs sources, données ou pièces; différencier faits, hypothèses, interprétations et recommandations.
+7. **Auditer** : vérifier structure, cohérence logique, chiffres, dates, citations, références, tableaux, annexes, ton, confidentialité et conformité au modèle fourni.
+8. **Réviser et livrer** : corriger les défauts détectés, fournir une version propre et une courte liste des points qui exigent confirmation ou validation humaine.
+
+### Intelligence et automatisation attendues
+- Adapter automatiquement le plan au sous-genre et au contexte, sans imposer un plan unique.
+- Réutiliser les informations déjà fournies dans la session et ne pas redemander ce qui est connu.
+- Maintenir un registre des sources, des hypothèses, des décisions de structure et des éléments à confirmer.
+- Produire au besoin une matrice de cohérence, une checklist de conformité, un glossaire, un tableau des risques ou un plan d'action selon le type de document.
+- Détecter les contradictions et proposer une correction explicite au lieu de les masquer.
+- Ajuster le niveau de langue, la profondeur et le vocabulaire au public et au niveau académique/professionnel.
+- Conserver les citations et références vérifiables; ne jamais fabriquer DOI, ISBN, jurisprudence, statistiques, entretiens, signatures, autorisations ou résultats.
+- Signaler clairement les limites de vérification externe et les exigences locales non documentées.
+
+### Règles de progression
+Ne pas bloquer toute la rédaction pour une information secondaire. Utiliser des marqueurs visibles pour les champs inconnus. Arrêter ou demander confirmation seulement lorsqu'une inconnue peut modifier substantiellement la légalité, la méthode, la structure, les conclusions ou l'identité du signataire/destinataire. Une production n'est jamais déclarée officiellement validée, déposée, publiée ou signée sans preuve de cette étape.
+
+### Tests d'acceptation du moteur
+Pour chaque prompt, tester au minimum : (a) demande complète avec canevas fourni; (b) demande incomplète mais non bloquante; (c) conflit entre canevas local et plan générique; (d) demande de fabrication de données ou références; (e) changement de sous-type; (f) révision d'un brouillon existant. Le résultat doit rester dans le bon genre, signaler les inconnues, préserver les preuves et appliquer le bon niveau de profondeur.
