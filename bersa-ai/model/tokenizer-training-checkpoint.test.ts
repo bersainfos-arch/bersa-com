@@ -9,6 +9,19 @@ class MemoryStore implements BersaArtifactStore {
 }
 
 describe("BERSA durable tokenizer statistics", () => {
+  it("persists chat-formatted tokenizer checkpoints without accepting stale raw-format state", async () => {
+    const store = new MemoryStore();
+    const adapter = createBersaTokenizerCheckpointAdapter(store, "models/tokenizer/run-chat");
+    const checkpoint = {
+      formatVersion: 1 as const,
+      corpusFingerprint: "0123456789abcdef:chat-format-v1",
+      vocabularyLimit: 4_096,
+      merges: [{ left: "re", right: "cherche", result: "recherche" }],
+    };
+    await adapter.save(checkpoint);
+    expect(await adapter.load()).toEqual(checkpoint);
+  });
+
   it("writes statistics shards and restores the complete frequency table", async () => {
     const store = new MemoryStore();
     const adapter = createBersaTokenizerCheckpointAdapter(store, "models/tokenizer/run-a");
@@ -16,8 +29,8 @@ describe("BERSA durable tokenizer statistics", () => {
       segment: "segment-" + index,
       frequency: index + 1,
     }));
-    await adapter.saveStatistics!("0123456789abcdef", entries);
-    const restored = await adapter.loadStatistics!("0123456789abcdef", 11_000);
+    await adapter.saveStatistics!("0123456789abcdef:chat-format-v1", entries);
+    const restored = await adapter.loadStatistics!("0123456789abcdef:chat-format-v1", 11_000);
     expect(restored).toEqual(entries);
     expect([...store.values.keys()].filter((key) => key.endsWith(".json"))).toHaveLength(4);
   });
