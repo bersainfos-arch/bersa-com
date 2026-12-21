@@ -4,10 +4,28 @@ import StarterKit from "@tiptap/starter-kit";
 import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks } from "@/lib/editor-pagination";
+import { fitImageToPage } from "@/lib/pdf-export";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
 const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, Bookmark, Footnote], content: "<p>Bonjour Bersa</p>" });
+describe("images dans les pages PDF Writer", () => {
+  it("conserve le ratio et réduit une image trop haute à la zone imprimable", () => {
+    const fitted = fitImageToPage(1200, 2400, 600, 900);
+    expect(fitted.width).toBe(450);
+    expect(fitted.height).toBe(900);
+  });
+  it("réduit une image trop large sans l'agrandir", () => {
+    expect(fitImageToPage(1600, 800, 800, 1000)).toEqual({ width: 800, height: 400 });
+    expect(fitImageToPage(320, 160, 800, 1000)).toEqual({ width: 320, height: 160 });
+  });
+  it("protège les dimensions invalides et les zones imprimables", () => {
+    const fitted = fitImageToPage(0, Number.NaN, 0, -1);
+    expect(fitted.width).toBeGreaterThan(0);
+    expect(fitted.height).toBeGreaterThan(0);
+  });
+});
+
 describe("pagination des tableaux Writer", () => {
   it("déplace une ligne entière quand elle ne tient plus dans la page", () => {
     const result = calculateTableRowBreaks([20, 10, 25], 100, 70);
