@@ -445,46 +445,14 @@ export function EditorRibbon({
           <div className="flex flex-nowrap items-center gap-1">
             {fitPaper && btn(<Layout className="w-4 h-4" />, "Ajuster à l’écran", fitPaper)}
             <span className="text-xs text-muted-foreground font-medium">Marges :</span>
-            <Button
-              type="button"
-              size="sm"
-              variant={settings.margin === "Normales" ? "secondary" : "ghost"}
-              className="h-8 text-xs font-medium"
-              onClick={() => setSettings((s) => ({ ...s, margin: "Normales" }))}
-            >
-              2,5 cm (Standard)
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={settings.margin === "Étroites" ? "secondary" : "ghost"}
-              className="h-8 text-xs font-medium"
-              onClick={() => setSettings((s) => ({ ...s, margin: "Étroites" }))}
-            >
-              1,27 cm (Étroites)
-            </Button>
+            <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "ghost"} aria-label="Marges normales 2,5 cm" title="Marges normales · 2,5 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>2,5 cm</span></Button>
+            <Button type="button" size="sm" variant={settings.margin === "Étroites" ? "secondary" : "ghost"} aria-label="Marges étroites 1,27 cm" title="Marges étroites · 1,27 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Étroites" }))}><PanelTop className="h-4 w-4" /><span>1,27 cm</span></Button>
 
             <div className="h-5 w-[1px] bg-border mx-1" />
 
             <span className="text-xs text-muted-foreground font-medium">Orientation :</span>
-            <Button
-              type="button"
-              size="sm"
-              variant={settings.orientation === "Portrait" ? "secondary" : "ghost"}
-              className="h-8 text-xs font-medium"
-              onClick={() => setSettings((s) => ({ ...s, orientation: "Portrait" }))}
-            >
-              Portrait (A4)
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={settings.orientation === "Paysage" ? "secondary" : "ghost"}
-              className="h-8 text-xs font-medium"
-              onClick={() => setSettings((s) => ({ ...s, orientation: "Paysage" }))}
-            >
-              Paysage
-            </Button>
+            <Button type="button" size="sm" variant={settings.orientation === "Portrait" ? "secondary" : "ghost"} aria-label="Orientation portrait A4" title="Portrait · A4" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, orientation: "Portrait" }))}><RectangleVertical className="h-4 w-4" /><span className="hidden min-[420px]:inline">Portrait</span></Button>
+            <Button type="button" size="sm" variant={settings.orientation === "Paysage" ? "secondary" : "ghost"} aria-label="Orientation paysage" title="Paysage" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, orientation: "Paysage" }))}><RectangleHorizontal className="h-4 w-4" /><span className="hidden min-[420px]:inline">Paysage</span></Button>
 
             <div className="h-5 w-[1px] bg-border mx-1" />
 
@@ -501,7 +469,7 @@ export function EditorRibbon({
             <div className="h-5 w-[1px] bg-border mx-1" />
             <span className="text-xs text-muted-foreground font-medium">Colonnes :</span>
             {[1, 2, 3].map(n => <Button key={n} type="button" size="sm" variant={(settings.columns || 1) === n ? "secondary" : "ghost"} className="h-8 w-8 text-xs" onClick={() => setSettings(s => ({ ...s, columns: n }))}>{n}</Button>)}
-            <Button type="button" size="sm" variant={settings.pageBorder ? "secondary" : "ghost"} className="h-8 text-xs" onClick={() => setSettings(s => ({ ...s, pageBorder: !s.pageBorder }))}><Columns className="w-4 h-4 mr-1" />Bordure de page</Button>
+            <Button type="button" size="sm" variant={settings.pageBorder ? "secondary" : "ghost"} aria-label="Bordure de page" title="Bordure de page" className="h-8 gap-1 px-2 text-xs" onClick={() => setSettings(s => ({ ...s, pageBorder: !s.pageBorder }))}><Square className="h-4 w-4" /><span className="hidden min-[420px]:inline">Bordure</span></Button>
             <Button type="button" size="sm" variant={settings.watermark ? "secondary" : "ghost"} className="h-8 text-xs" onClick={() => { const value = window.prompt("Texte du filigrane :", settings.watermark); if (value !== null) setSettings(s => ({ ...s, watermark: value.trim() })); }}>Filigrane</Button>
             <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "ghost"} aria-label="Première page différente" title="Première page différente" className="h-8 gap-1 px-2 text-xs" onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}><Square className="h-4 w-4" /><span className="hidden min-[420px]:inline">1re page distincte</span></Button>
             <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">En-tête <select aria-label="Distance de l’en-tête depuis le bord" className="h-8 rounded-md border border-input bg-background px-1 text-xs" value={settings.headerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, headerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
