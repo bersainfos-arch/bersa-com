@@ -86,7 +86,7 @@ describe("BERSA Supabase artifact store", () => {
     await store.put(key, new Uint8Array([1]), { "bersa-mutable": "true" });
     await store.put(key, new Uint8Array([2]), { "bersa-mutable": "true" });
     expect(bucket.upload).toHaveBeenLastCalledWith(key, expect.any(Blob), {
-      contentType: "application/octet-stream", upsert: true,
+      contentType: "application/octet-stream", cacheControl: "0", upsert: true,
     });
     await expect(store.put("corpus/candidate-registry/unknown.json", new Uint8Array([3]), {
       "bersa-mutable": "true",
@@ -148,7 +148,7 @@ describe("BERSA Supabase artifact store", () => {
     await store.put(documentKey, new Uint8Array([1]), mutable);
     await store.put(documentKey, new Uint8Array([2]), mutable);
     expect(bucket.upload).toHaveBeenLastCalledWith(
-      "bersa-ai/" + documentKey, expect.any(Blob), { contentType: "application/json", upsert: true },
+      "bersa-ai/" + documentKey, expect.any(Blob), { contentType: "application/json", cacheControl: "0", upsert: true },
     );
     await expect(store.put("corpora/bersa-general-20261216/batches/science/00000001.json",
       new Uint8Array([3]), mutable)).rejects.toThrow("allowlisted");
@@ -162,7 +162,7 @@ describe("BERSA Supabase artifact store", () => {
     await store.put(key, new Uint8Array([1]), mutable);
     await store.put(key, new Uint8Array([2]), mutable);
     expect(bucket.upload).toHaveBeenLastCalledWith(key, expect.any(Blob), {
-      contentType: "application/json", upsert: true,
+      contentType: "application/json", cacheControl: "0", upsert: true,
     });
     await expect(store.put("training/checkpoints/bersa-general-20261216/micro-50691225245-1/efc597c3410d11cd/epoch-00000001.bersackp",
       new Uint8Array([3]), mutable)).rejects.toThrow("allowlisted");
@@ -213,7 +213,7 @@ describe("BERSA Supabase artifact store", () => {
     await store.put(manifestKey, new Uint8Array([1]), mutable);
     await store.put(manifestKey, new Uint8Array([2]), mutable);
     expect(bucket.upload).toHaveBeenLastCalledWith(manifestKey, expect.any(Blob), {
-      contentType: "application/json", upsert: true,
+      contentType: "application/json", cacheControl: "0", upsert: true,
     });
     await expect(store.put(
       "training-sessions/session-001/revisions/checkpoint-00000002.bin",
