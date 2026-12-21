@@ -114,12 +114,10 @@ BEGIN
   END IF;
 
   IF v_target.record->'validation'->>'passed' IS DISTINCT FROM 'true'
-     OR (p_reason = 'promotion' AND (
-       v_target.status <> 'validated'
-       OR v_target.record->'validation'->>'promotionEligible' IS DISTINCT FROM 'true'
-     ))
+     OR v_target.record->'validation'->>'promotionEligible' IS DISTINCT FROM 'true'
+     OR (p_reason = 'promotion' AND v_target.status <> 'validated')
      OR (p_reason = 'rollback' AND v_target.status NOT IN ('validated', 'archived', 'active')) THEN
-    RAISE EXCEPTION 'BERSA promotion requires explicit passing model-quality approval';
+    RAISE EXCEPTION 'BERSA activation or rollback requires explicit passing model-quality approval';
   END IF;
 
   IF v_previous IS NOT NULL AND v_previous <> p_version_id THEN
