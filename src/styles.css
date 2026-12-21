@@ -1184,3 +1184,42 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .generation-footer { border-top-color: transparent !important; box-shadow: 0 -1px 8px rgb(0 0 0 / 0.035); }
 .generation-sheet { box-shadow: none !important; border: 0 !important; }
 .generation-pages { gap: 8px !important; }
+
+
+/* Icônes de formats de fichiers : forcer un rendu visible sur les cartes mobiles. */
+.document-format-icon {
+  display: inline-flex !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: visible !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  background: #fff !important;
+  position: relative !important;
+  isolation: isolate;
+  z-index: 1;
+}
+.document-format-icon > span,
+.document-format-icon svg {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.document-format-icon svg {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  flex: 0 0 32px !important;
+  overflow: visible !important;
+}
+.document-format-icon [data-format-label] {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
