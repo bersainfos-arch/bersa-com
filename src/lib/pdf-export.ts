@@ -1,6 +1,6 @@
 import { formatPageNumber } from "./writer-layout";
 /** Paginate exported blocks and keep each note with its reference page. */
-export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
+export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string; firstFooterText?: string; headerAlign?: "left" | "center" | "right"; footerAlign?: "left" | "center" | "right"; headerDistance?: string; footerDistance?: string; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
   const paperSizes: Record<string, [number, number, number, number]> = {
     A4: [794, 1123, 210, 297], A5: [559, 559 * 210 / 148, 148, 210], B5: [665, 945, 176, 250], Letter: [816, 1056, 215.9, 279.4],
@@ -61,14 +61,22 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         pdf.setTextColor(0, 0, 0);
       }
       pdf.setFontSize(9);
-      if (!(opts.differentFirstPage && i === 0)) {
-        if (opts.headerText) pdf.text(opts.headerText, wmm / 2, 8, { align: "center" });
-        if (opts.footerText) pdf.text(opts.footerText, wmm / 2, hmm - 5, { align: "center" });
-        if (opts.pageNumbers) {
-          const align = opts.pageNumberAlign || "center";
-          const x = align === "left" ? 20 : align === "right" ? wmm - 20 : wmm / 2;
-          pdf.text(formatPageNumber(i + 1, opts.pageNumberFormat), x, hmm - (opts.footerText && align === "center" ? 9 : 5), { align });
-        }
+      const firstPage = !!opts.differentFirstPage && i === 0;
+      const headerText = firstPage ? opts.firstHeaderText : opts.headerText;
+      const footerText = firstPage ? opts.firstFooterText : opts.footerText;
+      const headerAlign = opts.headerAlign || "center";
+      const footerAlign = opts.footerAlign || "center";
+      const headerX = headerAlign === "left" ? 20 : headerAlign === "right" ? wmm - 20 : wmm / 2;
+      const footerX = footerAlign === "left" ? 20 : footerAlign === "right" ? wmm - 20 : wmm / 2;
+      const headerY = Math.max(5, (parseFloat(opts.headerDistance || "1.25") || 1.25) * 10);
+      const footerY = hmm - Math.max(5, (parseFloat(opts.footerDistance || "1.25") || 1.25) * 10);
+      if (headerText) pdf.text(headerText, headerX, headerY, { align: headerAlign });
+      if (footerText) pdf.text(footerText, footerX, footerY, { align: footerAlign });
+      if (opts.pageNumbers) {
+        const align = opts.pageNumberAlign || "center";
+        const x = align === "left" ? 20 : align === "right" ? wmm - 20 : wmm / 2;
+        const y = footerText && align === "center" ? footerY - 4 : footerY;
+        pdf.text(formatPageNumber(i + 1, opts.pageNumberFormat), x, y, { align });
       }
     }
     return pdf.output("blob");
