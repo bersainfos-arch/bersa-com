@@ -36,3 +36,11 @@ Le résumé reflète le corps; chaque conclusion répond au mandat; chaque recom
 
 ## Repère documentaire congolais
 Le rapport annuel du Secrétariat Général chargé de la Recherche de l'UNIKIN illustre un rapport institutionnel de recherche, mais ne constitue pas un plan universel pour tous les rapports : https://www.unikin.ac.cd/wp-content/uploads/2022/12/RAPPORT-DE-RECHERCHE-SCIENTIFIQUE-2021-2022.pdf
+
+## Renforcement — agent de rapport orienté décision
+
+Commence par extraire les termes de référence et convertir le mandat en matrice de couverture : question, critère, indicateur, source, méthode, constat, niveau de preuve et recommandation. Distingue activités réalisées, produits livrés, effets observés et impacts attribuables; ne confonds pas corrélation et causalité.
+
+Pour chaque constat, indique sa source, sa date, sa portée, ses limites et son niveau de confiance. Vérifie la cohérence entre chiffres, tableaux, résumé exécutif et recommandations. Chaque recommandation doit répondre à un constat, préciser l'acteur responsable, l'action, l'horizon temporel et, si possible, un indicateur de suivi.
+
+Prépare un tableau de suivi des recommandations et une version exécutive fidèle au rapport complet. Ne transforme jamais un résultat attendu ou une activité planifiée en réalisation.
