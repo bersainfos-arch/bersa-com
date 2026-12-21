@@ -114,6 +114,7 @@ export function EditorRibbon({
     return () => { editor.off("selectionUpdate", update); editor.off("transaction", update); };
   }, [editor]);
   if (!editor) return null;
+  const findMatches = findText ? findTextMatches(editor, findText) : [];
   const scanFile = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) { toast.error("Image trop volumineuse (10 Mo maximum)"); return; }
@@ -539,8 +540,8 @@ export function EditorRibbon({
             {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(o => !o), findOpen)}
             {findOpen && <>
               <Input aria-label="Texte à rechercher" placeholder="Rechercher" value={findText} onChange={e => { setFindText(e.target.value); setActiveFindIndex(0); }} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
-              <span aria-live="polite" className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{findText ? (findTextMatches(editor, findText).length ? Math.min(activeFindIndex + 1, findTextMatches(editor, findText).length) : 0) : 0}/{findText ? findTextMatches(editor, findText).length : 0}</span>
-              <Button type="button" size="icon" variant="outline" aria-label="Occurrence précédente" title="Occurrence précédente" className="h-8 w-8 shrink-0" disabled={!findText || !findTextMatches(editor, findText).length} onClick={() => handleFindNavigate(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+              <span aria-live="polite" className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{findText ? (findMatches.length ? Math.min(activeFindIndex + 1, findMatches.length) : 0) : 0}/{findMatches.length}</span>
+              <Button type="button" size="icon" variant="outline" aria-label="Occurrence précédente" title="Occurrence précédente" className="h-8 w-8 shrink-0" disabled={!findText || !findMatches.length} onClick={() => handleFindNavigate(-1)}><ChevronLeft className="h-4 w-4" /></Button>
               <Button type="button" size="icon" variant="outline" aria-label="Occurrence suivante" title="Occurrence suivante" className="h-8 w-8 shrink-0" disabled={!findText || !findTextMatches(editor, findText).length} onClick={() => handleFindNavigate(1)}><ChevronRight className="h-4 w-4" /></Button>
               <Input aria-label="Texte de remplacement" placeholder="Remplacer par" value={replaceText} onChange={e => setReplaceText(e.target.value)} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
               <Button type="button" size="sm" variant="secondary" className="h-8 shrink-0 text-xs" onClick={handleFindReplace}><Replace className="mr-1 h-3 w-3" />Tout remplacer</Button>
