@@ -83,7 +83,7 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const indent = Number(n.attrs?.indent) || 0;
   const spacing = n.attrs?.paragraphSpacing ? Math.round(parseFloat(n.attrs.paragraphSpacing) * 20) : null;
   const line = n.attrs?.paragraphLine ? Math.round(Number(n.attrs.paragraphLine) * 240) : null;
-  const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${extra}${jc ? `<w:jc w:val="${jc}"/>` : ""}${indent ? `<w:ind w:left="${Math.round(indent * 1.25 * 567)}"/>` : ""}${spacing !== null || line !== null ? `<w:spacing${spacing !== null ? ` w:after="${spacing}"` : ""}${line !== null ? ` w:line="${line}" w:lineRule="auto"` : ""}/>` : ""}${n.attrs?.keepTogether ? '<w:keepLines/>' : ""}`;
+  const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${extra}${jc ? `<w:jc w:val="${jc}"/>` : ""}${indent ? `<w:ind w:left="${Math.round(indent * 1.25 * 567)}"/>` : ""}${spacing !== null || line !== null ? `<w:spacing${spacing !== null ? ` w:after="${spacing}"` : ""}${line !== null ? ` w:line="${line}" w:lineRule="auto"` : ""}/>` : ""}${n.attrs?.keepTogether ? '<w:keepLines/>' : ""}${n.attrs?.dropCap ? '<w:framePr w:dropCap="drop" w:lines="3"/>' : ""}${n.attrs?.paragraphBorder || n.attrs?.textBox ? '<w:pBdr><w:top w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:left w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:bottom w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:right w:val="single" w:sz="6" w:space="4" w:color="808080"/></w:pBdr>' : ""}${n.attrs?.textBox ? '<w:shd w:fill="F8FAFC"/>' : ""}`;
   return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links)}</w:p>`;
 }
 
