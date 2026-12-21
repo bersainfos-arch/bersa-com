@@ -338,9 +338,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             } catch { toast.warning("Le texte du PDF est importé ; la copie PDF originale n’a pas pu être conservée."); }
           }
           editor.commands.setContent(savedHtml);
-          setDocFileName(file.name);
+          const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
+          setDocFileName(importedBaseName);
+          setCloudId(null);
+          lastCloud.current = "";
           if (data.user) {
-            const { data: saved, error } = await supabase.from("user_docs").insert({ title: file.name, content: savedHtml, category: "general", word_count: editor.getText().trim().split(/\s+/).filter(Boolean).length, user_id: data.user.id }).select("id").single();
+            const { data: saved, error } = await supabase.from("user_docs").insert({ title: withDocumentExtension(importedBaseName, "docx").slice(0, 200), content: savedHtml, category: "general", word_count: editor.getText().trim().split(/\s+/).filter(Boolean).length, user_id: data.user.id }).select("id").single();
             if (error || !saved) toast.error("Fichier ouvert, mais non enregistré en ligne.");
             else { setCloudId(saved.id); lastCloud.current = attachLayout(editor.getHTML(), layoutOf()); toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
           }
