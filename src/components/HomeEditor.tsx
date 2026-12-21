@@ -517,7 +517,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) { toast.error("Connectez-vous pour garder des versions."); return; }
     const stamp = new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    const { error: e } = await supabase.from("user_docs").insert({ user_id: u.user.id, title: `${withDocumentExtension(docFileName, "docx").replace(/\\.docx$/i, "")} — version ${stamp}.docx`.slice(0, 200), content: attachLayout(editor.getHTML(), layoutOf()), category: "version", word_count: editor.getText().trim().split(/\s+/).length });
+    const { error: e } = await supabase.from("user_docs").insert({ user_id: u.user.id, title: `${withDocumentExtension(docFileName, "docx").replace(/\.docx$/i, "")} — version ${stamp}.docx`.slice(0, 200), content: attachLayout(editor.getHTML(), layoutOf()), category: "version", word_count: editor.getText().trim().split(/\s+/).length });
     if (e) toast.error("Version non enregistrée."); else toast.success("Version enregistrée");
   };
   const openVersions = async () => {
