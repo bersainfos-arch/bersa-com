@@ -7,7 +7,7 @@ import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl, isTrustedB
 import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { resolveBersaDocumentMediaType } from "../../../bersa-ai/model/document-media-type";
-import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
+import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";\nimport { BERSA_MAX_DOCUMENT_CHARACTERS } from "../../../bersa-ai/model/document-limits";
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 47 * 1024 * 1024;
@@ -432,7 +432,7 @@ async function handleDownload(request: Request) {
       } else {
         const extractedPage = extractBersaDocumentText(html, contentType, {
           maximumInputCharacters: MAX_BYTES,
-          maximumOutputCharacters: 1_000_000,
+          maximumOutputCharacters: BERSA_MAX_DOCUMENT_CHARACTERS,
           minimumTextCharacters: 1,
         });
         if (extractedPage.text.trim()) {
