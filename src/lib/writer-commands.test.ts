@@ -10,8 +10,8 @@ describe("commandes de paragraphe BERSA Writer", () => {
     try {
       editor.commands.setTextSelection(2);
       expect(setParagraphLayout(editor, { paragraphLine: "1.5", paragraphSpacing: "8pt" })).toBe(true);
-      expect(editor.getJSON().content?.[0]?.attrs?.paragraphLine).toBe("1.5");
-      expect(editor.getJSON().content?.[0]?.attrs?.paragraphSpacing).toBe("8pt");
+      expect(editor.getJSON().content?.[0]?.attrs?.["paragraphLine"]).toBe("1.5");
+      expect(editor.getJSON().content?.[0]?.attrs?.["paragraphSpacing"]).toBe("8pt");
     } finally { editor.destroy(); }
   });
 
@@ -20,7 +20,7 @@ describe("commandes de paragraphe BERSA Writer", () => {
     try {
       editor.commands.setTextSelection(2);
       expect(changeIndent(editor, 1)).toBe(true);
-      expect(editor.getJSON().content?.[0]?.attrs?.indent).toBe(1);
+      expect(editor.getJSON().content?.[0]?.attrs?.["indent"]).toBe(1);
     } finally { editor.destroy(); }
   });
 });
