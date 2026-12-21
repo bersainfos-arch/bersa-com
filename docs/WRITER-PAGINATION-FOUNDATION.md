@@ -148,3 +148,6 @@ Un utilitaire pur `splitTextblockPreservingMarks` commence à tester le fraction
 - Le fractionnement est une primitive de modèle ; il ne garantit pas encore les attributs métier, les notes, les liens, les images inline ou les interactions de clavier.
 - Les deux prototypes ne sont pas branchés dans l'éditeur en production.
 - Toute intégration reste bloquée jusqu'aux tests de continuation de paragraphe, undo/redo, collage, tableaux, images, styles, pagination stable et export/print.
+
+
+Le prototype `WriterPageNode` est désormais limité à `paragraph+` pour empêcher explicitement l'imbrication récursive de feuilles. Ce choix est intentionnellement restrictif : les tableaux, images, listes et autres blocs ne sont pas encore certifiés dans les feuilles indépendantes. Ils ne seront ajoutés qu'après vérification de leur schéma et de leurs comportements d'édition.
