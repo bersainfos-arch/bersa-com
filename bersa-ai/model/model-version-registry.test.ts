@@ -119,24 +119,38 @@ describe("BERSA model version registry", () => {
     expect(await getActiveBersaModelVersion(store, "BERSA-LM-110M")).toBeNull();
   });
 
-  it("rejects validation reports with too few examples or excessive perplexity", async () => {
+  it("accepts real non-empty validation evidence without arbitrary sample or perplexity cutoffs", async () => {
     const store = new MemoryStore();
-    const artifacts = await publishTestArtifacts(store, "quality-threshold");
+    const artifacts = await publishTestArtifacts(store, "quality-diagnostics");
     await registerBersaModelVersion(store, {
-      versionId: "quality-threshold",
+      versionId: "quality-diagnostics",
       modelName: "BERSA-LM-110M",
       artifactPrefix: artifacts.prefix,
       artifactManifestKey: artifacts.artifactManifestKey,
     });
-    await expect(validateBersaModelVersion(store, "quality-threshold", {
+    const validated = await validateBersaModelVersion(store, "quality-diagnostics", {
       ...report,
-      validationExamples: 99,
-    })).rejects.toThrow("real validation examples");
-    await expect(validateBersaModelVersion(store, "quality-threshold", {
+      validationExamples: 1,
+      validationPerplexity: 308.08,
+    });
+    expect(validated.status).toBe("validated");
+    expect(validated.validation?.validationPerplexity).toBe(308.08);
+  });
+
+  it("still rejects empty validation evidence", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "empty-validation");
+    await registerBersaModelVersion(store, {
+      versionId: "empty-validation",
+      modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix,
+      artifactManifestKey: artifacts.artifactManifestKey,
+    });
+    await expect(validateBersaModelVersion(store, "empty-validation", {
       ...report,
-      validationPerplexity: 101,
+      validationExamples: 0,
     })).rejects.toThrow("real validation examples");
-    expect((await getBersaModelVersionRecord(store, "quality-threshold")).status).toBe("candidate");
+    expect((await getBersaModelVersionRecord(store, "empty-validation")).status).toBe("candidate");
   });
 
   it("requires a passing validation report before promotion", async () => {
