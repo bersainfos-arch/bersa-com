@@ -1,35 +1,45 @@
 # Bibliothèque des prompts documentaires BERSA
 
-Chaque typologie possède son dossier autonome et son prompt maître. Ne jamais fusionner les instructions de deux dossiers. Le moteur commun ne gère que l'orchestration, la mémoire de session, les appels au modèle, la sauvegarde et les exports.
+Chaque typologie possède un dossier autonome et un prompt maître. Ne jamais fusionner les instructions de deux dossiers. Le moteur commun gère l'orchestration, la mémoire de session, les appels au modèle, la sauvegarde et les exports; le prompt spécialisé pilote le fond, le plan et les contrôles du document.
 
 ## Règle de priorité des normes
-1. Guide officiel fourni par l'université, la faculté, le département ou l'école doctorale du demandeur.
-2. Instructions écrites du promoteur/directeur et modèle validé du département.
-3. Pratiques institutionnelles congolaises documentées et applicables à la discipline.
+1. Guide officiel fourni par l'université, la faculté, le département, l'école doctorale, la revue, l'administration ou le financeur concerné.
+2. Instructions écrites du promoteur/directeur, du responsable ou du destinataire et modèle validé.
+3. Pratiques institutionnelles congolaises documentées et applicables au type de document.
 4. Normes disciplinaires reconnues (APA, Vancouver, Chicago, OSCOLA, IEEE, etc.) seulement si elles sont demandées ou adaptées.
 5. Bonnes pratiques internationales comme référence supplétive, jamais présentées comme obligation congolaise uniforme.
 
-Ne jamais affirmer qu'une règle est nationale si elle n'est établie que dans une université ou une faculté. En cas de conflit, demander le guide local ou signaler l'écart.
+Ne jamais affirmer qu'une règle est nationale si elle n'est établie que dans une université, une faculté, un organisme ou une revue. En cas de conflit, demander le guide local ou signaler l'écart. Aucun nombre de pages, taux de similarité, police, interligne, délai ou formulaire ne doit être inventé.
 
-## Dossiers
+## Dossiers et plans spécialisés
 - `these-doctorat/PROMPT.md` — thèse de doctorat.
 - `memoire-master/PROMPT.md` — mémoire de master / DEA-DES selon le régime applicable.
 - `memoire-licence/PROMPT.md` — mémoire de licence.
-- `tfc-graduat/PROMPT.md` — travail de fin de cycle.
-- `projet-protocole-recherche/PROMPT.md` — projet et protocole de recherche.
-- `article-scientifique/PROMPT.md` — article destiné à une revue.
-- `rapport-stage/PROMPT.md` — rapport de stage.
-- `rapport-recherche/PROMPT.md` — rapport d'étude ou de recherche.
-- `ouvrage-livre/PROMPT.md` — livre ou ouvrage.
-- `document-administratif/PROMPT.md` — lettres, notes, comptes rendus et correspondance.
-- `document-juridique/PROMPT.md` — consultation, avis, mémoire juridique et actes à vérifier.
-- `business-plan-projet/PROMPT.md` — plan d'affaires et projet.
-- `support-pedagogique/PROMPT.md` — cours, syllabus, manuel et supports de formation.
+- `tfc-graduat/PROMPT.md` — travail de fin de cycle / graduat.
+- `projet-protocole-recherche/PROMPT.md` — note conceptuelle, projet ou protocole de recherche.
+- `article-scientifique/PROMPT.md` — article original, revue, étude de cas, article doctrinal ou note technique.
+- `rapport-stage/PROMPT.md` — rapport de stage académique ou professionnel.
+- `rapport-recherche/PROMPT.md` — rapport d'étude, d'évaluation, de terrain ou technique.
+- `ouvrage-livre/PROMPT.md` — essai, ouvrage scientifique, manuel, guide ou vulgarisation.
+- `document-administratif/PROMPT.md` — lettre, note, PV, compte rendu, circulaire, rapport ou recours administratif.
+- `document-juridique/PROMPT.md` — consultation, note, mémoire, requête, projet de contrat ou acte à vérifier.
+- `business-plan-projet/PROMPT.md` — plan d'affaires et dossier de projet entrepreneurial, associatif ou institutionnel.
+- `support-pedagogique/PROMPT.md` — syllabus, plan de cours, leçon, module, manuel, TP et évaluation.
 
 ## Contrat d'exécution commun
-Chaque prompt doit recevoir : type exact, sujet, discipline, niveau, institution/faculté, consignes officielles, destinataire, objectif, sources, données, méthode, longueur souhaitée, style de citation, langue et format final. Les champs absents restent « à préciser » ; ils ne sont jamais inventés.
+Chaque prompt reçoit, selon le type : type exact, sujet/objet, discipline ou secteur, niveau, institution/organisme, destinataire, consignes officielles, objectif, sources et données, méthode, longueur souhaitée, style de citation, langue et format final. Les champs absents restent « à préciser »; ils ne sont jamais inventés.
 
-Le générateur doit produire un plan adapté avant la rédaction, faire valider le plan lorsque l'utilisateur le souhaite, rédiger section par section, conserver les sources et données, puis effectuer un contrôle de cohérence, de structure, de références et de langue.
+Le moteur doit :
+1. sélectionner exactement une typologie et charger uniquement son prompt maître;
+2. demander les informations manquantes réellement indispensables;
+3. proposer un plan conforme à cette typologie avant rédaction;
+4. signaler les rubriques conditionnelles ou non applicables au lieu de les remplir artificiellement;
+5. rédiger section par section en conservant la cohérence et la traçabilité;
+6. effectuer les contrôles propres au type de document;
+7. livrer le document et une courte liste des éléments à confirmer.
+
+## Sources et prudence
+Les canevas publiés par les établissements congolais montrent des pratiques concrètes, mais parfois différentes selon les facultés et les années académiques. Un rapport de stage, par exemple, doit relater les activités réellement réalisées ou observées et faire le bilan de l'expérience; il ne doit pas être transformé en mémoire. Les consignes d'une revue s'imposent à son article cible. Les exigences légales ou administratives doivent être vérifiées dans les textes et auprès des autorités compétentes.
 
 ## Statut
-Cette bibliothèque est une base de rédaction et non une certification de conformité universitaire. Les guides institutionnels officiels doivent être ajoutés par établissement/faculté dès qu'ils sont disponibles.
+Cette bibliothèque fournit des plans et prompts spécialisés; elle ne certifie pas à elle seule la conformité d'un document. Les guides institutionnels et sectoriels officiels doivent être ajoutés par établissement, faculté, organisme ou revue dès qu'ils sont disponibles.
