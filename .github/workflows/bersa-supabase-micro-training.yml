@@ -11,6 +11,7 @@ on:
       - "bersa-ai/model/tokenizer-training-checkpoint.ts"
       - "bersa-ai/model/supabase-artifact-store.ts"
       - "bersa-ai/model/stored-corpus-training.ts"
+      - "bersa-ai/model/stored-corpus-dataset.ts"
       - "bersa-ai/scripts/run-supabase-micro-training.ts"
       - "bersa-ai/scripts/verify-supabase-corpus-readiness.ts"
   workflow_dispatch:
