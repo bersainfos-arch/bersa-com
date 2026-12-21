@@ -59,7 +59,7 @@ describe("export DOCX BERSA", () => {
     expect(rels).toContain('Target="footerFirst.xml"');
   });
   it("exporte les retraits de paragraphe et l'espacement avant", async () => {
-    const styled = { type: "doc", content: [{ type: "paragraph", attrs: { indent: 1, firstLineIndent: -0.5, rightIndent: 0.75, paragraphBefore: "12pt", paragraphSpacing: "8pt" }, content: [{ type: "text", text: "Paragraphe avec retraits" }] }] };
+    const styled = { type: "doc", content: [{ type: "paragraph", attrs: { indent: 1, firstLineIndent: -0.5, rightIndent: 0.75, paragraphBefore: "12pt", paragraphSpacing: "8pt", paragraphLine: "18pt" }, content: [{ type: "text", text: "Paragraphe avec retraits" }] }] };
     const archive = await JSZip.loadAsync(buildDocxBytes(styled));
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('w:left="709"');
@@ -67,6 +67,7 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain('w:right="425"');
     expect(xml).toContain('w:before="240"');
     expect(xml).toContain('w:after="160"');
+    expect(xml).toContain('w:line="360" w:lineRule="exact"');
   });
   it("exporte la numérotation réelle des lignes dans Word", async () => {
     const bytes = buildDocxBytes(sample, { lineNumbers: true });
