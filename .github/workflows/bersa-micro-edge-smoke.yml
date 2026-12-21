@@ -57,11 +57,11 @@ jobs:
           import { readFileSync } from "node:fs";
           const response = JSON.parse(readFileSync("response.json", "utf8"));
           const streamed = readFileSync("stream-content.txt", "utf8");
-          const relevant = /\\b(recherche|scientifique|science|méthode|méthod|connaissance|question|observation|hypothèse|preuve|donnée|résultat|étude|savoir)\\b/u;
+          const relevant = /\b(recherche|scientifique|science|méthode|méthod|connaissance|question|observation|hypothèse|preuve|donnée|résultat|étude|savoir)\b/u;
           function assertUsefulFrenchAnswer(value, label) {
             const normalized = value.normalize("NFKC").toLocaleLowerCase("fr")
-              .replace(/[^\\p{L}\\p{N}'’-]+/gu, " ").trim();
-            const words = normalized.split(/\\s+/).filter(Boolean);
+              .replace(/[^\p{L}\p{N}'’-]+/gu, " ").trim();
+            const words = normalized.split(/\s+/).filter(Boolean);
             const diversity = new Set(words).size / Math.max(1, words.length);
             if (value.trim().length < 45 || words.length < 8 || diversity < 0.55 || !relevant.test(normalized)) {
               console.error(label + " is not a useful French response: " + JSON.stringify(value));
