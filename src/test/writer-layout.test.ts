@@ -14,6 +14,14 @@ describe("commandes Writer persistantes", () => {
     expect(e.getJSON().content?.[0]?.attrs?.["paragraphLine"]).toBe("2");
     expect(e.getHTML()).toContain("margin-bottom: 12pt");
   });
+  it("enregistre et restaure la liaison avec le paragraphe suivant", () => {
+    const e = make(); e.commands.setTextSelection(3);
+    expect(setParagraphLayout(e, { keepWithNext: true })).toBe(true);
+    expect(e.getJSON().content?.[0]?.attrs?.["keepWithNext"]).toBe(true);
+    expect(e.getHTML()).toContain('data-keep-next="true"');
+    e.commands.setContent(e.getHTML());
+    expect(e.getJSON().content?.[0]?.attrs?.["keepWithNext"]).toBe(true);
+  });
   it("ne signale pas un espacement déjà identique comme une nouvelle modification", () => {
     const e = make(); e.commands.setTextSelection(3);
     expect(setParagraphLayout(e, { paragraphSpacing: "8pt" })).toBe(true);
