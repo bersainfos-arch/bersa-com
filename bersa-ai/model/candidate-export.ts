@@ -2,7 +2,7 @@
  * Exports a trained checkpoint and its exact tokenizer as an immutable,
  * verified candidate artifact set. This does not register or activate a model.
  */
-import type { BersaModelConfig } from "./architecture";
+import { countBersaParameters, type BersaModelConfig } from "./architecture";
 import type { BersaArtifactStore, BersaArtifactManifest } from "./artifact-store";
 import { verifyBersaArtifactShards, writeBersaQuantizedArtifacts } from "./artifact-store";
 import { decodeBersaModelCheckpoint, getBersaModelCheckpointTensors } from "./model-checkpoint";
@@ -25,6 +25,22 @@ export interface BersaCandidateExportResult {
   readonly tokenizerKey: string;
   readonly manifest: BersaArtifactManifest;
   readonly verified: true;
+}
+
+/** Fail closed if the exported INT8 tensors do not represent the exact declared architecture. */
+export function assertBersaCandidateManifestMatchesConfig(
+  config: BersaModelConfig,
+  manifest: Pick<BersaArtifactManifest, "modelName" | "totalParameterCount">,
+): void {
+  const expected = countBersaParameters(config).total;
+  if (manifest.modelName !== config.name || manifest.totalParameterCount !== expected) {
+    throw new Error(
+      "BERSA candidate artifact architecture mismatch: model=" + manifest.modelName
+      + ", parameters=" + manifest.totalParameterCount
+      + ", expectedModel=" + config.name
+      + ", expectedParameters=" + expected + ".",
+    );
+  }
 }
 
 function validatePrefix(value: string): string {
@@ -75,6 +91,7 @@ export async function exportBersaCandidateArtifacts(
       ...(options.createdAt !== undefined ? { createdAt: options.createdAt } : {}),
     },
   );
+  assertBersaCandidateManifestMatchesConfig(options.config, manifest);
   await verifyBersaArtifactShards(options.store, prefix);
   return {
     prefix,
