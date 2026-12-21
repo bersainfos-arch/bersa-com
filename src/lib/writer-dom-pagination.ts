@@ -28,7 +28,7 @@ export function measureEditorPaginationFragments(
   let unmappedElements = 0;
   let pendingManualBreak = false;
 
-  const topLevel = Array.from(root.children).filter(
+  const rootWidth = root.offsetWidth;\n  const topLevel = Array.from(root.children).filter(
     (node): node is HTMLElement => node instanceof HTMLElement && !node.classList.contains("auto-page-gap"),
   );
 
@@ -39,7 +39,7 @@ export function measureEditorPaginationFragments(
     }
 
     // Les tableaux Tiptap peuvent être enveloppés dans un div.tableWrapper.
-    const rows = Array.from(element.querySelectorAll("tr"));
+    const rows = Array.from(element.querySelectorAll("tr")).filter(row => !row.classList.contains("auto-table-page-gap") && !row.classList.contains("auto-page-gap"));
     if (rows.length) {
       rows.forEach((row, rowIndex) => {
         const rect = row.getBoundingClientRect();
@@ -110,7 +110,7 @@ export function measureEditorPaginationFragments(
     pendingManualBreak = false;
   });
 
-  if (!fragments.length && topLevel.length) warnings.push("no-measurable-editor-fragments");
+  if (Math.abs(rootWidth - geometry.width) > 1) warnings.push("editor-width-does-not-match-page-geometry");\n  if (!fragments.length && topLevel.length) warnings.push("no-measurable-editor-fragments");
   if (unmappedElements) warnings.push("measurement-incomplete-no-safe-pagination");
 
   return {
