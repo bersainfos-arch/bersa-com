@@ -306,12 +306,10 @@ export function AppShell({
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="bg-royal-gradient px-4 py-6 text-royal-foreground md:py-8">
+    <div className="bg-white px-4 py-3 text-slate-900">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
-        {title.includes("BERSA") && <p className="mt-1 font-display text-sm text-gold">Berceau du Savoir</p>}
-        {subtitle && <p className="mt-1 max-w-2xl text-xs opacity-85 md:text-sm">{subtitle}</p>}
-        <div className="mt-3 h-0.5 w-12 rounded bg-gold" />
+        <h1 className="text-lg font-semibold tracking-tight md:text-xl">{title}</h1>
+        {subtitle && <p className="mt-0.5 max-w-2xl text-xs text-slate-500">{subtitle}</p>}
       </div>
     </div>
   );
