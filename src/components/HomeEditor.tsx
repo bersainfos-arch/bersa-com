@@ -65,6 +65,14 @@ import { stripMarkdown } from "@/lib/strip-markdown";
 const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
 const paragraphs = (text: string) => stripMarkdown(text).split(/\n/).map(line => ({ type: "paragraph", ...(line ? { content: [{ type: "text", text: line }] } : {}) }));
 
+// Le document natif créé dans BERSA Writer est un document Word (.docx).
+// Remplace une extension connue au lieu d'empiler .docx.docx.
+const withDocumentExtension = (value: string, extension: "docx" | "pdf" | "txt") => {
+  const base = (value || "Document_BERSA").trim().replace(/\\.(?:docx?|pdf|txt)$/i, "").replace(/[.\\s]+$/g, "");
+  const safe = base.replace(/[^a-zA-Z0-9_\\-]/g, "_") || "Document_BERSA";
+  return `${safe}.${extension}`;
+};
+
 export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const nav = useNavigate();
   const { quota, setQuota } = useDailyQuota();
@@ -486,7 +494,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) { setCloudState("Hors ligne : non connecté"); return; }
       setCloudState("Enregistrement en ligne…");
-      const row = { title: (docFileName || " Nouveau document bersa").slice(0, 200), content: html, category: "general", word_count: editor.getText().trim().split(/\s+/).length };
+      const row = { title: withDocumentExtension(docFileName, "docx").slice(0, 200), content: html, category: "general", word_count: editor.getText().trim().split(/\s+/).length };
       const res = cloudId
         ? await supabase.from("user_docs").update(row).eq("id", cloudId).select("id").single()
         : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
@@ -502,7 +510,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) { toast.error("Connectez-vous pour garder des versions."); return; }
     const stamp = new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    const { error: e } = await supabase.from("user_docs").insert({ user_id: u.user.id, title: `${docFileName || "Document"} — version ${stamp}`.slice(0, 200), content: attachLayout(editor.getHTML(), layoutOf()), category: "version", word_count: editor.getText().trim().split(/\s+/).length });
+    const { error: e } = await supabase.from("user_docs").insert({ user_id: u.user.id, title: `${withDocumentExtension(docFileName, "docx").replace(/\\.docx$/i, "")} — version ${stamp}.docx`.slice(0, 200), content: attachLayout(editor.getHTML(), layoutOf()), category: "version", word_count: editor.getText().trim().split(/\s+/).length });
     if (e) toast.error("Version non enregistrée."); else toast.success("Version enregistrée");
   };
   const openVersions = async () => {
@@ -643,7 +651,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       // 1. Sauvegarde vers la base de données sécurisée de l'utilisateur
       const html = attachLayout(editor.getHTML(), layoutOf());
       const words = editor.getText().trim().split(/\s+/).filter(Boolean).length;
-      const title = (docFileName || "Document_BERSA").slice(0, 200);
+      const title = file.name.slice(0, 200);
 
       const { error: cloudSaveError } = await supabase.from("user_docs").insert({
         user_id: u.user.id,
