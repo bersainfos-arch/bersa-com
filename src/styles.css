@@ -799,6 +799,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* Touch ribbon: one copy of each command, ordered like the supplied references. */
 .writer-tool-panel { padding: 4px; display: flex; gap: 3px; overflow-x: auto; overflow-y: hidden; height: 48px; background: var(--editor-desk); overscroll-behavior-x: contain; }
 .writer-tool-panel > div { flex-shrink: 0; }
+/* Onglet contextuel Tableau : commandes regroupées et accessibles sans défilement horizontal sur mobile. */
+.writer-tool-panel-table { height: auto; min-height: 48px; max-height: 144px; overflow-x: hidden; overflow-y: auto; }
+.writer-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; }
+.writer-table-tools .writer-tool-group { flex-wrap: wrap; max-width: 100%; border-right: 0; border-bottom: 1px solid var(--border); padding: 2px 4px; }
+.writer-table-tools .writer-tool-surface { flex-wrap: wrap; }
+.writer-table-tools .writer-tool-row { max-width: 100%; }
+
 .writer-home-tools, .writer-insert-tools { display: flex; align-items: center; flex-wrap: nowrap; gap: 3px; width: max-content; }
 .writer-tool-group { display: flex; align-items: center; flex-shrink: 0; border-right: 1px solid var(--border); padding-right: 4px; }
 .writer-tool-group h4 { display: none; }
