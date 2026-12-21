@@ -482,11 +482,11 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
           {filteredFiles.map((file) => (
             <div
               key={file.id}
-              className="bg-card rounded-lg p-3.5 flex items-center gap-3.5 border border-border shadow-sm hover:shadow-md cursor-pointer transition-all active:scale-[0.99]"
+              className="bg-card rounded-lg p-2.5 flex items-center gap-2.5 bg-muted/30 hover:bg-muted/50 cursor-pointer transition-all active:scale-[0.99]"
             >
               {/* Icône avec coin plié */}
               <Button variant="ghost" size="icon" aria-label={`Ouvrir ${file.title}`} onClick={() => handleOpenDoc(file)}
-                className={`relative w-12 h-12 rounded-lg flex items-center justify-center font-black text-xl text-primary-foreground shrink-0 shadow-sm ${
+                className={`relative w-10 h-10 rounded-lg flex items-center justify-center font-black text-xl text-primary-foreground shrink-0 shadow-sm ${
                   file.type === "pdf" ? "bg-doc-pdf text-white" : "bg-doc-word text-white"
                 }`}
               >
@@ -496,7 +496,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
 
               {/* Titre et détails */}
               <Button variant="ghost" onClick={() => handleOpenDoc(file)} className="h-auto flex-1 min-w-0 flex-col items-start p-0 text-left">
-                <h3 className="font-bold text-foreground text-[15px] truncate w-full">
+                <h3 className="font-bold text-foreground text-sm truncate w-full">
                   {file.title}
                 </h3>
                 <p className="text-muted-foreground text-xs font-medium mt-0.5">
@@ -512,7 +512,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
       {/* 4. GROS BOUTON 3D FLOTTANT : + RÉDIGER */}
       <div className="fixed bottom-[86px] left-0 right-0 max-w-md md:max-w-4xl mx-auto flex justify-center px-0 z-40 pointer-events-none">
         <Button asChild
-          className="pointer-events-auto w-fit min-w-0 h-12 px-6 rounded-full bg-gradient-to-b from-[#2B9BFF] via-[#0A84FF] to-[#0060C0] text-white font-extrabold text-lg flex items-center justify-center gap-1.5 shadow-[0_8px_18px_rgba(10,132,255,0.32)] active:scale-[0.98] transition-transform"
+          className="pointer-events-auto w-fit min-w-0 h-[60px] px-6 rounded-full bg-gradient-to-b from-[#2B9BFF] via-[#0A84FF] to-[#0060C0] text-white font-extrabold text-lg flex items-center justify-center gap-1.5 shadow-[0_8px_18px_rgba(10,132,255,0.32)] active:scale-[0.98] transition-transform"
         >
           <Link to="/redaction" preload="intent" onPointerEnter={() => void router.preloadRoute({ to: "/redaction" })}>
             <Plus className="w-7 h-7 stroke-[3]" />
