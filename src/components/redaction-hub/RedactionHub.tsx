@@ -400,7 +400,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
               {/* PANNEAU 1 : PAGE BLANCHE */}
               <div 
                 onClick={onOpenBlankDoc}
-                className="group relative bg-white hover:bg-blue-50/40 rounded-2xl border-2 border-dashed border-blue-200 hover:border-blue-500 p-5 sm:p-6 transition-all duration-200 cursor-pointer shadow-xs hover:shadow-md flex flex-col justify-between overflow-hidden"
+                className="group relative bg-white hover:bg-blue-50/40 rounded-2xl p-5 sm:p-6 transition-colors cursor-pointer flex flex-col justify-between overflow-hidden"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="w-12 h-16 bg-slate-100 border border-slate-300 rounded shadow-xs flex items-center justify-center group-hover:scale-105 group-hover:shadow transition-transform">
@@ -617,7 +617,7 @@ const HorizontalGallerySection: React.FC<HorizontalGalleryProps> = ({
         {templates.map((template) => (
           <div
             key={template.id}
-            className="w-[260px] sm:w-[300px] shrink-0 bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 p-4 transition-all duration-200 hover:shadow-md flex flex-col justify-between group"
+            className="w-[260px] sm:w-[300px] shrink-0 bg-white rounded-2xl p-4 transition-colors hover:bg-slate-50 flex flex-col justify-between group"
           >
             {/* Vignette d'aperçu stylisée */}
             <div 
@@ -684,7 +684,7 @@ const TemplateGridCard: React.FC<{
   onUse: () => void;
 }> = ({ template, onPreview, onUse }) => {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-500 p-4 transition-all duration-200 hover:shadow-md flex flex-col justify-between group">
+    <div className="bg-white rounded-2xl p-4 transition-colors hover:bg-slate-50 flex flex-col justify-between group">
       <div 
         onClick={onPreview}
         className="relative w-full h-36 bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl border border-slate-100 flex items-center justify-center overflow-hidden cursor-pointer mb-3"
@@ -744,7 +744,7 @@ const CreationCard: React.FC<{
   onDelete: () => void;
 }> = ({ creation, onOpen, onToggleFavorite, onDelete }) => {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-4 transition-all hover:border-slate-300 hover:shadow-md flex flex-col justify-between">
+    <div className="bg-white rounded-2xl p-4 transition-colors hover:bg-slate-50 flex flex-col justify-between">
       <div>
         <div className="flex items-start justify-between gap-2 mb-2">
           <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
