@@ -41,6 +41,32 @@ export function measureEditorPaginationFragments(
       return;
     }
 
+    // Les images de bloc sont des nœuds atomiques sans texte ni contentDOM.
+    // Leur plage doit être résolue depuis les positions du parent ProseMirror,
+    // sinon elles seraient classées à tort comme contenu non mesurable.
+    if (element.matches("img, [data-type='image'], figure[data-writer-atomic]")) {
+      const parent = element.parentElement;
+      const childIndex = parent ? Array.prototype.indexOf.call(parent.childNodes, element) : -1;
+      const from = parent && childIndex >= 0 ? editor.view.posAtDOM(parent, childIndex) : -1;
+      const to = parent && childIndex >= 0 ? editor.view.posAtDOM(parent, childIndex + 1) : -1;
+      const rect = element.getBoundingClientRect();
+      if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from || rect.height <= 0) {
+        unmappedElements++;
+        warnings.push(`atomic-block-position-unmapped:${blockIndex}`);
+      } else {
+        fragments.push({
+          blockId: `atomic-${blockIndex}`,
+          from,
+          to,
+          height: rect.height,
+          kind: "block",
+          ...(pendingManualBreak ? { breakBefore: true } : {}),
+        });
+      }
+      pendingManualBreak = false;
+      return;
+    }
+
     // Les tableaux Tiptap peuvent être enveloppés dans un div.tableWrapper.
     const rows = Array.from(element.querySelectorAll("tr")).filter(row => !row.classList.contains("auto-table-page-gap") && !row.classList.contains("auto-page-gap"));
     if (rows.length) {
