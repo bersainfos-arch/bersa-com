@@ -66,6 +66,32 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(measured.textCoverage).toBe(true);
   });
 
+  it("refuse une image atomique dont la position ProseMirror est introuvable", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<img src="image-test.png" alt="Illustration">';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    const image = root.querySelector("img")!;
+    vi.spyOn(image, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 240, bottom: 160, width: 240, height: 160, toJSON: () => ({}),
+    });
+    const measured = measureEditorPaginationFragments(fakeEditor(root), geometry);
+    expect(measured.unmappedElements).toBe(1);
+    expect(measured.warnings).toContain("measurement-incomplete-no-safe-pagination");
+  });
+
+  it("bloque l'aperçu si une image dépasse la hauteur utile de la feuille", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<img data-from="1" data-to="2" src="image-test.png" alt="Illustration">';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    const image = root.querySelector("img")!;
+    vi.spyOn(image, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 240, bottom: 2000, width: 240, height: 2000, toJSON: () => ({}),
+    });
+    const snapshot = createEditorPaginationSnapshot(fakeEditor(root), geometry);
+    expect(snapshot.plan?.pages[0]?.overflow).toBe(true);
+    expect(snapshot.safeForExperimentalPreview).toBe(false);
+  });
+
   it("mesure les rangées d'un tableau enveloppé et ignore les rangées séparatrices", () => {
     const root = document.createElement("div");
     root.innerHTML = '<div class="tableWrapper"><table><tbody><tr data-from="1" data-to="8"><td>A</td></tr><tr class="auto-table-page-gap"><td></td></tr><tr data-from="8" data-to="15"><td>B</td></tr></tbody></table></div>';
