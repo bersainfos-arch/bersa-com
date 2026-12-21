@@ -168,7 +168,7 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
   generationIdRef.current = generationId;
 
   const desiredWords = useMemo(() => requestedDocumentWordCount(data), [data]);
-  const includeAnnexes = useMemo(() => shouldIncludeAnnexes(data.modelId, plan), [data.modelId, plan]);
+  const includeAnnexes = useMemo(() => shouldIncludeAnnexes(data.modelId, plan, Boolean(data.attachments?.length), data.instructions), [data.modelId, data.attachments, data.instructions, plan]);
 
   useEffect(() => {
     let active = true;
