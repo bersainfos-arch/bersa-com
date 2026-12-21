@@ -12,6 +12,12 @@ describe("export DOCX BERSA", () => {
     const rels = await archive.file("word/_rels/document.xml.rels")!.async("string");
     expect(xml).toContain('<w:hyperlink r:id="rIdLink1"');
     expect(rels).toContain('Target="https://bersa.comai.workers.dev" TargetMode="External"');
+    const unsafe = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Danger", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] }] }] };
+    const unsafeArchive = await JSZip.loadAsync(buildDocxBytes(unsafe));
+    const unsafeXml = await unsafeArchive.file("word/document.xml")!.async("string");
+    const unsafeRels = await unsafeArchive.file("word/_rels/document.xml.rels")!.async("string");
+    expect(unsafeXml).not.toContain("<w:hyperlink");
+    expect(unsafeRels).not.toContain("javascript:");
   });
   it.each([
     ["A4", 11906, 16838], ["A5", 8391, 11906], ["Letter", 12240, 15840],
