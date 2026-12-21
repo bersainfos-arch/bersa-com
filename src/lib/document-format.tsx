@@ -7,7 +7,7 @@ const formats: Record<DocumentFormat, { label: string; color: string; Icon: Luci
   word: { label: "Word", color: "bg-blue-50 text-blue-700", Icon: FileText, mark: "W", markColor: "bg-[#185ABD] text-white" },
   image: { label: "Image", color: "bg-violet-50 text-violet-700", Icon: FileImage },
   spreadsheet: { label: "Excel", color: "bg-emerald-50 text-emerald-700", Icon: FileSpreadsheet, mark: "X", markColor: "bg-[#107C41] text-white" },
-  presentation: { label: "PowerPoint", color: "bg-orange-50 text-orange-700", Icon: Presentation },
+  presentation: { label: "PowerPoint", color: "bg-orange-50 text-orange-700", Icon: Presentation, mark: "P", markColor: "bg-[#D24726] text-white" },
   text: { label: "Texte", color: "bg-slate-100 text-slate-700", Icon: FileText },
   code: { label: "HTML", color: "bg-cyan-50 text-cyan-700", Icon: FileCode, mark: "</>", markColor: "bg-[#0E7490] text-white" },
   archive: { label: "Archive", color: "bg-amber-50 text-amber-700", Icon: FileArchive, mark: "ZIP", markColor: "bg-[#A16207] text-white" },
@@ -31,7 +31,7 @@ export function getDocumentFormat(title: string, category?: string | null): Docu
 
 export function DocumentFormatIcon({ format, className = "" }: { format: DocumentFormat; className?: string }) {
   const { Icon, label, color, mark, markColor } = formats[format];
-  return <span title={`${label} · fichier ${format.toUpperCase()}`} aria-label={`Fichier ${label}`} className={`inline-flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl ${color} ${className}`}><Icon className="h-[23px] w-[23px]" strokeWidth={2.1} /><span className="max-w-full truncate rounded-sm bg-white/75 px-1 text-[6px] font-black leading-[10px] tracking-tight">{label.toUpperCase()}</span></span>;
+  return <span title={`${label} · fichier ${format.toUpperCase()}`} aria-label={`Fichier ${label}`} className={`inline-flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl ${color} ${className}`}>{mark ? <span className={`grid h-[23px] min-w-[23px] place-items-center rounded-md px-1 text-[10px] font-black leading-none tracking-tight ${markColor}`}>{mark}</span> : <Icon className="h-[23px] w-[23px]" strokeWidth={2.1} />}<span className="max-w-full truncate rounded-sm bg-white/75 px-1 text-[6px] font-black leading-[10px] tracking-tight">{label.toUpperCase()}</span></span>;
 }
 
 export function documentFormatLabel(format: DocumentFormat) { return formats[format].label; }
