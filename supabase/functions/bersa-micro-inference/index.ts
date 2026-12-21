@@ -10,7 +10,7 @@ const MODEL_NAME = BERSA_MICRO_CONFIG.name;
 const MAX_ARTIFACT_BYTES = 32 * 1024 * 1024;
 const MAX_TENSOR_BYTES = 8 * 1024 * 1024;
 const MAX_WEIGHT_BYTES = 8 * 1024 * 1024;
-const MAX_NEW_TOKENS = 128;
+const MAX_NEW_TOKENS = 96;
 const STORAGE_PREFIX = "bersa-ai/";
 
 type VersionRecord = {
