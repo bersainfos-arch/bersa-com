@@ -173,7 +173,7 @@ describe("BERSA Supabase artifact store", () => {
   it("allows only the version-scoped tokenizer checkpoint pointer to advance", async () => {
     const bucket = makeBucket();
     const store = createBersaSupabaseArtifactStore({ bucket });
-    const key = "training/tokenizers/micro-50784782345-1/training-checkpoint.json";
+    const key = "training/tokenizers/corpus-bersa-general-20261216/training-checkpoint.json";
     const mutable = { "content-type": "application/json", "bersa-mutable": "true" };
     await store.put(key, new Uint8Array([1]), mutable);
     await store.put(key, new Uint8Array([2]), mutable);
