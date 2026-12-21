@@ -41,6 +41,7 @@ function Page() {
   const ed = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("general");
+  const [sourceFilePath, setSourceFilePath] = useState("");
   const [tags, setTags] = useState("");
   const [fav, setFav] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -53,7 +54,7 @@ function Page() {
   useEffect(() => {
     supabase.from("user_docs").select("*").eq("id", id).maybeSingle().then(({ data }) => {
       if (!data) { toast.error("Document introuvable"); return; }
-      setTitle(data.title); setCategory(data.category); setTags(data.tags.join(", ")); setFav(data.favorite);
+      setTitle(data.title); setCategory(data.category); setTags(data.tags.join(", ")); setFav(data.favorite); setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "");
       if (ed.current) ed.current.innerHTML = data.content;
       refreshStats(); setLoaded(true);
     });
@@ -73,7 +74,7 @@ function Page() {
       setStatus("saving");
       const text = ed.current.innerText;
       const { error } = await supabase.from("user_docs").update({
-        title: title.trim() || "Sans titre", category, favorite: fav, content: ed.current.innerHTML,
+        title: title.trim() || "Sans titre", category, favorite: fav, content: sourceFilePath ? ed.current.innerHTML + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="pdf"></span>' : ed.current.innerHTML,
         word_count: countWords(text), updated_at: new Date().toISOString(),
         tags: tags.split(",").map((s) => s.trim().replace(/^#/, "")).filter(Boolean).slice(0, 20),
       }).eq("id", id);
