@@ -69,7 +69,7 @@ const paragraphs = (text: string) => stripMarkdown(text).split(/\n/).map(line =>
 // Remplace une extension connue au lieu d'empiler .docx.docx.
 const withDocumentExtension = (value: string, extension: "docx" | "pdf" | "txt") => {
   const base = (value || "Document_BERSA").trim().replace(/\.(?:docx?|pdf|txt)$/i, "").replace(/[.\s]+$/g, "");
-  const safe = base.replace(/[^a-zA-Z0-9_-]/g, "_") || "Document_BERSA";
+  const safe = (base.replace(/[^a-zA-Z0-9_-]/g, "_") || "Document_BERSA").slice(0, 180);
   return safe + "." + extension;
 };
 
@@ -517,7 +517,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) { toast.error("Connectez-vous pour garder des versions."); return; }
     const stamp = new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    const { error: e } = await supabase.from("user_docs").insert({ user_id: u.user.id, title: `${withDocumentExtension(docFileName, "docx").replace(/\.docx$/i, "")} — version ${stamp}.docx`.slice(0, 200), content: attachLayout(editor.getHTML(), layoutOf()), category: "version", word_count: editor.getText().trim().split(/\s+/).length });
+    const { error: e } = await supabase.from("user_docs").insert({ user_id: u.user.id, title: `${withDocumentExtension(docFileName, "docx").replace(/\.docx$/i, "").slice(0, 140)} — version ${stamp}.docx`, content: attachLayout(editor.getHTML(), layoutOf()), category: "version", word_count: editor.getText().trim().split(/\s+/).length });
     if (e) toast.error("Version non enregistrée."); else toast.success("Version enregistrée");
   };
   const openVersions = async () => {
