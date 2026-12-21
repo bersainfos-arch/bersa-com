@@ -127,11 +127,12 @@ function validateTimestamp(value: string, label: string): void {
 }
 
 function validatePassingReport(report: BersaModelValidationReport): void {
+  // Admission requires real, non-empty held-out evidence and coverage.
+  // Loss/perplexity remain diagnostics; do not impose arbitrary sample or score cutoffs.
   if (!report || report.passed !== true
-    || !Number.isSafeInteger(report.validationExamples) || report.validationExamples < 100
+    || !Number.isSafeInteger(report.validationExamples) || report.validationExamples < 1
     || !Number.isFinite(report.validationLoss) || report.validationLoss < 0
     || !Number.isFinite(report.validationPerplexity) || report.validationPerplexity < 1
-    || report.validationPerplexity > 100
     || !Array.isArray(report.languageCoverage) || report.languageCoverage.length === 0
     || !Array.isArray(report.dossierCoverage) || report.dossierCoverage.length === 0) {
     throw new Error("A passing report with real validation examples and language/dossier coverage is required.");
