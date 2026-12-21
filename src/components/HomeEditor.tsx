@@ -488,23 +488,31 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     
   // Enregistrement automatique en ligne (compte connecté), toutes les 20 secondes si le texte a changé
   const lastCloud = useRef("");
+  const cloudSaveInFlight = useRef(false);
   useEffect(() => {
     if (!editor) return;
     const t = setInterval(async () => {
-      const baseHtml = attachLayout(editor.getHTML(), layoutOf());
-      const html = sourceFilePath ? baseHtml + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="pdf"></span>' : baseHtml;
-      if (!editor.getText().trim() || html === lastCloud.current) return;
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) { setCloudState("Hors ligne : non connecté"); return; }
-      setCloudState("Enregistrement en ligne…");
-      const row = { title: withDocumentExtension(docFileName, "docx").slice(0, 200), content: html, category: "general", word_count: editor.getText().trim().split(/\s+/).length };
-      const res = cloudId
-        ? await supabase.from("user_docs").update(row).eq("id", cloudId).select("id").single()
-        : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
-      if (res.error || !res.data) { setCloudState("Échec de l'enregistrement en ligne"); return; }
-      lastCloud.current = html; setCloudId(res.data.id);
-      setCloudState(`Enregistré en ligne à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`);
-    }, 20000);
+      if (cloudSaveInFlight.current) return;
+      cloudSaveInFlight.current = true;
+      try {
+        const baseHtml = attachLayout(editor.getHTML(), layoutOf());
+        const html = sourceFilePath ? baseHtml + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="pdf"></span>' : baseHtml;
+        if (!editor.getText().trim() || html === lastCloud.current) return;
+        const { data: u } = await supabase.auth.getUser();
+        if (!u.user) { setCloudState("Hors ligne : non connecté"); return; }
+        setCloudState("Enregistrement en ligne…");
+        const row = { title: withDocumentExtension(docFileName, "docx").slice(0, 200), content: html, category: "general", word_count: editor.getText().trim().split(/\s+/).length };
+        const res = cloudId
+          ? await supabase.from("user_docs").update(row).eq("id", cloudId).select("id").single()
+          : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
+        if (res.error || !res.data) { setCloudState("Échec de l'enregistrement en ligne"); return; }
+        lastCloud.current = html; setCloudId(res.data.id);
+        setCloudState(`Enregistré en ligne à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`);
+      } catch {
+        setCloudState("Échec de l'enregistrement en ligne");
+      } finally {
+        cloudSaveInFlight.current = false;
+      }    }, 20000);
     return () => clearInterval(t);
   }, [editor, cloudId, docFileName, sourceFilePath]);
 
