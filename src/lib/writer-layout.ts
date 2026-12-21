@@ -8,6 +8,7 @@ export const WriterLayout = Extension.create({
       paragraphBefore: { default: null, parseHTML: el => el.style.marginTop || null, renderHTML: a => a["paragraphBefore"] ? { style: "margin-top:" + a["paragraphBefore"] } : {} },
       paragraphLine: { default: null, parseHTML: el => el.style.lineHeight || null, renderHTML: a => a["paragraphLine"] ? { style: `line-height:${a["paragraphLine"]}` } : {} },
       keepTogether: { default: false, parseHTML: el => el.dataset["keep"] === "true", renderHTML: a => a["keepTogether"] ? { "data-keep": "true", style: "break-inside:avoid" } : {} },
+      keepWithNext: { default: false, parseHTML: el => el.dataset["keepNext"] === "true", renderHTML: a => a["keepWithNext"] ? { "data-keep-next": "true", style: "break-after:avoid-page;page-break-after:avoid" } : {} },
       dropCap: { default: false, parseHTML: el => el.dataset["dropCap"] === "true", renderHTML: a => a["dropCap"] ? { "data-drop-cap": "true" } : {} },
       textBox: { default: false, parseHTML: el => el.dataset["textBox"] === "true", renderHTML: a => a["textBox"] ? { "data-text-box": "true" } : {} },
       paragraphBorder: { default: false, parseHTML: el => el.dataset["border"] === "true", renderHTML: a => a["paragraphBorder"] ? { "data-border": "true" } : {} },
