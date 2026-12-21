@@ -1339,6 +1339,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* Papier multipage BERSA Writer : chaque feuille garde son contour et ses repères. */
+.home-editor .bersa-writer-workspace.page-border .home-paper-content .home-ai-sheet { outline: none !important; }
 .home-editor .bersa-writer-workspace .writer-page-margins {
   box-sizing: border-box;
   border: 1px solid rgba(148, 163, 184, .62);
