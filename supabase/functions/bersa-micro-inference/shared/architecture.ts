@@ -29,7 +29,7 @@ export const BERSA_MICRO_CONFIG: BersaModelConfig = Object.freeze({
   layerCount: 4,
   attentionHeadCount: 4,
   feedForwardSize: 384,
-  maximumSequenceLength: 512,
+  maximumSequenceLength: 256,
   tiedTokenEmbeddings: true,
   normalization: "layernorm",
   positionEncoding: "learned",
