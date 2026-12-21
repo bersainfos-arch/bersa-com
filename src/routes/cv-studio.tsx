@@ -1270,9 +1270,9 @@ function CvStudio() {
   // Vue Catalogue Pro folio d'accueil
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl px-3 pb-20 pt-2">
-        <div className="mb-2 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">Modèles de CV professionnels</h1>
+      <div className="mx-auto max-w-4xl px-3 pb-20 pt-1">
+        <div className="mb-1 text-center">
+          <h1 className="text-base font-semibold leading-tight tracking-tight">Modèles de CV professionnels</h1>
         </div>
 
         {/* Modèle N°1 Sarah Garcia bordeaux mis en avant avec mention NOUVEAU */}
