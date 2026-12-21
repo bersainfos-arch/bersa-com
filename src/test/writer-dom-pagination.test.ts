@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Editor } from "@tiptap/react";
 import { measureEditorPaginationFragments } from "@/lib/writer-dom-pagination";
+import { createEditorPaginationSnapshot } from "@/lib/writer-pagination-runtime";
 import { writerPageGeometry } from "@/lib/writer-viewport";
 
 const geometry = writerPageGeometry("A4", "Portrait");
@@ -52,6 +53,24 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(measured.fragments.map(fragment => [fragment.from, fragment.to])).toEqual([[1, 8], [8, 15]]);
     expect(measured.fragments.every(fragment => fragment.kind === "table-row")).toBe(true);
     expect(measured.unmappedElements).toBe(0);
+  });
+
+  it("ne déclare l'aperçu expérimental sûr que si le plan est cohérent", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-from="1" data-to="5">Texte mesuré</p>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [],
+    } as unknown as Range);
+    vi.spyOn(root.querySelector("p")!, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20, toJSON: () => ({}),
+    });
+
+    const snapshot = createEditorPaginationSnapshot(fakeEditor(root), geometry);
+    expect(snapshot.validation.valid).toBe(true);
+    expect(snapshot.plan?.pages).toHaveLength(1);
+    expect(snapshot.safeForExperimentalPreview).toBe(true);
   });
 
   it("signale une mesure incomplète au lieu d'autoriser une pagination hasardeuse", () => {
