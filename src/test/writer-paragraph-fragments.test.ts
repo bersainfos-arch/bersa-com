@@ -95,12 +95,17 @@ describe("fragments de paragraphes Writer", () => {
       editor.schema.text("Après"),
     ]);
 
-    expect(() => splitTextblockPreservingMarks(paragraph, 6)).toThrow(
-      "La coupure ne peut pas traverser un nœud inline atomique.",
-    );
-    const splitAtBoundary = splitTextblockPreservingMarks(paragraph, 5);
-    expect(splitAtBoundary.before.textContent).toBe("Avant");
-    expect(splitAtBoundary.after.textContent).toBe("Après");
+    const splitBeforeBreak = splitTextblockPreservingMarks(paragraph, 5);
+    expect(splitBeforeBreak.before.textContent).toBe("Avant");
+    expect(splitBeforeBreak.after.child(0).type.name).toBe("hardBreak");
+    expect(splitBeforeBreak.after.textContent).toBe("Après");
+
+    const splitAfterBreak = splitTextblockPreservingMarks(paragraph, 6);
+    expect(splitAfterBreak.before.child(1).type.name).toBe("hardBreak");
+    expect(splitAfterBreak.before.textContent).toBe("Avant");
+    expect(splitAfterBreak.after.textContent).toBe("Après");
+    expect(joinTextblockFragments(splitBeforeBreak.before, splitBeforeBreak.after).eq(paragraph)).toBe(true);
+    expect(joinTextblockFragments(splitAfterBreak.before, splitAfterBreak.after).eq(paragraph)).toBe(true);
   });
 
 });
