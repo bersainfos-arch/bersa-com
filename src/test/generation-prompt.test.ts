@@ -113,7 +113,9 @@ describe('buildGenerationPrompt', () => {
       'administratif'
     );
     expect(directives).toContain('Rédige directement selon la forme utile au document court');
-    expect(directives).toContain('N’invente aucune rubrique universitaire');
+    expect(directives).toContain('Respecte les intitulés et champs réellement prévus par le genre');
+    expect(directives).toContain('ne force aucune cible universitaire de mots ou de pages');
+    expect(directives).toContain('CHAMPS ET CLAUSES');
     expect(directives).not.toContain('chapeau substantiel qui situe l’objet du chapitre');
     expect(directives).not.toContain('Sous chaque paragraphe, traite les sous-points A, B, C');
   });
