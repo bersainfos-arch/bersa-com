@@ -99,7 +99,7 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Instruction ou procédure", placeholder: "Ex. Mesure à appliquer, responsable, modalités concrètes…" },
     { label: "Date d'effet et suivi", placeholder: "Ex. Entrée en vigueur, échéance, contrôle, contact…" },
   ];
-  if (/proces_verbal|pv_/.test(id)) return [
+  if (/proces_verbal|pv_/.test(id) && !/proces_verbal_ag/.test(id)) return [
     { label: "Réunion et organe concerné", placeholder: "Ex. Conseil, assemblée, comité, objet de la séance…" },
     { label: "Date, lieu et participants", placeholder: "Ex. Date, heure, lieu, présidence, secrétaire, présence…" },
     { label: "Ordre du jour et débats", placeholder: "Ex. Points examinés, interventions et documents présentés…" },
@@ -134,6 +134,12 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Destinataire et qualité", placeholder: "Ex. Nom, titre, organisme, adresse…" },
     { label: "Objet, date et référence", placeholder: "Ex. Objet précis, lieu, date, numéro si existant…" },
     { label: "Demande ou action attendue", placeholder: "Ex. Décision sollicitée, délai, pièce jointe…" },
+  ];
+  if (/proces_verbal_ag|pv_assemblee|pv_ag/.test(id)) return [
+    { label: "Assemblée et organe compétent", placeholder: "Ex. Assemblée générale ordinaire ou extraordinaire, organe…" },
+    { label: "Convocation, présence et quorum", placeholder: "Ex. Convocations, membres présents/représentés, quorum vérifié…" },
+    { label: "Ordre du jour et résolutions", placeholder: "Ex. Délibérations, votes, résultats et réserves…" },
+    { label: "Signataires et formalités", placeholder: "Ex. Président, secrétaire, certification et dépôt requis…" },
   ];
   if (/contrat/.test(id)) return [
     { label: "Parties et capacité de signature", placeholder: "Ex. Identités, formes juridiques, représentants habilités…" },
