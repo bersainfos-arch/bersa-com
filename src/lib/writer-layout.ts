@@ -58,9 +58,12 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence")
   return true;
 }
 
-export function pageGeometry(width: number, landscape = false) {
-  // Vraie proportion A4 (210 × 297 mm), identique à Word/WPS, sur toutes les tailles d'écran.
-  const height = width * (landscape ? 210 / 297 : 297 / 210);
+export function pageGeometry(width: number, landscape = false, format: "A4" | "A5" | "Letter" | "A3" | "Legal" = "A4") {
+  const dimensions: Record<string, [number, number]> = {
+    A4: [210, 297], A5: [148, 210], Letter: [215.9, 279.4], A3: [297, 420], Legal: [215.9, 355.6],
+  };
+  const [paperWidth, paperHeight] = dimensions[format] ?? dimensions.A4!;
+  const height = width * (landscape ? paperWidth / paperHeight : paperHeight / paperWidth);
   return { height, stride: height + 16 };
 }
 /** Page layout (header/footer/numbering) saved alongside document HTML as a trailing comment. */
