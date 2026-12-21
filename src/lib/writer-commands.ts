@@ -12,13 +12,13 @@ export const ParagraphIndent = Extension.create({
       },
       firstLineIndent: {
         default: 0,
-        parseHTML: el => Number.parseFloat(el.style.textIndent) || 0,
-        renderHTML: a => Number(a["firstLineIndent"]) ? { style: "text-indent:" + Number(a["firstLineIndent"]) + "cm" } : {},
+        parseHTML: (el: HTMLElement) => Number.parseFloat(el.style.textIndent) || 0,
+        renderHTML: (a: Record<string, unknown>) => Number(a["firstLineIndent"]) ? { style: "text-indent:" + Number(a["firstLineIndent"]) + "cm" } : {},
       },
       rightIndent: {
         default: 0,
-        parseHTML: el => Number.parseFloat(el.style.marginRight) || 0,
-        renderHTML: a => Number(a["rightIndent"]) ? { style: "margin-right:" + Number(a["rightIndent"]) + "cm" } : {},
+        parseHTML: (el: HTMLElement) => Number.parseFloat(el.style.marginRight) || 0,
+        renderHTML: (a: Record<string, unknown>) => Number(a["rightIndent"]) ? { style: "margin-right:" + Number(a["rightIndent"]) + "cm" } : {},
       },
     } }];
   },
