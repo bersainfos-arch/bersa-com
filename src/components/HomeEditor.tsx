@@ -319,11 +319,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           const result = await importDocumentFile(file);
           if (cancelled) return;
           editor.commands.setContent(result.html);
-          setDocFileName(file.name.replace(/\.[^.]+$/, ""));
+          setDocFileName(file.name);
           const { data } = await supabase.auth.getUser();
           if (data.user) {
-            const { error } = await supabase.from("user_docs").insert({title: file.name, content: result.html, category: "general", user_id: data.user.id});
-            if (error) toast.error("Fichier ouvert, mais non enregistré en ligne.");
+            const { data: saved, error } = await supabase.from("user_docs").insert({ title: file.name, content: result.html, category: "general", word_count: editor.getText().trim().split(/\\s+/).filter(Boolean).length, user_id: data.user.id }).select("id").single();
+            if (error || !saved) toast.error("Fichier ouvert, mais non enregistré en ligne.");
+            else { setCloudId(saved.id); lastCloud.current = attachLayout(editor.getHTML(), layoutOf()); toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
           }
         } else if (id) {
           const { data, error } = await supabase.from("user_docs").select("content,title").eq("id", id).single();
