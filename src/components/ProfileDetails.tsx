@@ -75,6 +75,8 @@ export function ProfileDetails() {
       const patch = {
         first_name: String(f.get("first_name")).trim(),
         last_name: String(f.get("last_name")).trim(),
+        post_nom: String(f.get("post_nom")).trim(),
+        birth_date: String(f.get("birth_date")) || null,
         physical_address: String(f.get("physical_address")).trim(),
         marital_status: String(f.get("marital_status")),
         research_domain: String(f.get("research_domain")).trim(),
@@ -130,9 +132,9 @@ export function ProfileDetails() {
           <h3 className="text-sm font-bold">Informations personnelles</h3>
           <span className="text-[10px] text-muted-foreground">Photo PNG, JPEG ou WebP · 5 Mo max.</span>
         </div>
-        {([["first_name", "Prénom"], ["last_name", "Nom"], ["email", "Adresse électronique"], ["physical_address", "Adresse physique"], ["research_domain", "Domaine / profession"]] as const).map(([name, label]) => (
+        {([["first_name", "Prénom"], ["last_name", "Nom"], ["post_nom", "Post-nom"], ["birth_date", "Date de naissance"], ["email", "Adresse électronique"], ["physical_address", "Adresse physique"], ["research_domain", "Domaine / profession"]] as const).map(([name, label]) => (
           <label key={name} className="grid gap-1 text-xs font-medium">{label}
-            <Input name={name} aria-label={label} type={name === "email" ? "email" : "text"} defaultValue={name === "email" ? user?.email ?? "" : String(profile[name as keyof Profile] ?? "")} required={name === "first_name" || name === "last_name"} maxLength={250} />
+            <Input name={name} aria-label={label} type={name === "email" ? "email" : name === "birth_date" ? "date" : "text"} defaultValue={name === "email" ? user?.email ?? "" : String(profile[name as keyof Profile] ?? "")} required={name === "first_name" || name === "last_name"} maxLength={250} />
           </label>
         ))}
         <label className="grid gap-1 text-xs font-medium">Situation familiale
