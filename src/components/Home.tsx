@@ -490,10 +490,9 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpenDoc(file); } }}
               className="bg-card rounded-lg p-2 flex items-center gap-2 bg-muted/30 hover:bg-muted/50 cursor-pointer transition-all active:scale-[0.99]"
             >
-              {/* Icône avec coin plié */}
-              <span className="flex h-10 shrink-0 items-center gap-1" aria-hidden="true">
-                <DocumentTypeIcon type={getDocumentType((file.category || "") + " " + file.title)} className="h-9 w-9 rounded-lg" />
-                <DocumentFormatIcon format={file.type} className="h-9 w-9 rounded-lg" />
+              {/* Une seule icône : le format réel du fichier */}
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
+                <DocumentFormatIcon format={file.type} className="h-10 w-10 rounded-lg" />
               </span>
 
               {/* Titre et détails */}
