@@ -69,6 +69,7 @@ async function main(): Promise<void> {
     minimumTestRecords: 0,
   });
 
+  process.stdout.write("[BERSA-MICRO] Corpus admis; préparation du tokenizer et des partitions.\n");
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage,
     config: micro.config,
@@ -103,6 +104,17 @@ async function main(): Promise<void> {
     training: {
       checkpointPrefix: `training/checkpoints/${pilot.corpusId}/${pilot.versionId}`,
       epochs: pilot.epochs,
+      onEpochSaved: (metrics, checkpointKey) => {
+        process.stdout.write(JSON.stringify({
+          event: "epoch-checkpoint-saved",
+          epoch: metrics.epoch,
+          examplesTrained: metrics.examplesTrained,
+          trainingLoss: metrics.trainingLoss,
+          validationLoss: metrics.validationLoss,
+          optimizerStep: metrics.optimizerStep,
+          checkpointKey,
+        }) + "\\n");
+      },
     },
     candidate: {
       versionId: pilot.versionId,
