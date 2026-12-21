@@ -22,6 +22,27 @@ export type PaginationFragment = {
   keepWithNext?: boolean;
 };
 
+export type PageGeometry = {
+  width: number;
+  height: number;
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+  contentWidth: number;
+  contentHeight: number;
+};
+
+export type PaginationBlock = PaginationFragment;
+export type PageSlice = {
+  pageIndex: number;
+  from: number;
+  to: number;
+  fragments: PaginationFragment[];
+  usedHeight: number;
+  overflow: boolean;
+};
+
 export type PaginationPage = {
   index: number;
   fragments: PaginationFragment[];
@@ -34,10 +55,12 @@ export type PaginationPlan = {
   totalHeight: number;
   fragmentCount: number;
   sourceRange: { from: number; to: number } | null;
+  geometry?: PageGeometry;
 };
 
 export type PaginationOptions = {
-  pageHeight: number;
+  pageHeight?: number;
+  geometry?: PageGeometry;
   topInset?: number;
   bottomInset?: number;
   /** Tolérance de mesure pour éviter une page supplémentaire à cause des décimales. */
@@ -56,10 +79,14 @@ export function buildPaginationPlan(
   fragments: readonly PaginationFragment[],
   options: PaginationOptions,
 ): PaginationPlan {
-  const pageHeight = finitePositive(options.pageHeight, 1);
-  const topInset = Number.isFinite(options.topInset) ? Math.max(0, options.topInset ?? 0) : 0;
-  const bottomInset = Number.isFinite(options.bottomInset) ? Math.max(0, options.bottomInset ?? 0) : 0;
-  const capacity = Math.max(1, pageHeight - topInset - bottomInset);
+  const pageHeight = finitePositive(options.geometry?.height ?? options.pageHeight ?? 1, 1);
+  const topInset = Number.isFinite(options.geometry?.top)
+    ? Math.max(0, options.geometry!.top)
+    : Number.isFinite(options.topInset) ? Math.max(0, options.topInset ?? 0) : 0;
+  const bottomInset = Number.isFinite(options.geometry?.bottom)
+    ? Math.max(0, options.geometry!.bottom)
+    : Number.isFinite(options.bottomInset) ? Math.max(0, options.bottomInset ?? 0) : 0;
+  const capacity = Math.max(1, options.geometry?.contentHeight ?? pageHeight - topInset - bottomInset);
   const epsilon = Number.isFinite(options.epsilon) ? Math.max(0, options.epsilon ?? 0.5) : 0.5;
 
   const pages: PaginationPage[] = [];
@@ -123,6 +150,7 @@ export function buildPaginationPlan(
     totalHeight,
     fragmentCount: normalized.length,
     sourceRange,
+    ...(options.geometry ? { geometry: options.geometry } : {}),
   };
 }
 
@@ -142,13 +170,16 @@ export function validatePaginationPlan(
       errors.push(`fragment-order-or-range-mismatch:${index}`);
       break;
     }
-    if (!Number.isInteger(actual.from) || !Number.isInteger(actual.to) || actual.from < 0 || actual.to < actual.from) errors.push(`invalid-source-range:${index}`);
+    if (!Number.isInteger(actual.from) || !Number.isInteger(actual.to) || actual.from < 0 || actual.to <= actual.from) errors.push(`invalid-source-range:${index}`);
+    if (index > 0 && actual.from < flattened[index - 1]!.to) errors.push(`overlapping-source-range:${index}`);
   }
 
   plan.pages.forEach((page, index) => {
     if (page.index !== index + 1) errors.push(`invalid-page-index:${index}`);
     if (page.fragments.length === 0) errors.push(`empty-page:${index + 1}`);
     if (!Number.isFinite(page.usedHeight) || page.usedHeight < 0) errors.push(`invalid-page-height:${index + 1}`);
+    const measuredHeight = page.fragments.reduce((sum, fragment) => sum + (Number.isFinite(fragment.height) ? Math.max(0, fragment.height) : 0), 0);
+    if (Math.abs(page.usedHeight - measuredHeight) > 0.01) errors.push(`page-height-mismatch:${index + 1}`);
   });
 
   const expectedHeight = fragments.reduce((sum, fragment) => sum + (Number.isFinite(fragment.height) ? Math.max(0, fragment.height) : 0), 0);
