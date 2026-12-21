@@ -31,6 +31,7 @@ describe("BERSA model quality gate", () => {
     });
     expect(result.passed).toBe(true);
     expect(result.report.passed).toBe(true);
+    expect(result.report.promotionEligible).toBe(true);
     expect(result.report.languageCoverage).toEqual(["fr", "ln"]);
   });
 
@@ -39,6 +40,7 @@ describe("BERSA model quality gate", () => {
       overall, languageMetrics: [languages[0]!], dossierMetrics: dossiers, policy,
     });
     expect(result.passed).toBe(false);
+    expect(result.report.promotionEligible).toBe(false);
     expect(result.failures).toContain("Missing required language evaluation: ln.");
   });
 
