@@ -157,14 +157,7 @@ export function AppShell({
                     alt="Logo BERSA"
                     className="h-8 w-8 rounded-lg shadow-xs bg-white p-0.5 object-contain shrink-0"
                   />
-                  <div className="flex flex-col leading-none">
-                    <span className="font-serif text-lg font-black tracking-tight text-white">
-                      BERSA
-                    </span>
-                    <span className="text-[10px] font-semibold text-amber-400">
-                      Berceau du Savoir
-                    </span>
-                  </div>
+                  
                 </Link>
               )}
             </div>
