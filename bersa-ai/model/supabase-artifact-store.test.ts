@@ -170,6 +170,22 @@ describe("BERSA Supabase artifact store", () => {
       new Uint8Array([4]), mutable)).rejects.toThrow("allowlisted");
   });
 
+  it("allows only the version-scoped tokenizer checkpoint pointer to advance", async () => {
+    const bucket = makeBucket();
+    const store = createBersaSupabaseArtifactStore({ bucket });
+    const key = "training/tokenizers/micro-50784782345-1/training-checkpoint.json";
+    const mutable = { "content-type": "application/json", "bersa-mutable": "true" };
+    await store.put(key, new Uint8Array([1]), mutable);
+    await store.put(key, new Uint8Array([2]), mutable);
+    expect(bucket.upload).toHaveBeenLastCalledWith(key, expect.any(Blob), {
+      contentType: "application/json", cacheControl: "0", upsert: true,
+    });
+    await expect(store.put("training/tokenizers/other-run/training-checkpoint.json",
+      new Uint8Array([3]), mutable)).rejects.toThrow("allowlisted");
+    await expect(store.put("training/tokenizers/micro-50784782345-1/statistics/manifest.json",
+      new Uint8Array([4]), mutable)).rejects.toThrow("allowlisted");
+  });
+
   it("returns null for a missing object and propagates other storage errors", async () => {
     const bucket = makeBucket();
     const store = createBersaSupabaseArtifactStore({ bucket });
