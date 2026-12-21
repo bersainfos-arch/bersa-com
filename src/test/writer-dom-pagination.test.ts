@@ -149,4 +149,37 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(measured.warnings).toContain("source-text-coverage-mismatch");
   });
 
+
+  it("bloque l'aperçu lorsqu'un bloc dépasse la surface utile d'une page", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-from="1" data-to="2"></p>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [],
+    } as unknown as Range);
+    vi.spyOn(root.querySelector("p")!, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 2000, width: 100, height: 2000, toJSON: () => ({}),
+    });
+    const snapshot = createEditorPaginationSnapshot(fakeEditor(root), geometry);
+    expect(snapshot.plan?.pages[0]?.overflow).toBe(true);
+    expect(snapshot.safeForExperimentalPreview).toBe(false);
+  });
+
+  it("bloque l'aperçu si la largeur mesurée diffère du format papier demandé", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-from="1" data-to="2"></p>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width - 20 });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [],
+    } as unknown as Range);
+    vi.spyOn(root.querySelector("p")!, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20, toJSON: () => ({}),
+    });
+    const snapshot = createEditorPaginationSnapshot(fakeEditor(root), geometry);
+    expect(snapshot.measurement.warnings).toContain("editor-width-does-not-match-page-geometry");
+    expect(snapshot.safeForExperimentalPreview).toBe(false);
+  });
+
 });
