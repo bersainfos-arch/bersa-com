@@ -1,3 +1,4 @@
+import { BERSA_MAX_DOCUMENT_CHARACTERS } from "./document-limits";
 /**
  * BERSA-LM extraction for common office/OpenDocument/archive publishing formats.
  * Runs server-side on the original bytes; the original is kept separately.
@@ -6,7 +7,7 @@ import JSZip from "jszip";
 import { extractBersaDocumentText, type BersaExtractedDocument } from "./dossier-document-extraction";
 
 const MAX_SELECTED_UNCOMPRESSED_BYTES = 32 * 1024 * 1024;
-const MAX_EXTRACTED_CHARACTERS = 1_000_000;
+const MAX_EXTRACTED_CHARACTERS = BERSA_MAX_DOCUMENT_CHARACTERS;
 
 function decodeEntities(value: string): string {
   return value.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
@@ -69,7 +70,7 @@ function makeResult(text: string, format: string, warnings: string[] = []): Bers
   const truncated = clean.length > MAX_EXTRACTED_CHARACTERS;
   const output = clean.slice(0, MAX_EXTRACTED_CHARACTERS);
   const finalWarnings = [...warnings];
-  if (truncated) finalWarnings.push("Texte limité à 1 000 000 caractères ; le document original reste conservé et l'extraction est signalée comme incomplète.");
+  if (truncated) finalWarnings.push("Texte limité à 10 000 000 caractères par document ; le document original reste conservé et l'extraction est signalée comme incomplète.");
   return {
     format: "plain-text",
     authors: [],
@@ -97,7 +98,7 @@ async function readEntry(zip: JSZip, path: string): Promise<string> {
   }
   // XML/HTML markup counts toward the decompression safety budget, not the
   // extracted-text ceiling. A valid archive may contain more than 1M source
-  // characters of markup while yielding <=1M readable characters.
+  // characters of markup while yielding <=10M readable characters per document.
   return file.async("string");
 }
 
