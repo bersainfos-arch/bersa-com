@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BERSA_MAX_DOCUMENT_CHARACTERS,
+  BERSA_MAX_DOCUMENT_CHARACTERS,\n  BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS,
   isWithinBersaDocumentCharacterLimit,
 } from "./document-limits";
 
@@ -17,7 +17,7 @@ describe("BERSA per-document character limit", () => {
     expect(isWithinBersaDocumentCharacterLimit("a".repeat(10_000_001))).toBe(false);
   });
 
-  it("does not impose a shared limit across separate documents", () => {
+  it("allows enough serialized JSONL space for escaped ten-million-character documents", () => {\n    expect(BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS).toBe(25_000_000);\n  });\n\n  it("does not impose a shared limit across separate documents", () => {
     const first = "a".repeat(10_000_000);
     const second = "b".repeat(10_000_000);
     expect(isWithinBersaDocumentCharacterLimit(first)).toBe(true);
