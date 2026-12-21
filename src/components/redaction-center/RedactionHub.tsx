@@ -547,7 +547,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={tmpl.id}
                     onClick={() => navigate({ to: "/cv-studio" })}
-                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-2 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-2 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[210px]"
                   >
                     <div className="w-full bg-white rounded-lg overflow-hidden pointer-events-none">
                       <CvPreview html={html} />
@@ -555,7 +555,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
 
                     <div className="pt-1.5 px-0.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-600">
+                        <span className="text-[13px] font-bold leading-snug text-slate-900 truncate group-hover:text-blue-600">
                           {tmpl.name}
                         </span>
                         <span
@@ -563,7 +563,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                           style={{ backgroundColor: tmpl.primary }}
                         />
                       </div>
-                      <div className="text-[9px] text-slate-400 truncate">{tmpl.category}</div>
+                      <div className="text-[10px] font-medium text-slate-500 truncate">{tmpl.category}</div>
                     </div>
 
                     <div className="pt-1 flex items-center justify-between text-[9px] font-semibold text-slate-500">
@@ -591,7 +591,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                       if (onOpenGraphicEditor && model) onOpenGraphicEditor(model);
                       else if (model) setSelectedModelForModal(model);
                     }}
-                    className={`flex-shrink-0 w-44 sm:w-48 rounded-xl bg-gradient-to-br ${post.bg} p-3 shadow-md hover:shadow-lg cursor-pointer snap-start flex flex-col justify-between text-white select-none transition-all min-h-[190px] group`}
+                    className={`flex-shrink-0 w-44 sm:w-48 rounded-xl bg-gradient-to-br ${post.bg} p-3 shadow-md hover:shadow-lg cursor-pointer snap-start flex flex-col justify-between text-white select-none transition-all min-h-[210px] group`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-600 shadow-sm">
@@ -604,8 +604,8 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                       <div className="text-[11px] font-black uppercase tracking-wider leading-tight text-white group-hover:scale-105 transition-transform">
                         {post.theme}
                       </div>
-                      <div className="text-[9px] text-white/80 font-medium">{post.title}</div>
-                      <div className="text-[8px] text-white/60 flex items-center justify-center gap-1">
+                      <div className="text-[10px] text-white/90 font-semibold">{post.title}</div>
+                      <div className="text-[9px] text-white/75 flex items-center justify-center gap-1">
                         <Calendar className="w-2.5 h-2.5" />
                         <span>{post.location}</span>
                       </div>
@@ -631,7 +631,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={inv.id}
                     onClick={() => handleOpenModelById(inv.id, "invitations")}
-                    className={`flex-shrink-0 w-44 sm:w-48 rounded-xl bg-gradient-to-br ${inv.bg} p-2.5 shadow-sm hover:shadow-md cursor-pointer snap-start flex flex-col justify-between select-none transition-all min-h-[190px] group`}
+                    className={`flex-shrink-0 w-44 sm:w-48 rounded-xl bg-gradient-to-br ${inv.bg} p-2.5 shadow-sm hover:shadow-md cursor-pointer snap-start flex flex-col justify-between select-none transition-all min-h-[210px] group`}
                   >
                     <div className={`border ${inv.goldBorder ? "border-amber-400/50" : "border-slate-300/40"} rounded-lg p-2 h-full flex flex-col justify-between text-center`}>
                       <div className={`text-[8px] font-serif tracking-widest uppercase font-bold ${inv.dark ? "text-amber-300" : "text-amber-800"}`}>
@@ -639,7 +639,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                       </div>
 
                       <div className="space-y-0.5 my-auto">
-                        <div className={`font-serif italic text-sm font-bold leading-tight ${inv.dark ? "text-white" : "text-slate-900"}`}>
+                        <div className={`font-serif italic text-base font-bold leading-snug ${inv.dark ? "text-white" : "text-slate-900"}`}>
                           {inv.title}
                         </div>
                         <div className={`text-[9px] ${inv.dark ? "text-slate-300" : "text-slate-600"}`}>
@@ -668,12 +668,12 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={contract.id}
                     onClick={() => handleOpenModelById("contrat_prestation", "juridique")}
-                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[210px]"
                   >
-                    <div className="w-full h-52 overflow-hidden rounded-lg bg-white pointer-events-none">
+                    <div className="w-full h-56 overflow-hidden rounded-lg bg-white pointer-events-none">
                       <CvPreview compact html={letterSheet(contract.html)} />
                     </div>
-                    <div className="pt-1.5 px-0.5 text-xs font-bold text-slate-900 truncate group-hover:text-blue-600">{contract.label}</div>
+                    <div className="pt-1.5 px-0.5 text-[13px] font-bold leading-snug text-slate-900 truncate group-hover:text-blue-600">{contract.label}</div>
                   </div>
                 ))}
               </div>
@@ -693,17 +693,17 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                     onClick={() => navigate({ to: "/lettres" })}
                     className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-2 hover:bg-slate-50 cursor-pointer snap-start flex flex-col select-none transition-all group"
                   >
-                    <div className="w-full h-52 overflow-hidden rounded-lg bg-white pointer-events-none">
+                    <div className="w-full h-56 overflow-hidden rounded-lg bg-white pointer-events-none">
                       <CvPreview compact html={letterSheet(letter.html)} />
                     </div>
-                    <div className="pt-1.5 px-0.5 text-xs font-bold text-slate-900 truncate group-hover:text-blue-600">{letter.label}</div>
+                    <div className="pt-1.5 px-0.5 text-[13px] font-bold leading-snug text-slate-900 truncate group-hover:text-blue-600">{letter.label}</div>
                   </div>
                 ))}
                 {realLetters.map(([id, label, kind, objet]) => (
                   <div
                     key={id}
                     onClick={() => handleOpenModelById("lettre_motivation", "administratif")}
-                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[210px]"
                   >
                     <div className="flex items-center justify-between pb-1.5">
                       <FileText className="w-4 h-4 text-slate-700" />
@@ -713,10 +713,10 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                     </div>
 
                     <div className="my-auto space-y-1.5">
-                      <div className="text-xs font-bold text-slate-900 leading-snug line-clamp-2 group-hover:text-blue-600">
+                      <div className="text-[13px] font-bold text-slate-900 leading-snug line-clamp-2 group-hover:text-blue-600">
                         {label}
                       </div>
-                      <div className="text-[9px] text-slate-500 italic line-clamp-2">
+                      <div className="text-[10px] text-slate-600 italic leading-snug line-clamp-2">
                         Objet : {objet}
                       </div>
                     </div>
@@ -742,7 +742,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={cert.id}
                     onClick={() => handleOpenModelById("certificat_reussite", "autres")}
-                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[210px]"
                   >
                     <div className="flex items-center justify-between pb-1.5">
                       <Stamp className="w-4 h-4 text-amber-600" />
@@ -752,7 +752,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                     </div>
 
                     <div className="my-auto text-center space-y-1">
-                      <div className="text-xs font-bold text-slate-900 leading-snug group-hover:text-amber-700">
+                      <div className="text-[13px] font-bold text-slate-900 leading-snug group-hover:text-amber-700">
                         {cert.title}
                       </div>
                       <div className="text-[9px] text-slate-500 leading-tight">{cert.sub}</div>
@@ -782,7 +782,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={bp.id}
                     onClick={() => handleOpenModelById("business_plan_pro", "juridique")}
-                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[210px]"
                   >
                     <div className="flex items-center justify-between pb-1.5">
                       <FolderOpen className="w-4 h-4 text-emerald-700" />
@@ -792,10 +792,10 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                     </div>
 
                     <div className="my-auto space-y-1">
-                      <div className="text-xs font-bold text-slate-900 leading-snug group-hover:text-emerald-700">
+                      <div className="text-[13px] font-bold text-slate-900 leading-snug group-hover:text-emerald-700">
                         {bp.label}
                       </div>
-                      <div className="text-[9px] text-slate-500">Étude de marché & Bilan financier 3 ans</div>
+                      <div className="text-[10px] text-slate-600 leading-snug">Étude de marché & Bilan financier 3 ans</div>
                     </div>
 
                     <div className="pt-1.5 flex items-center justify-between text-[9px] text-slate-500">
