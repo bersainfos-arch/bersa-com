@@ -132,7 +132,7 @@ export function CourseCatalog() {
             const en = enrollments.find((e) => e.course_id === c.id);
             const access = en && courseAccess(en.status);
             return (
-             <article key={c.id} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:shadow-md flex flex-col justify-between">
+             <article key={c.id} className="relative overflow-hidden rounded-xl bg-white transition flex flex-col justify-between">
                 <div>
                   <div className="relative aspect-video w-full overflow-hidden bg-slate-950 flex items-center justify-center">
                     {images[c.id] ? (
@@ -201,10 +201,10 @@ export function CourseCatalog() {
 
       {!published.length && <p className="py-10 text-center text-sm text-slate-500">Aucune formation publiée pour le moment.</p>}
 
-      <h2 className="mt-8 font-serif text-xl font-bold text-slate-900">Mes formations publiées</h2>
+      <h2 className="mt-8 text-xl font-semibold text-slate-900">Mes formations publiées</h2>
       <div className="mt-3 space-y-2">
         {rows.filter((c) => c.user_id === user?.id).map((c) => (
-          <div key={c.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-3 text-xs">
+          <div key={c.id} className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-xs">
             <span className="font-semibold text-slate-800">{c.title}</span>
             <span className={`rounded px-2 py-0.5 font-bold ${c.status === "published" ? "bg-emerald-50 text-emerald-700" : c.status === "pending" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700"}`}>
               {c.status === "pending" ? "En attente" : c.status === "published" ? "Publié" : "Refusé"}
