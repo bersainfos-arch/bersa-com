@@ -39,4 +39,12 @@ describe("commandes de paragraphe BERSA Writer", () => {
     } finally { editor.destroy(); }
   });
 
+  it("supprime une expression traversant plusieurs marques", () => {
+    const editor = new Editor({ extensions: [StarterKit], content: "<p>avant <em>ce</em> texte après</p>" });
+    try {
+      expect(replaceAllText(editor, "ce texte", "")).toBe(1);
+      expect(editor.state.doc.textContent).toBe("avant  après");
+    } finally { editor.destroy(); }
+  });
+
 });
