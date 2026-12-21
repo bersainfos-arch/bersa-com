@@ -484,27 +484,15 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
         <div className="space-y-2">
           {filteredFiles.length === 0 && <p className="py-4 text-sm text-muted-foreground">Aucun document récent.</p>}
           {filteredFiles.map((file) => (
-            <div
-              key={file.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => handleOpenDoc(file)}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpenDoc(file); } }}
-              className="bg-card rounded-lg p-2 flex items-center gap-2 bg-muted/30 hover:bg-muted/50 cursor-pointer transition-all active:scale-[0.99]"
-            >
-              {/* Une seule icône : le format réel du fichier */}
-              <DocumentFormatIcon format={file.type} className="shrink-0" />
-
-              {/* Titre et détails */}
-              <Button variant="ghost" onClick={() => handleOpenDoc(file)} className="h-auto flex-1 min-w-0 flex-col items-start p-0 text-left">
-                <h3 className="font-bold text-foreground text-sm truncate w-full">
-                  {file.title}
-                </h3>
-                <p className="text-muted-foreground text-xs font-medium mt-0.5">
-                  {file.date} {file.size ? `• ${file.size}` : ""}
-                </p>
-              </Button>
-              <HomeDocActions doc={file} onOpen={() => handleOpenDoc(file)} onChanged={() => setRefresh(n => n+1)} />
+            <div key={file.id} className="bg-card rounded-lg p-2 flex min-w-0 items-center gap-2 bg-muted/30 hover:bg-muted/50 transition-all">
+              <Link to="/lecteur/$id" params={{ id: file.id }} aria-label={`Ouvrir ${file.title}`} className="shrink-0">
+                <DocumentFormatIcon format={file.type} className="shrink-0" />
+              </Link>
+              <Link to="/lecteur/$id" params={{ id: file.id }} className="flex-1 min-w-0 text-left">
+                <h3 className="font-bold text-foreground text-sm truncate w-full">{file.title}</h3>
+                <p className="text-muted-foreground text-xs font-medium mt-0.5 truncate">{file.date} {file.size ? `• ${file.size}` : ""} • {file.type.toUpperCase()}</p>
+              </Link>
+              <HomeDocActions doc={file} onOpen={() => handleOpenDoc(file)} onChanged={() => setRefresh(n => n + 1)} />
             </div>
           ))}
         </div>
