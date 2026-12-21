@@ -14,6 +14,12 @@ describe("commandes Writer persistantes", () => {
     expect(e.getJSON().content?.[0]?.attrs?.["paragraphLine"]).toBe("2");
     expect(e.getHTML()).toContain("margin-bottom: 12pt");
   });
+  it("ne signale pas un espacement déjà identique comme une nouvelle modification", () => {
+    const e = make(); e.commands.setTextSelection(3);
+    expect(setParagraphLayout(e, { paragraphSpacing: "8pt" })).toBe(false);
+    expect(setParagraphLayout(e, { paragraphSpacing: "0pt" })).toBe(true);
+    expect(e.getJSON().content?.[0]?.attrs?.["paragraphSpacing"]).toBe("0pt");
+  });
   it("ne change la casse que de la sélection", () => {
     const e = make(); e.commands.setTextSelection({ from: 1, to: 8 });
     changeCase(e, "upper"); expect(e.getText()).toBe("BONJOUR Bersa");
