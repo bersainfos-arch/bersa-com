@@ -466,7 +466,7 @@ export async function prepareBersaAsyncDatasetStream(
     for await (const record of datasetReadRecords()) {
       if (record.split !== "train") continue;
       foundTrainingRecord = true;
-      yield record.text;
+      yield formatBersaDocumentTrainingConversation(record);
     }
     if (!foundTrainingRecord) {
       throw new Error("At least one authorized training-split record is required to train the tokenizer.");
