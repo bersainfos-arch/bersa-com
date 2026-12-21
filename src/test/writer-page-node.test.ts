@@ -89,22 +89,22 @@ describe("prototype isolé des feuilles Writer", () => {
 
   it("refuse une feuille imbriquée dans une autre feuille", () => {
     const element = document.createElement("div");
-    expect(() => {
-      editor = new Editor({
-        element,
-        extensions: [StarterKit, WriterPageNode],
-        content: {
-          type: "doc",
+    editor = new Editor({
+      element,
+      extensions: [StarterKit, WriterPageNode],
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
           content: [{
             type: "writerPage",
-            content: [{
-              type: "writerPage",
-              content: [{ type: "paragraph", content: [{ type: "text", text: "Interdit" }] }],
-            }],
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Interdit" }] }],
           }],
-        },
-      });
-    }).toThrow();
+        }],
+      },
+    });
+
+    expect(() => editor!.state.doc.check()).toThrow();
   });
 
   it("préserve la structure des pages dans le round-trip HTML", () => {
