@@ -139,13 +139,16 @@ describe("BERSA Supabase artifact store", () => {
     const store = createBersaSupabaseArtifactStore({ bucket, prefix: "bersa-ai" });
     const idKey = "corpora/bersa-general-20261216/index/ids/00000000-0000-4000-8000-000000000001.json";
     const contentKey = "corpora/bersa-general-20261216/index/content/0123456789abcdef.json";
+    const documentKey = "corpora/bersa-general-20261216/index/documents/00000000-0000-4000-8000-000000000001.json";
     const mutable = { "content-type": "application/json", "bersa-mutable": "true" };
     await store.put(idKey, new Uint8Array([1]), mutable);
     await store.put(idKey, new Uint8Array([2]), mutable);
     await store.put(contentKey, new Uint8Array([1]), mutable);
     await store.put(contentKey, new Uint8Array([2]), mutable);
+    await store.put(documentKey, new Uint8Array([1]), mutable);
+    await store.put(documentKey, new Uint8Array([2]), mutable);
     expect(bucket.upload).toHaveBeenLastCalledWith(
-      "bersa-ai/" + contentKey, expect.any(Blob), { contentType: "application/json", upsert: true },
+      "bersa-ai/" + documentKey, expect.any(Blob), { contentType: "application/json", upsert: true },
     );
     await expect(store.put("corpora/bersa-general-20261216/batches/science/00000001.json",
       new Uint8Array([3]), mutable)).rejects.toThrow("allowlisted");
