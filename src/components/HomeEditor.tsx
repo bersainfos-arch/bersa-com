@@ -50,7 +50,8 @@ import { ArrowUp, Share2,
 import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
 import { uploadCommunity } from "@/lib/community";
 import { AutoPages } from "@/lib/editor-pagination";
-import { AppShell } from "@/components/AppShell";
+import { AppShell, AppShellMenuButton } from "@/components/AppShell";
+import { BackGlyph } from "@/components/BackGlyph";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
 import { supabase } from "@/integrations/supabase/client";
@@ -1150,54 +1151,33 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     <Frame minimal title={docFileName} onTitleChange={setDocFileName} documentActions={documentMenuActions}>
       <section aria-label="Assistant — éditeur Word" className={`home-editor mx-auto max-w-6xl sm:px-3 ${embedded ? "home-editor-embedded" : ""}`}>
        {/* Barre au-dessus du papier : Mise en forme, Améliorer & Enregistrer */}
-        <div className="no-print mx-auto mb-1.5 flex w-full max-w-[794px] flex-col gap-1.5 px-1 sm:px-0 min-w-0">
-        <div className="writer-main-toolbar flex min-w-0 flex-wrap items-center justify-between gap-1 rounded-lg border border-border/60 bg-card/90 px-1.5 py-1.5 text-xs backdrop-blur-sm">
-            
-            {/* Commandes rapides conservées au-dessus du papier : Annuler et Rétablir. */}
-            <div className="flex items-center gap-1 shrink-0">
-              <div className="flex items-center gap-0.5 border-l border-border/60 pl-1 ml-1">
-                <Button
-                  type="button" variant="ghost" size="sm"
-                  onClick={() => editor?.chain().focus().undo().run()}
-                  disabled={!editor?.can().undo()}
-                  className="inline-flex items-center justify-center h-9 w-9 p-0 rounded-md hover:bg-muted text-foreground hover:text-primary disabled:opacity-30 transition shrink-0"
-                  title="Annuler (Ctrl+Z)"
-                  aria-label="Annuler"
-                >
-                  <Undo2 className="h-5 w-5 stroke-[2.2]" />
-                </Button>
-                <Button
-                  type="button" variant="ghost" size="sm"
-                  onClick={() => editor?.chain().focus().redo().run()}
-                  disabled={!editor?.can().redo()}
-                  className="inline-flex items-center justify-center h-9 w-9 p-0 rounded-md hover:bg-muted text-foreground hover:text-primary disabled:opacity-30 transition shrink-0"
-                  title="Rétablir (Ctrl+Y)"
-                  aria-label="Rétablir"
-                >
-                  <Redo2 className="h-5 w-5 stroke-[2.2]" />
-                </Button>
-              </div>
-            </div> 
-
-            {/* Droite : Améliorer + Enregistrer (100 % visible sur tout écran sans déborder) */}
-            <div className="flex items-center gap-1 shrink-0">
-              {/* 3. Bouton Enregistrer BERSA entièrement visible et sans débordement */}
-              <Button
-                type="button" variant="ghost" size="sm"
-                onClick={() => setShowSaveModal(true)}
-                className="h-9 max-w-full flex items-center gap-1 font-semibold text-primary-foreground text-xs bg-primary hover:bg-primary/90 rounded-md px-2 py-1.5 shadow-sm shrink-0 whitespace-nowrap"
-                title="Enregistrer le document (Word, PDF, Texte)"
-              >
-                <Save className="h-4 w-4 text-primary-foreground" />
-                <span className="text-xs font-semibold">Enregistrer</span>
+        <div className="no-print mx-auto mb-1 flex w-full max-w-[794px] items-center justify-between gap-2 px-1 sm:px-0 min-w-0">
+          <div className="writer-toolbar-left flex min-w-0 items-center gap-1">
+            <Button type="button" variant="ghost" size="icon" onClick={() => {
+              const index = Number(window.history.state?.__TSR_index ?? 0);
+              if (index > 0) window.history.back();
+              else void nav({ to: "/", replace: true });
+            }} className="h-10 w-10 shrink-0 rounded-lg text-foreground hover:bg-muted" title="Retour" aria-label="Retour">
+              <BackGlyph className="h-5 w-5" />
+            </Button>
+            <div className="flex items-center gap-0 rounded-lg bg-card/90 px-0.5 py-0.5">
+              <Button type="button" variant="ghost" size="icon" onClick={() => editor?.chain().focus().undo().run()} disabled={!editor?.can().undo()} className="h-11 w-11 p-0 rounded-md text-foreground hover:bg-muted hover:text-primary disabled:opacity-30" title="Annuler (Ctrl+Z)" aria-label="Annuler">
+                <Undo2 className="h-6 w-6 stroke-[2.4]" />
+              </Button>
+              <Button type="button" variant="ghost" size="icon" onClick={() => editor?.chain().focus().redo().run()} disabled={!editor?.can().redo()} className="h-11 w-11 p-0 rounded-md text-foreground hover:bg-muted hover:text-primary disabled:opacity-30" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">
+                <Redo2 className="h-6 w-6 stroke-[2.4]" />
               </Button>
             </div>
           </div>
-    
+          <div className="flex min-w-0 items-center justify-end gap-1.5">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setShowSaveModal(true)} className="h-10 flex items-center gap-1.5 font-semibold text-primary-foreground text-xs bg-primary hover:bg-primary/90 rounded-lg px-2.5 shadow-sm shrink-0 whitespace-nowrap" title="Enregistrer le document (Word, PDF, Texte)">
+              <Save className="h-4 w-4" /><span>Enregistrer</span>
+            </Button>
+            <AppShellMenuButton documentActions={documentMenuActions} />
+          </div>
         </div>
 
-
-        {/* Historique : s'affiche seulement si vous cliquez sur l'horloge dans la capsule */}
+                {/* Historique : s'affiche seulement si vous cliquez sur l'horloge dans la capsule */}
         {showHistory && history.length > 0 && (
           <div className="no-print mx-auto my-1.5 max-w-[794px] rounded-xl border border-border bg-card/95 p-2 text-xs shadow-md backdrop-blur-sm">
             <div className="mb-1.5 flex items-center justify-between border-b border-border/40 pb-1">
@@ -1363,7 +1343,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </div>
 
           {!embedded && !assistantOpen && (
-            <button type="button" onClick={() => setAssistantOpen(true)} className="no-print fixed left-1/2 z-[70] flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl" style={{ bottom: keyboardOffset > 0 ? `${keyboardOffset + 82}px` : "calc(78px + env(safe-area-inset-bottom))" }} aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Star className="h-5 w-5 fill-current" /></button>
+            <button type="button" onClick={() => setAssistantOpen(true)} className="no-print fixed right-2 top-1/2 z-[65] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary/90 text-primary-foreground shadow-md opacity-80 hover:opacity-100" style={{ right: "max(6px, env(safe-area-inset-right))" }} aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Star className="h-4 w-4 fill-current" /></button>
           )}
           {/* Boutons flottants persistants (mobile et ordinateur) style capsule, restant au-dessus du clavier */}
                   {/* Espace de commande & Résultats ChatGPT / WPS Word */}
