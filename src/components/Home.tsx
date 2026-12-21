@@ -492,7 +492,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
             >
               {/* Une seule icône : le format réel du fichier */}
               <span className="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
-                <DocumentFormatIcon format={file.type} className="h-10 w-10 rounded-lg" />
+                <DocumentFormatIcon format={getDocumentFormat(file.title, file.category)} className="h-10 w-10 rounded-lg" />
               </span>
 
               {/* Titre et détails */}
