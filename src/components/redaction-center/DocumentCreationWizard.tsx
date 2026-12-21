@@ -93,11 +93,71 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Angle, univers ou progression", placeholder: "Ex. Thèse défendue, intrigue, époque, chapitres…" },
     { label: "Éditeur, collection ou références", placeholder: "Ex. Maison d'édition, consignes, ouvrages de référence…" },
   ];
+  if (/note_de_service|note_interne/.test(id)) return [
+    { label: "Autorité émettrice et service", placeholder: "Ex. Direction générale, département, responsable habilité…" },
+    { label: "Destinataires et périmètre", placeholder: "Ex. Services, agents, sites ou équipes concernés…" },
+    { label: "Instruction ou procédure", placeholder: "Ex. Mesure à appliquer, responsable, modalités concrètes…" },
+    { label: "Date d'effet et suivi", placeholder: "Ex. Entrée en vigueur, échéance, contrôle, contact…" },
+  ];
+  if (/proces_verbal|pv_/.test(id)) return [
+    { label: "Réunion et organe concerné", placeholder: "Ex. Conseil, assemblée, comité, objet de la séance…" },
+    { label: "Date, lieu et participants", placeholder: "Ex. Date, heure, lieu, présidence, secrétaire, présence…" },
+    { label: "Ordre du jour et débats", placeholder: "Ex. Points examinés, interventions et documents présentés…" },
+    { label: "Décisions et signatures prévues", placeholder: "Ex. Résolutions, votes, réserves, personnes habilitées…" },
+  ];
+  if (/convocation|invitation_officielle/.test(id)) return [
+    { label: "Autorité convocatrice et invités", placeholder: "Ex. Organisme, responsable, personnes ou services invités…" },
+    { label: "Objet et ordre du jour", placeholder: "Ex. Motif précis, points à traiter, préparation demandée…" },
+    { label: "Date, heure et lieu", placeholder: "Ex. Jour, heure de début, adresse ou lien de réunion…" },
+    { label: "Modalités de participation", placeholder: "Ex. Confirmation, pièces à apporter, contact, délai…" },
+  ];
+  if (/attestation|certificat/.test(id)) return [
+    { label: "Organisme émetteur et signataire habilité", placeholder: "Ex. Institution, service, qualité du signataire…" },
+    { label: "Personne concernée", placeholder: "Ex. Nom et qualité, uniquement les données nécessaires…" },
+    { label: "Fait ou situation attestée", placeholder: "Ex. Fait précis pouvant être confirmé par l'organisme…" },
+    { label: "Période et référence justificative", placeholder: "Ex. Dates, registre, dossier ou pièce vérifiable…" },
+  ];
+  if (/circulaire/.test(id)) return [
+    { label: "Autorité émettrice", placeholder: "Ex. Ministère, direction, administration compétente…" },
+    { label: "Services et publics destinataires", placeholder: "Ex. Directions, établissements, agents concernés…" },
+    { label: "Objet et mesures diffusées", placeholder: "Ex. Règles, instructions, explications et actions attendues…" },
+    { label: "Entrée en vigueur et diffusion", placeholder: "Ex. Date, modalités de transmission, contact…" },
+  ];
+  if (/lettre|correspondance/.test(id)) return [
+    { label: "Émetteur et fonction", placeholder: "Ex. Nom, qualité, service ou administration…" },
+    { label: "Destinataire et qualité", placeholder: "Ex. Nom, titre, organisme, adresse…" },
+    { label: "Objet et références", placeholder: "Ex. Objet précis, lieu, date, numéro si existant…" },
+    { label: "Demande ou action attendue", placeholder: "Ex. Décision sollicitée, délai, pièces jointes…" },
+  ];
   if (category === "administratif" || /lettre|note_de_service|convocation|circulaire/.test(id)) return [
     { label: "Émetteur et fonction", placeholder: "Ex. Nom, qualité, service ou administration…" },
     { label: "Destinataire et qualité", placeholder: "Ex. Nom, titre, organisme, adresse…" },
     { label: "Objet, date et référence", placeholder: "Ex. Objet précis, lieu, date, numéro si existant…" },
     { label: "Demande ou action attendue", placeholder: "Ex. Décision sollicitée, délai, pièce jointe…" },
+  ];
+  if (/contrat/.test(id)) return [
+    { label: "Parties et capacité de signature", placeholder: "Ex. Identités, formes juridiques, représentants habilités…" },
+    { label: "Objet, durée et territoire", placeholder: "Ex. Prestation, emploi, objet du contrat, durée, lieu…" },
+    { label: "Obligations, prix et échéances", placeholder: "Ex. Prestations, rémunération, paiements, délais…" },
+    { label: "Garanties, rupture et règlement des litiges", placeholder: "Ex. Responsabilité, résiliation, médiation, juridiction…" },
+  ];
+  if (/mise_en_demeure/.test(id)) return [
+    { label: "Créancier et débiteur", placeholder: "Ex. Identités, qualités, coordonnées de notification…" },
+    { label: "Obligation et fondement", placeholder: "Ex. Contrat, facture, engagement ou texte vérifié…" },
+    { label: "Faits et pièces justificatives", placeholder: "Ex. Chronologie, relances, montants, documents…" },
+    { label: "Délai et demande formelle", placeholder: "Ex. Exécution demandée, délai applicable, mode d'envoi…" },
+  ];
+  if (/statuts/.test(id)) return [
+    { label: "Forme, dénomination et siège", placeholder: "Ex. Forme juridique, nom, adresse du siège…" },
+    { label: "Associés et apports", placeholder: "Ex. Fondateurs, apports, répartition, pièces utiles…" },
+    { label: "Objet, durée et gouvernance", placeholder: "Ex. Activités, durée, organes, pouvoirs et décisions…" },
+    { label: "Régime juridique et formalités", placeholder: "Ex. Pays, OHADA si applicable, immatriculation, clauses…" },
+  ];
+  if (/requete|conclusions|memoire_juridique/.test(id)) return [
+    { label: "Juridiction et procédure", placeholder: "Ex. Juridiction compétente, matière, stade de procédure…" },
+    { label: "Parties et qualités procédurales", placeholder: "Ex. Demandeur, défendeur, représentants, adresses utiles…" },
+    { label: "Faits et pièces", placeholder: "Ex. Chronologie vérifiable, numéros de pièces, preuves…" },
+    { label: "Demandes et fondements à vérifier", placeholder: "Ex. Prétentions, textes, jurisprudence, délais…" },
   ];
   if (category === "juridique" || /contrat|statuts|mise_en_demeure|proces_verbal/.test(id)) return [
     { label: "Parties et qualités", placeholder: "Ex. Identité, forme juridique, représentant habilité…" },
