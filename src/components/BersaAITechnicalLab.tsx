@@ -1957,9 +1957,15 @@ export function BersaAITechnicalLab({ owner }: Props) {
                     : document.training_eligible === true ? "bg-emerald-50 text-emerald-800"
                     : "bg-slate-100 text-slate-700"
                   )}>
-                    {document.extraction_pending === true && document.extracted_characters <= 20 ? "OCR à reprendre · aucun traitement actif · original conservé"
-                      : document.extraction_pending === true ? "OCR incomplet à reprendre · aucun traitement actif · original conservé"
-                      : document.extraction_incomplete === true ? "Document conservé · reconnaissance à poursuivre"
+                    {document.extraction_pending === true && document.extracted_characters <= 20
+                      ? (document.media_type === "application/pdf" || document.media_type.startsWith("image/")
+                        ? "OCR à reprendre · aucun traitement actif · original conservé"
+                        : "Extraction à reprendre · aucun traitement actif · original conservé")
+                      : document.extraction_pending === true
+                        ? (document.media_type === "application/pdf" || document.media_type.startsWith("image/")
+                          ? "OCR incomplet à reprendre · aucun traitement actif · original conservé"
+                          : "Extraction incomplète à reprendre · aucun traitement actif · original conservé")
+                      : document.extraction_incomplete === true ? "Document conservé · extraction à poursuivre"
                       : document.training_eligible === true ? "Prêt pour intégration"
                       : document.ocr_partial === true ? "Texte reconnu en partie · document conservé"
                       : document.extracted_characters === 0
