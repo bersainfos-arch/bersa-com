@@ -469,7 +469,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".docx,.pdf,.txt"
+            accept=".doc,.docx,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp"
             onChange={handleDeviceImport}
             className="hidden"
           />
