@@ -177,6 +177,48 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Offre, prix et concurrence", placeholder: "Ex. Produits, tarifs, concurrents, avantage…" },
     { label: "Investissement et financement", placeholder: "Ex. Coûts, apports, crédit, revenus attendus…" },
   ];
+  if (/affiche_recrutement/.test(id)) return [
+    { label: "Employeur et poste à pourvoir", placeholder: "Ex. Organisation, intitulé du poste, lieu de travail…" },
+    { label: "Missions et critères indispensables", placeholder: "Ex. Responsabilités principales, diplôme, expérience, compétences…" },
+    { label: "Modalités de candidature", placeholder: "Ex. Dossier demandé, adresse ou lien de dépôt, date limite…" },
+    { label: "Contact et identité visuelle", placeholder: "Ex. Contact RH, logo autorisé, couleurs, format de l'affiche…" },
+  ];
+  if (/affiche_formation|affiche_conf/.test(id)) return [
+    { label: "Thème et organisateur", placeholder: "Ex. Intitulé, institution, département ou partenaire confirmé…" },
+    { label: "Intervenants et programme", placeholder: "Ex. Noms et fonctions confirmés, sujets, objectifs…" },
+    { label: "Date, lieu et inscription", placeholder: "Ex. Date, horaires, salle, lien ou contact d'inscription…" },
+    { label: "Public et format de diffusion", placeholder: "Ex. Public concerné, dimensions, impression ou réseaux…" },
+  ];
+  if (/affiche_pub/.test(id)) return [
+    { label: "Produit, service et marque", placeholder: "Ex. Offre réelle, nom commercial et description…" },
+    { label: "Bénéfice et offre commerciale", placeholder: "Ex. Avantage vérifiable, prix, réduction et conditions…" },
+    { label: "Public et appel à l'action", placeholder: "Ex. Clientèle visée, action souhaitée, canal de commande…" },
+    { label: "Contacts et identité visuelle", placeholder: "Ex. Téléphone, adresse, site, logo autorisé, format…" },
+  ];
+  if (/flyer|depliant/.test(id) || category === "flyers") return [
+    { label: "Organisation et offre présentée", placeholder: "Ex. Structure, produits, services ou activité…" },
+    { label: "Public et besoin auquel répondre", placeholder: "Ex. Clients visés, problème, attentes, zone…" },
+    { label: "Avantages, preuves et conditions", placeholder: "Ex. Bénéfices réels, tarifs, modalités, garanties vérifiées…" },
+    { label: "Panneaux, contacts et action", placeholder: "Ex. Recto/verso, ordre des volets, coordonnées, appel à l'action…" },
+  ];
+  if (/invitation/.test(id) || category === "invitations") return [
+    { label: "Hôte et nature de l'événement", placeholder: "Ex. Personne ou institution invitante, cérémonie, soutenance…" },
+    { label: "Invités et protocole", placeholder: "Ex. Public, titres à afficher, tenue ou consignes éventuelles…" },
+    { label: "Date, heure et lieu", placeholder: "Ex. Jour, heure, adresse, salle ou lien…" },
+    { label: "Confirmation et message", placeholder: "Ex. RSVP, contact, date limite de réponse, message d'accueil…" },
+  ];
+  if (/carte_visite/.test(id)) return [
+    { label: "Nom et fonction", placeholder: "Ex. Nom à afficher, poste, titre professionnel…" },
+    { label: "Organisation et activité", placeholder: "Ex. Entreprise, service, secteur, logo autorisé…" },
+    { label: "Coordonnées professionnelles", placeholder: "Ex. Téléphone, e-mail, site, réseaux professionnels…" },
+    { label: "Adresse et style souhaité", placeholder: "Ex. Adresse utile, couleurs, format, recto-verso…" },
+  ];
+  if (/certificat_reussite/.test(id)) return [
+    { label: "Organisme et autorité émettrice", placeholder: "Ex. Établissement, service, signataire habilité…" },
+    { label: "Bénéficiaire et identité utile", placeholder: "Ex. Nom complet tel qu'il doit apparaître…" },
+    { label: "Formation, épreuve ou mérite", placeholder: "Ex. Intitulé exact, période, résultat réellement obtenu…" },
+    { label: "Date et références authentiques", placeholder: "Ex. Date de délivrance, registre, numéro s'il existe…" },
+  ];
   if (category === "cv" || /^cv_/.test(id)) return [
     { label: "Poste et objectif professionnel", placeholder: "Ex. Fonction recherchée, secteur, type d'organisation…" },
     { label: "Expériences et réalisations", placeholder: "Ex. Employeurs, fonctions, périodes, résultats mesurables…" },
