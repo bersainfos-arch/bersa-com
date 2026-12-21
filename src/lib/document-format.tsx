@@ -1,4 +1,4 @@
-import { FileText, FileType, FileImage, FileSpreadsheet, FileCode, FileArchive, type LucideIcon } from "lucide-react";
+import { FileText, FileType, FileImage, FileSpreadsheet, FileCode, FileArchive, Contact, Mail, Megaphone, CalendarDays, FileCheck, Scale, BriefcaseBusiness, GraduationCap, BookOpen, type LucideIcon } from "lucide-react";
 
 export type DocumentFormat = "pdf" | "word" | "image" | "spreadsheet" | "presentation" | "text" | "code" | "archive" | "cv" | "document";
 
@@ -35,3 +35,39 @@ export function DocumentFormatIcon({ format, className = "" }: { format: Documen
 }
 
 export function documentFormatLabel(format: DocumentFormat) { return formats[format].label; }
+
+
+export type DocumentType = "cv" | "letter" | "poster" | "invitation" | "contract" | "legal" | "business" | "academic" | "book" | "generic";
+
+const documentTypes: Record<DocumentType, { label: string; Icon: LucideIcon; color: string }> = {
+  cv: { label: "CV", Icon: Contact, color: "bg-indigo-50 text-indigo-700 ring-indigo-200" },
+  letter: { label: "Lettre", Icon: Mail, color: "bg-sky-50 text-sky-700 ring-sky-200" },
+  poster: { label: "Affiche", Icon: Megaphone, color: "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200" },
+  invitation: { label: "Invitation", Icon: CalendarDays, color: "bg-rose-50 text-rose-700 ring-rose-200" },
+  contract: { label: "Contrat", Icon: FileCheck, color: "bg-amber-50 text-amber-800 ring-amber-200" },
+  legal: { label: "Juridique", Icon: Scale, color: "bg-slate-100 text-slate-800 ring-slate-300" },
+  business: { label: "Business", Icon: BriefcaseBusiness, color: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
+  academic: { label: "Académique", Icon: GraduationCap, color: "bg-blue-50 text-blue-700 ring-blue-200" },
+  book: { label: "Livre", Icon: BookOpen, color: "bg-orange-50 text-orange-700 ring-orange-200" },
+  generic: { label: "Document", Icon: FileText, color: "bg-slate-50 text-slate-700 ring-slate-200" },
+};
+
+export function getDocumentType(idOrLabel: string): DocumentType {
+  const value = idOrLabel.toLowerCase();
+  if (/(^|\\b)(cv|curriculum)(\\b|$)/.test(value)) return "cv";
+  if (/(lettre|courrier|administrat|mail)/.test(value)) return "letter";
+  if (/(affiche|flyer|poster|publicit)/.test(value)) return "poster";
+  if (/(invitation|faire-part|événement|evenement)/.test(value)) return "invitation";
+  if (/(contrat|convention|accord)/.test(value)) return "contract";
+  if (/(jurid|plainte|requête|requete|acte|statut)/.test(value)) return "legal";
+  if (/(business|entreprise|affaire|commerce|plan d'affaires)/.test(value)) return "business";
+  if (/(mémoire|memoire|thèse|these|rapport|recherche|académ)/.test(value)) return "academic";
+  if (/(livre|ouvrage|manuel)/.test(value)) return "book";
+  return "generic";
+}
+
+export function DocumentTypeIcon({ type, className = "" }: { type: DocumentType; className?: string }) {
+  const item = documentTypes[type];
+  const Icon = item.Icon;
+  return <span title={item.label} aria-label={item.label} className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${item.color} ${className}`}><Icon className="h-5 w-5" strokeWidth={2.1} /></span>;
+}
