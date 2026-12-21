@@ -68,7 +68,7 @@ RÈGLES GÉNÉRALES DE RÉDACTION :
 - Utiliser une hiérarchie de titres lisible. Ne pas confondre conformité formelle et qualité scientifique : signaler séparément les contrôles terminés et les points non vérifiés.
 `;
 
-export function getDocumentStructurePrompt(typeId: string, title: string): string {
+export function getDocumentStructurePrompt(typeId: string, title: string, academicLevel = '', category = ''): string {
   if (/rapport_stage/.test(typeId)) {
     return `Sujet : "${title}". Type : Rapport de stage.
 Prévois selon le carnet de stage et le guide de l'établissement : introduction et objectifs; organisme et service d'accueil; cadre et durée; missions réellement confiées; activités réalisées; méthodes et outils; résultats/productions; compétences acquises; difficultés; analyse; recommandations réalistes; conclusion; annexes disponibles. La bibliographie et la table des matières ne sont ajoutées que si le guide ou le besoin du rapport les exige. N'invente ni activité, ni présence, ni appréciation, ni attestation.`;
@@ -76,34 +76,12 @@ Prévois selon le carnet de stage et le guide de l'établissement : introduction
 
   if (/etude_cas/.test(typeId)) {
     return `Sujet : "${title}". Type : Étude de cas.
-INTRODUCTION
-I. Présentation et délimitation du cas
-II. Cadre conceptuel et critères d'analyse
-III. Exposé des faits et données disponibles
-IV. Diagnostic et analyse critique
-V. Options de résolution et recommandations
-CONCLUSION
-BIBLIOGRAPHIE
-ANNEXES (1 à 2 pages : documents de cadrage ou tableaux de données)
-TABLE DES MATIÈRES
-Détaille les sous-titres adaptés au cas. Uniquement les intitulés, un par ligne.`;
+Construis un plan adapté au cas réel, au mandat et à la discipline. Prévois selon pertinence : délimitation du cas; contexte et données disponibles; critères ou cadre d'analyse; diagnostic; options; recommandations; limites et conclusion. N'invente ni faits, ni données, ni témoignages. Références, pièces annexes et table des matières uniquement si le guide, le mandat ou le besoin les exige. Retourne uniquement les intitulés hiérarchisés.`;
   }
 
-  if (/protocole_recherche/.test(typeId)) {
-    return `Sujet : "${title}". Type : Protocole de recherche.
-I. Titre et résumé du projet
-II. Contexte, justification et état de la question
-III. Problématique, questions et hypothèses
-IV. Objectifs général et spécifiques
-V. Cadre conceptuel et revue ciblée
-VI. Méthodologie (type d'étude, population, variables, collecte et analyse)
-VII. Considérations éthiques et limites
-VIII. Chronogramme et ressources
-IX. Résultats attendus et valorisation
-BIBLIOGRAPHIE
-ANNEXES (guide d'enquête ou fiche de consentement)
-TABLE DES MATIÈRES
-Développe les sous-titres méthodologiques. Uniquement les intitulés, un par ligne.`;
+  if (/protocole_recherche|projet_recherche/.test(typeId)) {
+    return `Sujet : "${title}". Type : Projet/protocole de recherche.
+Élabore un plan conforme au guide de l'établissement et au type d'étude. Selon pertinence : résumé; contexte et justification; état de la question; problème et questions; objectifs; hypothèses ou propositions si adaptées; cadre conceptuel; méthodologie détaillée; population/corpus et échantillonnage si nécessaires; collecte et analyse; éthique et protection des participants si applicable; limites; faisabilité, calendrier, ressources et budget; résultats attendus et valorisation. Ne rends pas les hypothèses, l'enquête, le consentement ou les annexes artificiellement obligatoires pour toutes les disciplines. Références et table des matières selon le canevas réel. Retourne uniquement les intitulés hiérarchisés.`;
   }
 
   if (/memoire|dissertation|tfc|travail_fin/.test(typeId)) {
@@ -123,11 +101,6 @@ CONCLUSION GÉNÉRALE : réponse à la question; bilan des objectifs; résultats
 Retourne uniquement les intitulés hiérarchisés, un par ligne. Ne fabrique aucune donnée ni exigence institutionnelle.`;
   }
 
-  if (/rapport_stage/.test(typeId)) {
-    return `Sujet : "${title}". Type : Rapport de stage.
-Prévois selon le carnet de stage et le guide de l'établissement : introduction et objectifs; organisme et service d'accueil; cadre et durée; missions réellement confiées; activités réalisées; méthodes et outils; résultats/productions; compétences acquises; difficultés; analyse; recommandations réalistes; conclusion; annexes disponibles. N'invente ni activité, ni présence, ni appréciation, ni attestation.`;
-  }
-
   if (/rapport|compte_rendu|note_synthese/.test(typeId)) {
     return `Sujet : "${title}". Type : rapport ou compte rendu.
 Identifier mandat et destinataire. Prévoir selon le cas : résumé exécutif; contexte et objectifs; périmètre; méthode et pièces consultées; constats factuels; analyse; limites; conclusions; recommandations avec responsable, échéance et indicateur; annexes probantes. Ne pas imposer toutes ces rubriques à un rapport bref. Séparer faits, interprétations et décisions.`;
@@ -138,7 +111,12 @@ Identifier mandat et destinataire. Prévoir selon le cas : résumé exécutif; c
 Identifier le genre, le lectorat, la promesse éditoriale, l'éditeur et ses consignes. Préparer note d'intention, résumé, sommaire commenté et fiches de chapitres. Construire une progression propre au genre; ne pas imposer un plan de mémoire. Manuel : objectifs, prérequis, exemples et exercices. Ouvrage scientifique : méthode, démonstration et discussion. Guide : procédures, risques et dépannage. Références, glossaire, index et annexes selon utilité et consignes.`;
   }
 
-  if (/administratif|lettre_|note_|proces_verbal|circulaire/.test(typeId)) {
+  if (/juridique/.test(category) || /contrat_|statuts_|mise_en_demeure|proces_verbal_ag/.test(typeId)) {
+    return `Sujet : "${title}". Type : document juridique.
+Identifier la juridiction et le régime applicables, puis choisir la structure adaptée au document : contrat, statuts, mise en demeure, procès-verbal ou consultation. Présenter les faits et parties uniquement à partir des informations fournies; distinguer clauses, fondements, obligations, délais et risques. Vérifier les textes RDC/OHADA et leur version avant toute affirmation. Ne jamais inventer signature, numéro, décision, qualité ou article de loi. Signaler [À VÉRIFIER] si la source normative manque.`;
+  }
+
+  if (/administratif/.test(category) || /lettre_|note_de_service|convocation|circulaire/.test(typeId)) {
     return `Sujet : "${title}". Type : document administratif.
 Identifier administration, émetteur, destinataire, compétence, objet et modèle officiel. Choisir la structure adaptée : lettre, note de service, note de synthèse, procès-verbal, compte rendu, rapport, circulaire, convocation ou recours. Ne jamais imposer introduction, chapitres ou bibliographie à une correspondance administrative. Ne jamais inventer signature, cachet, référence, décision, quorum, date ou fondement juridique. Marquer les champs manquants [À COMPLÉTER].`;
   }
