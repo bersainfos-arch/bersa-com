@@ -362,7 +362,7 @@ describe("prototype isolé des feuilles Writer", () => {
     const pages = editor.state.doc.content.content;
     expect(pages).toHaveLength(2);
     expect(pages.map(page => page.attrs["pageId"])).toEqual(["json-page-1", "json-page-2"]);
-    expect(pages[0]?.textContent).toBe("Texte liéesuite");
+    expect(pages[0]?.textContent).toBe("Texte liésuite");
     expect(pages[0]?.firstChild?.child(0).marks.map(mark => mark.type.name)).toContain("bold");
     expect(pages[0]?.firstChild?.child(1).marks.map(mark => mark.type.name)).toContain("link");
     expect(pages[0]?.child(1).type.name).toBe("image");
