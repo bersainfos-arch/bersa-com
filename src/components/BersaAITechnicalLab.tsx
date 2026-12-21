@@ -1878,6 +1878,11 @@ export function BersaAITechnicalLab({ owner }: Props) {
           {pendingOcrRecoveryBusy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <FileText className="mr-2 size-4" />}
           {pendingOcrRecoveryBusy ? "Reprise des extractions en cours…" : "Reprendre toutes les extractions incomplètes"}
         </Button>}
+        {quarantineDocuments.some((document) =>
+          document.extraction_pending === true || document.extraction_incomplete === true || document.ocr_partial === true
+        ) && <p className="text-xs leading-5 text-amber-800" role="note">
+          Ces fichiers restent conservés. L’OCR ne tourne pas en arrière-plan : lancez la reprise ci-dessus pour retraiter les originaux. Les documents ne seront validés qu’après contrôle complet.
+        </p>}
         <div className="space-y-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/70 p-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Ajouter un document</h3>
@@ -1959,12 +1964,12 @@ export function BersaAITechnicalLab({ owner }: Props) {
                   )}>
                     {document.extraction_pending === true && document.extracted_characters <= 20
                       ? (document.media_type === "application/pdf" || document.media_type.startsWith("image/")
-                        ? "OCR à reprendre · aucun traitement actif · original conservé"
-                        : "Extraction à reprendre · aucun traitement actif · original conservé")
+                        ? "OCR à reprendre manuellement · original conservé"
+                        : "Extraction à reprendre manuellement · original conservé")
                       : document.extraction_pending === true
                         ? (document.media_type === "application/pdf" || document.media_type.startsWith("image/")
-                          ? "OCR incomplet à reprendre · aucun traitement actif · original conservé"
-                          : "Extraction incomplète à reprendre · aucun traitement actif · original conservé")
+                          ? "OCR incomplet · reprise manuelle disponible · original conservé"
+                          : "Extraction incomplète · reprise manuelle disponible · original conservé")
                       : document.extraction_incomplete === true ? "Document conservé · extraction à poursuivre"
                       : document.training_eligible === true ? "Prêt pour intégration"
                       : document.ocr_partial === true ? "Texte reconnu en partie · document conservé"
