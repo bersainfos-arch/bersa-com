@@ -287,6 +287,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   });
 
   useEffect(() => {
+    if (!editor) return;
+    editor.view.dom.setAttribute("lang", settings.spellcheckLanguage || "fr-FR");
+    editor.view.dom.setAttribute("spellcheck", String(settings.spellcheck !== false));
+  }, [editor, settings.spellcheckLanguage, settings.spellcheck]);
+
+  useEffect(() => {
     const desk = deskRef.current;
     if (!desk || !editor || !fitText) return;
       const applyFit = () => {
