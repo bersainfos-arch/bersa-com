@@ -84,14 +84,14 @@ function Page() {
         </div>
         {docs === null ? <p className="text-muted-foreground">Chargement…</p> : list.length === 0 ? (
           <div className="rounded-xl bg-slate-50 p-6 text-center">
-            <FileText className="mx-auto h-10 w-10 text-muted-foreground" />
+            <FileText className="mx-auto h-6 w-6 text-muted-foreground" />
             <p className="mt-3 font-semibold">Aucun document pour le moment.</p>
             <Button className="mt-4" onClick={create}><Plus className="h-4 w-4" /> Créer mon premier document</Button>
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100 rounded-xl bg-white">
+          <ul className="space-y-1 rounded-xl bg-white">
             {list.map((d) => (
-              <li key={d.id} className="flex items-center gap-3 p-3">
+              <li key={d.id} className="flex items-center gap-2 rounded-lg px-2 py-2">
                 <button onClick={() => toggleFav(d)} aria-label="Favori"><Star className={`h-4 w-4 ${d.favorite ? "fill-gold text-gold" : "text-muted-foreground"}`} /></button>
                 <Link to="/editeur/$id" params={{ id: d.id }} className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{d.title}</p>
