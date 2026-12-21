@@ -899,8 +899,31 @@ img, video, canvas, iframe, table { max-width: 100%; }
     max-width: 100%;
     white-space: normal;
   }
+  .writer-select-row {
+    flex: 1 1 145px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    min-height: 38px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  .writer-select-row > span {
+    display: inline-flex;
+    min-width: 62px;
+    font-size: 10px;
+    line-height: 1.15;
+    color: var(--muted-foreground);
+  }
   .writer-select-row select {
-    max-width: 120px;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 72px;
+    max-width: 150px;
+    min-height: 34px;
+    font-size: 11px;
+    touch-action: manipulation;
   }
 }
 
