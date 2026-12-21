@@ -55,7 +55,7 @@ export function HomeFeed() {
   // Suggestions latérales
   const [suggestedCourses, setSuggestedCourses] = useState<Array<{ id: string; title: string; domain: string }>>([]);
 
-  const [profileMeta, setProfileMeta] = useState<{ first_name: string; last_name: string; research_domain: string; avatar_url: string | null } | null>(null);
+  const [profileMeta, setProfileMeta] = useState<{ first_name: string; last_name: string; research_domain: string | null; avatar_url: string | null } | null>(null);
   const [avatarUrl, setAvatarUrl] = useState("");
   const userMeta = (user?.user_metadata ?? {}) as Record<string, string | undefined>;
   const userFirstName = profileMeta?.first_name || userMeta["first_name"] || user?.email?.split("@")[0] || "Auteur";
