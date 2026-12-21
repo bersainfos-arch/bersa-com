@@ -51,3 +51,13 @@ jobs:
           test -n "$SUPABASE_URL"
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
           bun run bersa:validate:supabase-micro
+
+      - name: Tester la réponse française native du candidat sans activation
+        if: success()
+        timeout-minutes: 20
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
+          BERSA_CANDIDATE_VERSION_ID: ${{ inputs.version_id }}
+        run: bun run bersa-ai/scripts/smoke-test-supabase-micro-candidate.ts
