@@ -10,7 +10,7 @@ describe("BERSA adaptive model capacity planner", () => {
       (candidate) => candidate.config.name === "BERSA-MICRO",
     )!;
     expect(micro.config.vocabularySize).toBe(4_096);
-    expect(micro.config.maximumSequenceLength).toBe(512);
+    expect(micro.config.maximumSequenceLength).toBe(256);
     expect(micro.config.hiddenSize).toBe(96);
     expect(micro.config.layerCount).toBeLessThan(reference.config.layerCount);
     for (const candidate of BERSA_CAPACITY_CANDIDATES) {
