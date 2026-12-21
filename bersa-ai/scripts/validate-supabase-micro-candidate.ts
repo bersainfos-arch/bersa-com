@@ -146,7 +146,7 @@ async function main(): Promise<void> {
     const tokenizerCheckpoint: BersaTokenizerCheckpointAdapter = {
       load: async (): Promise<BersaTokenizerTrainingCheckpoint> => ({
         formatVersion: 1,
-        corpusFingerprint: trainingReport.corpusFingerprint,
+        corpusFingerprint: trainingReport.corpusFingerprint + ":chat-format-v1",
         vocabularyLimit: BERSA_MICRO_CONFIG.vocabularySize,
         merges: tokenizer.merges,
       }),
