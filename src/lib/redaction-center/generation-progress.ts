@@ -279,7 +279,7 @@ export function isPlanApprovalCurrent(
   const seen = new Set<string>();
   const titles = text.split('\n')
     .map(cleanPlanLine)
-    .filter(title => title && !isBibliographyLine(title) && !/^d[ée]veloppement\b/i.test(title))
+    .filter(title => title && !isBibliographyLine(title) && !/^(?:annexes?|table des mati[eè]res)\b/i.test(title) && !/^d[ée]veloppement\b/i.test(title))
     .filter(title => {
       const key = normalize(title);
       if (documentTitle && key === normalize(documentTitle)) return false;
@@ -379,7 +379,7 @@ export function shouldIncludeAnnexes(_modelId: string, planText = '', hasAttachm
 }
 
 export function documentParts(titles: string[], _academic: boolean, modelId = '', includeAnnexes = false, includeTableOfContents = false): GenerationPart[] {
-  const lines = titles.map(cleanPlanLine).filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\b/i.test(t));
+  const lines = titles.map(cleanPlanLine).filter(t => t && !isBibliographyLine(t) && !/^(?:annexes?|table des mati[eè]res)\b/i.test(t) && !/^d[ée]veloppement\b/i.test(t));
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
   const major = hasParts
