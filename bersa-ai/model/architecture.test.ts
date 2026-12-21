@@ -3,9 +3,18 @@ import { BERSA_110M_CONFIG, BERSA_MICRO_CONFIG, countBersaParameters, formatPara
 
 describe("BERSA native model architecture contract", () => {
   it("keeps the CPU pilot vocabulary bounded and aligned with its runtime profile", () => {
-    expect(BERSA_MICRO_CONFIG.vocabularySize).toBe(1_024);
-    expect(BERSA_MICRO_CONFIG.hiddenSize).toBe(32);
+    expect(BERSA_MICRO_CONFIG.vocabularySize).toBe(4_096);
+    expect(BERSA_MICRO_CONFIG.hiddenSize).toBe(96);
   });
+  it("keeps the improved Micro profile below one million parameters", () => {
+    const micro = countBersaParameters(BERSA_MICRO_CONFIG);
+    expect(micro.total).toBe(890_112);
+    expect(micro.approximateFloat32WeightBytes).toBe(3_560_448);
+    expect(BERSA_MICRO_CONFIG.layerCount).toBe(4);
+    expect(BERSA_MICRO_CONFIG.feedForwardSize).toBe(384);
+    expect(BERSA_MICRO_CONFIG.maximumSequenceLength).toBe(512);
+  });
+
   it("defines a standalone decoder-only Transformer above 100 million parameters", () => {
     const result = countBersaParameters(BERSA_110M_CONFIG);
     expect(result.total).toBeGreaterThan(100_000_000);
