@@ -54,12 +54,12 @@ function DocumentReader() {
   return (
     <AppShell>
       <div className="mx-auto min-h-[calc(100dvh-5rem)] w-full max-w-4xl min-w-0 overflow-x-hidden pb-28">
-        <header className="sticky top-12 z-20 flex min-w-0 flex-wrap items-center gap-2 border-b bg-background/95 px-2 py-2 backdrop-blur sm:flex-nowrap sm:gap-3 sm:px-3 sm:py-3">
+        <header className="sticky top-12 z-20 flex min-w-0 flex-wrap items-center gap-1.5 border-b bg-background/95 px-2 py-1.5 backdrop-blur sm:flex-nowrap sm:gap-2.5 sm:px-3 sm:py-2">
           <Button variant="ghost" size="icon" aria-label="Retour" onClick={() => navigate({ to: "/documents" })}><ArrowLeft className="h-5 w-5" /></Button>
-          <DocumentTypeIcon type={getDocumentType(doc.category + " " + doc.title)} className="h-9 w-9 rounded-lg" /><DocumentFormatIcon format={format} className="h-9 w-9 rounded-lg" />
+          <DocumentTypeIcon type={getDocumentType(doc.category + " " + doc.title)} className="h-8 w-8 rounded-lg" /><DocumentFormatIcon format={format} className="h-9 w-9 rounded-lg" />
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-bold">{doc.title}</h1>
-            <p className="text-[11px] text-muted-foreground">Lecteur {documentFormatLabel(format)} · {doc.word_count.toLocaleString("fr-FR")} mots</p>
+            <p className="text-[10px] leading-tight text-muted-foreground">Lecteur {documentFormatLabel(format)} · {doc.word_count.toLocaleString("fr-FR")} mots</p>
           </div>
           <Button variant="ghost" size="icon" aria-label="Imprimer ou enregistrer en PDF" onClick={print}><Printer className="h-4 w-4" /></Button>
           <Button variant="ghost" size="icon" aria-label="Télécharger une copie HTML" onClick={downloadText}><Download className="h-4 w-4" /></Button>
