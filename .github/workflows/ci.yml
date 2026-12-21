@@ -173,7 +173,7 @@ jobs:
             | bunx wrangler versions secret bulk --config .output/server/wrangler.json \
               --message "BERSA Supabase secrets for ${GITHUB_SHA}")"
           printf '%s\n' "$secret_output"
-          version_id="$(printf '%s\n' "$secret_output" | sed -nE 's/.*Created version ([0-9a-f-]{36}).*/\\1/p' | tail -n 1)"
+          version_id="$(printf '%s\n' "$secret_output" | sed -nE 's/.*Created version ([0-9a-f-]{36}).*/\1/p' | tail -n 1)"
           if [ -z "$version_id" ]; then
             echo "::error::Cloudflare n'a pas retourné l'identifiant de la version contenant les secrets Supabase."
             exit 1
