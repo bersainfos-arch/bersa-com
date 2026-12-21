@@ -44,7 +44,8 @@ function Page() {
   async function create() {
     const { data, error } = await supabase.from("user_docs").insert({}).select("id").single();
     if (error || !data) { toast.error(error?.message ?? "Erreur"); return; }
-    nav({ to: "/editeur/$id", params: { id: data.id } });
+    try { sessionStorage.setItem("bersa-document-id", data.id); } catch {}
+    nav({ to: "/redaction" });
   }
 
   const list = useMemo(() => {
