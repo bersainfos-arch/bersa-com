@@ -7,7 +7,8 @@ import { isAllowedTrustedDocumentRedirect, isSafeBersaPublicHttpsUrl, isTrustedB
 import { handleBersaCorpusDocumentQuarantine } from "./bersa-corpus-document-quarantine";
 import { extractBersaDocumentText } from "../../../bersa-ai/model/dossier-document-extraction";
 import { resolveBersaDocumentMediaType } from "../../../bersa-ai/model/document-media-type";
-import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";\nimport { BERSA_MAX_DOCUMENT_CHARACTERS } from "../../../bersa-ai/model/document-limits";
+import { syncBersaDiscoveredSourcesWithServer } from "../../../bersa-ai/model/source-candidate-discovery.server";
+import { BERSA_MAX_DOCUMENT_CHARACTERS } from "../../../bersa-ai/model/document-limits";
 
 const DOSSIERS = new Set(["general", "education", "science", "mathematics", "law-governance", "history-culture", "technology", "economy-development", "health", "environment"]);
 const MAX_BYTES = 47 * 1024 * 1024;
