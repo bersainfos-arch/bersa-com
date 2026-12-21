@@ -48,7 +48,7 @@ jobs:
     # Configure this protected GitHub Environment with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
     environment: bersa-training
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 270
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -77,7 +77,7 @@ jobs:
 
       - name: Exécuter le pilote BERSA-MICRO avec stockage Supabase
         id: train_micro
-        timeout-minutes: 90
+        timeout-minutes: 120
         # A [train-micro] commit is an explicit, auditable request to train this new architecture.
         if: (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[train-micro]')) && steps.corpus_audit.outputs.training_ready == 'true'
         env:
@@ -97,7 +97,7 @@ jobs:
           bun run bersa:train:supabase-micro
 
       - name: Réévaluer indépendamment le candidat depuis son checkpoint persistant
-        timeout-minutes: 60
+        timeout-minutes: 120
         if: steps.corpus_audit.outputs.training_ready == 'true' && (steps.train_micro.outcome == 'success' || contains(github.event.head_commit.message, '[validate-existing]'))
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
