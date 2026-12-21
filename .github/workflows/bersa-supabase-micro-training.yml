@@ -72,7 +72,7 @@ jobs:
 
       - name: Exécuter le pilote BERSA-MICRO avec stockage Supabase
         timeout-minutes: 90
-        if: steps.corpus_audit.outputs.training_ready == 'true' && !contains(github.event.head_commit.message, '[validate-existing]')
+        if: github.event_name == 'workflow_dispatch' && steps.corpus_audit.outputs.training_ready == 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
