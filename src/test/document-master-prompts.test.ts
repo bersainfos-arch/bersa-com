@@ -43,6 +43,34 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentStructurePrompt('rapport-stage', 'Stage')).toContain('Rapport de stage');
   });
 
+  it('charge les 13 agents maîtres enrichis avec leur protocole d’automatisation', () => {
+    const markers = [
+      ['these_doctorat', '', 'Orchestration intelligente doctorale'],
+      ['memoire_master', '', 'assistant de mémoire de master'],
+      ['memoire', 'licence', 'assistant de mémoire de licence'],
+      ['tfc_graduat', '', 'assistant TFC'],
+      ['projet_protocole_recherche', '', 'ingénieur de protocole'],
+      ['article_scientifique', '', 'agent éditorial scientifique'],
+      ['rapport_stage', '', 'assistant de stage fondé sur les preuves'],
+      ['rapport_recherche', '', 'agent de rapport orienté décision'],
+      ['ouvrage_livre', '', 'architecte éditorial'],
+      ['document_administratif', '', 'assistant de production administrative'],
+      ['document_juridique', '', 'analyste juridique'],
+      ['business_plan_projet', '', 'analyste de viabilité'],
+      ['support_pedagogique', '', 'concepteur pédagogique adaptatif'],
+    ] as const;
+    for (const [typeId, level, marker] of markers) {
+      const prompt = getDocumentMasterPrompt(typeId, level);
+      expect(prompt.length).toBeGreaterThan(1000);
+      expect(prompt.toLowerCase()).toContain(marker.toLowerCase());
+    }
+  });
+
+  it('conserve la sélection du prompt administratif et juridique par catégorie seule', () => {
+    expect(getDocumentMasterPrompt('document', '', 'administratif')).toContain('assistant de production administrative');
+    expect(getDocumentMasterPrompt('document', '', 'juridique')).toContain('analyste juridique');
+  });
+
   it('ne charge pas arbitrairement un prompt pour un type inconnu', () => {
     expect(getDocumentMasterPrompt('type_inconnu')).toBe('');
   });
