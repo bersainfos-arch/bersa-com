@@ -26,7 +26,7 @@ describe('bibliographie obligatoire et exploitable', () => {
       { id: 'final', title: 'TABLE DES MATIÈRES', weight: 5, content: 'Table.', completed: true, kind: 'final' as const },
     ];
     expect(canOpenDocument(base)).toBe(false);
-    expect(finalizationIssues(base)).toContain('La bibliographie doit être terminée et contenir au moins une référence bibliographique exploitable avant la finalisation.');
+    expect(finalizationIssues(base)).toContain('La bibliographie prévue par le type de document doit être terminée et contenir au moins une référence exploitable.');
     const valid = base.map(part => part.kind === 'references' ? { ...part, content: 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.' } : part);
     expect(canOpenDocument(valid)).toBe(true);
     expect(finalizationIssues(valid)).toEqual([]);
@@ -232,7 +232,7 @@ describe('annexes et table des matières', () => {
       { id: 'refs', title: 'BIBLIOGRAPHIE', weight: 10, content: 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.', completed: true, kind: 'references' as const },
     ];
     expect(finalizationIssues(novelParts)).toEqual([]);
-    expect(finalizationIssues(parts.map(part => part.kind === 'references' ? { ...part, completed: false } : part))).toContain('La bibliographie doit être terminée et contenir au moins une référence bibliographique exploitable avant la finalisation.');
+    expect(finalizationIssues(parts.map(part => part.kind === 'references' ? { ...part, completed: false } : part))).toContain('La bibliographie prévue par le type de document doit être terminée et contenir au moins une référence exploitable.');
     expect(finalizationIssues(parts.map(part => part.kind === 'annexes' ? { ...part, content: '' } : part))).toContain('Les annexes doivent être terminées avant la finalisation.');
     expect(finalizationIssues([...parts, { id: 'after', title: 'Introduction', weight: 1, content: 'Interdit.', completed: true, kind: 'body' as const }])).toContain('La conclusion doit être la dernière partie du corps du document.');
   });
