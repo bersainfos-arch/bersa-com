@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "locale": "fr-CD",
+  "selectionRule": "Sélectionner exactement un type de document. Charger uniquement son prompt maître. Les normes de l'établissement/faculté fournies par l'utilisateur priment.",
+  "categories": [
+    {
+      "id": "these-doctorat",
+      "label": "Thèse de doctorat",
+      "prompt": "docs/prompts/these-doctorat/PROMPT.md"
+    },
+    {
+      "id": "memoire-master",
+      "label": "Mémoire de master / DEA-DES",
+      "prompt": "docs/prompts/memoire-master/PROMPT.md"
+    },
+    {
+      "id": "memoire-licence",
+      "label": "Mémoire de licence",
+      "prompt": "docs/prompts/memoire-licence/PROMPT.md"
+    },
+    {
+      "id": "tfc-graduat",
+      "label": "Travail de fin de cycle / Graduat",
+      "prompt": "docs/prompts/tfc-graduat/PROMPT.md"
+    },
+    {
+      "id": "projet-protocole-recherche",
+      "label": "Projet ou protocole de recherche",
+      "prompt": "docs/prompts/projet-protocole-recherche/PROMPT.md"
+    },
+    {
+      "id": "article-scientifique",
+      "label": "Article scientifique",
+      "prompt": "docs/prompts/article-scientifique/PROMPT.md"
+    },
+    {
+      "id": "rapport-stage",
+      "label": "Rapport de stage",
+      "prompt": "docs/prompts/rapport-stage/PROMPT.md"
+    },
+    {
+      "id": "rapport-recherche",
+      "label": "Rapport d'étude ou de recherche",
+      "prompt": "docs/prompts/rapport-recherche/PROMPT.md"
+    },
+    {
+      "id": "ouvrage-livre",
+      "label": "Livre ou ouvrage",
+      "prompt": "docs/prompts/ouvrage-livre/PROMPT.md"
+    },
+    {
+      "id": "document-administratif",
+      "label": "Document administratif",
+      "prompt": "docs/prompts/document-administratif/PROMPT.md"
+    },
+    {
+      "id": "document-juridique",
+      "label": "Document juridique",
+      "prompt": "docs/prompts/document-juridique/PROMPT.md"
+    },
+    {
+      "id": "business-plan-projet",
+      "label": "Business plan ou dossier de projet",
+      "prompt": "docs/prompts/business-plan-projet/PROMPT.md"
+    },
+    {
+      "id": "support-pedagogique",
+      "label": "Cours et support pédagogique",
+      "prompt": "docs/prompts/support-pedagogique/PROMPT.md"
+    }
+  ]
+}
