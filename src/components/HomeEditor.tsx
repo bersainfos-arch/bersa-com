@@ -14,7 +14,7 @@ import Highlight from "@tiptap/extension-highlight";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { ParagraphIndent } from "@/lib/writer-commands";
-import { WriterLayout, Bookmark, attachLayout, extractLayout } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
 import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
 import { toast } from "sonner";
@@ -474,12 +474,21 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       document.removeEventListener("visibilitychange", keepSessionAlive);
     };
   }, []);
-  const layoutOf = () => ({ headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
+  const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
   const loadWithLayout = (raw: string) => {
     if (!editor) return;
     const { html: body, layout } = extractLayout(raw);
-    editor.commands.setContent(sanitizeDocumentHtml(body));
-    if (layout) setSettings(s => ({ ...s, ...layout } as PageSettings));
+    let content = sanitizeDocumentHtml(body);
+    if (layout && layout.version !== 2) {
+      const parsed = new DOMParser().parseFromString(content, "text/html");
+      parsed.body.querySelectorAll<HTMLElement>("p[style],h1[style],h2[style],h3[style]").forEach(element => {
+        const legacyValue = element.style.lineHeight;
+        if (legacyValue) element.style.lineHeight = normalizeLegacyLineSpacing(legacyValue) || legacyValue;
+      });
+      content = parsed.body.innerHTML;
+    }
+    editor.commands.setContent(content);
+    if (layout) setSettings(current => ({ ...current, ...layout, lineSpacing: layout.version === 2 ? layout.lineSpacing : normalizeLegacyLineSpacing(layout.lineSpacing) } as PageSettings));
   };
     
   // Enregistrement automatique en ligne (compte connecté), toutes les 20 secondes si le texte a changé
