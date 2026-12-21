@@ -187,3 +187,15 @@ export function validatePaginationPlan(
 
   return { valid: errors.length === 0, errors };
 }
+
+/** Projection stable du plan pour les composants d'aperçu et d'impression. */
+export function toPageSlices(plan: PaginationPlan): PageSlice[] {
+  return plan.pages.map((page) => ({
+    pageIndex: page.index,
+    from: Math.min(...page.fragments.map((fragment) => fragment.from)),
+    to: Math.max(...page.fragments.map((fragment) => fragment.to)),
+    fragments: page.fragments,
+    usedHeight: page.usedHeight,
+    overflow: page.overflow,
+  }));
+}
