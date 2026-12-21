@@ -213,7 +213,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
       `${p.detail} : ${detail || "Non précisé"}`,
       `${p.audience} : ${audience || "Non précisé"}`,
       `${p.context} : ${context || "Non précisé"}`,
-      ...fields.map((field, index) => specificValues[String(index)]?.trim() ? `${field.label} : ${specificValues[String(index)].trim()}` : ""),
+      ...fields.map((field, index) => { const value = specificValues[String(index)]?.trim(); return value ? `${field.label} : ${value}` : ""; }),
       `Pays / cadre : ${country}`,
       `Niveau : ${level}`,
       `Volume cible : environ ${wordCount} mots (tolérance de ± 10 %)`,
