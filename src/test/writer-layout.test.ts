@@ -73,6 +73,21 @@ describe("commandes Writer persistantes", () => {
     expect(pageGeometry(794, false, "A5").stride).toBeCloseTo(794 * 210 / 148 + 16, 3);
     expect(pageGeometry(1123, true, "A4").stride).toBeCloseTo(794 + 16, 0);
   });
+  it("respecte les dimensions physiques des six formats en portrait et paysage", () => {
+    const formats = [
+      ["A4", 794, 1123],
+      ["A5", 559, 559 * 210 / 148],
+      ["B5", 665, 945],
+      ["Letter", 816, 1056],
+      ["A3", 1123, 1123 * 420 / 297],
+      ["Legal", 816, 1344],
+    ] as const;
+    for (const [format, width, height] of formats) {
+      expect(pageGeometry(width, false, format).height).toBeCloseTo(height, 1);
+      expect(pageGeometry(height, true, format).height).toBeCloseTo(width, 1);
+      expect(pageGeometry(width, false, format).stride).toBeCloseTo(height + 16, 1);
+    }
+  });
   it("conserve la langue de correction dans les paramètres du document", () => {
     const saved = attachLayout("<p>Bonjour</p>", { version: 2, spellcheck: true, spellcheckLanguage: "ln" });
     const restored = extractLayout(saved);
