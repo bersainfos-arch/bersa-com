@@ -393,18 +393,18 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="document-wizard-title">
-      <div className="flex h-[96dvh] max-h-[96dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl">
-        <header className="flex items-center justify-between border-b border-border bg-primary px-4 py-3 text-primary-foreground">
+      <div className="flex h-[96dvh] max-h-[96dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white text-foreground shadow-xl">
+        <header className="flex items-center justify-between border-b border-transparent bg-white px-4 py-3 text-foreground">
           <div className="min-w-0">
             <h2 id="document-wizard-title" className="truncate text-base font-bold">{model.title}</h2>
-            <p className="text-xs opacity-90">Étape {step}/5 — {stepTitles[step - 1]}</p>
+            <p className="text-xs text-muted-foreground">Étape {step}/5 — {stepTitles[step - 1]}</p>
           </div>
           <div className="flex items-center gap-1">
             <button type="button" onClick={reset} aria-label="Réinitialiser le formulaire" className="rounded-lg p-2 hover:bg-white/10"><RotateCcw className="h-4 w-4" /></button>
             <button type="button" onClick={onClose} aria-label="Fermer" className="rounded-lg p-2 hover:bg-white/10"><X className="h-5 w-5" /></button>
           </div>
         </header>
-        <div className="grid grid-cols-5 gap-1 border-b border-border bg-muted/40 px-4 py-3">
+        <div className="grid grid-cols-5 gap-1 bg-white px-4 py-2">
           {stepTitles.map((title, index) => <div key={title} className={`h-1.5 rounded-full ${index < step ? "bg-primary" : "bg-muted"}`} />)}
         </div>
         <main className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
@@ -427,14 +427,14 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
           {step === 3 && <section className="flex min-h-full flex-col justify-between gap-5">
             <div className="space-y-2"><Label>{p.plan}</Label>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button type="button" onClick={() => setPlanOption("automatic")} className={`rounded-lg border p-3 text-left text-sm ${planOption === "automatic" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}><strong>Plan automatique</strong></button>
-                <button type="button" onClick={() => setPlanOption("provided")} className={`rounded-lg border p-3 text-left text-sm ${planOption === "provided" ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}><strong>Mon propre plan</strong></button>
+                <button type="button" onClick={() => setPlanOption("automatic")} className={`rounded-lg p-3 text-left text-sm ${planOption === "automatic" ? "bg-primary/5 ring-1 ring-primary" : "bg-muted/40"}`}><strong>Plan automatique</strong></button>
+                <button type="button" onClick={() => setPlanOption("provided")} className={`rounded-lg p-3 text-left text-sm ${planOption === "provided" ? "bg-primary/5 ring-1 ring-primary" : "bg-muted/40"}`}><strong>Mon propre plan</strong></button>
               </div>
               {planOption === "provided" && <Textarea rows={5} value={plan} onChange={e => setPlan(e.target.value)} placeholder="Collez ici les parties, chapitres, sections ou scènes à respecter…" />}
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs font-semibold text-primary"><Upload className="h-4 w-4" />Importer un plan<input type="file" accept=".pdf,.doc,.docx,.txt" className="hidden" disabled={uploading} onChange={e => void upload(e, true)} /></label>
+              <label className="inline-flex cursor-pointer items-center gap-2 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs font-semibold text-primary"><Upload className="h-4 w-4" />Importer un plan<input type="file" accept=".pdf,.doc,.docx,.txt" className="hidden" disabled={uploading} onChange={e => void upload(e, true)} /></label>
             </div>
-            <div className="space-y-2"><Label>Consignes, références et contexte complémentaire</Label><Textarea rows={4} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Exigences de forme, documents à exploiter, méthode, données disponibles, personnages, scènes…" /></div>
-            <div className="space-y-2 rounded-lg border border-dashed border-border p-3"><div className="flex items-center gap-2 text-xs font-semibold"><FileText className="h-4 w-4" />Pièces jointes ({attachments.length})</div><label className="inline-flex cursor-pointer items-center gap-2 text-xs text-primary"><Upload className="h-3.5 w-3.5" />{uploading ? "Importation…" : "Joindre PDF, Word, TXT ou image"}<input type="file" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg" className="hidden" disabled={uploading} onChange={e => void upload(e)} /></label>{attachments.map(file => <p key={file.name} className="text-xs text-muted-foreground">{file.name}</p>)}</div>
+            <div className="space-y-2"><Label>Consignes complémentaires</Label><Textarea rows={4} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Exigences de forme, documents à exploiter, méthode, données disponibles, personnages, scènes…" /></div>
+            <div className="space-y-2 rounded-lg bg-muted/30 p-3"><div className="flex items-center gap-2 text-xs font-semibold"><FileText className="h-4 w-4" />Pièces jointes ({attachments.length})</div><label className="inline-flex cursor-pointer items-center gap-2 text-xs text-primary"><Upload className="h-3.5 w-3.5" />{uploading ? "Importation…" : "Joindre PDF, Word, TXT ou image"}<input type="file" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg" className="hidden" disabled={uploading} onChange={e => void upload(e)} /></label>{attachments.map(file => <p key={file.name} className="text-xs text-muted-foreground">{file.name}</p>)}</div>
           </section>}
           {step === 4 && <section className="flex min-h-full flex-col justify-between gap-5">
             <div className="space-y-2"><Label>Volume cible souhaité</Label><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -447,13 +447,13 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
             {!/roman/.test(model.id) && <div className="space-y-1.5"><Label>Norme de citation (si applicable)</Label><select value={citationStyle} onChange={e => setCitationStyle(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>APA (7e édition)</option><option>Chicago Notes & Bibliographie</option><option>Harvard</option><option>Vancouver</option><option>ISO 690</option></select></div>}
           </section>}
           {step === 5 && <section className="flex min-h-full flex-col justify-between gap-5">
-            <div className="rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm font-bold"><Check className="h-4 w-4 text-emerald-600" />Vérifiez votre demande</div><dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Type</dt><dd className="font-medium">{model.title}</dd></div><div><dt className="text-xs text-muted-foreground">Volume</dt><dd className="font-medium">{wordCount.toLocaleString("fr-FR")} mots minimum</dd></div><div><dt className="text-xs text-muted-foreground">Langue</dt><dd className="font-medium">{language}</dd></div><div><dt className="text-xs text-muted-foreground">Plan</dt><dd className="font-medium">{planOption === "automatic" ? "À élaborer par l’IA" : "Plan fourni"}</dd></div></dl><p className="mt-3 text-sm font-semibold">{subject}</p><div className="mt-3 space-y-2">{fields.map((field, index) => specificValues[String(index)]?.trim() ? <div key={field.label} className="text-xs"><dt className="text-muted-foreground">{field.label}</dt><dd className="font-medium">{specificValues[String(index)]}</dd></div> : null)}</div></div>
+            <div className="rounded-xl bg-muted/30 p-3"><div className="flex items-center gap-2 text-sm font-bold"><Check className="h-4 w-4 text-emerald-600" />Récapitulatif</div><dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Type</dt><dd className="font-medium">{model.title}</dd></div><div><dt className="text-xs text-muted-foreground">Volume</dt><dd className="font-medium">{wordCount.toLocaleString("fr-FR")} mots minimum</dd></div><div><dt className="text-xs text-muted-foreground">Langue</dt><dd className="font-medium">{language}</dd></div><div><dt className="text-xs text-muted-foreground">Plan</dt><dd className="font-medium">{planOption === "automatic" ? "À élaborer par l’IA" : "Plan fourni"}</dd></div></dl><p className="mt-3 text-sm font-semibold">{subject}</p><div className="mt-3 space-y-2">{fields.map((field, index) => specificValues[String(index)]?.trim() ? <div key={field.label} className="text-xs"><dt className="text-muted-foreground">{field.label}</dt><dd className="font-medium">{specificValues[String(index)]}</dd></div> : null)}</div></div>
             
           </section>}
         </main>
-        <footer className="flex items-center justify-between gap-2 border-t border-border bg-muted/20 p-3">
+        <footer className="flex items-center justify-between gap-2 border-t border-transparent bg-white p-3">
           <Button variant="outline" onClick={() => step === 1 ? onClose() : setStep(current => Math.max(1, current - 1))}><ChevronLeft className="mr-1 h-4 w-4" />{step === 1 ? "Fermer" : "Précédent"}</Button>
-          {step < 5 ? <Button onClick={next}>Suivant <ChevronRight className="ml-1 h-4 w-4" /></Button> : <Button onClick={() => launch("generate_plan")}><Sparkles className="mr-1 h-4 w-4" />Lancer la préparation IA</Button>}
+          {step < 5 ? <Button onClick={next}>Suivant <ChevronRight className="ml-1 h-4 w-4" /></Button> : <Button onClick={() => launch("generate_plan")}><Sparkles className="mr-1 h-4 w-4" />Préparer le document</Button>}
         </footer>
       </div>
     </div>
