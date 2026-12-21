@@ -1196,3 +1196,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-height: calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1)) !important;
   padding: var(--pad-y) var(--pad-x) !important;
 }
+
+.writer-page-margins { position: absolute; }
+.writer-page-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #64748b; opacity: .13; font-family: Arial, sans-serif; font-size: clamp(24px, 6vw, 64px); font-weight: 800; letter-spacing: .08em; text-align: center; text-transform: uppercase; transform: rotate(-35deg); pointer-events: none; user-select: none; z-index: 0; }
