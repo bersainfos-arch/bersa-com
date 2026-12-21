@@ -129,7 +129,13 @@ async function loadEngine(versionId: string, expectedStatus: "candidate" | "acti
   const versionBytes = await artifactStore.get(`model-versions/${versionId}/version.json`);
   if (!versionBytes) throw new Error("BERSA model version record is missing.");
   const version = JSON.parse(new TextDecoder().decode(versionBytes)) as VersionRecord;
-  if (version.versionId !== versionId || version.modelName !== MODEL_NAME || version.status !== expectedStatus) {
+  // Candidate smoke tests may inspect a technically validated version, but this
+  // diagnostic path never activates it. Production inference still requires
+  // the separately promoted active status and promotionEligible validation.
+  const statusEligible = expectedStatus === "active"
+    ? version.status === "active"
+    : version.status === "candidate" || version.status === "validated";
+  if (version.versionId !== versionId || version.modelName !== MODEL_NAME || !statusEligible) {
     throw new Error("BERSA model version is not eligible for this inference mode.");
   }
   if (expectedStatus === "active" && (version.validation?.passed !== true || version.validation.promotionEligible !== true)) {
