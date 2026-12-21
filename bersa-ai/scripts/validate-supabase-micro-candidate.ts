@@ -168,8 +168,13 @@ async function main(): Promise<void> {
       requiredLanguagesByDossier,
       minimumRecordsPerDossier: 1,
       minimumTrainingRecords: 1,
-      minimumValidationRecords: 1,
-      minimumTestRecords: 1,
+      // Persisted split labels may be incomplete: the dataset builder below
+      // repairs missing held-out partitions by whole canonical source groups.
+      // Requiring pre-existing validation/test rows here blocks that repair
+      // before it can run and makes the independent validator disagree with
+      // the training runner and corpus preflight.
+      minimumValidationRecords: 0,
+      minimumTestRecords: 0,
       vocabularySize: BERSA_MICRO_CONFIG.vocabularySize,
       sequenceLength,
       stride: sequenceLength,
