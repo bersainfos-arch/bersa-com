@@ -543,8 +543,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     try {
       const result = await importDocumentFile(file);
       editor.commands.setContent(result.html);
-      const cleanTitle = file.name.replace(/\.[^.]+$/, "");
+      const cleanTitle = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
       setDocFileName(cleanTitle);
+      setCloudId(null);
+      lastCloud.current = "";
+      setSourceFilePath("");
       toast.success(`« ${file.name} » ouvert dans l'atelier pour retouche.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Impossible d'ouvrir ce document.");
