@@ -20,6 +20,12 @@ describe("document format recognition for file-card icons", () => {
     expect(getDocumentFormat("document sans extension", null, "image/png")).toBe("image");
   });
 
+
+  it("does not substitute a category icon for an unknown file format", () => {
+    expect(getDocumentFormat("mon document", "cv")).toBe("document");
+    expect(getDocumentFormat("rapport.pdf", "cv")).toBe("pdf");
+  });
+
   it("uses the neutral document icon for unknown formats", () => {
     expect(getDocumentFormat("document sans extension")).toBe("document");
   });
