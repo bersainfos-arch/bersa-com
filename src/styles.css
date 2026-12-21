@@ -771,10 +771,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .home-ai-sheet .auto-page-gap .page-gap-badge { display: none !important; }
 }
 
-/* Page allongée sur téléphone, comme une page Word/WPS mobile */
-@container (max-width: 599px) {
-  .home-editor .home-paper-content .home-ai-sheet { min-height: calc(var(--sheet-w) * 2.1) !important; }
-}
+/* En mode Page, la hauteur reste celle du format papier sélectionné. La lecture mobile est refluée séparément. */
 
 /* Réglages réels de l'atelier : interligne, marges, curseur visible au-dessus du clavier */
 .home-editor .bersa-writer-workspace .home-ai-sheet { line-height: var(--writer-line, 1.6) !important; scroll-padding-bottom: 40vh; }
@@ -1364,3 +1361,43 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-page-watermark { z-index: 1; }
 .home-editor .bersa-writer-workspace .writer-internal-notes,
 .home-editor .bersa-writer-workspace .writer-footer-row { position: relative; z-index: 2; }
+
+/* Champs de pied et en-tête : saisie propre et numéro indépendant du texte. */
+.home-editor .bersa-writer-workspace .writer-internal-header,
+.home-editor .bersa-writer-workspace .writer-footer-row textarea {
+  display: block;
+  min-height: 1.4em;
+  max-height: 4.2em;
+  padding: 1px 3px;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.25;
+  border-radius: 0;
+  outline: none;
+  color: var(--paper-ink);
+  background: transparent;
+}
+.home-editor .bersa-writer-workspace .writer-footer-row {
+  position: relative;
+  display: block;
+  min-height: 24px;
+  padding-inline: 30px;
+}
+.home-editor .bersa-writer-workspace .writer-footer-row textarea {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+.home-editor .bersa-writer-workspace .writer-footer-row .writer-page-number {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--paper-ink);
+}
+.home-editor .bersa-writer-workspace .writer-footer-row.align-left .writer-page-number { left: 0; }
+.home-editor .bersa-writer-workspace .writer-footer-row.align-center .writer-page-number { left: 50%; transform: translate(-50%, -50%); }
+.home-editor .bersa-writer-workspace .writer-footer-row.align-right .writer-page-number { right: 0; }
+.home-editor .bersa-writer-workspace .writer-internal-header:focus,
+.home-editor .bersa-writer-workspace .writer-footer-row textarea:focus { border-bottom: 1px dashed var(--border); }
