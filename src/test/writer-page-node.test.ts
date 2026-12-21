@@ -77,6 +77,12 @@ describe("prototype isolé des feuilles Writer", () => {
     expect(editor.state.selection.from).toBe(textPositions[0].from);
     expect(editor.state.selection.to).toBe(textPositions[1].to);
     expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("AlphaBêta");
+    editor.view.dispatch(editor.state.tr.insertText("!", textPositions[1].from));
+    expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("Alpha!Bêta");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
+    expect(
+      Array.from(editor.view.dom.querySelectorAll(".writer-page-node-content")).map(node => node.textContent),
+    ).toEqual(["Alpha", "!Bêta"]);
   });
 
   it("préserve la structure des pages dans le round-trip HTML", () => {
