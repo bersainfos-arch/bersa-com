@@ -65,8 +65,8 @@ function Page() {
 
   return (
     <AppShell>
-      <PageHeader title="Mes documents" subtitle="Rédigez sur une feuille A4, sauvegarde automatique." />
-      <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+      <PageHeader title="Mes documents" />
+      <div className="mx-auto max-w-6xl space-y-3 px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -83,13 +83,13 @@ function Page() {
           <Button onClick={create}><Plus className="h-4 w-4" /> Nouveau document</Button>
         </div>
         {docs === null ? <p className="text-muted-foreground">Chargement…</p> : list.length === 0 ? (
-          <div className="rounded-2xl border border-dashed bg-card p-10 text-center">
+          <div className="rounded-xl bg-slate-50 p-6 text-center">
             <FileText className="mx-auto h-10 w-10 text-muted-foreground" />
             <p className="mt-3 font-semibold">Aucun document pour le moment.</p>
             <Button className="mt-4" onClick={create}><Plus className="h-4 w-4" /> Créer mon premier document</Button>
           </div>
         ) : (
-          <ul className="divide-y rounded-2xl border bg-card">
+          <ul className="divide-y divide-slate-100 rounded-xl bg-white">
             {list.map((d) => (
               <li key={d.id} className="flex items-center gap-3 p-3">
                 <button onClick={() => toggleFav(d)} aria-label="Favori"><Star className={`h-4 w-4 ${d.favorite ? "fill-gold text-gold" : "text-muted-foreground"}`} /></button>
