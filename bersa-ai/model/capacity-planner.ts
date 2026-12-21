@@ -33,7 +33,8 @@ export interface BersaCapacityPlan {
 }
 
 /**
- * MICRO uses a compact 1,024-token vocabulary for CPU-only pilot training.
+ * MICRO uses a compact 4,096-token vocabulary and sub-million parameter
+ * Transformer; the 8 MiB tensor ceiling remains the hard inference bound.
  * Larger tiers retain the 32,000-token production vocabulary and shared context.
  * Capacity changes do not alter the BERSA application feature contract.
  */
