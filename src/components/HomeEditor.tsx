@@ -499,7 +499,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       document.removeEventListener("visibilitychange", keepSessionAlive);
     };
   }, []);
-  const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
+  const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, spellcheckLanguage: settings.spellcheckLanguage, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
   const loadWithLayout = (raw: string) => {
     if (!editor) return;
     const { html: body, layout } = extractLayout(raw);
@@ -513,7 +513,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       content = parsed.body.innerHTML;
     }
     editor.commands.setContent(content);
-    if (layout) { const { version, ...savedSettings } = layout; setSettings(current => ({ ...current, ...savedSettings, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || "1.15" } as PageSettings)); }
+    if (layout) { const { version, ...savedSettings } = layout; const language = savedSettings.spellcheckLanguage || "fr-FR"; editor.view.dom.setAttribute("lang", language); setSettings(current => ({ ...current, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || "1.15" } as PageSettings)); }
   };
     
   // Enregistrement cloud différé après les modifications, avec un filet de sécurité périodique.
