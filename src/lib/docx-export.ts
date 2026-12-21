@@ -2,7 +2,7 @@
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
 export type JNode = { type: string; attrs?: any; content?: JNode[]; text?: string; marks?: { type: string; attrs?: any }[] };
-export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; title?: string };
+export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; title?: string; format?: "A4" | "A5" | "Letter" | "A3" | "Legal"; columns?: number; pageBorder?: boolean };
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -142,8 +142,10 @@ export async function buildDocx(doc: JNode, opts: DocxOptions = {}): Promise<Blo
 }
 
 export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] = []): Uint8Array {
-  const W = 11906, H = 16838; const m = Math.round((opts.marginCm ?? 2.5) * 567);
-  const [pw, ph] = opts.landscape ? [H, W] : [W, H];
+  const sizes: Record<string, [number, number]> = { A4: [11906, 16838], A5: [8391, 11906], Letter: [12240, 15840], A3: [16838, 23811], Legal: [12240, 20160] };
+  const [baseWidth, baseHeight] = sizes[opts.format ?? "A4"] ?? sizes.A4!;
+  const m = Math.round((opts.marginCm ?? 2.5) * 567);
+  const [pw, ph] = opts.landscape ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
   const line = Math.round((opts.lineSpacing ?? 1.6) * 240);
   const notes: JNode[] = [];
   const collectNotes = (n: JNode) => { if (n.type === "footnote") notes.push(n); n.content?.forEach(collectNotes); }; collectNotes(doc);
