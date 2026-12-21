@@ -395,7 +395,7 @@ function CvStudio() {
   };
 
   const actionsBar = (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-2 shadow-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-2 shadow-xs">
       <Button size="sm" className="bg-primary text-primary-foreground font-semibold" disabled={busy && !saveOpen} onClick={openSaveDialog}>
         <Save className="h-4 w-4" /> Enregistrer le CV
       </Button>
@@ -507,7 +507,7 @@ function CvStudio() {
               <BackGlyph className="h-4 w-4" /> Retour aux modèles
             </Button>
             <div className="flex items-center gap-2">
-              <span className="font-serif text-lg font-bold">BERSA Writer</span>
+              <span className="text-lg font-semibold">BERSA Writer</span>
               <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{sel.name}</span>
             </div>
             <Button size="sm" variant="outline" onClick={() => importRef.current?.click()}>
@@ -536,7 +536,7 @@ function CvStudio() {
           <div className={`grid min-w-0 gap-4 ${finalized ? "lg:grid-cols-[400px_1fr]" : "max-w-lg mx-auto"}`}>
             {/* Colonne Formulaire Rubrique par Rubrique */}
             <div className="min-w-0 space-y-3">
-              <div className="rounded-xl border bg-card p-4 shadow-sm">
+              <div className="rounded-xl bg-white p-4">
                 <div className="mb-3 flex items-center justify-between border-b pb-2">
                   <h2 className="font-semibold text-lg">{WIZARD_STEPS[step - 1]?.label}</h2>
                   <div className="flex gap-1">
@@ -1165,7 +1165,7 @@ function CvStudio() {
               </p>
 
               {/* Personnalisation complète sous le CV : Police, Taille de texte, Couleurs et Zoom */}
-              <div className="rounded-lg border bg-card p-3 shadow-xs space-y-3">
+              <div className="rounded-lg bg-white p-3 space-y-3">
                 <div className="flex items-center justify-between border-b pb-2">
                   <div className="text-xs font-semibold">Taille, Police & Couleurs du CV</div>
                   {/* Boutons d'agrandissement manuel (Loupe) */}
@@ -1272,7 +1272,7 @@ function CvStudio() {
     <AppShell>
       <div className="mx-auto max-w-4xl p-3 pb-24">
         <div className="mb-4 text-center">
-          <h1 className="font-serif text-2xl font-bold">Modèles de CV Professionnels</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Modèles de CV professionnels</h1>
           <p className="text-xs text-muted-foreground mt-1">
             Choisissez le modèle qui vous plaît pour créer votre CV.
           </p>
@@ -1310,9 +1310,9 @@ function CvStudio() {
 
         {/* Défilement des autres modèles */}
         <div id="autres-modeles" className="space-y-6 scroll-mt-6">
-          <h2 className="font-serif text-lg font-bold">Autres modèles disponibles</h2>
+          <h2 className="text-lg font-semibold">Autres modèles disponibles</h2>
           {CV_TEMPLATES.slice(1).map((t) => (
-            <div key={t.id} className="rounded-lg border bg-card p-3 shadow-sm hover:shadow-md transition">
+            <div key={t.id} className="rounded-lg bg-white p-3 transition-colors hover:bg-slate-50">
               <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   {t.isNew && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-bold text-primary">Nouveau</span>}
