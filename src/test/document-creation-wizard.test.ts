@@ -34,7 +34,7 @@ describe("formulaires spécialisés du centre de rédaction", () => {
   it.each(cases)("fournit des champs adaptés à %s", (id, category, expectedLabel) => {
     const fields = specializedFields(model(id, category));
     expect(fields).toHaveLength(4);
-    expect(fields[0].label).toBe(expectedLabel);
+    expect(fields[0]?.label).toBe(expectedLabel);
     expect(fields.every(field => field.placeholder.length > 12)).toBe(true);
   });
 });
