@@ -44,6 +44,46 @@ describe("BERSA admitted stored dataset bridge", () => {
     expect(yielded).toEqual(["keep-this"]);
   });
 
+  it("reclassifies legacy und language labels consistently with corpus admission", async () => {
+    const values = new Map<string, Uint8Array>();
+    const store: BersaArtifactStore = {
+      get: async (key) => values.get(key)?.slice() ?? null,
+      put: async (key, value) => { values.set(key, value.slice()); },
+    };
+    const storage = { prefix: "corpus", corpusId: "dataset-language-reclassification" };
+    const text = "Le présent document expose les principes fondamentaux de la recherche scientifique. " +
+      "Dans le cadre de cette étude, nous analysons les méthodes utilisées pour établir les résultats. " +
+      "Les données sont présentées selon une approche rigoureuse et peuvent être vérifiées par les lecteurs. " +
+      "Cette analyse permet de comprendre les enjeux, les objectifs et les conséquences de la démarche.";
+    const record: PreparedCorpusRecord = {
+      id: "legacy-und-french", title: "Document français historique", text, language: "und",
+      authorization: "cc-by", sourceUrl: "https://example.org/legacy-und-french",
+      attribution: "Source attribuée", dossierId: "science",
+      contentFingerprint: corpusFingerprint(text), split: "train", characterCount: text.length,
+    };
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 1,
+      records: [record], rejectedCount: 0,
+    });
+    const source = await openBersaAdmittedCorpusSource(store, storage, {
+      allowSingleDocumentPilot: true, minimumRecordsPerDossier: 1,
+      minimumTrainingRecords: 0, minimumValidationRecords: 0, minimumTestRecords: 0,
+    });
+    const yielded: PreparedCorpusRecord[] = [];
+    for await (const item of source.readRecords()) yielded.push(item);
+    expect(yielded).toHaveLength(1);
+    expect(yielded[0]?.language).toBe("fr");
+    // Reclassification is an in-memory diagnostic; persisted source bytes remain unchanged.
+    const persisted = await openBersaAdmittedCorpusSource(store, storage, {
+      allowSingleDocumentPilot: true, minimumRecordsPerDossier: 1,
+      minimumTrainingRecords: 0, minimumValidationRecords: 0, minimumTestRecords: 0,
+    });
+    const reread: PreparedCorpusRecord[] = [];
+    for await (const item of persisted.readRecords()) reread.push(item);
+    expect(reread[0]?.language).toBe("fr");
+    expect(reread[0]?.contentFingerprint).toBe(record.contentFingerprint);
+  });
+
   it("refuses to prepare tokenized data when no admitted corpus manifest exists", async () => {
     await expect(prepareBersaStoredCorpusDataset(
       emptyStore(),
