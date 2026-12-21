@@ -1,0 +1,51 @@
+name: BERSA — Validation indépendante du candidat MICRO
+
+on:
+  push:
+    branches: [icon-512.png]
+    paths:
+      - "bersa-ai/scripts/validate-supabase-micro-candidate.ts"
+  workflow_dispatch:
+    inputs:
+      corpus_id:
+        description: "Corpus durable à réévaluer"
+        required: true
+        default: "bersa-general-20261216"
+        type: string
+      version_id:
+        description: "Identifiant du candidat existant (aucun nouvel entraînement)"
+        required: true
+        default: "micro-50781015328-1"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    environment: bersa-training
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+
+      - name: Réévaluer le candidat persistant sans nouvel entraînement
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
+          BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id || 'bersa-general-20261216' }}
+          BERSA_TRAINING_REQUIRED_DOSSIERS: general,education,science,law-governance,history-culture
+          BERSA_TRAINING_VERSION_ID: ${{ inputs.version_id || 'micro-50781015328-1' }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          bun run bersa:validate:supabase-micro
