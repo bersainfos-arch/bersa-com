@@ -33,9 +33,9 @@ export interface BersaCapacityPlan {
 }
 
 /**
- * Capacity tiers share the same language coverage and context contract.
- * Scaling changes model width/depth/feed-forward capacity, not the features
- * exposed by the BERSA application or the tokenizer/context envelope.
+ * MICRO uses a compact 1,024-token vocabulary for CPU-only pilot training.
+ * Larger tiers retain the 32,000-token production vocabulary and shared context.
+ * Capacity changes do not alter the BERSA application feature contract.
  */
 export const BERSA_CAPACITY_CANDIDATES: readonly BersaCapacityCandidate[] = Object.freeze([
   {
