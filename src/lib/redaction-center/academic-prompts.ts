@@ -83,7 +83,7 @@ Identifier mandat et destinataire. Prévoir selon le cas : résumé exécutif; c
 Identifier le genre, le lectorat, la promesse éditoriale, l'éditeur et ses consignes. Préparer note d'intention, résumé, sommaire commenté et fiches de chapitres. Construire une progression propre au genre; ne pas imposer un plan de mémoire. Manuel : objectifs, prérequis, exemples et exercices. Ouvrage scientifique : méthode, démonstration et discussion. Guide : procédures, risques et dépannage. Références, glossaire, index et annexes selon utilité et consignes.`;
   }
 
-  if (/administratif|lettre_officielle|note_service|proces_verbal|circulaire/.test(typeId)) {
+  if (/administratif|lettre_|note_|proces_verbal|circulaire/.test(typeId)) {
     return `Sujet : "${title}". Type : document administratif.
 Identifier administration, émetteur, destinataire, compétence, objet et modèle officiel. Choisir la structure adaptée : lettre, note de service, note de synthèse, procès-verbal, compte rendu, rapport, circulaire, convocation ou recours. Ne jamais imposer introduction, chapitres ou bibliographie à une correspondance administrative. Ne jamais inventer signature, cachet, référence, décision, quorum, date ou fondement juridique. Marquer les champs manquants [À COMPLÉTER].`;
   }
@@ -293,30 +293,14 @@ export function sectionDirectives(
 
   if (role === 'introduction') {
     return `${common}
-INTRODUCTION GÉNÉRALE :
-- Ouvre l'introduction par un premier paragraphe de cadrage général annonçant l'objet de recherche.
-- I. CONTEXTE ET ÉTAT DE LA QUESTION :
-  * Présente les travaux antérieurs réellement identifiés et pertinents, avec un niveau de détail proportionné au diplôme et au genre.
-  * Mobilise uniquement les auteurs et sources effectivement identifiés; ne fabrique pas un quota d'auteurs pour remplir la section.
-  * Compare les convergences, divergences, limites et lacunes lorsque la littérature disponible le permet.
-  * Distingue clairement ce qui est établi, ce qui reste débattu et l'apport que le travail entend vérifier.
-- II. PROBLÉMATIQUE :
-  * Développe en plusieurs paragraphes : constat de départ, contradiction ou vide juridique/scientifique, question principale de recherche et questions secondaires.
-- III. HYPOTHÈSES DE RECHERCHE :
-  * Formule des hypothèses seulement si elles sont pertinentes et exigées par la démarche; sinon présente les questions, propositions ou axes d'analyse adaptés.
-- IV. CHOIX ET INTÉRÊTS DU SUJET :
-  * Débute par un chapeau annonçant le choix et les trois dimensions d'intérêt (théorique, pratique, social).
-- V. DÉLIMITATION DU SUJET :
-  * Débute par un chapeau annonçant les délimitations (spatiale, temporelle, matérielle).
-- VI. MÉTHODES ET TECHNIQUES DE RECHERCHE :
-  * Débute par un chapeau général.
-  * Présente la ou les méthodes réellement retenues et justifie leur adéquation à la question.
-  * Décris uniquement les techniques et instruments effectivement prévus ou utilisés; n'impose aucun nombre minimal.
-- VII. DIFFICULTÉS RENCONTRÉES :
-  * Analyse des contraintes documentaires ou de terrain et solutions apportées.
-- Dernier paragraphe de l'introduction : rédige directement un paragraphe de liaison fluide qui présente brièvement l'enchaînement logique des chapitres : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
-  * INTERDICTION D'AFFICHER UN TITRE « PLAN », « ANNONCE DU PLAN » ou « VIII. ORGANISATION DU TRAVAIL » dans le texte rédigé. Le dernier paragraphe de l'introduction est directement rédigé en prose, sans titre, liste ni étiquette.
-  * N'insère ni liste de chapitres ni copie du plan validé dans ce paragraphe ; explique leur articulation en prose continue, puis passe directement au titre du premier chapitre.
+INTRODUCTION DU DOCUMENT :
+- Le plan validé et les consignes propres au type de document déterminent les rubriques à traiter.
+- Traite exclusivement les intitulés réellement présents dans l'outline ci-dessous; ne crée pas automatiquement de rubrique absente.
+- Pour un travail de recherche, présente selon pertinence le contexte, l'état de la question, la problématique, les questions, les objectifs, les hypothèses ou propositions si nécessaires, l'intérêt, les délimitations, les concepts, la méthode, le corpus/terrain et les limites.
+- Pour un document non académique, adapte l'ouverture à sa fonction : objet et contexte pour une note; objet et destinataire pour une lettre; mandat et périmètre pour un rapport; public et objectifs pour un support pédagogique; promesse éditoriale pour un ouvrage.
+- N'invente pas une enquête, des auteurs, un terrain, des données, des hypothèses ni une méthode. N'impose aucun nombre minimal de méthodes, techniques ou auteurs.
+- Termine par la liaison ou la présentation des étapes suivantes uniquement si le genre et le plan le requièrent.
+- N'ajoute pas de titre « annonce du plan » si celui-ci n'existe pas dans le plan validé.
 Intitulés à traiter :
 ${outline}`;
   }
