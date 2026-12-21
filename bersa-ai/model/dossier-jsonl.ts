@@ -5,7 +5,7 @@
  * filesystem access and never treats a source URL as proof of a licence.
  */
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
-import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
+import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";\nimport { BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS } from "./document-limits";
 
 export interface BersaJsonlImportIssue {
   readonly line: number;
@@ -52,7 +52,7 @@ export function importBersaDossierJsonl(
   if (!BERSA_TRAINING_DOSSIERS.some((dossier) => dossier.id === dossierId)) {
     throw new Error(`Unknown BERSA training dossier: ${dossierId}`);
   }
-  const maxLineCharacters = options.maxLineCharacters ?? 1_000_000;
+  const maxLineCharacters = options.maxLineCharacters ?? BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS;
   const maxRecords = options.maxRecords ?? Number.MAX_SAFE_INTEGER;
   const maxIdCharacters = options.maxIdCharacters ?? 200;
   if (!Number.isSafeInteger(maxLineCharacters) || maxLineCharacters < 1
@@ -209,7 +209,7 @@ export async function* importBersaDossierJsonlLines(
   }
   const batchSize = options.batchSize ?? 500;
   const maxRecords = options.maxRecords ?? Number.MAX_SAFE_INTEGER;
-  const maxLineCharacters = options.maxLineCharacters ?? 250_000;
+  const maxLineCharacters = options.maxLineCharacters ?? BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS;
   const maxIdCharacters = options.maxIdCharacters ?? 200;
   if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 10_000
     || !Number.isSafeInteger(maxRecords) || maxRecords < 1
