@@ -520,6 +520,7 @@ export function EditorRibbon({
             </>}
             {btn(<Eye className="w-4 h-4" />, "Mode nuit", () => setSettings(s => ({ ...s, nightMode: !s.nightMode, eyeCare: false })), !!settings.nightMode)}
             {btn(<Eye className="w-4 h-4 text-amber-600" />, "Protection des yeux", () => setSettings(s => ({ ...s, eyeCare: !s.eyeCare, nightMode: false })), !!settings.eyeCare)}
+            <select aria-label="Mode d’affichage du document" value={settings.viewMode} onChange={e => setSettings(s => ({ ...s, viewMode: e.target.value as PageSettings["viewMode"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs"><option value="page">Page d’impression</option><option value="lecture">Lecture mobile</option></select>
             {btn(<RectangleHorizontal className="w-4 h-4" />, "Faire pivoter", () => setSettings(s => ({ ...s, orientation: s.orientation === "Portrait" ? "Paysage" : "Portrait" })), settings.orientation === "Paysage")}
             <div className="h-5 w-[1px] bg-border mx-1" />
             <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">Lecture
