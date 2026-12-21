@@ -58,7 +58,7 @@ function Assistant() {
     }
   }
   return (
-    <div className="rounded-2xl border bg-card p-4 shadow-soft">
+    <div className="rounded-2xl bg-white p-4">
       <div className="flex items-center gap-2 font-display text-2xl font-bold">
         <Sparkles className="h-5 w-5 text-gold" /> {t("askAi")}
       </div>
@@ -106,7 +106,7 @@ function Page() {
   const list = filter ? books.filter((b) => b.domain === filter) : books;
   return (
     <AppShell>
-      <PageHeader title="Bibliothèque BERSA" subtitle={lang === "fr" ? "Des rayons par pôles disciplinaires et un assistant pour vous guider." : "Shelves by field and an assistant to guide you."} />
+      <PageHeader title="Bibliothèque BERSA" />
       <PublicationSlideshow label="Derniers ouvrages" items={books.map(b=>({id:b.id,title:b.title,subtitle:b.author??"",image:covers[b.id],created_at:b.created_at}))}/>
       <div className="mx-auto max-w-6xl px-4"><AuthorProfiles/></div>
       <div className="mx-auto max-w-6xl px-4 pt-6"><BookPublication onSaved={() => setReload(n => n + 1)} />{owned.length > 0 && <section className="mt-5"><h2 className="text-2xl">Mes publications</h2><div className="divide-y">{owned.map(b => <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span>{b.title} · {b.status === "pending" ? "En attente de vérification" : b.status === "published" ? "Publié" : "Refusé"}</span>{b.file_path && <Button size="sm" variant="outline" onClick={() => void download(b.id)}>Mon fichier</Button>}</div>)}</div></section>}</div>
@@ -123,7 +123,7 @@ function Page() {
           {list.length === 0 && <p className="mt-6 text-muted-foreground">Aucun ouvrage dans ce rayon pour le moment.</p>}
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((b) => (
-              <div key={b.id} className="min-w-0 overflow-hidden rounded-xl border bg-card p-3">
+              <div key={b.id} className="min-w-0 overflow-hidden rounded-xl bg-white p-3">
                 <div className="mb-2 flex items-start gap-2"><div className="min-w-0 flex-1 break-words font-semibold">{b.title}</div><ItemShareMenu id={`livre-${b.id}`} title={b.title} path="/bibliotheque" /></div>
                 {covers[b.id] ? <img src={covers[b.id]} alt={`Couverture de ${b.title}`} className="block h-auto w-full rounded-lg" loading="lazy" /> : <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg bg-royal-gradient text-gold"><BookOpen className="h-8 w-8" /></div>}
                 <div className="mt-2 min-w-0 break-words">{b.subtitle && <p className="text-sm">{b.subtitle}</p>}
