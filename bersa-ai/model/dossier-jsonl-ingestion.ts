@@ -23,7 +23,7 @@ import {
   streamBersaDossierJsonlChunks,
   type BersaStreamingJsonlOptions,
 } from "./dossier-jsonl-stream";
-import type { BersaJsonlCorpusInput } from "./dossier-jsonl";
+import type { BersaJsonlCorpusInput } from "./dossier-jsonl";\nimport { BERSA_MAX_DOCUMENT_CHARACTERS } from "./document-limits";
 
 export interface BersaJsonlStoreIngestionOptions extends BersaStreamingJsonlOptions {
   readonly store: BersaArtifactStore;
@@ -57,7 +57,7 @@ export async function ingestBersaDossierJsonlToStore(
   options: BersaJsonlStoreIngestionOptions,
 ): Promise<BersaJsonlStoreIngestionReport> {
   const requireSourceUrl = options.requireSourceUrl ?? true;
-  const maximumCharacters = options.maximumCharactersPerRecord ?? 1_000_000;
+  const maximumCharacters = options.maximumCharactersPerRecord ?? BERSA_MAX_DOCUMENT_CHARACTERS;
   if (!Number.isSafeInteger(maximumCharacters) || maximumCharacters < 40) {
     throw new Error("maximumCharactersPerRecord must be an integer of at least 40.");
   }
