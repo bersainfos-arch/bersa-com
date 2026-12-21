@@ -28,6 +28,7 @@ export type PageSettings = {
   nightMode?: boolean;
   eyeCare?: boolean;
   spellcheck?: boolean;
+  spellcheckLanguage?: string;
   showComments?: boolean;
   showRevisions?: boolean;
   showMarks?: boolean;
@@ -507,6 +508,7 @@ export function EditorRibbon({
               window.speechSynthesis.speak(u); setSpeaking(true);
             }, speaking)}
             {btn(<CheckSquare className="w-4 h-4" />, settings.spellcheck === false ? "Orthographe désactivée" : "Vérification orthographique", () => { const on = settings.spellcheck === false; editor.view.dom.setAttribute("spellcheck", String(on)); setSettings(s => ({ ...s, spellcheck: on })); toast.success(on ? "Les fautes sont soulignées sur le papier" : "Soulignement des fautes désactivé"); }, settings.spellcheck !== false)}
+            <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-[11px]"><span>Langue</span><select aria-label="Langue de vérification orthographique" className="max-w-[112px] bg-background" value={settings.spellcheckLanguage || "fr-FR"} onChange={e => { const language = e.target.value; editor.view.dom.setAttribute("lang", language); setSettings(s => ({ ...s, spellcheckLanguage: language })); toast.success(`Langue de correction : ${language}`); }}><option value="fr-FR">Français</option><option value="en-US">English</option><option value="sw">Kiswahili</option><option value="ln">Lingála</option><option value="pt-PT">Português</option><option value="es-ES">Español</option></select></label>
             {btn(<Sparkles className="w-4 h-4 text-gold" />, "Correction & style BERSA", correct)}
             {translate && <select aria-label="Traducteur" value="" onChange={e => { const v = e.target.value; if (v) translate(v); }} className="shrink-0 h-7 px-1 text-[11px] rounded-md border border-input bg-background">
               <option value="">Traducteur…</option>
