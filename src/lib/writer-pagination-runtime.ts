@@ -20,7 +20,7 @@ export function createEditorPaginationSnapshot(
   geometry: PageGeometry,
 ): EditorPaginationSnapshot {
   const measurement = measureEditorPaginationFragments(editor, geometry);
-  if (measurement.unmappedElements > 0 || measurement.fragments.length === 0) {
+  if (measurement.unmappedElements > 0 || !measurement.textCoverage || measurement.fragments.length === 0) {
     return {
       measurement,
       plan: null,
