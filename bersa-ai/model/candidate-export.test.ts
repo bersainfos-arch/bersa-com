@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { exportBersaCandidateArtifacts } from "./candidate-export";
+import { assertBersaCandidateManifestMatchesConfig, exportBersaCandidateArtifacts } from "./candidate-export";
+import { BERSA_MICRO_CONFIG, countBersaParameters } from "./architecture";
 import type { BersaArtifactStore } from "./artifact-store";
 import type { BersaModelConfig } from "./architecture";
 
@@ -9,6 +10,22 @@ class MemoryStore implements BersaArtifactStore {
 }
 
 describe("BERSA candidate artifact export", () => {
+  it("rejects an artifact manifest whose tensor count differs from the declared architecture", () => {
+    const expected = countBersaParameters(BERSA_MICRO_CONFIG).total;
+    expect(() => assertBersaCandidateManifestMatchesConfig(BERSA_MICRO_CONFIG, {
+      modelName: "BERSA-MICRO",
+      totalParameterCount: expected + 991_232,
+    })).toThrow("BERSA candidate artifact architecture mismatch");
+  });
+
+  it("accepts an artifact manifest with the exact declared architecture", () => {
+    expect(() => assertBersaCandidateManifestMatchesConfig(BERSA_MICRO_CONFIG, {
+      modelName: "BERSA-MICRO",
+      totalParameterCount: countBersaParameters(BERSA_MICRO_CONFIG).total,
+    })).not.toThrow();
+  });
+
+
   it("rejects unsafe prefixes before touching checkpoint data or storage", async () => {
     const store = new MemoryStore();
     await expect(exportBersaCandidateArtifacts({
