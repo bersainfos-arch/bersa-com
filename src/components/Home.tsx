@@ -158,7 +158,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
     async function loadUserDocs() {
       if (!user) { setFilesList([]); return; }
       const key = `bersa_recent_${user.id}`;
-      try { const cached = JSON.parse(sessionStorage.getItem(key) || "[]") as RecentDoc[]; setFilesList(cached.map((item) => ({ ...item, type: getDocumentFormat(item.title || "", item.category) }))); } catch {}
+      try { const cached = JSON.parse(sessionStorage.getItem(key) || "[]") as RecentDoc[]; setFilesList(cached.map((item) => ({ ...item, type: getDocumentFormat(item.title || "", item.category ?? (item.size?.toLowerCase().includes("curriculum") ? "cv" : null)) }))); } catch {}
 
       try {
         const { data } = await supabase
