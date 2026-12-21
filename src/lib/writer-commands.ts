@@ -8,6 +8,16 @@ export const ParagraphIndent = Extension.create({
       default: 0,
       parseHTML: el => Number(el.getAttribute("data-indent")) || 0,
       renderHTML: a => (a["indent"] ? { "data-indent": a["indent"], style: `margin-left:${a["indent"] * 1.25}cm` } : {}),
+      firstLineIndent: {
+        default: 0,
+        parseHTML: el => Number.parseFloat(el.style.textIndent) || 0,
+        renderHTML: a => Number(a["firstLineIndent"]) ? { style: "text-indent:" + Number(a["firstLineIndent"]) + "cm" } : {},
+      },
+      rightIndent: {
+        default: 0,
+        parseHTML: el => Number.parseFloat(el.style.marginRight) || 0,
+        renderHTML: a => Number(a["rightIndent"]) ? { style: "margin-right:" + Number(a["rightIndent"]) + "cm" } : {},
+      },
     } } }];
   },
 });
