@@ -165,10 +165,24 @@ jobs:
             echo "::error::La clé publique Supabase est absente ; le Worker Edge ne peut pas être raccordé."
             exit 1
           fi
-          node --input-type=module -e 'process.stdout.write(JSON.stringify({SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY}))' \
-            | bunx wrangler versions secret bulk --config .output/server/wrangler.json \
-              --tag "bersa-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-secrets" \
-              --message "BERSA Supabase secrets for ${GITHUB_SHA}"
+          # Cloudflare may briefly reject version mutations while another control-plane
+          # request is finalizing. Retry this idempotent secret attachment instead
+          # of abandoning an otherwise successful production build.
+          for attempt in 1 2 3 4 5; do
+            if node --input-type=module -e 'process.stdout.write(JSON.stringify({SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY}))' \
+              | bunx wrangler versions secret bulk --config .output/server/wrangler.json \
+                --tag "bersa-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-secrets" \
+                --message "BERSA Supabase secrets for ${GITHUB_SHA}"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              delay=$((attempt * 4))
+              echo "Cloudflare version mutation conflicted; retrying in ${delay}s (attempt ${attempt}/5)."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::Impossible de raccorder les secrets Supabase après cinq tentatives Cloudflare."
+          exit 1
 
       - name: Déployer la version Worker avec ses secrets
         if: steps.credentials.outputs.available == 'true'
