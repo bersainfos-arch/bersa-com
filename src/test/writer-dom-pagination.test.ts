@@ -1,0 +1,73 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Editor } from "@tiptap/react";
+import { measureEditorPaginationFragments } from "@/lib/writer-dom-pagination";
+import { writerPageGeometry } from "@/lib/writer-viewport";
+
+const geometry = writerPageGeometry("A4", "Portrait");
+const fakeEditor = (root: HTMLElement) => ({
+  view: {
+    dom: root,
+    posAtDOM: (node: Node, offset: number) => {
+      const element = node instanceof HTMLElement ? node : node.parentElement;
+      if (!element) return -1;
+      return Number(offset === 0 ? element.dataset.from : element.dataset.to);
+    },
+    posAtCoords: () => null,
+  },
+}) as unknown as Editor;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("mesure DOM expérimentale de BERSA Writer", () => {
+  it("ignore un saut manuel et l'applique au prochain bloc éditable", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-from="1" data-to="5">Avant</p><div class="page-break"></div><p data-from="7" data-to="11">Après</p>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [],
+    } as unknown as Range);
+    root.querySelectorAll("p").forEach(p => vi.spyOn(p, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20, toJSON: () => ({}),
+    }));
+
+    const measured = measureEditorPaginationFragments(fakeEditor(root), geometry);
+    expect(measured.fragments).toHaveLength(2);
+    expect(measured.fragments[0]?.breakBefore).toBeUndefined();
+    expect(measured.fragments[1]?.breakBefore).toBe(true);
+    expect(measured.unmappedElements).toBe(0);
+  });
+
+  it("mesure les rangées d'un tableau enveloppé et ignore les rangées séparatrices", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="tableWrapper"><table><tbody><tr data-from="1" data-to="8"><td>A</td></tr><tr class="auto-table-page-gap"><td></td></tr><tr data-from="8" data-to="15"><td>B</td></tr></tbody></table></div>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    root.querySelectorAll("tr:not(.auto-table-page-gap)").forEach(row => vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 300, bottom: 24, width: 300, height: 24, toJSON: () => ({}),
+    }));
+
+    const measured = measureEditorPaginationFragments(fakeEditor(root), geometry);
+    expect(measured.fragments.map(fragment => [fragment.from, fragment.to])).toEqual([[1, 8], [8, 15]]);
+    expect(measured.fragments.every(fragment => fragment.kind === "table-row")).toBe(true);
+    expect(measured.unmappedElements).toBe(0);
+  });
+
+  it("signale une mesure incomplète au lieu d'autoriser une pagination hasardeuse", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p>Contenu sans positions</p>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [],
+    } as unknown as Range);
+    vi.spyOn(root.querySelector("p")!, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, width: 100, height: 20, toJSON: () => ({}),
+    });
+
+    const measured = measureEditorPaginationFragments(fakeEditor(root), geometry);
+    expect(measured.unmappedElements).toBe(1);
+    expect(measured.warnings).toContain("measurement-incomplete-no-safe-pagination");
+  });
+});
