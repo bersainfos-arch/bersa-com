@@ -46,6 +46,7 @@ permissions:
 
 jobs:
   train:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[train-micro]') || contains(github.event.head_commit.message, '[validate-existing]')
     # Configure this protected GitHub Environment with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
     environment: bersa-training
     runs-on: ubuntu-latest
