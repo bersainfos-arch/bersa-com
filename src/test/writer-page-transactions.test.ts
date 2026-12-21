@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { Editor } from "@tiptap/core";
+import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TextSelection } from "@tiptap/pm/state";
 import { WriterPageNode } from "@/lib/writer-page-node";
 import { moveWriterBlockToNextPage } from "@/lib/writer-page-transactions";
 
-const WriterDocument = (await import("@tiptap/core")).Node.create({
+const WriterDocument = Node.create({
   name: "doc",
   topNode: true,
   content: "writerPage+",
@@ -45,7 +45,7 @@ describe("déplacement expérimental de blocs entre feuilles Writer", () => {
     });
 
     const blockPos = 1;
-    const textFrom = blockPos + 2;
+    const textFrom = blockPos + 1;
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, textFrom + 1, textFrom + 4)));
 
     const transaction = moveWriterBlockToNextPage(editor.state, blockPos);
@@ -91,8 +91,8 @@ describe("déplacement expérimental de blocs entre feuilles Writer", () => {
       },
     });
 
-    const firstTextFrom = 3;
-    const secondTextTo = firstTextFrom + "Premier".length + 2 + "Second".length;
+    const firstTextFrom = 2;
+    const secondTextTo = 1 + ("Premier".length + 2) + 1 + "Second".length;
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, firstTextFrom, secondTextTo)));
     expect(moveWriterBlockToNextPage(editor.state, 1)).toBeNull();
     expect(editor.state.doc.textContent).toBe("PremierSecondSuivant");
