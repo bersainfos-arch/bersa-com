@@ -720,7 +720,7 @@ describe("BERSA AI Worker binding", () => {
     expect(cloudflareRun).not.toHaveBeenCalled();
   });
 
-  it("keeps the chat responsive with local evidence synthesis until the native Edge model is active", async () => {
+  it("fails closed when the native Edge model is not active", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ id: "user-1" }))
       .mockResolvedValueOnce(Response.json({
@@ -747,16 +747,17 @@ describe("BERSA AI Worker binding", () => {
       {},
     );
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("text/event-stream");
-    await expect(response.text()).resolves.toContain("Je suis BERSA");
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Le runtime privé BERSA est indisponible ou aucun modèle actif n'est prêt. Réessayez après le contrôle du moteur.",
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const [, healthInit] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(healthInit.method).toBe("GET");
     expect(new Headers(healthInit.headers).get("authorization")).toBeNull();
   });
 
-  it("answers through the experimental engine without Workers AI when private inference is absent", async () => {
+  it("fails closed without private inference instead of using an experimental engine", async () => {
     const run = vi.fn();
     const response = await worker.fetch(
       new Request("https://bersa.test/api/bersa-ai/chat", {
@@ -768,9 +769,10 @@ describe("BERSA AI Worker binding", () => {
       {},
     );
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("text/event-stream");
-    await expect(response.text()).resolves.toContain("Bonjour");
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Le moteur BERSA n'est pas encore raccordé à un runtime privé actif. Aucune réponse expérimentale ne sera présentée comme une réponse du modèle.",
+    });
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -782,7 +784,7 @@ describe("BERSA AI Worker binding", () => {
     });
     for (let index = 0; index < 30; index++) {
       const response = await worker.fetch(makeRequest(), {}, {});
-      expect(response.status).toBe(200);
+      expect(response.status).toBe(503);
       await response.body?.cancel();
     }
     const limited = await worker.fetch(makeRequest(), {}, {});
