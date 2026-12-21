@@ -2044,3 +2044,23 @@ img, video, canvas, iframe, table { max-width: 100%; }
     font-size: 10px;
   }
 }
+
+
+/* Papier réel : les aides de saisie ne doivent jamais apparaître comme du contenu imprimable. */
+.home-editor .writer-paper-host .writer-internal-header::placeholder,
+.home-editor .writer-paper-host .writer-footer-row textarea::placeholder {
+  color: transparent !important;
+  opacity: 0 !important;
+}
+.home-editor .writer-paper-host .writer-internal-header:focus::placeholder,
+.home-editor .writer-paper-host .writer-footer-row textarea:focus::placeholder {
+  color: #64748b !important;
+  opacity: .72 !important;
+}
+@media print {
+  .home-editor .writer-paper-host .writer-internal-header::placeholder,
+  .home-editor .writer-paper-host .writer-footer-row textarea::placeholder {
+    color: transparent !important;
+    opacity: 0 !important;
+  }
+}
