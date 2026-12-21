@@ -489,7 +489,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       content = parsed.body.innerHTML;
     }
     editor.commands.setContent(content);
-    if (layout) setSettings(current => ({ ...current, ...layout, lineSpacing: (layout.version === 2 ? layout.lineSpacing : normalizeLegacyLineSpacing(layout.lineSpacing)) || "1.15" } as PageSettings));
+    if (layout) { const { version, ...savedSettings } = layout; setSettings(current => ({ ...current, ...savedSettings, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || "1.15" } as PageSettings)); }
   };
     
   // Enregistrement automatique en ligne (compte connecté), toutes les 20 secondes si le texte a changé
