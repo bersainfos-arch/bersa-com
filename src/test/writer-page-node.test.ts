@@ -58,7 +58,7 @@ describe("prototype isolé des feuilles Writer", () => {
     const element = document.createElement("div");
     editor = new Editor({
       element,
-      extensions: [StarterKit, WriterPageNode],
+      extensions: writerExtensions,
       content: {
         type: "doc",
         content: [
@@ -125,7 +125,7 @@ describe("prototype isolé des feuilles Writer", () => {
     const element = document.createElement("div");
     editor = new Editor({
       element,
-      extensions: [StarterKit, WriterPageNode],
+      extensions: writerExtensions,
       content: '<section data-writer-page="" data-page-id="page-x"><p>Texte conservé</p></section>',
     });
 
