@@ -67,8 +67,16 @@ export function pageGeometry(width: number, landscape = false, format: "A4" | "A
   return { height, stride: height + 16 };
 }
 /** Page layout (header/footer/numbering) saved alongside document HTML as a trailing comment. */
-export type SavedLayout = { headerText?: string; footerText?: string; pageNumbers?: boolean; differentFirstPage?: boolean; margin?: string; orientation?: string; format?: string; columns?: number | undefined; pageBorder?: boolean | undefined; pageColor?: string | undefined; lineSpacing?: string | undefined; watermark?: string | undefined; lineNumbers?: boolean | undefined; ruler?: boolean | undefined; viewMode?: string | undefined; nightMode?: boolean | undefined; eyeCare?: boolean | undefined; spellcheck?: boolean | undefined; showComments?: boolean | undefined; showRevisions?: boolean | undefined; showMarks?: boolean | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; pageNumberAlign?: PageNumberAlign | undefined; pageNumberFormat?: PageNumberFormat | undefined };
+export type SavedLayout = { version?: 2 | undefined; headerText?: string; footerText?: string; pageNumbers?: boolean; differentFirstPage?: boolean; margin?: string; orientation?: string; format?: string; columns?: number | undefined; pageBorder?: boolean | undefined; pageColor?: string | undefined; lineSpacing?: string | undefined; watermark?: string | undefined; lineNumbers?: boolean | undefined; ruler?: boolean | undefined; viewMode?: string | undefined; nightMode?: boolean | undefined; eyeCare?: boolean | undefined; spellcheck?: boolean | undefined; showComments?: boolean | undefined; showRevisions?: boolean | undefined; showMarks?: boolean | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; pageNumberAlign?: PageNumberAlign | undefined; pageNumberFormat?: PageNumberFormat | undefined };
 const LAYOUT_RE = /<!--BERSA_LAYOUT:([A-Za-z0-9+/=]*)-->\s*$/;
+export const normalizeLegacyLineSpacing = (value?: string) => {
+  if (!value) return value;
+  const legacy: Record<string, string> = {
+    "1.2": "1.15", "1.5": "1", "1.725": "1.15", "2.25": "1.5",
+    "2.4": "1.6", "3": "2", "3.75": "2.5", "4.5": "3",
+  };
+  return legacy[value] ?? value;
+};
 export function attachLayout(html: string, layout: SavedLayout): string {
   const clean = html.replace(LAYOUT_RE, "");
   const json = JSON.stringify(layout);
