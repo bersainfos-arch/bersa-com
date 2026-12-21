@@ -23,6 +23,7 @@ export interface BersaModelConfig {
 
 // Every trained artifact must match this exact profile. Older MICRO candidates
 // with a different tensor layout are retained for audit but cannot run here.
+// This bounded profile is retrained only through an explicit [train-micro] commit.
 export const BERSA_MICRO_CONFIG: BersaModelConfig = Object.freeze({
   name: "BERSA-MICRO",
   architecture: "decoder-only-transformer",
