@@ -1270,18 +1270,15 @@ function CvStudio() {
   // Vue Catalogue Pro folio d'accueil
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl p-3 pb-24">
-        <div className="mb-4 text-center">
+      <div className="mx-auto max-w-4xl px-3 pb-20 pt-2">
+        <div className="mb-2 text-center">
           <h1 className="text-2xl font-semibold tracking-tight">Modèles de CV professionnels</h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            Choisissez le modèle qui vous plaît pour créer votre CV.
-          </p>
         </div>
 
         {/* Modèle N°1 Sarah Garcia bordeaux mis en avant avec mention NOUVEAU */}
         {CV_TEMPLATES[0] && (
-          <div className="mb-3 rounded-lg border border-border bg-card p-2">
-            <div className="mb-3 flex items-center justify-between">
+          <div className="mb-2 rounded-xl bg-white p-2">
+            <div className="mb-1.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground uppercase">Nouveau</span>
                 <span className="font-bold text-sm">{CV_TEMPLATES[0].name}</span>
@@ -1291,11 +1288,11 @@ function CvStudio() {
               </Button>
             </div>
 
-            <div className="overflow-hidden rounded-lg border bg-muted shadow-inner">
+            <div className="overflow-hidden rounded-lg bg-slate-50">
               <CvPreview compact={false} html={renderCvHtml(CV_TEMPLATES[0]!, sampleCvFor(CV_TEMPLATES[0]!))} />
             </div>
 
-               <div className="mt-4 flex flex-col items-center gap-2">
+               <div className="mt-2 flex flex-col items-center gap-1">
               <Button
                 variant="ghost"
                 size="sm"
@@ -1309,10 +1306,10 @@ function CvStudio() {
         )}
 
         {/* Défilement des autres modèles */}
-        <div id="autres-modeles" className="space-y-6 scroll-mt-6">
-          <h2 className="text-lg font-semibold">Autres modèles disponibles</h2>
+        <div id="autres-modeles" className="space-y-3 scroll-mt-4">
+          <h2 className="text-base font-semibold">Autres modèles</h2>
           {CV_TEMPLATES.slice(1).map((t) => (
-            <div key={t.id} className="rounded-lg bg-white p-3 transition-colors hover:bg-slate-50">
+            <div key={t.id} className="rounded-xl bg-white p-2 transition-colors hover:bg-slate-50">
               <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   {t.isNew && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-bold text-primary">Nouveau</span>}
@@ -1322,7 +1319,7 @@ function CvStudio() {
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
-              <div className="overflow-hidden rounded border bg-muted">
+              <div className="overflow-hidden rounded bg-slate-50">
                 <CvPreview compact html={renderCvHtml(t, sampleCvFor(t))} />
               </div>
             </div>
