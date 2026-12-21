@@ -136,6 +136,7 @@ export function EditorRibbon({
     const position = editor.state.selection.from;
     insertFootnote(editor, "");
     const inserted = collectFootnotes(editor).find(item => item.pos === position);
+    toast.success("Note de bas de page ajoutée. Saisissez son contenu.");
     setTimeout(() => { const el = document.querySelector<HTMLTextAreaElement>(`[data-fn-input="${inserted?.number}"]`); el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true }); }, 350);
   };
   const editMargin = (part: "header" | "footer") => {
@@ -145,7 +146,7 @@ export function EditorRibbon({
   const addBookmark = () => {
     if (editor.state.selection.empty) { toast.info("Sélectionnez le texte du signet"); return; }
     const name = window.prompt("Nom du signet :");
-    if (name?.trim()) editor.chain().focus().setMark("bookmark", { name: name.trim() }).run();
+    if (name?.trim()) { const added = editor.chain().focus().setMark("bookmark", { name: name.trim() }).run(); if (added) toast.success(`Signet « ${name.trim()} » ajouté.`); else toast.error("Impossible d’ajouter le signet à cette sélection."); }
   };
   const goBookmark = (name: string) => { Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).find(el => el.dataset["bookmark"] === name)?.scrollIntoView({ block: "center", behavior: "smooth" }); };
   const seeBookmark = () => {
@@ -153,18 +154,21 @@ export function EditorRibbon({
     if (!names.length) { toast.info("Aucun signet dans le document"); return; }
     const name = window.prompt("Signet à ouvrir : " + names.join(", "), names[0]);
     const target = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).find(el => el.dataset["bookmark"] === name);
-    target?.scrollIntoView({ block: "center" });
+    if (target) { target.scrollIntoView({ block: "center" }); toast.success(`Signet « ${name} » ouvert.`); } else toast.error("Ce signet n’existe plus dans le document.");
   };
   const copyFormat = () => {
     const { $from } = editor.state.selection;
     const marks = $from.nodeAfter?.marks || $from.marks();
     setCopiedFormat({ marks: (marks.length ? marks : editor.state.storedMarks || []).map(m => ({ type: m.type.name, attrs: m.attrs })), attrs: { ...$from.parent.attrs } });
+    toast.success("Mise en forme copiée. Sélectionnez un autre passage puis collez-la.");
   };
   const pasteFormat = () => {
     if (!copiedFormat) return;
     const chain = editor.chain().focus().unsetAllMarks();
-    copiedFormat.marks.forEach(m => chain.setMark(m.type, m.attrs)); chain.run();
+    copiedFormat.marks.forEach(m => chain.setMark(m.type, m.attrs));
+    const applied = chain.run();
     setParagraphLayout(editor, copiedFormat.attrs);
+    if (applied) toast.success("Mise en forme appliquée."); else toast.info("Sélectionnez le texte à mettre en forme.");
   };
   const row = (icon: React.ReactNode, label: string, action: () => void) => <Button type="button" variant="ghost" className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
   const group = (title: string, children: React.ReactNode) => <section className="writer-tool-group"><h4>{title}</h4><div className="writer-tool-surface">{children}</div></section>;
@@ -405,9 +409,9 @@ export function EditorRibbon({
         </div>}
         {activeMenu === "Insérer" && <div className="writer-insert-tools">
           <div className="writer-insert-shortcuts">{row(<ImageIcon />, "Image", () => fileInputRef.current?.click())}{row(<TableIcon />, "Table", askTable)}{row(<FilePlus />, "Page vierge", () => editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run())}{row(<FileText />, "Note de bas de page", note)}</div>
-          {group("", <><label className="writer-select-row"><RectangleHorizontal /><span>Forme</span><select aria-label="Formes" value="" onChange={e => { if (e.target.value) editor.chain().focus().setImage({ src: shapeSrc(e.target.value), alt: e.target.value }).run(); }}><option value="">Choisir…</option>{Object.keys(SHAPES).map(n => <option key={n}>{n}</option>)}</select></label>{row(<RectangleHorizontal />, "Zone de texte", () => editor.chain().focus().insertContent({ type: "paragraph", attrs: { textBox: true }, content: [] }).run())}<Button variant="ghost" className="writer-tool-row" disabled={scanning} onClick={() => scanInput.current?.click()}><ScanText /><span>{scanning ? "Lecture en cours…" : "Scanner un Texte"}</span></Button>{row(<FolderOpen />, "Ressources du document", attach)}</>)}
+          {group("", <><label className="writer-select-row"><RectangleHorizontal /><span>Forme</span><select aria-label="Formes" value="" onChange={e => { if (e.target.value) editor.chain().focus().setImage({ src: shapeSrc(e.target.value), alt: e.target.value }).run(); }}><option value="">Choisir…</option>{Object.keys(SHAPES).map(n => <option key={n}>{n}</option>)}</select></label>{row(<RectangleHorizontal />, "Zone de texte", () => { const added = editor.chain().focus().insertContent({ type: "paragraph", attrs: { textBox: true }, content: [] }).run(); if (added) toast.success("Zone de texte ajoutée."); else toast.error("Impossible d’ajouter la zone de texte ici."); })}<Button variant="ghost" className="writer-tool-row" disabled={scanning} onClick={() => scanInput.current?.click()}><ScanText /><span>{scanning ? "Lecture en cours…" : "Scanner un Texte"}</span></Button>{row(<FolderOpen />, "Ressources du document", attach)}</>)}
           {group("Pages", <>{row(<FilePlus />, "Page vierge en portrait", () => { setSettings(s => ({ ...s, orientation: "Portrait" })); editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); })}{row(<FilePlus />, "Page vierge Paysage", () => { setSettings(s => ({ ...s, orientation: "Paysage" })); editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); })}{row(<WrapText />, "Sauts", () => editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run())}<label className="writer-tool-row flex items-center gap-1 px-2 text-xs"><Hash className="h-4 w-4" /><span>Numéro de page</span><select aria-label="Position et format du numéro de page" className="ml-auto h-7 rounded border border-input bg-background px-1 text-xs" value={settings.pageNumbers ? `${settings.pageNumberAlign || "center"}-${settings.pageNumberFormat || "arabic"}` : "none"} onChange={e => { const v = e.target.value; if (v === "none") { setSettings(s => ({ ...s, pageNumbers: false })); return; } const [a, f] = v.split("-") as ["left" | "center" | "right", "arabic" | "roman"]; setSettings(s => ({ ...s, pageNumbers: true, pageNumberAlign: a, pageNumberFormat: f })); }}><option value="none">Aucun</option>{(["left", "center", "right"] as const).flatMap(a => (["arabic", "roman"] as const).map(f => <option key={`${a}-${f}`} value={`${a}-${f}`}>{a === "left" ? "Gauche" : a === "center" ? "Milieu" : "Droite"} · {f === "arabic" ? "1, 2, 3" : "i, ii, iii"}</option>))}</select></label>{row(<PanelTop />, "En-tête", () => editMargin("header"))}{row(<PanelTop />, "Pied de page", () => editMargin("footer"))}</>)}
-          {group("Notes et objets", <>{row(<FileText />, "Note de fin", () => { const text = window.prompt("Texte de la note de fin :"); if (!text) return; editor.chain().focus().insertContent([{ type: "text", text: "*", marks: [{ type: "superscript" }] }]).run(); editor.chain().focus("end").insertContent([{ type: "horizontalRule" }, { type: "paragraph", content: [{ type: "text", text: `* ${text}` }] }]).run(); })}{row(<Signature />, "Signature (image)", () => fileInputRef.current?.click())}{row(<Calendar />, "Date et heure", () => editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run())}{row(<Link2 />, "Lien", handleInsertLink)}{row(<BookmarkIcon />, "Insérer un signet", addBookmark)}{row(<BookmarkIcon />, "Voir le Signet", seeBookmark)}{row(<CaseSensitive />, "Lettrine", () => setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }))}{row(<PaperclipIcon />, "Insérer un objet à partir du fichier", () => objectInput.current?.click())}<label className="writer-select-row"><Type /><span>Symboles</span><select aria-label="Symboles" value="" onChange={e => { if (e.target.value) editor.chain().focus().insertContent(e.target.value).run(); }}><option value="">Ω</option>{SYMBOLS.map(c => <option key={c}>{c}</option>)}</select></label></>)}
+          {group("Notes et objets", <>{row(<FileText />, "Note de fin", () => { const text = window.prompt("Texte de la note de fin :"); if (!text) return; editor.chain().focus().insertContent([{ type: "text", text: "*", marks: [{ type: "superscript" }] }]).run(); editor.chain().focus("end").insertContent([{ type: "horizontalRule" }, { type: "paragraph", content: [{ type: "text", text: `* ${text}` }] }]).run(); })}{row(<Signature />, "Signature (image)", () => fileInputRef.current?.click())}{row(<Calendar />, "Date et heure", () => { const added = editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run(); if (added) toast.success("Date et heure insérées."); else toast.error("Insertion de la date impossible."); })}{row(<Link2 />, "Lien", handleInsertLink)}{row(<BookmarkIcon />, "Insérer un signet", addBookmark)}{row(<BookmarkIcon />, "Voir le Signet", seeBookmark)}{row(<CaseSensitive />, "Lettrine", () => setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }))}{row(<PaperclipIcon />, "Insérer un objet à partir du fichier", () => objectInput.current?.click())}<label className="writer-select-row"><Type /><span>Symboles</span><select aria-label="Symboles" value="" onChange={e => { if (e.target.value) editor.chain().focus().insertContent(e.target.value).run(); }}><option value="">Ω</option>{SYMBOLS.map(c => <option key={c}>{c}</option>)}</select></label></>)}
 
         </div>}
         {activeMenu === "Tableau" && (
