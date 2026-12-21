@@ -2239,3 +2239,80 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
 }
 
+
+/* BERSA Writer — source unique de géométrie écran, après les anciennes règles historiques.
+   La feuille éditable reste l'unique surface blanche ; le bureau et son hôte restent transparents.
+   Toutes les couches lisent les dimensions physiques calculées par HomeEditor. */
+.home-editor .bersa-writer-workspace {
+  box-sizing: border-box;
+  align-items: flex-start !important;
+}
+.home-editor .bersa-writer-workspace .writer-paper-host {
+  position: relative !important;
+  flex: 0 0 var(--writer-page-width, 794px) !important;
+  width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.home-editor .bersa-writer-workspace .home-paper-content {
+  display: block !important;
+  box-sizing: border-box !important;
+  flex: 0 0 var(--writer-page-width, 794px) !important;
+  width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  zoom: var(--writer-zoom, 1) !important;
+}
+.home-editor .bersa-writer-workspace .home-paper-content .home-ai-sheet {
+  box-sizing: border-box !important;
+  width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
+  max-width: none !important;
+  min-height: var(--writer-page-height, 1123px) !important;
+  margin: 0 0 16px !important;
+  background: var(--writer-page-color, #fff) !important;
+  background-image: none !important;
+  color: var(--paper-ink, #111827) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .14) !important;
+  overflow-wrap: break-word !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer {
+  width: var(--writer-page-width, 794px) !important;
+  max-width: none !important;
+  zoom: var(--writer-zoom, 1) !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins {
+  width: var(--writer-page-width, 794px) !important;
+  max-width: none !important;
+}
+@media (max-width: 640px) {
+  .home-editor .bersa-writer-workspace {
+    align-items: flex-start !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-paper-host {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-paper-host,
+  .home-editor .bersa-writer-workspace .home-paper-content {
+    flex: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .home-editor .bersa-writer-workspace .home-paper-content {
+    zoom: 1 !important;
+  }
+}
