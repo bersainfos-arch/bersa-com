@@ -113,10 +113,10 @@ export function EditorRibbon({
   }, [editor]);
   useEffect(() => {
     if (!editor) return;
-    const update = () => force(x => x + 1);
+    const update = () => { force(x => x + 1); if (activeMenu === "Tableau" && !editor.isActive("table")) setActiveMenu("Accueil"); };
     editor.on("selectionUpdate", update); editor.on("transaction", update);
     return () => { editor.off("selectionUpdate", update); editor.off("transaction", update); };
-  }, [editor]);
+  }, [editor, activeMenu]);
   if (!editor) return null;
   const findMatches = findText ? findTextMatches(editor, findText) : [];
   const scanFile = async (file: File | undefined) => {
@@ -297,7 +297,8 @@ export function EditorRibbon({
     toast.success(`${n} remplacement(s) effectué(s)`);
   };
 
-  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ["Afficher", Eye]];
+  const tableActive = editor.isActive("table");
+  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Afficher", Eye]];
   const moreMenus = ["Mise en page", "Fichier", "Références", "Révision"];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "13") || 13;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
@@ -344,7 +345,7 @@ export function EditorRibbon({
       </div>
       
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
-      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""}`}>
+      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""}`}>
     
         {/* 1. FICHIER */}
         {activeMenu === "Fichier" && (
@@ -404,8 +405,27 @@ export function EditorRibbon({
           {group("", <><label className="writer-select-row"><RectangleHorizontal /><span>Forme</span><select aria-label="Formes" value="" onChange={e => { if (e.target.value) editor.chain().focus().setImage({ src: shapeSrc(e.target.value), alt: e.target.value }).run(); }}><option value="">Choisir…</option>{Object.keys(SHAPES).map(n => <option key={n}>{n}</option>)}</select></label>{row(<RectangleHorizontal />, "Zone de texte", () => editor.chain().focus().insertContent({ type: "paragraph", attrs: { textBox: true }, content: [] }).run())}<Button variant="ghost" className="writer-tool-row" disabled={scanning} onClick={() => scanInput.current?.click()}><ScanText /><span>{scanning ? "Lecture en cours…" : "Scanner un Texte"}</span></Button>{row(<FolderOpen />, "Ressources du document", attach)}</>)}
           {group("Pages", <>{row(<FilePlus />, "Page vierge en portrait", () => { setSettings(s => ({ ...s, orientation: "Portrait" })); editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); })}{row(<FilePlus />, "Page vierge Paysage", () => { setSettings(s => ({ ...s, orientation: "Paysage" })); editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); })}{row(<WrapText />, "Sauts", () => editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run())}<label className="writer-tool-row flex items-center gap-1 px-2 text-xs"><Hash className="h-4 w-4" /><span>Numéro de page</span><select aria-label="Position et format du numéro de page" className="ml-auto h-7 rounded border border-input bg-background px-1 text-xs" value={settings.pageNumbers ? `${settings.pageNumberAlign || "center"}-${settings.pageNumberFormat || "arabic"}` : "none"} onChange={e => { const v = e.target.value; if (v === "none") { setSettings(s => ({ ...s, pageNumbers: false })); return; } const [a, f] = v.split("-") as ["left" | "center" | "right", "arabic" | "roman"]; setSettings(s => ({ ...s, pageNumbers: true, pageNumberAlign: a, pageNumberFormat: f })); }}><option value="none">Aucun</option>{(["left", "center", "right"] as const).flatMap(a => (["arabic", "roman"] as const).map(f => <option key={`${a}-${f}`} value={`${a}-${f}`}>{a === "left" ? "Gauche" : a === "center" ? "Milieu" : "Droite"} · {f === "arabic" ? "1, 2, 3" : "i, ii, iii"}</option>))}</select></label>{row(<PanelTop />, "En-tête", () => editMargin("header"))}{row(<PanelTop />, "Pied de page", () => editMargin("footer"))}</>)}
           {group("Notes et objets", <>{row(<FileText />, "Note de fin", () => { const text = window.prompt("Texte de la note de fin :"); if (!text) return; editor.chain().focus().insertContent([{ type: "text", text: "*", marks: [{ type: "superscript" }] }]).run(); editor.chain().focus("end").insertContent([{ type: "horizontalRule" }, { type: "paragraph", content: [{ type: "text", text: `* ${text}` }] }]).run(); })}{row(<Signature />, "Signature", () => fileInputRef.current?.click())}{row(<Calendar />, "Date et heure", () => editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run())}{row(<Link2 />, "Lien", handleInsertLink)}{row(<BookmarkIcon />, "Insérer un signet", addBookmark)}{row(<BookmarkIcon />, "Voir le Signet", seeBookmark)}{row(<CaseSensitive />, "Lettrine", () => setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }))}{row(<PaperclipIcon />, "Insérer un objet à partir du fichier", () => objectInput.current?.click())}<label className="writer-select-row"><Type /><span>Symboles</span><select aria-label="Symboles" value="" onChange={e => { if (e.target.value) editor.chain().focus().insertContent(e.target.value).run(); }}><option value="">Ω</option>{SYMBOLS.map(c => <option key={c}>{c}</option>)}</select></label></>)}
-          {group("Tableau", <>{row(<TableIcon />, "Insérer un tableau", askTable)}{row(<Columns />, "Fusionner les cellules", () => runTableAction("Cellules fusionnées.", () => editor.chain().focus().mergeCells().run()))}{row(<Columns />, "Fractionner la cellule", () => runTableAction("Cellule fractionnée.", () => editor.chain().focus().splitCell().run()))}{row(<Plus />, "Ajouter une ligne après", () => runTableAction("Ligne ajoutée après la sélection.", () => editor.chain().focus().addRowAfter().run()))}{row(<Plus />, "Ajouter une ligne avant", () => runTableAction("Ligne ajoutée avant la sélection.", () => editor.chain().focus().addRowBefore().run()))}{row(<Plus />, "Ajouter une colonne après", () => runTableAction("Colonne ajoutée après la sélection.", () => editor.chain().focus().addColumnAfter().run()))}{row(<Plus />, "Ajouter une colonne avant", () => runTableAction("Colonne ajoutée avant la sélection.", () => editor.chain().focus().addColumnBefore().run()))}{row(<Trash2 />, "Supprimer la ligne", () => runTableAction("Ligne supprimée.", () => editor.chain().focus().deleteRow().run()))}{row(<Trash2 />, "Supprimer la colonne", () => runTableAction("Colonne supprimée.", () => editor.chain().focus().deleteColumn().run()))}{row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}</>)}
+
         </div>}
+        {activeMenu === "Tableau" && (
+          <div className="writer-table-tools">
+            {group("Structure", <>
+              {row(<TableIcon />, "Insérer un tableau", askTable)}
+              {row(<Plus />, "Ajouter une ligne après", () => runTableAction("Ligne ajoutée après la sélection.", () => editor.chain().focus().addRowAfter().run()))}
+              {row(<Plus />, "Ajouter une ligne avant", () => runTableAction("Ligne ajoutée avant la sélection.", () => editor.chain().focus().addRowBefore().run()))}
+              {row(<Plus />, "Ajouter une colonne après", () => runTableAction("Colonne ajoutée après la sélection.", () => editor.chain().focus().addColumnAfter().run()))}
+              {row(<Plus />, "Ajouter une colonne avant", () => runTableAction("Colonne ajoutée avant la sélection.", () => editor.chain().focus().addColumnBefore().run()))}
+            </>)}
+            {group("Cellules", <>
+              {row(<Columns />, "Fusionner les cellules", () => runTableAction("Cellules fusionnées.", () => editor.chain().focus().mergeCells().run()))}
+              {row(<Columns />, "Fractionner la cellule", () => runTableAction("Cellule fractionnée.", () => editor.chain().focus().splitCell().run()))}
+              {row(<TableIcon />, "Activer / retirer l’en-tête", () => runTableAction("En-tête du tableau modifié.", () => (editor.chain().focus() as any).toggleHeaderRow().run()))}
+              {row(<Trash2 />, "Supprimer la ligne", () => runTableAction("Ligne supprimée.", () => editor.chain().focus().deleteRow().run()))}
+              {row(<Trash2 />, "Supprimer la colonne", () => runTableAction("Colonne supprimée.", () => editor.chain().focus().deleteColumn().run()))}
+              {row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}
+            </>)}
+          </div>
+        )}
         {/* 4. MISE EN PAGE */}
         {activeMenu === "Mise en page" && (
           <div className="flex flex-nowrap items-center gap-1">
