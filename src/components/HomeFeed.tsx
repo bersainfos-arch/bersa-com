@@ -350,7 +350,7 @@ export function HomeFeed() {
   }, [posts, searchQuery, activeCategory]);
   return (
     <AuthGate>
-      <div className="min-h-screen bg-[#f3f4f6]">
+      <div className="min-h-screen bg-white">
         {/* En-tête BERSA Découvrir */}
         <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 h-14 gap-3">
@@ -368,8 +368,8 @@ export function HomeFeed() {
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher des membres, publications, recherches..."
-                className="h-9 pl-9 text-xs bg-slate-100/80 border-slate-200 rounded-full focus:bg-white"
+                placeholder="Rechercher..."
+                className="h-9 pl-9 text-xs bg-slate-50 border-0 rounded-full focus:bg-white"
               />
               {searchQuery && (
                 <button onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
