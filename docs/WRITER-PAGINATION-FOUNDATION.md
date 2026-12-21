@@ -87,3 +87,16 @@ Le premier socle pur est maintenant présent sur la branche expérimentale :
 - Les tests ciblent les limites, les notes, les tableaux, les sauts, la géométrie et la projection des tranches.
 
 Limite assumée : cette phase ne mesure pas encore le DOM, ne dessine pas de pages React et n'est pas branchée à Tiptap. Elle ne peut donc pas, à elle seule, corriger le papier visible. La CI du commit courant doit être verte avant de considérer la phase A validée.
+
+
+## Avancement réel — mesure DOM et contrôle de conservation
+
+La branche expérimentale contient désormais deux modules supplémentaires :
+
+- `src/lib/writer-dom-pagination.ts` mesure les lignes de texte et les rangées de tableaux à partir du DOM ProseMirror, en ignorant les séparateurs artificiels existants.
+- `src/lib/writer-pagination-runtime.ts` assemble les mesures au plan pur et n'autorise l'aperçu que si les positions sont résolues, le plan est valide, les blocs ne débordent pas et le texte mesuré correspond au texte source.
+- `src/test/writer-dom-pagination.test.ts` couvre les sauts manuels, tableaux enveloppés, mesures incomplètes et refus de pagination quand le texte source n'est pas intégralement couvert.
+
+La comparaison de texte est volontairement conservatrice : une différence, même si elle semble provenir d'une limite de ligne, bloque l'aperçu. Ce contrôle ne prouve pas encore la conservation des images, styles, commentaires, signets ou notes. Le module reste expérimental et n'est pas connecté à l'éditeur de production.
+
+La validation CI de cette dernière évolution doit réussir avant toute étape supplémentaire. Le rendu multi-feuille éditable reste à construire : le document actuel est encore un seul arbre ProseMirror, avec des séparateurs de pagination sous forme de décorations.
