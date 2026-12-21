@@ -159,7 +159,7 @@ async function main(): Promise<void> {
 
   if (process.env['GITHUB_OUTPUT']) {
     const fs = await import("node:fs/promises");
-    await fs.appendFile(process.env['GITHUB_OUTPUT'], "admission_passed=" + String(admission.passed) + "\ntraining_ready=" + String(coverageReady) + "\n");
+    await fs.appendFile(process.env['GITHUB_OUTPUT'], "admission_passed=" + String(admission.passed) + "\ntraining_ready=" + String(coverageReady) + "\npilot_dossier_ids=" + pilotDossierIds.join(",") + "\n");
   }
   process.stdout.write(JSON.stringify({
     status: !admission.passed ? "corpus-admission-rejected" : coverageReady
