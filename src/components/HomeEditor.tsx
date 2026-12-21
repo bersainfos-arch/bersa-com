@@ -384,23 +384,47 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     });
   }, [editor]);
 
-  // Sauvegarde automatique du document en cours isolée par utilisateur
+  // Brouillon local isolé par utilisateur : sauvegarde différée après chaque modification,
+  // avec écriture immédiate lorsque l'application passe en arrière-plan.
   useEffect(() => {
     if (!editor) return;
-    const saveTimer = setInterval(() => {
+    let saveTimer: ReturnType<typeof setTimeout> | undefined;
+    const persistLocalDraft = () => {
       const uid = currentEditorUserId.current;
-      if (editor.getText().trim() && uid) {
+      if (!uid || !editor.getText().trim()) return;
+      try {
+        const key = `bersa_current_draft_${uid}`;
         const json = JSON.stringify(editor.getJSON());
-        if (json !== localStorage.getItem(`bersa_current_draft_${uid}`)) {
-          setSaveState("saving");
-          localStorage.setItem(`bersa_current_draft_${uid}`, json);
-          setSaveState("saved");
-        }
+        if (json !== localStorage.getItem(key)) localStorage.setItem(key, json);
+        setSaveState("saved");
+      } catch {
+        // Le document reste ouvert ; un stockage local plein ou indisponible
+        // ne doit jamais interrompre la saisie.
+        setSaveState("idle");
       }
-    }, 2000);
-    const onUpdate = () => setSaveState("idle");
-    editor.on("update", onUpdate);
-    return () => { clearInterval(saveTimer); editor.off("update", onUpdate); };
+    };
+    const scheduleLocalDraft = () => {
+      setSaveState("saving");
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(persistLocalDraft, 500);
+    };
+    const flushLocalDraft = () => {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = undefined;
+      persistLocalDraft();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushLocalDraft();
+    };
+    editor.on("update", scheduleLocalDraft);
+    window.addEventListener("pagehide", flushLocalDraft);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      if (saveTimer) clearTimeout(saveTimer);
+      editor.off("update", scheduleLocalDraft);
+      window.removeEventListener("pagehide", flushLocalDraft);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [editor]);
   
   // Zoom à deux doigts (et Ctrl + molette) sur le papier : le texte se ré-agence proportionnellement, sans flou.
