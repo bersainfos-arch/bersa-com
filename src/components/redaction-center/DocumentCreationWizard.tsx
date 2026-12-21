@@ -241,6 +241,9 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
 
 function wordOptionsFor(model: ModelItem) {
   const id = model.id.toLowerCase();
+  if (["affiches", "flyers", "invitations"].includes(model.category) || /affiche|flyer|depliant|invitation|carte_visite|certificat_reussite/.test(id)) {
+    return [{ value: 100, label: "100 mots", pages: "très court" }, { value: 250, label: "250 mots", pages: "court" }, { value: 400, label: "400 mots", pages: "standard" }, { value: 600, label: "600 mots", pages: "détaillé" }, { value: 1000, label: "1 000 mots", pages: "contenu développé" }];
+  }
   if (model.category === "administratif" || model.category === "cv" || /lettre|note_de_service|convocation|attestation|certificat|cv_/.test(id)) {
     return [{ value: 300, label: "300 mots", pages: "1 page" }, { value: 600, label: "600 mots", pages: "1–2 pages" }, { value: 1000, label: "1 000 mots", pages: "2–3 pages" }, { value: 1500, label: "1 500 mots", pages: "3–4 pages" }, { value: 2500, label: "2 500 mots", pages: "4–6 pages" }];
   }
@@ -268,7 +271,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
   const [instructions, setInstructions] = useState("");
   const [planOption, setPlanOption] = useState<"automatic" | "provided">("automatic");
   const [plan, setPlan] = useState("");
-  const [wordCount, setWordCount] = useState(model.category === "administratif" || model.category === "cv" ? 1000 : model.category === "juridique" ? 2500 : /business_plan|business|projet_pro/.test(model.id) ? 6000 : /support_pedagogique|expose/.test(model.id) ? 5000 : 10000);
+  const [wordCount, setWordCount] = useState(["affiches", "flyers", "invitations"].includes(model.category) || /affiche|flyer|depliant|invitation|carte_visite|certificat_reussite/.test(model.id) ? 400 : model.category === "administratif" || model.category === "cv" ? 1000 : model.category === "juridique" ? 2500 : /business_plan|business|projet_pro/.test(model.id) ? 6000 : /support_pedagogique|expose/.test(model.id) ? 5000 : 10000);
   const [language, setLanguage] = useState("Français");
   const [tone, setTone] = useState("Clair, structuré et approfondi");
   const [citationStyle, setCitationStyle] = useState("APA (7e édition)");
@@ -296,7 +299,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
             setSubject(d.subject ?? ""); setDetail(d.detail ?? ""); setSpecificValues(d.specificValues ?? {}); setAudience(d.audience ?? "");
             setContext(d.context ?? ""); setCountry(d.country ?? "RDC"); setLevel(d.level ?? "Universitaire");
             setInstructions(d.instructions ?? ""); setPlanOption(d.planOption ?? "automatic"); setPlan(d.plan ?? "");
-            setWordCount(d.wordCount ?? (model.category === "administratif" || model.category === "cv" ? 1000 : model.category === "juridique" ? 2500 : /business_plan|business|projet_pro/.test(model.id) ? 6000 : /support_pedagogique|expose/.test(model.id) ? 5000 : 10000)); setLanguage(d.language ?? "Français");
+            setWordCount(d.wordCount ?? (["affiches", "flyers", "invitations"].includes(model.category) || /affiche|flyer|depliant|invitation|carte_visite|certificat_reussite/.test(model.id) ? 400 : model.category === "administratif" || model.category === "cv" ? 1000 : model.category === "juridique" ? 2500 : /business_plan|business|projet_pro/.test(model.id) ? 6000 : /support_pedagogique|expose/.test(model.id) ? 5000 : 10000)); setLanguage(d.language ?? "Français");
             setTone(d.tone ?? "Clair, structuré et approfondi"); setCitationStyle(d.citationStyle ?? "APA (7e édition)");
           }
         } catch { /* Un brouillon illisible ne bloque pas le formulaire. */ }
