@@ -16,6 +16,7 @@ describe("commandes Writer persistantes", () => {
   });
   it("ne signale pas un espacement déjà identique comme une nouvelle modification", () => {
     const e = make(); e.commands.setTextSelection(3);
+    expect(setParagraphLayout(e, { paragraphSpacing: "8pt" })).toBe(true);
     expect(setParagraphLayout(e, { paragraphSpacing: "8pt" })).toBe(false);
     expect(setParagraphLayout(e, { paragraphSpacing: "0pt" })).toBe(true);
     expect(e.getJSON().content?.[0]?.attrs?.["paragraphSpacing"]).toBe("0pt");
