@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { getDocumentMasterPrompt } from '@/lib/redaction-center/academic-prompts';
+
+describe('bibliothèque de prompts maîtres BERSA', () => {
+  it('charge le prompt complet de thèse et les deux niveaux de mémoire', () => {
+    expect(getDocumentMasterPrompt('these_doctorat')).toContain('THÈSE DE DOCTORAT');
+    expect(getDocumentMasterPrompt('memoire_fin_etudes', 'master')).toContain('MÉMOIRE DE MASTER');
+    expect(getDocumentMasterPrompt('memoire_fin_etudes', 'licence')).toContain('MÉMOIRE DE LICENCE');
+  });
+
+  it('sélectionne les dossiers de rédaction spécialisés', () => {
+    expect(getDocumentMasterPrompt('travail_pratique')).toContain('TRAVAIL DE FIN DE CYCLE');
+    expect(getDocumentMasterPrompt('protocole_recherche')).toContain('PROJET ET PROTOCOLE DE RECHERCHE');
+    expect(getDocumentMasterPrompt('art_scientifique')).toContain('ARTICLE SCIENTIFIQUE');
+    expect(getDocumentMasterPrompt('rapport_stage')).toContain('RAPPORT DE STAGE');
+    expect(getDocumentMasterPrompt('rapport_pro')).toContain('RAPPORT D\'ÉTUDE');
+    expect(getDocumentMasterPrompt('ebook_livre')).toContain('LIVRE, MANUEL OU OUVRAGE');
+    expect(getDocumentMasterPrompt('business_plan')).toContain('BUSINESS PLAN');
+  });
+
+  it('distingue le juridique de la correspondance administrative', () => {
+    expect(getDocumentMasterPrompt('contrat_travail', '', 'juridique')).toContain('DOCUMENT JURIDIQUE');
+    expect(getDocumentMasterPrompt('lettre_demande_emploi', '', 'administratif')).toContain('DOCUMENT ADMINISTRATIF');
+  });
+
+  it('ne charge pas arbitrairement un prompt pour un type inconnu', () => {
+    expect(getDocumentMasterPrompt('type_inconnu')).toBe('');
+  });
+});
