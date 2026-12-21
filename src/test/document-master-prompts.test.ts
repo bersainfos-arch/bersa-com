@@ -18,6 +18,11 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentMasterPrompt('business_plan')).toContain('BUSINESS PLAN');
   });
 
+  it('charge le prompt des supports visuels sans réutiliser un prompt générique', () => {
+    expect(getDocumentMasterPrompt('affiche_recrutement', '', 'affiches')).toContain('SUPPORTS DE COMMUNICATION VISUELLE');
+    expect(getDocumentMasterPrompt('invitation_soutenance')).toContain('SUPPORTS DE COMMUNICATION VISUELLE');
+  });
+
   it('charge le prompt CV professionnel sans réutiliser un prompt générique', () => {
     expect(getDocumentMasterPrompt('cv_classique', '', 'cv')).toContain('CV PROFESSIONNEL');
     expect(getDocumentMasterPrompt('curriculum_vitae')).toContain('CV PROFESSIONNEL');
@@ -46,10 +51,11 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentStructurePrompt('contrat_prestation', 'Contrat', '', 'juridique')).toContain('document juridique');
     expect(getDocumentStructurePrompt('syllabus', 'Cours')).toContain('support pédagogique');
     expect(getDocumentStructurePrompt('cv_classique', 'Candidature', '', 'cv')).toContain('CV professionnel');
+    expect(getDocumentStructurePrompt('affiche_recrutement', 'Recrutement', '', 'affiches')).toContain('support de communication visuelle');
     expect(getDocumentStructurePrompt('rapport-stage', 'Stage')).toContain('Rapport de stage');
   });
 
-  it('charge les 14 agents maîtres enrichis avec leur protocole d’automatisation', () => {
+  it('charge les 15 agents maîtres enrichis avec leur protocole d’automatisation', () => {
     const markers = [
       ['these_doctorat', '', 'Orchestration intelligente doctorale'],
       ['memoire_master', '', 'assistant de mémoire de master'],
@@ -65,6 +71,7 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
       ['business_plan_projet', '', 'analyste de viabilité'],
       ['support_pedagogique', '', 'concepteur pédagogique adaptatif'],
       ['cv_professionnel', '', 'conseiller en recrutement'],
+      ['affiche_recrutement', '', 'supports de communication visuelle'],
     ] as const;
     for (const [typeId, level, marker] of markers) {
       const prompt = getDocumentMasterPrompt(typeId, level);
