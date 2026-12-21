@@ -61,7 +61,9 @@ async function main(): Promise<void> {
   const config = profile.config;
   const store = getBersaServerSupabaseArtifactStore();
 
+  process.stdout.write(`[smoke] loading version record ${versionId}\n`);
   const version = await getBersaModelVersionRecord(store, versionId);
+  process.stdout.write(`[smoke] version record loaded; status=${version.status}\n`);
   if ((version.status !== "candidate" && version.status !== "validated") || version.modelName !== config.name) {
     throw new Error("Smoke test accepts only a candidate or validated BERSA-MICRO version; active and archived versions are excluded.");
   }
@@ -70,6 +72,7 @@ async function main(): Promise<void> {
     throw new Error("Candidate manifest key does not match its immutable artifact prefix.");
   }
 
+  process.stdout.write("[smoke] verifying model manifest\n");
   const manifestBytes = await store.get(version.artifactManifestKey);
   if (!manifestBytes) throw new Error("Candidate artifact manifest is missing.");
   if (await sha256Hex(manifestBytes) !== version.artifactManifestSha256) {
@@ -81,6 +84,7 @@ async function main(): Promise<void> {
     throw new Error("Candidate artifact manifest does not match the BERSA-MICRO architecture.");
   }
 
+  process.stdout.write("[smoke] verifying tokenizer\n");
   const tokenizerBytes = await store.get(`${version.artifactPrefix}/tokenizer.json`);
   if (!tokenizerBytes || tokenizerBytes.byteLength > 8 * 1024 * 1024) {
     throw new Error("Candidate tokenizer is missing or exceeds the Micro loading limit.");
@@ -105,6 +109,7 @@ async function main(): Promise<void> {
   const maximumTensorBytes = manifest.tensors.reduce(
     (maximum, tensor) => Math.max(maximum, tensor.byteLength), 0,
   );
+  process.stdout.write("[smoke] measuring available memory and load budget\n");
   const availableMemoryBytes = await measureBersaNodeAvailableMemoryBytes();
   const memoryEstimate = estimateBersaModelLoadMemory(config, {
     maximumTensorArtifactBytes: maximumTensorBytes,
@@ -113,6 +118,7 @@ async function main(): Promise<void> {
   });
   assertBersaModelLoadFitsMemoryBudget(memoryEstimate, availableMemoryBytes);
 
+  process.stdout.write("[smoke] loading actual model weights into native runtime\n");
   const runtime = await loadBersaRuntimeFromArtifacts(store, config, {
     prefix: version.artifactPrefix,
     maximumArtifactBytes: 32 * 1024 * 1024,
@@ -125,6 +131,7 @@ async function main(): Promise<void> {
   });
 
   try {
+    process.stdout.write("[smoke] model loaded; checking native provider health\n");
     const provider = createNativeBersaProvider({ runtime, tokenizer });
     if (!await provider.health()) throw new Error("Native BERSA-MICRO runtime did not become healthy.");
     const startedAt = Date.now();
@@ -138,6 +145,7 @@ async function main(): Promise<void> {
       maxTokens: 48,
     })) chunks.push(chunk);
     const generatedText = chunks.join("").trim();
+    process.stdout.write(`[smoke] stream ended; chunks=${chunks.length}, characters=${generatedText.length}\n`);
     if (!generatedText) throw new Error("Candidate loaded but produced no streamed text.");
     assertUsefulFrenchAnswer(generatedText);
     process.stdout.write(JSON.stringify({
