@@ -1,4 +1,14 @@
 import { formatPageNumber } from "./writer-layout";
+
+/** Fit an image inside one printable page while preserving its aspect ratio. */
+export function fitImageToPage(width: number, height: number, maxWidth: number, maxHeight: number) {
+  const safeWidth = Number.isFinite(width) && width > 0 ? width : 1;
+  const safeHeight = Number.isFinite(height) && height > 0 ? height : 1;
+  const boundsWidth = Number.isFinite(maxWidth) && maxWidth > 0 ? maxWidth : safeWidth;
+  const boundsHeight = Number.isFinite(maxHeight) && maxHeight > 0 ? maxHeight : safeHeight;
+  const scale = Math.min(1, boundsWidth / safeWidth, boundsHeight / safeHeight);
+  return { width: Math.max(1, safeWidth * scale), height: Math.max(1, safeHeight * scale) };
+}
 /** Paginate exported blocks and keep each note with its reference page. */
 export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
@@ -39,8 +49,19 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       if (node instanceof HTMLElement && (node.classList.contains("page-break") || node.dataset["type"] === "page-break")) { page = makePage(); continue; }
       page.body.appendChild(node);
       if (node instanceof HTMLElement) {
-        node.querySelectorAll("img").forEach(img => { img.style.maxWidth = "100%"; });
-        await Promise.all(Array.from(node.querySelectorAll("img")).map(img => img.decode().catch(() => undefined)));
+        const printableWidth = Math.max(1, width - opts.marginPx * 2);
+        const printableHeight = Math.max(120, pageH - opts.marginPx * 2 - 64);
+        const images = Array.from(node.querySelectorAll("img"));
+        await Promise.all(images.map(img => img.decode().catch(() => undefined)));
+        images.forEach(img => {
+          const fitted = fitImageToPage(img.naturalWidth || img.width, img.naturalHeight || img.height, printableWidth, printableHeight);
+          img.style.width = `${fitted.width}px`;
+          img.style.height = `${fitted.height}px`;
+          img.style.maxWidth = "100%";
+          img.style.maxHeight = `${printableHeight}px`;
+          img.style.objectFit = "contain";
+          img.style.display = "block";
+        });
       }
       refreshNotes(page);
       const capacity = pageH - opts.marginPx * 2 - page.notes.offsetHeight;
