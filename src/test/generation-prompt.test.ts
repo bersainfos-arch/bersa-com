@@ -33,7 +33,7 @@ describe('buildGenerationPrompt', () => {
     const prompt = buildGenerationPrompt({ phase: 'plan', action: 'plan' }, {
       ...data,
       modelId: 'article_scientifique',
-      category: 'publication',
+      category: 'autres',
     });
     expect(prompt).toContain('PROMPT MAÎTRE SPÉCIFIQUE AU DOCUMENT');
     expect(prompt).toContain('ARTICLE SCIENTIFIQUE');
