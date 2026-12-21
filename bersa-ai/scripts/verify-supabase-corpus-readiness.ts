@@ -43,7 +43,11 @@ async function main(): Promise<void> {
   const requiredDossierIds = Object.entries(admission.dossierCounts)
     .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
   const requiredLanguagesByDossier = Object.fromEntries(
-    requiredDossierIds.map((dossierId) => [dossierId, ["fr"]]),
+    requiredDossierIds.map((dossierId) => [
+      dossierId,
+      Object.keys(admission.languageCountsByDossier[dossierId] ?? {})
+        .filter((language) => (admission.languageCountsByDossier[dossierId]?.[language] ?? 0) > 0),
+    ]),
   );
   const trainingAdmissionOptions = {
     requiredDossierIds,
