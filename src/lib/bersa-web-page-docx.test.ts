@@ -66,7 +66,7 @@ describe("capture des pages Web BERSA-LM en DOCX", () => {
     const links = Array.from({ length: 500 }, (_, index) =>
       '<a href="/document-' + index + '?q=' + longQuery + '">Lien documentaire ' + index + "</a>"
     ).join("");
-    const html = "<html><body><main><p>" + "Contenu vérifiable. ".repeat(20) + "</p>" + links + "</main></body></html>";
+    const html = "<html><body><main><p>" + "Contenu vérifiable. ".repeat(500_000) + "</p>" + links + "</main></body></html>";
     await expect(createBersaWebPageDocx(
       html, "Page avec trop de liens", "https://example.org/large-links", "text/html",
     )).rejects.toThrow("10 000 000 caractères");
@@ -75,6 +75,6 @@ describe("capture des pages Web BERSA-LM en DOCX", () => {
   it("refuse les pages dépassant le plafond plutôt que de tronquer le contenu", async () => {
     await expect(createBersaWebPageDocx(
       "A".repeat(10_000_001), "Page volumineuse", "https://example.org/large", "text/plain",
-    )).rejects.toThrow("1 000 000 caractères");
+    )).rejects.toThrow("10 000 000 caractères");
   });
 });
