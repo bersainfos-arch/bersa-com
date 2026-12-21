@@ -12,7 +12,9 @@ export const WriterPageNode = Node.create({
   group: "block",
   // Prototype volontairement limité aux paragraphes : évite qu’une page
   // puisse contenir récursivement une autre page via le groupe "block".
-  content: "paragraph+",
+  // paragraph* autorise une feuille momentanément vide après une suppression
+  // totale, sans forcer ProseMirror à retirer son conteneur de page.
+  content: "paragraph*",
   defining: true,
   // Une opération de suppression traversant une sélection ne doit pas
   // supprimer les conteneurs de pages eux-mêmes. Les frontières restent
