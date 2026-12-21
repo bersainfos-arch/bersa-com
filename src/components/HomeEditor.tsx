@@ -1033,23 +1033,40 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const remaining = quota ? Math.max(0, quota.limit - quota.used) : null;
   const [totalPages, setTotalPages] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
 
-  // Pagination dynamique par mesure géométrique réelle de la hauteur du contenu
+  // Le compteur suit les pages réellement calculées selon le contenu et les réglages
+  // du rédacteur ; la position du curseur détermine la page courante.
   useEffect(() => {
     if (!editor?.view?.dom) return;
     const dom = editor.view.dom as HTMLElement;
-    const updatePages = () => {
-      setTotalPages(Number(dom.dataset["pages"]) || 1);
+    const updatePages = () => setTotalPages(Math.max(1, Number(dom.dataset["pages"]) || 1));
+    const updateCurrentPage = () => {
+      updatePages();
+      try {
+        const physical = writerPageSize(settings.format, settings.orientation);
+        const scale = dom.getBoundingClientRect().width / (physical.width || 794);
+        const stride = ((physical.height || 1123) + 16) * (scale || 1);
+        const caretTop = editor.view.coordsAtPos(editor.state.selection.from).top;
+        const offset = Math.max(0, caretTop - dom.getBoundingClientRect().top);
+        setCurrentPage(Math.min(Math.max(1, Number(dom.dataset["pages"]) || 1), Math.max(1, Math.floor(offset / stride) + 1)));
+      } catch { setCurrentPage(1); }
     };
-    updatePages();
-    const observer = new ResizeObserver(updatePages);
+    updateCurrentPage();
+    editor.on("selectionUpdate", updateCurrentPage);
+    editor.on("transaction", updateCurrentPage);
+    const observer = new ResizeObserver(updateCurrentPage);
     observer.observe(dom);
-    window.addEventListener("resize", updatePages);
+    window.addEventListener("resize", updateCurrentPage);
+    dom.addEventListener("writer-layout-change", updateCurrentPage);
     return () => {
+      editor.off("selectionUpdate", updateCurrentPage);
+      editor.off("transaction", updateCurrentPage);
       observer.disconnect();
-      window.removeEventListener("resize", updatePages);
+      window.removeEventListener("resize", updateCurrentPage);
+      dom.removeEventListener("writer-layout-change", updateCurrentPage);
     };
-  }, [editor]);
+  }, [editor, settings.format, settings.orientation]);
 
       const documentMenuActions = {
     onSave: () => setShowSaveModal(true),
@@ -1726,13 +1743,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         {/* ========================================================= */}
         <div className="bersa-writer-statusbar no-print">
           {/* À gauche : Page, Mots, Caractères */}
-          <div className="flex items-center gap-2 sm:gap-3 text-[11px]">
-            <span className="font-semibold text-primary">
-              Page 1 sur {totalPages}
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3 text-[11px]">
+            <span className="shrink-0 font-semibold text-primary" aria-live="polite">
+              Page {currentPage} sur {totalPages}
             </span>
             <span className="text-muted-foreground">•</span>
-            <span>
-              {editor?.getText().trim() ? editor.getText().trim().split(/\s+/).filter(Boolean).length : 0} mots
+            <span className="shrink-0" aria-label="Nombre de mots">
+              {editor?.getText().trim() ? (editor.getText().match(/[\\p{L}\\p{N}]+(?:['’\\-][\\p{L}\\p{N}]+)*/gu) || []).length : 0} mots
             </span>
             <span className="hidden sm:inline text-muted-foreground">•</span>
             <span className="hidden sm:inline">
