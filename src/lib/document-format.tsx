@@ -2,15 +2,15 @@ import { FileText, FileType, FileImage, FileSpreadsheet, FileCode, FileArchive, 
 
 export type DocumentFormat = "pdf" | "word" | "image" | "spreadsheet" | "presentation" | "text" | "code" | "archive" | "cv" | "document";
 
-const formats: Record<DocumentFormat, { label: string; color: string; Icon: LucideIcon }> = {
-  pdf: { label: "PDF", color: "bg-red-50 text-red-700", Icon: FileType },
-  word: { label: "Word", color: "bg-blue-50 text-blue-700", Icon: FileText },
+const formats: Record<DocumentFormat, { label: string; color: string; Icon: LucideIcon; mark?: string; markColor?: string }> = {
+  pdf: { label: "PDF", color: "bg-red-50 text-red-700", Icon: FileType, mark: "PDF", markColor: "bg-[#D93025] text-white" },
+  word: { label: "Word", color: "bg-blue-50 text-blue-700", Icon: FileText, mark: "W", markColor: "bg-[#185ABD] text-white" },
   image: { label: "Image", color: "bg-violet-50 text-violet-700", Icon: FileImage },
-  spreadsheet: { label: "Tableur", color: "bg-emerald-50 text-emerald-700", Icon: FileSpreadsheet },
-  presentation: { label: "Présentation", color: "bg-orange-50 text-orange-700", Icon: FileText },
+  spreadsheet: { label: "Excel", color: "bg-emerald-50 text-emerald-700", Icon: FileSpreadsheet, mark: "X", markColor: "bg-[#107C41] text-white" },
+  presentation: { label: "PowerPoint", color: "bg-orange-50 text-orange-700", Icon: FileText, mark: "P", markColor: "bg-[#D24726] text-white" },
   text: { label: "Texte", color: "bg-slate-100 text-slate-700", Icon: FileText },
-  code: { label: "HTML", color: "bg-cyan-50 text-cyan-700", Icon: FileCode },
-  archive: { label: "Archive", color: "bg-amber-50 text-amber-700", Icon: FileArchive },
+  code: { label: "HTML", color: "bg-cyan-50 text-cyan-700", Icon: FileCode, mark: "</>", markColor: "bg-[#0E7490] text-white" },
+  archive: { label: "Archive", color: "bg-amber-50 text-amber-700", Icon: FileArchive, mark: "ZIP", markColor: "bg-[#A16207] text-white" },
   cv: { label: "CV", color: "bg-indigo-50 text-indigo-700", Icon: FileText },
   document: { label: "Document", color: "bg-slate-100 text-slate-700", Icon: FileText },
 };
@@ -30,8 +30,8 @@ export function getDocumentFormat(title: string, category?: string | null): Docu
 }
 
 export function DocumentFormatIcon({ format, className = "" }: { format: DocumentFormat; className?: string }) {
-  const { Icon, label, color } = formats[format];
-  return <span title={label} aria-label={label} className={`inline-flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl ${color} ${className}`}><Icon className="h-[17px] w-[17px]" strokeWidth={2.2} /><span className="max-w-full truncate px-0.5 text-[6px] font-extrabold leading-none tracking-tight">{label.toUpperCase()}</span></span>;
+  const { Icon, label, color, mark, markColor } = formats[format];
+  return <span title={`${label} · fichier ${format.toUpperCase()}`} aria-label={`Fichier ${label}`} className={`inline-flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl ${color} ${className}`}>{mark ? <span className={`grid h-[21px] min-w-[21px] place-items-center rounded-[5px] px-0.5 text-[11px] font-black leading-none tracking-tight ${markColor}`}>{mark}</span> : <Icon className="h-[19px] w-[19px]" strokeWidth={2.2} />}<span className="max-w-full truncate px-0.5 text-[6px] font-extrabold leading-none tracking-tight">{label.toUpperCase()}</span></span>;
 }
 
 export function documentFormatLabel(format: DocumentFormat) { return formats[format].label; }
