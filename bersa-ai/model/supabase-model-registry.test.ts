@@ -26,6 +26,7 @@ const activeResult = {
     parentVersionId: null,
     validation: {
       passed: true,
+      promotionEligible: true,
       evaluatedAt: "2026-12-15T11:30:00.000Z",
       validationExamples: 100,
       validationLoss: 1,
