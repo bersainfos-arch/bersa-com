@@ -281,66 +281,22 @@ jobs:
           private_ready="$(node -e 'const fs=require("node:fs"); const h=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); console.log(h.status === "ready" ? "true" : "false")' "$response")"
           if [ "$private_ready" = "false" ]; then
             chat_response="$(mktemp)"
-            chat_headers="$(mktemp)"
-            chat_status="$(curl --silent --show-error --max-time 20 --dump-header "$chat_headers" --output "$chat_response" --write-out "%{http_code}" \
+            chat_status="$(curl --silent --show-error --max-time 20 --output "$chat_response" --write-out "%{http_code}" \
               -H "content-type: application/json" -H "accept: text/event-stream" -X POST \
               --data '{"messages":[{"role":"user","content":"Bonjour BERSA"}]}' \
               https://bersa.comai.workers.dev/api/bersa-ai/chat)"
-            if [ "$chat_status" != "200" ]; then
+            if [ "$chat_status" != "401" ]; then
               cat "$chat_response"
-              echo "::error::Le chat BERSA n'a pas répondu après déploiement (HTTP $chat_status)."
+              echo "::error::Le chat sans session doit refuser l'accès au moteur privé (HTTP 401 attendu, reçu $chat_status)."
               exit 1
             fi
-            node --input-type=module - "$chat_response" "$chat_headers" <<'NODE'
-            import { readFileSync } from "node:fs";
-            const [bodyFile, headersFile] = process.argv.slice(2);
-            const body = readFileSync(bodyFile, "utf8");
-            const headers = readFileSync(headersFile, "utf8").toLowerCase();
-            const events = body.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim());
-            const text = events.filter((event) => event !== "[DONE]").map((event) => {
-              try { return JSON.parse(event).choices?.[0]?.delta?.content ?? ""; } catch { return ""; }
-            }).join("");
-            if (!events.includes("[DONE]") || !text.includes("Bonjour") || !text.includes("BERSA")) {
-              throw new Error("Le flux de chat n'a pas produit la réponse conversationnelle attendue.");
-            }
-            if (!headers.includes("x-bersa-engine-mode: conversation")) {
-              throw new Error("Le Worker n'a pas confirmé le mode conversationnel expérimental.");
-            }
-            console.log("Chat BERSA testé en production : réponse SSE reçue et terminée.");
-          NODE
-            evidence_response="$(mktemp)"
-            evidence_headers="$(mktemp)"
-            evidence_status="$(curl --silent --show-error --max-time 20 --dump-header "$evidence_headers" --output "$evidence_response" --write-out "%{http_code}" \
-              -H "content-type: application/json" -H "accept: text/event-stream" -X POST \
-              --data '{"messages":[{"role":"user","content":"Quelles sont les bases de la gouvernance publique ?"}],"researchContext":"DOCUMENT 1\nTitre : Gouvernance publique\nContenu disponible : La gouvernance publique repose sur la transparence et la responsabilité des institutions. La participation citoyenne améliore le contrôle de l’action publique et la qualité des décisions."}' \
-              https://bersa.comai.workers.dev/api/bersa-ai/chat)"
-            if [ "$evidence_status" != "200" ]; then
-              cat "$evidence_response"
-              echo "::error::Le moteur BERSA n'a pas répondu à une question documentaire (HTTP $evidence_status)."
-              exit 1
-            fi
-            node --input-type=module - "$evidence_response" "$evidence_headers" <<'NODE'
-            import { readFileSync } from "node:fs";
-            const [bodyFile, headersFile] = process.argv.slice(2);
-            const body = readFileSync(bodyFile, "utf8");
-            const headers = readFileSync(headersFile, "utf8").toLowerCase();
-            const events = body.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim());
-            const text = events.filter((event) => event !== "[DONE]").map((event) => {
-              try { return JSON.parse(event).choices?.[0]?.delta?.content ?? ""; } catch { return ""; }
-            }).join("");
-            if (!events.includes("[DONE]") || text.trim().length < 40) {
-              throw new Error("La réponse documentaire BERSA est vide ou incomplète.");
-            }
-            if (!/(transparence|responsabilit|participation|institution|qualité)/i.test(text)) {
-              throw new Error("La réponse documentaire BERSA ne reprend aucun élément pertinent du document fourni.");
-            }
-            if (/\[\d+\]/.test(text)) {
-              throw new Error("La réponse ordinaire expose un marqueur de citation qui doit rester masqué.");
-            }
-            if (!headers.includes("x-bersa-engine-mode: evidence-synthesis")) {
-              throw new Error("Le Worker n'a pas confirmé le mode de synthèse documentaire.");
-            }
-            console.log("Question documentaire BERSA testée en production : réponse fondée et sourcée.");
+            node --input-type=module - "$chat_response" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const result = JSON.parse(readFileSync(process.argv[2], "utf8"));
+          if (typeof result.error !== "string" || !result.error.includes("Connectez-vous")) {
+            throw new Error("Le chat non authentifié n'a pas refusé proprement l'accès au moteur privé.");
+          }
+          console.log("Chat BERSA indisponible sans runtime privé actif : accès non authentifié refusé, aucun moteur expérimental utilisé.");
           NODE
           fi
 
