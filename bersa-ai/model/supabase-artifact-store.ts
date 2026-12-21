@@ -79,7 +79,7 @@ export function createBersaSupabaseArtifactStore(
           || /^corpus\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/index\/(?:ids|content|documents)\/[A-Za-z0-9._%-]+\.json$/.test(key)
           || /^training-sessions\/[a-zA-Z0-9][a-zA-Z0-9_-]{2,79}\/session\.json$/.test(key)
           // A single version-scoped tokenizer checkpoint pointer advances as BPE merges are persisted.
-          || /^training\/tokenizers\/micro-[a-zA-Z0-9._-]{3,72}\/training-checkpoint\.json$/.test(key)
+          || /^training\/tokenizers\/(?:micro|corpus)-[a-zA-Z0-9._-]{3,72}\/training-checkpoint\.json$/.test(key)
           // The latest checkpoint journal is a mutable pointer; epoch checkpoint blobs remain immutable.
           || /^training\/checkpoints\/bersa-[a-zA-Z0-9][a-zA-Z0-9._-]{1,78}[a-zA-Z0-9]\/micro-[a-zA-Z0-9._-]{3,72}\/[a-f0-9]{16}\/latest\.json$/.test(key));
       if (metadata["bersa-mutable"] === "true" && !mutableRegistryRecord) {
