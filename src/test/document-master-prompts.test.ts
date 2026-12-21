@@ -18,6 +18,11 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentMasterPrompt('business_plan')).toContain('BUSINESS PLAN');
   });
 
+  it('charge le prompt CV professionnel sans réutiliser un prompt générique', () => {
+    expect(getDocumentMasterPrompt('cv_classique', '', 'cv')).toContain('CV PROFESSIONNEL');
+    expect(getDocumentMasterPrompt('curriculum_vitae')).toContain('CV PROFESSIONNEL');
+  });
+
   it('distingue le juridique de la correspondance administrative', () => {
     expect(getDocumentMasterPrompt('contrat_travail', '', 'juridique')).toContain('DOCUMENT JURIDIQUE');
     expect(getDocumentMasterPrompt('lettre_demande_emploi', '', 'administratif')).toContain('DOCUMENT ADMINISTRATIF');
@@ -43,7 +48,7 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentStructurePrompt('rapport-stage', 'Stage')).toContain('Rapport de stage');
   });
 
-  it('charge les 13 agents maîtres enrichis avec leur protocole d’automatisation', () => {
+  it('charge les 14 agents maîtres enrichis avec leur protocole d’automatisation', () => {
     const markers = [
       ['these_doctorat', '', 'Orchestration intelligente doctorale'],
       ['memoire_master', '', 'assistant de mémoire de master'],
@@ -58,6 +63,7 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
       ['document_juridique', '', 'analyste juridique'],
       ['business_plan_projet', '', 'analyste de viabilité'],
       ['support_pedagogique', '', 'concepteur pédagogique adaptatif'],
+      ['cv_professionnel', '', 'conseiller en recrutement'],
     ] as const;
     for (const [typeId, level, marker] of markers) {
       const prompt = getDocumentMasterPrompt(typeId, level);
