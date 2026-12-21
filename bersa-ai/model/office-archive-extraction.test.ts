@@ -43,7 +43,7 @@ describe("BERSA office and archive extraction", () => {
     const bytes = await zip.generateAsync({ type: "uint8array" });
     const result = await extractBersaOfficeArchiveText(bytes, "odt");
     expect(result.text.length).toBe(10_000_000);
-    expect(result.characterCount).toBe(1_000_000);
+    expect(result.characterCount).toBe(10_000_000);
     expect(result.warnings.join(" ")).toContain("10 000 000 caractères");
     expect(result.warnings.join(" ")).not.toContain("1 000 000 caractères");
   });
