@@ -86,8 +86,12 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const firstLineIndent = Number(n.attrs?.firstLineIndent) || 0;
   const rightIndent = Number(n.attrs?.rightIndent) || 0;
   const indentPr = (indent || firstLineIndent || rightIndent) ? '<w:ind' + (indent ? ' w:left="' + Math.round(indent * 1.25 * 567) + '"' : '') + (firstLineIndent > 0 ? ' w:firstLine="' + Math.round(firstLineIndent * 567) + '"' : firstLineIndent < 0 ? ' w:hanging="' + Math.round(Math.abs(firstLineIndent) * 567) + '"' : '') + (rightIndent ? ' w:right="' + Math.round(rightIndent * 567) + '"' : '') + '/>' : '';
-  const line = n.attrs?.paragraphLine ? Math.round(Number(n.attrs.paragraphLine) * 240) : null;
-  const spacingPr = (beforeSpacing !== null || spacing !== null || line !== null) ? '<w:spacing' + (beforeSpacing !== null ? ' w:before="' + beforeSpacing + '"' : '') + (spacing !== null ? ' w:after="' + spacing + '"' : '') + (line !== null ? ' w:line="' + line + '" w:lineRule="auto"' : '') + '/>' : '';
+  const lineRaw = n.attrs?.paragraphLine ? String(n.attrs.paragraphLine) : "";
+  const fixedLine = /pt$/i.test(lineRaw);
+  const parsedLine = parseFloat(lineRaw);
+  const line = lineRaw && Number.isFinite(parsedLine) ? Math.round(parsedLine * (fixedLine ? 20 : 240)) : null;
+  const lineRule = fixedLine ? "exact" : "auto";
+  const spacingPr = (beforeSpacing !== null || spacing !== null || line !== null) ? '<w:spacing' + (beforeSpacing !== null ? ' w:before="' + beforeSpacing + '"' : '') + (spacing !== null ? ' w:after="' + spacing + '"' : '') + (line !== null ? ' w:line="' + line + '" w:lineRule="' + lineRule + '"' : '') + '/>' : '';
   const keep = n.attrs?.keepTogether ? '<w:keepLines/>' : "";
   const frame = n.attrs?.dropCap ? '<w:framePr w:dropCap="drop" w:lines="3"/>' : "";
   const border = n.attrs?.paragraphBorder || n.attrs?.textBox ? '<w:pBdr><w:top w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:left w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:bottom w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:right w:val="single" w:sz="6" w:space="4" w:color="808080"/></w:pBdr>' : "";
