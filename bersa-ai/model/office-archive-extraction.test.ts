@@ -35,17 +35,17 @@ describe("BERSA office and archive extraction", () => {
     expect(result.text).toContain("§ 28");
   });
 
-  it("keeps the one-million-character extraction ceiling for large OpenDocument files", async () => {
+  it("keeps the ten-million-character per-document extraction ceiling for large OpenDocument files", async () => {
     const zip = new JSZip();
     zip.file("content.xml", "<office:document-content><office:body><office:text><text:p>"
-      + "É".repeat(1_000_100)
+      + "É".repeat(10_000_100)
       + "</text:p></office:text></office:body></office:document-content>");
     const bytes = await zip.generateAsync({ type: "uint8array" });
     const result = await extractBersaOfficeArchiveText(bytes, "odt");
-    expect(result.text.length).toBe(1_000_000);
+    expect(result.text.length).toBe(10_000_000);
     expect(result.characterCount).toBe(1_000_000);
-    expect(result.warnings.join(" ")).toContain("1 000 000 caractères");
-    expect(result.warnings.join(" ")).not.toContain("500 000 caractères");
+    expect(result.warnings.join(" ")).toContain("10 000 000 caractères");
+    expect(result.warnings.join(" ")).not.toContain("1 000 000 caractères");
   });
 
   it("extracts OpenDocument paragraphs without losing accents", async () => {
