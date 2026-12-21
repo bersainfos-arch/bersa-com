@@ -87,7 +87,7 @@ function Page() {
             {list.map((d) => (
               <article key={d.id} role="button" tabIndex={0} onClick={() => nav({ to: "/lecteur/$id", params: { id: d.id } })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nav({ to: "/lecteur/$id", params: { id: d.id } }); } }} className="flex min-h-[76px] cursor-pointer items-center gap-2.5 rounded-xl bg-white px-3 py-2 shadow-sm transition-colors hover:bg-slate-50">
                 <Link to="/lecteur/$id" params={{ id: d.id }} aria-label={`Ouvrir ${d.title}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
-                  <DocumentFormatIcon format={getDocumentFormat(d.title, null, /<\\s*(?:!doctype\\s+html|html|body|p|div|h[1-6])\\b/i.test(d.content || "") ? "text/html" : null)} className="h-10 w-10 rounded-lg" />
+                  <DocumentFormatIcon format={getDocumentFormat(d.title, null, /<\s*(?:!doctype\s+html|html|body|p|div|h[1-6])\b/i.test(d.content || "") ? "text/html" : null)} className="h-10 w-10 rounded-lg" />
                 </Link>
                 <Link to="/lecteur/$id" params={{ id: d.id }} className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-slate-900">{d.title}</p>
