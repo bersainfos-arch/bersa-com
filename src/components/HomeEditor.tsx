@@ -967,7 +967,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     onSaveAsWord: () => void (async () => {
       if (!editor) return;
       const { buildDocx } = await import("@/lib/docx-export");
-      const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
+      const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = withDocumentExtension(docFileName, "docx");
@@ -1016,7 +1016,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const clean = (docFileName.trim() || "Document_BERSA").replace(/[^\p{L}\p{N}_\- ]/gu, "_");
       try {
         const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, { pageNumbers: !!settings.pageNumbers });
+        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName });
         const file = new File([blob], `${clean}.docx`, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
         if (navigator.canShare?.({ files: [file] })) {
           await navigator.share({ title: docFileName, files: [file] });
@@ -1035,7 +1035,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!data.user) return;
       await supabase.from("user_docs").insert({
         user_id: data.user.id,
-        title: `${docFileName} (Copie)`,
+        title: withDocumentExtension(`${docFileName} (Copie)`, "docx"),
         content: attachLayout(editor.getHTML(), layoutOf()),
         word_count: editor.getText().split(/\s+/).filter(Boolean).length,
         category: "general"
