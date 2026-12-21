@@ -5,7 +5,6 @@ on:
     branches: [icon-512.png]
     paths:
       - "bersa-ai/model/architecture.ts"
-      - "bersa-ai/model/architecture.test.ts"
       - "supabase/functions/bersa-micro-inference/shared/architecture.ts"
       - "bersa-ai/model/dataset.ts"
       - "bersa-ai/model/dataset.test.ts"
