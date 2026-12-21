@@ -79,12 +79,20 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
   const remove = async () => {
     if (deleting) return;
     setDeleting(true);
-    const { error } = await supabase.from("user_docs").delete().eq("id", doc.id);
-    setDeleting(false);
-    if (error) { toast.error("Suppression impossible."); return; }
-    setDeleteOpen(false);
-    toast.success("Document supprimé.");
-    onChanged();
+    try {
+      const full = await fetchDoc(doc.id);
+      const { error } = await supabase.from("user_docs").delete().eq("id", doc.id);
+      if (error) throw error;
+      const sourcePath = full.content.match(/data-bersa-source-path="([^"]+)"/)?.[1];
+      if (sourcePath) {
+        const { error: storageError } = await supabase.storage.from("community").remove([sourcePath]);
+        if (storageError) toast.warning("Document supprimé ; la copie PDF originale n’a pas pu être effacée du stockage.");
+      }
+      setDeleteOpen(false);
+      toast.success("Document supprimé.");
+      onChanged();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Suppression impossible."); }
+    finally { setDeleting(false); }
   };
   const shortcut = () => {
     localStorage.setItem("bersa-pinned-doc", doc.id);
