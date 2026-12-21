@@ -1,17 +1,18 @@
 import { expect, it } from "vitest";
 import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing } from "@/lib/writer-viewport";
 
-it.each([360, 390, 430])("fits the text without displaying the saved margins at %ipx", width => {
+it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx", width => {
   const fit = writerTextFit(width, "Portrait", "Normales");
-  expect((fit.pageWidth - fit.padding * 2) * fit.scale).toBeCloseTo(width - 16);
-  expect(fit.scrollLeft).toBeCloseTo(fit.padding * fit.scale - 8);
+  expect(fit.pageWidth * fit.scale).toBeCloseTo(width - 16);
+  expect(fit.scrollLeft).toBe(0);
   expect(scaleToDisplayZoom(fit.scale, fit.scale)).toBe(100);
   expect(displayZoomToScale(100, fit.scale)).toBe(fit.scale);
 });
-it.each(["Normales", "Étroites", "Larges"] as const)("fits landscape with %s margins without modifying them", margin => {
+it.each(["Normales", "Étroites", "Larges"] as const)("fits landscape paper with %s margins without modifying them", margin => {
   const fit = writerTextFit(430, "Paysage", margin);
   expect(fit.pageWidth).toBe(1123);
-  expect((fit.pageWidth - fit.padding * 2) * fit.scale).toBeCloseTo(414);
+  expect(fit.pageWidth * fit.scale).toBeCloseTo(414);
+  expect(fit.scrollLeft).toBe(0);
 });
 
 import { writerTextFit as fit55 } from "@/lib/writer-viewport";
@@ -21,7 +22,8 @@ test("téléphone large : lecture agrandie sans modifier le papier", () => {
 });
 test("téléphone 360 px : le texte reste entièrement visible", () => {
   const fit = fit55(360, "Portrait", "Normales");
-  expect((794 - 2 * fit.padding) * fit.scale).toBeCloseTo(344);
+  expect(794 * fit.scale).toBeCloseTo(344);
+  expect(fit.scrollLeft).toBe(0);
 });
 it.each([1, 1.15, 1.5, 2, 3])("preserves the actual Word line spacing %s", value => expect(writerLineSpacing(value)).toBe(value));
 
