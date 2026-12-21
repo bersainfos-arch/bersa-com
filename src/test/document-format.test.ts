@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { getDocumentFormat } from "../lib/document-format";
+
+describe("document format recognition for file-card icons", () => {
+  it.each([
+    ["rapport.pdf", "pdf"],
+    ["lettre.docx", "word"],
+    ["tableau.xlsx", "spreadsheet"],
+    ["presentation.pptx", "presentation"],
+    ["photo.jpeg", "image"],
+    ["notes.txt", "text"],
+    ["page.html", "code"],
+    ["archive.zip", "archive"],
+  ] as const)("recognizes %s as %s", (title, expected) => {
+    expect(getDocumentFormat(title)).toBe(expected);
+  });
+
+  it("recognizes MIME types when a filename has no extension", () => {
+    expect(getDocumentFormat("document sans extension", null, "application/pdf")).toBe("pdf");
+    expect(getDocumentFormat("document sans extension", null, "image/png")).toBe("image");
+  });
+
+  it("uses the neutral document icon for unknown formats", () => {
+    expect(getDocumentFormat("document sans extension")).toBe("document");
+  });
+});
