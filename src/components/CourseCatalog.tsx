@@ -144,7 +144,7 @@ export function CourseCatalog() {
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center text-white bg-gradient-to-br from-[#0a192f] to-[#1e3a8a]">
                         <span className="text-2xl">🎓</span>
-                        <span className="mt-1 text-xs font-semibold uppercase tracking-wider text-amber-300">Formation BERSA</span>
+                        
                         <span className="line-clamp-2 px-2 text-xs font-medium text-slate-200">{c.domain}</span>
                       </div>
                     )}
