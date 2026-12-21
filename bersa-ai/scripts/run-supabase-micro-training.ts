@@ -48,25 +48,29 @@ async function main(): Promise<void> {
   if (!inventory.passed) {
     throw new Error("BERSA corpus admission failed before pilot: " + inventory.failures.join(" "));
   }
-  const requiredDossierIds = Object.entries(inventory.dossierCounts)
-    .filter(([, count]) => count > 0)
-    .map(([dossierId]) => dossierId);
-  if (requiredDossierIds.length === 0) {
+  const populatedDossierIds = Object.entries(inventory.dossierCounts)
+    .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
+  if (populatedDossierIds.length === 0) {
     throw new Error("BERSA pilot requires at least one populated dossier.");
   }
-  const requiredLanguagesByDossier = Object.fromEntries(
-    requiredDossierIds.map((dossierId) => [
+  const allLanguagesByDossier = Object.fromEntries(
+    populatedDossierIds.map((dossierId) => [
       dossierId,
       Object.keys(inventory.languageCountsByDossier[dossierId] ?? {})
         .filter((language) => (inventory.languageCountsByDossier[dossierId]?.[language] ?? 0) > 0),
     ]),
   );
+  const requiredDossierIds = required("BERSA_TRAINING_REQUIRED_DOSSIERS").split(",").map((id) => id.trim()).filter(Boolean);
+  if (requiredDossierIds.length === 0 || requiredDossierIds.some((id) => !populatedDossierIds.includes(id))) {
+    throw new Error("BERSA pilot dossier selection is empty or does not match the admitted corpus.");
+  }
+  const requiredLanguagesByDossier = Object.fromEntries(requiredDossierIds.map((id) => [id, allLanguagesByDossier[id] ?? []]));
   // The durable manifest may not yet label all three partitions. The dataset
   // builder repairs missing held-out partitions by whole source groups below;
   // admission must therefore validate documents/languages, not stale split labels.
   await assertBersaStoredCorpusAdmitted(store, storage, {
-    requiredDossierIds,
-    requiredLanguagesByDossier,
+    requiredDossierIds: populatedDossierIds,
+    requiredLanguagesByDossier: allLanguagesByDossier,
     minimumRecordsPerDossier: 1,
     minimumTrainingRecords: 0,
     minimumValidationRecords: 0,
@@ -77,7 +81,7 @@ async function main(): Promise<void> {
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage,
     config: micro.config,
-    // Require populated dossiers and preserve their actual stored languages. Independent held-out
+    // Require only dossiers with real training examples; every admitted source remains in the dataset. Independent held-out
     // partitions are created and measured by the dataset builder below.
     // This is not a corpus-size cap; every admitted training example is consumed.
     requiredDossierIds,
