@@ -1401,3 +1401,26 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-footer-row.align-right .writer-page-number { right: 0; }
 .home-editor .bersa-writer-workspace .writer-internal-header:focus,
 .home-editor .bersa-writer-workspace .writer-footer-row textarea:focus { border-bottom: 1px dashed var(--border); }
+
+
+/* BERSA Writer — paper must remain a true white document surface, including dark app themes. */
+.home-editor .bersa-writer-workspace .home-ai-sheet {
+  background-color: var(--writer-page-color, #ffffff) !important;
+  color: #111827 !important;
+  --paper-ink: #111827;
+  --paper-border: #e2e8f0;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.home-editor .bersa-writer-workspace .writer-internal-header,
+.home-editor .bersa-writer-workspace .writer-footer-row textarea,
+.home-editor .bersa-writer-workspace .writer-note-row textarea {
+  color: #111827 !important;
+  caret-color: #111827;
+  -webkit-tap-highlight-color: transparent;
+}
+.home-editor .bersa-writer-workspace .writer-internal-header::placeholder,
+.home-editor .bersa-writer-workspace .writer-footer-row textarea::placeholder {
+  color: #64748b;
+  opacity: .72;
+}
