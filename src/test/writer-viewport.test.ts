@@ -23,4 +23,4 @@ test("téléphone 360 px : le texte reste entièrement visible", () => {
   const fit = fit55(360, "Portrait", "Normales");
   expect((794 - 2 * fit.padding) * fit.scale).toBeCloseTo(344);
 });
-it("calibrates displayed line spacing 1 to the previous 1.5", () => expect(writerLineSpacing(1)).toBe(1.5));
+it.each([1, 1.15, 1.5, 2, 3])("preserves the actual Word line spacing %s", value => expect(writerLineSpacing(value)).toBe(value));
