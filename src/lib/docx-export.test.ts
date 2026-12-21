@@ -24,6 +24,14 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain("Document BERSA de contrôle");
   });
 
+  it("préserve les lettrines, les zones de texte et les bordures de paragraphe", async () => {
+    const styled = { type: "doc", content: [{ type: "paragraph", attrs: { dropCap: true, paragraphBorder: true, textBox: true }, content: [{ type: "text", text: "Texte encadré" }] }] };
+    const archive = await JSZip.loadAsync(buildDocxBytes(styled));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:framePr w:dropCap="drop" w:lines="3"/>');
+    expect(xml).toContain("<w:pBdr>");
+    expect(xml).toContain('<w:shd w:fill="F8FAFC"/>');
+  });
   it("exporte la numérotation réelle des lignes dans Word", async () => {
     const bytes = buildDocxBytes(sample, { lineNumbers: true });
     const archive = await JSZip.loadAsync(bytes);
