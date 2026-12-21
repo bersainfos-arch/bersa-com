@@ -133,6 +133,28 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     expect(validatePaginationPlan(input, plan).valid).toBe(true);
   });
 
+  it("préserve tous les fragments sur une série de documents synthétiques", () => {
+    for (let sample = 1; sample <= 60; sample++) {
+      const input: PaginationFragment[] = [];
+      let position = 0;
+      const count = 1 + (sample % 17);
+      for (let index = 0; index < count; index++) {
+        const length = 1 + ((sample * 7 + index * 3) % 9);
+        const height = 5 + ((sample * 11 + index * 13) % 46);
+        input.push(fragment(`s${sample}-b${index}`, position, position + length, height, {
+          kind: index % 3 === 0 ? "paragraph-line" : index % 3 === 1 ? "table-row" : "block",
+          ...(index > 0 && (sample + index) % 11 === 0 ? { breakBefore: true } : {}),
+          ...(index < count - 1 && (sample + index) % 13 === 0 ? { breakAfter: true } : {}),
+        }));
+        position += length;
+      }
+      const plan = buildPaginationPlan(input, { pageHeight: 90, topInset: 5, bottomInset: 5 });
+      expect(validatePaginationPlan(input, plan).valid).toBe(true);
+      expect(plan.pages.every(page => page.fragments.length > 0)).toBe(true);
+      expect(plan.pages.flatMap(page => page.fragments).map(item => item.blockId)).toEqual(input.map(item => item.blockId));
+    }
+  });
+
   it("détecte une page vide injectée ou une couverture altérée", () => {
     const input = [fragment("a", 0, 4, 20)];
     const plan = buildPaginationPlan(input, { pageHeight: 100 });
