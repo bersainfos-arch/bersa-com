@@ -24,7 +24,7 @@ export interface BersaModelConfig {
 // Every trained artifact must match this exact profile. Older MICRO candidates
 // with a different tensor layout are retained for audit but cannot run here.
 // This bounded profile is retrained only through an explicit [train-micro] commit.
-// Context and training windows are both 256 tokens; output budget is capped at 96.
+// Context and training windows are both 512 tokens; output budget is capped at 96.
 export const BERSA_MICRO_CONFIG: BersaModelConfig = Object.freeze({
   name: "BERSA-MICRO",
   architecture: "decoder-only-transformer",
@@ -33,7 +33,7 @@ export const BERSA_MICRO_CONFIG: BersaModelConfig = Object.freeze({
   layerCount: 4,
   attentionHeadCount: 4,
   feedForwardSize: 384,
-  maximumSequenceLength: 256,
+  maximumSequenceLength: 512,
   tiedTokenEmbeddings: true,
   normalization: "layernorm",
   positionEncoding: "learned",
