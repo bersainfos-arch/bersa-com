@@ -31,20 +31,24 @@ export function changeIndent(editor: Editor, delta: 1 | -1) {
   const { from, to, $from } = editor.state.selection;
   const tr = editor.state.tr;
   const updated = new Set<number>();
+  let changed = false;
   const apply = (node: { type: { name: string }; attrs: Record<string, unknown> }, pos: number) => {
     if (!["paragraph", "heading"].includes(node.type.name) || updated.has(pos)) return;
     updated.add(pos);
-    const next = Math.max(0, Math.min(8, (Number(node.attrs["indent"]) || 0) + delta));
+    const current = Number(node.attrs["indent"]) || 0;
+    const next = Math.max(0, Math.min(8, current + delta));
+    if (next === current) return;
     tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next });
+    changed = true;
   };
   if (from === to) {
     if (["paragraph", "heading"].includes($from.parent.type.name)) apply($from.parent as never, $from.before());
   } else {
     editor.state.doc.nodesBetween(from, to, (node, pos) => apply(node as never, pos));
   }
-  if (tr.docChanged) editor.view.dispatch(tr);
+  if (changed && tr.docChanged) editor.view.dispatch(tr);
   editor.commands.focus();
-  return updated.size > 0;
+  return changed;
 }
 
 /** Positions des occurrences, y compris lorsque le texte traverse plusieurs marques. */
