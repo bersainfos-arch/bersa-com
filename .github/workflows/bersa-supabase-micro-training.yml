@@ -22,11 +22,6 @@ on:
         required: true
         default: "bersa-general-20261216"
         type: string
-      version_id:
-        description: "Optionnel : identifiant neuf (généré automatiquement si vide)"
-        required: false
-        default: ""
-        type: string
       epochs:
         description: "Nombre d'époques du pilote (maximum autorisé : 3)"
         required: true
