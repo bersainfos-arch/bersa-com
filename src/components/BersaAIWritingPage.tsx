@@ -210,19 +210,19 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={onBack} className="grid size-9 shrink-0 place-items-center rounded-xl border hover:bg-muted" aria-label="Retour à BERSA AI"><ArrowLeft className="size-4" /></button>
             <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#102c68] text-amber-300"><BookOpen className="size-5" /></div>
-            <div className="min-w-0"><h1 className="truncate text-lg font-bold">Atelier de rédaction</h1><p className="text-xs text-muted-foreground">Rédaction longue et progressive · BERSA AI</p></div>
+            <div className="min-w-0"><h1 className="truncate text-lg font-bold">Atelier de rédaction</h1><p className="text-xs text-muted-foreground">BERSA AI</p></div>
           </div>
         </header>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm" role="status" aria-live="polite">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm" role="status" aria-live="polite">
           <p className={engineReady ? "text-green-700" : "text-muted-foreground"}>
             {engineStatus === "checking" ? "Vérification du moteur privé BERSA…" : engineReady ? "Moteur privé BERSA opérationnel." : "Le moteur privé de génération BERSA n’est pas encore raccordé ou disponible."}
           </p>
           {!engineReady && <Button type="button" size="sm" variant="outline" onClick={() => setHealthRefresh((value) => value + 1)} disabled={engineStatus === "checking"}>Vérifier à nouveau</Button>}
         </div>
         <input ref={backupInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => void restoreBackup(event.target.files?.[0])} />
-        <section className="rounded-xl border bg-card p-4 sm:p-5">
-          <div className="mb-4"><h2 className="font-semibold">1. Définir le document</h2><p className="text-xs text-muted-foreground">Définissez le sujet, le type et le volume total, même pour un ouvrage de plusieurs centaines de pages.</p></div>
+        <section className="rounded-xl bg-white p-4 sm:p-5">
+          <div className="mb-4"><h2 className="font-semibold">1. Définir le document</h2><p className="text-xs text-muted-foreground">Sujet, type et longueur du document.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm sm:col-span-2">Sujet du document
               <Textarea value={request.subject} onChange={(event) => setRequest((old) => ({ ...old, subject: event.target.value }))} placeholder="Décrivez précisément le sujet à traiter…" rows={3} disabled={busy || plan.length > 0 || !!checkpoint} />
@@ -248,16 +248,16 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
           </div>
         </section>
 
-        {plan.length > 0 && <section className="rounded-xl border bg-card p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="font-semibold">2. Plan proposé</h2><p className="text-xs text-muted-foreground">Vérifiez le plan avant de le valider.</p></div>{checkpoint && <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700"><CheckCircle2 className="size-4" /> Plan validé</span>}</div>
+        {plan.length > 0 && <section className="rounded-xl bg-white p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="font-semibold">2. Plan proposé</h2><p className="text-xs text-muted-foreground">Plan du document.</p></div>{checkpoint && <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700"><CheckCircle2 className="size-4" /> Plan validé</span>}</div>
           <p className="mb-3 text-xs text-muted-foreground">{plan.length} rubriques prévues pour environ {estimatedPages.toLocaleString("fr-FR")} pages.</p>
           <ol className="space-y-2">{plan.map((section) => <li key={section.id} style={{ paddingLeft: `${Math.max(0, section.level - 1) * 16}px` }} className="flex gap-2 text-sm"><span className="text-muted-foreground">{section.order + 1}.</span><span>{section.title}</span></li>)}</ol>
           {!checkpoint && <Button className="mt-4" onClick={approvePlan}>Valider ce plan</Button>}
         </section>}
 
-        {checkpoint && progress && <section className="rounded-xl border bg-card p-4 sm:p-5">
+        {checkpoint && progress && <section className="rounded-xl bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className="font-semibold">3. Rédaction séquentielle</h2><p className="text-xs text-muted-foreground">Chaque rubrique est générée séparément et sauvegardée pour permettre la reprise.</p></div>
+            <div><h2 className="font-semibold">3. Rédaction séquentielle</h2><p className="text-xs text-muted-foreground">Rédaction sauvegardée rubrique par rubrique.</p></div>
             <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => void copyDocument()} disabled={!progress.text}><Copy className="mr-1 size-4" /> Copier</Button><Button variant="outline" size="sm" onClick={downloadDocument} disabled={!progress.text}><Download className="mr-1 size-4" /> TXT</Button><Button variant="outline" size="sm" onClick={downloadBackup}><Download className="mr-1 size-4" /> Sauvegarde</Button><Button variant="outline" size="sm" onClick={() => backupInputRef.current?.click()} disabled={busy}>Restaurer</Button></div>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
@@ -273,10 +273,10 @@ export function BersaAIWritingPage({ onBack }: { onBack: () => void }) {
             <Button variant="outline" onClick={transferToWordEditor} disabled={!progress.text || busy}>Ouvrir dans Mon atelier Word A4</Button>
           </div>
           {currentSection && <p className="mt-3 text-sm font-medium">Rubrique en cours : {currentSection}</p>}
-          {liveDraft && <div className="mt-3 max-h-72 overflow-auto rounded-lg border bg-background p-3 text-sm leading-7 whitespace-pre-wrap">{liveDraft}</div>}
+          {liveDraft && <div className="mt-3 max-h-72 overflow-auto rounded-lg bg-muted/30 p-3 text-sm leading-7 whitespace-pre-wrap">{liveDraft}</div>}
           {progress.text && <div className="mt-4 border-t pt-4"><h3 className="mb-2 text-sm font-semibold">Document sauvegardé</h3><div className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-lg bg-background p-3 text-sm leading-7">{progress.text}</div></div>}
         </section>}
-        {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="rounded-lg bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
         <p className="pb-3 text-center text-[11px] text-muted-foreground">Les ouvrages volumineux sont rédigés en plusieurs appels successifs au moteur IA. Le plan approuvé reste la référence et les rubriques terminées sont conservées par compte.</p>
       </div>
     </AppShell>
