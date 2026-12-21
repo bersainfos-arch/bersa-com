@@ -1145,7 +1145,27 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     },
   };
 
-    const paperSize = writerPageSize(settings.format, settings.orientation);
+    const assistantActionIcon = (id: string) => {
+    switch (id) {
+      case "generate": return <WandSparkles className="h-4 w-4" />;
+      case "rephrase": return <Replace className="h-4 w-4" />;
+      case "outline": return <ListTree className="h-4 w-4" />;
+      case "expand": return <Expand className="h-4 w-4" />;
+      case "summarize": return <ListChecks className="h-4 w-4" />;
+      case "correct": return <SpellCheck className="h-4 w-4" />;
+      case "humanize": return <Sparkles className="h-4 w-4" />;
+      case "improve": return <PenTool className="h-4 w-4" />;
+      case "references": return <BookOpen className="h-4 w-4" />;
+      case "translate": return <Languages className="h-4 w-4" />;
+      case "suggest": return <Lightbulb className="h-4 w-4" />;
+      case "continue": return <ArrowUp className="h-4 w-4" />;
+      case "academic": return <GraduationCap className="h-4 w-4" />;
+      case "cv": return <BriefcaseBusiness className="h-4 w-4" />;
+      default: return <Sparkles className="h-4 w-4" />;
+    }
+  };
+
+  const paperSize = writerPageSize(settings.format, settings.orientation);
 
     return (
     <Frame minimal title={docFileName} onTitleChange={setDocFileName} documentActions={documentMenuActions}>
@@ -1306,16 +1326,16 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               <span className="writer-dock-hint">BERSA Writer</span>
               <Button type="button" variant="ghost" size="sm" onClick={() => setRibbonOpen(v => !v)} className="writer-dock-tools" aria-label={ribbonOpen ? "Fermer les outils" : "Ouvrir les outils"} title="Afficher ou masquer tous les outils">
                 <img src="/outils-icon.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
-                <span>Outils</span>
+                <span className="hidden min-[420px]:inline">Outils</span>
                 {ribbonOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
               </Button>
             </div>
             {showAssistantBar && (
               <div className="writer-dock-actions">
                 {assistantActions.map(([id, label]) => (
-                  <button key={id} type="button" disabled={busy || transcribing || recording} onClick={() => { setAction(id); void run(id); }} className={`shrink-0 flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${id === "humanize" ? "bg-amber-500" : "bg-primary/70"}`} />
-                    <span>{label}</span>
+                  <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording} onClick={() => { setAction(id); void run(id); }} className={`writer-ai-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
+                    {assistantActionIcon(id)}
+                    <span className="hidden min-[420px]:inline">{label}</span>
                   </button>
                 ))}
               </div>
