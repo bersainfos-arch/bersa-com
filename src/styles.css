@@ -2180,3 +2180,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: var(--writer-page-color, #ffffff) !important;
   color: var(--paper-ink, #111827) !important;
 }
+
+
+/* BERSA Writer mobile — centre la feuille dans le bureau quand elle tient
+   dans la largeur disponible ; si elle est plus large, le défilement horizontal
+   reste possible sans rogner son bord gauche. */
+.home-editor .bersa-writer-workspace .writer-paper-host {
+  align-self: center !important;
+  margin-inline: auto !important;
+}
+.home-editor .bersa-writer-workspace .home-paper-content {
+  margin-inline: auto !important;
+}
