@@ -282,7 +282,9 @@ export async function validateBersaModelVersion(
 ): Promise<BersaModelVersionRecord> {
   const versionId = validateId(versionIdValue, "Version ID");
   const record = await readVersion(store, versionId);
-  if (record.status !== "candidate") throw new Error("Only candidate model versions can be validated.");
+  if (record.status !== "candidate" && record.status !== "validated") {
+    throw new Error("Only inactive candidate or validated model versions can be revalidated.");
+  }
   validatePassingReport(report);
   const updated: BersaModelVersionRecord = {
     ...record,
