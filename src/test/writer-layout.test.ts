@@ -32,9 +32,12 @@ describe("commandes Writer persistantes", () => {
     expect(normalizeLegacyLineSpacing("3")).toBe("2");
     expect(normalizeLegacyLineSpacing("1.2")).toBe("1.15");
   });
-  it("calcule la pagination des formats A5 et Legal", () => {
+  it("calcule la pagination et le déplacement de page pour les formats A5, Legal et paysage", () => {
     expect(pageGeometry(559, false, "A5").height).toBeCloseTo(559 * 210 / 148, 3);
     expect(pageGeometry(816, false, "Legal").height).toBeCloseTo(1344, 0);
+    expect(pageGeometry(794, false, "A4").stride).toBeCloseTo(1138.9, 0);
+    expect(pageGeometry(794, false, "A5").stride).toBeCloseTo(794 * 210 / 148 + 16, 3);
+    expect(pageGeometry(1123, true, "A4").stride).toBeCloseTo(794 + 16, 0);
   });
   it("conserve le signet dans la structure sauvegardée", () => {
     const e = make(); e.commands.setTextSelection({ from: 1, to: 8 }); e.commands.setMark("bookmark", { name: "Début" });
