@@ -1,6 +1,6 @@
 import type { GenerationFormData } from './redaction-types';
 import type { ResearchSource } from './generation-client';
-import { getDocumentStructurePrompt } from './academic-prompts';
+import { getDocumentMasterPrompt, getDocumentStructurePrompt } from './academic-prompts';
 
 function value(payload: Record<string, unknown>, key: string): string {
   const item = payload[key];
@@ -20,6 +20,7 @@ export function buildGenerationPrompt(
   const phase = value(payload, 'phase');
   const action = value(payload, 'action');
   const subject = data.subject || data.title;
+  const masterPrompt = getDocumentMasterPrompt(data.modelId, data.academicLevel ?? '', data.category);
   const common = [
     `SUJET : ${subject}`,
     `TYPE DE DOCUMENT : ${data.modelId}`,
@@ -32,6 +33,7 @@ export function buildGenerationPrompt(
     `NORME DE CITATION : ${data.citationStyle ?? 'APA'}`,
     `CONSIGNES DU FORMULAIRE : ${data.instructions || 'Aucune consigne complémentaire.'}`,
     `SECTIONS DEMANDÉES : ${data.selectedSections.join(', ') || 'document complet'}`,
+    masterPrompt ? `PROMPT MAÎTRE SPÉCIFIQUE AU DOCUMENT — CONSIGNE DE RÉFÉRENCE :\n${masterPrompt}` : '',
   ];
 
   if (phase === 'plan' || action === 'plan' || action === 'reformulate_plan') {
