@@ -1697,3 +1697,34 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .writer-dock-tools { min-width: 42px; min-height: 42px; justify-content: center; }
   .writer-dock-hint { display: none; }
 }
+
+
+/* Pagination Writer : les tableaux passent d'une page à l'autre entre les lignes, jamais au milieu d'une ligne. */
+.home-editor .home-ai-sheet table {
+  break-inside: auto;
+  page-break-inside: auto;
+}
+.home-editor .home-ai-sheet tr:not(.auto-table-page-gap) {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.home-editor .home-ai-sheet tr.auto-table-page-gap {
+  display: table-row !important;
+  height: auto !important;
+  margin: 0 !important;
+  width: auto !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.home-editor .home-ai-sheet tr.auto-table-page-gap > td {
+  background: var(--editor-desk) !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+@media print {
+  .home-editor .home-ai-sheet tr.auto-table-page-gap { display: none !important; }
+  .home-editor .home-ai-sheet tr:not(.auto-table-page-gap) {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
