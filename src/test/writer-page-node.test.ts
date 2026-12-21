@@ -101,24 +101,38 @@ describe("prototype isolé des feuilles Writer", () => {
     expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("Alpha!Bêta");
   });
 
-  it("refuse une feuille imbriquée dans une autre feuille", () => {
+  it("accepte plusieurs types de blocs dans une feuille sans autoriser une feuille imbriquée", () => {
     const element = document.createElement("div");
     editor = new Editor({
       element,
-      extensions: [StarterKit, WriterPageNode],
+      extensions: writerExtensions,
       content: {
         type: "doc",
         content: [{
           type: "writerPage",
-          content: [{
-            type: "writerPage",
-            content: [{ type: "paragraph", content: [{ type: "text", text: "Interdit" }] }],
-          }],
+          content: [
+            { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Titre" }] },
+            { type: "paragraph", content: [{ type: "text", text: "Paragraphe" }] },
+            { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Élément de liste" }] }] }] },
+            { type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: "Citation" }] }] },
+            { type: "codeBlock", content: [{ type: "text", text: "const x = 1;" }] },
+          ],
         }],
       },
     });
 
-    expect(() => editor!.state.doc.check()).toThrow();
+    const page = editor.state.doc.firstChild!;
+    expect(page.childCount).toBe(5);
+    expect(page.child(0).type.name).toBe("heading");
+    expect(page.child(2).type.name).toBe("bulletList");
+    expect(page.child(3).type.name).toBe("blockquote");
+    expect(page.child(4).type.name).toBe("codeBlock");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
+
+    const pageType = editor.schema.nodes["writerPage"]!;
+    const paragraph = editor.schema.nodes["paragraph"]!.create();
+    const nestedPage = pageType.create(null, [pageType.create(null, [paragraph])]);
+    expect(() => nestedPage.check()).toThrow();
   });
 
   it("préserve la structure des pages dans le round-trip HTML", () => {
