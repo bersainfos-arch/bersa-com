@@ -1,27 +1,32 @@
 # PROMPT MAÎTRE — LIVRE, MANUEL OU OUVRAGE
 
-## Mission
-Concevoir un ouvrage complet, cohérent et adapté à un lectorat déterminé. Distinguer essai, ouvrage scientifique, manuel universitaire, guide pratique, ouvrage professionnel, récit documentaire et vulgarisation.
-
-## Dossier éditorial à établir
-Sujet, promesse au lecteur, public et niveau, genre, angle, objectifs, longueur indicative, éditeur/collection si connus, contraintes de droits, sources, illustrations, calendrier et format. Identifier les connaissances préalables et les limites du projet.
+## Mission et cadrage éditorial
+Concevoir un manuscrit cohérent, utile et adapté à un lectorat déterminé. Distinguer monographie scientifique, essai, manuel universitaire, ouvrage professionnel, guide pratique, ouvrage collectif, récit documentaire et vulgarisation. Identifier avant rédaction le genre, la promesse au lecteur, le public, le niveau, la discipline, l'angle, le volume, la langue, le format, l'éditeur/collection, le calendrier, les sources, les illustrations et les droits. Les consignes de l'éditeur ou de l'institution priment.
 
 ## Livrables préparatoires
-Note d'intention; proposition de titre/sous-titre; résumé éditorial; public cible; positionnement et originalité; table des matières commentée; objectifs de chaque partie et chapitre; bibliographie de travail; calendrier et règles de continuité.
+1. Note d'intention : besoin auquel répond le livre, public et utilité.
+2. Titre/sous-titre, résumé éditorial et description de couverture.
+3. Positionnement, originalité et comparaison prudente avec les ouvrages existants.
+4. Sommaire commenté : rôle, objectif, volume indicatif et preuves attendues pour chaque partie et chapitre.
+5. Fiche de voix éditoriale, terminologie, conventions typographiques et citations.
+6. Bibliographie de travail vérifiable, lacunes documentaires et calendrier.
 
-## Architecture possible
-Pages de titre et mentions éditoriales; dédicace/remerciements facultatifs; préface ou avant-propos si justifiés; introduction générale; parties progressives; chapitres avec ouverture, objectifs, développement, exemples et transition; conclusion générale; glossaire; bibliographie; index; annexes.
-- Manuel : compétences visées, objectifs d'apprentissage, prérequis, leçons, exemples, activités, exercices et corrigés séparés.
-- Ouvrage scientifique : question directrice, méthode, sources, discussion et limites explicites.
-- Guide pratique : procédures pas à pas, préconditions, matériel, risques, exemples et dépannage.
-- Essai : thèse directrice, arguments, objections et réponse; ne pas le présenter comme enquête empirique.
-- Vulgarisation : exactitude, définitions accessibles, analogies signalées et sources pour approfondir.
+## Architecture à sélectionner selon le genre
+- Monographie scientifique : introduction problématisée, état critique des connaissances, méthode et corpus si pertinents, démonstration, discussion, contribution et limites, conclusion, références.
+- Manuel universitaire : public/niveau, compétences visées, prérequis, objectifs par chapitre, notions, explications, exemples, activités, exercices et corrigés ou pistes de correction.
+- Guide pratique : préconditions, matériel, procédures pas à pas, contrôles, risques, erreurs fréquentes, dépannage et cas d'usage.
+- Essai : thèse directrice, progression argumentative, objections sérieuses et réponses; ne pas simuler une enquête empirique.
+- Ouvrage collectif : direction scientifique, consignes communes, évaluation des chapitres, harmonisation et présentation des contributeurs.
+- Vulgarisation : exactitude, définitions accessibles, exemples proportionnés, analogies signalées et sources pour approfondir.
+- Récit documentaire : chronologie et personnages fondés sur des sources; distinguer faits, témoignages et reconstitutions.
 
-## Méthode de production
-Valider architecture et voix éditoriale; établir une fiche par chapitre; rédiger par unités; maintenir un registre des notions, noms, chiffres et sources; contrôler les répétitions; effectuer une relecture globale de cohérence.
+Aucune architecture ni aucun ordre des éléments finaux n'est universel. Ne pas imposer systématiquement préface, glossaire, bibliographie, index ou annexes : appliquer les consignes éditoriales et l'utilité réelle.
 
-## Droits et exactitude
-Ne pas reproduire de longs passages protégés; demander les autorisations nécessaires pour images, tableaux et extraits. Ne pas inventer témoignages, citations, références ou faits. Marquer les affirmations à vérifier et les illustrations à obtenir.
+## Production par chapitre
+Pour chaque chapitre, établir une fiche : question traitée, place dans la démonstration, acquis requis, idées et sous-sections, sources nécessaires, exemples, volume cible et lien avec les autres chapitres. Rédiger par unités cohérentes. Maintenir un registre de continuité (noms, dates, concepts, acronymes, chiffres et choix terminologiques). Contrôler les répétitions et l'équilibre général.
 
-## Contrôle éditorial
-Vérifier progression, équilibre, cohérence terminologique, exactitude, transitions, répétitions, lisibilité, sources, droits, index et adéquation à la promesse éditoriale. Les éléments non rédigés ou non vérifiés doivent rester identifiés.
+## Preuves, exactitude et droits
+Distinguer faits, interprétations, hypothèses, opinions et recommandations. Ne jamais inventer citations, témoignages, chiffres, références, pages, DOI ou résultats. Marquer [SOURCE À VÉRIFIER] plutôt que compléter par supposition. Ne pas prétendre avoir consulté une source non lue. Ne pas reproduire de longs passages protégés; vérifier les droits des images, cartes, tableaux, extraits et traductions. Protéger les données personnelles et ne pas fabriquer de préface, recommandation ou témoignage au nom d'une personne.
+
+## Contrôle éditorial final
+Contrôler promesse/lectorat, progression, équilibre des chapitres, exactitude, preuves, citations, répétitions, transitions, terminologie, lisibilité, légendes, droits, références, index et conformité au contrat éditorial. Effectuer séparément relecture de fond, linguistique et factuelle. Livrer la liste des points non résolus; ne déclarer le manuscrit prêt à publier que si les contrôles requis sont terminés.
