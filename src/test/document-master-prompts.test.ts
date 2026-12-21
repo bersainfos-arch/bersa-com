@@ -16,6 +16,10 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentMasterPrompt('rapport_pro')).toContain('RAPPORT D\'ÉTUDE');
     expect(getDocumentMasterPrompt('ebook_livre')).toContain('LIVRE, MANUEL OU OUVRAGE');
     expect(getDocumentMasterPrompt('business_plan')).toContain('BUSINESS PLAN');
+    expect(getDocumentMasterPrompt('projet_pro')).toContain('BUSINESS PLAN');
+    expect(getDocumentMasterPrompt('compte_rendu')).toContain('DOCUMENT ADMINISTRATIF');
+    expect(getDocumentMasterPrompt('expose_acad')).toContain('SUPPORT PÉDAGOGIQUE');
+    expect(getDocumentMasterPrompt('guide_pratique')).toContain('LIVRE, MANUEL OU OUVRAGE');
   });
 
   it('charge le prompt des supports visuels sans réutiliser un prompt générique', () => {
