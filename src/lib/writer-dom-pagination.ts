@@ -74,7 +74,21 @@ export function measureEditorPaginationFragments(
     if (!rects.length) {
       const from = editor.view.posAtDOM(element, 0);
       const to = editor.view.posAtDOM(element, element.childNodes.length);
-      if (Number.isInteger(from) && Number.isInteger(to) && to > from) {
+      // Un paragraphe vide est un contenu valide dans Word. ProseMirror ne lui
+      // donne aucune plage de texte interne : on couvre donc ses deux positions
+      // de bordure, sans inventer de caractère ni le classer comme élément perdu.
+      if (element.matches("p, h1, h2, h3, h4, h5, h6") && !element.textContent?.length && Number.isInteger(from)) {
+        const style = getComputedStyle(element);
+        const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.4 || 20;
+        fragments.push({
+          blockId: `empty-textblock-${blockIndex}`,
+          from: Math.max(0, from - 1),
+          to: from + 1,
+          height: Math.max(0, element.getBoundingClientRect().height || lineHeight),
+          kind: "paragraph-line",
+          ...(pendingManualBreak ? { breakBefore: true } : {}),
+        });
+      } else if (Number.isInteger(from) && Number.isInteger(to) && to > from) {
         measuredText += editor.view.state.doc.textBetween(from, to, "", "");
         fragments.push({
           blockId: `block-${blockIndex}`,
