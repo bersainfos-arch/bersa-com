@@ -153,6 +153,7 @@ export function EditorRibbon({
     const names = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).map(el => el.dataset["bookmark"]);
     if (!names.length) { toast.info("Aucun signet dans le document"); return; }
     const name = window.prompt("Signet à ouvrir : " + names.join(", "), names[0]);
+    if (name === null) return;
     const target = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).find(el => el.dataset["bookmark"] === name);
     if (target) { target.scrollIntoView({ block: "center" }); toast.success(`Signet « ${name} » ouvert.`); } else toast.error("Ce signet n’existe plus dans le document.");
   };
