@@ -86,7 +86,11 @@ export function parseGeneratedPlan(raw: string): PlanSection[] {
     if (!title) return;
     const rawLevel = typeof candidate === "string" ? 1 : Number(candidate.level ?? 1);
     const level = Number.isInteger(rawLevel) ? Math.min(6, Math.max(1, rawLevel)) : 1;
-    while (hierarchy.length && hierarchy[hierarchy.length - 1].level >= level) hierarchy.pop();
+    let parent = hierarchy[hierarchy.length - 1];
+    while (parent && parent.level >= level) {
+      hierarchy.pop();
+      parent = hierarchy[hierarchy.length - 1];
+    }
     const id = makeId(index, title);
     const parentId = hierarchy[hierarchy.length - 1]?.id ?? null;
     const section: PlanSection = { id, title, level, parentId, order: sections.length };
