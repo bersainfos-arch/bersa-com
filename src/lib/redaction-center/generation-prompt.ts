@@ -34,6 +34,16 @@ export function buildGenerationPrompt(
     `CONSIGNES DU FORMULAIRE : ${data.instructions || 'Aucune consigne complémentaire.'}`,
     `SECTIONS DEMANDÉES : ${data.selectedSections.join(', ') || 'document complet'}`,
     masterPrompt ? `PROMPT MAÎTRE SPÉCIFIQUE AU DOCUMENT — CONSIGNE DE RÉFÉRENCE :\n${masterPrompt}` : '',
+    `CONTRAT D'EXÉCUTION INTELLIGENTE :
+- Appliquer le prompt maître correspondant au type exact; ne pas mélanger les règles d'autres genres.
+- Déduire le sous-type, le destinataire, le niveau et le contexte à partir des informations fiables déjà fournies.
+- Ne demander une précision que si une information manquante change substantiellement la structure, la méthode, la conformité ou le sens; sinon poursuivre en signalant [À CONFIRMER].
+- Adapter le plan au document, aux consignes locales et aux sections sélectionnées; distinguer exigences confirmées et recommandations.
+- Pour chaque affirmation importante, préserver la traçabilité vers les sources, pièces ou données; distinguer faits, hypothèses, interprétations et recommandations.
+- Détecter contradictions, répétitions, lacunes et chiffres incohérents; corriger ce qui peut l'être sans inventer.
+- Respecter strictement le plan approuvé et le périmètre de la rubrique en cours.
+- Ne jamais prétendre qu'une source, une donnée, une signature, une autorisation ou une validation a été vérifiée si aucune preuve n'est fournie.`,
+
   ];
 
   if (phase === 'plan' || action === 'plan' || action === 'reformulate_plan') {
