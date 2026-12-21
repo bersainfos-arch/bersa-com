@@ -130,7 +130,7 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
 
   const hasBody = bodyParts.length > 0 && bodyParts.every(p => p.completed && p.content.trim().length > 0);
   // Dès qu'un document comporte un corps, une rubrique références est obligatoire.
-  const hasRefs = referenceParts.length > 0 && referenceParts.every(p => p.completed && hasUsableBibliography(p.content));
+  const hasRefs = referenceParts.length === 0 || referenceParts.every(p => p.completed && hasUsableBibliography(p.content));
   const hasAnnexes = annexParts.length === 0 || annexParts.every(p => p.completed && p.content.trim().length > 0);
   return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
 }
@@ -154,8 +154,8 @@ export function finalizationIssues(parts: GenerationPart[], targetWords = 0): st
   if (conclusionIndex >= 0 && conclusionIndex !== body.length - 1) {
     issues.push('La conclusion doit être la dernière partie du corps du document.');
   }
-  if (!references?.completed || !hasUsableBibliography(references.content)) {
-    issues.push('La bibliographie doit être terminée et contenir au moins une référence bibliographique exploitable avant la finalisation.');
+  if (references && (!references.completed || !hasUsableBibliography(references.content))) {
+    issues.push('La bibliographie prévue par le type de document doit être terminée et contenir au moins une référence exploitable.');
   }
   if (annexes.some(p => !p.completed || !p.content.trim())) {
     issues.push('Les annexes doivent être terminées avant la finalisation.');
@@ -175,7 +175,8 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
   const volumeOk = targetWords <= 0 || wordCount >= targetWords;
   const introText = body.find(p => /^introduction\b/i.test(p.title))?.content ?? '';
   const methodologyOk = !requireMethodology || (/\bm[ée]thodes?\b/i.test(introText) && /\btechniques?\b/i.test(introText));
-  const referencesOk = parts.some(p => p.kind === 'references') && parts.filter(p => p.kind === 'references').every(p => p.completed && hasUsableBibliography(p.content));
+  const referenceParts = parts.filter(p => p.kind === 'references');
+  const referencesOk = referenceParts.length === 0 || referenceParts.every(p => p.completed && hasUsableBibliography(p.content));
   const annexesOk = !parts.some(p => p.kind === 'annexes') || parts.filter(p => p.kind === 'annexes').every(p => p.completed);
   const finalOk = parts.some(p => p.kind === 'final' && p.completed);
   const checks = [allBodyComplete, allSectionsDeveloped, volumeOk, methodologyOk, referencesOk && annexesOk && finalOk];
@@ -218,11 +219,19 @@ export function cleanPlanFormatting(text: string): string {
   ).join('\n').trim();
 }
 
-export function ensurePlanEndMatter(text: string, _modelId = ''): string {
+export function requiresBibliography(modelId: string): boolean {
+  return /art_scientifique|memoire|these|dissertation|revue_litterature|protocole_recherche|etude_cas|projet_recherche|business_plan|rapport_pro|rapport_activite/i.test(modelId);
+}
+
+export function ensurePlanEndMatter(text: string, modelId = ''): string {
   const cleaned = cleanPlanFormatting(text);
   const lines = cleaned.split('\n').map(cleanPlanLine).filter(Boolean)
     .filter(line => !/^(?:(?:[IVXLCDM]+|\d+)[.)]\s*)?(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|annexes?|table des mati[eè]res)$/i.test(line));
-  return [...lines, 'BIBLIOGRAPHIE', 'ANNEXES', 'TABLE DES MATIÈRES'].join('\n');
+  const result = [...lines];
+  if (requiresBibliography(modelId)) result.push('BIBLIOGRAPHIE');
+  if (/memoire|these|rapport_stage|protocole_recherche/i.test(modelId)) result.push('ANNEXES');
+  if (/memoire|these|rapport_stage|art_scientifique|protocole_recherche/i.test(modelId)) result.push('TABLE DES MATIÈRES');
+  return result.join('\n');
 }
 
 export function isBibliographyLine(line: string): boolean {
@@ -420,7 +429,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
 
   return [
     ...unique.map((g, i) => part(`section_${i}`, g.title, (/roman/.test(modelId) ? 65 : 55) / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
-    part('references', 'BIBLIOGRAPHIE', 10, 'references'),
+    ...(requiresBibliography(modelId) ? [part('references', 'BIBLIOGRAPHIE', 10, 'references')] : []),
     ...(includeAnnexes ? [part('annexes', 'ANNEXES', 5, 'annexes')] : []),
     part('final', 'TABLE DES MATIÈRES ET CLÔTURE', 5, 'final')
   ];
