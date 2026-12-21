@@ -481,6 +481,10 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
           {filteredFiles.map((file) => (
             <div
               key={file.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => handleOpenDoc(file)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpenDoc(file); } }}
               className="bg-card rounded-lg p-2.5 flex items-center gap-2.5 bg-muted/30 hover:bg-muted/50 cursor-pointer transition-all active:scale-[0.99]"
             >
               {/* Icône avec coin plié */}
