@@ -75,22 +75,29 @@ RÈGLES GÉNÉRALES DE RÉDACTION :
 `;
 
 export function getDocumentStructurePrompt(typeId: string, title: string, academicLevel = '', category = ''): string {
-  if (/rapport_stage/.test(typeId)) {
+  const id = normalizeDocumentPromptKey(typeId);
+  const group = normalizeDocumentPromptKey(category);
+  if (/article|publication_scientifique|scientific_paper/.test(id)) {
+    return `Sujet : "${title}". Type : article scientifique.
+Identifier le genre exact (recherche originale, revue systématique/narrative, étude qualitative, étude de cas, article doctrinal, technique ou méthodologique), la revue cible et ses instructions aux auteurs. Prévoir uniquement les sections pertinentes au genre : titre, résumé, mots-clés, introduction, méthodes/corpus, résultats ou développement analytique, discussion, limites, conclusion, références et déclarations éditoriales. Pour une revue systématique, prévoir stratégie de recherche, critères d'inclusion/exclusion et processus de sélection; pour un article doctrinal, organiser la question juridique, les sources et la démonstration; pour un article technique, décrire dispositif et évaluation reproductible. Ne pas imposer IMRaD aux genres qui ne le suivent pas. Ne jamais inventer résultats, auteurs, revue ou références.`;
+  }
+
+  if (/rapport_stage|stage_report/.test(id)) {
     return `Sujet : "${title}". Type : Rapport de stage.
 Prévois selon le carnet de stage et le guide de l'établissement : introduction et objectifs; organisme et service d'accueil; cadre et durée; missions réellement confiées; activités réalisées; méthodes et outils; résultats/productions; compétences acquises; difficultés; analyse; recommandations réalistes; conclusion; annexes disponibles. La bibliographie et la table des matières ne sont ajoutées que si le guide ou le besoin du rapport les exige. N'invente ni activité, ni présence, ni appréciation, ni attestation.`;
   }
 
-  if (/etude_cas/.test(typeId)) {
+  if (/etude_cas/.test(id)) {
     return `Sujet : "${title}". Type : Étude de cas.
 Construis un plan adapté au cas réel, au mandat et à la discipline. Prévois selon pertinence : délimitation du cas; contexte et données disponibles; critères ou cadre d'analyse; diagnostic; options; recommandations; limites et conclusion. N'invente ni faits, ni données, ni témoignages. Références, pièces annexes et table des matières uniquement si le guide, le mandat ou le besoin les exige. Retourne uniquement les intitulés hiérarchisés.`;
   }
 
-  if (/protocole_recherche|projet_recherche/.test(typeId)) {
+  if (/protocole|projet_recherche|research_proposal/.test(id)) {
     return `Sujet : "${title}". Type : Projet/protocole de recherche.
 Élabore un plan conforme au guide de l'établissement et au type d'étude. Selon pertinence : résumé; contexte et justification; état de la question; problème et questions; objectifs; hypothèses ou propositions si adaptées; cadre conceptuel; méthodologie détaillée; population/corpus et échantillonnage si nécessaires; collecte et analyse; éthique et protection des participants si applicable; limites; faisabilité, calendrier, ressources et budget; résultats attendus et valorisation. Ne rends pas les hypothèses, l'enquête, le consentement ou les annexes artificiellement obligatoires pour toutes les disciplines. Références et table des matières selon le canevas réel. Retourne uniquement les intitulés hiérarchisés.`;
   }
 
-  if (/memoire|dissertation|tfc|travail_fin/.test(typeId)) {
+  if (/memoire|dissertation|tfc|travail_pratique|travail_fin|graduat/.test(id)) {
     return `Sujet : "${title}". Type : ${typeId}.
 Élabore un plan proportionné au niveau et à la discipline. Demande l'établissement, la faculté, le guide officiel, le diplôme exact, le terrain ou corpus et la méthode. Si ces éléments manquent, indique que le plan est provisoire.
 - Ne fixe pas automatiquement deux ou trois chapitres : choisis le nombre et l'architecture selon la démonstration, le volume, la discipline et le canevas local.
@@ -107,37 +114,37 @@ CONCLUSION GÉNÉRALE : réponse à la question; bilan des objectifs; résultats
 Retourne uniquement les intitulés hiérarchisés, un par ligne. Ne fabrique aucune donnée ni exigence institutionnelle.`;
   }
 
-  if (/rapport|compte_rendu|note_synthese/.test(typeId)) {
+  if (/rapport|compte_rendu|note_synthese/.test(id)) {
     return `Sujet : "${title}". Type : rapport ou compte rendu.
 Identifier mandat et destinataire. Prévoir selon le cas : résumé exécutif; contexte et objectifs; périmètre; méthode et pièces consultées; constats factuels; analyse; limites; conclusions; recommandations avec responsable, échéance et indicateur; annexes probantes. Ne pas imposer toutes ces rubriques à un rapport bref. Séparer faits, interprétations et décisions.`;
   }
 
-  if (/ouvrage|livre|ebook|manuel/.test(typeId)) {
+  if (/ouvrage|livre|ebook|manuel/.test(id)) {
     return `Sujet : "${title}". Type : ouvrage/livre/manuel.
 Identifier le genre, le lectorat, la promesse éditoriale, l'éditeur et ses consignes. Préparer note d'intention, résumé, sommaire commenté et fiches de chapitres. Construire une progression propre au genre; ne pas imposer un plan de mémoire. Manuel : objectifs, prérequis, exemples et exercices. Ouvrage scientifique : méthode, démonstration et discussion. Guide : procédures, risques et dépannage. Références, glossaire, index et annexes selon utilité et consignes.`;
   }
 
-  if (/juridique/.test(category) || /contrat_|statuts_|mise_en_demeure|proces_verbal_ag/.test(typeId)) {
+  if (/juridique/.test(group + '_' + id) || /contrat|statuts|mise_en_demeure|proces_verbal_ag|requete|conclusions/.test(id)) {
     return `Sujet : "${title}". Type : document juridique.
 Identifier la juridiction et le régime applicables, puis choisir la structure adaptée au document : contrat, statuts, mise en demeure, procès-verbal ou consultation. Présenter les faits et parties uniquement à partir des informations fournies; distinguer clauses, fondements, obligations, délais et risques. Vérifier les textes RDC/OHADA et leur version avant toute affirmation. Ne jamais inventer signature, numéro, décision, qualité ou article de loi. Signaler [À VÉRIFIER] si la source normative manque.`;
   }
 
-  if (/administratif/.test(category) || /lettre_|note_de_service|convocation|circulaire/.test(typeId)) {
+  if (/administratif|correspondance/.test(group + '_' + id) || /lettre|note_de_service|convocation|circulaire|proces_verbal/.test(id)) {
     return `Sujet : "${title}". Type : document administratif.
 Identifier administration, émetteur, destinataire, compétence, objet et modèle officiel. Choisir la structure adaptée : lettre, note de service, note de synthèse, procès-verbal, compte rendu, rapport, circulaire, convocation ou recours. Ne jamais imposer introduction, chapitres ou bibliographie à une correspondance administrative. Ne jamais inventer signature, cachet, référence, décision, quorum, date ou fondement juridique. Marquer les champs manquants [À COMPLÉTER].`;
   }
 
-  if (/business|plan_affaires|projet_entreprise/.test(typeId)) {
+  if (/business|plan_affaires|projet_entreprise/.test(id)) {
     return `Sujet : "${title}". Type : plan d'affaires/projet.
 Prévoir selon le projet : résumé exécutif; promoteur et équipe; problème/opportunité; proposition de valeur; marché et segments; concurrence; modèle économique; stratégie commerciale; opérations; ressources humaines; cadre juridique/fiscal à vérifier; risques; mise en œuvre; prévisions financières, hypothèses, trésorerie, seuil de rentabilité et scénarios. Ne pas inventer données de marché ou coûts : distinguer sources, hypothèses et estimations.`;
   }
 
-  if (/support_pedagogique|syllabus|fiche_cours|module/.test(typeId)) {
+  if (/support_pedagogique|syllabus|fiche_cours|module|lesson_plan|teaching_material/.test(id)) {
     return `Sujet : "${title}". Type : support pédagogique.
 Identifier public, niveau, durée, programme et compétences. Structurer selon le livrable : syllabus, fiche de cours, séquence, module, leçon, TD/TP ou évaluation. Aligner objectifs mesurables, contenus, activités, ressources et évaluations. Ajouter consignes, corrigés ou barèmes lorsque demandés; ne pas transformer le support en mémoire.`;
   }
 
-  if (/these/.test(typeId)) {
+  if (/these/.test(id)) {
     return `Sujet : "${title}". Type : Thèse de doctorat.
 Élabore un plan doctoral complet, original, démonstratif et adapté à la discipline, à la nature de la recherche et aux règles de l'établissement. Le plan doit permettre de démontrer une contribution scientifique identifiable, et non simplement d'accumuler des chapitres.
 
