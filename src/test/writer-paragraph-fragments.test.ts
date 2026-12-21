@@ -1,0 +1,45 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { splitTextblockPreservingMarks } from "@/lib/writer-paragraph-fragments";
+
+describe("fragments de paragraphes Writer", () => {
+  let editor: Editor | null = null;
+
+  afterEach(() => {
+    editor?.destroy();
+    editor = null;
+  });
+
+  it("préserve l'ordre des caractères et les marques lors d'une coupure", () => {
+    const element = document.createElement("div");
+    editor = new Editor({ element, extensions: [StarterKit] });
+    const paragraph = editor.schema.nodes.paragraph.create(null, [
+      editor.schema.text("AB", [editor.schema.marks.bold.create()]),
+      editor.schema.text("CD", [editor.schema.marks.italic.create()]),
+    ]);
+
+    const split = splitTextblockPreservingMarks(paragraph, 3);
+
+    expect(split.before.textContent).toBe("ABC");
+    expect(split.after.textContent).toBe("D");
+    expect(split.before.child(0).marks.map(mark => mark.type.name)).toContain("bold");
+    expect(split.before.child(1).marks.map(mark => mark.type.name)).toContain("italic");
+    expect(split.after.child(0).marks.map(mark => mark.type.name)).toContain("italic");
+    expect(split.before.copy(split.before.content.append(split.after.content)).eq(paragraph)).toBe(true);
+  });
+
+  it("refuse les positions hors bloc et les blocs non textuels", () => {
+    const element = document.createElement("div");
+    editor = new Editor({ element, extensions: [StarterKit] });
+    const paragraph = editor.schema.nodes.paragraph.create(null, editor.schema.text("ABC"));
+    const heading = editor.schema.nodes.heading.create({ level: 2 }, editor.schema.text("ABC"));
+
+    expect(() => splitTextblockPreservingMarks(paragraph, 0)).toThrow(RangeError);
+    expect(() => splitTextblockPreservingMarks(paragraph, 3)).toThrow(RangeError);
+    expect(() => splitTextblockPreservingMarks(heading, 1)).not.toThrow();
+    expect(() => splitTextblockPreservingMarks(editor!.schema.nodes.doc.create(), 0)).toThrow(
+      "Le nœud à diviser doit être un bloc de texte.",
+    );
+  });
+});
