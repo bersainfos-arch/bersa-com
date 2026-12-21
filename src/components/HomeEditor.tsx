@@ -828,7 +828,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       word_count: editor.getText().trim().split(/\s+/).filter(Boolean).length,
     }).select("id").single();
     if (issue || !data) { toast.error(issue?.message ?? "Sauvegarde impossible."); return; }
-    nav({ to: "/editeur/$id", params: { id: data.id } });
+    nav({ to: "/lecteur/$id", params: { id: data.id } });
   }
 
   async function toggleRecord() {
