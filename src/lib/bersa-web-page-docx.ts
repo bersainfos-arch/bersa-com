@@ -1,4 +1,4 @@
-import { Document, Packer, Paragraph, TextRun } from "docx";
+import { Document, Packer, Paragraph, TextRun } from "docx";\nimport { BERSA_MAX_DOCUMENT_CHARACTERS } from "../../bersa-ai/model/document-limits";
 
 /**
  * Capture le texte exploitable d'une page publique dans un DOCX.
@@ -51,8 +51,8 @@ export async function createBersaWebPageDocx(
   if (totalExtractedCharacters < 200) {
     throw new Error("La page ne contient pas 200 caractères de texte exploitable. Ouvrez la source originale et vérifiez son contenu avant l'enregistrement.");
   }
-  if (totalExtractedCharacters > 1_000_000) {
-    throw new Error("La page dépasse la limite de 1 000 000 caractères. Aucun contenu tronqué ne sera enregistré.");
+  if (totalExtractedCharacters > BERSA_MAX_DOCUMENT_CHARACTERS) {
+    throw new Error("La page dépasse la limite de 10 000 000 caractères. Aucun contenu tronqué ne sera enregistré.");
   }
 
   const linkLines = Array.from(parsed?.body.querySelectorAll("a[href]") || []).flatMap((anchor) => {
@@ -81,8 +81,8 @@ export async function createBersaWebPageDocx(
     title || parsed?.title || "Publication Web", "Source originale : " + sourceUrl,
     ...metaLines, ...structuredDataLines, pageText, ...imageLines, ...linkLines,
   ].join("\n");
-  if (completeCaptureText.length > 1_000_000) {
-    throw new Error("La page et ses éléments annexes dépassent 1 000 000 caractères. Aucun contenu tronqué ne sera enregistré.");
+  if (completeCaptureText.length > BERSA_MAX_DOCUMENT_CHARACTERS) {
+    throw new Error("La page et ses éléments annexes dépassent 10 000 000 caractères. Aucun contenu tronqué ne sera enregistré.");
   }
 
   const paragraphs = [
