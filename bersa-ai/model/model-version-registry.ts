@@ -8,7 +8,10 @@ import { decodeBersaArtifactManifest, type BersaArtifactStore, verifyBersaArtifa
 export type BersaModelVersionStatus = "candidate" | "validated" | "active" | "archived";
 
 export interface BersaModelValidationReport {
+  /** Integrity/reproducibility result; not by itself a model-quality approval. */
   readonly passed: boolean;
+  /** True only after an explicit research-team quality policy has passed. */
+  readonly promotionEligible: boolean;
   readonly evaluatedAt: string;
   readonly validationExamples: number;
   readonly validationLoss: number;
@@ -129,7 +132,7 @@ function validateTimestamp(value: string, label: string): void {
 function validatePassingReport(report: BersaModelValidationReport): void {
   // Admission requires real, non-empty held-out evidence and coverage.
   // Loss/perplexity remain diagnostics; do not impose arbitrary sample or score cutoffs.
-  if (!report || report.passed !== true
+  if (!report || report.passed !== true || typeof report.promotionEligible !== "boolean"
     || !Number.isSafeInteger(report.validationExamples) || report.validationExamples < 1
     || !Number.isFinite(report.validationLoss) || report.validationLoss < 0
     || !Number.isFinite(report.validationPerplexity) || report.validationPerplexity < 1
@@ -304,8 +307,9 @@ export async function promoteBersaModelVersion(
 ): Promise<BersaActiveModelPointer> {
   const versionId = validateId(versionIdValue, "Version ID");
   const candidate = await readVersion(store, versionId);
-  if (candidate.status !== "validated" || !candidate.validation?.passed) {
-    throw new Error("Only a validated BERSA model version can be promoted.");
+  if (candidate.status !== "validated" || !candidate.validation?.passed
+    || candidate.validation.promotionEligible !== true) {
+    throw new Error("BERSA promotion requires a validated candidate and an explicit passing model-quality gate.");
   }
   validatePassingReport(candidate.validation);
   validateTimestamp(changedAt, "Activation timestamp");
