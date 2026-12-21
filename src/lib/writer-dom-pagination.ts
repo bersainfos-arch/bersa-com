@@ -40,21 +40,15 @@ export function measureEditorPaginationFragments(
     (node): node is HTMLElement => node instanceof HTMLElement && !node.classList.contains("auto-page-gap"),
   );
 
+  let pendingManualBreak = false;
+
   topLevel.forEach((element, blockIndex) => {
     if (element.matches(".page-break")) {
-      const pos = editor.view.posAtDOM(element, 0);
-      fragments.push({
-        blockId: `manual-break-${blockIndex}`,
-        from: Math.max(0, pos),
-        to: Math.max(0, pos + 1),
-        height: 0,
-        kind: "block",
-        breakBefore: true,
-      });
+      pendingManualBreak = true;
       return;
     }
 
-    const rows = element.matches("table") ? Array.from(element.querySelectorAll("tr")) : [];
+    const rows = Array.from(element.querySelectorAll("tr"));
     if (rows.length) {
       rows.forEach((row, rowIndex) => {
         const rect = row.getBoundingClientRect();
@@ -88,7 +82,7 @@ export function measureEditorPaginationFragments(
           from,
           to,
           height: elementHeight(element),
-          kind: element.matches("p, h1, h2, h3, h4, h5, h6") ? "paragraph-line" : "block",
+          kind: element.matches("p, h1, h2, h3, h4, h5, h6") ? "paragraph-line" : "block",\n          ...(pendingManualBreak ? { breakBefore: true } : {}),
         });
       } else {
         unmappedElements++;
