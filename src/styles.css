@@ -125,7 +125,7 @@
   min-height: 320px;
   overflow-y: auto;
   overflow-x: hidden;
-  background-color: hsl(var(--muted) / 0.6);
+  background-color: var(--editor-desk, #e6edf5);
   padding: 8px 10px 110px 10px; /* Espace réduit à 8px en haut */
   display: flex;
   flex-direction: column;
@@ -1246,9 +1246,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
   p { line-height: 1.55; }
 }
+/* Le bureau Writer garde sa teinte propre ; seule la feuille reste blanche. */
 .home-paper-desk,
 .bersa-writer-workspace {
-  background: #ffffff !important;
+  background-color: var(--editor-desk, #e6edf5) !important;
   background-image: none !important;
 }
 .bersa-writer-ruler,
