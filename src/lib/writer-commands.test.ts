@@ -9,9 +9,10 @@ describe("commandes de paragraphe BERSA Writer", () => {
     const editor = new Editor({ extensions: [StarterKit, WriterLayout, ParagraphIndent], content: "<p>Texte de test</p>" });
     try {
       editor.commands.setTextSelection(2);
-      expect(setParagraphLayout(editor, { paragraphLine: "1.5", paragraphSpacing: "8pt" })).toBe(true);
+      expect(setParagraphLayout(editor, { paragraphLine: "1.5", paragraphSpacing: "8pt", paragraphBefore: "4pt" })).toBe(true);
       expect(editor.getJSON().content?.[0]?.attrs?.["paragraphLine"]).toBe("1.5");
       expect(editor.getJSON().content?.[0]?.attrs?.["paragraphSpacing"]).toBe("8pt");
+      expect(editor.getJSON().content?.[0]?.attrs?.["paragraphBefore"]).toBe("4pt");
     } finally { editor.destroy(); }
   });
 
