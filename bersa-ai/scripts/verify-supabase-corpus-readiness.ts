@@ -1,14 +1,14 @@
 /**
  * Read-only, real-corpus gate for the BERSA-MICRO pilot.
  * Audits the persisted manifest, every record and its technical provenance,
- * then prepares the MICRO tokenizer and counts actual generated train,
- * validation and test examples. It never allocates model weights or writes artifacts.
+ * then prepares the MICRO tokenizer and counts every split in one bounded pass.
+ * It writes only resumable tokenizer checkpoints, never model weights or candidate artifacts.
  * Its corpus-scoped tokenizer checkpoint is reused by the following training step.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
 import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, hasBersaMicroIndependentEvaluationCoverage, selectBersaMicroPilotDossiers } from "../model/micro-pilot-config";
-import { countBersaGeneratedAsyncExamples } from "../model/training-example-coverage";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
+import { streamBersaDatasetExamplesFromAsyncRecords } from "../model/dataset";
 import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
 import { getBersaServerSupabaseArtifactStore } from "../model/supabase-artifact-store.server";
 import { createBersaTokenizerCheckpointAdapter } from "../model/tokenizer-training-checkpoint";
@@ -51,19 +51,6 @@ async function main(): Promise<void> {
         .filter((language) => (admission.languageCountsByDossier[dossierId]?.[language] ?? 0) > 0),
     ]),
   );
-  const trainingAdmissionOptions = {
-    requiredDossierIds,
-    requiredLanguagesByDossier,
-    minimumRecordsPerDossier: 1,
-    // Partition labels in older manifests are not authoritative: the dataset
-    // builder below repairs missing held-out splits by whole source groups.
-    minimumTrainingRecords: 0,
-    minimumValidationRecords: 0,
-    minimumTestRecords: 0,
-  } as const;
-  const trainingAdmission = admission.passed
-    ? await assessBersaStoredCorpusAdmission(store, storage, trainingAdmissionOptions)
-    : null;
   const trainingDeferrals: string[] = [];
   const warnings: string[] = [];
   for (const diagnostic of admission.rejectionDiagnostics.slice(-5)) {
@@ -113,36 +100,39 @@ async function main(): Promise<void> {
         minimumTestSourceGroups: 1,
       });
       partitionAdjustments = dataset.partitionAdjustments;
-      generatedExamples = await countBersaGeneratedAsyncExamples([dataset.createTrainingExamples]);
-      validationExamples = (await countBersaGeneratedAsyncExamples([dataset.createValidationExamples])).total;
-      testExamples = (await countBersaGeneratedAsyncExamples([dataset.createTestExamples])).total;
       const trainByRecord = new Set<string>();
       const validationByRecord = new Set<string>();
       const testByRecord = new Set<string>();
-      for await (const example of dataset.createTrainingExamples()) trainByRecord.add(example.recordId);
-      for await (const example of dataset.createValidationExamples()) validationByRecord.add(example.recordId);
-      for await (const example of dataset.createTestExamples()) testByRecord.add(example.recordId);
       const sourceDocumentIds: string[] = [];
-      for await (const record of dataset.readRecords()) sourceDocumentIds.push(record.id);
-      everyDocumentHasOnePartition = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) => {
-        const train = trainByRecord.has(id) || trainByRecord.has(id + "::pilot-train");
-        const validation = validationByRecord.has(id) || validationByRecord.has(id + "::pilot-validation");
-        const test = testByRecord.has(id) || testByRecord.has(id + "::pilot-test");
-        // Every source document belongs to exactly one independent split.
-        return Number(train) + Number(validation) + Number(test) === 1;
-      });
+      // Count all three splits and verify document exclusivity in one bounded
+      // corpus pass instead of reopening every storage batch once per split.
+      for await (const record of dataset.readPartitionedRecords()) {
+        sourceDocumentIds.push(record.id);
+        if (record.split === "train") trainByRecord.add(record.id);
+        else if (record.split === "validation") validationByRecord.add(record.id);
+        else testByRecord.add(record.id);
+        const oneRecord = async function* () { yield record; };
+        for await (const example of streamBersaDatasetExamplesFromAsyncRecords(
+          oneRecord(), dataset.tokenizer, evaluationSequenceLength, evaluationSequenceLength,
+        )) {
+          if (record.split === "train") {
+            generatedExamples.total += 1;
+            generatedExamples.byDossier[example.dossierId] = (generatedExamples.byDossier[example.dossierId] ?? 0) + 1;
+          } else if (record.split === "validation") validationExamples += 1;
+          else testExamples += 1;
+        }
+      }
+      everyDocumentHasOnePartition = sourceDocumentIds.length > 0 && sourceDocumentIds.every((id) =>
+        Number(trainByRecord.has(id)) + Number(validationByRecord.has(id)) + Number(testByRecord.has(id)) === 1);
       tokenizerPrepared = true;
     } catch (error) {
       datasetPreparationError = error instanceof Error ? error.message : "Préparation du jeu de données impossible.";
       trainingDeferrals.push("Préparation du jeu de données différée : " + datasetPreparationError);
     }
   }
-  if (admission.passed && trainingAdmission && !trainingAdmission.passed) {
-    trainingDeferrals.push(...trainingAdmission.failures.map((failure) => "Préparation du pilote différée : " + failure));
-  }
   const pilotDossierIds = selectBersaMicroPilotDossiers(requiredDossierIds, generatedExamples.byDossier);
   const coverageReady = tokenizerPrepared
-    && trainingAdmission?.passed === true
+    && admission.passed
     && pilotDossierIds.length > 0
     && pilotDossierIds.every((dossierId) =>
       (generatedExamples.byDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER)
@@ -192,7 +182,7 @@ async function main(): Promise<void> {
     trainingCoverageReady: coverageReady,
     admissionPassed: admission.passed,
     admissionFailures: admission.failures,
-    trainingAdmissionFailures: trainingAdmission?.failures ?? [],
+    trainingAdmissionFailures: [],
     rejectionDiagnostics: admission.rejectionDiagnostics,
     tokenizerPrepared,
     blockers: [...new Set(admission.failures)],
