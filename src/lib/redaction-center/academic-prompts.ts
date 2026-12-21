@@ -336,7 +336,8 @@ export function sectionDirectives(
 ): string {
   const citationRule = formatCitationStyleInstruction(citationStyle);
   const compactDocument = /lettre_|note_de_service|convocation|attestation|certificat|demission|cv_|affiche_|flyer_|invitation_|carte_visite/.test(documentTypeId)
-    || documentCategory === 'administratif';
+    || documentCategory === 'administratif'
+    || (documentCategory === 'juridique' && !/memoire|these|tfc|dissertation/.test(documentTypeId));
 
   const common = `RÈGLES DE FOND ET DE FORME :
 - ${compactDocument ? "Respecte la longueur utile au genre et à la fonction du document ; ne force aucune cible universitaire de mots ou de pages." : `Atteins une cible de ${targetWords} mots réels pour ce bloc (hors titres). Ne t'arrête pas avant d'avoir atteint au minimum cette cible ; vise une marge maximale de 2 % au-dessus.`}
