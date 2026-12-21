@@ -104,7 +104,7 @@ export function SubscriptionManager() {
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold">Demandes d'abonnement</h2>
+        <h2 className="text-xl font-semibold">Demandes d'abonnement</h2>
         <Button size="sm" variant="ghost" onClick={() => void load()}>
           <RefreshCw className="mr-1 h-4 w-4" /> Actualiser
         </Button>
@@ -119,7 +119,7 @@ export function SubscriptionManager() {
           const who = profiles[s.user_id];
           const name = who ? `${who.first_name} ${who.last_name}`.trim() : s.user_id.slice(0, 8);
           return (
-            <div key={s.id} className="rounded-xl border bg-card p-4">
+            <div key={s.id} className="rounded-xl bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="font-semibold">
