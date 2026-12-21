@@ -29,7 +29,7 @@ export function sanitizeDocumentHtml(html: string) {
   return doc.body.innerHTML;
 }
 export async function importDocumentFile(file: File): Promise<{ html: string }> {
-  if (/\\.(png|jpe?g|webp)$/i.test(file.name)) {
+  if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
