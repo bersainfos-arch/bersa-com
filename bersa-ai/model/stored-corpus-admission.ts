@@ -1,3 +1,4 @@
+import { BERSA_MAX_DOCUMENT_CHARACTERS } from "./document-limits";
 /**
  * Streaming admission audit for durable BERSA dossier corpora.
  * Reads one persisted batch at a time; never assembles the full text corpus.
@@ -58,7 +59,7 @@ export async function assessBersaStoredCorpusAdmission(
   options: BersaStoredCorpusAdmissionOptions = {},
 ): Promise<BersaStoredCorpusAdmissionReport> {
   const minimum = options.minimumRecordsPerDossier ?? BERSA_MIN_RECORDS_PER_DOSSIER;
-  const maxChars = options.maximumCharactersPerRecord ?? 1_000_000;
+  const maxChars = options.maximumCharactersPerRecord ?? BERSA_MAX_DOCUMENT_CHARACTERS;
   const minimumTraining = options.minimumTrainingRecords ?? 1;
   const minimumValidation = options.minimumValidationRecords ?? 1;
   const minimumTest = options.minimumTestRecords ?? 1;
