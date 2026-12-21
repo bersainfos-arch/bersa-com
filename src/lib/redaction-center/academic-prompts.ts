@@ -16,18 +16,7 @@ RÈGLES GÉNÉRALES DE RÉDACTION :
 export function getDocumentStructurePrompt(typeId: string, title: string): string {
   if (/rapport_stage/.test(typeId)) {
     return `Sujet : "${title}". Type : Rapport de stage.
-INTRODUCTION GÉNÉRALE
-I. Présentation de l'organisme d'accueil
-II. Présentation du service et du cadre du stage
-III. Objectifs et méthodologie du stage
-IV. Activités et missions réalisées
-V. Analyse des acquis, difficultés et compétences développées
-VI. Recommandations et perspectives
-CONCLUSION GÉNÉRALE
-BIBLIOGRAPHIE
-ANNEXES (1 à 2 pages : fiches techniques ou attestations)
-TABLE DES MATIÈRES
-Construis des sous-titres adaptés. Uniquement les intitulés numérotés, un par ligne.`;
+Prévois selon le carnet de stage et le guide de l'établissement : introduction et objectifs; organisme et service d'accueil; cadre et durée; missions réellement confiées; activités réalisées; méthodes et outils; résultats/productions; compétences acquises; difficultés; analyse; recommandations réalistes; conclusion; annexes disponibles. La bibliographie et la table des matières ne sont ajoutées que si le guide ou le besoin du rapport les exige. N'invente ni activité, ni présence, ni appréciation, ni attestation.`;
   }
 
   if (/etude_cas/.test(typeId)) {
@@ -307,22 +296,22 @@ export function sectionDirectives(
 INTRODUCTION GÉNÉRALE :
 - Ouvre l'introduction par un premier paragraphe de cadrage général annonçant l'objet de recherche.
 - I. CONTEXTE ET ÉTAT DE LA QUESTION :
-  * Développe un véritable état de la question doctrinalement étayé en au moins 5 à 7 paragraphes riches.
-  * Mobilise impérativement entre 4 et 6 auteurs majeurs de référence ayant déjà abordé la question dans la discipline.
-  * Confronte les convergences et les divergences doctrinales entre ces auteurs.
-  * Termine impérativement l'état de la question par un paragraphe mettant en relief la PARTICULARITÉ, L'ORIGINALITÉ ET L'APPORT PROPRE DU PRÉSENT TRAVAIL.
+  * Présente les travaux antérieurs réellement identifiés et pertinents, avec un niveau de détail proportionné au diplôme et au genre.
+  * Mobilise uniquement les auteurs et sources effectivement identifiés; ne fabrique pas un quota d'auteurs pour remplir la section.
+  * Compare les convergences, divergences, limites et lacunes lorsque la littérature disponible le permet.
+  * Distingue clairement ce qui est établi, ce qui reste débattu et l'apport que le travail entend vérifier.
 - II. PROBLÉMATIQUE :
   * Développe en plusieurs paragraphes : constat de départ, contradiction ou vide juridique/scientifique, question principale de recherche et questions secondaires.
 - III. HYPOTHÈSES DE RECHERCHE :
-  * Formule avec rigueur l'hypothèse principale et les hypothèses opérationnelles.
+  * Formule des hypothèses seulement si elles sont pertinentes et exigées par la démarche; sinon présente les questions, propositions ou axes d'analyse adaptés.
 - IV. CHOIX ET INTÉRÊTS DU SUJET :
   * Débute par un chapeau annonçant le choix et les trois dimensions d'intérêt (théorique, pratique, social).
 - V. DÉLIMITATION DU SUJET :
   * Débute par un chapeau annonçant les délimitations (spatiale, temporelle, matérielle).
 - VI. MÉTHODES ET TECHNIQUES DE RECHERCHE :
   * Débute par un chapeau général.
-  * A. Méthodes de recherche (avec chapeau introductif et 3 méthodes développées).
-  * B. Techniques de recherche (avec chapeau introductif et 3 techniques développées).
+  * Présente la ou les méthodes réellement retenues et justifie leur adéquation à la question.
+  * Décris uniquement les techniques et instruments effectivement prévus ou utilisés; n'impose aucun nombre minimal.
 - VII. DIFFICULTÉS RENCONTRÉES :
   * Analyse des contraintes documentaires ou de terrain et solutions apportées.
 - Dernier paragraphe de l'introduction : rédige directement un paragraphe de liaison fluide qui présente brièvement l'enchaînement logique des chapitres : ${majorTitles.join(' ; ') || 'selon le plan validé'}.
