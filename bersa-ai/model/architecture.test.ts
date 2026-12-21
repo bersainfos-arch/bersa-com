@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BERSA_110M_CONFIG, countBersaParameters, formatParameterCount, validateBersaModelConfig } from "./architecture";
+import { BERSA_110M_CONFIG, BERSA_MICRO_CONFIG, countBersaParameters, formatParameterCount, validateBersaModelConfig } from "./architecture";
 
 describe("BERSA native model architecture contract", () => {
+  it("keeps the CPU pilot vocabulary bounded and aligned with its runtime profile", () => {
+    expect(BERSA_MICRO_CONFIG.vocabularySize).toBe(1_024);
+    expect(BERSA_MICRO_CONFIG.hiddenSize).toBe(32);
+  });
   it("defines a standalone decoder-only Transformer above 100 million parameters", () => {
     const result = countBersaParameters(BERSA_110M_CONFIG);
     expect(result.total).toBeGreaterThan(100_000_000);
