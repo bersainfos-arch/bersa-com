@@ -24,7 +24,7 @@ export interface BersaModelConfig {
 export const BERSA_MICRO_CONFIG: BersaModelConfig = Object.freeze({
   name: "BERSA-MICRO",
   architecture: "decoder-only-transformer",
-  vocabularySize: 32_000,
+  vocabularySize: 1_024,
   hiddenSize: 32,
   layerCount: 2,
   attentionHeadCount: 2,
