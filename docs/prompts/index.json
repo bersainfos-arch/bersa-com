@@ -72,6 +72,11 @@
       "id": "cv-professionnel",
       "label": "CV professionnel et profil de candidature",
       "prompt": "docs/prompts/cv-professionnel/PROMPT.md"
+    },
+    {
+      "id": "communication-visuelle",
+      "label": "Affiche, flyer, invitation et support visuel",
+      "prompt": "docs/prompts/communication-visuelle/PROMPT.md"
     }
   ],
   "automationContract": {
