@@ -99,7 +99,7 @@ export function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Instruction ou procédure", placeholder: "Ex. Mesure à appliquer, responsable, modalités concrètes…" },
     { label: "Date d'effet et suivi", placeholder: "Ex. Entrée en vigueur, échéance, contrôle, contact…" },
   ];
-  if (/proces_verbal|pv_/.test(id) && !/proces_verbal_ag/.test(id)) return [
+  if (/proces_verbal|pv_/.test(id) && !/proces_verbal_ag|pv_assemblee|pv_ag/.test(id)) return [
     { label: "Réunion et organe concerné", placeholder: "Ex. Conseil, assemblée, comité, objet de la séance…" },
     { label: "Date, lieu et participants", placeholder: "Ex. Date, heure, lieu, présidence, secrétaire, présence…" },
     { label: "Ordre du jour et débats", placeholder: "Ex. Points examinés, interventions et documents présentés…" },
