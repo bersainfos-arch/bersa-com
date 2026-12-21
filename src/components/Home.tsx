@@ -491,9 +491,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               className="bg-card rounded-lg p-2 flex items-center gap-2 bg-muted/30 hover:bg-muted/50 cursor-pointer transition-all active:scale-[0.99]"
             >
               {/* Une seule icône : le format réel du fichier */}
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
-                <DocumentFormatIcon format={getDocumentFormat(file.title, file.category)} className="h-10 w-10 rounded-lg" />
-              </span>
+              <DocumentFormatIcon format={getDocumentFormat(file.title, file.category)} className="shrink-0" />
 
               {/* Titre et détails */}
               <Button variant="ghost" onClick={() => handleOpenDoc(file)} className="h-auto flex-1 min-w-0 flex-col items-start p-0 text-left">
