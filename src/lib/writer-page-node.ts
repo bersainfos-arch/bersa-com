@@ -12,7 +12,6 @@ export const WriterPageNode = Node.create({
   group: "block",
   content: "block+",
   defining: true,
-  isolating: true,
 
   addAttributes() {
     return {
