@@ -13,7 +13,7 @@ export interface BersaSupabaseStorageBucket {
   upload(
     path: string,
     file: Blob | Uint8Array,
-    options?: { contentType?: string; upsert?: boolean },
+    options?: { contentType?: string; cacheControl?: string; upsert?: boolean },
   ): Promise<{
     data: unknown;
     error: { message: string } | null;
@@ -85,6 +85,10 @@ export function createBersaSupabaseArtifactStore(
       }
       const { error } = await options.bucket.upload(path, body, {
         contentType,
+        // Immutable model artifacts must not be served from a stale CDN copy.
+        // Versioned paths are unique; zero cache lifetime keeps reads consistent
+        // immediately after publication across Supabase Edge regions.
+        cacheControl: metadata["cache-control"] ?? "0",
         upsert: mutableRegistryRecord,
       });
       if (error) {
