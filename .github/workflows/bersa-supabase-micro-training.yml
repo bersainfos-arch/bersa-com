@@ -4,6 +4,9 @@ on:
   push:
     branches: [icon-512.png]
     paths:
+      - "bersa-ai/model/architecture.ts"
+      - "bersa-ai/model/architecture.test.ts"
+      - "supabase/functions/bersa-micro-inference/shared/architecture.ts"
       - "bersa-ai/model/dataset.ts"
       - "bersa-ai/model/dataset.test.ts"
       - ".github/workflows/bersa-supabase-micro-training.yml"
@@ -72,7 +75,7 @@ jobs:
 
       - name: Exécuter le pilote BERSA-MICRO avec stockage Supabase
         timeout-minutes: 90
-        if: github.event_name == 'workflow_dispatch' && steps.corpus_audit.outputs.training_ready == 'true'
+        if: (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[train-micro]')) && steps.corpus_audit.outputs.training_ready == 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
