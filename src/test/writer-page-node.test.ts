@@ -129,4 +129,35 @@ describe("prototype isolé des feuilles Writer", () => {
       attrs: { pageId: "page-x" },
     });
   });
+  it("gère la suppression d'une sélection couvrant plusieurs feuilles sans invalider le document", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit, WriterPageNode],
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", attrs: { pageId: "delete-1" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Début" }] }] },
+          { type: "writerPage", attrs: { pageId: "delete-2" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Fin" }] }] },
+        ],
+      },
+    });
+
+    const positions: Array<{ from: number; to: number }> = [];
+    editor.state.doc.descendants((node, position) => {
+      if (node.isText) positions.push({ from: position, to: position + node.nodeSize });
+    });
+    expect(positions).toHaveLength(2);
+
+    const selection = TextSelection.create(editor.state.doc, positions[0]!.from, positions[1]!.to);
+    editor.view.dispatch(editor.state.tr.setSelection(selection).deleteSelection());
+
+    expect(() => editor!.state.doc.check()).not.toThrow();
+    expect(editor.state.doc.textContent).toBe("");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node").length).toBeGreaterThan(0);
+    expect(editor.commands.undo()).toBe(true);
+    expect(editor.state.doc.textContent).toBe("DébutFin");
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
 });
