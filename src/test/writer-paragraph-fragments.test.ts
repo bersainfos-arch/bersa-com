@@ -71,4 +71,36 @@ describe("fragments de paragraphes Writer", () => {
       "Le nœud à diviser doit être un bloc de texte.",
     );
   });
+  it("refuse une coupure au milieu d'un caractère Unicode sur deux unités UTF-16", () => {
+    const element = document.createElement("div");
+    editor = new Editor({ element, extensions: [StarterKit] });
+    const paragraph = editor.schema.nodes["paragraph"]!.create(null, editor.schema.text("A😀B"));
+
+    expect(() => splitTextblockPreservingMarks(paragraph, 2)).toThrow(
+      "La coupure ne peut pas séparer les deux unités d'un caractère Unicode.",
+    );
+
+    const split = splitTextblockPreservingMarks(paragraph, 3);
+    expect(split.before.textContent).toBe("A😀");
+    expect(split.after.textContent).toBe("B");
+    expect(joinTextblockFragments(split.before, split.after).eq(paragraph)).toBe(true);
+  });
+
+  it("refuse une coupure à travers un saut de ligne inline atomique", () => {
+    const element = document.createElement("div");
+    editor = new Editor({ element, extensions: [StarterKit] });
+    const paragraph = editor.schema.nodes["paragraph"]!.create(null, [
+      editor.schema.text("Avant"),
+      editor.schema.nodes["hardBreak"]!.create(),
+      editor.schema.text("Après"),
+    ]);
+
+    expect(() => splitTextblockPreservingMarks(paragraph, 6)).toThrow(
+      "La coupure ne peut pas traverser un nœud inline atomique.",
+    );
+    const splitAtBoundary = splitTextblockPreservingMarks(paragraph, 5);
+    expect(splitAtBoundary.before.textContent).toBe("Avant");
+    expect(splitAtBoundary.after.textContent).toBe("Après");
+  });
+
 });
