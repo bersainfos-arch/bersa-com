@@ -1678,3 +1678,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-inline-main-menu { width: 40px; height: 40px; }
   .home-editor .writer-bottom-dock { padding-bottom: max(5px, env(safe-area-inset-bottom)); }
 }
+
+
+/* Commandes iconographiques compactes : cibles tactiles conservées sur mobile. */
+.writer-ribbon-tab { min-width: 44px; min-height: 44px; }
+.writer-tool-row { min-height: 42px; gap: 0.55rem; }
+.writer-tool-row > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.writer-ai-action { min-width: 42px; min-height: 42px; }
+@media (max-width: 419px) {
+  .writer-ribbon-tab { min-width: 44px; padding-inline: 0.55rem; }
+  .writer-ai-action { padding-inline: 0.65rem; }
+  .writer-dock-tools { min-width: 42px; min-height: 42px; justify-content: center; }
+  .writer-dock-hint { display: none; }
+}
