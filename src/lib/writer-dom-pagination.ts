@@ -133,7 +133,13 @@ export function measureEditorPaginationFragments(
   if (Math.abs(rootWidth - geometry.width) > 1) warnings.push("editor-width-does-not-match-page-geometry");
   if (!fragments.length && topLevel.length) warnings.push("no-measurable-editor-fragments");
   if (unmappedElements) warnings.push("measurement-incomplete-no-safe-pagination");
-  const normalizeText = (value: string) => value.replace(/[\s\u200B\uFEFF]+/g, "");
+  // Les retours à la ligne structurels varient selon les blocs mesurés,
+  // mais les espaces horizontaux font partie du contenu : les supprimer
+  // masquerait une perte de séparation entre deux mots.
+  const normalizeText = (value: string) => value
+    .replace(/\r\n?/g, "\n")
+    .replace(/\n+/g, "")
+    .replace(/[\u200B\uFEFF]/g, "");
   const textCoverage = normalizeText(editor.getText()) === normalizeText(measuredText);
   if (!textCoverage) warnings.push("source-text-coverage-mismatch");
 
