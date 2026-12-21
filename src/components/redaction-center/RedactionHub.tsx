@@ -34,7 +34,6 @@ import { RDC_LETTERS } from "@/lib/letter-catalog-rdc";
 import { LETTER_TEMPLATES, letterSheet } from "@/lib/letter-templates";
 import { CvPreview } from "@/components/CvPreview";
 import { DocumentCreationWizard } from "./DocumentCreationWizard";
-import { AcademicThesisModal } from "./AcademicThesisModal";
 
 interface RedactionHubProps {
   onOpenBlank: () => void;
@@ -846,32 +845,16 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
 
       {/* RACCORDEMENT MODALES DE GÉNÉRATION ACADÉMIQUE ET STANDARD */}
       {selectedModelForModal && (
-        selectedModelForModal.id === "memoire_fin_etudes" ||
-        selectedModelForModal.id === "these_doctorat" ||
-        selectedModelForModal.id.includes("memoire") ||
-        selectedModelForModal.id.includes("these") ? (
-          <AcademicThesisModal
-            key={selectedModelForModal.id}
-            model={selectedModelForModal}
-            isOpen={true}
-            onClose={() => setSelectedModelForModal(null)}
-            onStartGeneration={(formData) => {
-              setSelectedModelForModal(null);
-              onStartGeneration(formData);
-            }}
-          />
-        ) : (
-          <DocumentCreationWizard
-            key={selectedModelForModal.id}
-            model={selectedModelForModal}
-            isOpen={true}
-            onClose={() => setSelectedModelForModal(null)}
-            onStartGeneration={(formData) => {
-              setSelectedModelForModal(null);
-              onStartGeneration(formData);
-            }}
-          />
-        )
+        <DocumentCreationWizard
+          key={selectedModelForModal.id}
+          model={selectedModelForModal}
+          isOpen={true}
+          onClose={() => setSelectedModelForModal(null)}
+          onStartGeneration={(formData) => {
+            setSelectedModelForModal(null);
+            onStartGeneration(formData);
+          }}
+        />
       )}
 
     </div>
