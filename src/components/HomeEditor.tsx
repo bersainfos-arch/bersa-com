@@ -55,7 +55,7 @@ import { ArrowUp, Share2,
   Download,
   Folder,
   FileText,
-  Paintbrush,
+  Home,
   Undo2,
   Redo2,
 } from "lucide-react";
@@ -131,7 +131,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   
-  const [dockPanel, setDockPanel] = useState<"improve" | "styles" | "insert" | "tools" | null>(null);
+  const [dockPanel, setDockPanel] = useState<"improve" | "home" | "insert" | "tools" | null>(null);
   
   const [generatedResponse, setGeneratedResponse] = useState("");
   const [showResultCard, setShowResultCard] = useState(false);
@@ -1181,18 +1181,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const paperSize = writerPageSize(settings.format, settings.orientation);
 
-  const applyQuickStyle = (style: "normal" | "title" | "heading1" | "heading2" | "quote") => {
-    if (!editor) return;
-    const chain = editor.chain().focus();
-    if (style === "normal") chain.setParagraph().run();
-    else if (style === "title") chain.setNode("heading", { level: 1 }).run();
-    else if (style === "heading1") chain.setNode("heading", { level: 2 }).run();
-    else if (style === "heading2") chain.setNode("heading", { level: 3 }).run();
-    else chain.toggleBlockquote().run();
-    setDockPanel(null);
-    toast.success("Style appliqué.");
-  };
-
     return (
     <Frame minimal title={docFileName} onTitleChange={setDocFileName} documentActions={documentMenuActions}>
       <section aria-label="Assistant — éditeur Word" className={`home-editor mx-auto max-w-6xl sm:px-3 ${embedded ? "home-editor-embedded" : ""}`}>
@@ -1348,9 +1336,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 <Sparkles className="writer-dock-tile-icon writer-dock-ai-icon" aria-hidden="true" />
                 <span>Améliorer</span>
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "styles" ? null : "styles")} className={"writer-dock-tile writer-dock-styles" + (dockPanel === "styles" ? " active" : "")} aria-expanded={dockPanel === "styles"} aria-label="Styles" title="Styles">
-                <Paintbrush className="writer-dock-tile-icon" aria-hidden="true" />
-                <span>Styles</span>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "home" ? null : "home")} className={"writer-dock-tile writer-dock-home" + (dockPanel === "home" ? " active" : "")} aria-expanded={dockPanel === "home"} aria-label="Accueil" title="Accueil">
+                <Home className="writer-dock-tile-icon" aria-hidden="true" />
+                <span>Accueil</span>
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "insert" ? null : "insert")} className={"writer-dock-tile writer-dock-insert" + (dockPanel === "insert" ? " active" : "")} aria-expanded={dockPanel === "insert"} aria-label="Insérer" title="Insérer">
                 <Plus className="writer-dock-tile-icon" aria-hidden="true" />
@@ -1375,16 +1363,24 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               </div>
             )}
 
-            {dockPanel === "styles" && (
-              <div className="writer-dock-quick-panel" role="group" aria-label="Styles du texte">
-                <div className="writer-dock-panel-heading"><Paintbrush className="h-4 w-4" /><span>Styles du texte</span></div>
-                <div className="writer-dock-style-list">
-                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("normal")}>Normal</Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("title")}><span className="text-base font-bold">Titre</span></Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("heading1")}>Titre 1</Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("heading2")}>Titre 2</Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("quote")}><span className="italic">Citation</span></Button>
-                </div>
+            {dockPanel === "home" && (
+              <div className="writer-dock-ribbon writer-dock-ribbon-home" aria-label="Outils Accueil">
+                <EditorRibbon
+                  editor={editor}
+                  tab="Accueil"
+                  setTab={setTab}
+                  settings={settings}
+                  setSettings={update => { setFitText(false); setSettings(update); }}
+                  fitPaper={fitPaper}
+                  attach={() => openFileInput.current?.click()}
+                  save={() => void save()}
+                  correct={() => { setAction("correct"); void run("correct"); }}
+                  translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
+                  exportPdf={() => void exportPdf()}
+                  saveVersion={() => void saveVersion()}
+                  openVersions={() => void openVersions()}
+                  cloudState={cloudState}
+                />
               </div>
             )}
 
