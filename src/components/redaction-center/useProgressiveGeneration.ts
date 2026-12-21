@@ -654,7 +654,10 @@ export function useProgressiveGeneration(data: GenerationFormData): GenerationHo
           bodyParts.map(p => p.title),
           Math.min(wordsForSection, chunkWordLimit),
           data.citationStyle || 'APA',
-          role === 'body'
+          role === 'body',
+          '',
+          data.modelId,
+          data.category
         ) + `\n\nSÉQUENCE OBLIGATOIRE : rubrique ${i + 1} sur ${bodyParts.length}. Termine intégralement « ${partTitle} » et tous ses sous-titres avant que le moteur passe au titre suivant. N'anticipe jamais le contenu du titre suivant. Le moteur ne passe à la rubrique suivante qu'après validation de la présente rubrique.\nOBJECTIF TOTAL DE CETTE RUBRIQUE : ${wordsForSection} mots réels. Cette génération est découpée en blocs successifs ; ne résume pas et ne saute aucun sous-point du plan validé. Le bloc courant vise au maximum ${chunkWordLimit} mots, puis les blocs suivants complèteront la même rubrique sans répétition.`;
 
         let cleanedSection = cleanDocumentText(partItem.content || '');
