@@ -23,13 +23,22 @@ export const Bookmark = Mark.create({
 });
 
 export function setParagraphLayout(editor: Editor, attrs: Record<string, unknown>) {
-  const { from, to } = editor.state.selection;
+  const { from, to, $from } = editor.state.selection;
   const tr = editor.state.tr;
-  editor.state.doc.nodesBetween(from, to, (node, pos) => {
-    if (["paragraph", "heading"].includes(node.type.name)) tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
-  });
-  editor.view.dispatch(tr);
+  const updated = new Set<number>();
+  const apply = (node: { type: { name: string }; attrs: Record<string, unknown> }, pos: number) => {
+    if (!["paragraph", "heading"].includes(node.type.name) || updated.has(pos)) return;
+    updated.add(pos);
+    tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+  };
+  if (from === to) {
+    if (["paragraph", "heading"].includes($from.parent.type.name)) apply($from.parent as never, $from.before());
+  } else {
+    editor.state.doc.nodesBetween(from, to, (node, pos) => apply(node as never, pos));
+  }
+  if (tr.docChanged) editor.view.dispatch(tr);
   editor.commands.focus();
+  return updated.size > 0;
 }
 
 export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence") {
