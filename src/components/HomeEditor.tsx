@@ -321,7 +321,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           if (cancelled) return;
           const { data } = await supabase.auth.getUser();
           let savedHtml = result.html;
-          if (data.user && /\\.pdf$/i.test(file.name)) {
+          if (data.user && /\.pdf$/i.test(file.name)) {
             try {
               const sourcePath = await uploadCommunity(data.user.id, file);
               savedHtml += '<span hidden data-bersa-source-path="' + sourcePath + '" data-bersa-source-format="pdf"></span>';
@@ -330,7 +330,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           editor.commands.setContent(savedHtml);
           setDocFileName(file.name);
           if (data.user) {
-            const { data: saved, error } = await supabase.from("user_docs").insert({ title: file.name, content: savedHtml, category: "general", word_count: editor.getText().trim().split(/\\s+/).filter(Boolean).length, user_id: data.user.id }).select("id").single();
+            const { data: saved, error } = await supabase.from("user_docs").insert({ title: file.name, content: savedHtml, category: "general", word_count: editor.getText().trim().split(/\s+/).filter(Boolean).length, user_id: data.user.id }).select("id").single();
             if (error || !saved) toast.error("Fichier ouvert, mais non enregistré en ligne.");
             else { setCloudId(saved.id); lastCloud.current = attachLayout(editor.getHTML(), layoutOf()); toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
           }
