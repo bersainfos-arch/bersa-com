@@ -51,6 +51,8 @@ jobs:
           generated_tokens=$(jq -r '.generatedTokens // 0' response.json)
           test "$generated_tokens" -gt 0
           test "$generated_tokens" -le 128
+          # A successful HTTP response containing punctuation only is not a usable language-model response.
+          jq -e '.generatedText | type == "string" and test("[A-Za-zÀ-ÖØ-öø-ÿ]{2,}")' response.json >/dev/null
           test "$(jq -r '.activated' response.json)" = "false"
           load_ms=$(jq -r '.loadMilliseconds // 999999' response.json)
           generation_ms=$(jq -r '.generationMilliseconds // 999999' response.json)
@@ -69,3 +71,6 @@ jobs:
           grep -q 'data: ' stream.txt
           grep -q '"content"' stream.txt
           grep -q 'data: \[DONE\]' stream.txt
+          sed -n 's/^data: //p' stream.txt | grep -v '^\[DONE\]
+ | jq -r '.choices[0].delta.content // empty' | tr -d '\n' > stream-content.txt
+          grep -Pq '[A-Za-zÀ-ÖØ-öø-ÿ]{2,}' stream-content.txt
