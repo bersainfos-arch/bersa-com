@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { Editor } from "@tiptap/core";
+import { Editor, Node } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterPageNode } from "@/lib/writer-page-node";
+
+// Le document multipage ne doit contenir que des feuilles : un paragraphe
+// ne peut jamais se retrouver directement à la racine après une suppression.
+const WriterDocument = Node.create({
+  name: "doc",
+  topNode: true,
+  content: "writerPage+",
+});
+const writerExtensions = [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode];
 
 describe("prototype isolé des feuilles Writer", () => {
   let editor: Editor | null = null;
@@ -16,7 +25,7 @@ describe("prototype isolé des feuilles Writer", () => {
     const element = document.createElement("div");
     editor = new Editor({
       element,
-      extensions: [StarterKit, WriterPageNode],
+      extensions: writerExtensions,
       content: {
         type: "doc",
         content: [
