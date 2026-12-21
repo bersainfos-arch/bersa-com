@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
+import { writerPageGeometry } from "@/lib/writer-viewport";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -139,7 +140,7 @@ it("expose des tranches de pages stables pour le rendu partagé", () => {
   ]);
 });
 it("utilise la hauteur utile issue de la géométrie canonique", () => {
-  const geometry = { width: 794, height: 1123, top: 80, right: 60, bottom: 90, left: 60, contentWidth: 674, contentHeight: 953 };
+  const geometry = writerPageGeometry("A4", "Portrait", { top: 80, right: 60, bottom: 90, left: 60 });
   const plan = buildPaginationPlan([fragment("a", 0, 5, 953), fragment("b", 5, 10, 1)], { geometry });
   expect(plan.pages).toHaveLength(2);
   expect(plan.geometry).toEqual(geometry);
