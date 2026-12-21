@@ -1,3 +1,4 @@
+import { BERSA_MAX_DOCUMENT_CHARACTERS } from "../model/document-limits";
 /**
  * BERSA IA — explicit, provenance-preserving corpus preparation.
  *
@@ -237,7 +238,7 @@ function validLanguage(value: string): boolean {
  */
 export function prepareTrainingCorpus(
   inputs: readonly CorpusInputRecord[],
-  maxCharactersPerRecord = 1_000_000,
+  maxCharactersPerRecord = BERSA_MAX_DOCUMENT_CHARACTERS,
 ): CorpusPreparationReport {
   if (!Number.isSafeInteger(maxCharactersPerRecord) || maxCharactersPerRecord < 40) {
     throw new Error("Maximum corpus record length must be a safe integer of at least 40 characters.");
