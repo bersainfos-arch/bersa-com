@@ -37,7 +37,7 @@ on:
 
 # Avoid concurrent writes to the same durable registry or checkpoint namespace.
 concurrency:
-  group: bersa-micro-training-v2
+  group: bersa-micro-training
   cancel-in-progress: false
 
 permissions:
