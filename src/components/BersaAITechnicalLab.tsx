@@ -1189,6 +1189,52 @@ export function BersaAITechnicalLab({ owner }: Props) {
             return false;
           }
         }
+        // Non-image documents (TXT, DOCX, RTF, EPUB, ODT, etc.) do not need OCR.
+        // Re-submit their preserved original through the server's native extractor
+        // and transactionally replace the incomplete quarantine text in place.
+        if (!ocrCapableOriginal) {
+          setQuarantineMessage("Nouvelle extraction du fichier original avec le moteur natif BERSA…");
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+            binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+          }
+          const retry = await fetch("/api/bersa-corpus-document-quarantine", {
+            method: "POST",
+            headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+            body: JSON.stringify({
+              dossierId: document.dossier_id,
+              candidateId: document.candidate_id,
+              sourceUrl: document.requested_url,
+              sourceTitle: fileName,
+              sourceProvider: "BERSA-LM · reprise extraction native",
+              sourceExcerpt: "Nouvelle extraction native depuis l’original conservé.",
+              sourceFileName: fileName,
+              contentType: document.media_type,
+              sourceEncoding: "base64",
+              acquisitionMethod: document.acquisition_method || "manual_file_upload",
+              sourceContent: btoa(binary),
+              completedPendingDocumentId: document.document_id,
+            }),
+          });
+          const recovered = await retry.json() as {
+            error?: string; characterCount?: number; trainingEligible?: boolean;
+            document?: { extractionPending?: boolean; extractionIncomplete?: boolean; ocrPartial?: boolean };
+          };
+          if (!retry.ok) throw new Error(recovered.error || "Nouvelle extraction native impossible.");
+          const stillIncomplete = recovered.document?.extractionPending === true
+            || recovered.document?.extractionIncomplete === true
+            || recovered.document?.ocrPartial === true;
+          const refreshed = await loadQuarantinedDocuments(true);
+          setQuarantineMessage(stillIncomplete
+            ? "Nouvelle extraction enregistrée (" + (recovered.characterCount || 0).toLocaleString()
+              + " caractères), mais des contrôles signalent encore un texte incomplet. "
+              + (refreshed ? "Liste actualisée." : "Actualisez la liste.")
+            : "Extraction native reprise et texte conservé (" + (recovered.characterCount || 0).toLocaleString()
+              + " caractères). " + (recovered.trainingEligible ? "Document techniquement validé. " : "Document prêt pour contrôle de validation. ")
+              + (refreshed ? "Liste actualisée." : "Actualisez la liste."));
+          return !stillIncomplete;
+        }
         const objectUrl = URL.createObjectURL(blob);
         const link = window.document.createElement("a");
         link.href = objectUrl;
