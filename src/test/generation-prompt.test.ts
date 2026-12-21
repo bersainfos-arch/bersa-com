@@ -120,6 +120,23 @@ describe('buildGenerationPrompt', () => {
     expect(directives).not.toContain('Sous chaque paragraphe, traite les sous-points A, B, C');
   });
 
+  it('traite un contrat juridique comme un acte professionnel et non comme un chapitre académique', () => {
+    const directives = sectionDirectives(
+      'body',
+      'Parties\\nObjet\\nObligations',
+      ['Parties', 'Objet', 'Obligations'],
+      400,
+      'AUTO',
+      true,
+      '',
+      'contrat_travail',
+      'juridique'
+    );
+    expect(directives).toContain('ne force aucune cible universitaire de mots ou de pages');
+    expect(directives).toContain('Rédige directement selon la forme utile au document court');
+    expect(directives).not.toContain('Commence impérativement par un chapeau substantiel');
+  });
+
   it('conserve les chapeaux introductifs pour les développements académiques longs', () => {
     const directives = sectionDirectives(
       'body',
