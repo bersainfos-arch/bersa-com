@@ -71,6 +71,5 @@ jobs:
           grep -q 'data: ' stream.txt
           grep -q '"content"' stream.txt
           grep -q 'data: \[DONE\]' stream.txt
-          sed -n 's/^data: //p' stream.txt | grep -v '^\[DONE\]
- | jq -r '.choices[0].delta.content // empty' | tr -d '\n' > stream-content.txt
+          sed -n 's/^data: //p' stream.txt | grep -v 'DONE' | jq -r '.choices[0].delta.content // empty' | tr -d '\n' > stream-content.txt
           grep -Pq '[A-Za-zÀ-ÖØ-öø-ÿ]{2,}' stream-content.txt
