@@ -387,8 +387,8 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
                 onClick={() => handleOpenTemplate(tmpl)}
                 className={
                   (tmpl.id in PANEL_BANDS || tmpl.id === "cv")
-                    ? "group relative h-28 min-w-0 overflow-hidden rounded-2xl p-0 whitespace-normal bg-white shadow-[0_6px_20px_rgba(10,35,66,0.25)] hover:shadow-xl hover:-translate-y-0.5 transition-all border border-gold/40 ring-1 ring-gold/30 flex flex-col text-left"
-                    : "relative h-28 min-w-0 overflow-hidden flex flex-col justify-between items-start gap-1 rounded-2xl p-2.5 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-[0_6px_20px_rgba(10,35,66,0.22)] hover:shadow-xl hover:-translate-y-0.5 transition-all border border-white/10 ring-1 ring-gold/20"
+                    ? "group relative h-24 min-w-0 overflow-hidden rounded-xl p-0 whitespace-normal bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col text-left"
+                    : "relative h-24 min-w-0 overflow-hidden flex flex-col justify-between items-start gap-1 rounded-xl p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
                 }
               >
                 {tmpl.id === "cv" ? (
@@ -398,9 +398,9 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
                         <CvPreview compact html={html} />
                       </div>
                     ))}
-                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-r from-primary to-primary/90 px-1 py-1 border-t border-gold/60">
+                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-r from-primary to-primary/90 px-1 py-1">
                       <span className="whitespace-nowrap text-[9px] font-extrabold leading-tight tracking-tight text-primary-foreground">CV Folio Pro</span>
-                      <span className="grid size-5 shrink-0 -rotate-12 place-items-center rounded-full border border-dashed border-gold bg-gold/20 text-[6px] font-black uppercase tracking-tight text-gold ring-1 ring-gold/60">Pro</span>
+                      <span className="grid size-5 shrink-0 -rotate-12 place-items-center rounded-full bg-gold/20 text-[6px] font-black uppercase tracking-tight text-gold ring-1 ring-gold/60">Pro</span>
                     </div>
                   </div>
                 ) : tmpl.id in PANEL_BANDS ? (
@@ -410,7 +410,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
                         <CvPreview compact html={html} />
                       </div>
                     ))}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-r from-primary to-primary/90 px-1.5 py-1 border-t border-gold/60">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-r from-primary to-primary/90 px-1.5 py-1">
                       <span className="block text-center text-[9px] font-extrabold leading-tight tracking-tight text-primary-foreground">{PANEL_BANDS[tmpl.id]}</span>
                     </div>
                   </div>
@@ -510,9 +510,9 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
       </section>
 
       {/* 4. GROS BOUTON 3D FLOTTANT : + RÉDIGER */}
-      <div className="fixed bottom-[86px] left-0 right-0 max-w-md md:max-w-4xl mx-auto px-6 z-40 pointer-events-none">
+      <div className="fixed bottom-[86px] left-0 right-0 max-w-md md:max-w-4xl mx-auto flex justify-center px-0 z-40 pointer-events-none">
         <Button asChild
-          className="pointer-events-auto w-full h-[62px] rounded-full bg-gradient-to-b from-[#2B9BFF] via-[#0A84FF] to-[#0060C0] text-white font-extrabold text-[23px] flex items-center justify-center gap-2 shadow-[0_14px_30px_rgba(10,132,255,0.48)] active:scale-[0.98] transition-transform border-t border-white/40 ring-1 ring-white/20"
+          className="pointer-events-auto w-fit min-w-0 h-12 px-6 rounded-full bg-gradient-to-b from-[#2B9BFF] via-[#0A84FF] to-[#0060C0] text-white font-extrabold text-lg flex items-center justify-center gap-1.5 shadow-[0_8px_18px_rgba(10,132,255,0.32)] active:scale-[0.98] transition-transform"
         >
           <Link to="/redaction" preload="intent" onPointerEnter={() => void router.preloadRoute({ to: "/redaction" })}>
             <Plus className="w-7 h-7 stroke-[3]" />
