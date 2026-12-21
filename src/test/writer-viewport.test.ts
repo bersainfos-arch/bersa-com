@@ -26,7 +26,7 @@ test("téléphone 360 px : le texte reste entièrement visible", () => {
 it.each([1, 1.15, 1.5, 2, 3])("preserves the actual Word line spacing %s", value => expect(writerLineSpacing(value)).toBe(value));
 
 it.each([
-  ["A4", 794, 1123], ["A5", 559, 559 * 210 / 148], ["Letter", 816, 1056], ["A3", 1123, 1123 * 420 / 297], ["Legal", 816, 1344],
+  ["A4", 794, 1123], ["A5", 559, 559 * 210 / 148], ["B5", 665, 945], ["Letter", 816, 1056], ["A3", 1123, 1123 * 420 / 297], ["Legal", 816, 1344],
 ] as const)("uses the real %s paper dimensions", (format, width, height) => {
   expect(writerPageSize(format, "Portrait")).toEqual({ width, height });
   expect(writerPageSize(format, "Paysage")).toEqual({ width: height, height: width });
