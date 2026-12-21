@@ -39,7 +39,13 @@ describe("commandes Writer persistantes", () => {
     expect(pageGeometry(794, false, "A5").stride).toBeCloseTo(794 * 210 / 148 + 16, 3);
     expect(pageGeometry(1123, true, "A4").stride).toBeCloseTo(794 + 16, 0);
   });
-  it("conserve la langue de correction dans les paramètres du document", () => {\n    const saved = attachLayout("<p>Bonjour</p>", { version: 2, spellcheck: true, spellcheckLanguage: "ln" });\n    const restored = extractLayout(saved);\n    expect(restored.html).toBe("<p>Bonjour</p>");\n    expect(restored.layout?.spellcheckLanguage).toBe("ln");\n  });\n  it("conserve le signet dans la structure sauvegardée", () => {
+  it("conserve la langue de correction dans les paramètres du document", () => {
+    const saved = attachLayout("<p>Bonjour</p>", { version: 2, spellcheck: true, spellcheckLanguage: "ln" });
+    const restored = extractLayout(saved);
+    expect(restored.html).toBe("<p>Bonjour</p>");
+    expect(restored.layout?.spellcheckLanguage).toBe("ln");
+  });
+  it("conserve le signet dans la structure sauvegardée", () => {
     const e = make(); e.commands.setTextSelection({ from: 1, to: 8 }); e.commands.setMark("bookmark", { name: "Début" });
     expect(e.getHTML()).toContain('data-bookmark="Début"');
   });
