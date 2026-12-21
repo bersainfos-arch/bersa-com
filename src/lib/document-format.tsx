@@ -87,11 +87,11 @@ export function getDocumentFormat(title: string, category?: string | null, mimeT
 export function DocumentFormatIcon({ format, className = "" }: { format: DocumentFormat; className?: string }) {
   const safeFormat: DocumentFormat = format in formats ? format : "document";
   const { label, color } = formats[safeFormat];
-  return <span data-file-format={safeFormat} title={\`\${label} · fichier \${safeFormat.toUpperCase()}\`} aria-label={\`Format du fichier : \${label}\`} className={\`inline-flex h-10 w-10 min-h-10 min-w-10 shrink-0 flex-col items-center justify-center gap-0 rounded-xl border border-black/10 bg-white p-0.5 shadow-sm \${className}\`}>
+  return <span data-file-format={safeFormat} title={`${label} · fichier ${safeFormat.toUpperCase()}`} aria-label={`Format du fichier : ${label}`} className={`inline-flex h-10 w-10 min-h-10 min-w-10 shrink-0 flex-col items-center justify-center gap-0 rounded-xl border border-black/10 bg-white p-0.5 shadow-sm ${className}`}>
     <span className="flex h-7 w-7 items-center justify-center [&>svg]:!h-7 [&>svg]:!w-7">
       <FormatArtwork format={safeFormat} />
     </span>
-    <span className={\`block w-full truncate text-center text-[7px] font-black leading-[8px] tracking-tight \${color}\`}>{label.toUpperCase()}</span>
+    <span className={`block w-full truncate text-center text-[7px] font-black leading-[8px] tracking-tight ${color}`}>{label.toUpperCase()}</span>
   </span>;
 }
 
