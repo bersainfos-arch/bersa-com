@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateBersaWorkerRequest } from "@/lib/bersa-worker-auth";
 import { readRuntimeEnvironment } from "@/lib/runtime-env.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { BERSA_MAX_DOCUMENT_CHARACTERS, isWithinBersaDocumentCharacterLimit } from "../../../bersa-ai/model/document-limits";
+import { BERSA_MAX_DOCUMENT_CHARACTERS, BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS, isWithinBersaDocumentCharacterLimit } from "../../../bersa-ai/model/document-limits";
 
 // Aggregate request limits are transport safeguards; the 10M character limit applies independently to each document.
 const MAX_BODY_BYTES = 80 * 1024 * 1024;
@@ -267,7 +267,7 @@ async function handleImport(request: Request): Promise<Response> {
       {
         storage: { prefix: "corpora", corpusId },
         recordsPerBatch: 25,
-        maxLineCharacters: BERSA_MAX_DOCUMENT_CHARACTERS,
+        maxLineCharacters: BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS,
         maxTotalRecords: Number.MAX_SAFE_INTEGER,
         maximumCharactersPerRecord: BERSA_MAX_DOCUMENT_CHARACTERS,
         requireSourceUrl: true,
