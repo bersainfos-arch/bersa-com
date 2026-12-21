@@ -376,7 +376,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       const options = generationOptions(
         engine.tokenizer,
         Math.min(MAX_NEW_TOKENS, Number(payload.maxTokens) || 32),
-        0.2,
+        Number.isFinite(payload.temperature) ? Number(payload.temperature) : 0.2,
       );
       if (payload.mode === "candidate_smoke") {
         const generationStartedAt = Date.now();
