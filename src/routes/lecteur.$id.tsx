@@ -35,7 +35,7 @@ function DocumentReader() {
   const print = () => {
     const w = window.open("", "_blank");
     if (!w) return;
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${doc.title.replace(/[<>&"]/g, "")}</title><style>body{font-family:Arial,sans-serif;line-height:1.65;margin:24px}img{max-width:100%;height:auto}.page-break{break-after:page;page-break-after:always}</style></head><body>${html}</body></html>`);
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${doc.title.replace(/[<>&"]/g, "")}</title><style>body{font-family:Arial,sans-serif;line-height:1.65;margin:24px}img{max-width:100%;height:auto}.page-break{break-after:page;page-break-after:always;border-top:0;margin:0}</style></head><body>${html}</body></html>`);
     w.document.close(); w.focus(); setTimeout(() => w.print(), 250);
   };
   const downloadText = () => {
@@ -62,7 +62,7 @@ function DocumentReader() {
         <main className="mx-auto mt-4 w-full max-w-[820px] px-3">
           <article className="min-h-[65vh] overflow-hidden rounded-xl bg-white px-5 py-7 text-slate-900 shadow-sm sm:px-12 sm:py-12">
             {format === "image" && !/<img\b/i.test(html) ? <div className="flex min-h-64 flex-col items-center justify-center gap-2 text-center text-slate-500"><FileText className="h-10 w-10" /><p className="text-sm">Aucune image originale n’est intégrée à ce document.</p></div> :
-              <div className="document-reader-content break-words text-[15px] leading-[1.75] [&_img]:mx-auto [&_img]:h-auto [&_img]:max-w-full [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6" dangerouslySetInnerHTML={{ __html: html }} />}
+              <div className="document-reader-content break-words text-[15px] leading-[1.75] [&_img]:mx-auto [&_img]:h-auto [&_img]:max-w-full [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 [&_.page-break]:my-8 [&_.page-break]:border-t [&_.page-break]:border-dashed [&_.page-break]:border-slate-300 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6" dangerouslySetInnerHTML={{ __html: html }} />}
           </article>
           <p className="mt-3 text-center text-[11px] text-muted-foreground">Dernière modification : {new Date(doc.updated_at).toLocaleString("fr-FR")}</p>
         </main>
