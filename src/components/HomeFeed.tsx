@@ -539,7 +539,7 @@ export function HomeFeed() {
                   </h4>
                   <div className="space-y-2 text-xs">
                     {suggestedCourses.map((c) => (
-                      <Link key={c.id} to="/formations" className="block p-2 rounded-lg hover:bg-slate-50 border border-slate-100">
+                      <Link key={c.id} to="/formations" className="block px-2 py-2 rounded-lg hover:bg-slate-50">
                         <div className="font-semibold text-slate-900 truncate">{c.title}</div>
                         <div className="text-[10px] text-slate-500 truncate">{c.domain}</div>
                       </Link>
