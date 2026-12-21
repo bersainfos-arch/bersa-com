@@ -848,6 +848,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-note-row button { width: 22px; height: 22px; }
 .home-editor .home-paper-content .home-ai-sheet .auto-page-gap::after { top: calc(var(--gap-rest, 0px) + var(--pad-y)) !important; }
 .home-editor .home-paper-content .home-ai-sheet .auto-page-gap::before { top: var(--gap-rest, 0px); }
+.home-editor .home-ai-sheet [data-keep-next="true"] { break-after: avoid-page; page-break-after: avoid; }
 .home-editor .home-ai-sheet p[data-drop-cap=true]::first-letter { float: left; font-size: 3em; line-height: 1; margin-right: 0.12em; }
 .home-editor .home-ai-sheet p[data-text-box=true] { border: 1px solid var(--paper-ink); padding: 8px; min-height: 45px; }
 .home-editor .home-ai-sheet p[data-border=true] { border: 1px solid var(--paper-ink); padding: 6px; }
