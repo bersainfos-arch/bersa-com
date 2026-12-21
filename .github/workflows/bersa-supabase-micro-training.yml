@@ -108,6 +108,12 @@ jobs:
           test -n "$BERSA_AI_STORAGE_BUCKET"
           bun run bersa:train:supabase-micro
 
+      - name: Synchroniser le validateur avec le profil MICRO courant
+        if: steps.train_micro.outcome == 'success'
+        run: |
+          git fetch origin icon-512.png
+          git checkout FETCH_HEAD -- bersa-ai/scripts/validate-supabase-micro-candidate.ts
+
       - name: Réévaluer indépendamment le candidat depuis son checkpoint persistant
         id: validate_candidate
         timeout-minutes: 120
