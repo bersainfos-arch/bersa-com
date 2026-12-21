@@ -1,0 +1,57 @@
+name: BERSA-MICRO — audit de préparation du corpus
+
+on:
+  push:
+    branches: [icon-512.png]
+    paths:
+      - ".github/workflows/bersa-supabase-micro-preflight.yml"
+  workflow_dispatch:
+    inputs:
+      corpus_id:
+        description: "Corpus Supabase à auditer (sans entraîner ni créer de candidat)"
+        required: true
+        default: "bersa-general-20261216"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Vérifier les dossiers, partitions et ressources avant entraînement
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: bersa-training
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+        with:
+          ref: icon-512.png
+
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+
+      - name: Vérifier la configuration Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
+        run: bun run bersa:supabase:preflight
+
+      - name: Auditer le corpus réel sans lancer d'entraînement
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
+          BERSA_TRAINING_CORPUS_ID: ${{ inputs.corpus_id || 'bersa-general-20261216' }}
+        run: |
+          set -euo pipefail
+          bun run bersa:supabase:corpus-preflight
+
+      - name: Confirmer explicitement l'absence d'entraînement
+        run: |
+          echo "Audit terminé. Aucun poids de modèle n'a été entraîné ou promu."
+          echo "Les checkpoints tokenizer éventuels sont des artefacts de préparation réutilisables."
