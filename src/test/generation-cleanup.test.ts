@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanPlanFormatting, ensurePlanEndMatter, planTitles, documentParts, qualityScore, finalizationIssues, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, planIncludesAnnexes, planIncludesTableOfContents, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent, hasUsableBibliography, bibliographyEntryCount } from '@/lib/redaction-center/generation-progress';
+import { cleanPlanFormatting, ensurePlanEndMatter, planTitles, documentParts, qualityScore, finalizationIssues, stripDuplicateTitle, stripAccidentalBibliography, stripConclusionContinuation, shouldIncludeAnnexes, requiresDocumentResearch, planIncludesAnnexes, planIncludesTableOfContents, canOpenDocument, documentBlocks, deduplicateRepeatedParagraphs, deduplicateAgainstExisting, isPlanApprovalCurrent, hasUsableBibliography, bibliographyEntryCount } from '@/lib/redaction-center/generation-progress';
 
 describe('bibliographie obligatoire et exploitable', () => {
   it('refuse une rubrique vide, un simple titre ou un texte de remplacement', () => {
@@ -175,6 +175,23 @@ describe('plan et fin du document', () => {
   it('ne crée aucune rubrique de rédaction après la conclusion', () => {
     const parts = documentParts(planTitles('INTRODUCTION\nChapitre premier : Cadre\nCONCLUSION\nSection après conclusion'), true, 'memoire_fin_etudes');
     expect(parts.filter(part => part.kind === 'body').map(part => part.title)).not.toContain('Section après conclusion');
+  });
+});
+
+describe('routage des documents courts et recherche', () => {
+  it('ne crée pas une recherche documentaire pour les correspondances courtes', () => {
+    expect(requiresDocumentResearch('lettre_demande_emploi')).toBe(false);
+    expect(requiresDocumentResearch('note_de_service')).toBe(false);
+    expect(requiresDocumentResearch('support_pedagogique')).toBe(false);
+    expect(requiresDocumentResearch('contrat_travail')).toBe(true);
+    expect(requiresDocumentResearch('memoire_fin_etudes')).toBe(true);
+  });
+
+  it('ne force pas introduction et conclusion dans une lettre administrative', () => {
+    const parts = documentParts(['Objet', 'Destinataire', 'Demande'], false, 'lettre_demande_emploi');
+    const bodyTitles = parts.filter(part => part.kind === 'body').map(part => part.title);
+    expect(bodyTitles).toEqual(['Objet']);
+    expect(bodyTitles.some(title => /^introduction|^conclusion/i.test(title))).toBe(false);
   });
 });
 
