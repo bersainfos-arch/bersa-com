@@ -98,7 +98,7 @@ function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Offre, prix et concurrence", placeholder: "Ex. Produits, tarifs, concurrents, avantage…" },
     { label: "Investissement et financement", placeholder: "Ex. Coûts, apports, crédit, revenus attendus…" },
   ];
-  if (/support_pedagogique|expose/.test(id) || category === "personnalises") return [
+  if (/support_pedagogique|expose/.test(id)) return [
     { label: "Public apprenant et prérequis", placeholder: "Ex. Classe, filière, niveau, connaissances préalables…" },
     { label: "Programme et compétences", placeholder: "Ex. Matières, objectifs d'apprentissage, compétences…" },
     { label: "Durée et modalités", placeholder: "Ex. Heures, séances, présentiel ou distance…" },
@@ -270,6 +270,7 @@ export function DocumentCreationWizard({ model, isOpen, onClose, onStartGenerati
               {renderField(p.audience, audience, setAudience, "Ex. Étudiants, chercheurs, grand public…")}
               {renderField(p.context, context, setContext, p.contextPlaceholder)}
             </div>
+            <div className="grid grid-cols-1 gap-4">{fields.slice(2, 4).map((field, index) => <div key={field.label} className="space-y-1.5"><Label>{field.label}</Label><Textarea rows={3} value={specificValues[String(index + 2)] ?? ""} onChange={e => setSpecificValues(current => ({ ...current, [String(index + 2)]: e.target.value }))} placeholder={field.placeholder} /></div>)}</div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5"><Label>Pays / cadre juridique ou géographique</Label><select value={country} onChange={e => setCountry(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>RDC</option><option>Congo-Brazzaville</option><option>France</option><option>Belgique</option><option>Canada</option><option>Sénégal</option><option>Autre</option></select></div>
               <div className="space-y-1.5"><Label>Niveau / degré de technicité</Label><select value={level} onChange={e => setLevel(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option>Secondaire</option><option>Graduat / Licence</option><option>Universitaire</option><option>Master</option><option>Doctorat</option><option>Professionnel</option><option>Grand public</option></select></div>
