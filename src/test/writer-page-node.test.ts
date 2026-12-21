@@ -288,4 +288,90 @@ describe("prototype isolé des feuilles Writer", () => {
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
+
+  it("préserve deux feuilles et leurs blocs riches dans le round-trip JSON", () => {
+    const first = new Editor({
+      element: document.createElement("div"),
+      extensions: [
+        ...writerExtensions,
+        Image,
+        Link.configure({ openOnClick: false }),
+        Table.configure({ resizable: true }),
+        TableRow,
+        TableHeader,
+        TableCell,
+      ],
+      content: {
+        type: "doc",
+        content: [
+          {
+            type: "writerPage",
+            attrs: { pageId: "json-page-1" },
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", text: "Texte ", marks: [{ type: "bold" }] },
+                  { type: "text", text: "lié", marks: [{ type: "link", attrs: { href: "https://example.test/json" } }] },
+                  { type: "hardBreak" },
+                  { type: "text", text: "suite" },
+                ],
+              },
+              {
+                type: "image",
+                attrs: { src: "https://example.test/json.png", alt: "Image JSON", title: null, width: null, height: null },
+              },
+            ],
+          },
+          {
+            type: "writerPage",
+            attrs: { pageId: "json-page-2" },
+            content: [
+              { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Deuxième page" }] },
+              {
+                type: "table",
+                content: [{
+                  type: "tableRow",
+                  content: [
+                    { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule" }] }] },
+                  ],
+                }],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const savedJson = first.getJSON();
+    first.destroy();
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [
+        ...writerExtensions,
+        Image,
+        Link.configure({ openOnClick: false }),
+        Table.configure({ resizable: true }),
+        TableRow,
+        TableHeader,
+        TableCell,
+      ],
+      content: savedJson,
+    });
+
+    const pages = editor.state.doc.content.content;
+    expect(pages).toHaveLength(2);
+    expect(pages.map(page => page.attrs["pageId"])).toEqual(["json-page-1", "json-page-2"]);
+    expect(pages[0]?.textContent).toBe("Texte lié\nsuite");
+    expect(pages[0]?.firstChild?.child(0).marks.map(mark => mark.type.name)).toContain("bold");
+    expect(pages[0]?.firstChild?.child(1).marks.map(mark => mark.type.name)).toContain("link");
+    expect(pages[0]?.child(1).type.name).toBe("image");
+    expect(pages[1]?.child(0).type.name).toBe("heading");
+    expect(pages[1]?.child(1).type.name).toBe("table");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
+    expect(editor.view.dom.querySelector(".writer-page-node-content img")?.getAttribute("alt")).toBe("Image JSON");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node-content table tr")).toHaveLength(1);
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
 });
