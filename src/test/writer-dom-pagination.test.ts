@@ -94,6 +94,25 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(snapshot.plan).toBeNull();
   });
 
+  it("conserve un paragraphe vide sans le confondre avec une perte de contenu", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-from="5" data-to="5"></p>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [],
+    } as unknown as Range);
+    const paragraph = root.querySelector("p")!;
+    vi.spyOn(paragraph, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 0, width: 100, height: 0, toJSON: () => ({}),
+    });
+    const measured = measureEditorPaginationFragments(fakeEditor(root), geometry);
+    expect(measured.fragments).toHaveLength(1);
+    expect(measured.fragments[0]).toMatchObject({ from: 4, to: 6, kind: "paragraph-line" });
+    expect(measured.unmappedElements).toBe(0);
+    expect(measured.textCoverage).toBe(true);
+  });
+
   it("signale une mesure incomplète au lieu d'autoriser une pagination hasardeuse", () => {
     const root = document.createElement("div");
     root.innerHTML = '<p>Contenu sans positions</p>';
