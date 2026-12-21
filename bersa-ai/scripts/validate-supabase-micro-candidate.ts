@@ -153,7 +153,7 @@ async function main(): Promise<void> {
       }),
       save: async () => undefined,
     };
-    const sequenceLength = Math.min(BERSA_MICRO_CONFIG.maximumSequenceLength, 256);
+    const sequenceLength = BERSA_MICRO_CONFIG.maximumSequenceLength;
     const storage = { prefix: "corpora", corpusId };
     const inventory = await assessBersaStoredCorpusAdmission(store, storage, {
       allowSingleDocumentPilot: true,
