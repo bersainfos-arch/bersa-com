@@ -112,7 +112,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   // Affichage aéré et épuré (sans encombrement)
   const [ribbonOpen, setRibbonOpen] = useState(false);
-  const [assistantOpen, setAssistantOpen] = useState(true);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -1154,26 +1154,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             
             {/* 1. Outils Word avec boutons Annuler et Rétablir agrandis et resserrés */}
             <div className="flex items-center gap-1 shrink-0">
-              <Button
-                type="button" variant="ghost" size="sm"
-                onClick={() => setRibbonOpen(!ribbonOpen)}
-                className="h-8 px-1 flex items-center gap-1 font-bold text-primary hover:text-primary/80 transition-colors text-xs"
-                title="Afficher ou masquer les outils"
-              >
-                <img
-                  src="/outils-icon.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="h-5 w-5 object-contain pointer-events-none"
-                />
-                <span className="inline">Outils</span>
-                {ribbonOpen ? (
-                  <ChevronUp className="h-4 w-4 text-primary stroke-[2.5]" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-primary stroke-[2.5]" />
-                )}
-              </Button>
-
               <div className="flex items-center gap-0.5 border-l border-border/60 pl-1 ml-1">
                 <Button
                   type="button" variant="ghost" size="sm"
@@ -1200,22 +1180,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
             {/* Droite : Améliorer + Enregistrer (100 % visible sur tout écran sans déborder) */}
             <div className="flex items-center gap-1 shrink-0">
-              {/* 2. Bouton « Améliorer » */}
-              <Button
-                type="button" variant="ghost" size="sm"
-                onClick={() => setShowAssistantBar(!showAssistantBar)}
-                className="h-8 px-1 flex items-center gap-1 font-bold text-primary hover:text-primary/80 text-xs bg-primary/10 rounded-full px-2 py-1 transition-colors shrink-0"
-                aria-label="Améliorer" title="Fonctionnalités d'amélioration"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                <span className="hidden min-[400px]:inline">Améliorer</span>
-                {showAssistantBar ? (
-                  <ChevronUp className="h-4 w-4 text-primary stroke-[2.5]" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-primary stroke-[2.5]" />
-                )}
-              </Button>
-
               {/* 3. Bouton Enregistrer BERSA entièrement visible et sans débordement */}
               <Button
                 type="button" variant="ghost" size="sm"
@@ -1229,52 +1193,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
     
-          {/* Fonctions sous Améliorer (défilement horizontal sans déborder l'écran) */}
-          {showAssistantBar && (
-            <div className="flex w-full items-center gap-1.5 overflow-x-auto rounded-lg border border-border/50 bg-card/95 p-1.5 text-xs scrollbar-none touch-pan-x min-w-0">
-              {assistantActions.map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  disabled={busy || transcribing || recording}
-                  onClick={() => {
-                    setAction(id);
-                    void run(id);
-                  }}
-                  className={`shrink-0 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
-                    id === "humanize"
-                      ? "bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 font-bold"
-                      : "bg-muted/70 text-foreground hover:bg-primary/10 hover:text-primary"
-                  }`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${id === "humanize" ? "bg-amber-500" : "bg-primary/70"}`} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
-        {/* Ruban complet : s'affiche uniquement quand vous cliquez sur Outils Word */}
-        {ribbonOpen && (
-          <div className="no-print mx-auto mb-2 max-w-[794px] overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all">
-            <EditorRibbon
-              editor={editor}
-              tab={tab}
-              setTab={setTab}
-              settings={settings}
-              setSettings={update => { setFitText(false); setSettings(update); }}
-              fitPaper={fitPaper}
-              attach={() => openFileInput.current?.click()}
-              save={() => void save()}
-              correct={() => { setAction("correct"); void run("correct"); }}
-              translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
-              exportPdf={() => void exportPdf()}
-              saveVersion={() => void saveVersion()}
-              openVersions={() => void openVersions()}
-              cloudState={cloudState}
-            />
-          </div>
-        )}
+
 
         {/* Historique : s'affiche seulement si vous cliquez sur l'horloge dans la capsule */}
         {showHistory && history.length > 0 && (
@@ -1395,8 +1315,54 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         
         </div>
 
+          <div className={`no-print writer-bottom-dock ${embedded ? "embedded" : ""}`} style={!embedded ? { bottom: keyboardOffset > 0 ? `${keyboardOffset}px` : "0px" } : undefined}>
+            <div className="writer-bottom-dock-bar">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowAssistantBar(v => !v)} className="writer-dock-ai" aria-label="Outils d'amélioration" title="Outils d'amélioration">
+                <Sparkles className="h-5 w-5 text-amber-500" />
+                <span className="hidden min-[390px]:inline">Améliorer</span>
+                {showAssistantBar ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+              </Button>
+              <span className="writer-dock-hint">BERSA Writer</span>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setRibbonOpen(v => !v)} className="writer-dock-tools" aria-label={ribbonOpen ? "Fermer les outils" : "Ouvrir les outils"} title="Afficher ou masquer tous les outils">
+                <img src="/outils-icon.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
+                <span>Outils</span>
+                {ribbonOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+              </Button>
+            </div>
+            {showAssistantBar && (
+              <div className="writer-dock-actions">
+                {assistantActions.map(([id, label]) => (
+                  <button key={id} type="button" disabled={busy || transcribing || recording} onClick={() => { setAction(id); void run(id); }} className={`shrink-0 flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${id === "humanize" ? "bg-amber-500" : "bg-primary/70"}`} />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {ribbonOpen && (
+              <div className="writer-dock-ribbon">
+                <EditorRibbon
+                  editor={editor}
+                  tab={tab}
+                  setTab={setTab}
+                  settings={settings}
+                  setSettings={update => { setFitText(false); setSettings(update); }}
+                  fitPaper={fitPaper}
+                  attach={() => openFileInput.current?.click()}
+                  save={() => void save()}
+                  correct={() => { setAction("correct"); void run("correct"); }}
+                  translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\\n\\n${t}`); }}
+                  exportPdf={() => void exportPdf()}
+                  saveVersion={() => void saveVersion()}
+                  openVersions={() => void openVersions()}
+                  cloudState={cloudState}
+                />
+              </div>
+            )}
+          </div>
+
           {!embedded && !assistantOpen && (
-            <button type="button" onClick={() => setAssistantOpen(true)} className="no-print fixed right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl" style={{ bottom: keyboardOffset > 0 ? `${keyboardOffset + 14}px` : "1.25rem" }} aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Sparkles className="h-5 w-5" /></button>
+            <button type="button" onClick={() => setAssistantOpen(true)} className="no-print fixed left-1/2 z-[70] flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl" style={{ bottom: keyboardOffset > 0 ? `${keyboardOffset + 82}px` : "calc(78px + env(safe-area-inset-bottom))" }} aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Sparkles className="h-5 w-5" /></button>
           )}
           {/* Boutons flottants persistants (mobile et ordinateur) style capsule, restant au-dessus du clavier */}
                   {/* Espace de commande & Résultats ChatGPT / WPS Word */}
@@ -1405,11 +1371,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           className={`no-print home-editor-commands border border-border bg-background p-2 shadow-xl backdrop-blur-md transition-all duration-150 ease-out ${
             embedded
               ? "mx-auto w-full max-w-[794px] rounded-2xl mb-2"
-              : "fixed left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[min(768px,calc(100vw-3rem))] z-50 rounded-3xl"
+              : "fixed left-1/2 -translate-x-1/2 w-[calc(100vw-1rem)] max-w-[768px] z-[70] rounded-3xl"
           }`}
           style={{
-            bottom: embedded ? undefined : keyboardOffset > 0 ? `${keyboardOffset + 14}px` : "1.25rem",
-            transform: "translateZ(0)",
+            bottom: embedded ? undefined : keyboardOffset > 0 ? `${keyboardOffset + 82}px` : "calc(78px + env(safe-area-inset-bottom))",
+            transform: "translateX(-50%) translateZ(0)",
           }}
         >
           <button type="button" onClick={() => setAssistantOpen(false)} className="absolute -top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow hover:text-primary" aria-label="Fermer l'assistant" title="Fermer l'assistant"><span className="text-lg font-bold leading-none">×</span></button>
