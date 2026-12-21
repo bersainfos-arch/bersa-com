@@ -117,4 +117,22 @@ describe("export DOCX BERSA", () => {
     expect(xml).not.toContain("\u0001");
   });
 
+  it("préserve les cellules fusionnées verticalement dans les tableaux Word", async () => {
+    const table = { type: "doc", content: [{ type: "table", content: [
+      { type: "tableRow", content: [
+        { type: "tableCell", attrs: { rowspan: 2 }, content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule sur deux lignes" }] }] },
+        { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Ligne 1" }] }] },
+      ] },
+      { type: "tableRow", content: [
+        { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Ligne 2" }] }] },
+      ] },
+    ] }] };
+    const archive = await JSZip.loadAsync(buildDocxBytes(table));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:vMerge w:val="restart"/>');
+    expect(xml).toContain('<w:vMerge w:val="continue"/>');
+    expect(xml).toContain("Cellule sur deux lignes");
+    expect(xml).toContain("Ligne 2");
+  });
+
 });
