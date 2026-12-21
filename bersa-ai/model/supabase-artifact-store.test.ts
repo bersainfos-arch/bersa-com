@@ -9,7 +9,7 @@ function makeBucket() {
       data: objects.get(key) ?? null,
       error: objects.has(key) ? null : { message: "Object not found" },
     })),
-    upload: vi.fn(async (key: string, body: Blob, options?: { upsert?: boolean }) => {
+    upload: vi.fn(async (key: string, body: Blob, options?: { cacheControl?: string; upsert?: boolean }) => {
       if (objects.has(key) && !options?.upsert) return { data: null, error: { message: "Object already exists" } };
       objects.set(key, body);
       return { data: { path: key }, error: null };
@@ -27,7 +27,7 @@ describe("BERSA Supabase artifact store", () => {
     expect(bucket.upload).toHaveBeenCalledWith(
       "bersa/models/v1/weights/000001.i8",
       expect.any(Blob),
-      { contentType: "application/octet-stream", upsert: false },
+      { contentType: "application/octet-stream", cacheControl: "0", upsert: false },
     );
     expect([...(await store.get("v1/weights/000001.i8"))!]).toEqual([2, 4, 8]);
   });
@@ -72,7 +72,7 @@ describe("BERSA Supabase artifact store", () => {
     await store.put(key, new Uint8Array([1]), { "bersa-mutable": "true" });
     await store.put(key, new Uint8Array([2]), { "bersa-mutable": "true" });
     expect(bucket.upload).toHaveBeenLastCalledWith(key, expect.any(Blob), {
-      contentType: "application/octet-stream", upsert: true,
+      contentType: "application/octet-stream", cacheControl: "0", upsert: true,
     });
     await expect(store.put("models/v1/weights.i8", new Uint8Array([3]), {
       "bersa-mutable": "true",
@@ -110,7 +110,7 @@ describe("BERSA Supabase artifact store", () => {
     await store.put(contentPointer, new Uint8Array([1]), mutable);
     await store.put(contentPointer, new Uint8Array([2]), mutable);
     expect(bucket.upload).toHaveBeenLastCalledWith(contentPointer, expect.any(Blob), {
-      contentType: "application/json", upsert: true,
+      contentType: "application/json", cacheControl: "0", upsert: true,
     });
     await expect(store.put("corpus/bersa-general-20261216/batches/general/00000001.json",
       new Uint8Array([3]), mutable)).rejects.toThrow("allowlisted");
@@ -126,7 +126,7 @@ describe("BERSA Supabase artifact store", () => {
     await store.put(key, new Uint8Array([1]), mutable);
     await store.put(key, new Uint8Array([2]), mutable);
     expect(bucket.upload).toHaveBeenLastCalledWith(
-      "bersa-ai/" + key, expect.any(Blob), { contentType: "application/json", upsert: true },
+      "bersa-ai/" + key, expect.any(Blob), { contentType: "application/json", cacheControl: "0", upsert: true },
     );
     await expect(store.put("corpora/bersa-general-20261216/batches/general/00000001.json",
       new Uint8Array([3]), { "bersa-mutable": "true" })).rejects.toThrow("allowlisted");
