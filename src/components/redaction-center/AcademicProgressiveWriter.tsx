@@ -55,7 +55,14 @@ export function AcademicProgressiveWriter({ data, onTransferToEditor, onBackToHu
   const currentStep = getCurrentStep(g.parts);
   const planAwaitingApproval = !g.approved && g.parts.some(part => part.kind === 'plan' && part.completed);
   const current = planAwaitingApproval ? 'plan' : currentStep;
-  const visibleSteps = STEPS;
+  const visibleSteps = STEPS.filter(step => {
+    if (step.key === 'research') return g.parts.some(part => part.kind === 'research');
+    if (step.key === 'writing') return g.parts.some(part => part.kind === 'body');
+    if (step.key === 'references') return g.parts.some(part => part.kind === 'references');
+    if (step.key === 'annexes') return g.parts.some(part => part.kind === 'annexes');
+    if (step.key === 'final') return g.parts.some(part => part.kind === 'final');
+    return true;
+  });
   const active = visibleSteps.findIndex(s => s.key === current);
   const currentPart = g.parts.find(p => !p.completed);
 
