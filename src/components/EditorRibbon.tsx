@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import type { Editor } from "@tiptap/react";
 import {
-  Bold, Italic, Underline, Strikethrough, Subscript, Superscript,
+  Bold, Italic, Underline, Strikethrough, Subscript, Superscript, ChevronLeft, ChevronRight,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Indent, Outdent,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { changeCase, setParagraphLayout } from "@/lib/writer-layout";
-import { changeIndent, replaceAllText } from "@/lib/writer-commands";
+import { changeIndent, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc } from "@/lib/toc";
@@ -93,6 +93,7 @@ export function EditorRibbon({
   const objectInput = useRef<HTMLInputElement>(null);
   const [findText, setFindText] = useState("");
   const [findOpen, setFindOpen] = useState(false);
+  const [activeFindIndex, setActiveFindIndex] = useState(0);
   const [speaking, setSpeaking] = useState(false);
   const [readPage, setReadPage] = useState(1);
   useEffect(() => () => { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
@@ -272,7 +273,16 @@ export function EditorRibbon({
     } catch { toast.error("Cette image ne peut pas être rognée (source externe protégée)."); }
   };
 
-  // Recherche et remplacement
+  // Recherche, navigation et remplacement
+  const handleFindNavigate = (direction: -1 | 1) => {
+    const matches = findTextMatches(editor, findText);
+    if (!matches.length) { toast.info("Aucune occurrence trouvée"); return; }
+    const current = Math.min(activeFindIndex, matches.length - 1);
+    const next = (current + direction + matches.length) % matches.length;
+    setActiveFindIndex(next);
+    editor.chain().focus().setTextSelection(matches[next]).scrollIntoView().run();
+  };
+
   const handleFindReplace = () => {
     if (!findText) return;
     const n = replaceAllText(editor, findText, replaceText);
@@ -528,7 +538,10 @@ export function EditorRibbon({
           <div className="flex flex-wrap items-center gap-1">
             {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(o => !o), findOpen)}
             {findOpen && <>
-              <Input aria-label="Texte à rechercher" placeholder="Rechercher" value={findText} onChange={e => setFindText(e.target.value)} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
+              <Input aria-label="Texte à rechercher" placeholder="Rechercher" value={findText} onChange={e => { setFindText(e.target.value); setActiveFindIndex(0); }} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
+              <span aria-live="polite" className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{findText ? (findTextMatches(editor, findText).length ? Math.min(activeFindIndex + 1, findTextMatches(editor, findText).length) : 0) : 0}/{findText ? findTextMatches(editor, findText).length : 0}</span>
+              <Button type="button" size="icon" variant="outline" aria-label="Occurrence précédente" title="Occurrence précédente" className="h-8 w-8 shrink-0" disabled={!findText || !findTextMatches(editor, findText).length} onClick={() => handleFindNavigate(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+              <Button type="button" size="icon" variant="outline" aria-label="Occurrence suivante" title="Occurrence suivante" className="h-8 w-8 shrink-0" disabled={!findText || !findTextMatches(editor, findText).length} onClick={() => handleFindNavigate(1)}><ChevronRight className="h-4 w-4" /></Button>
               <Input aria-label="Texte de remplacement" placeholder="Remplacer par" value={replaceText} onChange={e => setReplaceText(e.target.value)} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
               <Button type="button" size="sm" variant="secondary" className="h-8 shrink-0 text-xs" onClick={handleFindReplace}><Replace className="mr-1 h-3 w-3" />Tout remplacer</Button>
             </>}
