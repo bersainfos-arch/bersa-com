@@ -2,19 +2,22 @@ import { describe, expect, it } from "vitest";
 import { BERSA_CAPACITY_CANDIDATES, planBersaModelCapacity } from "./capacity-planner";
 
 describe("BERSA adaptive model capacity planner", () => {
-  it("keeps the same vocabulary and context envelope across every capacity tier", () => {
+  it("keeps a compact CPU vocabulary for Micro and a shared 32k envelope for larger tiers", () => {
     const reference = BERSA_CAPACITY_CANDIDATES.find(
       (candidate) => candidate.config.name === "BERSA-LM-110M",
     )!;
-    for (const candidate of BERSA_CAPACITY_CANDIDATES) {
-      expect(candidate.config.vocabularySize).toBe(reference.config.vocabularySize);
-      expect(candidate.config.maximumSequenceLength).toBe(reference.config.maximumSequenceLength);
-    }
     const micro = BERSA_CAPACITY_CANDIDATES.find(
       (candidate) => candidate.config.name === "BERSA-MICRO",
     )!;
+    expect(micro.config.vocabularySize).toBe(1_024);
+    expect(micro.config.maximumSequenceLength).toBe(reference.config.maximumSequenceLength);
     expect(micro.config.hiddenSize).toBeLessThan(reference.config.hiddenSize);
     expect(micro.config.layerCount).toBeLessThan(reference.config.layerCount);
+    for (const candidate of BERSA_CAPACITY_CANDIDATES) {
+      if (candidate.config.name === "BERSA-MICRO") continue;
+      expect(candidate.config.vocabularySize).toBe(32_000);
+      expect(candidate.config.maximumSequenceLength).toBe(reference.config.maximumSequenceLength);
+    }
   });
 
   it("preflights Micro exactly and never substitutes a larger tier", () => {
