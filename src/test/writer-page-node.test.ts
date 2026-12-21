@@ -3,6 +3,7 @@ import { Editor, Node } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
+import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode } from "@/lib/writer-page-node";
 
@@ -247,3 +248,44 @@ describe("prototype isolé des feuilles Writer", () => {
   });
 
 });
+
+  it("réouvre plusieurs feuilles HTML en conservant les liens, marques et sauts de ligne", () => {
+    const source = document.createElement("div");
+    editor = new Editor({
+      element: source,
+      extensions: [...writerExtensions, Link.configure({ openOnClick: false })],
+      content: [
+        '<section data-writer-page="" data-page-id="html-page-1">',
+        '<p><strong>Texte gras</strong> et <a href="https://example.test/source">source liée</a><br>suite de ligne</p>',
+        '</section>',
+        '<section data-writer-page="" data-page-id="html-page-2"><h2>Deuxième feuille</h2><p>Contenu conservé</p></section>',
+      ].join(""),
+    });
+
+    const savedHtml = editor.getHTML();
+    expect(savedHtml.match(/data-writer-page=/g)).toHaveLength(2);
+    expect(savedHtml).toContain('data-page-id="html-page-1"');
+    expect(savedHtml).toContain('href="https://example.test/source"');
+    expect(savedHtml).toContain("<strong>Texte gras</strong>");
+    expect(savedHtml).toContain("<br>");
+
+    editor.destroy();
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [...writerExtensions, Link.configure({ openOnClick: false })],
+      content: savedHtml,
+    });
+
+    const pages = editor.state.doc.content.content;
+    expect(pages).toHaveLength(2);
+    expect(pages[0]?.attrs["pageId"]).toBe("html-page-1");
+    expect(pages[1]?.attrs["pageId"]).toBe("html-page-2");
+    expect(pages[0]?.textContent).toBe("Texte gras et source liée\nsuite de ligne");
+    expect(pages[1]?.textContent).toBe("Deuxième feuilleContenu conservé");
+    const firstParagraph = pages[0]?.firstChild;
+    expect(firstParagraph?.child(0).marks.map(mark => mark.type.name)).toContain("bold");
+    expect(firstParagraph?.child(1).marks.some(mark => mark.type.name === "link" && mark.attrs["href"] === "https://example.test/source")).toBe(true);
+    expect(firstParagraph?.child(2).type.name).toBe("hardBreak");
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+\n
