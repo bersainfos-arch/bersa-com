@@ -41,7 +41,7 @@ jobs:
             --arg version "$BERSA_CANDIDATE_VERSION_ID" \
             --arg system "Tu es BERSA-MICRO. Réponds en français, brièvement." \
             --arg prompt "Explique en une phrase ce qu'est la recherche scientifique." \
-            '{mode: "candidate_smoke", versionId: $version, maxTokens: 128, temperature: 0, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
+            '{mode: "candidate_smoke", versionId: $version, maxTokens: 96, temperature: 0, messages: [{role: "system", content: $system}, {role: "user", content: $prompt}]}')
           curl --fail-with-body --silent --show-error \
             --output response.json \
             --write-out "COLD_HTTP_STATUS=%{http_code}\nCOLD_TOTAL_SECONDS=%{time_total}\n" \
@@ -50,7 +50,7 @@ jobs:
           test "$(jq -r '.status // empty' response.json)" = "candidate-edge-inference-smoke-passed"
           generated_tokens=$(jq -r '.generatedTokens // 0' response.json)
           test "$generated_tokens" -gt 0
-          test "$generated_tokens" -le 128
+          test "$generated_tokens" -le 96
           test "$(jq -r '.activated' response.json)" = "false"
           load_ms=$(jq -r '.loadMilliseconds // 999999' response.json)
           generation_ms=$(jq -r '.generationMilliseconds // 999999' response.json)
