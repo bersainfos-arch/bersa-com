@@ -94,11 +94,11 @@ export function DocumentFormatIcon({ format, className = "" }: { format: Documen
     className={`document-format-icon ${className}`}
     style={{
       display: "inline-flex",
-      width: 44,
-      height: 44,
-      minWidth: 44,
-      minHeight: 44,
-      flex: "0 0 44px",
+      width: 40,
+      height: 40,
+      minWidth: 40,
+      minHeight: 40,
+      flex: "0 0 40px",
       flexDirection: "column",
       alignItems: "center",
       justifyContent: "center",
@@ -112,7 +112,7 @@ export function DocumentFormatIcon({ format, className = "" }: { format: Documen
       boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
     }}
   >
-    <span style={{ display: "flex", width: 34, height: 32, minWidth: 34, minHeight: 32, alignItems: "center", justifyContent: "center", flex: "none", visibility: "visible", opacity: 1 }}>
+    <span style={{ display: "flex", width: 30, height: 28, minWidth: 30, minHeight: 28, alignItems: "center", justifyContent: "center", flex: "none", visibility: "visible", opacity: 1 }}>
       <FormatArtwork format={safeFormat} />
     </span>
     <span className={color} style={{ display: "block", width: "100%", minHeight: 8, overflow: "visible", textAlign: "center", fontSize: 7, fontWeight: 900, lineHeight: "8px", letterSpacing: "-0.02em", whiteSpace: "nowrap", visibility: "visible", opacity: 1 }}>{label.toUpperCase()}</span>
