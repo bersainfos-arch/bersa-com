@@ -865,7 +865,7 @@ async function handleQuarantine(request) {
           const extractedDocx = await mammoth.extractRawText({ buffer: sourceBytes });
           const parsed = extractBersaDocumentText(extractedDocx.value, "text/plain", {
             maximumInputCharacters: MAX_SOURCE_BYTES,
-            maximumOutputCharacters: 1_000_000,
+            maximumOutputCharacters: 10_000_000,
             minimumTextCharacters: 1,
           });
           const warnings = extractedDocx.messages.map((message) => message.message).filter(Boolean);
@@ -877,7 +877,7 @@ async function handleQuarantine(request) {
       ? extractBersaRtfText(sourceText)
       : extractBersaDocumentText(sourceText, contentType, {
           maximumInputCharacters: MAX_SOURCE_BYTES,
-          maximumOutputCharacters: 1_000_000,
+          maximumOutputCharacters: 10_000_000,
           minimumTextCharacters: 1,
         });
     // A PDF parser failure is not a reason to reject the source file before
