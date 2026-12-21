@@ -667,21 +667,27 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const words = editor.getText().trim().split(/\s+/).filter(Boolean).length;
       const title = file.name.slice(0, 200);
 
-      const { error: cloudSaveError } = await supabase.from("user_docs").insert({
+      const { data: savedDocument, error: cloudSaveError } = await supabase.from("user_docs").insert({
         user_id: u.user.id,
         title,
         content: html,
         category: isAcademicGenerated ? "academic" : "general",
         word_count: words,
-      });
-      if (cloudSaveError) {
+      }).select("id").single();
+      if (cloudSaveError || !savedDocument) {
         toast.error("Le document n'a pas été sauvegardé dans votre espace BERSA. Votre texte reste ouvert.");
         return;
       }
 
+      setCloudId(savedDocument.id);
+      lastCloud.current = html;
+
       // 2. Téléchargement ou enregistrement sur l'appareil
       const result = await saveDeviceFile(file.blob, file.name);
-      if (result === "cancelled") return;
+      if (result === "cancelled") {
+        toast.info("Document conservé dans votre espace BERSA ; export sur l’appareil annulé.");
+        return;
+      }
 
       // 3. Réinitialisation complète de l'atelier sur un papier A4 blanc vierge
       localStorage.removeItem(`bersa_current_draft_${u.user.id}`);
