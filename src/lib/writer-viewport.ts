@@ -39,7 +39,7 @@ export function writerTextFit(
 ) {
   const pageWidth = writerPageSize(format, orientation).width;
   const multiplier = margin === "Étroites" ? 0.5 : margin === "Larges" ? 1.3 : 1;
-  const padding = pageWidth * 0.1189 * multiplier;
+  const padding = 794 * 0.1189 * multiplier;
   const availableWidth = Math.max(280, width - 16);
   const scale = Math.min(1, availableWidth / (pageWidth - padding * 2));
   return { scale, scrollLeft: Math.max(0, padding * scale - 8), pageWidth, padding };
