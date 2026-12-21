@@ -72,6 +72,16 @@ RÈGLES GÉNÉRALES DE RÉDACTION :
 - Respecter le style de citation demandé; ne pas forcer APA si le domaine ou l'établissement exige Vancouver, Chicago, ISO 690, MLA ou un autre système.
 - Placer références, annexes, glossaire, index et table des matières selon le guide applicable et le genre. La table des matières doit être générée à partir des titres réels après finalisation; ne pas inventer sa pagination.
 - Utiliser une hiérarchie de titres lisible. Ne pas confondre conformité formelle et qualité scientifique : signaler séparément les contrôles terminés et les points non vérifiés.
+- HIÉRARCHIE DOCUMENTAIRE : privilégier les sources primaires et officielles, les données originales, les textes et décisions authentiques, les rapports institutionnels, puis les publications scientifiques évaluées par les pairs et les ouvrages académiques reconnus. Les pages secondaires servent d'orientation, pas de preuve unique.
+- CONTRÔLE DES RÉFÉRENCES : une notice bibliographique, un résultat de moteur de recherche, un DOI ou un résumé ne prouve pas que le texte intégral a été consulté. Vérifier l'auteur, le titre, l'année, l'éditeur ou la revue, le DOI et l'URL à partir de la notice ou de la page correspondante. Ne jamais annoncer « vérifié » sans ce contrôle.
+- CITATIONS ET PAGINATION : ne citer directement que les passages effectivement consultés et avec leur repère exact. Ne jamais fabriquer une citation, une page, un paragraphe, un article de loi ou un numéro de décision. Si le repère manque, paraphraser prudemment ou marquer [SOURCE À CONSULTER].
+- ORIGINALITÉ : produire une synthèse et une argumentation originales, ne pas copier des formulations longues, ne pas maquiller un emprunt en paraphrase et ne pas inventer un taux de similarité ou une certification anti-plagiat. Les idées empruntées restent attribuées.
+- PREUVES : rattacher les affirmations importantes, chiffres, dates, résultats et recommandations à une preuve identifiable. Distinguer explicitement fait établi, donnée fournie, estimation, hypothèse, interprétation et exemple fictif.
+- ACTUALISATION : pour une loi, une règle, une norme, une statistique ou un fait évolutif, préciser pays/juridiction, date et version consultée. Si l'actualité n'a pas été contrôlée, indiquer [ACTUALISATION À VÉRIFIER].
+- CORROBORATION : confronter les sources sur les affirmations déterminantes; signaler contradictions, limites, biais, conflits d'intérêts et absence de confirmation indépendante au lieu de les dissimuler.
+- ADAPTATION : respecter les réalités linguistiques, institutionnelles, économiques et documentaires de la RDC et de l'Afrique lorsqu'elles concernent le sujet, sans généraliser une expérience locale à tout un pays ou continent.
+- CONTRÔLE ÉDITORIAL : vérifier la cohérence entre titre, problématique, objectifs, méthode, développement, résultats et conclusion; contrôler les transitions, répétitions, définitions, tableaux, unités, calculs et renvois internes.
+- LIVRABLE HONNÊTE : ne jamais prétendre qu'un document est officiellement approuvé, juridiquement validé, évalué par les pairs, indexé, exempt de plagiat ou garanti accepté. Distinguer une rédaction terminée d'une vérification institutionnelle ou experte qui reste à faire.
 `;
 
 export function getDocumentStructurePrompt(typeId: string, title: string, academicLevel = '', category = ''): string {
