@@ -47,6 +47,7 @@ import { ArrowUp, Share2,
   Redo2,
 } from "lucide-react";
 import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
+import { uploadCommunity } from "@/lib/community";
 import { AutoPages } from "@/lib/editor-pagination";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -318,11 +319,18 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         if (file) {
           const result = await importDocumentFile(file);
           if (cancelled) return;
-          editor.commands.setContent(result.html);
-          setDocFileName(file.name);
           const { data } = await supabase.auth.getUser();
+          let savedHtml = result.html;
+          if (data.user && /\\.pdf$/i.test(file.name)) {
+            try {
+              const sourcePath = await uploadCommunity(data.user.id, file);
+              savedHtml += '<span hidden data-bersa-source-path="' + sourcePath + '" data-bersa-source-format="pdf"></span>';
+            } catch { toast.warning("Le texte du PDF est importé ; la copie PDF originale n’a pas pu être conservée."); }
+          }
+          editor.commands.setContent(savedHtml);
+          setDocFileName(file.name);
           if (data.user) {
-            const { data: saved, error } = await supabase.from("user_docs").insert({ title: file.name, content: result.html, category: "general", word_count: editor.getText().trim().split(/\s+/).filter(Boolean).length, user_id: data.user.id }).select("id").single();
+            const { data: saved, error } = await supabase.from("user_docs").insert({ title: file.name, content: savedHtml, category: "general", word_count: editor.getText().trim().split(/\\s+/).filter(Boolean).length, user_id: data.user.id }).select("id").single();
             if (error || !saved) toast.error("Fichier ouvert, mais non enregistré en ligne.");
             else { setCloudId(saved.id); lastCloud.current = attachLayout(editor.getHTML(), layoutOf()); toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
           }
