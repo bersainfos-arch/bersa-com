@@ -49,7 +49,9 @@ export const AutoPages = Extension.create({
             padding = parseFloat(style.paddingTop) || 40;
             const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
             const width = dom.clientWidth || 794;
-            const pageHeight = pageGeometry(width, !!dom.closest(".orientation-Paysage")).height;
+            const paper = dom.closest<HTMLElement>(".home-paper-desk");
+            const format = (["A4", "A5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
+            const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
             const usable = Math.max(120, pageHeight - padding * 2 - (Number(dom.dataset["noteReserve"]) || 0));
 
             const decos: Decoration[] = [];
