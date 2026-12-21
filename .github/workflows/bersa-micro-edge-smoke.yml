@@ -24,7 +24,7 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      BERSA_CANDIDATE_VERSION_ID: ${{ github.event.inputs.version_id || 'micro-50628586366-1' }}
+      BERSA_CANDIDATE_VERSION_ID: ${{ github.event.inputs.version_id || 'micro-50773749010-1' }}
     steps:
       - name: Vérifier la configuration privée
         shell: bash
