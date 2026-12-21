@@ -74,7 +74,7 @@ function Page() {
       setStatus("saving");
       const text = ed.current.innerText;
       const { error } = await supabase.from("user_docs").update({
-        title: title.trim() || "Sans titre", category, favorite: fav, content: sourceFilePath ? ed.current.innerHTML + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="pdf"></span>' : ed.current.innerHTML,
+        title: title.trim() || "Sans titre", category, favorite: fav, content: sourceFilePath && !ed.current.innerHTML.includes("data-bersa-source-path=") ? ed.current.innerHTML + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="pdf"></span>' : ed.current.innerHTML,
         word_count: countWords(text), updated_at: new Date().toISOString(),
         tags: tags.split(",").map((s) => s.trim().replace(/^#/, "")).filter(Boolean).slice(0, 20),
       }).eq("id", id);
