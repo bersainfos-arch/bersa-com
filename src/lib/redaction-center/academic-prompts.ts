@@ -47,7 +47,7 @@ export function getDocumentMasterPrompt(typeId: string, academicLevel = '', cate
       : DOCUMENT_MASTER_PROMPTS.memoireMaster;
   } else if (/tfc|travail_pratique|travail_fin_cycle|graduat/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.tfcGraduat;
   else if (/protocole|projet_recherche|research_proposal/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.projetProtocole;
-  else if (/article|publication_scientifique|scientific_paper/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.articleScientifique;
+  else if (/article|art_scientifique|publication_scientifique|scientific_paper/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.articleScientifique;
   else if (/rapport_stage|stage_report/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportStage;
   else if (/rapport_recherche|rapport_pro|rapport_activite|etude_cas|evaluation_report/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportRecherche;
   else if (/business_plan|plan_affaires|plan_entreprise/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.businessPlan;
