@@ -59,8 +59,19 @@ function FormatArtwork({ format }: { format: DocumentFormat }) {
   return <svg viewBox="0 0 40 40" aria-hidden="true" className="h-8 w-8"><path d="M9 3h16l8 8v26H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="#fff" stroke={brand} strokeWidth="1.5"/><path d="M25 3v9h8" fill="none" stroke={brand}/><path d="M13 20h15M13 26h12" stroke={brand} strokeWidth="2" strokeLinecap="round"/></svg>;
 }
 
-export function getDocumentFormat(title: string, category?: string | null): DocumentFormat {
-  const ext = (title.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? "").toLowerCase();
+export function getDocumentFormat(title: string, category?: string | null, mimeType?: string | null): DocumentFormat {
+  // Les noms importés peuvent contenir une URL, une query string ou des espaces finaux.
+  const cleanTitle = (title || "").trim().split(/[?#]/, 1)[0].replace(/\\/g, "/");
+  const ext = (cleanTitle.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? "").toLowerCase();
+  const mime = (mimeType || "").split(";", 1)[0].trim().toLowerCase();
+  if (mime === "application/pdf") return "pdf";
+  if (mime.includes("wordprocessingml") || mime === "application/msword" || mime === "application/rtf") return "word";
+  if (mime.startsWith("image/")) return "image";
+  if (mime.includes("spreadsheet") || mime === "text/csv" || mime.includes("excel")) return "spreadsheet";
+  if (mime.includes("presentation") || mime.includes("powerpoint")) return "presentation";
+  if (mime.startsWith("text/plain") || mime === "text/markdown") return "text";
+  if (mime.includes("html") || mime.includes("xml") || mime === "application/json") return "code";
+  if (mime.includes("zip") || mime.includes("compressed") || mime.includes("rar")) return "archive";
   if (ext === "pdf") return "pdf";
   if (["doc", "docx", "odt", "rtf"].includes(ext)) return "word";
   if (["png", "jpg", "jpeg", "webp", "gif", "bmp", "svg"].includes(ext)) return "image";
@@ -74,9 +85,10 @@ export function getDocumentFormat(title: string, category?: string | null): Docu
 }
 
 export function DocumentFormatIcon({ format, className = "" }: { format: DocumentFormat; className?: string }) {
-  const { label, color } = formats[format];
-  return <span title={`${label} · fichier ${format.toUpperCase()}`} aria-label={`Fichier ${label}`} className={`inline-flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-black/[0.06] bg-white shadow-sm ${className}`}>
-    <FormatArtwork format={format} />
+  const safeFormat: DocumentFormat = format in formats ? format : "document";
+  const { label, color } = formats[safeFormat];
+  return <span title={`${label} · fichier ${safeFormat.toUpperCase()}`} aria-label={`Fichier ${label}`} className={`inline-flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-black/[0.06] bg-white shadow-sm ${className}`}>
+    <FormatArtwork format={safeFormat} />
     <span className={`max-w-full truncate px-0.5 text-[7px] font-extrabold leading-[9px] tracking-tight ${color}`}>{label.toUpperCase()}</span>
   </span>;
 }
