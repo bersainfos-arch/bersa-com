@@ -232,13 +232,14 @@ async function main(): Promise<void> {
 
     const validationReport: BersaModelValidationReport = {
       passed: true,
+      promotionEligible: false,
       evaluatedAt: new Date().toISOString(),
       validationExamples: validation.overall.examples,
       validationLoss: validation.overall.loss,
       validationPerplexity: validation.overall.perplexity,
       languageCoverage: actualLanguageIds,
       dossierCoverage: actualDossierIds,
-      notes: "Independent integrity/reproducibility evaluation of persisted checkpoint and exact corpus snapshot. Loss and perplexity are diagnostic only; no arbitrary score cutoff is applied. Candidate was not activated.",
+      notes: "Independent integrity/reproducibility evaluation only. Model-quality policy was not applied; candidate is not eligible for promotion.",
     };
     const validated = await createServerBersaModelVersionRegistry(store).validate(versionId, validationReport);
     process.stdout.write(JSON.stringify({
@@ -253,6 +254,8 @@ async function main(): Promise<void> {
       languageCoverage: actualLanguageIds,
       dossierCoverage: actualDossierIds,
       activationRequired: true,
+      promotionEligible: false,
+      qualityGate: "not-applied",
     }) + "\n");
   } finally {
     tape.release();
