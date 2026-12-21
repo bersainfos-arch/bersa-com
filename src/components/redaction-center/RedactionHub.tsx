@@ -549,7 +549,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                     onClick={() => navigate({ to: "/cv-studio" })}
                     className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-2 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
                   >
-                    <div className="w-full bg-white rounded-lg overflow-hidden border border-slate-200/70 pointer-events-none">
+                    <div className="w-full bg-white rounded-lg overflow-hidden pointer-events-none">
                       <CvPreview html={html} />
                     </div>
 
@@ -744,7 +744,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                     onClick={() => handleOpenModelById("certificat_reussite", "autres")}
                     className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
                   >
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                    <div className="flex items-center justify-between pb-1.5">
                       <Stamp className="w-4 h-4 text-amber-600" />
                       <span className="text-[8px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                         {cert.type}
@@ -761,7 +761,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                       </div>
                     </div>
 
-                    <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between text-[9px] text-slate-500">
+                    <div className="pt-1.5 flex items-center justify-between text-[9px] text-slate-500">
                       <span>Sceau officiel</span>
                       <span className="text-amber-700 font-bold">Délivrer</span>
                     </div>
@@ -784,7 +784,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                     onClick={() => handleOpenModelById("business_plan_pro", "juridique")}
                     className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
                   >
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                    <div className="flex items-center justify-between pb-1.5">
                       <FolderOpen className="w-4 h-4 text-emerald-700" />
                       <span className="text-[8px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                         FINANCE
@@ -798,7 +798,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                       <div className="text-[9px] text-slate-500">Étude de marché & Bilan financier 3 ans</div>
                     </div>
 
-                    <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between text-[9px] text-slate-500">
+                    <div className="pt-1.5 flex items-center justify-between text-[9px] text-slate-500">
                       <span>Chiffrage USD</span>
                       <span className="text-emerald-700 font-bold">Ouvrir</span>
                     </div>
