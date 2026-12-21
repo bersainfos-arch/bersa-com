@@ -8,6 +8,17 @@ export const BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER = 1;
 export const BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES = 1;
 export const BERSA_MICRO_MINIMUM_TEST_EXAMPLES = 1;
 
+/** Keep every admitted document, but require training examples only from dossiers that actually yield them. */
+export function selectBersaMicroPilotDossiers(
+  populatedDossierIds: readonly string[],
+  examplesByDossier: Readonly<Record<string, number>>,
+): string[] {
+  return populatedDossierIds.filter((dossierId) =>
+    Number.isSafeInteger(examplesByDossier[dossierId])
+      && (examplesByDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
+  );
+}
+
 export function hasBersaMicroIndependentEvaluationCoverage(
   validationExamples: number,
   testExamples: number,
