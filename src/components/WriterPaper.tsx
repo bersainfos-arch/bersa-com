@@ -27,7 +27,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       if (!host.current) return;
       const rect = sheet.getBoundingClientRect(), parent = host.current.getBoundingClientRect();
       const scale = rect.width / sheet.offsetWidth || 1;
-      const geometry = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage");
+      const geometry = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format);
       setLayout({ width: sheet.offsetWidth, height: geometry.height, left: (rect.left - parent.left) / scale, top: (rect.top - parent.top) / scale, pages: Number(sheet.dataset["pages"]) || 1 });
     };
     const resize = new ResizeObserver(measure);
