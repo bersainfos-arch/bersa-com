@@ -150,7 +150,7 @@ Un utilitaire pur `splitTextblockPreservingMarks` commence à tester le fraction
 - Toute intégration reste bloquée jusqu'aux tests de continuation de paragraphe, undo/redo, collage, tableaux, images, styles, pagination stable et export/print.
 
 
-Le prototype `WriterPageNode` est désormais limité à `paragraph+` pour empêcher explicitement l'imbrication récursive de feuilles. Ce choix est intentionnellement restrictif : les tableaux, images, listes et autres blocs ne sont pas encore certifiés dans les feuilles indépendantes. Ils ne seront ajoutés qu'après vérification de leur schéma et de leurs comportements d'édition.
+Le prototype `WriterPageNode` utilise désormais `content: "block*"` avec un groupe dédié `writerPage` et un document racine expérimental `doc(writerPage+)`. Cela autorise les blocs standards sans permettre une feuille imbriquée. Cette ouverture du schéma ne vaut pas certification : tableaux et images font l'objet de tests dédiés de structure, DOM et round-trip HTML/JSON, mais leur édition réelle, leur pagination et leurs exports restent à valider.
 
 
 ## Diagnostic complémentaire du rendu actuel (branche de production)
@@ -177,3 +177,19 @@ Les tests couvrent le round-trip d'un paragraphe avec gras/italique, la conserva
 Le contrôle `textCoverage` ne doit pas supprimer les espaces horizontaux avant comparaison : une normalisation qui retire tous les espaces pourrait masquer la fusion accidentelle de deux mots. Le contrôle conserve désormais les espaces et tabulations, neutralise uniquement les retours à la ligne structurels ajoutés par les blocs mesurés ainsi que les caractères invisibles de largeur nulle/BOM. Un test DOM dédié vérifie qu'une source « Deux mots » n'est pas considérée comme couverte par une mesure « Deuxmots ».
 
 Cette garde reste conservatrice : elle ne remplace pas les tests de sélection et de reconstitution des paragraphes à travers une frontière de page.
+
+
+## Mise à jour — vérifications images, tableaux et schéma de feuille
+
+Le prototype isolé a été élargi de façon contrôlée : le nœud page accepte les blocs du schéma Tiptap, et non uniquement les paragraphes. Les tests incluent maintenant un document contenant une image de bloc et un tableau avec en-têtes et cellules. Ils vérifient leur présence dans le NodeView, le DOM et les représentations JSON/HTML.
+
+La mesure DOM des images atomiques résout leur plage depuis le parent ProseMirror. Deux tests supplémentaires imposent un refus sûr si cette plage est inconnue ou si la hauteur de l'image dépasse la zone utile. Les tests ne doivent jamais convertir une mesure inconnue en succès.
+
+Limites restantes :
+- ces tests de prototype ne démontrent pas le reflow automatique en pages physiques ;
+- les rangées de tableaux doivent être validées avec des cellules fusionnées et plusieurs pages ;
+- les images inline, légendes, redimensionnement et habillage ne sont pas encore certifiés ;
+- les fragments de paragraphe restent des primitives pures, sans identifiant persistant de continuation ni commande d'édition qui maintient une sélection stable ;
+- aucun changement n'a encore branché les nœuds page à `HomeEditor`.
+
+La prochaine intégration reste conditionnée à des tests navigateur réels, aux sauvegardes/réouvertures, au presse-papiers, aux commandes undo/redo et aux exports PDF/DOCX.
