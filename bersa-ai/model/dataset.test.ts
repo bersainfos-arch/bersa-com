@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBersaDataset, prepareBersaDatasetStream, prepareBersaAsyncDatasetStream, splitBersaSingleDocumentPilotRecord, streamBersaDatasetExamples } from "./dataset";
+import { buildBersaDataset, formatBersaDocumentTrainingConversation, prepareBersaDatasetStream, prepareBersaAsyncDatasetStream, splitBersaSingleDocumentPilotRecord, streamBersaDatasetExamples } from "./dataset";
 import { corpusSourceGroupFingerprint, type PreparedCorpusRecord } from "../src/corpus-preparation";
 import type { BersaTrainingExample } from "./dataset";
 
@@ -12,6 +12,33 @@ function record(id: string, text: string, split: PreparedCorpusRecord["split"]):
 }
 
 describe("BERSA leakage-aware dataset builder", () => {
+  it("formats source documents as grounded assistant turns without changing their wording", async () => {
+    const source = record(
+      "chat-format-source",
+      "La recherche scientifique formule des hypothèses, observe les phénomènes et vérifie les résultats.",
+      "train",
+    );
+    const formatted = formatBersaDocumentTrainingConversation(source);
+    expect(formatted).toContain("<| system |>");
+    expect(formatted).toContain("<| user |>");
+    expect(formatted).toContain("chat-format-source");
+    expect(formatted).toContain("<| assistant |>");
+    expect(formatted.endsWith(source.text)).toBe(true);
+
+    const dataset = buildBersaDataset([source], 128, 32, 32);
+    expect(dataset.tokenizer.decode(dataset.tokenizer.encode(formatted))).toBe(formatted.normalize("NFC"));
+
+    async function* readRecords() { yield source; }
+    const asyncDataset = await prepareBersaAsyncDatasetStream(readRecords, {
+      vocabularySize: 128, sequenceLength: 32, stride: 32,
+      corpusFingerprint: "chat-format-fixture",
+    });
+    const examples: BersaTrainingExample[] = [];
+    for await (const example of asyncDataset.createTrainingExamples()) examples.push(example);
+    expect(examples.length).toBeGreaterThan(0);
+    expect(asyncDataset.tokenizer.decode(asyncDataset.tokenizer.encode(formatted))).toBe(formatted.normalize("NFC"));
+  });
+
   it("trains tokenizer only on train records and keeps validation/test separate", () => {
     const records = [
       record("train-1", "Le savoir scientifique permet de comprendre le monde et de progresser.", "train"),
