@@ -30,6 +30,13 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain("Document BERSA de contrôle");
   });
 
+  it("exporte les options de pagination des paragraphes dans Word", async () => {
+    const styled = { type: "doc", content: [{ type: "paragraph", attrs: { keepTogether: true, keepWithNext: true }, content: [{ type: "text", text: "Titre lié à son contenu" }] }] };
+    const archive = await JSZip.loadAsync(buildDocxBytes(styled));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain("<w:keepLines/>");
+    expect(xml).toContain("<w:keepNext/>");
+  });
   it("préserve les lettrines, les zones de texte et les bordures de paragraphe", async () => {
     const styled = { type: "doc", content: [{ type: "paragraph", attrs: { dropCap: true, paragraphBorder: true, textBox: true }, content: [{ type: "text", text: "Texte encadré" }] }] };
     const archive = await JSZip.loadAsync(buildDocxBytes(styled));
