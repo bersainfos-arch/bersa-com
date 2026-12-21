@@ -126,6 +126,7 @@ describe("active BERSA model loader", () => {
     });
     await validateBersaModelVersion(store, "test-manifest-swap", {
       passed: true,
+      promotionEligible: true,
       evaluatedAt: new Date().toISOString(),
       validationExamples: 100,
       validationLoss: 1.2,
@@ -172,6 +173,7 @@ describe("active BERSA model loader", () => {
     });
     await validateBersaModelVersion(store, "test-version-2", {
       passed: true,
+      promotionEligible: true,
       evaluatedAt: new Date().toISOString(),
       validationExamples: 100,
       validationLoss: 1.2,
@@ -231,6 +233,7 @@ describe("active BERSA model loader", () => {
     });
     await validateBersaModelVersion(store, "test-version-arch", {
       passed: true,
+      promotionEligible: true,
       evaluatedAt: new Date().toISOString(),
       validationExamples: 100,
       validationLoss: 1.2,
@@ -278,6 +281,7 @@ describe("active BERSA model loader", () => {
     });
     await validateBersaModelVersion(store, "test-invalid-report", {
       passed: true,
+      promotionEligible: true,
       evaluatedAt: new Date().toISOString(),
       validationExamples: 100,
       validationLoss: 1.2,
@@ -326,6 +330,7 @@ describe("active BERSA model loader", () => {
     });
     await validateBersaModelVersion(store, "test-tokenizer-tamper", {
       passed: true,
+      promotionEligible: true,
       evaluatedAt: new Date().toISOString(),
       validationExamples: 100,
       validationLoss: 1.2,
@@ -367,6 +372,7 @@ describe("active BERSA model loader", () => {
     });
     await validateBersaModelVersion(store, "test-manifest-tamper", {
       passed: true,
+      promotionEligible: true,
       evaluatedAt: new Date().toISOString(),
       validationExamples: 100,
       validationLoss: 1.2,
