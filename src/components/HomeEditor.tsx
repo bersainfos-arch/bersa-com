@@ -510,7 +510,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         cloudSaveInFlight.current = false;
       }    }, 20000);
     return () => clearInterval(t);
-  }, [editor, cloudId, docFileName, sourceFilePath]);
+  }, [editor, cloudId, docFileName, sourceFilePath, settings]);
 
   const saveVersion = async () => {
     if (!editor) return;
