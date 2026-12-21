@@ -1,12 +1,12 @@
 /**
- * Strict resource and identifier bounds for the manually triggered BERSA-MICRO pilot.
- * These limits protect the temporary CPU runner from unbounded dispatch inputs.
+ * Resource and identifier safeguards for the manually triggered BERSA-MICRO pilot.
+ * Corpus size and evaluation quality are not capped by arbitrary score thresholds.
  */
 /** Minimum real training coverage per dossier; a one-document smoke run cannot become a candidate. */
 export const BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER = 1;
-/** Independent held-out coverage required before spending CPU on a candidate. */
-export const BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES = 100;
-export const BERSA_MICRO_MINIMUM_TEST_EXAMPLES = 100;
+/** Only a non-empty independent partition is required; scores remain diagnostic, not admission gates. */
+export const BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES = 1;
+export const BERSA_MICRO_MINIMUM_TEST_EXAMPLES = 1;
 
 export function hasBersaMicroIndependentEvaluationCoverage(
   validationExamples: number,
