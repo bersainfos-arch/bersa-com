@@ -5,7 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeDocumentHtml } from "@/lib/document-import";
-import { getDocumentFormat, documentFormatLabel, DocumentFormatIcon } from "@/lib/document-format";
+import { getDocumentFormat, getDocumentType, documentFormatLabel, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
 
 export const Route = createFileRoute("/lecteur/$id")({ component: DocumentReader });
@@ -56,7 +56,7 @@ function DocumentReader() {
       <div className="mx-auto min-h-[calc(100dvh-5rem)] w-full max-w-4xl min-w-0 overflow-x-hidden pb-28">
         <header className="sticky top-16 z-20 flex min-w-0 flex-wrap items-center gap-2 border-b bg-background/95 px-2 py-2 backdrop-blur sm:flex-nowrap sm:gap-3 sm:px-3 sm:py-3">
           <Button variant="ghost" size="icon" aria-label="Retour" onClick={() => navigate({ to: "/documents" })}><ArrowLeft className="h-5 w-5" /></Button>
-          <DocumentFormatIcon format={format} className="h-9 w-9 rounded-lg" />
+          <DocumentTypeIcon type={getDocumentType(doc.category + " " + doc.title)} className="h-9 w-9 rounded-lg" /><DocumentFormatIcon format={format} className="h-9 w-9 rounded-lg" />
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-bold">{doc.title}</h1>
             <p className="text-[11px] text-muted-foreground">Lecteur {documentFormatLabel(format)} · {doc.word_count.toLocaleString("fr-FR")} mots</p>
@@ -69,7 +69,7 @@ function DocumentReader() {
           <article className="min-h-[55vh] w-full min-w-0 overflow-x-auto overflow-y-hidden rounded-xl bg-white px-3 py-5 text-slate-900 shadow-sm sm:min-h-[65vh] sm:px-12 sm:py-12">
             {format === "pdf" && sourceUrl ? <iframe src={sourceUrl} title={"Lecteur PDF — " + doc.title} className="h-[68dvh] min-h-[360px] w-full max-w-full rounded-lg border-0 bg-slate-100 sm:h-[72vh] sm:min-h-[520px]" /> :
               format === "image" && !/<img\b/i.test(html) ? <div className="flex min-h-64 flex-col items-center justify-center gap-2 text-center text-slate-500"><FileText className="h-10 w-10" /><p className="text-sm">Aucune image originale n’est intégrée à ce document.</p></div> :
-              <div className="document-reader-content break-words text-[15px] leading-[1.75] [&_img]:mx-auto [&_img]:h-auto [&_img]:max-w-full [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 [&_.page-break]:my-8 [&_.page-break]:border-t [&_.page-break]:border-dashed [&_.page-break]:border-slate-300 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6" dangerouslySetInnerHTML={{ __html: html }} />}
+              <div className="document-reader-content min-w-0 break-words text-[15px] leading-[1.75] [&_img]:mx-auto [&_img]:h-auto [&_img]:max-w-full [&_table]:w-full [&_table]:max-w-full [&_table]:border-collapse [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_iframe]:max-w-full [&_video]:max-w-full [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 [&_.page-break]:my-8 [&_.page-break]:border-t [&_.page-break]:border-dashed [&_.page-break]:border-slate-300 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6" dangerouslySetInnerHTML={{ __html: html }} />}
           </article>
           <p className="mt-3 text-center text-[11px] text-muted-foreground">Dernière modification : {new Date(doc.updated_at).toLocaleString("fr-FR")}</p>
         </main>
