@@ -84,6 +84,49 @@ describe("BERSA admitted stored dataset bridge", () => {
     expect(reread[0]?.contentFingerprint).toBe(record.contentFingerprint);
   });
 
+  it("exposes repaired partition assignments in one bounded record pass", async () => {
+    const values = new Map<string, Uint8Array>();
+    const store: BersaArtifactStore = {
+      get: async (key) => values.get(key)?.slice() ?? null,
+      put: async (key, value) => { values.set(key, value.slice()); },
+    };
+    const storage = { prefix: "corpus", corpusId: "dataset-one-pass-partitions" };
+    const repeated = "La recherche scientifique analyse les données, les méthodes et les résultats. ";
+    const makeRecord = (id: string): PreparedCorpusRecord => {
+      const text = repeated.repeat(18);
+      return {
+        id, title: "Source " + id, text, language: "fr", authorization: "cc-by",
+        sourceUrl: "https://example.org/" + id, attribution: "Source attribuée",
+        dossierId: "science", contentFingerprint: corpusFingerprint(text),
+        split: "train", characterCount: text.length,
+      };
+    };
+    await appendBersaPreparedCorpusBatch(store, storage, {
+      dossierId: "science", batchNumber: 1, firstLine: 1, lastLine: 3,
+      records: [makeRecord("source-a"), makeRecord("source-b"), makeRecord("source-c")],
+      rejectedCount: 0,
+    });
+    const dataset = await prepareBersaStoredCorpusDataset(store, storage, {
+      minimumRecordsPerDossier: 1,
+      minimumTrainingRecords: 0,
+      minimumValidationRecords: 0,
+      minimumTestRecords: 0,
+      requiredDossierIds: ["science"],
+      requiredLanguagesByDossier: { science: ["fr"] },
+      vocabularySize: 128,
+      sequenceLength: 8,
+      stride: 8,
+      repairMissingEvaluationSplits: true,
+      minimumTrainingSourceGroups: 1,
+      minimumValidationSourceGroups: 1,
+      minimumTestSourceGroups: 1,
+    });
+    const records: PreparedCorpusRecord[] = [];
+    for await (const record of dataset.readPartitionedRecords()) records.push(record);
+    expect(records).toHaveLength(3);
+    expect(new Set(records.map((record) => record.split))).toEqual(new Set(["train", "validation", "test"]));
+  });
+
   it("refuses to prepare tokenized data when no admitted corpus manifest exists", async () => {
     await expect(prepareBersaStoredCorpusDataset(
       emptyStore(),
