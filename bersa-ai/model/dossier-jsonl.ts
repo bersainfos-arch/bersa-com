@@ -5,7 +5,8 @@
  * filesystem access and never treats a source URL as proof of a licence.
  */
 import type { CorpusAuthorization, CorpusInputRecord } from "../src/corpus-preparation";
-import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";\nimport { BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS } from "./document-limits";
+import { BERSA_TRAINING_DOSSIERS } from "./training-dossiers";
+import { BERSA_MAX_DOCUMENT_JSONL_LINE_CHARACTERS } from "./document-limits";
 
 export interface BersaJsonlImportIssue {
   readonly line: number;
