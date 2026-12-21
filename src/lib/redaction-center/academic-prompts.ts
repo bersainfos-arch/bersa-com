@@ -304,9 +304,13 @@ export function sectionDirectives(
   targetWords = 1800,
   citationStyle = 'APA',
   opening = true,
-  disciplineContext = ''
+  disciplineContext = '',
+  documentTypeId = '',
+  documentCategory = ''
 ): string {
   const citationRule = formatCitationStyleInstruction(citationStyle);
+  const compactDocument = /lettre_|note_de_service|convocation|attestation|certificat|demission|cv_|affiche_|flyer_|invitation_|carte_visite/.test(documentTypeId)
+    || documentCategory === 'administratif';
 
   const common = `RÈGLES DE FOND ET DE FORME :
 - Atteins une cible de ${targetWords} mots réels pour ce bloc (hors titres). Ne t'arrête pas avant d'avoir atteint au minimum cette cible ; vise une marge maximale de 2 % au-dessus.
