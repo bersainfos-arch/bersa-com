@@ -1,0 +1,26 @@
+import { Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { describe, expect, it } from "vitest";
+import { ParagraphIndent, changeIndent } from "./writer-commands";
+import { WriterLayout, setParagraphLayout } from "./writer-layout";
+
+describe("commandes de paragraphe BERSA Writer", () => {
+  it("applique l’interligne et l’espacement au paragraphe sous le curseur", () => {
+    const editor = new Editor({ extensions: [StarterKit, WriterLayout, ParagraphIndent], content: "<p>Texte de test</p>" });
+    try {
+      editor.commands.setTextSelection(2);
+      expect(setParagraphLayout(editor, { paragraphLine: "1.5", paragraphSpacing: "8pt" })).toBe(true);
+      expect(editor.getJSON().content?.[0]?.attrs?.paragraphLine).toBe("1.5");
+      expect(editor.getJSON().content?.[0]?.attrs?.paragraphSpacing).toBe("8pt");
+    } finally { editor.destroy(); }
+  });
+
+  it("applique le retrait au paragraphe même sans sélectionner son texte", () => {
+    const editor = new Editor({ extensions: [StarterKit, ParagraphIndent], content: "<p>Texte de test</p>" });
+    try {
+      editor.commands.setTextSelection(2);
+      expect(changeIndent(editor, 1)).toBe(true);
+      expect(editor.getJSON().content?.[0]?.attrs?.indent).toBe(1);
+    } finally { editor.destroy(); }
+  });
+});
