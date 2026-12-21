@@ -132,7 +132,7 @@ async function loadEngine(versionId: string, expectedStatus: "candidate" | "acti
   if (version.versionId !== versionId || version.modelName !== MODEL_NAME || version.status !== expectedStatus) {
     throw new Error("BERSA model version is not eligible for this inference mode.");
   }
-  if (expectedStatus === "active" && version.validation?.passed !== true) {
+  if (expectedStatus === "active" && (version.validation?.passed !== true || (version.validation as { promotionEligible?: boolean } | null)?.promotionEligible !== true)) {
     throw new Error("BERSA active model has no passing independent validation report.");
   }
   const expectedManifestKey = `${version.artifactPrefix.replace(/\/+$/g, "")}/manifest.json`;
