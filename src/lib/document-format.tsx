@@ -16,10 +16,9 @@ const formats: Record<DocumentFormat, { label: string; color: string; Icon: Luci
 };
 
 export function getDocumentFormat(title: string, category?: string | null, mimeType?: string | null): DocumentFormat {
-  // Le nom/extension du fichier source est prioritaire : le contenu HTML peut être
-  // une prévisualisation ou une représentation éditable d'un DOCX/PDF importé.
-  const cleanTitle = ((title || "").trim().split(/[?#]/, 1)[0] ?? "").replace(/\\\\/g, "/");
-  const ext = (cleanTitle.match(/\\.([a-z0-9]{1,8})$/i)?.[1] ?? "").toLowerCase();
+  // L'extension du nom original prévaut sur le MIME d'une prévisualisation HTML.
+  const cleanTitle = ((title || "").trim().split(/[?#]/, 1)[0] ?? "").replace(/\\/g, "/");
+  const ext = (cleanTitle.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? "").toLowerCase();
   const byExtension: Record<string, DocumentFormat> = {
     pdf: "pdf", doc: "word", docx: "word", odt: "word", rtf: "word",
     png: "image", jpg: "image", jpeg: "image", webp: "image", gif: "image", bmp: "image", svg: "image",
@@ -39,9 +38,6 @@ export function getDocumentFormat(title: string, category?: string | null, mimeT
   if (mime.startsWith("text/plain") || mime === "text/markdown") return "text";
   if (mime.includes("html") || mime.includes("xml") || mime === "application/json") return "code";
   if (mime.includes("zip") || mime.includes("compressed") || mime.includes("rar")) return "archive";
-
-  // Les documents natifs de l'éditeur BERSA sont du texte riche lorsqu'aucun
-  // format de fichier source n'est disponible.
   return "text";
 }
 
