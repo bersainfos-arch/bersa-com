@@ -14,6 +14,8 @@ import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset"
 import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
 import { evaluateBersaAsyncExamplesWithGroups } from "../model/streaming-durable-training";
 import { assertBersaGeneratedAsyncExampleCoverage } from "../model/training-example-coverage";
+import { assessBersaModelQuality } from "../model/model-quality-gate";
+import { parseBersaModelQualityPolicy } from "../model/model-quality-policy-config";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -230,16 +232,29 @@ async function main(): Promise<void> {
       );
     }
 
+    const qualityPolicy = parseBersaModelQualityPolicy(process.env);
+    const qualityAssessment = qualityPolicy ? assessBersaModelQuality({
+      overall: {
+        loss: validation.overall.loss,
+        perplexity: validation.overall.perplexity,
+        examplesEvaluated: validation.overall.examples,
+        tokenCount: validation.overall.tokens,
+      },
+      languageMetrics: validation.byLanguage,
+      dossierMetrics: validation.byDossier,
+      policy: qualityPolicy,
+    }) : null;
     const validationReport: BersaModelValidationReport = {
       passed: true,
-      promotionEligible: false,
+      promotionEligible: qualityAssessment?.passed === true,
       evaluatedAt: new Date().toISOString(),
       validationExamples: validation.overall.examples,
       validationLoss: validation.overall.loss,
       validationPerplexity: validation.overall.perplexity,
       languageCoverage: actualLanguageIds,
       dossierCoverage: actualDossierIds,
-      notes: "Independent integrity/reproducibility evaluation only. Model-quality policy was not applied; candidate is not eligible for promotion.",
+      notes: qualityAssessment?.report.notes
+        || "Integrity and reproducibility passed; no research-team model-quality policy was configured.",
     };
     const validated = await createServerBersaModelVersionRegistry(store).validate(versionId, validationReport);
     process.stdout.write(JSON.stringify({
@@ -254,8 +269,9 @@ async function main(): Promise<void> {
       languageCoverage: actualLanguageIds,
       dossierCoverage: actualDossierIds,
       activationRequired: true,
-      promotionEligible: false,
-      qualityGate: "not-applied",
+      promotionEligible: qualityAssessment?.passed === true,
+      qualityGate: qualityAssessment ? (qualityAssessment.passed ? "passed" : "failed") : "not-configured",
+      qualityGateFailures: qualityAssessment?.failures ?? ["No explicit research-team quality policy configured."],
     }) + "\n");
   } finally {
     tape.release();
