@@ -290,8 +290,11 @@ export function requestedDocumentWordCount(data: { length?: string; wordCount?: 
   }
 }
 
-function formatCitationStyleInstruction(style = 'APA'): string {
-  const normalized = (style || 'APA').toUpperCase();
+function formatCitationStyleInstruction(style = 'AUTO'): string {
+  const normalized = (style || 'AUTO').toUpperCase();
+  if (normalized === 'AUTO' || normalized === 'AUTOMATIQUE' || normalized === 'NON PRÉCISÉ' || normalized === 'NON PRECISE') {
+    return `Style de citation : DÉTERMINATION AUTOMATIQUE CONTRÔLÉE. Vérifie d'abord le guide officiel de l'établissement, de la revue ou du destinataire. À défaut, identifie la discipline et le type de document, puis propose le système reconnu le plus adapté (par exemple Vancouver en biomédecine, OSCOLA ou méthode juridique locale en droit, IEEE en ingénierie, APA/Chicago/MLA selon les sciences humaines et sociales). N'impose pas APA par défaut. Si le choix reste incertain, signale [NORME À CONFIRMER] et applique provisoirement un format cohérent sans prétendre qu'il est obligatoire.`;
+  }
   if (normalized.includes('CHICAGO')) {
     return `Style de citation obligatoire : CHICAGO (auteur-date). Insère impérativement des références au fil du texte immédiatement après chaque idée, donnée ou théorie (ex. (Dupont 2021, 45) ou (Esambo 2018)).`;
   }
@@ -315,7 +318,7 @@ export function sectionDirectives(
   outline: string,
   majorTitles: string[],
   targetWords = 1800,
-  citationStyle = 'APA',
+  citationStyle = 'AUTO',
   opening = true,
   disciplineContext = '',
   documentTypeId = '',
