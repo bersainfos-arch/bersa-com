@@ -352,7 +352,7 @@ export function HomeFeed() {
     <AuthGate>
       <div className="min-h-screen bg-[#f3f4f6]">
         {/* En-tête BERSA Découvrir */}
-        <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-xs">
+        <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 h-14 gap-3">
             <Link to="/" className="flex items-center gap-2 shrink-0">
               <img src="/logo.png" alt="Logo BERSA" className="h-9 w-9 rounded-xl object-contain shadow-xs bg-white p-0.5" />
@@ -396,13 +396,13 @@ export function HomeFeed() {
             
             {/* COLONNE GAUCHE : Profil & Raccourcis professionnels */}
             <aside className="hidden lg:block space-y-3 sticky top-20">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs text-center">
+              <div className="rounded-2xl bg-white p-4 text-center">
                 <div className="mx-auto mb-2.5 h-16 w-16 rounded-full bg-blue-100 text-blue-900 font-bold text-lg flex items-center justify-center overflow-hidden border-2 border-primary/20">
                   {avatarUrl ? <img src={avatarUrl} alt={userFullName} className="h-full w-full object-cover" /> : (userFirstName ?? "A").charAt(0).toUpperCase()}
                 </div>
                 <h3 className="font-bold text-sm text-slate-900 truncate">{userFullName}</h3>
                 <p className="text-xs text-slate-500 mt-0.5 truncate">{userMeta["research_domain"] || "Chercheur BERSA"}</p>
-                <div className="mt-3 pt-3 border-t border-slate-100 flex justify-around text-xs">
+                <div className="mt-3 pt-3  flex justify-around text-xs">
                   <div className="text-center">
                     <span className="block font-bold text-slate-900">{posts.filter((p) => p.userId === user?.id).length}</span>
                     <span className="text-[10px] text-slate-500">Publications</span>
@@ -417,7 +417,7 @@ export function HomeFeed() {
                 </Link>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs space-y-1 text-xs">
+              <div className="rounded-2xl bg-white p-3 space-y-1 text-xs">
                 <div className="font-semibold text-slate-500 text-[11px] px-2 py-1 uppercase tracking-wider">Raccourcis BERSA</div>
                 <Link to="/redaction" className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-slate-700 hover:bg-slate-100 font-medium">
                   <FileText className="h-4 w-4 text-blue-600" /> Atelier de Rédaction A4
@@ -437,7 +437,7 @@ export function HomeFeed() {
             {/* COLONNE CENTRALE : Fil d'actualité & Publications */}
             <main className="min-w-0 space-y-3.5">
               {/* Boîte de publication unique Facebook/LinkedIn */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+              <div className="rounded-2xl bg-white p-3.5">
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 rounded-full bg-blue-100 text-blue-900 font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
                     {avatarUrl ? <img src={avatarUrl} alt={userFullName} className="h-full w-full object-cover" /> : (userFirstName ?? "A").charAt(0).toUpperCase()}
@@ -450,7 +450,7 @@ export function HomeFeed() {
                     Partager un article, une recherche ou un document, {userFirstName} ?
                   </button>
                 </div>
-                <div className="mt-3 flex items-center justify-around border-t border-slate-100 pt-2 text-xs text-slate-600">
+                <div className="mt-3 flex items-center justify-around  pt-2 text-xs text-slate-600">
                   <button onClick={() => { setPostCategory("article"); setPublishModalOpen(true); }} className="flex items-center gap-1.5 hover:text-blue-600 font-medium transition">
                     ✍️ Texte
                   </button>
@@ -488,7 +488,7 @@ export function HomeFeed() {
                   Chargement du fil d'actualité professionnel...
                 </div>
               ) : filteredPosts.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-500 text-xs">
+                <div className="rounded-2xl bg-white p-8 text-center text-slate-500 text-xs">
                   Aucune publication trouvée dans cette catégorie.
                 </div>
               ) : (
@@ -511,7 +511,7 @@ export function HomeFeed() {
 
             {/* COLONNE DROITE : Suggestions de membres & Formations */}
             <aside className="hidden lg:block space-y-3.5 sticky top-20">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="rounded-2xl bg-white p-4">
                 <div className="flex items-center justify-between mb-3">
                   <h4 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
                     <Users className="h-4 w-4 text-primary" /> Membres de BERSA
@@ -533,7 +533,7 @@ export function HomeFeed() {
               </div>
 
               {suggestedCourses.length > 0 && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                <div className="rounded-2xl bg-white p-4">
                   <h4 className="font-bold text-xs text-slate-900 mb-2.5 flex items-center gap-1.5">
                     <GraduationCap className="h-4 w-4 text-emerald-600" /> Formations à la une
                   </h4>
@@ -597,7 +597,7 @@ export function HomeFeed() {
 
               <input ref={fileInputRef} type="file" accept="image/*,video/*,.pdf" className="hidden" onChange={(e) => handleSelectFile(e)} />
 
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+              <div className="flex items-center justify-between  pt-3">
                 <div className="flex gap-1.5">
                   <Button size="sm" variant="ghost" className="h-8 px-2 text-xs" onClick={() => fileInputRef.current?.click()}>
                     <ImagePlus className="h-4 w-4 mr-1 text-emerald-600" /> Photo
