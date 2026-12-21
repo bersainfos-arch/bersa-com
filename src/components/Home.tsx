@@ -492,7 +492,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
             >
               {/* Icône avec coin plié */}
               <Button variant="ghost" size="icon" aria-label={`Ouvrir ${file.title}`} onClick={() => handleOpenDoc(file)}
-                                className="h-10 w-10 shrink-0 rounded-lg p-0 shadow-none"
+                                className="h-10 w-auto min-w-0 shrink-0 rounded-lg px-0 shadow-none"
               >
                 <span className="flex items-center gap-1">
                   <DocumentTypeIcon type={getDocumentType((file.category || "") + " " + file.title)} className="h-9 w-9 rounded-lg" />
