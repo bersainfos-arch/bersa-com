@@ -46,7 +46,7 @@
   --paper-ink: oklch(0.15 0 0);
   --paper: oklch(1 0 0);
   --paper-border: oklch(0.87 0.008 265);
-  --editor-desk: oklch(0.95 0.012 265);
+  --editor-desk: oklch(0.925 0.025 252);
   --shadow-paper: 0 3px 14px oklch(0.22 0.03 265 / 0.1);
   --background: oklch(0.985 0.006 85);
   --foreground: oklch(0.22 0.08 265);
@@ -151,9 +151,8 @@
 
 /* Espace de travail gris clair façon bureau WPS / Word */
 .bersa-writer-workspace {
-  background-color: #f1f5f9;
-  background-image: radial-gradient(#cbd5e1 0.75px, transparent 0.75px);
-  background-size: 16px 16px;
+  background-color: #e9eef5;
+  background-image: none;
   min-height: calc(100vh - 110px);
   padding: 6px 12px 50px;
   overflow-x: clip;
@@ -434,7 +433,7 @@
 /* Conteneur bureau pour feuilles A4 */
 .a4-desk,
 .a4-multipage-desk {
-  background: var(--muted);
+  background: var(--editor-desk);
   min-height: 100vh;
   padding: 32px 16px;
   display: flex;
