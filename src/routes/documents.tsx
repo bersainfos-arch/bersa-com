@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/docs";
 import { HomeDocActions } from "@/components/HomeDocActions";
-import { getDocumentFormat, getDocumentType, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
+import { getStoredDocumentFormat, getDocumentType, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
 
 export const Route = createFileRoute("/documents")({
   head: () => ({
