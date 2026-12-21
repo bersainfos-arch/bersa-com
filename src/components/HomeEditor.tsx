@@ -555,14 +555,31 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (e) toast.error("Version non enregistrée."); else toast.success("Version enregistrée");
   };
   const openVersions = async () => {
-    const { data, error: e } = await supabase.from("user_docs").select("id,title,created_at").eq("category", "version").order("created_at", { ascending: false }).limit(30);
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { toast.error("Connectez-vous pour consulter vos versions."); return; }
+    const { data, error: e } = await supabase.from("user_docs")
+      .select("id,title,created_at")
+      .eq("user_id", auth.user.id)
+      .eq("category", "version")
+      .order("created_at", { ascending: false })
+      .limit(30);
     if (e) { toast.error("Historique indisponible."); return; }
     setVersions(data ?? []);
   };
   const restoreVersion = async (id: string) => {
     if (!editor || !window.confirm("Remplacer le texte actuel par cette version ?")) return;
-    const { data } = await supabase.from("user_docs").select("content").eq("id", id).single();
-    if (data) { loadWithLayout(data.content); toast.success("Version restaurée"); setVersions(null); }
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { toast.error("Connectez-vous pour restaurer une version."); return; }
+    const { data, error } = await supabase.from("user_docs")
+      .select("content")
+      .eq("id", id)
+      .eq("user_id", auth.user.id)
+      .eq("category", "version")
+      .single();
+    if (error || !data) { toast.error("Cette version est indisponible dans votre espace."); return; }
+    loadWithLayout(data.content);
+    toast.success("Version restaurée");
+    setVersions(null);
   };
   const exportPdf = async () => {
     if (!(await verifyStandardAccess("exporter"))) return;
