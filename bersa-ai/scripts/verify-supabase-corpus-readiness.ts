@@ -3,6 +3,7 @@
  * Audits the persisted manifest, every record and its technical provenance,
  * then prepares the MICRO tokenizer and counts actual generated train,
  * validation and test examples. It never allocates model weights or writes artifacts.
+ * Its corpus-scoped tokenizer checkpoint is reused by the following training step.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
 import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, hasBersaMicroIndependentEvaluationCoverage, selectBersaMicroPilotDossiers } from "../model/micro-pilot-config";
