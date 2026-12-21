@@ -29,8 +29,8 @@ const DOCUMENT_MASTER_PROMPTS = {
 } as const;
 
 function normalizeDocumentPromptKey(value: string): string {
-  return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
-    .replace(/[\\s-]+/g, '_').replace(/[^a-z0-9_+]/g, '').replace(/_+/g, '_');
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[\s-]+/g, '_').replace(/[^a-z0-9_+]/g, '').replace(/_+/g, '_');
 }
 
 /** Select exactly one full master prompt using document type aliases and category fallback. */
@@ -42,7 +42,7 @@ export function getDocumentMasterPrompt(typeId: string, academicLevel = '', cate
 
   if (/these|doctorat|phd/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.theseDoctorat;
   else if (/memoire|dissertation/.test(id)) {
-    prompt = /licence|graduat|bachelor|bac_?\\+?_?3|undergraduate/.test(level)
+    prompt = /licence|graduat|bachelor|bac\s*\+?\s*3|undergraduate/.test(level)
       ? DOCUMENT_MASTER_PROMPTS.memoireLicence
       : DOCUMENT_MASTER_PROMPTS.memoireMaster;
   } else if (/tfc|travail_pratique|travail_fin_cycle|graduat/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.tfcGraduat;
