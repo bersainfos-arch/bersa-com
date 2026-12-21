@@ -105,6 +105,15 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     ]);
   });
 
+  it("ne tente pas de conserver ensemble deux blocs séparés par un saut manuel", () => {
+    const input = [
+      fragment("heading", 0, 5, 20, { keepWithNext: true, breakAfter: true }),
+      fragment("following", 5, 10, 20),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages.map(page => page.fragments.map(item => item.blockId))).toEqual([["heading"], ["following"]]);
+  });
+
   it("couvre les positions sources dans l'ordre sans perte ni duplication", () => {
     const input = [
       fragment("paragraph", 1, 6, 30, { kind: "paragraph-line" }),
