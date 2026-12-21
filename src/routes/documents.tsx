@@ -84,7 +84,7 @@ function Page() {
         ) : (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((d) => (
-              <article key={d.id} className="flex min-h-[76px] items-center gap-2.5 rounded-xl bg-white px-3 py-2 shadow-sm transition-colors hover:bg-slate-50">
+              <article key={d.id} role="button" tabIndex={0} onClick={() => nav({ to: "/lecteur/$id", params: { id: d.id } })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nav({ to: "/lecteur/$id", params: { id: d.id } }); } }} className="flex min-h-[76px] cursor-pointer items-center gap-2.5 rounded-xl bg-white px-3 py-2 shadow-sm transition-colors hover:bg-slate-50">
                 <Link to="/lecteur/$id" params={{ id: d.id }} aria-label={`Ouvrir ${d.title}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
                   <DocumentFormatIcon format={getDocumentFormat(d.title, d.category)} className="h-10 w-10 rounded-lg" />
                 </Link>
