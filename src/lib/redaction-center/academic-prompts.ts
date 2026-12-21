@@ -1,3 +1,58 @@
+import theseDoctorat from '../../../docs/prompts/these-doctorat/PROMPT.md?raw';
+import memoireMaster from '../../../docs/prompts/memoire-master/PROMPT.md?raw';
+import memoireLicence from '../../../docs/prompts/memoire-licence/PROMPT.md?raw';
+import tfcGraduat from '../../../docs/prompts/tfc-graduat/PROMPT.md?raw';
+import projetProtocole from '../../../docs/prompts/projet-protocole-recherche/PROMPT.md?raw';
+import articleScientifique from '../../../docs/prompts/article-scientifique/PROMPT.md?raw';
+import rapportStage from '../../../docs/prompts/rapport-stage/PROMPT.md?raw';
+import rapportRecherche from '../../../docs/prompts/rapport-recherche/PROMPT.md?raw';
+import ouvrageLivre from '../../../docs/prompts/ouvrage-livre/PROMPT.md?raw';
+import documentAdministratif from '../../../docs/prompts/document-administratif/PROMPT.md?raw';
+import documentJuridique from '../../../docs/prompts/document-juridique/PROMPT.md?raw';
+import businessPlan from '../../../docs/prompts/business-plan-projet/PROMPT.md?raw';
+import supportPedagogique from '../../../docs/prompts/support-pedagogique/PROMPT.md?raw';
+
+const DOCUMENT_MASTER_PROMPTS = {
+  theseDoctorat,
+  memoireMaster,
+  memoireLicence,
+  tfcGraduat,
+  projetProtocole,
+  articleScientifique,
+  rapportStage,
+  rapportRecherche,
+  ouvrageLivre,
+  documentAdministratif,
+  documentJuridique,
+  businessPlan,
+  supportPedagogique,
+} as const;
+
+/** Select exactly one full master prompt for the document currently being generated. */
+export function getDocumentMasterPrompt(typeId: string, academicLevel = '', category = ''): string {
+  const id = typeId.toLowerCase();
+  const level = academicLevel.toLowerCase();
+  let prompt: string | undefined;
+
+  if (/these|doctorat|phd/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.theseDoctorat;
+  else if (/memoire/.test(id)) {
+    prompt = /licence|graduat|bachelor|bac\s*\+?\s*3/.test(level)
+      ? DOCUMENT_MASTER_PROMPTS.memoireLicence
+      : DOCUMENT_MASTER_PROMPTS.memoireMaster;
+  } else if (/travail_pratique|tfc|graduat/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.tfcGraduat;
+  else if (/protocole_recherche|projet_recherche/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.projetProtocole;
+  else if (/art_scientifique/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.articleScientifique;
+  else if (/rapport_stage/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportStage;
+  else if (/rapport_pro|rapport_activite|etude_cas/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportRecherche;
+  else if (/ebook_livre|roman_fiction/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.ouvrageLivre;
+  else if (/business_plan/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.businessPlan;
+  else if (/juridique/.test(category) || /contrat_|statuts_|mise_en_demeure|proces_verbal_ag/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.documentJuridique;
+  else if (/administratif/.test(category) || /lettre_|note_de_service|convocation|circulaire/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.documentAdministratif;
+  else if (/support_pedagogique|syllabus|fiche_cours|module_pedagogique/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.supportPedagogique;
+
+  return prompt?.trim() ?? '';
+}
+
 export const ACADEMIC_PROMPT_GUIDELINES = `
 RÈGLES GÉNÉRALES DE RÉDACTION :
 - Le guide officiel de l'établissement, le canevas du département, les consignes de l'éditeur et le plan expressément validé par l'utilisateur priment sur tout modèle générique.
