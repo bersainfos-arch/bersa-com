@@ -30,6 +30,7 @@ import { ArrowUp, Share2,
   Paperclip,
   RotateCcw,
   Sparkles,
+  Star,
   ChevronDown,
   ChevronUp,
   History,
@@ -1362,7 +1363,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </div>
 
           {!embedded && !assistantOpen && (
-            <button type="button" onClick={() => setAssistantOpen(true)} className="no-print fixed left-1/2 z-[70] flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl" style={{ bottom: keyboardOffset > 0 ? `${keyboardOffset + 82}px` : "calc(78px + env(safe-area-inset-bottom))" }} aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Sparkles className="h-5 w-5" /></button>
+            <button type="button" onClick={() => setAssistantOpen(true)} className="no-print fixed left-1/2 z-[70] flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl" style={{ bottom: keyboardOffset > 0 ? `${keyboardOffset + 82}px` : "calc(78px + env(safe-area-inset-bottom))" }} aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Star className="h-5 w-5 fill-current" /></button>
           )}
           {/* Boutons flottants persistants (mobile et ordinateur) style capsule, restant au-dessus du clavier */}
                   {/* Espace de commande & Résultats ChatGPT / WPS Word */}
