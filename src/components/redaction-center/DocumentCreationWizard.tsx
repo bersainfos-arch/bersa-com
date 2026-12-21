@@ -98,6 +98,12 @@ function specializedFields(model: ModelItem): SpecializedField[] {
     { label: "Offre, prix et concurrence", placeholder: "Ex. Produits, tarifs, concurrents, avantage…" },
     { label: "Investissement et financement", placeholder: "Ex. Coûts, apports, crédit, revenus attendus…" },
   ];
+  if (category === "cv" || /^cv_/.test(id)) return [
+    { label: "Poste et objectif professionnel", placeholder: "Ex. Fonction recherchée, secteur, type d'organisation…" },
+    { label: "Expériences et réalisations", placeholder: "Ex. Employeurs, fonctions, périodes, résultats mesurables…" },
+    { label: "Formation et qualifications", placeholder: "Ex. Diplômes, établissements, certifications, années…" },
+    { label: "Compétences et coordonnées", placeholder: "Ex. Compétences clés, langues, contacts à afficher…" },
+  ];
   if (/support_pedagogique|expose/.test(id)) return [
     { label: "Public apprenant et prérequis", placeholder: "Ex. Classe, filière, niveau, connaissances préalables…" },
     { label: "Programme et compétences", placeholder: "Ex. Matières, objectifs d'apprentissage, compétences…" },
