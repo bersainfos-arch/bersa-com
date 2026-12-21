@@ -1959,8 +1959,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   display: block !important;
   box-sizing: border-box !important;
   width: calc(100% + 2 * var(--writer-page-bleed)) !important;
-  min-height: 22px !important;
-  height: 22px !important;
+  min-height: 0 !important;
+  /* La hauteur inline est calculée par AutoPages selon la place restante sur la feuille. */
+  height: auto;
   max-width: none !important;
   margin: 0 calc(-1 * var(--writer-page-bleed)) !important;
   padding: 0 !important;
@@ -2014,8 +2015,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .home-ai-sheet .page-break,
   .home-editor .home-ai-sheet .a4-page-break {
     width: calc(100% + 2 * var(--writer-page-bleed)) !important;
-    min-height: 20px !important;
-    height: 20px !important;
+    min-height: 0 !important;
+    height: auto;
     margin-left: calc(-1 * var(--writer-page-bleed)) !important;
     margin-right: calc(-1 * var(--writer-page-bleed)) !important;
   }
@@ -2069,7 +2070,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* BERSA Writer — dimensions physiques fixes et sortie papier multi-formats. */
 .home-editor .bersa-writer-workspace .home-paper-content .home-ai-sheet {
   box-sizing: border-box !important;
-  height: var(--writer-page-height, 1123px) !important;
+  /* L'éditeur est un flux multi-pages : il doit grandir, chaque coupure crée une feuille suivante. */
+  height: auto !important;
   min-height: var(--writer-page-height, 1123px) !important;
   overflow: visible !important;
 }
