@@ -210,6 +210,21 @@ describe("BERSA model version registry", () => {
     expect((await getActiveBersaModelVersion(store, "BERSA-LM-110M"))?.version.versionId).toBe("version-101");
   });
 
+  it("does not allow rollback to bypass the model-quality gate", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "rollback-integrity-only");
+    await registerBersaModelVersion(store, {
+      versionId: "rollback-integrity-only", modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix, artifactManifestKey: artifacts.artifactManifestKey,
+    });
+    await validateBersaModelVersion(store, "rollback-integrity-only", {
+      ...report, promotionEligible: false,
+      notes: "Integrity and reproducibility only; quality policy not applied.",
+    });
+    await expect(rollbackBersaModelVersion(store, "BERSA-LM-110M", "rollback-integrity-only"))
+      .rejects.toThrow("explicit passing model-quality approval");
+  });
+
   it("rejects malformed validation evidence, including duplicate coverage", async () => {
     const store = new MemoryStore();
     const artifacts = await publishTestArtifacts(store, "version-301");
