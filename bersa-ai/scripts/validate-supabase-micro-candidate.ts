@@ -146,6 +146,7 @@ async function main(): Promise<void> {
     const tokenizerCheckpoint: BersaTokenizerCheckpointAdapter = {
       load: async (): Promise<BersaTokenizerTrainingCheckpoint> => ({
         formatVersion: 1,
+        // The tokenizer checkpoint fingerprints the chat-formatted training stream, not the raw corpus manifest.
         corpusFingerprint: trainingReport.corpusFingerprint + ":chat-format-v1",
         vocabularyLimit: BERSA_MICRO_CONFIG.vocabularySize,
         merges: tokenizer.merges,
