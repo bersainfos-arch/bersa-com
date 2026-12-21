@@ -101,7 +101,7 @@ async function main(): Promise<void> {
     // Match preflight and independent re-evaluation exactly. Never create
     // overlapping train/validation/test fragments from the same source.
     dataset: {
-      sequenceLength: Math.min(micro.config.maximumSequenceLength, 512),
+      sequenceLength: micro.config.maximumSequenceLength,
       stride: Math.min(micro.config.maximumSequenceLength, 256),
       // Persist BPE segment statistics and merge checkpoints per immutable candidate.
       // A retry of this exact version resumes tokenizer work instead of rebuilding it.
