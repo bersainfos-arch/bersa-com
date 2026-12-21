@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { pageGeometry, formatPageNumber } from "@/lib/writer-layout";
+import { writerPageSize } from "@/lib/writer-viewport";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
   if (!el) return; 
@@ -25,10 +26,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const sheet = editor.view.dom;
     const measure = () => {
       if (!host.current) return;
-      const rect = sheet.getBoundingClientRect(), parent = host.current.getBoundingClientRect();
-      const scale = rect.width / sheet.offsetWidth || 1;
-      const geometry = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format);
-      setLayout({ width: sheet.offsetWidth, height: geometry.height, left: (rect.left - parent.left) / scale, top: (rect.top - parent.top) / scale, pages: Number(sheet.dataset["pages"]) || 1 });
+      // Les coordonnées de la couche d'en-tête sont toujours exprimées en pixels papier
+      // non zoomés. Le zoom visuel est appliqué une seule fois à chaque couche.
+      const physical = writerPageSize(settings.format, settings.orientation);
+      const geometry = pageGeometry(physical.width, settings.orientation === "Paysage", settings.format);
+      setLayout({ width: physical.width, height: physical.height || geometry.height, left: 0, top: 0, pages: Number(sheet.dataset["pages"]) || 1 });
     };
     const resize = new ResizeObserver(measure);
     resize.observe(sheet);
