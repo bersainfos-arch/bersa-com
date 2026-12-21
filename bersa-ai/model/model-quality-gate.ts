@@ -156,6 +156,7 @@ export function assessBersaModelQuality(input: {
     failures,
     report: {
       passed,
+      promotionEligible: passed,
       evaluatedAt,
       validationExamples: overall.examplesEvaluated,
       validationLoss: overall.loss,
