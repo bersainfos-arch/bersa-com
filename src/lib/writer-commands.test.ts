@@ -1,7 +1,7 @@
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
-import { ParagraphIndent, changeIndent } from "./writer-commands";
+import { ParagraphIndent, changeIndent, replaceAllText } from "./writer-commands";
 import { WriterLayout, setParagraphLayout } from "./writer-layout";
 
 describe("commandes de paragraphe BERSA Writer", () => {
@@ -23,4 +23,20 @@ describe("commandes de paragraphe BERSA Writer", () => {
       expect(editor.getJSON().content?.[0]?.attrs?.["indent"]).toBe(1);
     } finally { editor.destroy(); }
   });
+  it("remplace une expression qui traverse une mise en forme", () => {
+    const editor = new Editor({ extensions: [StarterKit], content: "<p>Un <strong>mot</strong> à trouver.</p>" });
+    try {
+      expect(replaceAllText(editor, "mot à", "terme")).toBe(1);
+      expect(editor.state.doc.textContent).toBe("Un terme trouver.");
+    } finally { editor.destroy(); }
+  });
+
+  it("remplace toutes les occurrences sans fusionner les paragraphes", () => {
+    const editor = new Editor({ extensions: [StarterKit], content: "<p>mot mot</p><p>mot</p>" });
+    try {
+      expect(replaceAllText(editor, "mot", "texte")).toBe(3);
+      expect(editor.getHTML()).toContain("<p>texte texte</p><p>texte</p>");
+    } finally { editor.destroy(); }
+  });
+
 });
