@@ -681,6 +681,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       // 2. Téléchargement ou enregistrement sur l'appareil
       const result = await saveDeviceFile(file.blob, file.name);
       if (result === "cancelled") {
+        setShowSaveModal(false);
         toast.info("Document conservé dans votre espace BERSA ; export sur l’appareil annulé.");
         return;
       }
