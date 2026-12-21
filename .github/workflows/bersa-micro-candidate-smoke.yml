@@ -23,7 +23,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       BERSA_AI_STORAGE_BUCKET: bersa-lm-storage
-      BERSA_CANDIDATE_VERSION_ID: ${{ inputs.version_id || 'micro-50628586366-1' }}
+      BERSA_CANDIDATE_VERSION_ID: ${{ inputs.version_id }}
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v5
