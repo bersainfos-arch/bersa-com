@@ -226,6 +226,23 @@ jobs:
             exit 1
           fi
           echo "Route /bersa-lm accessible après déploiement."
+          writer_response="$(mktemp)"
+          writer_status="000"
+          for attempt in 1 2 3 4 5; do
+            writer_status="$(curl --silent --show-error --location --max-time 25 --output "$writer_response" --write-out "%{http_code}" https://bersa.comai.workers.dev/redaction || true)"
+            if [ "$writer_status" = "200" ] && [ -s "$writer_response" ]; then break; fi
+            sleep 2
+          done
+          if [ "$writer_status" != "200" ] || [ ! -s "$writer_response" ]; then
+            cat "$writer_response"
+            echo "::error::L'atelier BERSA Writer (/redaction) est inaccessible après déploiement (HTTP $writer_status)."
+            exit 1
+          fi
+          if ! grep -qiE '<(html|!doctype)' "$writer_response"; then
+            echo "::error::La route BERSA Writer ne retourne pas de document HTML exploitable."
+            exit 1
+          fi
+          echo "Atelier BERSA Writer accessible après déploiement (HTTP 200)."
           discovery_response="$(mktemp)"
           discovery_status="$(curl --silent --show-error --max-time 20 --output "$discovery_response" --write-out "%{http_code}" https://bersa.comai.workers.dev/api/bersa-corpus-discover)"
           if [ "$discovery_status" != "401" ]; then
