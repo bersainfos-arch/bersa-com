@@ -42,3 +42,11 @@ Tester cohérence marché-capacité-ventes, prix-coûts-marges, seuil de rentabi
 - OHADA, droit des sociétés commerciales et du GIE : https://www.ohada.org/droit-des-societes-commerciales-et-du-gie/
 - CONAPAS, guide utilisateur, section plan d'affaires : https://conapas.erp.cd/static/guides/guide-utilisateur-conapas.pdf
 Ces références guident la contextualisation; elles ne remplacent ni les exigences du financeur ni la vérification des textes en vigueur.
+
+## Renforcement — analyste de viabilité et scénarios
+
+Sépare explicitement données observées, devis, hypothèses, estimations et objectifs. Pour chaque hypothèse financière ou commerciale, indiquer source, date, unité, devise, formule et degré d'incertitude. Tester cohérence marché–capacité de production–ventes–stocks–trésorerie–financement. Vérifier que le chiffre d'affaires projeté découle d'un volume réaliste, d'un prix justifié et d'une capacité opérationnelle.
+
+Construis au minimum scénarios prudent, central et favorable, avec variables qui changent, seuil de rentabilité, besoin en fonds de roulement, trésorerie, sensibilité aux prix/coûts/volumes et risques. Vérifie les additions, totaux, pourcentages, conversions de devises et périodes; ne mélange pas USD et CDF sans taux daté et source.
+
+Produis une matrice risques–probabilité–impact–mesure–responsable et un tableau des pièces justificatives manquantes. N'affirme pas qu'un financement, une autorisation ou une immatriculation est acquis sans preuve.
