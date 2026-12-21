@@ -79,7 +79,7 @@ export function buildPaginationPlan(
   for (let index = 0; index < normalized.length; index++) {
     const fragment = normalized[index]!;
     const next = normalized[index + 1];
-    const pairHeight = fragment.height + (fragment.keepWithNext && next ? next.height : 0);
+    const pairHeight = fragment.height + (fragment.keepWithNext && next && !next.breakBefore ? next.height : 0);
 
     if (fragment.breakBefore && current?.fragments.length) current = undefined;
     if (!current) startPage();
@@ -96,6 +96,7 @@ export function buildPaginationPlan(
     if (
       fragment.keepWithNext &&
       next &&
+      !next.breakBefore &&
       current!.fragments.length > 0 &&
       current!.usedHeight + pairHeight > capacity + epsilon &&
       pairHeight <= capacity + epsilon
@@ -141,7 +142,7 @@ export function validatePaginationPlan(
       errors.push(`fragment-order-or-range-mismatch:${index}`);
       break;
     }
-    if (actual.to < actual.from) errors.push(`invalid-source-range:${index}`);
+    if (!Number.isInteger(actual.from) || !Number.isInteger(actual.to) || actual.from < 0 || actual.to < actual.from) errors.push(`invalid-source-range:${index}`);
   }
 
   plan.pages.forEach((page, index) => {
