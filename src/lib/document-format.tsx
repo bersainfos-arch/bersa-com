@@ -113,9 +113,9 @@ const documentTypes: Record<DocumentType, { label: string; Icon: LucideIcon; col
 };
 
 export function getDocumentType(idOrLabel: string): DocumentType {
-  const value = (idOrLabel || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[_-]+/g, " ");
+  const value = (idOrLabel || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[_-]+/g, " ");
   // Identifiants de catégories BERSA et libellés visibles sont tous reconnus.
-  if (/(^|\\b)(cv|curriculum|resume)(\\b|$)/.test(value)) return "cv";
+  if (/(^|\b)(cv|curriculum|resume)(\b|$)/.test(value)) return "cv";
   if (/(^|\b)(administratif|administrative)(\b|$)/.test(value)) return "administrative";
   if (/(lettre|courrier|mail|letter)/.test(value)) return "letter";
   if (/(affiche|flyer|poster|publicite)/.test(value)) return "poster";
