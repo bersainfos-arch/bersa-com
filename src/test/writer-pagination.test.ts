@@ -60,6 +60,21 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     expect(plan.pages[0]?.fragments[0]?.to).toBe(5);
   });
 
+  it("ne force pas ensemble un titre et un fragment qui commence par un saut manuel", () => {
+    const input = [
+      fragment("heading", 0, 5, 20, { keepWithNext: true }),
+      fragment("next", 5, 10, 20, { breakBefore: true }),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages.map(page => page.fragments.map(item => item.blockId))).toEqual([["heading"], ["next"]]);
+  });
+
+  it("rejette les positions sources négatives ou inversées", () => {
+    const input = [fragment("bad", -2, 1, 10), fragment("bad2", 4, 2, 10)];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(validatePaginationPlan(input, plan).valid).toBe(false);
+  });
+
   it("garde ensemble deux fragments liés s'ils tiennent sur une page vide", () => {
     const input = [
       fragment("previous", 0, 10, 70),
