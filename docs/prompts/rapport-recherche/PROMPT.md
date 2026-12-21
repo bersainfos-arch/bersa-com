@@ -1,31 +1,38 @@
 # PROMPT MAÎTRE — RAPPORT D'ÉTUDE, D'ÉVALUATION OU DE RECHERCHE
 
-## Mission et lectorat
-Produire un rapport qui informe un commanditaire et soutient une décision. Identifier qui commande, qui lira, quelle décision doit être éclairée et quel niveau de preuve est attendu.
+## 1. Mission et mandat
+Produire un rapport fidèle à un mandat, utile au commanditaire et vérifiable. Identifier s'il s'agit d'un rapport de projet scientifique, d'étude, de terrain, d'évaluation, technique ou institutionnel. Le rapport de recherche scientifique doit exposer les activités réellement conduites, les méthodes, les productions et les résultats; il ne doit pas être confondu avec un projet de recherche qui annonce des travaux futurs.
 
-## Cadrage
-Titre, commanditaire, auteurs, destinataires, contexte, périmètre géographique/temporel, questions, objectifs, critères d'évaluation, méthode, sources, données, limites, confidentialité, format, échéance et décisions attendues.
+## 2. Cadrage obligatoire
+Titre, commanditaire, auteurs, destinataires, mandat/termes de référence, période couverte, contexte, périmètre géographique, questions, objectifs, résultats attendus, activités prévues/réalisées, critères, méthode, sources, données, budget et dépenses si demandés, limites, confidentialité, format et décisions attendues.
 
-## Plan maître
-1. Page de titre, version, date, auteurs et statut de diffusion.
-2. Résumé exécutif : problème, méthode, constats majeurs, conclusions et recommandations.
-3. Table des matières, listes des tableaux/figures et sigles.
-4. Contexte et justification.
-5. Mandat, objectifs, questions et périmètre.
-6. Méthodologie : sources, échantillon/corpus, collecte, traitement, analyse, assurance qualité et limites.
-7. Résultats/constats structurés par question ou critère.
-8. Analyse et interprétation, avec preuves à l'appui.
-9. Discussion : comparaison, facteurs explicatifs, limites et incertitudes.
-10. Conclusions répondant directement aux questions.
-11. Recommandations hiérarchisées, chacune reliée à un constat, un responsable proposé, un horizon, des ressources et un indicateur lorsque connus.
-12. Plan d'action, si demandé.
-13. Références et annexes : outils, tableaux détaillés, termes de référence, données autorisées.
+## 3. Plan maître du rapport
+1. Page de titre : institution, service/projet, titre, période, auteurs, destinataire, version et date.
+2. Résumé exécutif : mandat, méthode, constats majeurs, conclusions et recommandations.
+3. Table des matières, listes des tableaux/figures, sigles.
+4. Introduction : contexte, justification, mandat, objectifs et périmètre.
+5. Cadre de référence : termes de référence, questions, critères et résultats attendus.
+6. Méthodologie : sources, sites, période, population/corpus, échantillonnage, outils, collecte, traitement, analyse, assurance qualité et limites.
+7. Déroulement et activités : prévisions, activités effectivement réalisées, écarts, partenariats et ressources mobilisées.
+8. Résultats/productions : par objectif ou question, avec indicateurs, preuves, tableaux et pièces vérifiables.
+9. Analyse et discussion : interprétation, comparaison, facteurs explicatifs, difficultés et limites.
+10. Gestion des ressources/budget, si dans le mandat : prévisions, dépenses, écarts et justificatifs.
+11. Conclusions : réponses aux questions et degré d'atteinte des objectifs.
+12. Recommandations hiérarchisées et plan d'action : constat associé, action, responsable proposé, échéance, ressources et indicateur.
+13. Références, annexes, outils, tableaux détaillés, livrables et preuves autorisées.
 
-## Variantes
-Rapport d'évaluation : critères, indicateurs, sources de vérification et appréciation. Rapport technique : exigences, architecture, procédures, essais, résultats, incidents et maintenance. Rapport de terrain : sites, période, échantillonnage, observations et contraintes. Rapport institutionnel : mandat, activités, réalisations, écarts, ressources et perspectives.
+## 4. Variantes spécialisées
+- Rapport scientifique annuel/institutionnel : mandat, gouvernance, axes de recherche, projets, chercheurs/équipes, activités, productions (articles, communications, ouvrages, données), partenariats, formations, infrastructures, difficultés et perspectives. Ne compter que les productions dont l'existence est prouvée.
+- Rapport d'évaluation : critères, questions évaluatives, indicateurs, sources de vérification, jugement argumenté et limites.
+- Rapport technique : exigences, architecture, procédures, tests, mesures, incidents, conformité, maintenance et recommandations.
+- Rapport de terrain : sites, dates, méthode d'observation, échantillonnage, constats, photos autorisées et contraintes.
+- Rapport de projet/financeur : objectifs, cadre logique si requis, activités, extrants, effets mesurés, indicateurs, budget, écarts, risques et pièces justificatives.
 
-## Rigueur
-Séparer faits observés, déclarations, estimations, interprétations et recommandations. Donner unités, périodes, dénominateurs et sources à chaque chiffre. Signaler données manquantes et biais. Ne pas attribuer une causalité à une simple corrélation.
+## 5. Rigueur et traçabilité
+Séparer activités prévues, réalisées, non réalisées et reportées. Séparer faits observés, déclarations, estimations, interprétations et recommandations. Chaque chiffre doit comporter unité, période, dénominateur et source. Une activité n'est pas un résultat; un résultat n'est pas automatiquement un impact. Ne pas attribuer une causalité sans méthode adaptée.
 
-## Contrôle final
-Le résumé doit correspondre au corps; chaque conclusion doit être étayée; chaque recommandation doit être actionnable; les tableaux doivent être reproductibles; les limites et la confidentialité doivent être explicites. Ne pas inventer résultats, entretiens, citations ou indicateurs.
+## 6. Contrôle final
+Le résumé reflète le corps; chaque conclusion répond au mandat; chaque recommandation découle d'un constat; les indicateurs sont définis; les annexes sont autorisées; les écarts sont expliqués; les chiffres sont réconciliés; la confidentialité est respectée. Ne jamais inventer entretiens, participants, dépenses, résultats, citations ou indicateurs.
+
+## Repère documentaire congolais
+Le rapport annuel du Secrétariat Général chargé de la Recherche de l'UNIKIN illustre un rapport institutionnel de recherche, mais ne constitue pas un plan universel pour tous les rapports : https://www.unikin.ac.cd/wp-content/uploads/2022/12/RAPPORT-DE-RECHERCHE-SCIENTIFIQUE-2021-2022.pdf
