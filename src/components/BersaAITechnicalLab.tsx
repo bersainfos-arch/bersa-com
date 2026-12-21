@@ -1572,6 +1572,37 @@ export function BersaAITechnicalLab({ owner }: Props) {
     "economy-development": "Économie et développement", health: "Santé",
     environment: "Environnement",
   } as Record<string, string>)[id] || "À classer";
+  const displayedTrainingDiagnostics = (() => {
+    const grouped = new Map<string, {
+      dossierId: string;
+      newlyRejectedRecords: number;
+      preparationDuplicates: number;
+      rejectionReasons: Map<string, number>;
+    }>();
+    for (const item of corpusIntegrationResult?.trainingImportDiagnostics ?? []) {
+      let current = grouped.get(item.dossierId);
+      if (!current) {
+        current = {
+          dossierId: item.dossierId,
+          newlyRejectedRecords: 0,
+          preparationDuplicates: 0,
+          rejectionReasons: new Map<string, number>(),
+        };
+        grouped.set(item.dossierId, current);
+      }
+      current.newlyRejectedRecords += item.newlyRejectedRecords;
+      current.preparationDuplicates += item.preparationDuplicates;
+      for (const reason of item.rejectionReasons ?? []) {
+        current.rejectionReasons.set(reason.reason, (current.rejectionReasons.get(reason.reason) ?? 0) + reason.count);
+      }
+    }
+    return [...grouped.values()].map((item) => ({
+      dossierId: item.dossierId,
+      newlyRejectedRecords: item.newlyRejectedRecords,
+      preparationDuplicates: item.preparationDuplicates,
+      rejectionReasons: [...item.rejectionReasons.entries()].map(([reason, count]) => ({ reason, count })),
+    }));
+  })();
   function returnToSearchStep() {
     if (!sourceDownloadBusy) setWorkflowStep(1);
   }
@@ -1972,16 +2003,16 @@ export function BersaAITechnicalLab({ owner }: Props) {
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Préparés</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.trainingPrepared}</p></div>
             <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Total corpus</p><p className="mt-1 text-xl font-bold tabular-nums">{corpusIntegrationResult.trainingTotal}</p></div>
           </div>
-          {(corpusIntegrationResult.trainingImportDiagnostics ?? []).some((item) => item.newlyRejectedRecords > 0 || item.preparationDuplicates > 0) && <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3">
+          {displayedTrainingDiagnostics.some((item) => item.newlyRejectedRecords > 0 || item.preparationDuplicates > 0) && <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="text-xs font-semibold text-amber-900">Contrôle des enregistrements du corpus</p>
-            {(corpusIntegrationResult.trainingImportDiagnostics ?? []).map((item) => <div key={item.dossierId} className="text-xs leading-5 text-amber-800"><p>{dossierLabel(item.dossierId)} : {item.newlyRejectedRecords} rejet(s) technique(s), {item.preparationDuplicates} doublon(s) écarté(s).</p>{(item.rejectionReasons ?? []).map((reason, index) => <p key={item.dossierId + "-reason-" + index} className="pl-2">• {reason.count} × {reason.reason}</p>)}</div>)}
+            {displayedTrainingDiagnostics.map((item) => <div key={item.dossierId} className="text-xs leading-5 text-amber-800"><p>{dossierLabel(item.dossierId)} : {item.newlyRejectedRecords} rejet(s) technique(s), {item.preparationDuplicates} doublon(s) écarté(s).</p>{item.rejectionReasons.map((reason, index) => <p key={item.dossierId + "-reason-" + index} className="pl-2">• {reason.count} × {reason.reason}</p>)}</div>)}
           </div>}
           {(corpusIntegrationResult.trainingImportErrors ?? []).length > 0 && <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" role="alert">
             <p className="text-xs font-semibold text-red-900">Préparation du corpus incomplète</p>
             {(corpusIntegrationResult.trainingImportErrors ?? []).map((item, index) => <p key={item.dossierId + "-" + index} className="text-xs leading-5 text-red-800">{dossierLabel(item.dossierId)} : {item.error}</p>)}
           </div>}
-          {corpusIntegrationResult.trainingTotal > 0 && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3">
-            <p className="text-xs leading-5 text-blue-900">Le corpus est prêt pour le précontrôle BERSA-MICRO.</p>
+          {corpusIntegrationResult.trainingTotal > 0 && corpusIntegrationResult.trainingImportErrors.length === 0 && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3">
+            <p className="text-xs leading-5 text-blue-900">Le corpus contient des enregistrements persistés et peut être soumis au précontrôle BERSA-MICRO.</p>
             <a href="https://github.com/bersainfos-arch/bersa-com/actions/workflows/bersa-supabase-micro-training.yml" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white">
               <Play className="size-4" />Ouvrir le workflow BERSA-MICRO
             </a>
