@@ -127,10 +127,10 @@ describe("BERSA admitted stored dataset bridge", () => {
       minimumValidationSourceGroups: 1,
       minimumTestSourceGroups: 1,
     });
-    const records: PreparedCorpusRecord[] = [];
-    for await (const record of dataset.readPartitionedRecords()) records.push(record);
-    expect(records).toHaveLength(3);
-    expect(new Set(records.map((record) => record.split))).toEqual(new Set(["train", "validation", "test"]));
+    const partitionedRecords: PreparedCorpusRecord[] = [];
+    for await (const record of dataset.readPartitionedRecords()) partitionedRecords.push(record);
+    expect(partitionedRecords).toHaveLength(3);
+    expect(new Set(partitionedRecords.map((record) => record.split))).toEqual(new Set(["train", "validation", "test"]));
   });
 
   it("refuses to prepare tokenized data when no admitted corpus manifest exists", async () => {
