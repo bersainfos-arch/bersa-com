@@ -79,7 +79,7 @@ export function createBersaTokenizerCheckpointAdapter(
       return entries;
     },
     async saveStatistics(corpusFingerprint, entries) {
-      if (!/^[0-9a-f]{16}$/.test(corpusFingerprint) || entries.length < 1) {
+      if (!TOKENIZER_CORPUS_FINGERPRINT.test(corpusFingerprint) || entries.length < 1) {
         throw new Error("Invalid tokenizer statistics snapshot.");
       }
       const shardSize = 5000;
