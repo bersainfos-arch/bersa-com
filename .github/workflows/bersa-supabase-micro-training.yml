@@ -7,7 +7,11 @@ on:
       - "bersa-ai/model/architecture.ts"
       - "supabase/functions/bersa-micro-inference/shared/architecture.ts"
       - "bersa-ai/model/dataset.ts"
-      - "bersa-ai/model/dataset.test.ts"
+      - "bersa-ai/model/tokenizer.ts"
+      - "bersa-ai/model/tokenizer-training-checkpoint.ts"
+      - "bersa-ai/model/supabase-artifact-store.ts"
+      - "bersa-ai/model/stored-corpus-training.ts"
+      - "bersa-ai/scripts/run-supabase-micro-training.ts"
   workflow_dispatch:
     inputs:
       corpus_id:
