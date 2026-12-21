@@ -46,7 +46,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { queueDocumentFile } from "@/lib/document-import";
 import { HomeDocActions } from "@/components/HomeDocActions";
-import { getDocumentFormat, getDocumentType, type DocumentFormat, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
+import { getDocumentFormat, getStoredDocumentFormat, getDocumentType, type DocumentFormat, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
 import { LETTER_TEMPLATES, letterPrompt, letterSheet } from "@/lib/letter-templates";
 import { DOC_TEMPLATES } from "@/lib/doc-templates";
@@ -158,7 +158,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
     async function loadUserDocs() {
       if (!user) { setFilesList([]); return; }
       const key = `bersa_recent_v2_${user.id}`;
-      try { const cached = JSON.parse(sessionStorage.getItem(key) || "[]") as RecentDoc[]; setFilesList(cached.map((item) => ({ ...item, type: getDocumentFormat(item.title || "") }))); } catch {}
+      try { const cached = JSON.parse(sessionStorage.getItem(key) || "[]") as RecentDoc[]; setFilesList(cached.map((item) => ({ ...item, type: item.type || getDocumentFormat(item.title || "") }))); } catch {}
 
       try {
         const { data } = await supabase
