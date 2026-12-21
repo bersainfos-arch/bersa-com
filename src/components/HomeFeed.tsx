@@ -11,7 +11,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { getCommunityFeed } from "@/lib/community-feed.functions";
-import { uploadCommunity } from "@/lib/community";
+import { signedCommunity, uploadCommunity } from "@/lib/community";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -55,13 +55,33 @@ export function HomeFeed() {
   // Suggestions latérales
   const [suggestedCourses, setSuggestedCourses] = useState<Array<{ id: string; title: string; domain: string }>>([]);
 
+  const [profileMeta, setProfileMeta] = useState<{ first_name: string; last_name: string; research_domain: string; avatar_url: string | null } | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState("");
   const userMeta = (user?.user_metadata ?? {}) as Record<string, string | undefined>;
-  const userFirstName = userMeta["first_name"] || user?.email?.split("@")[0] || "Auteur";
+  const userFirstName = profileMeta?.first_name || userMeta["first_name"] || user?.email?.split("@")[0] || "Auteur";
   const userFullName =
-    `${userMeta["first_name"] || ""} ${userMeta["last_name"] || ""}`.trim() ||
+    `${profileMeta?.first_name || userMeta["first_name"] || ""} ${profileMeta?.last_name || userMeta["last_name"] || ""}`.trim() ||
     user?.email?.split("@")[0] ||
     "Membre BERSA";
-  const avatarUrl = userMeta["avatar_url"] || userMeta["picture"];
+
+  // Le profil Supabase est la source unique de la photo et des informations affichées.
+  useEffect(() => {
+    let active = true;
+    setAvatarUrl("");
+    setProfileMeta(null);
+    if (!user) return () => { active = false; };
+    void supabase.from("profiles").select("first_name,last_name,research_domain,avatar_url").eq("id", user.id).maybeSingle()
+      .then(async ({ data }) => {
+        if (!active || !data) return;
+        setProfileMeta(data);
+        if (!data.avatar_url) return;
+        try {
+          const url = /^https?:\\/\\//i.test(data.avatar_url) ? data.avatar_url : await signedCommunity(data.avatar_url);
+          if (active) setAvatarUrl(url);
+        } catch { if (active) setAvatarUrl(""); }
+      });
+    return () => { active = false; };
+  }, [user]);
 
   // Chargement des publications et des contenus BERSA
   const loadFeed = async () => {
@@ -397,11 +417,11 @@ export function HomeFeed() {
             {/* COLONNE GAUCHE : Profil & Raccourcis professionnels */}
             <aside className="hidden lg:block space-y-3 sticky top-20">
               <div className="rounded-2xl bg-white p-4 text-center">
-                <div className="mx-auto mb-2.5 h-16 w-16 rounded-full bg-blue-100 text-blue-900 font-bold text-lg flex items-center justify-center overflow-hidden border-2 border-primary/20">
-                  {avatarUrl ? <img src={avatarUrl} alt={userFullName} className="h-full w-full object-cover" /> : (userFirstName ?? "A").charAt(0).toUpperCase()}
-                </div>
+                <Link to="/profil" aria-label="Voir et modifier mon profil" className="mx-auto mb-2.5 block h-16 w-16 overflow-hidden rounded-full border-2 border-primary/20 bg-blue-100 text-lg font-bold text-blue-900">
+                  {avatarUrl ? <img src={avatarUrl} alt={userFullName} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center">{(userFirstName ?? "A").charAt(0).toUpperCase()}</span>}
+                </Link>
                 <h3 className="font-bold text-sm text-slate-900 truncate">{userFullName}</h3>
-                <p className="text-xs text-slate-500 mt-0.5 truncate">{userMeta["research_domain"] || "Chercheur BERSA"}</p>
+                <p className="text-xs text-slate-500 mt-0.5 truncate">{profileMeta?.research_domain || userMeta["research_domain"] || "Membre BERSA"}</p>
                 <div className="mt-3 pt-3  flex justify-around text-xs">
                   <div className="text-center">
                     <span className="block font-bold text-slate-900">{posts.filter((p) => p.userId === user?.id).length}</span>
@@ -439,9 +459,9 @@ export function HomeFeed() {
               {/* Boîte de publication unique Facebook/LinkedIn */}
               <div className="rounded-2xl bg-white p-3.5">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-blue-100 text-blue-900 font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
-                    {avatarUrl ? <img src={avatarUrl} alt={userFullName} className="h-full w-full object-cover" /> : (userFirstName ?? "A").charAt(0).toUpperCase()}
-                  </div>
+                  <Link to="/profil" aria-label="Voir et modifier mon profil" className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-blue-100 text-xs font-bold text-blue-900">
+                    {avatarUrl ? <img src={avatarUrl} alt={userFullName} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center">{(userFirstName ?? "A").charAt(0).toUpperCase()}</span>}
+                  </Link>
                   <button
                     type="button"
                     onClick={() => setPublishModalOpen(true)}
