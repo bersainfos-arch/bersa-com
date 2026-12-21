@@ -40,6 +40,7 @@ function validateActiveValidationReport(report: unknown): void {
   }
   const value = report as {
     passed?: unknown;
+    promotionEligible?: unknown;
     evaluatedAt?: unknown;
     validationExamples?: unknown;
     validationLoss?: unknown;
@@ -47,7 +48,7 @@ function validateActiveValidationReport(report: unknown): void {
     languageCoverage?: unknown;
     dossierCoverage?: unknown;
   };
-  if (value.passed !== true
+  if (value.passed !== true || value.promotionEligible !== true
     || typeof value.evaluatedAt !== "string"
     || !Number.isFinite(Date.parse(value.evaluatedAt))
     || !Number.isSafeInteger(value.validationExamples)
