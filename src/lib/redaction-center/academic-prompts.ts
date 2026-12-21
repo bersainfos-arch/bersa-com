@@ -77,7 +77,7 @@ RÈGLES GÉNÉRALES DE RÉDACTION :
 export function getDocumentStructurePrompt(typeId: string, title: string, academicLevel = '', category = ''): string {
   const id = normalizeDocumentPromptKey(typeId);
   const group = normalizeDocumentPromptKey(category);
-  if (/article|publication_scientifique|scientific_paper/.test(id)) {
+  if (/article|art_scientifique|publication_scientifique|scientific_paper/.test(id)) {
     return `Sujet : "${title}". Type : article scientifique.
 Identifier le genre exact (recherche originale, revue systématique/narrative, étude qualitative, étude de cas, article doctrinal, technique ou méthodologique), la revue cible et ses instructions aux auteurs. Prévoir uniquement les sections pertinentes au genre : titre, résumé, mots-clés, introduction, méthodes/corpus, résultats ou développement analytique, discussion, limites, conclusion, références et déclarations éditoriales. Pour une revue systématique, prévoir stratégie de recherche, critères d'inclusion/exclusion et processus de sélection; pour un article doctrinal, organiser la question juridique, les sources et la démonstration; pour un article technique, décrire dispositif et évaluation reproductible. Ne pas imposer IMRaD aux genres qui ne le suivent pas. Ne jamais inventer résultats, auteurs, revue ou références.`;
   }
