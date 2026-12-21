@@ -154,9 +154,15 @@ describe("prototype isolé des feuilles Writer", () => {
 
     expect(() => editor!.state.doc.check()).not.toThrow();
     expect(editor.state.doc.textContent).toBe("");
-    expect(editor.view.dom.querySelectorAll(".writer-page-node").length).toBeGreaterThan(0);
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
+    expect(editor.state.doc.childCount).toBe(2);
     expect(editor.commands.undo()).toBe(true);
     expect(editor.state.doc.textContent).toBe("DébutFin");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
+    expect(() => editor!.state.doc.check()).not.toThrow();
+    expect(editor.commands.redo()).toBe(true);
+    expect(editor.state.doc.textContent).toBe("");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
