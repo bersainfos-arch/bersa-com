@@ -2,7 +2,7 @@
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
 export type JNode = { type: string; attrs?: any; content?: JNode[]; text?: string; marks?: { type: string; attrs?: any }[] };
-export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; title?: string; format?: "A4" | "A5" | "Letter" | "A3" | "Legal"; columns?: number | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined };
+export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; title?: string; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; columns?: number | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined };
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
 type LinkRef = { id: string; href: string };
 const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : "";
@@ -151,7 +151,7 @@ export async function buildDocx(doc: JNode, opts: DocxOptions = {}): Promise<Blo
 }
 
 export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] = []): Uint8Array {
-  const sizes: Record<string, [number, number]> = { A4: [11906, 16838], A5: [8391, 11906], Letter: [12240, 15840], A3: [16838, 23811], Legal: [12240, 20160] };
+  const sizes: Record<string, [number, number]> = { A4: [11906, 16838], A5: [8391, 11906], B5: [9978, 14173], Letter: [12240, 15840], A3: [16838, 23811], Legal: [12240, 20160] };
   const [baseWidth, baseHeight] = sizes[opts.format ?? "A4"] ?? sizes["A4"]!;
   const m = Math.round((opts.marginCm ?? 2.5) * 567);
   const [pw, ph] = opts.landscape ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
