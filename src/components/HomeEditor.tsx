@@ -380,7 +380,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const assistantPrompt = sessionStorage.getItem("bersa-assistant-prompt");
     if (assistantPrompt) {
       setPromptInput(assistantPrompt);
-      setShowAssistantBar(true);
+      setDockPanel("improve");
       sessionStorage.removeItem("bersa-assistant-prompt");
     }
   }, []);
