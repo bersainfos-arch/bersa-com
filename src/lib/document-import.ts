@@ -105,8 +105,8 @@ function escapeHtml(value: string) {
 }
 
 function csvHtml(source: string) {
-  const firstLine = source.split(/\\r?\\n/, 1)[0] ?? "";
-  const candidates = [",", ";", "\\t"];
+  const firstLine = source.split(/\r?\n/, 1)[0] ?? "";
+  const candidates = [",", ";", "\t"];
   const delimiter = candidates.sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0] ?? ",";
   const rows: string[][] = [];
   let row: string[] = [], cell = "", quoted = false;
@@ -115,8 +115,8 @@ function csvHtml(source: string) {
     if (ch === '"' && quoted && source[i + 1] === '"') { cell += '"'; i++; }
     else if (ch === '"') quoted = !quoted;
     else if (ch === delimiter && !quoted) { row.push(cell); cell = ""; }
-    else if ((ch === "\\n" || ch === "\\r") && !quoted) {
-      if (ch === "\\r" && source[i + 1] === "\\n") i++;
+    else if ((ch === "\n" || ch === "\r") && !quoted) {
+      if (ch === "\r" && source[i + 1] === "\n") i++;
       row.push(cell); cell = "";
       if (row.some(value => value.trim())) rows.push(row);
       row = [];
@@ -133,15 +133,15 @@ function csvHtml(source: string) {
 }
 
 function markdownHtml(source: string) {
-  const lines = source.replace(/\\r/g, "").split("\\n");
+  const lines = source.replace(/\r/g, "").split("\n");
   const out: string[] = [];
   let paragraph: string[] = [], list: "ul" | "ol" | null = null, code: string[] | null = null;
   const inline = (raw: string) => {
     let value = escapeHtml(raw);
     value = value.replace(/`([^`]+)`/g, "<code>$1</code>");
-    value = value.replace(/\\*\\*([^*]+)\\*\\*/g, "<strong>$1</strong>");
-    value = value.replace(/\\*([^*]+)\\*/g, "<em>$1</em>");
-    value = value.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    value = value.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    value = value.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    value = value.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     return value;
   };
   const flushParagraph = () => { if (paragraph.length) { out.push("<p>" + paragraph.map(inline).join("<br>") + "</p>"); paragraph = []; } };
@@ -149,25 +149,25 @@ function markdownHtml(source: string) {
   for (const line of lines) {
     if (line.trim().startsWith("```")) {
       flushParagraph(); closeList();
-      if (code) { out.push("<pre><code>" + escapeHtml(code.join("\\n")) + "</code></pre>"); code = null; }
+      if (code) { out.push("<pre><code>" + escapeHtml(code.join("\n")) + "</code></pre>"); code = null; }
       else code = [];
       continue;
     }
     if (code) { code.push(line); continue; }
-    const heading = line.match(/^(#{1,6})\\s+(.+)$/);
-    const bullet = line.match(/^\\s*[-*+]\\s+(.+)$/);
-    const numbered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+    const heading = line.match(/^(#{1,6})\s+(.+)$/);
+    const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
+    const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
     if (heading) { flushParagraph(); closeList(); const level = heading[1].length; out.push("<h" + level + ">" + inline(heading[2]) + "</h" + level + ">"); }
     else if (bullet || numbered) {
       flushParagraph(); const nextList = bullet ? "ul" : "ol";
       if (list !== nextList) { closeList(); out.push("<" + nextList + ">"); list = nextList; }
       out.push("<li>" + inline((bullet ?? numbered)![1]) + "</li>");
-    } else if (/^\\s*>/.test(line)) { flushParagraph(); closeList(); out.push("<blockquote>" + inline(line.replace(/^\\s*>\\s?/, "")) + "</blockquote>"); }
-    else if (/^\\s*([-*_])\\1{2,}\\s*$/.test(line)) { flushParagraph(); closeList(); out.push("<hr>"); }
+    } else if (/^\s*>/.test(line)) { flushParagraph(); closeList(); out.push("<blockquote>" + inline(line.replace(/^\s*>\s?/, "")) + "</blockquote>"); }
+    else if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { flushParagraph(); closeList(); out.push("<hr>"); }
     else if (!line.trim()) { flushParagraph(); closeList(); }
     else { closeList(); paragraph.push(line); }
   }
-  if (code) out.push("<pre><code>" + escapeHtml(code.join("\\n")) + "</code></pre>");
+  if (code) out.push("<pre><code>" + escapeHtml(code.join("\n")) + "</code></pre>");
   flushParagraph(); closeList();
   return out.join("") || "<p></p>";
 }
