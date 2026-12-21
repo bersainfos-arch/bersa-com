@@ -97,17 +97,17 @@ function Page() {
   return (
     <AppShell>
       <PageHeader title={t("profile")} />
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className="mx-auto max-w-3xl px-3 py-4 sm:px-4 sm:py-6">
         {loading ? null : !user ? (
           <AuthForm />
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <ProfileDetails />
             <div className="flex items-center justify-between rounded-xl border bg-card p-4">
               <span className="font-semibold">{user.email}</span>
               <Button variant="outline" size="sm" onClick={() => supabase.auth.signOut()}>{t("signOut")}</Button>
             </div>
-            <h2 className="text-2xl font-bold">{t("myOrders")}</h2>
+            <h2 className="text-lg font-bold">{t("myOrders")}</h2>
             {orders.length === 0 && <p className="text-muted-foreground">—</p>}
             {orders.map((o) => (
               <div key={o.id} className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4">
