@@ -290,7 +290,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const desk = deskRef.current;
     if (!desk || !editor || !fitText) return;
       const applyFit = () => {
-      const fit = writerTextFit(desk.clientWidth, settings.orientation, settings.margin);
+      const fit = writerTextFit(desk.clientWidth, settings.orientation, settings.margin, settings.format);
       setBaseScale(fit.scale);
       const nextZoom = "100%";
       setSettings(s => s.zoom === nextZoom ? s : { ...s, zoom: nextZoom });
@@ -301,14 +301,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const resize = new ResizeObserver(applyFit);
     resize.observe(desk);
     return () => { resize.disconnect(); window.clearTimeout(late); };
-  }, [editor, deskEl, fitText, settings.orientation, settings.margin]);
+  }, [editor, deskEl, fitText, settings.orientation, settings.margin, settings.format]);
 
   useEffect(() => {
     const sheet = editor?.view.dom;
     if (!sheet) return;
     sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
-    if (fitText && deskRef.current) deskRef.current.scrollLeft = writerTextFit(deskRef.current.clientWidth, settings.orientation, settings.margin).scrollLeft;
-  }, [editor, settings.zoom, settings.orientation, settings.margin, fitText]);
+    if (fitText && deskRef.current) deskRef.current.scrollLeft = writerTextFit(deskRef.current.clientWidth, settings.orientation, settings.margin, settings.format).scrollLeft;
+  }, [editor, settings.zoom, settings.orientation, settings.margin, settings.format, fitText]);
 
   useEffect(() => {
     if (!editor) return;
