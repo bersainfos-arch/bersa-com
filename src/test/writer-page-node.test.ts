@@ -247,9 +247,8 @@ describe("prototype isolé des feuilles Writer", () => {
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
-});
 
-  it("réouvre plusieurs feuilles HTML en conservant les liens, marques et sauts de ligne", () => {
+  it("réouvre plusieurs feuilles HTML/ en conservant les liens, marques et sauts de ligne", () => {
     const source = document.createElement("div");
     editor = new Editor({
       element: source,
@@ -288,4 +287,5 @@ describe("prototype isolé des feuilles Writer", () => {
     expect(firstParagraph?.child(3).type.name).toBe("hardBreak");
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
-\n
+
+});
