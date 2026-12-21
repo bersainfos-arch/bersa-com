@@ -76,7 +76,15 @@ async function main(): Promise<void> {
   if (sha256(manifestBytes) !== version.artifactManifestSha256) {
     throw new Error("BERSA artifact manifest checksum changed; independent validation stopped.");
   }
-  decodeBersaArtifactManifest(manifestBytes);
+  const manifest = decodeBersaArtifactManifest(manifestBytes);
+  const expectedParameters = countBersaParameters(BERSA_MICRO_CONFIG).total;
+  if (manifest.modelName !== "BERSA-MICRO" || manifest.totalParameterCount !== expectedParameters) {
+    throw new Error(
+      "BERSA artifact manifest does not match the current MICRO architecture: model="
+      + manifest.modelName + ", parameters=" + manifest.totalParameterCount
+      + ", expectedParameters=" + expectedParameters + ".",
+    );
+  }
   await verifyBersaArtifactShards(store, version.artifactPrefix, manifestBytes);
 
   const reportBytes = await requiredBytes(store, version.trainingReportKey);
@@ -84,7 +92,6 @@ async function main(): Promise<void> {
     throw new Error("BERSA candidate training report checksum changed; independent validation stopped.");
   }
   const trainingReport = parseJson<BersaCandidateTrainingReport>(reportBytes, "candidate training report");
-  const expectedParameters = countBersaParameters(BERSA_MICRO_CONFIG).total;
   if (trainingReport.format !== "BERSA-CANDIDATE-TRAINING-REPORT"
     || trainingReport.schemaVersion !== 1
     || trainingReport.evaluationStatus !== "requires-independent-review"
