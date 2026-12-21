@@ -61,7 +61,7 @@ export function moveWriterBlockToNextPage(
   transaction.insert(insertionPos, block);
 
   if (selectionInsideBlock) {
-    const mapMovedPosition = (position: number) => insertionPos + (position - blockPos);
+    const mapMovedPosition = (position: number) => insertionPos + (position - blockPos) - 1;
     const anchor = mapMovedPosition(selection.anchor);
     const head = mapMovedPosition(selection.head);
     if (selection instanceof TextSelection) {
