@@ -13,7 +13,7 @@ import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table
 import Highlight from "@tiptap/extension-highlight";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
-import { ParagraphIndent } from "@/lib/writer-commands";
+import { ParagraphIndent, findTextMatches } from "@/lib/writer-commands";
 import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
 import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
@@ -55,6 +55,10 @@ import { ArrowUp, Share2,
   Download,
   Folder,
   FileText,
+  Paintbrush,
+  Search,
+  ChevronLeft,
+  ChevronRight,
   Undo2,
   Redo2,
 } from "lucide-react";
@@ -130,6 +134,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showAssistantBar, setShowAssistantBar] = useState(false);
+  const [dockPanel, setDockPanel] = useState<"styles" | "search" | null>(null);
+  const [dockSearch, setDockSearch] = useState("");
   const [generatedResponse, setGeneratedResponse] = useState("");
   const [showResultCard, setShowResultCard] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -1178,11 +1184,42 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const paperSize = writerPageSize(settings.format, settings.orientation);
 
+  const applyQuickStyle = (style: "normal" | "title" | "heading1" | "heading2" | "quote") => {
+    if (!editor) return;
+    const chain = editor.chain().focus();
+    if (style === "normal") chain.setParagraph().run();
+    else if (style === "title") chain.setNode("heading", { level: 1 }).run();
+    else if (style === "heading1") chain.setNode("heading", { level: 2 }).run();
+    else if (style === "heading2") chain.setNode("heading", { level: 3 }).run();
+    else chain.toggleBlockquote().run();
+    setDockPanel(null);
+    toast.success("Style appliqué.");
+  };
+
+  const navigateDockSearch = (direction: 1 | -1) => {
+    if (!editor || !dockSearch.trim()) {
+      toast.info("Saisissez un mot ou une expression à rechercher.");
+      return;
+    }
+    const matches = findTextMatches(editor, dockSearch.trim());
+    if (!matches.length) {
+      toast.info("Aucun résultat dans ce document.");
+      return;
+    }
+    const current = editor.state.selection.from;
+    const next = direction > 0
+      ? matches.find(match => match.from > current) ?? matches[0]
+      : [...matches].reverse().find(match => match.from < current) ?? matches[matches.length - 1];
+    if (!next) return;
+    editor.chain().focus().setTextSelection(next).scrollIntoView().run();
+    toast.success(`${matches.indexOf(next) + 1} / ${matches.length}`);
+  };
+
     return (
     <Frame minimal title={docFileName} onTitleChange={setDocFileName} documentActions={documentMenuActions}>
       <section aria-label="Assistant — éditeur Word" className={`home-editor mx-auto max-w-6xl sm:px-3 ${embedded ? "home-editor-embedded" : ""}`}>
        {/* Barre au-dessus du papier : Mise en forme, Améliorer & Enregistrer */}
-        <div className="no-print mx-auto mb-1 flex w-full max-w-[794px] items-center justify-between gap-2 px-1 sm:px-0 min-w-0">
+        <div className="no-print writer-top-toolbar mx-auto mb-1 flex w-full max-w-[794px] items-center justify-between gap-2 px-1 sm:px-2 min-w-0">
           <div className="writer-toolbar-left flex min-w-0 items-center gap-1">
             <Button type="button" variant="ghost" size="icon" onClick={() => {
               const index = Number(window.history.state?.__TSR_index ?? 0);
@@ -1334,13 +1371,43 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 <span className="hidden min-[390px]:inline">Améliorer</span>
                 {showAssistantBar ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
               </Button>
-              <span className="writer-dock-hint">BERSA Writer</span>
+              <div className="writer-dock-quick-actions" aria-label="Accès rapides Writer">
+                <Button type="button" variant="ghost" size="sm" className={"writer-dock-quick" + (dockPanel === "styles" ? " active" : "")} onClick={() => setDockPanel(v => v === "styles" ? null : "styles")} aria-expanded={dockPanel === "styles"} aria-label="Styles rapides" title="Styles rapides">
+                  <Paintbrush className="h-4 w-4" /><span>Styles</span>
+                </Button>
+                <Button type="button" variant="ghost" size="sm" className={"writer-dock-quick" + (dockPanel === "search" ? " active" : "")} onClick={() => setDockPanel(v => v === "search" ? null : "search")} aria-expanded={dockPanel === "search"} aria-label="Rechercher dans le document" title="Rechercher dans le document">
+                  <Search className="h-4 w-4" /><span>Rechercher</span>
+                </Button>
+              </div>
               <Button type="button" variant="ghost" size="sm" onClick={() => setRibbonOpen(v => !v)} className="writer-dock-tools" aria-label={ribbonOpen ? "Fermer les outils" : "Ouvrir les outils"} title="Afficher ou masquer tous les outils">
                 <img src="/outils-icon.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
                 <span className="hidden min-[420px]:inline">Outils</span>
                 {ribbonOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
               </Button>
             </div>
+            {dockPanel === "styles" && (
+              <div className="writer-dock-quick-panel" role="group" aria-label="Styles rapides">
+                <span className="writer-dock-panel-title">Styles du texte</span>
+                <div className="writer-dock-style-list">
+                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("normal")}>Normal</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("title")}><span className="text-base font-bold">Titre</span></Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("heading1")}>Titre 1</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("heading2")}>Titre 2</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => applyQuickStyle("quote")}><span className="italic">Citation</span></Button>
+                </div>
+              </div>
+            )}
+            {dockPanel === "search" && (
+              <div className="writer-dock-quick-panel" role="search" aria-label="Rechercher dans le document">
+                <label className="writer-dock-panel-title" htmlFor="writer-dock-search">Rechercher dans le document</label>
+                <div className="writer-dock-search-row">
+                  <input id="writer-dock-search" value={dockSearch} onChange={event => setDockSearch(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); navigateDockSearch(1); } }} placeholder="Mot ou expression…" className="writer-dock-search-input" />
+                  <Button type="button" variant="outline" size="icon" aria-label="Résultat précédent" title="Précédent" onClick={() => navigateDockSearch(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+                  <Button type="button" variant="outline" size="icon" aria-label="Résultat suivant" title="Suivant" onClick={() => navigateDockSearch(1)}><ChevronRight className="h-4 w-4" /></Button>
+                  <Button type="button" variant="ghost" size="icon" aria-label="Fermer la recherche" onClick={() => setDockPanel(null)}><X className="h-4 w-4" /></Button>
+                </div>
+              </div>
+            )}
             {showAssistantBar && (
               <div className="writer-dock-actions">
                 {assistantActions.map(([id, label]) => (
