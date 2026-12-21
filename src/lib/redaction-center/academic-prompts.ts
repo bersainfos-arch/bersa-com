@@ -350,9 +350,9 @@ export function sectionDirectives(
   * Cite les sources lorsqu'une idée, une donnée, une théorie, une règle ou une citation leur est attribuable ; la densité des références dépend du type de document et de la discipline.
   * N'ajoute jamais une référence simplement pour remplir un paragraphe. Ne fabrique ni auteur, ni titre, ni date, ni page, ni DOI, ni décision.
   * Si les sources fournies ne permettent pas de vérifier une affirmation, signale le besoin de vérification au lieu d'inventer une citation.
-- OBLIGATION DE CHAPEAU INTRODUCTIF : Tout titre comportant des subdivisions (parties, chapitres, sections, paragraphes, sous-points) s'ouvre par 1 à 2 paragraphes substantiels qui situent l'objet et annoncent les subdivisions avant d'aborder la première division. Ne saute jamais directement au sous-titre.
+- ${compactDocument ? "ADAPTATION AUX DOCUMENTS COURTS : n'ajoute pas de chapeau académique, de chapitres ou de subdivisions artificiels. Pour une lettre, une note, un formulaire ou un acte bref, respecte la structure fonctionnelle du genre et va directement à l'objet, aux faits, à la demande ou aux clauses utiles." : "OBLIGATION DE CHAPEAU INTRODUCTIF : tout titre comportant des subdivisions (parties, chapitres, sections, paragraphes, sous-points) s'ouvre par 1 à 2 paragraphes substantiels qui situent l'objet et annoncent les subdivisions avant d'aborder la première division. Ne saute jamais directement au sous-titre."}
 - SOUS-POINTS ET PARAGRAPHES : Développe chaque sous-point (A., B., C., 1., 2., 3.) en plusieurs paragraphes d'idées argumentés, séparés par une ligne vide.
-- Recopie chaque intitulé dans le même ordre, seul sur sa ligne, pour qu'il soit affiché en gras, SAUF « VIII. Organisation du travail » : cette dernière rubrique doit être rédigée en paragraphe continu sans aucun titre ni étiquette.
+- ${compactDocument ? "Respecte les intitulés et champs réellement prévus par le genre. N'invente aucune rubrique universitaire, aucun numéro de chapitre et aucune rubrique « Organisation du travail »." : "Recopie chaque intitulé du plan validé dans le même ordre, seul sur sa ligne, sans exception ni suppression."}
 - INTERDICTION D'ÉTIQUETTE « TRANSITION » : N'écris jamais « Transition : », « [Transition] » ou « Phrase de transition : ». Assure la transition naturellement dans le flux rédactionnel.
 - Discipline et contexte à respecter : ${disciplineContext || 'déduire prudemment du sujet et des consignes'}.`;
 
@@ -389,9 +389,8 @@ ${outline}`;
 
   return `${common}
 DÉVELOPPEMENT DU CORPS DU TRAVAIL :
-- ${opening ? 'Commence impérativement par un chapeau substantiel qui situe l’objet du chapitre et annonce ses différentes sections.' : 'Poursuis le raisonnement sans répéter le chapeau général.'}
-- Sous chaque section, insère un chapeau annonçant les paragraphes structurants.
-- Sous chaque paragraphe, traite les sous-points A, B, C en plusieurs paragraphes d'idées solides, étayés par des doctrines, des jurisprudences, des données ou des exemples réels.
+- ${compactDocument ? 'Rédige directement selon la forme utile au document court : paragraphes fonctionnels, champs, clauses ou points d’action. N’ajoute ni chapeau de chapitre ni sous-points A/B/C artificiels.' : opening ? 'Commence impérativement par un chapeau substantiel qui situe l’objet du chapitre et annonce ses différentes sections.' : 'Poursuis le raisonnement sans répéter le chapeau général.'}
+- ${compactDocument ? 'Garde une formulation concise, précise et directement exploitable; chaque paragraphe doit remplir une fonction identifiable.' : 'Sous chaque section, insère un chapeau annonçant les paragraphes structurants. Sous chaque paragraphe, traite les sous-points prévus en plusieurs paragraphes solides, étayés par des sources, données ou exemples réels.'}
 - Rédige des phrases de liaison fluides entre les sections pour garantir la continuité du raisonnement.
 Intitulés à développer intégralement :
 ${outline}`;
