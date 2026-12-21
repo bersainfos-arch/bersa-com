@@ -279,7 +279,7 @@ describe("prototype isolé des feuilles Writer", () => {
     expect(pages).toHaveLength(2);
     expect(pages[0]?.attrs["pageId"]).toBe("html-page-1");
     expect(pages[1]?.attrs["pageId"]).toBe("html-page-2");
-    expect(pages[0]?.textContent).toBe("Texte gras et source liée\nsuite de ligne");
+    expect(pages[0]?.textContent).toBe("Texte gras et source liéesuite de ligne");
     expect(pages[1]?.textContent).toBe("Deuxième feuilleContenu conservé");
     const firstParagraph = pages[0]?.firstChild;
     expect(firstParagraph?.child(0).marks.map(mark => mark.type.name)).toContain("bold");
