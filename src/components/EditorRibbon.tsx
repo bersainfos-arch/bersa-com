@@ -20,7 +20,7 @@ import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAl
 export type PageSettings = {
   margin: "Normales" | "Étroites" | "Larges";
   orientation: "Portrait" | "Paysage";
-  format: "A4" | "A5" | "Letter" | "A3" | "Legal";
+  format: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal";
   pageColor?: string | undefined;
   pageNumbers?: boolean;
   pageNumberAlign?: "left" | "center" | "right" | undefined;
@@ -419,6 +419,7 @@ export function EditorRibbon({
             <select aria-label="Format du papier" className="h-8 px-1 text-xs rounded-md border border-input bg-background" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))}>
               <option value="A4">A4 (21 × 29,7 cm)</option>
               <option value="A5">A5 (14,8 × 21 cm)</option>
+              <option value="B5">B5 (17,6 × 25 cm)</option>
               <option value="Letter">Lettre US (21,6 × 27,9 cm)</option>
               <option value="A3">A3 (29,7 × 42 cm)</option>
               <option value="Legal">Legal (21,6 × 35,6 cm)</option>
@@ -532,7 +533,7 @@ export function EditorRibbon({
             ))}
             <div className="h-5 w-[1px] bg-border mx-1" />
             <select aria-label="Marges" value={settings.margin} onChange={e => setSettings(s => ({ ...s, margin: e.target.value as PageSettings["margin"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs"><option value="Normales">Marges normales</option><option value="Étroites">Marges étroites</option><option value="Larges">Marges larges</option></select>
-            <select aria-label="Taille du papier" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs">{["A4", "A5", "Letter", "Legal", "A3"].map(f => <option key={f} value={f}>Papier {f}</option>)}</select>
+            <select aria-label="Taille du papier" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs">{["A4", "A5", "B5", "Letter", "Legal", "A3"].map(f => <option key={f} value={f}>Papier {f}</option>)}</select>
             <select aria-label="Orientation" value={settings.orientation} onChange={e => setSettings(s => ({ ...s, orientation: e.target.value as PageSettings["orientation"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs"><option value="Portrait">Portrait</option><option value="Paysage">Paysage</option></select>
             <div className="h-5 w-[1px] bg-border mx-1" />
             <select aria-label="Signets" value="" onChange={e => { if (e.target.value) goBookmark(e.target.value); }} className="h-8 shrink-0 max-w-[120px] rounded-md border border-input bg-background px-1 text-xs"><option value="">Signets ({bookmarks.length})</option>{bookmarks.map(b => <option key={b} value={b}>{b}</option>)}</select>
