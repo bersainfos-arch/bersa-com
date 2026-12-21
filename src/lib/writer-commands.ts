@@ -16,17 +16,23 @@ export function changeIndent(editor: Editor, delta: 1 | -1) {
   if (editor.isActive("listItem")) {
     return delta > 0 ? editor.chain().focus().sinkListItem("listItem").run() : editor.chain().focus().liftListItem("listItem").run();
   }
-  const { from, to } = editor.state.selection;
+  const { from, to, $from } = editor.state.selection;
   const tr = editor.state.tr;
-  editor.state.doc.nodesBetween(from, to, (node, pos) => {
-    if (node.type.name === "paragraph" || node.type.name === "heading") {
-      const next = Math.max(0, Math.min(8, (Number(node.attrs["indent"]) || 0) + delta));
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next });
-    }
-  });
-  editor.view.dispatch(tr);
+  const updated = new Set<number>();
+  const apply = (node: { type: { name: string }; attrs: Record<string, unknown> }, pos: number) => {
+    if (!["paragraph", "heading"].includes(node.type.name) || updated.has(pos)) return;
+    updated.add(pos);
+    const next = Math.max(0, Math.min(8, (Number(node.attrs["indent"]) || 0) + delta));
+    tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next });
+  };
+  if (from === to) {
+    if (["paragraph", "heading"].includes($from.parent.type.name)) apply($from.parent as never, $from.before());
+  } else {
+    editor.state.doc.nodesBetween(from, to, (node, pos) => apply(node as never, pos));
+  }
+  if (tr.docChanged) editor.view.dispatch(tr);
   editor.commands.focus();
-  return true;
+  return updated.size > 0;
 }
 
 /** Rechercher/remplacer dans les nœuds texte, sans détruire la structure ni l'historique. */
