@@ -86,7 +86,7 @@ export function EditorRibbon({
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string>("Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(tab === "Insérer" ? "Insérer" : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [scanning, setScanning] = useState(false);
   const scanInput = useRef<HTMLInputElement>(null);
@@ -326,13 +326,13 @@ export function EditorRibbon({
       {/* Onglets principaux du Ruban WPS / Word */}
       <div className="flex flex-nowrap items-center gap-0.5 px-1.5 pt-0.5 border-b border-border/60 overflow-x-auto scrollbar-none">
         {menus.map(([m, Icon]) => (
-          <Button variant="ghost" key={m} type="button" onClick={() => setActiveMenu(m)} aria-pressed={activeMenu === m} aria-label={m} title={m}
+          <Button variant="ghost" key={m} type="button" onClick={() => { setActiveMenu(m); setTab(m); }} aria-pressed={activeMenu === m} aria-label={m} title={m}
             className={`writer-ribbon-tab shrink-0 flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${activeMenu === m ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/40"}`}>
             <Icon className="h-[18px] w-[18px]" /><span>{m}</span>
           </Button>
         ))}
         {moreMenus.map(([m, Icon]) => (
-          <Button key={m} type="button" variant="ghost" size="sm" aria-pressed={activeMenu === m} aria-label={m} title={m} onClick={() => setActiveMenu(m)}
+          <Button key={m} type="button" variant="ghost" size="sm" aria-pressed={activeMenu === m} aria-label={m} title={m} onClick={() => { setActiveMenu(m); setTab(m); }}
             className={`writer-ribbon-tab shrink-0 flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-md ${activeMenu === m ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/40"}`}>
             <Icon className="h-[18px] w-[18px]" /><span className="hidden min-[420px]:inline">{m}</span>
           </Button>
