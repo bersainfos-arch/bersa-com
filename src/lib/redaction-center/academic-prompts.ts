@@ -1,17 +1,16 @@
 export const ACADEMIC_PROMPT_GUIDELINES = `
-RÈGLES SCIENTIFIQUES ET ACADÉMIQUES :
-- ORDRE FINAL OBLIGATOIRE POUR TOUS LES DOCUMENTS : après la conclusion, rédige d'abord la BIBLIOGRAPHIE, ensuite les ANNEXES, et termine par la TABLE DES MATIÈRES. Aucun chapitre, aucune introduction ni aucun développement ne doit reprendre après la conclusion.
-- Tu es un chercheur et universitaire de haut rang. Tu rédiges avec une très haute tenue intellectuelle et doctrinale.
-- AUCUN message d'introduction conversationnel, aucune salutation, aucun slogan, aucune mention de « Berceau du Savoir ».
-- Rédige des paragraphes abondants, argumentés et riches en littérature scientifique.
-- OBLIGATION ABSOLUE DE CHAPEAU INTRODUCTIF : Tout titre ou sous-titre de niveau supérieur annonçant des subdivisions (introduction générale annonçant ses rubriques, chapitre annonçant des sections, section annonçant des paragraphes, paragraphe annonçant des sous-points A, B, C) DOIT débuter par un chapeau rédigé (1 à 2 paragraphes substantiels qui introduisent le sujet, expliquent la démarche et annoncent expressément les points ou sous-points qui vont suivre). Ne passe JAMAIS directement d'un titre à sa première subdivision sans ce chapeau introductif.
-- Sépare chaque paragraphe d'idée par une ligne vide ; chaque paragraphe développe une idée principale, son explication, son appui documentaire ou son exemple, puis une transition naturelle.
-- Mets chaque titre, chapitre, section, paragraphe structurant et sous-point sur sa propre ligne ; le rendu du document les affiche en gras.
-- INTERDICTION D'ÉTIQUETTES DE TRANSITION : N'écris JAMAIS les mots « Transition : », « [Transition] », « Phrase de transition : » ou « Liaison : » comme titre ou étiquette. Rédige directement une phrase de liaison fluide intégrée à la fin du paragraphe ou au début du suivant.
-- Dans les chapitres, ouvre chaque chapitre par un chapeau qui annonce ses sections ; développe chaque section et sous-point en plusieurs paragraphes substantiels ; termine chaque chapitre par une transition rédigée sobre vers le suivant.
-- INTRODUCTION : toutes les rubriques principales placées sous le titre INTRODUCTION doivent être numérotées en chiffres romains majuscules dans l'ordre (I., II., III., IV., V., VI., VII., VIII.). Les sous-rubriques utilisent A., B., C., puis 1., 2., 3.
-- Aucun astérisque (*), aucun dièse (#), aucune balise HTML brute.
-- STRICTEMENT AUCUNE SECTION « BIBLIOGRAPHIE » dans le corps de l'introduction ou des chapitres. La bibliographie complète vient exclusivement au terme du travail.
+RÈGLES GÉNÉRALES DE RÉDACTION :
+- Le guide officiel de l'établissement, le canevas du département, les consignes de l'éditeur et le plan expressément validé par l'utilisateur priment sur tout modèle générique.
+- Identifier le genre, le niveau, la discipline, la juridiction, le lectorat et les exigences de forme avant de choisir une structure.
+- Ne jamais imposer à tous les documents un nombre fixe de chapitres, de méthodes, d'auteurs, de pages ou un ordre universel des éléments finaux.
+- Adapter le niveau de détail au volume demandé et à la nature du document. La densité ne signifie pas répétition ni remplissage.
+- Aucun message conversationnel, salutation, slogan ou mention de marque dans le corps du document, sauf demande explicite.
+- Un chapeau introductif est utile lorsqu'un titre annonce plusieurs subdivisions; ne pas en ajouter artificiellement à une lettre, un formulaire, un résumé, une liste ou un document bref.
+- Séparer faits vérifiés, données fournies, hypothèses, interprétations, opinions et recommandations.
+- Ne jamais inventer auteur, citation, référence, décision, article de loi, statistique, entretien, résultat, signature, date, page ou DOI. Marquer les lacunes [À VÉRIFIER] ou [À COMPLÉTER].
+- Respecter le style de citation demandé; ne pas forcer APA si le domaine ou l'établissement exige Vancouver, Chicago, ISO 690, MLA ou un autre système.
+- Placer références, annexes, glossaire, index et table des matières selon le guide applicable et le genre. La table des matières doit être générée à partir des titres réels après finalisation; ne pas inventer sa pagination.
+- Utiliser une hiérarchie de titres lisible. Ne pas confondre conformité formelle et qualité scientifique : signaler séparément les contrôles terminés et les points non vérifiés.
 `;
 
 export function getDocumentStructurePrompt(typeId: string, title: string): string {
@@ -63,66 +62,51 @@ TABLE DES MATIÈRES
 Développe les sous-titres méthodologiques. Uniquement les intitulés, un par ligne.`;
   }
 
-  if (/memoire|protocole|rapport|etude_cas/.test(typeId)) {
+  if (/memoire|dissertation|tfc|travail_fin/.test(typeId)) {
     return `Sujet : "${title}". Type : ${typeId}.
-Conçois un plan universitaire exhaustif et équilibré, parfaitement adapté à la problématique, à la discipline et aux usages des mémoires de fin d'études.
-RÈGLE STRICTE SUR LE NOMBRE DE CHAPITRES :
-- Structure obligatoirement le corps du travail en 2 ou 3 chapitres au maximum :
-  * Soit une architecture binaire en deux grands chapitres (Chapitre premier : Cadre théorique et conceptuel ; Chapitre deuxième : Cadre empirique et analyse pratique).
-  * Soit une architecture ternaire en trois chapitres (Chapitre premier : Revue doctrinale ; Chapitre deuxième : Méthodologie et diagnostic de terrain ; Chapitre troisième : Résultats, discussions et perspectives stratégiques).
-- Ne génère jamais de quatrième chapitre pour un mémoire de fin d'études.
+Élabore un plan proportionné au niveau et à la discipline. Demande l'établissement, la faculté, le guide officiel, le diplôme exact, le terrain ou corpus et la méthode. Si ces éléments manquent, indique que le plan est provisoire.
+- Ne fixe pas automatiquement deux ou trois chapitres : choisis le nombre et l'architecture selon la démonstration, le volume, la discipline et le canevas local.
+- N'impose pas d'hypothèses si la recherche est exploratoire, qualitative, historique, juridique, descriptive ou si la discipline ne les exige pas.
+- Ne rends pas obligatoires enquête de terrain, trois méthodes ou trois techniques. Justifie uniquement les méthodes et instruments réellement adaptés.
+- Pour une recherche empirique : question, objectifs, concepts/variables, population/corpus, échantillonnage, collecte, analyse, résultats, discussion et limites.
+- Pour une recherche juridique/doctrinale : corpus normatif, jurisprudence et doctrine vérifiés, méthode d'interprétation et démonstration.
+- Pour lettres/histoire : corpus, critique des sources, contextualisation et analyse.
+- Pour sciences appliquées/ingénierie/informatique : conception, protocole, critères de test, résultats reproductibles et limites.
+INTRODUCTION GÉNÉRALE : contexte et état de la question; problématique et questions; objectifs; hypothèses/propositions si pertinentes; intérêt; délimitations; définitions; cadre théorique/conceptuel; méthode; sources/corpus/terrain; limites; annonce du plan selon le guide.
+CORPS : parties et chapitres nécessaires à la démonstration, avec titres précis, sections équilibrées et progression logique. Chaque chapitre répond à une fonction clairement identifiée.
+CONCLUSION GÉNÉRALE : réponse à la question; bilan des objectifs; résultats/arguments; limites; recommandations fondées et perspectives.
+ÉLÉMENTS FINAUX : références, annexes, glossaire et table des matières selon les exigences réelles du guide et du genre.
+Retourne uniquement les intitulés hiérarchisés, un par ligne. Ne fabrique aucune donnée ni exigence institutionnelle.`;
+  }
 
-EXIGENCE D'ARCHITECTURE :
-INTRODUCTION (numérotation romaine obligatoire) :
-I. Contexte et état de la question
-II. Problématique et question de départ
-III. Hypothèses de recherche
-IV. Choix et intérêts du sujet
-A. Choix du sujet
-B. Intérêts du sujet
-1. Intérêt théorique
-2. Intérêt pratique
-3. Intérêt social
-V. Délimitation du sujet
-A. Délimitation spatiale
-B. Délimitation temporelle
-C. Délimitation matérielle
-VI. Méthodes et techniques de recherche
-A. Méthodes de recherche
-1. [Première méthode adaptée au domaine]
-2. [Deuxième méthode adaptée au domaine]
-3. [Troisième méthode adaptée au domaine]
-B. Techniques de recherche
-1. [Première technique adaptée au domaine]
-2. [Deuxième technique adaptée au domaine]
-3. [Troisième technique adaptée au domaine]
-VII. Difficultés rencontrées
-VIII. Organisation du travail
+  if (/rapport_stage/.test(typeId)) {
+    return `Sujet : "${title}". Type : Rapport de stage.
+Prévois selon le carnet de stage et le guide de l'établissement : introduction et objectifs; organisme et service d'accueil; cadre et durée; missions réellement confiées; activités réalisées; méthodes et outils; résultats/productions; compétences acquises; difficultés; analyse; recommandations réalistes; conclusion; annexes disponibles. N'invente ni activité, ni présence, ni appréciation, ni attestation.`;
+  }
 
-CORPS DU MÉMOIRE (2 ou 3 chapitres selon l'architecture choisie) :
-Chapitre premier : [Intitulé thématique précis]
-Section 1 : [Intitulé conceptuel précis]
-Paragraphe 1 : [Axe d'analyse]
-A. [Sous-point d'analyse]
-B. [Sous-point d'analyse]
-Paragraphe 2 : [Axe d'analyse]
-A. [Sous-point]
-B. [Sous-point]
-Section 2 : [Intitulé conceptuel précis]
-(même détail : paragraphes et sous-points A, B)
-Chapitre deuxième : [Intitulé empirique ou analytique précis]
-(même détail méthodique)
+  if (/rapport|compte_rendu|note_synthese/.test(typeId)) {
+    return `Sujet : "${title}". Type : rapport ou compte rendu.
+Identifier mandat et destinataire. Prévoir selon le cas : résumé exécutif; contexte et objectifs; périmètre; méthode et pièces consultées; constats factuels; analyse; limites; conclusions; recommandations avec responsable, échéance et indicateur; annexes probantes. Ne pas imposer toutes ces rubriques à un rapport bref. Séparer faits, interprétations et décisions.`;
+  }
 
-CONCLUSION GÉNÉRALE
-BIBLIOGRAPHIE
-ANNEXES (1 à 2 pages au maximum : guide d'entretien, questionnaire d'enquête ou document juridique de référence)
-TABLE DES MATIÈRES
+  if (/ouvrage|livre|ebook|manuel/.test(typeId)) {
+    return `Sujet : "${title}". Type : ouvrage/livre/manuel.
+Identifier le genre, le lectorat, la promesse éditoriale, l'éditeur et ses consignes. Préparer note d'intention, résumé, sommaire commenté et fiches de chapitres. Construire une progression propre au genre; ne pas imposer un plan de mémoire. Manuel : objectifs, prérequis, exemples et exercices. Ouvrage scientifique : méthode, démonstration et discussion. Guide : procédures, risques et dépannage. Références, glossaire, index et annexes selon utilité et consignes.`;
+  }
 
-CONSIGNES STRICTES :
-- Uniquement les intitulés numérotés, ligne par ligne.
-- Aucun paragraphe d'explication ni développement pendant la phase de plan.
-- Pas d'astérisques (*), pas de dièses (#).
-- Ordre final obligatoire : BIBLIOGRAPHIE, ANNEXES, puis TABLE DES MATIÈRES.`;
+  if (/administratif|lettre_officielle|note_service|proces_verbal|circulaire/.test(typeId)) {
+    return `Sujet : "${title}". Type : document administratif.
+Identifier administration, émetteur, destinataire, compétence, objet et modèle officiel. Choisir la structure adaptée : lettre, note de service, note de synthèse, procès-verbal, compte rendu, rapport, circulaire, convocation ou recours. Ne jamais imposer introduction, chapitres ou bibliographie à une correspondance administrative. Ne jamais inventer signature, cachet, référence, décision, quorum, date ou fondement juridique. Marquer les champs manquants [À COMPLÉTER].`;
+  }
+
+  if (/business|plan_affaires|projet_entreprise/.test(typeId)) {
+    return `Sujet : "${title}". Type : plan d'affaires/projet.
+Prévoir selon le projet : résumé exécutif; promoteur et équipe; problème/opportunité; proposition de valeur; marché et segments; concurrence; modèle économique; stratégie commerciale; opérations; ressources humaines; cadre juridique/fiscal à vérifier; risques; mise en œuvre; prévisions financières, hypothèses, trésorerie, seuil de rentabilité et scénarios. Ne pas inventer données de marché ou coûts : distinguer sources, hypothèses et estimations.`;
+  }
+
+  if (/support_pedagogique|syllabus|fiche_cours|module/.test(typeId)) {
+    return `Sujet : "${title}". Type : support pédagogique.
+Identifier public, niveau, durée, programme et compétences. Structurer selon le livrable : syllabus, fiche de cours, séquence, module, leçon, TD/TP ou évaluation. Aligner objectifs mesurables, contenus, activités, ressources et évaluations. Ajouter consignes, corrigés ou barèmes lorsque demandés; ne pas transformer le support en mémoire.`;
   }
 
   if (/these/.test(typeId)) {
@@ -186,16 +170,8 @@ FORMAT DE SORTIE :
 - Si une norme institutionnelle ou un plan fourni existe, il prévaut sur cette structure indicative.`;
   }
 
-  return `Sujet : "${title}". Type : Travail universitaire.
-INTRODUCTION
-I. Cadre contextuel et problématique
-II. Méthodes et approche
-III. Résultats et discussions
-CONCLUSION
-BIBLIOGRAPHIE
-ANNEXES (1 à 2 pages ciblées)
-TABLE DES MATIÈRES
-Uniquement les intitulés numérotés, un par ligne, sans * ni #.`;
+  return `Sujet : "${title}". Type : ${typeId || "document à préciser"}.
+Identifier d'abord le genre exact, le public, le niveau, la discipline, les consignes institutionnelles et le livrable attendu. Proposer ensuite une structure propre à ce genre, sans imposer un plan universitaire générique. Respecter le plan fourni et les exigences officielles. Ne fabriquer aucune information. Retourner uniquement les intitulés hiérarchisés.`;
 }
 
 export type SectionRole = 'abstract' | 'introduction' | 'conclusion' | 'body';
