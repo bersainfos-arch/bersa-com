@@ -31,7 +31,7 @@ export function getDocumentFormat(title: string, category?: string | null): Docu
 
 export function DocumentFormatIcon({ format, className = "" }: { format: DocumentFormat; className?: string }) {
   const { Icon, label, color } = formats[format];
-  return <span title={label} aria-label={label} className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${color} ${className}`}><Icon className="h-5 w-5" strokeWidth={2} /></span>;
+  return <span title={label} aria-label={label} className={`inline-flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl ${color} ${className}`}><Icon className="h-[17px] w-[17px]" strokeWidth={2.2} /><span className="max-w-full truncate px-0.5 text-[6px] font-extrabold leading-none tracking-tight">{label.toUpperCase()}</span></span>;
 }
 
 export function documentFormatLabel(format: DocumentFormat) { return formats[format].label; }
