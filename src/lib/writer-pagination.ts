@@ -18,6 +18,8 @@ export type PaginationFragment = {
   kind: PaginationFragmentKind;
   /** Force un début de page avant ce fragment (saut manuel). */
   breakBefore?: boolean;
+  /** Force la page suivante après ce fragment sans créer de page vide finale. */
+  breakAfter?: boolean;
   /** Ne pas séparer ce fragment du suivant s'ils tiennent ensemble. */
   keepWithNext?: boolean;
 };
@@ -127,6 +129,7 @@ export function buildPaginationPlan(
     current!.usedHeight += fragment.height;
     current!.overflow ||= fragment.height > capacity + epsilon;
     totalHeight += fragment.height;
+    if (fragment.breakAfter && index < normalized.length - 1) current = undefined;
   }
 
   const sourceRange = normalized.length
