@@ -2240,43 +2240,52 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* BERSA Writer — alignement mobile : le conteneur, la feuille éditable
-   et la couche des en-têtes utilisent exactement la même largeur zoomée.
-   Évite les feuilles fantômes décalées et le texte repoussé hors écran. */
-.home-editor .bersa-writer-workspace .writer-paper-host,
-.home-editor .bersa-writer-workspace .home-paper-content {
+/* BERSA Writer — alignement mobile corrigé.
+   Le papier et les couches de repères gardent leur largeur physique.
+   Le zoom est appliqué une seule fois par les règles existantes de Writer.
+   Le conteneur hôte prend la largeur visuelle résultante. */
+.home-editor .bersa-writer-workspace .writer-paper-host {
   box-sizing: border-box !important;
   width: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;
   min-width: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;
   max-width: none !important;
   margin-left: auto !important;
   margin-right: auto !important;
-  align-self: center !important;
+  flex: 0 0 auto !important;
+}
+.home-editor .bersa-writer-workspace .home-paper-content {
+  box-sizing: border-box !important;
+  width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
+  max-width: none !important;
+  margin: 0 !important;
 }
 .home-editor .bersa-writer-workspace .home-paper-content > .home-ai-sheet {
   box-sizing: border-box !important;
-  width: 100% !important;
-  min-width: 100% !important;
-  max-width: 100% !important;
+  width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
+  max-width: none !important;
 }
 .home-editor .bersa-writer-workspace .writer-margin-layer {
-  width: 100% !important;
-  max-width: 100% !important;
+  width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
+  max-width: none !important;
   left: 0 !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-margins {
-  width: 100% !important;
+  width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
 }
 @media (max-width: 768px) {
   .home-editor .bersa-writer-workspace {
     box-sizing: border-box !important;
-    align-items: center !important;
     overflow-x: auto !important;
-    padding-left: 8px !important;
-    padding-right: 8px !important;
+    overflow-y: auto !important;
+    align-items: center !important;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
   }
-  .home-editor .bersa-writer-workspace .writer-paper-host,
-  .home-editor .bersa-writer-workspace .home-paper-content {
+  .home-editor .bersa-writer-workspace .writer-paper-host {
     flex: 0 0 auto !important;
   }
 }
