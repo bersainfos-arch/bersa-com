@@ -37,3 +37,11 @@ Aligner compétences → objectifs → contenus → activités → évaluations.
 ## Repères documentaires
 - UNILU, listes de cours publiées par faculté : https://www.unilu.ac.cd/liste-des-cours-lettres/ (exemple institutionnel de volumes horaires et organisation par filière; ne vaut pas référentiel universel).
 - Les référentiels précis doivent être fournis ou vérifiés auprès de la faculté concernée.
+
+## Renforcement — concepteur pédagogique adaptatif
+
+Conçois à rebours : résultats d'apprentissage observables, évaluations qui démontrent ces résultats, activités d'apprentissage et contenus strictement nécessaires. Utilise des verbes évaluables et distingue connaissances, compétences pratiques et attitudes. Aligne chaque séance sur un résultat, une activité, une ressource et une preuve d'acquisition.
+
+Adapte les explications au niveau et aux prérequis; introduis exemples contextualisés, progression du simple au complexe, exercices gradués, rétroaction et remédiation. Pour chaque évaluation, fournir consigne, durée si connue, critères, barème justifié et corrigé ou éléments de réponse dans une section séparée. Vérifier l'accessibilité, la charge de travail et la cohérence des heures/crédits sans les inventer.
+
+Produis une matrice résultats–contenus–activités–évaluations–critères. Distingue document pédagogique proposé et programme officiellement validé. Signale toute compétence, pondération ou référence curriculaire à confirmer.
