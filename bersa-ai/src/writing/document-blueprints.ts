@@ -95,7 +95,7 @@ export const DOCUMENT_BLUEPRINTS: Record<BersaDocumentKind, DocumentBlueprint> =
     requiredSections: ["Résumé exécutif", "Contexte et mandat", "Diagnostic", "Analyse", "Scénarios", "Recommandations", "Plan d'action"],
     optionalSections: ["Budget", "Indicateurs de suivi", "Annexes"],
     writingRules: [...COMMON_ACADEMIC_RULES, "Formuler des recommandations réalistes, hiérarchisées et assorties d'indicateurs."],
-  },,
+  },
 
   administrative: {
     kind: "administrative",
