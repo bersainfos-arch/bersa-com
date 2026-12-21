@@ -16,7 +16,7 @@ import Superscript from "@tiptap/extension-superscript";
 import { ParagraphIndent } from "@/lib/writer-commands";
 import { WriterLayout, Bookmark, attachLayout, extractLayout } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
-import { writerTextFit, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
+import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
 import { toast } from "sonner";
 import { saveDeviceFile } from "@/lib/device-save";
 import { ArrowUp, Share2,
@@ -93,7 +93,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const fitPaper = () => {
     const desk = deskRef.current;
     if (!desk) return;
-    const fit = writerTextFit(desk.clientWidth, settings.orientation, settings.margin);
+    const fit = writerTextFit(desk.clientWidth, settings.orientation, settings.margin, settings.format);
     setFitText(true);
     setSettings(s => ({ ...s, zoom: "100%" }));
     requestAnimationFrame(() => { desk.scrollLeft = fit.scrollLeft; });
@@ -1050,6 +1050,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     },
   };
 
+    const paperSize = writerPageSize(settings.format, settings.orientation);
+
     return (
     <Frame minimal title={docFileName} onTitleChange={setDocFileName} documentActions={documentMenuActions}>
       <section aria-label="Assistant — éditeur Word" className={`home-editor mx-auto max-w-6xl sm:px-3 ${embedded ? "home-editor-embedded" : ""}`}>
@@ -1253,7 +1255,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           style={{ 
             ["--writer-line" as string]: settings.lineSpacing || "1.15", 
             ["--writer-margin-scale" as string]: settings.margin === "Étroites" ? "0.5" : settings.margin === "Larges" ? "1.3" : "1", 
-            ["--writer-page-color" as string]: settings.pageColor || "var(--paper)", 
+            ["--writer-page-color" as string]: settings.pageColor || "var(--paper)",
+            ["--writer-page-width" as string]: `${paperSize.width}px`,
+            ["--writer-page-height" as string]: `${paperSize.height}px`, 
             ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale))
           } as React.CSSProperties}
           className={`bersa-writer-workspace home-paper-desk a4-desk margin-${settings.margin} orientation-${settings.orientation} format-${settings.format} zoom-${settings.zoom.replace("%", "")} cols-${settings.columns || 1}${settings.pageBorder ? " page-border" : ""}${settings.nightMode ? " writer-night" : ""}${settings.eyeCare ? " writer-eye-care" : ""}${settings.showComments === false ? " hide-comments" : ""}${settings.showRevisions === false ? " hide-revisions" : ""}${settings.showMarks ? " show-marks" : ""}`}
