@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { buildPaginationPlan, validatePaginationPlan, type PaginationFragment } from "@/lib/writer-pagination";
+
+const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
+  blockId, from, to, height, kind: "block", ...extra,
+});
+
+describe("moteur canonique expérimental de pagination Writer", () => {
+  it("ne crée aucune page pour un document vide", () => {
+    const plan = buildPaginationPlan([], { pageHeight: 100 });
+    expect(plan.pages).toEqual([]);
+    expect(validatePaginationPlan([], plan)).toEqual({ valid: true, errors: [] });
+  });
+
+  it("garde les fragments exactement à la limite sur une seule page", () => {
+    const input = [fragment("a", 0, 10, 60), fragment("b", 10, 20, 40)];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages).toHaveLength(1);
+    expect(plan.pages[0]?.usedHeight).toBe(100);
+    expect(validatePaginationPlan(input, plan).valid).toBe(true);
+  });
+
+  it("passe à la page suivante sans espace blanc parasite", () => {
+    const input = [fragment("a", 0, 10, 70), fragment("b", 10, 20, 40)];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages.map(page => page.fragments.map(item => item.blockId))).toEqual([["a"], ["b"]]);
+  });
+
+  it("applique les marges et conserve la hauteur de papier fixe", () => {
+    const input = [fragment("a", 0, 10, 70), fragment("b", 10, 20, 31)];
+    const plan = buildPaginationPlan(input, { pageHeight: 120, topInset: 10, bottomInset: 10 });
+    expect(plan.pages).toHaveLength(2);
+  });
+
+  it("respecte les sauts manuels sans fabriquer de page vide finale", () => {
+    const input = [
+      fragment("a", 0, 10, 20),
+      fragment("b", 10, 20, 20, { breakBefore: true }),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages.map(page => page.fragments.length)).toEqual([1, 1]);
+    expect(plan.pages.every(page => page.fragments.length > 0)).toBe(true);
+  });
+
+  it("conserve une rangée de tableau indivisible", () => {
+    const input = [
+      fragment("table-row-1", 0, 8, 65, { kind: "table-row" }),
+      fragment("table-row-2", 8, 16, 45, { kind: "table-row" }),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages.flatMap(page => page.fragments).map(item => [item.from, item.to])).toEqual([[0, 8], [8, 16]]);
+    expect(plan.pages.map(page => page.fragments.length)).toEqual([1, 1]);
+  });
+
+  it("garde un fragment trop haut entier et signale le débordement", () => {
+    const input = [fragment("large-image", 0, 5, 140)];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages).toHaveLength(1);
+    expect(plan.pages[0]?.overflow).toBe(true);
+    expect(plan.pages[0]?.fragments[0]?.to).toBe(5);
+  });
+
+  it("garde ensemble deux fragments liés s'ils tiennent sur une page vide", () => {
+    const input = [
+      fragment("previous", 0, 10, 70),
+      fragment("heading", 10, 15, 20, { keepWithNext: true }),
+      fragment("paragraph", 15, 30, 30),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages.map(page => page.fragments.map(item => item.blockId))).toEqual([
+      ["previous"], ["heading", "paragraph"],
+    ]);
+  });
+
+  it("couvre les positions sources dans l'ordre sans perte ni duplication", () => {
+    const input = [
+      fragment("paragraph", 1, 6, 30, { kind: "paragraph-line" }),
+      fragment("paragraph", 6, 11, 30, { kind: "paragraph-line" }),
+      fragment("paragraph", 11, 16, 30, { kind: "paragraph-line" }),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 60 });
+    expect(validatePaginationPlan(input, plan)).toEqual({ valid: true, errors: [] });
+    expect(plan.pages.flatMap(page => page.fragments).map(item => [item.from, item.to])).toEqual([[1, 6], [6, 11], [11, 16]]);
+  });
+
+  it("normalise les mesures invalides sans perdre les fragments", () => {
+    const input = [fragment("a", 0, 2, Number.NaN), fragment("b", 2, 4, -5)];
+    const plan = buildPaginationPlan(input, { pageHeight: 0 });
+    expect(plan.fragmentCount).toBe(2);
+    expect(plan.totalHeight).toBe(0);
+    expect(validatePaginationPlan(input, plan).valid).toBe(true);
+  });
+
+  it("détecte une page vide injectée ou une couverture altérée", () => {
+    const input = [fragment("a", 0, 4, 20)];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    plan.pages.push({ index: 2, fragments: [], usedHeight: 0, overflow: false });
+    expect(validatePaginationPlan(input, plan).valid).toBe(false);
+  });
+});
