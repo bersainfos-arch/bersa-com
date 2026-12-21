@@ -626,7 +626,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       blob = await buildPdf(editor.getHTML(), { marginPx, lineSpacing: Number(settings.lineSpacing) || 1.6,
         landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText,
         pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage,
-        pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor });
+        pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
     } else {
       blob = new Blob([editor.getText({ blockSeparator: "\n\n" })], { type: "text/plain;charset=utf-8" });
     }
