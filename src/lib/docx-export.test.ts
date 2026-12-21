@@ -23,10 +23,11 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain('<w:lnNumType w:countBy="1" w:restart="continuous"');
   });
   it("exporte les colonnes et la bordure de page au lieu de les laisser en simple aperçu", async () => {
-    const bytes = buildDocxBytes(sample, { columns: 2, pageBorder: true });
+    const bytes = buildDocxBytes(sample, { columns: 2, pageBorder: true, pageColor: "#FFF3CD" });
     const archive = await JSZip.loadAsync(bytes);
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('<w:cols w:num="2"');
     expect(xml).toContain("<w:pgBorders");
+    expect(xml).toContain('<w:background w:color="FFF3CD"/>');
   });
 });
