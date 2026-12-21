@@ -1883,7 +1883,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   color: #704b00 !important;
 }
 .home-editor .writer-dock-ai-icon { width: 27px; height: 27px; color: #c78308; }
-.home-editor .writer-dock-styles { background: #f3efff !important; color: #5b3b91 !important; }
+.home-editor .writer-dock-home { background: #e9f1ff !important; color: #234d83 !important; }
 .home-editor .writer-dock-insert { background: #e8f6ef !important; color: #17633e !important; }
 .home-editor .writer-dock-tools { justify-self: stretch; background: #c5d9ef !important; color: #173c68 !important; }
 .home-editor .writer-dock-tools-icon { width: 28px; height: 28px; }
@@ -1935,7 +1935,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-radius: 10px 10px 4px 4px;
   background: #f8fbff;
 }
-.home-editor .writer-dock-ribbon-insert .writer-ribbon-tab[aria-pressed="false"] { opacity: .82; }
+.home-editor .writer-dock-ribbon-insert .writer-ribbon-tab[aria-pressed="false"], .home-editor .writer-dock-ribbon-home .writer-ribbon-tab[aria-pressed="false"] { opacity: .82; }
 @media (max-width: 390px) {
   .home-editor .writer-bottom-dock-bar { gap: 3px; min-height: 50px; }
   .home-editor .writer-dock-tile { min-height: 48px; padding-inline: 0 !important; border-radius: 8px !important; }
