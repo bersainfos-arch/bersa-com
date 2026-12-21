@@ -1185,3 +1185,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .generation-sheet { box-shadow: none !important; border: 0 !important; }
 .generation-pages { gap: 8px !important; }
 
+/* Dimensions physiques du papier selon le format choisi dans BERSA Writer. */
+.home-editor .bersa-writer-workspace .home-paper-content .home-ai-sheet {
+  --sheet-w: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1));
+  --pad-x: calc(94px * var(--writer-zoom, 1) * var(--writer-margin-scale, 1));
+  --pad-y: calc(94px * var(--writer-zoom, 1));
+  width: var(--sheet-w) !important;
+  min-width: var(--sheet-w) !important;
+  max-width: none !important;
+  min-height: calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1)) !important;
+  padding: var(--pad-y) var(--pad-x) !important;
+}
