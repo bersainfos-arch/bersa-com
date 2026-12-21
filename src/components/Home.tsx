@@ -491,14 +491,10 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               className="bg-card rounded-lg p-2 flex items-center gap-2 bg-muted/30 hover:bg-muted/50 cursor-pointer transition-all active:scale-[0.99]"
             >
               {/* Icône avec coin plié */}
-              <Button variant="ghost" size="icon" aria-label={`Ouvrir ${file.title}`} onClick={() => handleOpenDoc(file)}
-                                className="h-10 w-auto min-w-0 shrink-0 rounded-lg px-0 shadow-none"
-              >
-                <span className="flex items-center gap-1">
-                  <DocumentTypeIcon type={getDocumentType((file.category || "") + " " + file.title)} className="h-9 w-9 rounded-lg" />
-                  <DocumentFormatIcon format={file.type} className="h-9 w-9 rounded-lg" />
-                </span>
-              </Button>
+              <span className="flex h-10 shrink-0 items-center gap-1" aria-hidden="true">
+                <DocumentTypeIcon type={getDocumentType((file.category || "") + " " + file.title)} className="h-9 w-9 rounded-lg" />
+                <DocumentFormatIcon format={file.type} className="h-9 w-9 rounded-lg" />
+              </span>
 
               {/* Titre et détails */}
               <Button variant="ghost" onClick={() => handleOpenDoc(file)} className="h-auto flex-1 min-w-0 flex-col items-start p-0 text-left">
