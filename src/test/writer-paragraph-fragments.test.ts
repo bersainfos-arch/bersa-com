@@ -14,9 +14,9 @@ describe("fragments de paragraphes Writer", () => {
   it("préserve l'ordre des caractères et les marques lors d'une coupure", () => {
     const element = document.createElement("div");
     editor = new Editor({ element, extensions: [StarterKit] });
-    const paragraph = editor.schema.nodes.paragraph.create(null, [
-      editor.schema.text("AB", [editor.schema.marks.bold.create()]),
-      editor.schema.text("CD", [editor.schema.marks.italic.create()]),
+    const paragraph = editor.schema.nodes["paragraph"]!.create(null, [
+      editor.schema.text("AB", [editor.schema.marks["bold"]!.create()]),
+      editor.schema.text("CD", [editor.schema.marks["italic"]!.create()]),
     ]);
 
     const split = splitTextblockPreservingMarks(paragraph, 3);
@@ -33,12 +33,12 @@ describe("fragments de paragraphes Writer", () => {
     const element = document.createElement("div");
     editor = new Editor({ element, extensions: [StarterKit] });
     const paragraph = editor.schema.nodes.paragraph.create(null, editor.schema.text("ABC"));
-    const heading = editor.schema.nodes.heading.create({ level: 2 }, editor.schema.text("ABC"));
+    const heading = editor.schema.nodes["heading"]!.create({ level: 2 }, editor.schema.text("ABC"));
 
     expect(() => splitTextblockPreservingMarks(paragraph, 0)).toThrow(RangeError);
     expect(() => splitTextblockPreservingMarks(paragraph, 3)).toThrow(RangeError);
     expect(() => splitTextblockPreservingMarks(heading, 1)).not.toThrow();
-    expect(() => splitTextblockPreservingMarks(editor!.schema.nodes.doc.create(), 0)).toThrow(
+    expect(() => splitTextblockPreservingMarks(editor!.schema.nodes["doc"]!.create(), 0)).toThrow(
       "Le nœud à diviser doit être un bloc de texte.",
     );
   });
