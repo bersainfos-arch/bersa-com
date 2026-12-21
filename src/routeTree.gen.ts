@@ -36,6 +36,7 @@ import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiWriterRouteImport } from './routes/api/writer'
 import { Route as ApiBersaAiActionRouteImport } from './routes/api/bersa-ai.$action'
 import { Route as EditeurIdRouteImport } from './routes/editeur.$id'
+import { Route as LecteurIdRouteImport } from './routes/lecteur.$id'
 import { Route as FactureIdRouteImport } from './routes/facture.$id'
 import { Route as Char126oauthInitiateRouteImport } from './routes/~oauth.initiate'
 
@@ -174,6 +175,11 @@ const EditeurIdRoute = EditeurIdRouteImport.update({
   path: '/editeur/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LecteurIdRoute = LecteurIdRouteImport.update({
+  id: '/lecteur/$id',
+  path: '/lecteur/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FactureIdRoute = FactureIdRouteImport.update({
   id: '/facture/$id',
   path: '/facture/$id',
@@ -213,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/api/writer': typeof ApiWriterRoute
   '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
+  '/lecteur/$id': typeof LecteurIdRoute
   '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
 }
@@ -244,6 +251,7 @@ export interface FileRoutesByTo {
   '/api/writer': typeof ApiWriterRoute
   '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
+  '/lecteur/$id': typeof LecteurIdRoute
   '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
 }
@@ -276,6 +284,7 @@ export interface FileRoutesById {
   '/api/writer': typeof ApiWriterRoute
   '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
+  '/lecteur/$id': typeof LecteurIdRoute
   '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
 }
@@ -309,6 +318,7 @@ export interface FileRouteTypes {
     | '/api/writer'
     | '/api/bersa-ai/$action'
     | '/editeur/$id'
+    | '/lecteur/$id'
     | '/facture/$id'
     | '/~oauth/initiate'
   fileRoutesByTo: FileRoutesByTo
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/api/writer'
     | '/api/bersa-ai/$action'
     | '/editeur/$id'
+    | '/lecteur/$id'
     | '/facture/$id'
     | '/~oauth/initiate'
   id:
@@ -371,6 +382,7 @@ export interface FileRouteTypes {
     | '/api/writer'
     | '/api/bersa-ai/$action'
     | '/editeur/$id'
+    | '/lecteur/$id'
     | '/facture/$id'
     | '/~oauth/initiate'
   fileRoutesById: FileRoutesById
@@ -403,6 +415,7 @@ export interface RootRouteChildren {
   ApiWriterRoute: typeof ApiWriterRoute
   ApiBersaAiActionRoute: typeof ApiBersaAiActionRoute
   EditeurIdRoute: typeof EditeurIdRoute
+  LecteurIdRoute: typeof LecteurIdRoute
   FactureIdRoute: typeof FactureIdRoute
   Char126oauthInitiateRoute: typeof Char126oauthInitiateRoute
 }
@@ -598,6 +611,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EditeurIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lecteur/$id': {
+      id: '/lecteur/$id'
+      path: '/lecteur/$id'
+      fullPath: '/lecteur/$id'
+      preLoaderRoute: typeof LecteurIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/facture/$id': {
       id: '/facture/$id'
       path: '/facture/$id'
@@ -643,6 +663,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWriterRoute: ApiWriterRoute,
   ApiBersaAiActionRoute: ApiBersaAiActionRoute,
   EditeurIdRoute: EditeurIdRoute,
+  LecteurIdRoute: LecteurIdRoute,
   FactureIdRoute: FactureIdRoute,
   Char126oauthInitiateRoute: Char126oauthInitiateRoute,
 }
