@@ -56,11 +56,11 @@ export function getDocumentMasterPrompt(typeId: string, academicLevel = '', cate
   else if (/rapport_recherche|rapport_pro|rapport_activite|etude_cas|evaluation_report/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportRecherche;
   else if (/cv|curriculum|resume|profil_professionnel/.test(id) || group === 'cv') prompt = DOCUMENT_MASTER_PROMPTS.cvProfessionnel;
   else if (/affiche|flyer|depliant|invitation|carte_visite|certificat_reussite/.test(id) || /affiches|flyers|invitations/.test(group)) prompt = DOCUMENT_MASTER_PROMPTS.communicationVisuelle;
-  else if (/business_plan|plan_affaires|plan_entreprise/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.businessPlan;
+  else if (/business_plan|plan_affaires|plan_entreprise|projet_pro/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.businessPlan;
   else if (/juridique|contrat|statuts|mise_en_demeure|proces_verbal_ag|requete|conclusions/.test(group + '_' + id)) prompt = DOCUMENT_MASTER_PROMPTS.documentJuridique;
-  else if (/administratif|correspondance|lettre|note_de_service|convocation|circulaire|proces_verbal/.test(group + '_' + id)) prompt = DOCUMENT_MASTER_PROMPTS.documentAdministratif;
-  else if (/support_pedagogique|syllabus|fiche_cours|module_pedagogique|lesson_plan|teaching_material/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.supportPedagogique;
-  else if (/ouvrage|livre|ebook|roman_fiction|monographie|manuel|book/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.ouvrageLivre;
+  else if (/administratif|correspondance|lettre|note_de_service|convocation|circulaire|proces_verbal|compte_rendu/.test(group + '_' + id)) prompt = DOCUMENT_MASTER_PROMPTS.documentAdministratif;
+  else if (/support_pedagogique|syllabus|fiche_cours|module_pedagogique|lesson_plan|teaching_material|expose/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.supportPedagogique;
+  else if (/ouvrage|livre|ebook|roman_fiction|monographie|manuel|book|guide_pratique/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.ouvrageLivre;
 
   return prompt?.trim() ?? '';
 }
