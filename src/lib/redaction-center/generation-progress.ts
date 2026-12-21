@@ -129,7 +129,7 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
   const finalPart = parts.find(p => p.kind === 'final');
 
   const hasBody = bodyParts.length > 0 && bodyParts.every(p => p.completed && p.content.trim().length > 0);
-  // Dès qu'un document comporte un corps, une rubrique références est obligatoire.
+  // Une rubrique références n'est exigée que si le plan ou le type de document en prévoit une.
   const hasRefs = referenceParts.length === 0 || referenceParts.every(p => p.completed && hasUsableBibliography(p.content));
   const hasAnnexes = annexParts.length === 0 || annexParts.every(p => p.completed && p.content.trim().length > 0);
   return hasBody && hasRefs && hasAnnexes && (!finalPart || finalPart.completed);
@@ -178,7 +178,8 @@ export function qualityScore(parts: GenerationPart[], targetWords = 0, requireMe
   const referenceParts = parts.filter(p => p.kind === 'references');
   const referencesOk = referenceParts.length === 0 || referenceParts.every(p => p.completed && hasUsableBibliography(p.content));
   const annexesOk = !parts.some(p => p.kind === 'annexes') || parts.filter(p => p.kind === 'annexes').every(p => p.completed);
-  const finalOk = parts.some(p => p.kind === 'final' && p.completed);
+  const finalParts = parts.filter(p => p.kind === 'final');
+  const finalOk = finalParts.length === 0 || finalParts.every(p => p.completed);
   const checks = [allBodyComplete, allSectionsDeveloped, volumeOk, methodologyOk, referencesOk && annexesOk && finalOk];
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
