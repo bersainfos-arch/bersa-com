@@ -127,43 +127,63 @@ CONSIGNES STRICTES :
 
   if (/these/.test(typeId)) {
     return `Sujet : "${title}". Type : Thèse de doctorat.
-Conçois un plan magistral, exhaustif et équilibré, conforme aux thèses soutenues dans cette discipline : deux ou trois GRANDES PARTIES, chacune divisée en Titres ou Chapitres, Sections, Paragraphes et sous-points.
+Élabore un plan doctoral complet, original, démonstratif et adapté à la discipline, à la nature de la recherche et aux règles de l'établissement. Le plan doit permettre de démontrer une contribution scientifique identifiable, et non simplement d'accumuler des chapitres.
 
-INTRODUCTION GÉNÉRALE (numérotation romaine) :
-I. Contexte et état de la question
-II. Problématique
-III. Hypothèses de recherche
-IV. Choix et intérêts du sujet
-A. Choix du sujet
-B. Intérêts du sujet (1. Intérêt doctrinal ; 2. Intérêt institutionnel ; 3. Intérêt sociétal)
-V. Délimitation du sujet (spatiale, temporelle, matérielle)
-VI. Méthodes et techniques de recherche
-A. Méthodes de recherche (1. Première méthode ; 2. Deuxième méthode ; 3. Troisième méthode)
-B. Techniques de recherche (1. Première technique ; 2. Deuxième technique ; 3. Troisième technique)
-VII. Difficultés rencontrées
-VIII. Organisation du travail
+PRINCIPES DE CONSTRUCTION :
+- Ne présume pas qu'une architecture unique convient à toutes les disciplines. Propose généralement deux à quatre parties principales, mais ajuste leur nombre et leur intitulé à la question, au terrain, à la méthode et aux usages disciplinaires.
+- Chaque partie comporte des chapitres cohérents ; chaque chapitre comporte des sections ; les subdivisions sont précises, équilibrées et non redondantes.
+- Chaque titre doit exprimer une fonction scientifique claire et être directement lié au sujet. Évite les intitulés vagues comme « Généralités », « Considérations générales » ou « Divers ».
+- Distingue le cadre théorique, l'état de l'art, la méthode, les matériaux/données, l'analyse, la discussion et la contribution lorsque cela est pertinent. Ne crée pas de partie artificielle si elle ne sert pas la démonstration.
+- Pour une thèse empirique, prévois la population ou le corpus, l'échantillonnage, les instruments, les variables/catégories, les procédures d'analyse, la robustesse et les limites, selon la discipline.
+- Pour une thèse juridique ou doctrinale, prévois l'analyse des sources normatives, de la jurisprudence et de la doctrine, la comparaison des interprétations et la démonstration critique. Ne suppose pas qu'une enquête de terrain est obligatoire.
+- Pour une thèse expérimentale, technique ou informatique, prévois le protocole, les matériaux, l'architecture ou le dispositif, les critères d'évaluation, les résultats reproductibles et les limites.
+- Pour une thèse théorique ou bibliographique, prévois la méthode de sélection et de critique des travaux, la synthèse des controverses et l'apport propre.
+- N'invente aucune donnée, aucun terrain, aucun résultat, aucune référence ni aucune exigence institutionnelle. Signale les éléments qui devront être précisés par le doctorant ou son établissement.
 
-PREMIÈRE PARTIE : [Intitulé]
-Chapitre premier : [Intitulé]
-Section première : [Intitulé]
-Paragraphe premier : [Intitulé]
-A. [Sous-point]
-B. [Sous-point]
-Paragraphe deuxième : [Intitulé]
-A. [Sous-point]
-B. [Sous-point]
-Section deuxième : [Intitulé]
-Chapitre deuxième : [Intitulé]
+INTRODUCTION GÉNÉRALE :
+I. Contexte scientifique et justification du sujet
+II. État de la question et revue critique de la littérature
+III. Lacunes scientifiques et originalité de la recherche
+IV. Problématique et formulation du problème
+V. Questions de recherche
+VI. Hypothèses, propositions ou axes directeurs, selon la discipline
+VII. Objectif général et objectifs spécifiques
+VIII. Intérêt scientifique, théorique, méthodologique, institutionnel et sociétal
+IX. Délimitation et périmètre de l'étude
+X. Définition opératoire des concepts essentiels
+XI. Cadre théorique, conceptuel ou analytique
+XII. Méthodologie générale et justification des choix
+XIII. Sources, corpus, terrain ou matériaux étudiés
+XIV. Difficultés prévisibles et limites initiales
+XV. Structure de la thèse et logique de démonstration
 
-DEUXIÈME PARTIE : [Intitulé]
-(même hiérarchie complète)
+CORPS DE LA THÈSE :
+- Construis les parties principales selon les étapes réelles de la démonstration.
+- Dans chaque partie, prévois une introduction de partie, des chapitres progressifs, des sections et des subdivisions utiles.
+- Dans chaque chapitre, identifie clairement la question traitée, les arguments, les éléments de preuve attendus et le résultat intermédiaire.
+- Prévois une discussion transversale qui confronte les résultats aux travaux antérieurs, aux hypothèses et aux limites.
+- Fais apparaître explicitement le chapitre ou la section qui expose la contribution originale, les implications et les pistes de recherche futures, lorsque la discipline s'y prête.
 
-CONCLUSION GÉNÉRALE
-BIBLIOGRAPHIE
-ANNEXES (1 à 2 pages ciblées : grille méthodologique ou sources primaires)
+CONCLUSION GÉNÉRALE :
+- Bilan synthétique du cheminement scientifique
+- Réponse argumentée à la problématique et aux questions
+- Évaluation des hypothèses ou propositions
+- Résultats principaux et contribution originale
+- Limites méthodologiques et scientifiques
+- Recommandations ou implications, si pertinentes
+- Perspectives de recherche
+
+ÉLÉMENTS DE FIN :
+BIBLIOGRAPHIE / RÉFÉRENCES
+ANNEXES pertinentes et réellement utiles (instruments, corpus, données complémentaires, protocoles, documents autorisés)
 TABLE DES MATIÈRES
 
-CONSIGNES : uniquement les intitulés, un par ligne, sans * ni #.`;
+FORMAT DE SORTIE :
+- Retourne uniquement les intitulés hiérarchisés, un par ligne, sans paragraphes explicatifs.
+- Utilise des niveaux cohérents : parties, chapitres, sections, paragraphes et sous-points.
+- Ne fixe pas artificiellement un nombre identique de chapitres pour toutes les thèses.
+- N'ajoute pas de résultats, de références ou de données fictives.
+- Si une norme institutionnelle ou un plan fourni existe, il prévaut sur cette structure indicative.`;
   }
 
   return `Sujet : "${title}". Type : Travail universitaire.
