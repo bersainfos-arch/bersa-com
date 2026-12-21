@@ -1570,3 +1570,96 @@ img, video, canvas, iframe, table { max-width: 100%; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+
+/* BERSA Writer — commandes tactiles en bas, séparées du papier. */
+.writer-bottom-dock {
+  position: fixed;
+  left: 50%;
+  z-index: 60;
+  width: min(100vw, 980px);
+  max-height: min(54dvh, 520px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 5px 8px max(6px, env(safe-area-inset-bottom));
+  background: rgba(255,255,255,.97);
+  border-top: 1px solid #e5e7eb;
+  box-shadow: 0 -5px 20px rgba(15,23,42,.10);
+  backdrop-filter: blur(14px);
+}
+.writer-bottom-dock.embedded {
+  position: static;
+  left: auto;
+  width: 100%;
+  max-height: none;
+  transform: none;
+  padding: 5px 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.writer-bottom-dock-bar {
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: 8px;
+}
+.writer-dock-ai,
+.writer-dock-tools {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px !important;
+  border-radius: 12px !important;
+  font-size: 12px;
+  font-weight: 650;
+}
+.writer-dock-ai { justify-self: start; background: #f8fafc; }
+.writer-dock-tools { justify-self: end; background: #eff6ff; color: #1d4ed8; }
+.writer-dock-hint {
+  justify-self: center;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.writer-dock-actions {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 5px 1px 7px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.writer-dock-actions::-webkit-scrollbar { display: none; }
+.writer-dock-ribbon {
+  min-height: 0;
+  max-height: min(43dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px 12px 4px 4px;
+  background: #fff;
+  -webkit-overflow-scrolling: touch;
+}
+.writer-dock-ribbon > * { margin: 0 !important; max-width: none !important; }
+.home-editor:not(.home-editor-embedded) { padding-bottom: 66px; }
+@media (max-width: 480px) {
+  .writer-bottom-dock { padding-inline: 5px; }
+  .writer-bottom-dock-bar { min-height: 46px; gap: 4px; }
+  .writer-dock-ai, .writer-dock-tools { min-height: 42px; padding-inline: 8px !important; }
+  .writer-dock-hint { font-size: 9px; }
+  .writer-dock-ribbon { max-height: 42dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .writer-bottom-dock, .writer-dock-ribbon { scroll-behavior: auto; transition: none !important; }
+}
