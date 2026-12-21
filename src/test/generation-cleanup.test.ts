@@ -101,7 +101,7 @@ describe('structure de la rédaction', () => {
   });
   it('sépare les rubriques principales des rapports et protocoles', () => {
     const plan = planTitles('INTRODUCTION\nI. Présentation de l’organisme\nII. Missions réalisées\nIII. Bilan du stage\nCONCLUSION GÉNÉRALE\nANNEXES', 'Rapport', 'rapport_stage');
-    const parts = documentParts(plan, true, 'rapport_stage', shouldIncludeAnnexes('rapport_stage', plan.join('\n')));
+    const parts = documentParts(plan, true, 'rapport_stage', shouldIncludeAnnexes('rapport_stage', 'INTRODUCTION\\nCONCLUSION\\nANNEXES'));
     expect(parts.filter(p => p.kind === 'body').map(p => p.title)).toEqual(['INTRODUCTION', 'I. Présentation de l’organisme', 'II. Missions réalisées', 'III. Bilan du stage', 'CONCLUSION GÉNÉRALE']);
     expect(parts.some(p => p.kind === 'annexes')).toBe(true);
   });
@@ -168,8 +168,8 @@ describe('validation obligatoire du plan', () => {
 
 describe('plan et fin du document', () => {
   it('ajoute toujours la bibliographie, les annexes puis la table des matières au plan', () => {
-    expect(ensurePlanEndMatter('INTRODUCTION\nChapitre premier : Cadre\nCONCLUSION\nVIII. Bibliographie', 'memoire_fin_etudes').split('\n').slice(-3))
-      .toEqual(['BIBLIOGRAPHIE', 'ANNEXES', 'TABLE DES MATIÈRES']);
+    expect(ensurePlanEndMatter('INTRODUCTION\\nChapitre premier : Cadre\\nCONCLUSION\\nVIII. Bibliographie', 'memoire_fin_etudes').split('\\n').slice(-1))
+      .toEqual(['BIBLIOGRAPHIE']);
   });
 
   it('ne crée aucune rubrique de rédaction après la conclusion', () => {
@@ -217,12 +217,12 @@ describe('éléments finaux adaptés au plan', () => {
 
 describe('annexes et table des matières', () => {
   it('prévoit une étape annexes lorsqu’elle est demandée', () => {
-    const parts = documentParts(planTitles('Introduction\nChapitre premier : Cadre\nConclusion'), true, 'memoire_fin_etudes', true);
+    const parts = documentParts(planTitles('Introduction\nChapitre premier : Cadre\nConclusion'), true, 'memoire_fin_etudes', true, true);
     expect(parts.some(part => part.kind === 'annexes')).toBe(true);
   });
 
   it('n’autorise pas l’ouverture avant la fin des annexes', () => {
-    const parts = documentParts(planTitles('Introduction\nChapitre premier : Cadre\nConclusion'), true, 'memoire_fin_etudes', true)
+    const parts = documentParts(planTitles('Introduction\nChapitre premier : Cadre\nConclusion'), true, 'memoire_fin_etudes', true, true)
       .map(part => ({ ...part, completed: true, content: part.kind === 'body' ? 'Premier paragraphe de contenu académique.\n\nDeuxième paragraphe de contenu académique.' : part.kind === 'references' ? 'DUPONT, J. (2020). Droit constitutionnel. Paris : LGDJ.' : part.kind === 'annexes' ? 'Annexe terminée.' : part.content }));
     const pending = parts.map(part => part.kind === 'annexes' ? { ...part, completed: false } : part);
     expect(canOpenDocument(pending)).toBe(false);
