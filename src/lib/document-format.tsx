@@ -41,6 +41,18 @@ export function getDocumentFormat(title: string, category?: string | null, mimeT
   return "text";
 }
 
+// Les documents rédigés dans l'éditeur BERSA sont stockés en HTML, mais leur format bureautique est Word.
+// Une extension explicite reste prioritaire : un vrai fichier .html garde son icône HTML.
+export function getStoredDocumentFormat(title: string, content?: string | null): DocumentFormat {
+  const explicit = getDocumentFormat(title);
+  const cleanTitle = ((title || "").trim().split(/[?#]/, 1)[0] ?? "").replace(/\\\\/g, "/");
+  const hasExtension = /\\.[a-z0-9]{1,8}$/i.test(cleanTitle);
+  if (hasExtension) return explicit;
+  const body = (content || "").trim();
+  const isEditorHtml = /<(?:!doctype\\s+html|html|body|p|div|span|h[1-6]|table|ul|ol|section|article|blockquote)\\b/i.test(body);
+  return isEditorHtml ? "word" : explicit;
+}
+
 export function DocumentFormatIcon({ format, className = "" }: { format: DocumentFormat; className?: string }) {
   const safeFormat: DocumentFormat = format in formats ? format : "document";
   const { Icon, label, color, mark, markColor } = formats[safeFormat];
