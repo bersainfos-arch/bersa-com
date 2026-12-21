@@ -5,7 +5,7 @@
  * validation and test examples. It never allocates model weights or writes artifacts.
  */
 import { BERSA_CAPACITY_CANDIDATES } from "../model/capacity-planner";
-import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, hasBersaMicroIndependentEvaluationCoverage } from "../model/micro-pilot-config";
+import { BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER, BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES, BERSA_MICRO_MINIMUM_TEST_EXAMPLES, hasBersaMicroIndependentEvaluationCoverage, selectBersaMicroPilotDossiers } from "../model/micro-pilot-config";
 import { countBersaGeneratedAsyncExamples } from "../model/training-example-coverage";
 import { prepareBersaStoredCorpusDataset } from "../model/stored-corpus-dataset";
 import { assessBersaStoredCorpusAdmission } from "../model/stored-corpus-admission";
@@ -133,10 +133,11 @@ async function main(): Promise<void> {
   if (admission.passed && trainingAdmission && !trainingAdmission.passed) {
     trainingDeferrals.push(...trainingAdmission.failures.map((failure) => "Préparation du pilote différée : " + failure));
   }
+  const pilotDossierIds = selectBersaMicroPilotDossiers(requiredDossierIds, generatedExamples.byDossier);
   const coverageReady = tokenizerPrepared
     && trainingAdmission?.passed === true
-    && requiredDossierIds.length > 0
-    && requiredDossierIds.every((dossierId) =>
+    && pilotDossierIds.length > 0
+    && pilotDossierIds.every((dossierId) =>
       (generatedExamples.byDossier[dossierId] ?? 0) >= BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER)
     && everyDocumentHasOnePartition
     && hasBersaMicroIndependentEvaluationCoverage(validationExamples, testExamples);
@@ -172,7 +173,8 @@ async function main(): Promise<void> {
     generatedTrainingExamples: generatedExamples.total,
     generatedTrainingExamplesByDossier: generatedExamples.byDossier,
     requiredDossiers: requiredDossierIds,
-    requiredTrainingExamplesTotal: requiredDossierIds.length,
+    requiredTrainingExamplesTotal: pilotDossierIds.length,
+    pilotDossiers: pilotDossierIds,
     minimumTrainingExamplesPerDossier: BERSA_MICRO_MINIMUM_TRAINING_EXAMPLES_PER_DOSSIER,
     minimumValidationExamples: BERSA_MICRO_MINIMUM_VALIDATION_EXAMPLES,
     minimumTestExamples: BERSA_MICRO_MINIMUM_TEST_EXAMPLES,
