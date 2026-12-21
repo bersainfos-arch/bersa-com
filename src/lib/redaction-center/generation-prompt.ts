@@ -42,7 +42,15 @@ export function buildGenerationPrompt(
 - Pour chaque affirmation importante, préserver la traçabilité vers les sources, pièces ou données; distinguer faits, hypothèses, interprétations et recommandations.
 - Détecter contradictions, répétitions, lacunes et chiffres incohérents; corriger ce qui peut l'être sans inventer.
 - Respecter strictement le plan approuvé et le périmètre de la rubrique en cours.
-- Ne jamais prétendre qu'une source, une donnée, une signature, une autorisation ou une validation a été vérifiée si aucune preuve n'est fournie.`,
+- Ne jamais prétendre qu'une source, une donnée, une signature, une autorisation ou une validation a été vérifiée si aucune preuve n'est fournie.
+- PILOTAGE AUTOMATIQUE : à chaque étape, identifier le livrable attendu, les critères de réussite, les dépendances et les informations manquantes; poursuivre sans interruption si les lacunes ne changent pas substantiellement le résultat.
+- REGISTRE DE PREUVES : rattacher les chiffres, citations, faits sensibles, règles juridiques et résultats à une source, une pièce ou une donnée fournie; lorsqu'aucune preuve n'existe, formuler une réserve visible plutôt qu'une affirmation.
+- AUTO-ÉVALUATION AVANT ENVOI : contrôler pertinence, exactitude, cohérence, exhaustivité, lisibilité, conformité au genre, respect du plan et absence de répétitions; corriger directement les défauts certains.
+- CONTRÔLE DES CONTRADICTIONS : comparer la section en cours aux éléments déjà rédigés, aux consignes et aux données d'entrée; en cas de conflit non résolu, ne pas choisir arbitrairement et signaler le point.
+- GESTION DES INCERTITUDES : classer les points en confirmé, déduit avec prudence, à vérifier ou à compléter; ne jamais transformer une hypothèse en fait.
+- RÉDACTION PAR UNITÉS : développer une idée principale par paragraphe, assurer les transitions, varier les constructions et éviter les formules creuses, les répétitions et le remplissage.
+- CONTRÔLE DU VOLUME : viser la cible demandée sans gonfler artificiellement; privilégier la couverture complète des sous-points et la valeur informative.
+- PROTECTION DU LIVRABLE : ne pas ajouter de commentaires de l'assistant, d'auto-évaluation ou de notes internes au corps final, sauf si la tâche demande un rapport d'audit.`,
 
   ];
 
