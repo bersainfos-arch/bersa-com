@@ -75,3 +75,15 @@ Le feu vert est interdit tant que tous les points suivants ne sont pas démontr�
 ## Décision de sécurité
 
 Ne pas remplacer les décorations actuelles par des `div` CSS décoratives et ne pas enlever les séparateurs existants avant que le rendu expérimental soit complet. Cette branche est une base de conception isolée ; elle ne change pas la branche de production `icon-512.png`.
+
+## Avancement réel — phase A isolée
+
+Le premier socle pur est maintenant présent sur la branche expérimentale :
+
+- `src/lib/writer-viewport.ts` expose `writerPageGeometry`, qui centralise les dimensions papier, marges et surface de contenu pour les six formats pris en charge et les deux orientations.
+- `src/lib/writer-pagination.ts` expose `PageGeometry`, `PaginationBlock`, `PageSlice`, `PaginationPlan`, `buildPaginationPlan`, `validatePaginationPlan` et `toPageSlices`.
+- Le calcul gère les fragments de lignes, rangées de tableaux, notes et blocs, les marges, les limites exactes, les débordements explicites, les liens de conservation et les sauts manuels avant/après bloc.
+- La validation contrôle l'ordre, les plages, les chevauchements, les pages vides non autorisées et la cohérence des hauteurs.
+- Les tests ciblent les limites, les notes, les tableaux, les sauts, la géométrie et la projection des tranches.
+
+Limite assumée : cette phase ne mesure pas encore le DOM, ne dessine pas de pages React et n'est pas branchée à Tiptap. Elle ne peut donc pas, à elle seule, corriger le papier visible. La CI du commit courant doit être verte avant de considérer la phase A validée.
