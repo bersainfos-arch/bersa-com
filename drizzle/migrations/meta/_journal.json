@@ -218,6 +218,13 @@
       "when": 1797700000005,
       "tag": "0038_bersa_quarantine_acquisition_rpc",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797843000000,
+      "tag": "0039_bersa_model_quality_promotion_gate",
+      "breakpoints": true
     }
   ]
 }
