@@ -695,6 +695,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       editor.commands.setContent("<p></p>");
       setDocFileName("Nouveau_Document_BERSA");
       setCloudId(null);
+      lastCloud.current = "";
+      setSourceFilePath("");
       setShowSaveModal(false);
 
       toast.success("Document enregistré avec succès ! L'atelier est réinitialisé avec un papier vierge.");
