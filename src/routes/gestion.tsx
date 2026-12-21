@@ -70,7 +70,7 @@ function Page() {
 
   return (
     <AppShell>
-      <PageHeader title={t("admin")} subtitle="Espace Passeur" />
+      <PageHeader title={t("admin")} />
       <div className="mx-auto max-w-6xl px-4 py-10">
         {loading ? null : !user ? (
           <div className="text-center"><Button asChild><Link to="/profil">{t("signIn")}</Link></Button></div>
@@ -89,10 +89,10 @@ function Page() {
             <BookManager />
         <SubscriptionManager />
         <OpportunityManager />
-            <h2 className="mt-10 text-2xl font-bold">Demandes reçues</h2>
+            <h2 className="mt-8 text-xl font-semibold">Demandes reçues</h2>
             <div className="mt-4 space-y-3">
               {list.map((o) => (
-                <div key={o.id} className="rounded-xl border bg-card p-4">
+                <div key={o.id} className="rounded-xl bg-white p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="font-semibold">{o.item}</div>
