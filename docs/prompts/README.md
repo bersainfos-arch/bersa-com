@@ -43,3 +43,7 @@ Les canevas publiés par les établissements congolais montrent des pratiques co
 
 ## Statut
 Cette bibliothèque fournit des plans et prompts spécialisés; elle ne certifie pas à elle seule la conformité d'un document. Les guides institutionnels et sectoriels officiels doivent être ajoutés par établissement, faculté, organisme ou revue dès qu'ils sont disponibles.
+
+
+## Traçabilité documentaire
+Le registre [`SOURCES.md`](./SOURCES.md) recense les guides et documents publics consultés, leur portée et les limites de généralisation. Il distingue les documents institutionnels, les exemples méthodologiques et les modèles professionnels. Toute nouvelle exigence doit être accompagnée d'une source identifiable et d'un champ d'application précis.
