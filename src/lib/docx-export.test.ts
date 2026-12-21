@@ -95,11 +95,11 @@ describe("export DOCX BERSA", () => {
   });
 
   it("préserve les accents et échappe le XML sans conserver les caractères de contrôle interdits", async () => {
-    const unsafeText = "École & recherche <BERSA> \\u0001 texte";
+    const unsafeText = "École & recherche <BERSA> \u0001 texte";
     const archive = await JSZip.loadAsync(buildDocxBytes({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: unsafeText }] }] }));
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain("École &amp; recherche &lt;BERSA&gt;  texte");
-    expect(xml).not.toContain("\\u0001");
+    expect(xml).not.toContain("\u0001");
   });
 
 });
