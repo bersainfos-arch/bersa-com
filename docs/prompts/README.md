@@ -41,8 +41,13 @@ Le moteur doit :
 ## Sources et prudence
 Les canevas publiés par les établissements congolais montrent des pratiques concrètes, mais parfois différentes selon les facultés et les années académiques. Un rapport de stage, par exemple, doit relater les activités réellement réalisées ou observées et faire le bilan de l'expérience; il ne doit pas être transformé en mémoire. Les consignes d'une revue s'imposent à son article cible. Les exigences légales ou administratives doivent être vérifiées dans les textes et auprès des autorités compétentes.
 
+## Intégration dans l'application
+Les 13 fichiers `PROMPT.md` sont désormais importés statiquement par `src/lib/redaction-center/academic-prompts.ts` au moyen des imports Vite `?raw`. `getDocumentMasterPrompt()` sélectionne un seul dossier selon le type, le niveau et la catégorie du document. `src/lib/redaction-center/generation-prompt.ts` transmet ce prompt au générateur pendant la préparation du plan et les étapes de rédaction. Le modèle `support_pedagogique` est disponible dans l'atelier. Les tests `src/test/document-master-prompts.test.ts` contrôlent le routage des dossiers.
+
+Cette intégration concerne le centre de rédaction de l'application; elle ne signifie pas que le modèle conversationnel BERSA-MICRO a appris ces prompts dans ses poids. Elle ne certifie pas non plus la conformité finale d'un document : le guide officiel local et la validation humaine restent prioritaires.
+
 ## Statut
-Cette bibliothèque fournit des plans et prompts spécialisés; elle ne certifie pas à elle seule la conformité d'un document. Les guides institutionnels et sectoriels officiels doivent être ajoutés par établissement, faculté, organisme ou revue dès qu'ils sont disponibles.
+La bibliothèque est chargée par le générateur de rédaction de l'application. Les guides institutionnels et sectoriels officiels doivent continuer à être ajoutés par établissement, faculté, organisme ou revue dès qu'ils sont disponibles.
 
 
 ## Traçabilité documentaire
