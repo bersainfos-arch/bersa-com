@@ -1749,7 +1749,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             </span>
             <span className="text-muted-foreground">•</span>
             <span className="shrink-0" aria-label="Nombre de mots">
-              {editor?.getText().trim() ? (editor.getText().match(/[\\p{L}\\p{N}]+(?:['’\\-][\\p{L}\\p{N}]+)*/gu) || []).length : 0} mots
+              {editor?.getText().trim() ? (editor.getText().match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) || []).length : 0} mots
             </span>
             <span className="hidden sm:inline text-muted-foreground">•</span>
             <span className="hidden sm:inline">
