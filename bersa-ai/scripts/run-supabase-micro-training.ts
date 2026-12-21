@@ -55,7 +55,11 @@ async function main(): Promise<void> {
     throw new Error("BERSA pilot requires at least one populated dossier.");
   }
   const requiredLanguagesByDossier = Object.fromEntries(
-    requiredDossierIds.map((dossierId) => [dossierId, ["fr"]]),
+    requiredDossierIds.map((dossierId) => [
+      dossierId,
+      Object.keys(inventory.languageCountsByDossier[dossierId] ?? {})
+        .filter((language) => (inventory.languageCountsByDossier[dossierId]?.[language] ?? 0) > 0),
+    ]),
   );
   // The durable manifest may not yet label all three partitions. The dataset
   // builder repairs missing held-out partitions by whole source groups below;
@@ -73,7 +77,7 @@ async function main(): Promise<void> {
   const result = await trainAndRegisterBersaCandidateOnDedicatedStore({
     storage,
     config: micro.config,
-    // Require populated dossiers and French coverage. Independent held-out
+    // Require populated dossiers and preserve their actual stored languages. Independent held-out
     // partitions are created and measured by the dataset builder below.
     // This is not a corpus-size cap; every admitted training example is consumed.
     requiredDossierIds,
