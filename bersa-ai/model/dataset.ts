@@ -214,6 +214,8 @@ export interface BersaAsyncDatasetStream {
   readonly sequenceLength: number;
   /** Document-level held-out reassignments, never URL-fragment splits. */
   readonly partitionAdjustments: readonly BersaDatasetPartitionAdjustment[];
+  /** One bounded pass over records after whole-source-group partition repair. */
+  readPartitionedRecords(): AsyncGenerator<PreparedCorpusRecord, void, undefined>;
   createTrainingExamples(): AsyncGenerator<BersaTrainingExample, void, undefined>;
   createValidationExamples(): AsyncGenerator<BersaTrainingExample, void, undefined>;
   createTestExamples(): AsyncGenerator<BersaTrainingExample, void, undefined>;
@@ -486,6 +488,9 @@ export async function prepareBersaAsyncDatasetStream(
     tokenizer,
     sequenceLength,
     partitionAdjustments: partitionRepair.adjustments,
+    readPartitionedRecords: async function* () {
+      for await (const record of datasetReadRecords()) yield record;
+    },
     createTrainingExamples: createSplit("train"),
     createValidationExamples: createSplit("validation"),
     createTestExamples: createSplit("test"),
