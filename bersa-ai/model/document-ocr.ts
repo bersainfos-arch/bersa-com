@@ -246,7 +246,7 @@ async function runBersaDocumentOcrInternal(
               } else if (labelledPageText.length > remainingCharacters) {
                 recognized.push(labelledPageText.slice(0, remainingCharacters));
                 recognizedCharacters += remainingCharacters + separatorLength;
-                warnings.push("OCR limité au plafond de 1 000 000 caractères ; le document peut être incomplet.");
+                warnings.push("OCR limité au plafond de " + maximumOutputCharacters.toLocaleString() + " caractères ; le document peut être incomplet.");
                 stopAfterCurrentPage = true;
               } else {
                 recognizedPageIndexes.set(pageNumber, recognized.length);
@@ -306,7 +306,7 @@ async function runBersaDocumentOcrInternal(
                 recognizedCharacters = recognized.reduce((total, item) => total + item.length, 0)
                   + Math.max(0, recognized.length - 1) * 2;
                 if (combined.length > remaining) {
-                  warnings.push("OCR limité au plafond de 1 000 000 caractères ; le document peut être incomplet.");
+                  warnings.push("OCR limité au plafond de " + maximumOutputCharacters.toLocaleString() + " caractères ; le document peut être incomplet.");
                   break;
                 }
               }
