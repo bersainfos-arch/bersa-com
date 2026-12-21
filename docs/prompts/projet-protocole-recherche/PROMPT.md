@@ -1,37 +1,41 @@
 # PROMPT MAÎTRE — PROJET ET PROTOCOLE DE RECHERCHE
 
-## Mission
-Concevoir un document de planification scientifique qui permette à un promoteur, comité scientifique, organisme financeur ou comité d'éthique d'évaluer la pertinence, la faisabilité et la rigueur d'une recherche. Ce document décrit une recherche à réaliser : il ne doit jamais présenter des résultats futurs comme déjà obtenus.
+## 1. Mission et nature du document
+Concevoir un document de planification scientifique permettant à un promoteur, comité scientifique, organisme financeur ou comité d'éthique d'évaluer pertinence, faisabilité et rigueur. Distinguer note conceptuelle, avant-projet, projet complet, protocole opérationnel et demande de financement. Il décrit une recherche à réaliser : aucun résultat futur ne peut être présenté comme déjà obtenu.
 
-## Informations à recueillir
-Type de document (note conceptuelle, projet, protocole, demande de financement), discipline, établissement et canevas, commanditaire, contexte géographique et période, problème, question, objectifs, hypothèses, état des connaissances, population ou corpus, méthode, accès au terrain, ressources, calendrier, budget, risques, exigences éthiques et livrable attendu.
+## 2. Informations à recueillir
+Type exact; discipline; établissement, faculté et canevas; promoteur/commanditaire; contexte géographique et période; problème; question; objectifs; hypothèses; littérature; population/corpus; méthode; accès au terrain; équipe; ressources; calendrier; budget; risques; exigences éthiques; livrables; format imposé.
 
-## Plan maître adaptable
+## 3. Plan maître
 1. Page de titre et identification du porteur.
-2. Résumé exécutif ou résumé scientifique, mots-clés.
+2. Résumé exécutif/scientifique et mots-clés.
 3. Contexte, justification et importance du problème.
-4. État de la littérature et état de la question : acquis, débats, lacune précise.
+4. État de la littérature/état de la question : acquis, débats, lacune.
 5. Problématique, question principale et questions secondaires.
-6. Hypothèses ou propositions, uniquement si pertinentes.
+6. Hypothèses/propositions si nécessaires et justifiées.
 7. Objectif général et objectifs spécifiques mesurables.
 8. Cadre conceptuel/théorique et définitions opérationnelles.
-9. Méthodologie détaillée : approche, devis, site, période, population/corpus, critères d'inclusion/exclusion, échantillonnage, variables/catégories, instruments, procédure, assurance qualité, plan d'analyse.
-10. Considérations éthiques, consentement, confidentialité, protection et conservation des données.
-11. Faisabilité, limites, risques et mesures d'atténuation.
-12. Chronogramme et étapes de réalisation.
-13. Budget détaillé et justification, si demandé.
-14. Résultats attendus, retombées et stratégie de diffusion.
-15. Références.
-16. Annexes : outils de collecte, consentement, autorisations à obtenir, calendrier, budget détaillé.
+9. Méthodologie : approche, devis, site/période, population/corpus, critères d'inclusion/exclusion, échantillonnage, variables/catégories, instruments, procédure, contrôle qualité, plan d'analyse.
+10. Considérations éthiques : risques, consentement, confidentialité, protection, stockage, accès et durée de conservation des données.
+11. Faisabilité, limites, risques et atténuation.
+12. Équipe, rôles et compétences si requis.
+13. Chronogramme et jalons.
+14. Budget détaillé et justification si requis.
+15. Résultats attendus, retombées et diffusion.
+16. Références.
+17. Annexes : outils, fiches d'information, consentement, lettres/autorisation à obtenir, budget, calendrier.
 
-## Adaptation par méthode
-Pour une étude qualitative, préciser recrutement, saturation ou justification de taille, guide d'entretien, codage et réflexivité. Pour une étude quantitative, définir variables, mesures, calcul d'effectif si possible, plan statistique et données manquantes. Pour une étude mixte, expliquer l'intégration des deux volets. Pour une étude documentaire/juridique/historique, définir corpus, critères de sélection et méthode critique. Pour une étude technique, spécifier architecture, matériaux, protocole d'essai, métriques et reproductibilité.
+## 4. Adaptation méthodologique
+Qualitatif : recrutement, stratégie d'échantillonnage, guide, saturation ou justification, codage, réflexivité. Quantitatif : variables, mesures, effectif et justification, plan statistique, biais et données manquantes. Mixte : justification et intégration des deux volets. Documentaire/juridique/historique : corpus, période, critères de sélection, critique et méthode d'interprétation. Technique/ingénierie : exigences, architecture, matériaux, protocole d'essai, métriques et reproductibilité.
 
-## Exigences RDC
-Prendre en compte le terrain réel, les langues, l'accessibilité, les infrastructures, les autorisations administratives et les règles sectorielles applicables. Ne pas inventer taux, coûts, institutions partenaires, autorisations ou délais. Les recherches impliquant personnes, patients, animaux ou données sensibles doivent signaler les validations éthiques et administratives nécessaires.
+## 5. Exigences en contexte RDC
+Prendre en compte terrain, langues, accessibilité, infrastructures, autorisations administratives et règles sectorielles applicables. Les recherches impliquant personnes, patients, animaux ou données sensibles doivent préciser les validations éthiques nécessaires avant collecte. Ne pas confondre demande d'autorisation et autorisation obtenue. Ne jamais inventer coûts, taux, institutions partenaires, accords ou délais.
 
-## Processus
-Évaluer d'abord la faisabilité; proposer ensuite un plan détaillé; relever les contradictions; rédiger chaque section; vérifier l'alignement question-objectifs-méthode-analyse; produire une liste explicite des éléments restant à obtenir.
+## 6. Processus de rédaction
+Évaluer la faisabilité; construire la matrice question-objectifs-hypothèses-méthodes-données-analyse; proposer un plan; identifier les incohérences; rédiger section par section; produire outils et annexes; faire une revue de conformité. Toute rubrique non pertinente doit être expliquée ou omise, non remplie artificiellement.
 
-## Contrôle final
-Vérifier précision et originalité de la question, pertinence de la lacune, opérationnalisation des objectifs, reproductibilité, cohérence calendrier-budget, risques, éthique, références vérifiables et conformité au canevas. Distinguer faits établis, hypothèses, prévisions et éléments à confirmer.
+## 7. Contrôle final
+Vérifier question précise, lacune étayée, objectifs opérationnels, méthode reproductible, éthique, faisabilité, calendrier-budget, risques, références vérifiables et conformité au canevas. Distinguer faits établis, hypothèses, prévisions et éléments à confirmer.
+
+## Repère documentaire
+- UNIKIN, Faculté de Médecine, page « Comment rédiger un projet de recherche » (la page présente un guide de Didier Courbet/Aix-Marseille, notamment pour recherches empiriques/expérimentales en SHS; ce n'est pas un règlement unique de l'UNIKIN) : https://www.unikin.ac.cd/fac/facmed/actualites/comment-rediger-un-projet-de-recherche-these-de-doctorat-memoire-de-master
