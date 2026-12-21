@@ -699,7 +699,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .home-ai-sheet .page-break { margin-inline: 0 !important; width: 100% !important; box-sizing: border-box !important; }
 .home-editor .home-ai-sheet .auto-page-gap { --rest: 0px; background: transparent; }
 .home-editor .home-ai-sheet .auto-page-gap::after {
-  top: 0; bottom: 0; height: auto; border: none; background-color: var(--paper) !important;
+  top: 0; bottom: 0; height: auto; border: none;
+  /* Les portions de feuille dans le séparateur reprennent exactement la couleur papier choisie. */
+  background-color: var(--writer-page-color, #ffffff) !important;
   background-repeat: no-repeat;
   background-image:
     linear-gradient(var(--editor-desk), var(--editor-desk)),
@@ -1486,7 +1488,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 /* BERSA Writer — paper must remain a true white document surface, including dark app themes. */
 .home-editor .bersa-writer-workspace .home-ai-sheet {
+  /* Peindre toute la surface éditable, pas seulement son fond calculé par le thème. */
+  background: var(--writer-page-color, #ffffff) !important;
   background-color: var(--writer-page-color, #ffffff) !important;
+  background-image: none !important;
   color: #111827 !important;
   --paper-ink: #111827;
   --paper-border: #e2e8f0;
