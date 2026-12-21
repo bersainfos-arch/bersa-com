@@ -14,6 +14,7 @@ on:
       - "bersa-ai/model/stored-corpus-dataset.ts"
       - "bersa-ai/scripts/run-supabase-micro-training.ts"
       - "bersa-ai/scripts/verify-supabase-corpus-readiness.ts"
+      - ".github/workflows/bersa-supabase-micro-training.yml"
   workflow_dispatch:
     inputs:
       corpus_id:
@@ -39,7 +40,7 @@ on:
 
 # Avoid concurrent writes to the same durable registry or checkpoint namespace.
 concurrency:
-  group: bersa-micro-training
+  group: bersa-micro-training-512-token-profile
   cancel-in-progress: false
 
 permissions:
