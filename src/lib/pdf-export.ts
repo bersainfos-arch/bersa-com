@@ -1,8 +1,16 @@
 import { formatPageNumber } from "./writer-layout";
 /** Paginate exported blocks and keep each note with its reference page. */
-export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; columns?: number | undefined; landscape?: boolean }) {
+export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean; pageColor?: string }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
-  const width = opts.landscape ? 1123 : 794, pageH = opts.landscape ? 794 : 1123;
+  const paperSizes: Record<string, [number, number, number, number]> = {
+    A4: [794, 1123, 210, 297], A5: [559, 794, 148, 210], Letter: [816, 1056, 215.9, 279.4],
+    A3: [1123, 1587, 297, 420], Legal: [816, 1344, 215.9, 355.6],
+  };
+  const [portraitWidth, portraitHeight, portraitWmm, portraitHmm] = paperSizes[opts.format ?? "A4"] ?? paperSizes.A4!;
+  const width = opts.landscape ? portraitHeight : portraitWidth;
+  const pageH = opts.landscape ? portraitWidth : portraitHeight;
+  const wmm = opts.landscape ? portraitHmm : portraitWmm;
+  const hmm = opts.landscape ? portraitWmm : portraitHmm;
   const host = document.createElement("div");
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:#000;font-family:'Times New Roman',serif;font-size:13pt;line-height:${opts.lineSpacing};`;
   const source = document.createElement("div"); source.innerHTML = html;
@@ -10,7 +18,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
   const makePage = () => {
     const sheet = document.createElement("div");
-    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:#fff;padding:${opts.marginPx}px;box-sizing:border-box;`;
+    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${opts.marginPx}px;box-sizing:border-box;${opts.pageBorder ? "outline:2px solid #1e3a8a;outline-offset:-28px;" : ""}`;
     const body = document.createElement("div");
     if (opts.columns && opts.columns > 1) body.style.cssText = `column-count:${opts.columns};column-gap:24px;`;
     const notes = document.createElement("div");
@@ -40,11 +48,10 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         node.remove(); refreshNotes(page); page = makePage(); page.body.appendChild(node); refreshNotes(page);
       }
     }
-    const wmm = opts.landscape ? 297 : 210, hmm = opts.landscape ? 210 : 297;
-    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: opts.landscape ? "landscape" : "portrait" });
+    const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: opts.landscape ? "landscape" : "portrait" });
     for (const [i, page] of pages.entries()) {
       if (i) pdf.addPage();
-      const url = await toPng(page.sheet, { pixelRatio: 2, backgroundColor: "#ffffff", width, height: pageH });
+      const url = await toPng(page.sheet, { pixelRatio: 2, backgroundColor: opts.pageColor || "#ffffff", width, height: pageH });
       pdf.addImage(url, "PNG", 0, 0, wmm, hmm);
       pdf.setFontSize(9);
       if (!(opts.differentFirstPage && i === 0)) {
