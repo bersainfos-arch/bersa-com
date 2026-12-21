@@ -1,0 +1,42 @@
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+
+export interface TextblockSplit {
+  before: ProseMirrorNode;
+  after: ProseMirrorNode;
+  offset: number;
+}
+
+/**
+ * Divise un bloc de texte à une position inline tout en conservant son type,
+ * ses attributs et les marques des fragments inline.
+ *
+ * Fonction expérimentale pure : elle ne modifie aucun document et ne réalise
+ * aucune pagination. Les nœuds inline atomiques ne peuvent pas être coupés.
+ */
+export function splitTextblockPreservingMarks(
+  textblock: ProseMirrorNode,
+  offset: number,
+): TextblockSplit {
+  if (!textblock.isTextblock) {
+    throw new Error("Le nœud à diviser doit être un bloc de texte.");
+  }
+
+  if (!Number.isInteger(offset) || offset <= 0 || offset >= textblock.content.size) {
+    throw new RangeError("La position de coupure doit être strictement à l'intérieur du bloc.");
+  }
+
+  let cursor = 0;
+  textblock.forEach(child => {
+    const next = cursor + child.nodeSize;
+    if (offset > cursor && offset < next && !child.isText) {
+      throw new RangeError("La coupure ne peut pas traverser un nœud inline atomique.");
+    }
+    cursor = next;
+  });
+
+  return {
+    before: textblock.copy(textblock.content.cut(0, offset)),
+    after: textblock.copy(textblock.content.cut(offset)),
+    offset,
+  };
+}
