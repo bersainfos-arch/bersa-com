@@ -46,6 +46,7 @@ class FailingArchiveStore extends MemoryStore {
 
 const report = {
   passed: true,
+  promotionEligible: true,
   evaluatedAt: "2026-12-15T12:00:00.000Z",
   validationExamples: 100,
   validationLoss: 1.1,
@@ -165,6 +166,21 @@ describe("BERSA model version registry", () => {
     await expect(validateBersaModelVersion(store, "candidate-001", {
       ...report, passed: false,
     })).rejects.toThrow("passing report");
+  });
+
+  it("does not promote a candidate without explicit quality approval", async () => {
+    const store = new MemoryStore();
+    const artifacts = await publishTestArtifacts(store, "integrity-only");
+    await registerBersaModelVersion(store, {
+      versionId: "integrity-only", modelName: "BERSA-LM-110M",
+      artifactPrefix: artifacts.prefix, artifactManifestKey: artifacts.artifactManifestKey,
+    });
+    await validateBersaModelVersion(store, "integrity-only", {
+      ...report, promotionEligible: false,
+      notes: "Integrity and reproducibility only; quality policy not applied.",
+    });
+    await expect(promoteBersaModelVersion(store, "integrity-only"))
+      .rejects.toThrow("explicit passing model-quality gate");
   });
 
   it("promotes validated versions and preserves the previous version", async () => {
