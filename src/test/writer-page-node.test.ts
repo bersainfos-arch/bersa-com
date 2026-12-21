@@ -284,8 +284,8 @@ describe("prototype isolé des feuilles Writer", () => {
     expect(pages[1]?.textContent).toBe("Deuxième feuilleContenu conservé");
     const firstParagraph = pages[0]?.firstChild;
     expect(firstParagraph?.child(0).marks.map(mark => mark.type.name)).toContain("bold");
-    expect(firstParagraph?.child(1).marks.some(mark => mark.type.name === "link" && mark.attrs["href"] === "https://example.test/source")).toBe(true);
-    expect(firstParagraph?.child(2).type.name).toBe("hardBreak");
+    expect(firstParagraph?.child(2).marks.some(mark => mark.type.name === "link" && mark.attrs["href"] === "https://example.test/source")).toBe(true);
+    expect(firstParagraph?.child(3).type.name).toBe("hardBreak");
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 \n
