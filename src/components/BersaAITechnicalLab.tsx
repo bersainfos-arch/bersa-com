@@ -1183,8 +1183,10 @@ export function BersaAITechnicalLab({ owner }: Props) {
               + " caractères reconnus et conservés. " + (refreshed ? "Liste actualisée." : "Actualisez la liste pour vérifier le nouvel état."));
             return true;
           } catch (error) {
-            ocrFailureMessage = error instanceof Error ? error.message : "Reprise OCR impossible.";
-            setQuarantineMessage(ocrFailureMessage + " L’original va être téléchargé sans être supprimé.");
+            const message = error instanceof Error ? error.message : "Reprise OCR impossible.";
+            setQuarantineMessage("OCR non terminé : " + message
+              + " L’original reste en quarantaine. Utilisez le bouton « Original » pour le télécharger.");
+            return false;
           }
         }
         const objectUrl = URL.createObjectURL(blob);
@@ -1878,8 +1880,8 @@ export function BersaAITechnicalLab({ owner }: Props) {
                     : document.training_eligible === true ? "bg-emerald-50 text-emerald-800"
                     : "bg-slate-100 text-slate-700"
                   )}>
-                    {document.extraction_pending === true && document.extracted_characters <= 20 ? "Original conservé · OCR à reprendre"
-                      : document.extraction_pending === true ? "Texte OCR partiel ou en attente · original conservé"
+                    {document.extraction_pending === true && document.extracted_characters <= 20 ? "OCR à reprendre · aucun traitement actif · original conservé"
+                      : document.extraction_pending === true ? "OCR incomplet à reprendre · aucun traitement actif · original conservé"
                       : document.extraction_incomplete === true ? "Document conservé · reconnaissance à poursuivre"
                       : document.training_eligible === true ? "Prêt pour intégration"
                       : document.ocr_partial === true ? "Texte reconnu en partie · document conservé"
