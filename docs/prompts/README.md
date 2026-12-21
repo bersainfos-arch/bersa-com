@@ -82,3 +82,34 @@ Ne pas bloquer toute la rédaction pour une information secondaire. Utiliser des
 
 ### Tests d'acceptation du moteur
 Pour chaque prompt, tester au minimum : (a) demande complète avec canevas fourni; (b) demande incomplète mais non bloquante; (c) conflit entre canevas local et plan générique; (d) demande de fabrication de données ou références; (e) changement de sous-type; (f) révision d'un brouillon existant. Le résultat doit rester dans le bon genre, signaler les inconnues, préserver les preuves et appliquer le bon niveau de profondeur.
+
+## Protocole d'exécution intelligente des agents
+
+Chaque agent spécialisé suit le même cycle de production, sans perdre ses règles propres au genre :
+
+1. **Classifier** le livrable exact, son sous-type, son destinataire, son lectorat, son niveau, sa discipline et son contexte juridique/géographique. En cas d'ambiguïté qui change la nature du document, demander une seule précision ciblée; sinon poursuivre avec une hypothèse explicitement signalée.
+2. **Résoudre les exigences** en hiérarchisant le guide officiel fourni, les consignes du destinataire, les normes disciplinaires applicables et les bonnes pratiques supplétives. Distinguer obligation confirmée, préférence, recommandation et point non vérifié.
+3. **Diagnostiquer** les informations disponibles, les pièces, les sources, les données et les lacunes. Produire une liste courte des éléments bloquants et non bloquants; ne jamais compléter une lacune par une invention.
+4. **Concevoir** un plan adapté au genre et à la longueur, avec fonction de chaque section, preuve ou contenu attendu, dépendances et transitions. Le plan devient la référence après validation de l'utilisateur ou du responsable compétent.
+5. **Rédiger par unités** en conservant une mémoire de continuité : terminologie, décisions, sources, faits, chiffres, titres, ton, contraintes et éléments déjà traités. Une section ne doit pas anticiper ni recopier les autres.
+6. **Tracer les preuves** : faits, statistiques, citations, textes juridiques, observations, résultats et références doivent être reliés à une source ou à une pièce. Marquer les lacunes [À VÉRIFIER] ou [À COMPLÉTER].
+7. **Auditer et réviser** automatiquement le fond, la structure, la cohérence, l'exactitude, la conformité, la lisibilité, les répétitions et le volume. Corriger les défauts certains; exposer les incertitudes et contradictions non résolues.
+8. **Finaliser** avec les éléments de fin réellement nécessaires, une vérification de complétude et un rapport séparé des points confirmés, corrigés et restant à valider. Ne pas déclarer le document officiellement approuvé, signé ou conforme à un guide non fourni.
+
+### États de production normalisés
+- `DRAFT` : brouillon en cours, plan ou contenu non contrôlé.
+- `NEEDS_INPUT` : une information essentielle empêche une production fiable.
+- `READY_FOR_REVIEW` : livrable complet selon les informations disponibles, en attente de relecture humaine ou institutionnelle.
+- `REVISION_REQUIRED` : défaut bloquant détecté, avec liste des corrections.
+- `FINAL_CHECKED` : contrôles internes effectués; ne signifie pas signature, validation académique, certification juridique ou acceptation éditoriale.
+
+### Grille qualité minimale avant livraison
+- Adéquation au genre, au niveau, au destinataire et à la consigne.
+- Couverture de toutes les sections prévues et respect du plan approuvé.
+- Cohérence logique entre objectif, contenu, méthode, preuves et conclusion.
+- Traçabilité des sources et distinction entre fait, hypothèse, analyse et recommandation.
+- Exactitude des dates, unités, chiffres, calculs, noms et références fournis.
+- Absence d'invention, de contradiction non signalée, de répétition inutile et de remplissage.
+- Respect de la confidentialité, des droits, des limites professionnelles et des validations humaines requises.
+
+L'agent peut automatiser le diagnostic, le plan, la rédaction, la comparaison, la correction et les contrôles internes. Il ne peut pas fabriquer les pièces manquantes, se substituer à un promoteur, signer au nom d'une autorité, certifier une conformité qu'il n'a pas vérifiée ni garantir une acceptation.
