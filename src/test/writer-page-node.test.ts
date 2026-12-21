@@ -85,6 +85,11 @@ describe("prototype isolé des feuilles Writer", () => {
     expect(
       Array.from(editor.view.dom.querySelectorAll(".writer-page-node-content")).map(node => node.textContent),
     ).toEqual(["Alpha", "!Bêta"]);
+    expect(editor.commands.undo()).toBe(true);
+    expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("AlphaBêta");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
+    expect(editor.commands.redo()).toBe(true);
+    expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("Alpha!Bêta");
   });
 
   it("refuse une feuille imbriquée dans une autre feuille", () => {
