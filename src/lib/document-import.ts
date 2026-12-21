@@ -29,6 +29,16 @@ export function sanitizeDocumentHtml(html: string) {
   return doc.body.innerHTML;
 }
 export async function importDocumentFile(file: File): Promise<{ html: string }> {
+  if (/\\.(png|jpe?g|webp)$/i.test(file.name)) {
+    if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Lecture de l’image impossible."));
+      reader.onerror = () => reject(new Error("Lecture de l’image impossible."));
+      reader.readAsDataURL(file);
+    });
+    return { html: `<figure style="text-align:center"><img src="${dataUrl}" alt="${file.name.replace(/[<>&"]/g, "")}" style="max-width:100%;height:auto" /></figure>` };
+  }
   // 1. Fichiers Word récents .docx
   if (/\.docx$/i.test(file.name)) {
     const mammoth = await import("mammoth");
