@@ -61,7 +61,20 @@ export function moveWriterBlockToNextPage(
   transaction.insert(insertionPos, block);
 
   if (selectionInsideBlock) {
-    const mapMovedPosition = (position: number) => insertionPos + (position - blockPos) - 1;
+    // Retrouver la position réelle du bloc après insertion au lieu de
+    // supposer que le point d'insertion correspond à son offset final.
+    let movedBlockPos: number | null = null;
+    transaction.doc.descendants((node, position) => {
+      if (node === block) {
+        movedBlockPos = position;
+        return false;
+      }
+      return movedBlockPos === null;
+    });
+    if (movedBlockPos === null) return null;
+
+    const mapMovedPosition = (position: number) =>
+      movedBlockPos! + (position - blockPos);
     const anchor = mapMovedPosition(selection.anchor);
     const head = mapMovedPosition(selection.head);
     if (selection instanceof TextSelection) {
