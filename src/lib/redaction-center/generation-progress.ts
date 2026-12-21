@@ -426,10 +426,10 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
   if (!groups.length) groups.push({ title: 'Synthèse', lines: [] });
   const requiresOpeningAndClosing = /memoire|these|dissertation|travail_pratique|art_scientifique|revue_litterature|protocole_recherche|etude_cas|projet_recherche|rapport_stage|rapport_pro|rapport_activite|expose_acad/i.test(modelId);
   if (requiresOpeningAndClosing) {
-    if (!groups.some(group => /^introduction\\b/i.test(group.title))) {
+    if (!groups.some(group => /^introduction\b/i.test(group.title))) {
       groups.unshift({ title: 'INTRODUCTION GÉNÉRALE', lines: [] });
     }
-    if (!groups.some(group => /^conclusion\\b/i.test(group.title))) {
+    if (!groups.some(group => /^conclusion\b/i.test(group.title))) {
       groups.push({ title: 'CONCLUSION GÉNÉRALE', lines: [] });
     }
   }
