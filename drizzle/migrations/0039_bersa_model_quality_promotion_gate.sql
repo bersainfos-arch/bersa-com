@@ -21,8 +21,10 @@ BEGIN
      OR jsonb_typeof(p_validation->'promotionEligible') IS DISTINCT FROM 'boolean'
      OR jsonb_typeof(p_validation->'languageCoverage') IS DISTINCT FROM 'array'
      OR jsonb_typeof(p_validation->'dossierCoverage') IS DISTINCT FROM 'array'
-     OR jsonb_array_length(p_validation->'languageCoverage') < 1
-     OR jsonb_array_length(p_validation->'dossierCoverage') < 1
+     OR (CASE WHEN jsonb_typeof(p_validation->'languageCoverage') = 'array'
+          THEN jsonb_array_length(p_validation->'languageCoverage') ELSE 0 END) < 1
+     OR (CASE WHEN jsonb_typeof(p_validation->'dossierCoverage') = 'array'
+          THEN jsonb_array_length(p_validation->'dossierCoverage') ELSE 0 END) < 1
      OR COALESCE((p_validation->>'validationExamples')::bigint, 0) < 1
      OR COALESCE((p_validation->>'validationLoss')::numeric, -1) < 0
      OR COALESCE((p_validation->>'validationPerplexity')::numeric, 0) < 1
