@@ -10,11 +10,9 @@ export async function saveDeviceFile(blob: Blob, name: string): Promise<"saved" 
       await writer.close();
       return "saved";
     }
-    const file = new File([blob], name, { type: blob.type });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
-      return "shared";
-    }
+    // Si le sélecteur de destination n'existe pas sur ce navigateur mobile,
+    // le téléchargement natif place réellement le fichier dans Téléchargements.
+
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") return "cancelled";
     // Unsupported picker/share permissions fall back to a real download.
