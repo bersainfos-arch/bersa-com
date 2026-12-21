@@ -117,7 +117,8 @@ async function main(): Promise<void> {
         )) {
           if (record.split === "train") {
             generatedExamples.total += 1;
-            generatedExamples.byDossier[example.dossierId] = (generatedExamples.byDossier[example.dossierId] ?? 0) + 1;
+            const dossierId = example.dossierId ?? record.dossierId ?? "general";
+            generatedExamples.byDossier[dossierId] = (generatedExamples.byDossier[dossierId] ?? 0) + 1;
           } else if (record.split === "validation") validationExamples += 1;
           else testExamples += 1;
         }
