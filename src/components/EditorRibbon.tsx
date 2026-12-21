@@ -426,6 +426,12 @@ export function EditorRibbon({
               {row(<Trash2 />, "Supprimer la colonne", () => runTableAction("Colonne supprimée.", () => editor.chain().focus().deleteColumn().run()))}
               {row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}
             </>)}
+            {group("Alignement des cellules", <div className="writer-tool-line">
+              {iconOnly(<AlignLeft />, () => runTableAction("Contenu aligné à gauche.", () => editor.chain().focus().setTextAlign("left").run()), editor.isActive({ textAlign: "left" }), "Aligner à gauche")}
+              {iconOnly(<AlignCenter />, () => runTableAction("Contenu centré.", () => editor.chain().focus().setTextAlign("center").run()), editor.isActive({ textAlign: "center" }), "Centrer")}
+              {iconOnly(<AlignRight />, () => runTableAction("Contenu aligné à droite.", () => editor.chain().focus().setTextAlign("right").run()), editor.isActive({ textAlign: "right" }), "Aligner à droite")}
+              {iconOnly(<AlignJustify />, () => runTableAction("Contenu justifié.", () => editor.chain().focus().setTextAlign("justify").run()), editor.isActive({ textAlign: "justify" }), "Justifier")}
+            </div>)}
           </div>
         )}
         {/* 4. MISE EN PAGE */}
