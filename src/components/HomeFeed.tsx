@@ -391,8 +391,8 @@ export function HomeFeed() {
         </header>
 
         {/* Structure 3 Colonnes Responsive */}
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-5">
-          <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr_300px] gap-5 items-start">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-3">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr_300px] gap-3 items-start">
             
             {/* COLONNE GAUCHE : Profil & Raccourcis professionnels */}
             <aside className="hidden lg:block space-y-3 sticky top-20">
@@ -435,7 +435,7 @@ export function HomeFeed() {
             </aside>
 
             {/* COLONNE CENTRALE : Fil d'actualité & Publications */}
-            <main className="min-w-0 space-y-3.5">
+            <main className="min-w-0 space-y-3">
               {/* Boîte de publication unique Facebook/LinkedIn */}
               <div className="rounded-2xl bg-white p-3.5">
                 <div className="flex items-center gap-3">
@@ -447,7 +447,7 @@ export function HomeFeed() {
                     onClick={() => setPublishModalOpen(true)}
                     className="flex-1 rounded-full bg-slate-100 px-4 py-2.5 text-left text-xs text-slate-500 hover:bg-slate-200/80 transition truncate font-medium"
                   >
-                    Partager un article, une recherche ou un document, {userFirstName} ?
+                    Partager une publication, {userFirstName} ?
                   </button>
                 </div>
                 <div className="mt-3 flex items-center justify-around  pt-2 text-xs text-slate-600">
@@ -485,14 +485,14 @@ export function HomeFeed() {
               {loadingPosts ? (
                 <div className="py-16 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                  Chargement du fil d'actualité professionnel...
+                  Chargement…
                 </div>
               ) : filteredPosts.length === 0 ? (
                 <div className="rounded-2xl bg-white p-8 text-center text-slate-500 text-xs">
                   Aucune publication trouvée dans cette catégorie.
                 </div>
               ) : (
-                <div className="space-y-3.5">
+                <div className="space-y-3">
                   {filteredPosts.map((post) => (
                     <HomeFeedPostCard
                       key={post.id}
