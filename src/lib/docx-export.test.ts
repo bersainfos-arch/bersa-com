@@ -38,6 +38,12 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain("<w:pBdr>");
     expect(xml).toContain('<w:shd w:fill="F8FAFC"/>');
   });
+  it("exporte le filigrane dans le document Word", async () => {
+    const archive = await JSZip.loadAsync(buildDocxBytes(sample, { watermark: "CONFIDENTIEL" }));
+    const header = await archive.file("word/header1.xml")!.async("string");
+    expect(header).toContain("PowerPlusWaterMarkObject");
+    expect(header).toContain("CONFIDENTIEL");
+  });
   it("exporte la numérotation réelle des lignes dans Word", async () => {
     const bytes = buildDocxBytes(sample, { lineNumbers: true });
     const archive = await JSZip.loadAsync(bytes);
