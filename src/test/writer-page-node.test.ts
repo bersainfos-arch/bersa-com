@@ -154,6 +154,7 @@ describe("prototype isolé des feuilles Writer", () => {
 
     expect(() => editor!.state.doc.check()).not.toThrow();
     expect(editor.state.doc.textContent).toBe("");
+    console.log("MULTIPAGE_DELETE_DIAGNOSTIC", JSON.stringify(editor.state.doc.toJSON()), editor.view.dom.innerHTML);
     // Une suppression totale peut réduire deux pages devenues vides à une
     // seule page éditable ; l'historique doit restaurer exactement les deux.
     expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
