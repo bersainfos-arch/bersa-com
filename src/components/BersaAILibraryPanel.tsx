@@ -25,10 +25,10 @@ export function BersaAILibraryPanel(props: Props) {
   const analysisItem = props.items.find((item) => item.id === analysisItemId);
 
   return (
-    <section className="shrink-0 border-b bg-muted/30 p-3">
+    <section className="shrink-0 bg-white p-3">
       <div className="mx-auto max-w-3xl space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div><h2 className="text-sm font-semibold">Mémoire et documents locaux</h2><p className="text-[11px] text-muted-foreground">Privés à cet appareil et séparés par compte. Les extraits pertinents enrichissent les réponses.</p></div>
+          <div><h2 className="text-sm font-semibold">Mémoire et documents locaux</h2><p className="text-[11px] text-muted-foreground">Notes et documents privés du compte.</p></div>
           <Button size="icon" variant="ghost" onClick={props.onClose} aria-label="Fermer la bibliothèque"><X className="size-4" /></Button>
         </div>
         <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
@@ -44,10 +44,10 @@ export function BersaAILibraryPanel(props: Props) {
             </label>
           </div>
         </div>
-        <p className="text-[10px] text-muted-foreground">PDF, DOCX, Excel XLSX (30 feuilles, 10 000 lignes et 200 colonnes maximum par feuille), TXT, Markdown, CSV, JSON et images · 15 Mo maximum. Le premier chargement du lecteur Excel nécessite Internet. OCR local des PDF scannés (8 pages) et images ; téléchargement initial des langues requis.</p>
+        <p className="text-[10px] text-muted-foreground">PDF, DOCX, XLSX, TXT, Markdown, CSV, JSON et images · 15 Mo max. OCR local selon le format.</p>
         {props.error && <p role="alert" className="text-xs text-destructive">{props.error}</p>}
         {analysisItem && <BersaAIDataAnalysisPanel item={analysisItem} onClose={() => setAnalysisItemId("")} />}
-        {props.items.length ? <div className="max-h-36 space-y-1 overflow-y-auto">{props.items.map((item) => <div key={item.id} className="flex items-center gap-2 rounded-lg border bg-background px-2 py-1.5 text-xs"><span className="min-w-0 flex-1 truncate"><strong>{item.kind === "memory" ? "Note" : item.kind === "source" ? "Source Web" : "Document"} :</strong> {item.title}</span>{item.kind === "document" && /\.(csv|json|xlsx)$/i.test(item.title) && <button onClick={() => setAnalysisItemId(item.id)} className="rounded p-1 text-muted-foreground hover:bg-accent" aria-label={"Analyser " + item.title}><BarChart3 className="size-3.5" /></button>}<button onClick={() => props.onDelete(item.id)} className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label={"Supprimer " + item.title}><Trash2 className="size-3.5" /></button></div>)}</div> : <p className="text-xs text-muted-foreground">Votre bibliothèque est vide.</p>}
+        {props.items.length ? <div className="max-h-36 space-y-1 overflow-y-auto">{props.items.map((item) => <div key={item.id} className="flex items-center gap-2 rounded-lg bg-muted/40 px-2 py-1.5 text-xs"><span className="min-w-0 flex-1 truncate"><strong>{item.kind === "memory" ? "Note" : item.kind === "source" ? "Source Web" : "Document"} :</strong> {item.title}</span>{item.kind === "document" && /\.(csv|json|xlsx)$/i.test(item.title) && <button onClick={() => setAnalysisItemId(item.id)} className="rounded p-1 text-muted-foreground hover:bg-accent" aria-label={"Analyser " + item.title}><BarChart3 className="size-3.5" /></button>}<button onClick={() => props.onDelete(item.id)} className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label={"Supprimer " + item.title}><Trash2 className="size-3.5" /></button></div>)}</div> : <p className="text-xs text-muted-foreground">Votre bibliothèque est vide.</p>}
       </div>
     </section>
   );
