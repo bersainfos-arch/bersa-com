@@ -494,7 +494,10 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               <Button variant="ghost" size="icon" aria-label={`Ouvrir ${file.title}`} onClick={() => handleOpenDoc(file)}
                                 className="h-10 w-10 shrink-0 rounded-lg p-0 shadow-none"
               >
-                <DocumentFormatIcon format={file.type} className="h-10 w-10 rounded-lg" />
+                <span className="flex items-center gap-1">
+                  <DocumentTypeIcon type={getDocumentType((file.category || "") + " " + file.title)} className="h-9 w-9 rounded-lg" />
+                  <DocumentFormatIcon format={file.type} className="h-9 w-9 rounded-lg" />
+                </span>
               </Button>
 
               {/* Titre et détails */}
