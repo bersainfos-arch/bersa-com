@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   independent-validation:
-    if: github.event.workflow_run.head_branch == 'icon-512.png'
+    if: github.event.workflow_run.head_branch == 'icon-512.png' && (github.event.workflow_run.event == 'workflow_dispatch' || contains(github.event.workflow_run.head_commit.message, '[train-micro]'))
     environment: bersa-training
     runs-on: ubuntu-latest
     timeout-minutes: 150
