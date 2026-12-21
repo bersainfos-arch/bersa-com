@@ -1291,3 +1291,47 @@ img, video, canvas, iframe, table { max-width: 100%; }
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
+
+
+/* Modes de consultation du Writer : la vue mobile recompose le texte en continu
+   sans modifier le contenu, les styles Word ni les dimensions d'impression sauvegardées. */
+.home-editor .bersa-writer-workspace.view-lecture .writer-paper-host {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.home-editor .bersa-writer-workspace.view-lecture .home-paper-content {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.home-editor .bersa-writer-workspace.view-lecture .home-paper-content .home-ai-sheet {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 14px 16px 28px !important;
+  margin: 0 auto !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.home-editor .bersa-writer-workspace.view-lecture .auto-page-gap,
+.home-editor .bersa-writer-workspace.view-lecture .writer-explicit-gap {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+}
+.home-editor .bersa-writer-workspace.view-lecture .writer-margin-layer {
+  display: none !important;
+}
+.home-editor .bersa-writer-workspace.view-lecture .home-ai-sheet img,
+.home-editor .bersa-writer-workspace.view-lecture .home-ai-sheet table {
+  max-width: 100% !important;
+}
+.home-editor .bersa-writer-workspace.view-lecture .home-ai-sheet {
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
