@@ -94,6 +94,21 @@ describe("export DOCX BERSA", () => {
     expect(xml.match(/<w:cantSplit\/>/g)).toHaveLength(2);
   });
 
+  it("préserve les cellules fusionnées horizontalement dans les tableaux Word", async () => {
+    const table = { type: "doc", content: [{ type: "table", content: [
+      { type: "tableRow", content: [
+        { type: "tableHeader", attrs: { colspan: 2 }, content: [{ type: "paragraph", content: [{ type: "text", text: "Titre fusionné" }] }] },
+        { type: "tableHeader", content: [{ type: "paragraph", content: [{ type: "text", text: "Autre colonne" }] }] },
+      ] },
+      { type: "tableRow", content: [0, 1, 2].map(value => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: String(value) }] }] })) },
+    ] }] };
+    const archive = await JSZip.loadAsync(buildDocxBytes(table));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:gridSpan w:val="2"/>');
+    expect(xml).toContain('<w:tblW w:w="9360" w:type="dxa"/>');
+    expect(xml).toContain("Titre fusionné");
+  });
+
   it("préserve les accents et échappe le XML sans conserver les caractères de contrôle interdits", async () => {
     const unsafeText = "École & recherche <BERSA> \u0001 texte";
     const archive = await JSZip.loadAsync(buildDocxBytes({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: unsafeText }] }] }));
