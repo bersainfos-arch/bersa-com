@@ -125,8 +125,8 @@ export function HomeDocActions({ doc, onOpen, onChanged }: { doc: DocRef; onOpen
             <DropdownMenuSubContent>
               <DropdownMenuItem onClick={run(async (d) => saveFile(await makeFile(d, "docx")))}>Word (.docx)</DropdownMenuItem>
               <DropdownMenuItem onClick={run((d) => printPdf(d))}>PDF</DropdownMenuItem>
-              <DropdownMenuItem onClick={run((d) => saveFile(await makeFile(d, "txt")))}>Texte (.txt)</DropdownMenuItem>
-              <DropdownMenuItem onClick={run((d) => saveFile(await makeFile(d, "html")))}>Page web (.html)</DropdownMenuItem>
+              <DropdownMenuItem onClick={run(async (d) => saveFile(await makeFile(d, "txt")))}>Texte (.txt)</DropdownMenuItem>
+              <DropdownMenuItem onClick={run(async (d) => saveFile(await makeFile(d, "html")))}>Page web (.html)</DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuItem onClick={rename}><Pencil className="mr-2 h-4 w-4" />Renommer</DropdownMenuItem>
