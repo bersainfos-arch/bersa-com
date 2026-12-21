@@ -100,3 +100,35 @@ La branche expérimentale contient désormais deux modules supplémentaires :
 La comparaison de texte est volontairement conservatrice : une différence, même si elle semble provenir d'une limite de ligne, bloque l'aperçu. Ce contrôle ne prouve pas encore la conservation des images, styles, commentaires, signets ou notes. Le module reste expérimental et n'est pas connecté à l'éditeur de production.
 
 La validation CI de cette dernière évolution doit réussir avant toute étape supplémentaire. Le rendu multi-feuille éditable reste à construire : le document actuel est encore un seul arbre ProseMirror, avec des séparateurs de pagination sous forme de décorations.
+
+
+## Étude structurelle — limites du modèle ProseMirror actuel
+
+L'inspection du code confirme que HomeEditor monte un unique EditorContent et que WriterPaper reçoit ce contenu comme enfant. AutoPages travaille sur les blocs du document racine et ajoute des widgets de décoration. Le nombre de pages pilote ensuite une couche séparée d'en-têtes/pieds. Ce montage ne crée pas de véritables feuilles éditables.
+
+### Piste à prototyper, sans activation
+
+Un nœud structurel writerPage (contenu block+) pourrait représenter chaque page et fournir un contentDOM dédié dans son NodeView. Plusieurs instances de NodeView peuvent appartenir au même EditorView, ce qui permettrait de garder un document logique et une sélection ProseMirror uniques tout en donnant à chaque page son propre conteneur DOM.
+
+Cette piste n'est pas encore validée pour BERSA Writer. Il faut prouver dans un prototype minimal :
+- que les NodeViews de pages restent stables après insertion, suppression, collage et undo/redo ;
+- que chaque contentDOM reste correctement associé aux positions documentaires ;
+- que la sélection et le curseur traversent la frontière entre deux pages sans saut ni perte ;
+- que la mise à jour du nombre de pages n'entraîne pas de recréation destructive des NodeViews.
+
+### Problème non résolu : paragraphes qui traversent une page
+
+Un nœud writerPage contenant des blocs entiers ne suffit pas à couper un paragraphe long au niveau d'une ligne : un paragraphe ProseMirror ne peut pas être enfant de deux pages à la fois. Le fractionner en deux paragraphes ordinaires peut modifier les retours à la ligne, les attributs, les marques, la sélection, la sémantique HTML et l'export DOCX.
+
+Aucune migration de schéma ne doit être écrite avant d'avoir choisi et testé une représentation de continuation qui conserve :
+- les marques et attributs de paragraphe ;
+- l'ordre et l'intégralité des caractères ;
+- les positions de sélection à travers la coupure ;
+- le comportement des commandes de paragraphe, du collage et de l'annulation ;
+- un export HTML/DOCX qui reconstitue le paragraphe logique d'origine.
+
+### Décision technique provisoire
+
+Ne pas remplacer le schéma doc(block+) par doc(writerPage+) sur la seule base d'un rendu visuel. Le prochain prototype doit comparer au minimum deux stratégies : pages structurelles avec blocs indivisibles, et pages structurelles avec fragments de paragraphes reliés par un identifiant de continuation. Le choix doit être documenté par des tests de round-trip JSON/HTML et de sélection avant toute intégration à HomeEditor.
+
+Cette étape est un verrou de conception, pas une fonctionnalité terminée. Elle évite de livrer de fausses feuilles blanches qui masqueraient les difficultés de l'édition réelle.
