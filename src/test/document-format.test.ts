@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getDocumentFormat } from "../lib/document-format";
+import { getDocumentFormat, getStoredDocumentFormat } from "../lib/document-format";
 
 describe("document format recognition for file-card icons", () => {
   it.each([
