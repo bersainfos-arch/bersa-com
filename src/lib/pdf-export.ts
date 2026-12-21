@@ -9,6 +9,21 @@ export function fitImageToPage(width: number, height: number, maxWidth: number, 
   const scale = Math.min(1, boundsWidth / safeWidth, boundsHeight / safeHeight);
   return { width: Math.max(1, safeWidth * scale), height: Math.max(1, safeHeight * scale) };
 }
+/** Avoid creating an extra blank PDF page for a trailing manual page break. */
+export function hasContentAfterPageBreak(nodes: readonly ChildNode[], index: number) {
+  for (let i = index + 1; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (!node) continue;
+    if (node.nodeType === Node.TEXT_NODE && !(node.textContent || "").trim()) continue;
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      const element = node as HTMLElement;
+      if (element.classList.contains("page-break") || element.dataset["type"] === "page-break") continue;
+      if (!element.textContent?.trim() && !element.querySelector("img,table,svg,canvas,video")) continue;
+    }
+    return true;
+  }
+  return false;
+}
 /** Paginate exported blocks and keep each note with its reference page. */
 export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
@@ -45,8 +60,12 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   };
   try {
     let page = makePage();
-    for (const node of Array.from(source.childNodes)) {
-      if (node instanceof HTMLElement && (node.classList.contains("page-break") || node.dataset["type"] === "page-break")) { page = makePage(); continue; }
+    const sourceNodes = Array.from(source.childNodes);
+    for (const [nodeIndex, node] of sourceNodes.entries()) {
+      if (node instanceof HTMLElement && (node.classList.contains("page-break") || node.dataset["type"] === "page-break")) {
+        if (hasContentAfterPageBreak(sourceNodes, nodeIndex)) page = makePage();
+        continue;
+      }
       page.body.appendChild(node);
       if (node instanceof HTMLElement) {
         const printableWidth = Math.max(1, width - opts.marginPx * 2);
