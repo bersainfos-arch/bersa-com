@@ -5,6 +5,11 @@ on:
     branches: [icon-512.png]
     paths:
       - ".github/workflows/bersa-supabase-micro-preflight.yml"
+      - "bersa-ai/model/architecture.ts"
+      - "supabase/functions/bersa-micro-inference/shared/architecture.ts"
+      - "bersa-ai/model/dataset.ts"
+      - "bersa-ai/scripts/run-supabase-micro-training.ts"
+      - "bersa-ai/scripts/verify-supabase-corpus-readiness.ts"
   workflow_dispatch:
     inputs:
       corpus_id:
