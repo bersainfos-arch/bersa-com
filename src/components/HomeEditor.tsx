@@ -1009,7 +1009,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     },
     onShare: async () => {
       if (!editor) return;
-      const clean = (docFileName.trim() || "Document_BERSA").replace(/[^\p{L}\p{N}_\- ]/gu, "_");
       try {
         const { buildDocx } = await import("@/lib/docx-export");
         const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName });
