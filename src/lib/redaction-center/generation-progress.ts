@@ -224,18 +224,24 @@ export function requiresBibliography(modelId: string): boolean {
   return /art_scientifique|memoire|these|dissertation|revue_litterature|protocole_recherche|etude_cas|projet_recherche|business_plan/i.test(modelId);
 }
 
-export function requiresTableOfContents(modelId: string): boolean {
-  return /memoire|these|rapport_stage|ebook_livre|roman_fiction|projet_recherche/i.test(modelId);
+export function planIncludesAnnexes(planText: string): boolean {
+  return /^(?:(?:[IVXLCDM]+|\d+)[.)]\s*)?annexes?\b/im.test(cleanPlanFormatting(planText));
+}
+
+export function planIncludesTableOfContents(planText: string): boolean {
+  return /^(?:(?:[IVXLCDM]+|\d+)[.)]\s*)?table des mati[eè]res\b/im.test(cleanPlanFormatting(planText));
 }
 
 export function ensurePlanEndMatter(text: string, modelId = ''): string {
   const cleaned = cleanPlanFormatting(text);
+  const includeAnnexes = planIncludesAnnexes(cleaned);
+  const includeContents = planIncludesTableOfContents(cleaned);
   const lines = cleaned.split('\n').map(cleanPlanLine).filter(Boolean)
     .filter(line => !/^(?:(?:[IVXLCDM]+|\d+)[.)]\s*)?(?:bibliographie|r[ée]f[ée]rences(?: bibliographiques)?|annexes?|table des mati[eè]res)$/i.test(line));
   const result = [...lines];
   if (requiresBibliography(modelId)) result.push('BIBLIOGRAPHIE');
-  if (/memoire|these|rapport_stage|protocole_recherche/i.test(modelId)) result.push('ANNEXES');
-  if (requiresTableOfContents(modelId)) result.push('TABLE DES MATIÈRES');
+  if (includeAnnexes) result.push('ANNEXES');
+  if (includeContents) result.push('TABLE DES MATIÈRES');
   return result.join('\n');
 }
 
@@ -368,13 +374,11 @@ export function stripConclusionContinuation(content: string): string {
 
 const normalize = (text: string) => cleanDocumentText(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-export function shouldIncludeAnnexes(modelId: string, planText = '', hasAttachments = false, instructions = ''): boolean {
-  return /memoire|these|rapport_stage/i.test(modelId)
-    || hasAttachments
-    || /annexe/i.test(`${planText}\n${instructions}`);
+export function shouldIncludeAnnexes(_modelId: string, planText = '', hasAttachments = false, instructions = ''): boolean {
+  return hasAttachments || /annexe/i.test(`${planText}\n${instructions}`);
 }
 
-export function documentParts(titles: string[], _academic: boolean, modelId = '', includeAnnexes = false): GenerationPart[] {
+export function documentParts(titles: string[], _academic: boolean, modelId = '', includeAnnexes = false, includeTableOfContents = false): GenerationPart[] {
   const lines = titles.map(cleanPlanLine).filter(t => t && !isBibliographyLine(t) && !/^d[ée]veloppement\b/i.test(t));
   const groups: { title: string; lines: string[] }[] = [];
   const hasParts = /these|livre|ebook|roman/.test(modelId);
@@ -436,7 +440,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
     ...unique.map((g, i) => part(`section_${i}`, g.title, (/roman/.test(modelId) ? 65 : 55) / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
     ...(requiresBibliography(modelId) ? [part('references', 'BIBLIOGRAPHIE', 10, 'references')] : []),
     ...(includeAnnexes ? [part('annexes', 'ANNEXES', 5, 'annexes')] : []),
-    ...(requiresTableOfContents(modelId) ? [part('final', 'TABLE DES MATIÈRES', 5, 'final')] : [])
+    ...(includeTableOfContents ? [part('final', 'TABLE DES MATIÈRES', 5, 'final')] : [])
   ];
 }
 
