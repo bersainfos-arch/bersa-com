@@ -118,7 +118,7 @@ export function AppShell({
     <AuthGate disabled={publicPage}>
       <div className="min-h-screen">
         {/* En-tête épuré plein écran : Sur Rédaction, Retour + Titre du document | Normal ailleurs */}
-        <header className={`sticky top-0 z-30 bg-[#0a192f] text-white shadow-sm ${minimal ? "h-10" : ""}`}>
+        {!minimal && <header className="sticky top-0 z-30 bg-[#0a192f] text-white shadow-sm">
           <div className={`mx-auto flex max-w-7xl items-center justify-between px-2 sm:px-4 ${minimal ? "h-10" : "h-12"}`}>
             
             {/* GAUCHE : Bouton retour ← + Titre ou Logo */}
@@ -296,7 +296,7 @@ export function AppShell({
             </div>
 
           </div>
-        </header>
+        </header>}
         <main>{children}</main>
       </div>
     </AuthGate>
@@ -311,5 +311,49 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
         {subtitle && <p className="mt-0.5 max-w-2xl text-[11px] leading-snug text-slate-500">{subtitle}</p>}
       </div>
     </div>
+  );
+}
+
+
+/** Menu principal compact, utilisé dans la barre d'actions de BERSA Writer. */
+export function AppShellMenuButton({ documentActions }: { documentActions?: DocumentMenuActions }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const pathname = useLocation({ select: location => location.pathname });
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!user) { setIsAdmin(false); return; }
+    if (user.email?.toLowerCase() === "dieudonnedjoma@gmail.com") { setIsAdmin(true); return; }
+    void supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }).then(({ data }) => setIsAdmin(Boolean(data)));
+  }, [user]);
+  const visibleTabs = menuItems.filter(item => !item.adminOnly || isAdmin);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" size="icon" className="writer-inline-main-menu h-10 w-10 shrink-0 rounded-lg border-slate-300 bg-white text-slate-800 shadow-sm" aria-label="Menu principal BERSA" title="Menu principal BERSA">
+          <Menu className="h-5 w-5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6} className="w-[min(16rem,calc(100vw-1rem))] max-h-[calc(100dvh-4rem)] overflow-y-auto p-2 bg-white text-slate-900 shadow-xl border border-slate-200 rounded-xl">
+        {documentActions && <>
+          <DropdownMenuLabel className="text-xs font-bold text-[#0a192f] uppercase tracking-wider px-2 py-1">Options Document</DropdownMenuLabel>
+          {documentActions.onSave && <DropdownMenuItem onClick={documentActions.onSave}><Save className="mr-2 h-4 w-4" />Enregistrer</DropdownMenuItem>}
+          {documentActions.onSaveAs && <DropdownMenuItem onClick={documentActions.onSaveAs}><Download className="mr-2 h-4 w-4" />Enregistrer sous…</DropdownMenuItem>}
+          {documentActions.onNewDoc && <DropdownMenuItem onClick={documentActions.onNewDoc}><FilePlus className="mr-2 h-4 w-4" />Nouveau document</DropdownMenuItem>}
+          {documentActions.onOpenFile && <DropdownMenuItem onClick={documentActions.onOpenFile}><FolderOpen className="mr-2 h-4 w-4" />Ouvrir un fichier…</DropdownMenuItem>}
+          {documentActions.onRename && <DropdownMenuItem onClick={documentActions.onRename}><Pencil className="mr-2 h-4 w-4" />Renommer</DropdownMenuItem>}
+          {documentActions.onShare && <DropdownMenuItem onClick={documentActions.onShare}><Share2 className="mr-2 h-4 w-4" />Partager…</DropdownMenuItem>}
+          {documentActions.onDuplicate && <DropdownMenuItem onClick={documentActions.onDuplicate}><Copy className="mr-2 h-4 w-4" />Dupliquer</DropdownMenuItem>}
+          {documentActions.onDelete && <DropdownMenuItem onClick={documentActions.onDelete} className="text-rose-600"><Trash2 className="mr-2 h-4 w-4" />Effacer le contenu</DropdownMenuItem>}
+          <DropdownMenuSeparator />
+        </>}
+        <DropdownMenuLabel className="font-serif text-sm font-bold text-[#0a192f] px-2 py-1">Services BERSA</DropdownMenuLabel>
+        <DropdownMenuItem asChild><Link to="/bersa-ai"><BrainCircuit className="mr-2 h-4 w-4" />BERSA AI</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/bersa-lm"><ShieldCheck className="mr-2 h-4 w-4" />BERSA-LM</Link></DropdownMenuItem>
+        {visibleTabs.map(item => <DropdownMenuItem key={item.to} asChild><Link to={item.to} className={pathname === item.to ? "bg-blue-50 text-blue-900" : ""}><item.icon className="mr-2 h-4 w-4" />{item.label}</Link></DropdownMenuItem>)}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild><Link to="/profil"><User className="mr-2 h-4 w-4" />Mon profil</Link></DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
