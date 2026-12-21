@@ -24,6 +24,27 @@ describe("commandes de paragraphe BERSA Writer", () => {
       expect(editor.getJSON().content?.[0]?.attrs?.["indent"]).toBe(1);
     } finally { editor.destroy(); }
   });
+  it("applique le retrait à tous les paragraphes sélectionnés", () => {
+    const editor = new Editor({ extensions: [StarterKit, ParagraphIndent], content: "<p>Premier</p><p>Deuxième</p>" });
+    try {
+      editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
+      expect(changeIndent(editor, 1)).toBe(true);
+      expect(editor.getJSON().content?.map(node => node.attrs?.["indent"])).toEqual([1, 1]);
+    } finally { editor.destroy(); }
+  });
+
+  it("respecte les limites de retrait et signale une action sans changement", () => {
+    const editor = new Editor({ extensions: [StarterKit, ParagraphIndent], content: "<p>Texte</p>" });
+    try {
+      editor.commands.updateAttributes("paragraph", { indent: 8 });
+      editor.commands.setTextSelection(2);
+      expect(changeIndent(editor, 1)).toBe(false);
+      expect(editor.getJSON().content?.[0]?.attrs?.["indent"]).toBe(8);
+      expect(changeIndent(editor, -1)).toBe(true);
+      expect(editor.getJSON().content?.[0]?.attrs?.["indent"]).toBe(7);
+    } finally { editor.destroy(); }
+  });
+
   it("repère les occurrences et leurs positions à travers les marques", () => {
     const editor = new Editor({ extensions: [StarterKit], content: "<p>mot <strong>important</strong> mot</p>" });
     try {
