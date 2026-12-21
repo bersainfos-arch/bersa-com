@@ -11,6 +11,7 @@ import documentAdministratif from '../../../docs/prompts/document-administratif/
 import documentJuridique from '../../../docs/prompts/document-juridique/PROMPT.md?raw';
 import businessPlan from '../../../docs/prompts/business-plan-projet/PROMPT.md?raw';
 import supportPedagogique from '../../../docs/prompts/support-pedagogique/PROMPT.md?raw';
+import cvProfessionnel from '../../../docs/prompts/cv-professionnel/PROMPT.md?raw';
 
 const DOCUMENT_MASTER_PROMPTS = {
   theseDoctorat,
@@ -26,6 +27,7 @@ const DOCUMENT_MASTER_PROMPTS = {
   documentJuridique,
   businessPlan,
   supportPedagogique,
+  cvProfessionnel,
 } as const;
 
 function normalizeDocumentPromptKey(value: string): string {
@@ -50,6 +52,7 @@ export function getDocumentMasterPrompt(typeId: string, academicLevel = '', cate
   else if (/article|art_scientifique|publication_scientifique|scientific_paper/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.articleScientifique;
   else if (/rapport_stage|stage_report/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportStage;
   else if (/rapport_recherche|rapport_pro|rapport_activite|etude_cas|evaluation_report/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.rapportRecherche;
+  else if (/cv|curriculum|resume|profil_professionnel/.test(id) || group === 'cv') prompt = DOCUMENT_MASTER_PROMPTS.cvProfessionnel;
   else if (/business_plan|plan_affaires|plan_entreprise/.test(id)) prompt = DOCUMENT_MASTER_PROMPTS.businessPlan;
   else if (/juridique|contrat|statuts|mise_en_demeure|proces_verbal_ag|requete|conclusions/.test(group + '_' + id)) prompt = DOCUMENT_MASTER_PROMPTS.documentJuridique;
   else if (/administratif|correspondance|lettre|note_de_service|convocation|circulaire|proces_verbal/.test(group + '_' + id)) prompt = DOCUMENT_MASTER_PROMPTS.documentAdministratif;
