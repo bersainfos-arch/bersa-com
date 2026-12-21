@@ -157,10 +157,18 @@ async function main(): Promise<void> {
     if (!inventory.passed) {
       throw new Error("BERSA corpus admission changed or failed before independent validation: " + inventory.failures.join(" "));
     }
-    const requiredDossierIds = Object.entries(inventory.dossierCounts)
+    const populatedDossierIds = Object.entries(inventory.dossierCounts)
       .filter(([, count]) => count > 0).map(([dossierId]) => dossierId);
+    const requiredDossierIds = required("BERSA_TRAINING_REQUIRED_DOSSIERS").split(",").map((id) => id.trim()).filter(Boolean);
+    if (requiredDossierIds.length === 0 || requiredDossierIds.some((id) => !populatedDossierIds.includes(id))) {
+      throw new Error("BERSA independent validation dossier selection does not match the admitted corpus.");
+    }
     const requiredLanguagesByDossier = Object.fromEntries(
-      requiredDossierIds.map((dossierId) => [dossierId, ["fr"]]),
+      requiredDossierIds.map((dossierId) => [
+        dossierId,
+        Object.keys(inventory.languageCountsByDossier[dossierId] ?? {})
+          .filter((language) => (inventory.languageCountsByDossier[dossierId]?.[language] ?? 0) > 0),
+      ]),
     );
     if (requiredDossierIds.length === 0) {
       throw new Error("BERSA independent validation requires at least one populated dossier.");
