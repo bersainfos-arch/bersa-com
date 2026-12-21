@@ -1702,7 +1702,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 px-3 py-4 sm:px-5">
-      <nav aria-label="Progression documentaire" className="rounded-2xl border bg-white p-3 shadow-sm">
+      <nav aria-label="Progression documentaire" className="rounded-2xl bg-white p-3">
         <ol className="grid grid-cols-5 gap-1.5">
           {workflowLabels.map((label, index) => {
             const number = index + 1;
@@ -1721,7 +1721,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         </ol>
       </nav>
 
-      {workflowStep === 1 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+      {workflowStep === 1 && <section className="space-y-3 rounded-2xl bg-white p-4">
         <div className="flex justify-center pb-1" aria-label="Recherche Google">
           <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google" width="92" height="30" className="h-[30px] w-[92px] object-contain" />
         </div>
@@ -1866,7 +1866,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         </section>}
       </section>}
 
-      {workflowStep === 2 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+      {workflowStep === 2 && <section className="space-y-3 rounded-2xl bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-bold text-slate-900">Quarantaine documentaire</h2>
         </div>
@@ -2010,7 +2010,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         </div>
       </section>}
 
-      {workflowStep === 3 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+      {workflowStep === 3 && <section className="space-y-3 rounded-2xl bg-white p-4">
         <h2 className="text-base font-bold text-slate-900">Contrôle des documents</h2>
         
         {qualityReport.length > 0 && <div className="space-y-2">
@@ -2038,7 +2038,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         </div>
       </section>}
 
-      {workflowStep === 4 && <section className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+      {workflowStep === 4 && <section className="space-y-3 rounded-2xl bg-white p-4">
         <h2 className="text-base font-bold text-slate-900">Corpus BERSA-LM</h2>
         {corpusMessage && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{corpusMessage}</p>}
         <div className="grid grid-cols-2 gap-2 border-t pt-3">
@@ -2051,7 +2051,7 @@ export function BersaAITechnicalLab({ owner }: Props) {
         </div>
       </section>}
 
-      {workflowStep === 5 && <section className="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
+      {workflowStep === 5 && <section className="space-y-4 rounded-2xl bg-white p-4">
         <div className="flex items-center gap-2"><CheckCircle2 className="size-6 text-green-600" /><h2 className="text-base font-bold text-slate-900">Résultat de l’intégration</h2></div>
         {corpusIntegrationResult && <><p className={(corpusIntegrationResult.trainingImportErrors ?? []).length > 0 || corpusIntegrationResult.trainingTotal === 0 ? "rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900" : "rounded-lg border border-green-200 bg-green-50 p-3 text-xs leading-5 text-green-900"}>{(corpusIntegrationResult.trainingImportErrors ?? []).length > 0 ? "Les documents sont indexés, mais la préparation du corpus d’entraînement a rencontré des erreurs. Consultez les détails ci-dessous ; aucun entraînement n’a été lancé." : corpusIntegrationResult.trainingTotal === 0 ? "Les documents sont indexés, mais aucun lot d’entraînement durable n’est confirmé. Le corpus n’est pas encore prêt." : "Le corpus d’entraînement contient des enregistrements persistés. Le contrôle préalable vérifiera les partitions et les exemples avant tout entraînement."}</p>
         <div className="space-y-3">
