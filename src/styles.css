@@ -1728,3 +1728,105 @@ img, video, canvas, iframe, table { max-width: 100%; }
     page-break-inside: avoid !important;
   }
 }
+
+
+/* Barres Writer nettement distinctes de la feuille blanche. */
+.home-editor .writer-top-toolbar {
+  min-height: 48px;
+  padding-block: 4px;
+  border: 1px solid #a9bfd8;
+  border-radius: 12px;
+  background: #d8e5f3;
+  box-shadow: 0 2px 7px rgba(31, 55, 84, .10);
+}
+.home-editor .writer-top-toolbar .writer-toolbar-left > div {
+  background: rgba(255,255,255,.72);
+}
+.home-editor .bersa-writer-ruler {
+  background: #c5d8ec;
+  color: #243b53;
+  border-color: #8fa9c6;
+  border-bottom-color: #7895b5;
+}
+.home-editor .bersa-writer-ruler .bersa-writer-ruler-tick {
+  border-left-color: #9bb2cc;
+}
+.writer-bottom-dock {
+  background: rgba(216,229,243,.98);
+  border-top: 1px solid #9fb5ce;
+  box-shadow: 0 -6px 22px rgba(27, 48, 73, .16);
+}
+.writer-bottom-dock-bar {
+  gap: 5px;
+}
+.writer-dock-ai { background: #fff4d6; color: #704b00; }
+.writer-dock-tools { background: #c5d9ef; color: #173c68; }
+.writer-dock-quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+.writer-dock-quick {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 5px 8px !important;
+  border: 1px solid #a9bfd8 !important;
+  border-radius: 10px !important;
+  background: #f8fbff !important;
+  color: #23466d !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+}
+.writer-dock-quick.active {
+  background: #244f7d !important;
+  border-color: #244f7d !important;
+  color: #fff !important;
+}
+.writer-dock-quick-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #a9bfd8;
+  border-radius: 12px;
+  background: #f8fbff;
+  box-shadow: 0 3px 12px rgba(31,55,84,.10);
+}
+.writer-dock-panel-title {
+  color: #284765;
+  font-size: 12px;
+  font-weight: 750;
+}
+.writer-dock-style-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.writer-dock-search-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.writer-dock-search-input {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #a9bfd8;
+  border-radius: 9px;
+  background: #fff;
+  color: #172b40;
+  font-size: 14px;
+}
+@media (max-width: 390px) {
+  .writer-dock-quick { gap: 3px; padding-inline: 6px !important; font-size: 10px !important; }
+  .writer-dock-quick svg { width: 14px; height: 14px; }
+  .writer-dock-ai, .writer-dock-tools { padding-inline: 6px !important; }
+}
