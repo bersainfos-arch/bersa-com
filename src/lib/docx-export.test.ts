@@ -20,7 +20,7 @@ describe("export DOCX BERSA", () => {
     expect(unsafeRels).not.toContain("javascript:");
   });
   it.each([
-    ["A4", 11906, 16838], ["A5", 8391, 11906], ["Letter", 12240, 15840],
+    ["A4", 11906, 16838], ["A5", 8391, 11906], ["B5", 9978, 14173], ["Letter", 12240, 15840],
     ["A3", 16838, 23811], ["Legal", 12240, 20160],
   ] as const)("respecte les dimensions Word du papier %s", async (format, width, height) => {
     const bytes = buildDocxBytes(sample, { format });
