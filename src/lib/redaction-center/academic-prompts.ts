@@ -135,7 +135,7 @@ Retourne uniquement les intitulés hiérarchisés, un par ligne. Ne fabrique auc
 Identifier mandat et destinataire. Prévoir selon le cas : résumé exécutif; contexte et objectifs; périmètre; méthode et pièces consultées; constats factuels; analyse; limites; conclusions; recommandations avec responsable, échéance et indicateur; annexes probantes. Ne pas imposer toutes ces rubriques à un rapport bref. Séparer faits, interprétations et décisions.`;
   }
 
-  if (/ouvrage|livre|ebook|manuel/.test(id)) {
+  if (/ouvrage|livre|ebook|manuel|guide_pratique/.test(id)) {
     return `Sujet : "${title}". Type : ouvrage/livre/manuel.
 Identifier le genre, le lectorat, la promesse éditoriale, l'éditeur et ses consignes. Préparer note d'intention, résumé, sommaire commenté et fiches de chapitres. Construire une progression propre au genre; ne pas imposer un plan de mémoire. Manuel : objectifs, prérequis, exemples et exercices. Ouvrage scientifique : méthode, démonstration et discussion. Guide : procédures, risques et dépannage. Références, glossaire, index et annexes selon utilité et consignes.`;
   }
@@ -160,12 +160,12 @@ Identifier le support exact, le public, l'objectif, le format, les informations 
 Identifier le poste, le secteur, le pays et le canal de candidature. Construire un CV fidèle aux seules expériences, formations et compétences fournies. Selon le profil : en-tête et coordonnées choisies; titre ciblé; résumé professionnel facultatif; expériences; formation; compétences techniques; langues avec niveaux honnêtes; certifications, projets, publications ou bénévolat pertinents. Pour un débutant, valoriser stages et projets sans les présenter comme emplois. Adapter les mots-clés à l'offre uniquement si les compétences sont démontrées. Ne jamais inventer dates, diplômes, résultats, employeurs ou niveaux. Signaler les champs manquants [À COMPLÉTER].`;
   }
 
-  if (/business|plan_affaires|projet_entreprise/.test(id)) {
+  if (/business|plan_affaires|projet_entreprise|projet_pro/.test(id)) {
     return `Sujet : "${title}". Type : plan d'affaires/projet.
 Prévoir selon le projet : résumé exécutif; promoteur et équipe; problème/opportunité; proposition de valeur; marché et segments; concurrence; modèle économique; stratégie commerciale; opérations; ressources humaines; cadre juridique/fiscal à vérifier; risques; mise en œuvre; prévisions financières, hypothèses, trésorerie, seuil de rentabilité et scénarios. Ne pas inventer données de marché ou coûts : distinguer sources, hypothèses et estimations.`;
   }
 
-  if (/support_pedagogique|syllabus|fiche_cours|module|lesson_plan|teaching_material/.test(id)) {
+  if (/support_pedagogique|syllabus|fiche_cours|module|lesson_plan|teaching_material|expose/.test(id)) {
     return `Sujet : "${title}". Type : support pédagogique.
 Identifier public, niveau, durée, programme et compétences. Structurer selon le livrable : syllabus, fiche de cours, séquence, module, leçon, TD/TP ou évaluation. Aligner objectifs mesurables, contenus, activités, ressources et évaluations. Ajouter consignes, corrigés ou barèmes lorsque demandés; ne pas transformer le support en mémoire.`;
   }
