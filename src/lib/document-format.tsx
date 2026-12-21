@@ -1,4 +1,4 @@
-import { FileText, FileImage, FileSpreadsheet, FileCode, FileArchive, Contact, Mail, Megaphone, CalendarDays, FileCheck, Scale, BriefcaseBusiness, GraduationCap, BookOpen, type LucideIcon } from "lucide-react";
+import { FileText, FileImage, FileSpreadsheet, FileCode, FileArchive, Contact, Mail, Megaphone, CalendarDays, FileCheck, Scale, BriefcaseBusiness, GraduationCap, BookOpen, ClipboardList, type LucideIcon } from "lucide-react";
 
 export type DocumentFormat = "pdf" | "word" | "image" | "spreadsheet" | "presentation" | "text" | "code" | "archive" | "cv" | "document";
 
@@ -96,7 +96,7 @@ export function DocumentFormatIcon({ format, className = "" }: { format: Documen
 export function documentFormatLabel(format: DocumentFormat) { return formats[format].label; }
 
 
-export type DocumentType = "cv" | "letter" | "poster" | "invitation" | "contract" | "legal" | "business" | "academic" | "book" | "generic";
+export type DocumentType = "cv" | "letter" | "poster" | "invitation" | "contract" | "legal" | "business" | "academic" | "book" | "administrative" | "generic";
 
 const documentTypes: Record<DocumentType, { label: string; Icon: LucideIcon; color: string }> = {
   cv: { label: "CV", Icon: Contact, color: "bg-indigo-50 text-indigo-700 ring-indigo-200" },
@@ -108,14 +108,16 @@ const documentTypes: Record<DocumentType, { label: string; Icon: LucideIcon; col
   business: { label: "Business", Icon: BriefcaseBusiness, color: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
   academic: { label: "Académique", Icon: GraduationCap, color: "bg-blue-50 text-blue-700 ring-blue-200" },
   book: { label: "Livre", Icon: BookOpen, color: "bg-orange-50 text-orange-700 ring-orange-200" },
-  generic: { label: "Document", Icon: FileText, color: "bg-slate-50 text-slate-700 ring-slate-200" },
+  administrative: { label: "Administratif", Icon: ClipboardList, color: "bg-cyan-50 text-cyan-800 ring-cyan-200" },
+  generic: { label: "Général", Icon: FileText, color: "bg-slate-50 text-slate-700 ring-slate-200" },
 };
 
 export function getDocumentType(idOrLabel: string): DocumentType {
   const value = (idOrLabel || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[_-]+/g, " ");
   // Identifiants de catégories BERSA et libellés visibles sont tous reconnus.
   if (/(^|\\b)(cv|curriculum|resume)(\\b|$)/.test(value)) return "cv";
-  if (/(lettre|courrier|administratif|administrative|mail|letter)/.test(value)) return "letter";
+  if (/(^|\b)(administratif|administrative)(\b|$)/.test(value)) return "administrative";
+  if (/(lettre|courrier|mail|letter)/.test(value)) return "letter";
   if (/(affiche|flyer|poster|publicite)/.test(value)) return "poster";
   if (/(invitation|faire part|evenement)/.test(value)) return "invitation";
   if (/(contrat|convention|accord)/.test(value)) return "contract";
