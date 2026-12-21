@@ -29,8 +29,8 @@ export function BookManager() {
   }
 
   return (
-    <section className="mt-8 rounded-2xl border bg-card p-5">
-      <h2 className="text-2xl font-bold">Livres de la bibliothèque</h2>
+    <section className="mt-8 rounded-2xl bg-white p-5">
+      <h2 className="text-xl font-semibold">Livres de la bibliothèque</h2>
       <div className="mt-4"><BookPublication onSaved={() => { load(); }} /></div>
       <div className="mt-4 divide-y">
         {books.map((b) => (
