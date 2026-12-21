@@ -3,7 +3,7 @@
  * Revalidates the published manifest before each pass so tokenizer and
  * dataset passes cannot silently switch to a different corpus snapshot.
  */
-import type { PreparedCorpusRecord } from "../src/corpus-preparation";
+import { detectBersaDocumentLanguage, type PreparedCorpusRecord } from "../src/corpus-preparation";
 import { prepareBersaAsyncDatasetStream, type BersaAsyncDatasetStream } from "./dataset";
 import type { BersaTokenizerCheckpointAdapter } from "./tokenizer";
 import type { BersaArtifactStore } from "./artifact-store";
@@ -47,7 +47,16 @@ export async function openBersaAdmittedCorpusSource(
       if (records.length !== batch.recordCount) {
         throw new Error("BERSA admitted batch count changed; dataset read refused.");
       }
-      for (const record of records) if (!removedRecordIds.has(record.id)) yield record;
+      for (const record of records) {
+        if (removedRecordIds.has(record.id)) continue;
+        // Keep dataset diagnostics consistent with admission: legacy records
+        // tagged "und" are reclassified from their own text without mutating
+        // the persisted source batch or its integrity fingerprint.
+        const language = record.language === "und"
+          ? detectBersaDocumentLanguage(record.text)
+          : record.language;
+        yield language === record.language ? record : { ...record, language };
+      }
     }
   }
 
