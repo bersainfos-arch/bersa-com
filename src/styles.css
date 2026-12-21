@@ -1680,6 +1680,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* Commandes iconographiques compactes : cibles tactiles conservées sur mobile. */
+.writer-ribbon-tab:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 .writer-ribbon-tab { min-width: 44px; min-height: 44px; }
 .writer-tool-row { min-height: 42px; gap: 0.55rem; }
 .writer-tool-row > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
