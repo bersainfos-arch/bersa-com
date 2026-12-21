@@ -78,7 +78,7 @@ export const PHASE_SECONDS = {
 
 export function progressScore(parts: GenerationPart[], activeStream = ''): number {
   if (!parts.length) return 0;
-  if (parts.some(p => p.kind === 'final') && parts.every(p => p.completed)) return 100;
+  if (parts.every(p => p.completed)) return 100;
 
   const completedWeight = parts.reduce((s, p) => s + (p.completed ? p.weight : 0), 0);
   const currentPart = parts.find(p => !p.completed);
@@ -132,7 +132,7 @@ export function canOpenDocument(parts: GenerationPart[]): boolean {
   // Dès qu'un document comporte un corps, une rubrique références est obligatoire.
   const hasRefs = referenceParts.length === 0 || referenceParts.every(p => p.completed && hasUsableBibliography(p.content));
   const hasAnnexes = annexParts.length === 0 || annexParts.every(p => p.completed && p.content.trim().length > 0);
-  return hasBody && hasRefs && hasAnnexes && Boolean(finalPart?.completed);
+  return hasBody && hasRefs && hasAnnexes && (!finalPart || finalPart.completed);
 }
 
 export function finalizationIssues(parts: GenerationPart[], targetWords = 0): string[] {
@@ -220,7 +220,11 @@ export function cleanPlanFormatting(text: string): string {
 }
 
 export function requiresBibliography(modelId: string): boolean {
-  return /art_scientifique|memoire|these|dissertation|revue_litterature|protocole_recherche|etude_cas|projet_recherche|business_plan|rapport_pro|rapport_activite/i.test(modelId);
+  return /art_scientifique|memoire|these|dissertation|revue_litterature|protocole_recherche|etude_cas|projet_recherche|business_plan/i.test(modelId);
+}
+
+export function requiresTableOfContents(modelId: string): boolean {
+  return /memoire|these|rapport_stage|ebook_livre|roman_fiction|projet_recherche/i.test(modelId);
 }
 
 export function ensurePlanEndMatter(text: string, modelId = ''): string {
@@ -230,7 +234,7 @@ export function ensurePlanEndMatter(text: string, modelId = ''): string {
   const result = [...lines];
   if (requiresBibliography(modelId)) result.push('BIBLIOGRAPHIE');
   if (/memoire|these|rapport_stage|protocole_recherche/i.test(modelId)) result.push('ANNEXES');
-  if (/memoire|these|rapport_stage|art_scientifique|protocole_recherche/i.test(modelId)) result.push('TABLE DES MATIÈRES');
+  if (requiresTableOfContents(modelId)) result.push('TABLE DES MATIÈRES');
   return result.join('\n');
 }
 
@@ -431,7 +435,7 @@ export function documentParts(titles: string[], _academic: boolean, modelId = ''
     ...unique.map((g, i) => part(`section_${i}`, g.title, (/roman/.test(modelId) ? 65 : 55) / unique.length, 'body', [g.title, ...g.lines].join('\n'))),
     ...(requiresBibliography(modelId) ? [part('references', 'BIBLIOGRAPHIE', 10, 'references')] : []),
     ...(includeAnnexes ? [part('annexes', 'ANNEXES', 5, 'annexes')] : []),
-    part('final', 'TABLE DES MATIÈRES ET CLÔTURE', 5, 'final')
+    ...(requiresTableOfContents(modelId) ? [part('final', 'TABLE DES MATIÈRES', 5, 'final')] : [])
   ];
 }
 
