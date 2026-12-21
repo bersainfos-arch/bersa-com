@@ -1,4 +1,5 @@
-import { Document, Packer, Paragraph, TextRun } from "docx";\nimport { BERSA_MAX_DOCUMENT_CHARACTERS } from "../../bersa-ai/model/document-limits";
+import { Document, Packer, Paragraph, TextRun } from "docx";
+import { BERSA_MAX_DOCUMENT_CHARACTERS } from "../../bersa-ai/model/document-limits";
 
 /**
  * Capture le texte exploitable d'une page publique dans un DOCX.
