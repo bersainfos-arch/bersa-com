@@ -1944,3 +1944,74 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-dock-tile > span { font-size: 9.5px; }
   .home-editor .writer-dock-action-grid { gap: 4px; }
 }
+
+
+/* BERSA Writer — vraie séparation visuelle des feuilles.
+   Le widget occupe toute la largeur physique, y compris les marges latérales :
+   aucun petit coin blanc ne doit relier la feuille précédente à la suivante. */
+.home-editor .home-ai-sheet {
+  --writer-page-bleed: 94px;
+}
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap) {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: calc(100% + 2 * var(--writer-page-bleed)) !important;
+  max-width: none !important;
+  margin-left: calc(-1 * var(--writer-page-bleed)) !important;
+  margin-right: calc(-1 * var(--writer-page-bleed)) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--editor-desk, #e9eef5) !important;
+  box-shadow: none !important;
+  flex: none !important;
+  clear: both !important;
+  position: relative !important;
+  z-index: 1;
+  user-select: none !important;
+}
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::before,
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(100,116,139,.28);
+  pointer-events: none;
+}
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::before { top: 0; }
+.home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap)::after { bottom: 0; }
+@media (max-width: 768px) {
+  .home-editor .home-ai-sheet { --writer-page-bleed: 14px; }
+  .home-editor .home-ai-sheet .auto-page-gap:not(.auto-table-page-gap) {
+    width: calc(100% + 2 * var(--writer-page-bleed)) !important;
+    margin-left: calc(-1 * var(--writer-page-bleed)) !important;
+    margin-right: calc(-1 * var(--writer-page-bleed)) !important;
+  }
+}
+@media print {
+  .home-editor .home-ai-sheet .auto-page-gap,
+  .home-editor .home-ai-sheet .auto-page-gap::before,
+  .home-editor .home-ai-sheet .auto-page-gap::after {
+    background: transparent !important;
+    border: 0 !important;
+  }
+}
+
+/* Compteurs hors de la feuille : ils ne consomment jamais de hauteur A4. */
+.home-editor .bersa-writer-statusbar {
+  z-index: 61;
+  min-height: 28px;
+  gap: 8px;
+  white-space: nowrap;
+}
+.home-editor .bersa-writer-statusbar [aria-label="Nombre de mots"] {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .home-editor .bersa-writer-statusbar {
+    padding-inline: 8px;
+    font-size: 10px;
+  }
+}
