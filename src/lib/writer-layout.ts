@@ -5,6 +5,7 @@ export const WriterLayout = Extension.create({
   addGlobalAttributes() {
     return [{ types: ["paragraph", "heading"], attributes: {
       paragraphSpacing: { default: null, parseHTML: el => el.style.marginBottom || null, renderHTML: a => a["paragraphSpacing"] ? { style: `margin-bottom:${a["paragraphSpacing"]}` } : {} },
+      paragraphBefore: { default: null, parseHTML: el => el.style.marginTop || null, renderHTML: a => a["paragraphBefore"] ? { style: "margin-top:" + a["paragraphBefore"] } : {} },
       paragraphLine: { default: null, parseHTML: el => el.style.lineHeight || null, renderHTML: a => a["paragraphLine"] ? { style: `line-height:${a["paragraphLine"]}` } : {} },
       keepTogether: { default: false, parseHTML: el => el.dataset["keep"] === "true", renderHTML: a => a["keepTogether"] ? { "data-keep": "true", style: "break-inside:avoid" } : {} },
       dropCap: { default: false, parseHTML: el => el.dataset["dropCap"] === "true", renderHTML: a => a["dropCap"] ? { "data-drop-cap": "true" } : {} },
