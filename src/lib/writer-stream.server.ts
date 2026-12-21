@@ -237,14 +237,14 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 - Les listes bibliographiques complètes se placent exclusivement dans la rubrique bibliographique finale et ne reprennent que les sources réellement citées ou fournies.`;
 
     const systemPrompt = isPlanPhase
-      ? "Tu es un architecte universitaire d'élite. Tu produis UNIQUEMENT les titres numérotés d'un plan complet et adapté (2, 3, 4 chapitres ou plus), sans jamais rédiger de paragraphe explicatif. Chiffres romains I à VIII pour l'introduction."
+      ? "Tu es un architecte documentaire expert. Tu produis UNIQUEMENT les intitulés hiérarchisés du plan, sans paragraphe explicatif. La structure est déterminée par le genre exact, le prompt maître spécialisé, le guide officiel et le plan validé par l'utilisateur. N'impose aucun nombre universel de parties ou de chapitres. Ne crée aucune rubrique qui ne sert pas le document."
       : "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans aucune formule creuse ni salutation. Aucun astérisque (*) ni dièse (#).";
 
     const userPrompt = isPlanPhase
       ? `CONSIGNES COURTES POUR LE PLAN :
 - Construis un plan universitaire complet, cohérent et adapté au type de document et à la discipline.
 - Garde une hiérarchie claire : introduction, parties ou chapitres, sections, paragraphes et sous-points utiles.
-- Pour un mémoire, respecte la structure de deux ou trois chapitres prévue dans la demande.
+- Pour un mémoire, adapte le nombre et l'architecture des chapitres au guide officiel, au prompt maître spécialisé, à la discipline et au plan expressément demandé ; ne présume jamais deux ou trois chapitres.
 - Utilise les informations documentaires fournies, sans inventer de références.
 - Retourne uniquement les intitulés numérotés, sans explications ni bibliographie.
 
