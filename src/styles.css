@@ -858,6 +858,52 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .home-paper-content .home-ai-sheet .writer-explicit-gap::after { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--gap-rest, 0px) + var(--pad-y)); height: 16px; background: var(--editor-desk); }
 @media print { .home-editor .home-paper-content .home-ai-sheet .writer-explicit-gap { height: 0 !important; break-before: page; } .writer-explicit-gap::after { display: none; } }
 
+/* Ruban tactile mobile : retour à la ligne et défilement vertical plutôt que commandes tronquées latéralement. */
+@media (max-width: 640px) {
+  .writer-tool-panel {
+    height: auto;
+    min-height: 48px;
+    max-height: 34vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+  .writer-tool-panel > div {
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+  .writer-home-tools,
+  .writer-insert-tools {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .writer-tool-group {
+    flex: 1 1 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 2px 0;
+  }
+  .writer-tool-surface {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .writer-tool-row {
+    height: auto;
+    min-height: 36px;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .writer-select-row select {
+    max-width: 120px;
+  }
+}
+
 /* Atelier : notes de bas de page façon Word, outils compacts, lecture confortable */
 .writer-internal-notes { padding-bottom: 2px; }
 .writer-internal-notes hr { width: 33%; margin: 0 0 3px; border: 0; border-top: 0.75px solid var(--paper-ink); }
