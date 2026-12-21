@@ -57,7 +57,7 @@ describe("BERSA server-only Supabase artifact store", () => {
     expect(bucket.upload).toHaveBeenCalledWith(
       "bersa-ai/corpus/candidate-registry/science.json",
       expect.any(Blob),
-      { contentType: "application/octet-stream", upsert: false },
+      { contentType: "application/octet-stream", cacheControl: "0", upsert: false },
     );
     expect([...(await store.get("corpus/candidate-registry/science.json"))!]).toEqual([7]);
   });
