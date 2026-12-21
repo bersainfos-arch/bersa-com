@@ -305,10 +305,10 @@ export function AppShell({
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="bg-white px-4 py-3 text-slate-900">
+    <div className="bg-white px-3 py-1.5 text-slate-900">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-lg font-semibold tracking-tight md:text-xl">{title}</h1>
-        {subtitle && <p className="mt-0.5 max-w-2xl text-xs text-slate-500">{subtitle}</p>}
+        <h1 className="text-base font-semibold leading-tight tracking-tight md:text-lg">{title}</h1>
+        {subtitle && <p className="mt-0.5 max-w-2xl text-[11px] leading-snug text-slate-500">{subtitle}</p>}
       </div>
     </div>
   );
