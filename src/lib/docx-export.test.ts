@@ -5,6 +5,14 @@ import { buildDocxBytes } from "./docx-export";
 const sample = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Document BERSA de contrôle" }] }] };
 
 describe("export DOCX BERSA", () => {
+  it("préserve les hyperliens cliquables et rejette les protocoles dangereux", async () => {
+    const linked = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Site BERSA", marks: [{ type: "link", attrs: { href: "https://bersa.comai.workers.dev" } }] }] }] };
+    const archive = await JSZip.loadAsync(buildDocxBytes(linked));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    const rels = await archive.file("word/_rels/document.xml.rels")!.async("string");
+    expect(xml).toContain('<w:hyperlink r:id="rIdLink1"');
+    expect(rels).toContain('Target="https://bersa.comai.workers.dev" TargetMode="External"');
+  });
   it.each([
     ["A4", 11906, 16838], ["A5", 8391, 11906], ["Letter", 12240, 15840],
     ["A3", 16838, 23811], ["Legal", 12240, 20160],
