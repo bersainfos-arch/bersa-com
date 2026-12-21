@@ -472,7 +472,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                 </span>
               </div>
 
-              <div className="text-[10px] font-bold text-blue-700 flex items-center justify-between pt-1 border-t border-slate-100 z-10">
+              <div className="text-[10px] font-bold text-blue-700 flex items-center justify-between pt-1 z-10">
                 <span>Atelier Word BERSA</span>
                 <ArrowRight className="w-3.5 h-3.5 text-blue-600" />
               </div>
@@ -484,7 +484,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
               className="group bg-gradient-to-br from-[#1E3A8A] via-[#1E40AF] to-[#0A192F] text-white rounded-2xl border border-blue-900 shadow-md hover:shadow-xl cursor-pointer flex flex-col justify-between transition-all min-h-[230px] p-3"
             >
               <div>
-                <div className="flex items-center justify-between pb-2 border-b border-white/15">
+                <div className="flex items-center justify-between pb-2 ">
                   <div className="flex items-center gap-1.5">
                     <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-amber-300">
                       <PenSquare className="w-3.5 h-3.5" />
@@ -517,7 +517,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-white/15 text-[10px] font-bold text-amber-300 flex items-center justify-between">
+              <div className="pt-2 text-[10px] font-bold text-amber-300 flex items-center justify-between">
                 <span>Tous les documents (13)</span>
                 <span className="text-xs">➔</span>
               </div>
@@ -547,7 +547,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={tmpl.id}
                     onClick={() => navigate({ to: "/cv-studio" })}
-                    className="flex-shrink-0 w-48 sm:w-52 rounded-2xl bg-white p-2 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[220px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-2 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
                   >
                     <div className="w-full bg-white rounded-lg overflow-hidden border border-slate-200/70 pointer-events-none">
                       <CvPreview html={html} />
@@ -566,7 +566,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                       <div className="text-[9px] text-slate-400 truncate">{tmpl.category}</div>
                     </div>
 
-                    <div className="pt-1 border-t border-slate-100 flex items-center justify-between text-[9px] font-semibold text-slate-500">
+                    <div className="pt-1 flex items-center justify-between text-[9px] font-semibold text-slate-500">
                       <span>Modèle A4 complet</span>
                       <span className="text-blue-600 font-bold">Personnaliser</span>
                     </div>
@@ -591,7 +591,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                       if (onOpenGraphicEditor && model) onOpenGraphicEditor(model);
                       else if (model) setSelectedModelForModal(model);
                     }}
-                    className={`flex-shrink-0 w-48 sm:w-52 rounded-2xl border border-slate-800 bg-gradient-to-br ${post.bg} p-3 shadow-md hover:shadow-lg cursor-pointer snap-start flex flex-col justify-between text-white select-none transition-all min-h-[220px] group`}
+                    className={`flex-shrink-0 w-44 sm:w-48 rounded-xl bg-gradient-to-br ${post.bg} p-3 shadow-md hover:shadow-lg cursor-pointer snap-start flex flex-col justify-between text-white select-none transition-all min-h-[190px] group`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-600 shadow-sm">
@@ -631,9 +631,9 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={inv.id}
                     onClick={() => handleOpenModelById(inv.id, "invitations")}
-                    className={`flex-shrink-0 w-48 sm:w-52 rounded-2xl border ${inv.border} bg-gradient-to-br ${inv.bg} p-2.5 shadow-sm hover:shadow-md cursor-pointer snap-start flex flex-col justify-between select-none transition-all min-h-[220px] group`}
+                    className={`flex-shrink-0 w-44 sm:w-48 rounded-xl bg-gradient-to-br ${inv.bg} p-2.5 shadow-sm hover:shadow-md cursor-pointer snap-start flex flex-col justify-between select-none transition-all min-h-[190px] group`}
                   >
-                    <div className={`border ${inv.goldBorder ? "border-amber-400/50" : "border-slate-300/40"} rounded-xl p-2.5 h-full flex flex-col justify-between text-center`}>
+                    <div className={`border ${inv.goldBorder ? "border-amber-400/50" : "border-slate-300/40"} rounded-lg p-2 h-full flex flex-col justify-between text-center`}>
                       <div className={`text-[8px] font-serif tracking-widest uppercase font-bold ${inv.dark ? "text-amber-300" : "text-amber-800"}`}>
                         {inv.type}
                       </div>
@@ -668,9 +668,9 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={contract.id}
                     onClick={() => handleOpenModelById("contrat_prestation", "juridique")}
-                    className="flex-shrink-0 w-48 sm:w-52 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[220px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
                   >
-                    <div className="w-full h-60 overflow-hidden rounded-lg border border-slate-200/70 bg-white pointer-events-none">
+                    <div className="w-full h-52 overflow-hidden rounded-lg bg-white pointer-events-none">
                       <CvPreview compact html={letterSheet(contract.html)} />
                     </div>
                     <div className="pt-1.5 px-0.5 text-xs font-bold text-slate-900 truncate group-hover:text-blue-600">{contract.label}</div>
@@ -691,9 +691,9 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={letter.id}
                     onClick={() => navigate({ to: "/lettres" })}
-                    className="flex-shrink-0 w-48 sm:w-52 rounded-2xl bg-white p-2 hover:bg-slate-50 cursor-pointer snap-start flex flex-col select-none transition-all group"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-2 hover:bg-slate-50 cursor-pointer snap-start flex flex-col select-none transition-all group"
                   >
-                    <div className="w-full h-60 overflow-hidden rounded-lg border border-slate-200/70 bg-white pointer-events-none">
+                    <div className="w-full h-52 overflow-hidden rounded-lg bg-white pointer-events-none">
                       <CvPreview compact html={letterSheet(letter.html)} />
                     </div>
                     <div className="pt-1.5 px-0.5 text-xs font-bold text-slate-900 truncate group-hover:text-blue-600">{letter.label}</div>
@@ -703,9 +703,9 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={id}
                     onClick={() => handleOpenModelById("lettre_motivation", "administratif")}
-                    className="flex-shrink-0 w-48 sm:w-52 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[220px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
                   >
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                    <div className="flex items-center justify-between pb-1.5">
                       <FileText className="w-4 h-4 text-slate-700" />
                       <span className="text-[8px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
                         {kind === "p" ? "Particulier" : "Officiel"}
@@ -721,7 +721,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                       </div>
                     </div>
 
-                    <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between text-[9px] text-slate-500">
+                    <div className="pt-1.5 flex items-center justify-between text-[9px] text-slate-500">
                       <span>Kinshasa, RDC</span>
                       <span className="text-blue-600 font-bold">Rédiger</span>
                     </div>
@@ -742,7 +742,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={cert.id}
                     onClick={() => handleOpenModelById("certificat_reussite", "autres")}
-                    className="flex-shrink-0 w-48 sm:w-52 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[220px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
                   >
                     <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
                       <Stamp className="w-4 h-4 text-amber-600" />
@@ -782,7 +782,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                   <div
                     key={bp.id}
                     onClick={() => handleOpenModelById("business_plan_pro", "juridique")}
-                    className="flex-shrink-0 w-48 sm:w-52 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[220px]"
+                    className="flex-shrink-0 w-44 sm:w-48 rounded-2xl bg-white p-3 hover:bg-slate-50 cursor-pointer snap-start flex flex-col justify-between select-none transition-all group min-h-[190px]"
                   >
                     <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
                       <FolderOpen className="w-4 h-4 text-emerald-700" />
@@ -832,7 +832,7 @@ export const RedactionHub: React.FC<RedactionHubProps> = ({
                     </h4>
                   </div>
                   <p className="text-[9px] text-slate-500 line-clamp-2">{m.subtitle}</p>
-                  <div className="pt-1.5 border-t border-slate-100 text-right">
+                  <div className="pt-1.5 text-right">
                     <span className="text-[9px] font-bold text-blue-600">Choisir ➔</span>
                   </div>
                 </div>
