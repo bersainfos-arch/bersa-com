@@ -1,10 +1,6 @@
 name: BERSA — Validation indépendante du candidat MICRO
 
 on:
-  push:
-    branches: [icon-512.png]
-    paths:
-      - "bersa-ai/scripts/validate-supabase-micro-candidate.ts"
   workflow_dispatch:
     inputs:
       corpus_id:
@@ -15,7 +11,6 @@ on:
       version_id:
         description: "Identifiant du candidat existant (aucun nouvel entraînement)"
         required: true
-        default: "micro-50781015328-1"
         type: string
 
 permissions:
