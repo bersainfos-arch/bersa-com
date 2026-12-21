@@ -32,7 +32,7 @@ describe("fragments de paragraphes Writer", () => {
   it("refuse les positions hors bloc et les blocs non textuels", () => {
     const element = document.createElement("div");
     editor = new Editor({ element, extensions: [StarterKit] });
-    const paragraph = editor.schema.nodes.paragraph.create(null, editor.schema.text("ABC"));
+    const paragraph = editor.schema.nodes["paragraph"]!.create(null, editor.schema.text("ABC"));
     const heading = editor.schema.nodes["heading"]!.create({ level: 2 }, editor.schema.text("ABC"));
 
     expect(() => splitTextblockPreservingMarks(paragraph, 0)).toThrow(RangeError);
