@@ -23,6 +23,17 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentMasterPrompt('lettre_demande_emploi', '', 'administratif')).toContain('DOCUMENT ADMINISTRATIF');
   });
 
+  it('reconnaît les alias réels et les catégories des 13 dossiers', () => {
+    expect(getDocumentMasterPrompt('article_scientifique')).toContain('ARTICLE SCIENTIFIQUE');
+    expect(getDocumentMasterPrompt('projet-protocole-recherche')).toContain('PROJET ET PROTOCOLE');
+    expect(getDocumentMasterPrompt('memoire_recherche', 'Licence')).toContain('MÉMOIRE DE LICENCE');
+    expect(getDocumentMasterPrompt('livre_professionnel')).toContain('LIVRE, MANUEL OU OUVRAGE');
+    expect(getDocumentMasterPrompt('lettre_mission', '', 'administratif')).toContain('DOCUMENT ADMINISTRATIF');
+    expect(getDocumentMasterPrompt('contrat_prestation', '', 'juridique')).toContain('DOCUMENT JURIDIQUE');
+    expect(getDocumentMasterPrompt('syllabus')).toContain('SUPPORT PÉDAGOGIQUE');
+    expect(getDocumentMasterPrompt('rapport_recherche')).toContain('RAPPORT D’ÉTUDE');
+  });
+
   it('ne charge pas arbitrairement un prompt pour un type inconnu', () => {
     expect(getDocumentMasterPrompt('type_inconnu')).toBe('');
   });
