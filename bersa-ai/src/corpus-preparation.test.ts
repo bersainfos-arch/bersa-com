@@ -37,6 +37,15 @@ describe("BERSA corpus preparation", () => {
     expect(normalizeCorpusText("  Bonjour\r\n\r\n monde   ici  ")).toBe("Bonjour\n\nmonde ici");
   });
 
+  it("normalizes PDF form-feed page separators instead of rejecting valid extracted text", () => {
+    const text = "Première page du document avec un contenu suffisamment long.\fDeuxième page avec la suite du texte scientifique.";
+    const report = prepareTrainingCorpus([base({ text })]);
+    expect(normalizeCorpusText("Page une\fPage deux")).toBe("Page une\nPage deux");
+    expect(report.records).toHaveLength(1);
+    expect(report.records[0]?.text).toBe(text.replace(/\f/g, "\n"));
+    expect(report.rejected).toHaveLength(0);
+  });
+
   it("preserves exact source text and structured extraction metadata", () => {
     const sourceText = "  ÉTUDE scientifique — accents : é, à, œ.\r\nDeuxième ligne avec espaces conservés.  ";
     const sourceMetadata = {
