@@ -55,7 +55,16 @@ jobs:
             process.exit(1);
           }
 
-          if (health.privateServerConfigured === true && health.diagnostics?.edgeConfigured !== true) {
+          const edgeConfigured = health.diagnostics?.edgeConfigured === true;
+          if (health.privateServerConfigured === true && edgeConfigured) {
+            if (status !== "200" || health.status !== "ready" || health.inference !== "supabase-edge-micro") {
+              console.error("::error::Le runtime BERSA-MICRO Supabase Edge est configuré mais aucun modèle actif et sain n'est disponible.");
+              process.exit(1);
+            }
+            appendFileSync(output, "private_configured=true\n");
+            appendFileSync(output, "edge_configured=true\n");
+            console.log("OK : Worker accessible et runtime BERSA-MICRO Supabase Edge prêt.");
+          } else if (health.privateServerConfigured === true) {
             if (status !== "200" || health.status !== "ready" || health.inference !== "self-hosted") {
               console.error("::error::Le serveur privé est configuré mais n'est pas prêt.");
               process.exit(1);
@@ -65,15 +74,14 @@ jobs:
             console.log("OK : Worker accessible et moteur privé BERSA prêt.");
           } else {
             if (status !== "503") {
-              console.error("::error::Le moteur privé est absent mais le endpoint ne signale pas son indisponibilité.");
+              console.error("::error::Aucun runtime BERSA actif mais le endpoint ne signale pas son indisponibilité.");
               process.exit(1);
             }
-            const edgeConfigured = health.diagnostics?.edgeConfigured === true;
             appendFileSync(output, "private_configured=false\n");
             appendFileSync(output, "edge_configured=" + String(edgeConfigured) + "\n");
             console.log(edgeConfigured
               ? "OK : Worker accessible et fonction Supabase Edge configurée ; aucun modèle validé n'est encore actif."
-              : "OK : Worker accessible ; aucun moteur privé configuré, le chat expérimental doit être testé séparément.");
+              : "OK : Worker accessible ; aucun runtime BERSA configuré.");
           }
           NODE
 
