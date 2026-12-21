@@ -21,6 +21,8 @@ export interface BersaModelConfig {
   readonly parameterDtype: "float32";
 }
 
+// Every trained artifact must match this exact profile. Older MICRO candidates
+// with a different tensor layout are retained for audit but cannot run here.
 export const BERSA_MICRO_CONFIG: BersaModelConfig = Object.freeze({
   name: "BERSA-MICRO",
   architecture: "decoder-only-transformer",
