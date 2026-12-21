@@ -151,3 +151,23 @@ Un utilitaire pur `splitTextblockPreservingMarks` commence à tester le fraction
 
 
 Le prototype `WriterPageNode` est désormais limité à `paragraph+` pour empêcher explicitement l'imbrication récursive de feuilles. Ce choix est intentionnellement restrictif : les tableaux, images, listes et autres blocs ne sont pas encore certifiés dans les feuilles indépendantes. Ils ne seront ajoutés qu'après vérification de leur schéma et de leurs comportements d'édition.
+
+
+## Diagnostic complémentaire du rendu actuel (branche de production)
+
+Le code de production confirme que le papier visible n'est pas encore une collection de feuilles indépendantes :
+
+- `HomeEditor` monte un seul `EditorContent` et un seul élément ProseMirror `.home-ai-sheet`.
+- Les règles CSS appliquent au même élément une largeur A4, une hauteur minimale A4, un fond blanc et des marges internes.
+- `AutoPages` mesure les blocs et injecte des `Decoration.widget` non éditables (`.auto-page-gap`) dans ce flux unique. Les séparations sont donc des espaces de mise en page, pas des feuilles possédant chacune leur propre contenu.
+- `WriterPaper` superpose les en-têtes, pieds, notes et numéros de page dans `.writer-margin-layer`, à partir du compteur `data-pages`. Cette couche ne transforme pas le contenu en feuilles éditables.
+
+Ce diagnostic explique pourquoi augmenter la hauteur du papier ou multiplier les surfaces blanches ne résout pas le problème : cela conserve le flux unique et peut créer l'impression d'un espace blanc parasite. La conversion doit remplacer progressivement les widgets d'espacement par des unités de page cohérentes, sans monter plusieurs éditeurs indépendants ni perdre la sélection globale.
+
+### Primitive de retour des paragraphes
+
+Le module expérimental expose maintenant deux opérations complémentaires :
+- `splitTextblockPreservingMarks` divise un bloc textuel en conservant type, attributs et marques inline.
+- `joinTextblockFragments` reconstitue le bloc d'origine seulement si les deux fragments ont un balisage compatible.
+
+Les tests couvrent le round-trip d'un paragraphe avec gras/italique, la conservation des attributs d'un titre et le refus de recoller deux titres de niveaux différents. Cela ne constitue pas encore une pagination automatique ni une exportation DOCX fidèle ; il manque notamment un identifiant de continuation persistant et des tests sur liens, notes, tableaux, images et undo/redo.
