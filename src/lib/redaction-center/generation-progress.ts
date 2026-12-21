@@ -193,8 +193,12 @@ function part(id: string, title: string, weight: number, kind: GenerationPart['k
   return { id, title, weight, kind, content: '', completed: false, outline };
 }
 
+export function requiresDocumentResearch(modelId: string): boolean {
+  return /memoire|these|dissertation|travail_pratique|art_scientifique|revue_litterature|protocole_recherche|etude_cas|projet_recherche|rapport_stage|rapport_pro|rapport_activite|business_plan|contrat_|statuts_|mise_en_demeure|proces_verbal_ag|ebook_livre/i.test(modelId);
+}
+
 export function initialParts(data: GenerationFormData): GenerationPart[] {
-  const researchRequired = /memoire|these|dissertation|travail_pratique|art_scientifique|revue_litterature|protocole_recherche|etude_cas|projet_recherche|rapport_stage|rapport_pro|rapport_activite|business_plan|contrat_|statuts_|mise_en_demeure|proces_verbal_ag|ebook_livre/i.test(data.modelId);
+  const researchRequired = requiresDocumentResearch(data.modelId);
   return [
     part('analysis', 'Analyse du sujet', 5, 'analysis'),
     ...(researchRequired ? [part('research', 'Recherche documentaire', 10, 'research')] : []),
