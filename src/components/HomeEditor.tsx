@@ -516,34 +516,69 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (layout) { const { version, ...savedSettings } = layout; setSettings(current => ({ ...current, ...savedSettings, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || "1.15" } as PageSettings)); }
   };
     
-  // Enregistrement automatique en ligne (compte connecté), toutes les 20 secondes si le texte a changé
+  // Enregistrement cloud différé après les modifications, avec un filet de sécurité périodique.
   const lastCloud = useRef("");
   const cloudSaveInFlight = useRef(false);
   useEffect(() => {
     if (!editor) return;
-    const t = setInterval(async () => {
-      if (cloudSaveInFlight.current) return;
+    let saveTimer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+    let pendingSave = false;
+
+    const scheduleCloudSave = (delay = 3500) => {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        saveTimer = undefined;
+        void persistCloud();
+      }, delay);
+    };
+
+    const persistCloud = async () => {
+      if (disposed) return;
+      if (cloudSaveInFlight.current) { pendingSave = true; return; }
       cloudSaveInFlight.current = true;
+      pendingSave = false;
       try {
         const baseHtml = attachLayout(editor.getHTML(), layoutOf());
-        const html = sourceFilePath ? baseHtml + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="pdf"></span>' : baseHtml;
+        const html = sourceFilePath
+          ? baseHtml + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="pdf"></span>'
+          : baseHtml;
         if (!editor.getText().trim() || html === lastCloud.current) return;
         const { data: u } = await supabase.auth.getUser();
         if (!u.user) { setCloudState("Hors ligne : non connecté"); return; }
         setCloudState("Enregistrement en ligne…");
-        const row = { title: withDocumentExtension(docFileName, "docx").slice(0, 200), content: html, category: "general", word_count: editor.getText().trim().split(/\s+/).length };
+        const row = {
+          title: withDocumentExtension(docFileName, "docx").slice(0, 200),
+          content: html,
+          category: "general",
+          word_count: editor.getText().trim().split(/\\s+/).filter(Boolean).length,
+        };
         const res = cloudId
-          ? await supabase.from("user_docs").update(row).eq("id", cloudId).select("id").single()
+          ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).select("id").single()
           : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
         if (res.error || !res.data) { setCloudState("Échec de l'enregistrement en ligne"); return; }
-        lastCloud.current = html; setCloudId(res.data.id);
+        lastCloud.current = html;
+        setCloudId(res.data.id);
         setCloudState(`Enregistré en ligne à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`);
       } catch {
         setCloudState("Échec de l'enregistrement en ligne");
       } finally {
         cloudSaveInFlight.current = false;
-      }    }, 20000);
-    return () => clearInterval(t);
+        if (pendingSave && !disposed) scheduleCloudSave(1200);
+      }
+    };
+
+    const onUpdate = () => scheduleCloudSave();
+    editor.on("update", onUpdate);
+    const safetyTimer = setInterval(() => scheduleCloudSave(0), 20000);
+    scheduleCloudSave(20000);
+
+    return () => {
+      disposed = true;
+      if (saveTimer) clearTimeout(saveTimer);
+      clearInterval(safetyTimer);
+      editor.off("update", onUpdate);
+    };
   }, [editor, cloudId, docFileName, sourceFilePath, settings]);
 
   const saveVersion = async () => {
