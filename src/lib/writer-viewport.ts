@@ -15,10 +15,11 @@ export function displayZoomToScale(displayPercent: number, baseScale = MOBILE_BA
  * Calcul d'adaptation de la feuille à l'écran.
  * Conserve la compatibilité avec l'architecture A4 et les tests.
  */
-export type WriterPaperFormat = "A4" | "A5" | "Letter" | "A3" | "Legal";
+export type WriterPaperFormat = "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal";
 const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = {
   A4: [794, 1123],
   A5: [559, 559 * 210 / 148],
+  B5: [665, 945],
   Letter: [816, 1056],
   A3: [1123, 1123 * 420 / 297],
   Legal: [816, 1344],
@@ -38,7 +39,7 @@ export function writerTextFit(
   format: WriterPaperFormat = "A4"
 ) {
   const pageWidth = writerPageSize(format, orientation).width;
-  const multiplier = margin === "Étroites" ? 0.5 : margin === "Larges" ? 1.3 : 1;
+  const multiplier = margin === "Étroites" ? 0.5 : margin === "Larges" ? 1.4 : 1;
   const padding = 794 * 0.1189 * multiplier;
   const availableWidth = Math.max(280, width - 16);
   const scale = Math.min(1, availableWidth / (pageWidth - padding * 2));
