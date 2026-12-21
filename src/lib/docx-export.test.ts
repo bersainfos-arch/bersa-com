@@ -134,5 +134,28 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain("Cellule sur deux lignes");
     expect(xml).toContain("Ligne 2");
   });
+  it("gère une fusion verticale et horizontale combinée sans décaler les cellules suivantes", async () => {
+    const table = { type: "doc", content: [{ type: "table", content: [
+      { type: "tableRow", content: [
+        { type: "tableCell", attrs: { rowspan: 3, colspan: 2 }, content: [{ type: "paragraph", content: [{ type: "text", text: "Bloc fusionné" }] }] },
+        { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne A" }] }] },
+      ] },
+      { type: "tableRow", content: [
+        { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne B" }] }] },
+      ] },
+      { type: "tableRow", content: [
+        { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne C" }] }] },
+      ] },
+    ] }] };
+    const archive = await JSZip.loadAsync(buildDocxBytes(table));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:gridSpan w:val="2"/>');
+    expect(xml.match(/<w:vMerge w:val="restart"\/>/g)).toHaveLength(1);
+    expect(xml.match(/<w:vMerge w:val="continue"\/>/g)).toHaveLength(2);
+    expect(xml.indexOf("Colonne A")).toBeLessThan(xml.indexOf("Colonne B"));
+    expect(xml.indexOf("Colonne B")).toBeLessThan(xml.indexOf("Colonne C"));
+    expect(xml).toContain("Bloc fusionné");
+  });
+
 
 });
