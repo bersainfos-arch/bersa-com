@@ -4,6 +4,7 @@ import { decodeBersaArtifactManifest } from "./shared/artifact-store.ts";
 import { loadBersaRuntimeFromArtifacts } from "./shared/runtime-factory.ts";
 import { BersaModelRuntime } from "./shared/runtime.ts";
 import { decodeBersaTokenizer, type BersaTokenizer } from "./shared/tokenizer-runtime.ts";
+import { fitBersaMessagesToContext } from "./shared/context-window.ts";
 
 const MODEL_NAME = BERSA_MICRO_CONFIG.name;
 const MAX_ARTIFACT_BYTES = 32 * 1024 * 1024;
@@ -369,10 +370,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
       const loadStartedAt = Date.now();
       const engine = await getCandidateEngine(payload.versionId);
       const loadMilliseconds = Date.now() - loadStartedAt;
-      const promptTokenIds = [2, ...engine.tokenizer.encode(buildPrompt(messages))];
-      if (promptTokenIds.length > BERSA_MICRO_CONFIG.maximumSequenceLength) {
-        return jsonResponse({ error: "Prompt exceeds the BERSA-MICRO context window." }, 413);
+      const fittedMessages = fitBersaMessagesToContext(
+        messages,
+        BERSA_MICRO_CONFIG.maximumSequenceLength,
+        (candidate) => 1 + engine.tokenizer.encode(buildPrompt(candidate)).length,
+      );
+      if (!fittedMessages) {
+        return jsonResponse({ error: "System instructions and the latest message exceed the BERSA-MICRO context window." }, 413);
       }
+      const promptTokenIds = [2, ...engine.tokenizer.encode(buildPrompt(fittedMessages))];
       const options = generationOptions(
         engine.tokenizer,
         Math.min(MAX_NEW_TOKENS, Number(payload.maxTokens) || 32),
@@ -456,10 +462,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (!activeVersionId) return jsonResponse({ error: "No independently validated BERSA-MICRO version is active." }, 503);
     const messages = validateMessages(payload.messages);
     const engine = await getActiveEngine(activeVersionId);
-    const promptTokenIds = [2, ...engine.tokenizer.encode(buildPrompt(messages))];
-    if (promptTokenIds.length > BERSA_MICRO_CONFIG.maximumSequenceLength) {
-      return jsonResponse({ error: "Conversation exceeds the BERSA-MICRO context window." }, 413);
+    const fittedMessages = fitBersaMessagesToContext(
+      messages,
+      BERSA_MICRO_CONFIG.maximumSequenceLength,
+      (candidate) => 1 + engine.tokenizer.encode(buildPrompt(candidate)).length,
+    );
+    if (!fittedMessages) {
+      return jsonResponse({ error: "System instructions and the latest message exceed the BERSA-MICRO context window." }, 413);
     }
+    const promptTokenIds = [2, ...engine.tokenizer.encode(buildPrompt(fittedMessages))];
     const options = generationOptions(engine.tokenizer, payload.maxTokens, payload.temperature);
     let cancelled = false;
     let iterator: AsyncGenerator<{ tokenId: number }, unknown, unknown> | null = null;
