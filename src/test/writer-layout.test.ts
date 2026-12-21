@@ -4,11 +4,30 @@ import StarterKit from "@tiptap/starter-kit";
 import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks } from "@/lib/editor-pagination";
-import { fitImageToPage } from "@/lib/pdf-export";
+import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
 const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, Bookmark, Footnote], content: "<p>Bonjour Bersa</p>" });
+describe("sauts de page PDF Writer", () => {
+  it("n’ajoute pas de page vide après un saut final", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<p>Texte</p><div class='page-break'></div>  ";
+    expect(hasContentAfterPageBreak(Array.from(root.childNodes), 1)).toBe(false);
+  });
+  it("conserve un saut manuel lorsqu’un contenu suit", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<p>Texte</p><div class='page-break'></div><p>Suite</p>";
+    expect(hasContentAfterPageBreak(Array.from(root.childNodes), 1)).toBe(true);
+  });
+  it("ignore les sauts consécutifs finaux sans fabriquer de pages blanches", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<p>Texte</p><div class='page-break'></div><div data-type='page-break'></div>";
+    expect(hasContentAfterPageBreak(Array.from(root.childNodes), 1)).toBe(false);
+    expect(hasContentAfterPageBreak(Array.from(root.childNodes), 2)).toBe(false);
+  });
+});
+
 describe("images dans les pages PDF Writer", () => {
   it("conserve le ratio et réduit une image trop haute à la zone imprimable", () => {
     const fitted = fitImageToPage(1200, 2400, 600, 900);
