@@ -26,7 +26,7 @@ describe("document format recognition for file-card icons", () => {
     expect(getDocumentFormat("rapport.pdf", "cv")).toBe("pdf");
   });
 
-  it("uses the neutral document icon for unknown formats", () => {
-    expect(getDocumentFormat("document sans extension")).toBe("document");
+  it("uses the text-file icon for BERSA editor documents without an extension", () => {
+    expect(getDocumentFormat("document sans extension")).toBe("text");
   });
 });
