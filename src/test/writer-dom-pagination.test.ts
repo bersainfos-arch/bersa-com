@@ -6,7 +6,9 @@ import { writerPageGeometry } from "@/lib/writer-viewport";
 
 const geometry = writerPageGeometry("A4", "Portrait");
 const fakeEditor = (root: HTMLElement) => ({
+  getText: () => "",
   view: {
+    state: { doc: { textBetween: () => "" } },
     dom: root,
     posAtDOM: (node: Node, offset: number) => {
       const element = node instanceof HTMLElement ? node : node.parentElement;
