@@ -554,9 +554,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   };
 
   const handleOpenLocalFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-      if (!(await verifyStandardAccess("enregistrer"))) return;
-    if (!file || !editor) return;
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file || !editor) { input.value = ""; return; }
+    if (!(await verifyStandardAccess("enregistrer"))) { input.value = ""; return; }
     try {
       const result = await importDocumentFile(file);
       editor.commands.setContent(result.html);
@@ -568,12 +569,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       setCloudId(null);
       lastCloud.current = "";
       setSourceFilePath("");
-      toast.success(`« ${file.name} » ouvert dans l'atelier pour retouche.`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Impossible d'ouvrir ce document.");
-    } finally {
-      e.target.value = "";
-    }
+      toast.success(`Document « ${file.name} » ouvert dans BERSA Writer.`);
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Impossible d’ouvrir ce fichier."); }
+    finally { input.value = ""; }
   };
 
   // Navigation fluide entre l'appel et la note
