@@ -1301,6 +1301,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   max-width: 100% !important;
 }
 .home-editor .bersa-writer-workspace.view-lecture .home-paper-content {
+  zoom: 1 !important;
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
