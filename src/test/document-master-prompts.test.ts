@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getDocumentMasterPrompt } from '@/lib/redaction-center/academic-prompts';
+import { getDocumentMasterPrompt, getDocumentStructurePrompt } from '@/lib/redaction-center/academic-prompts';
 
 describe('bibliothèque de prompts maîtres BERSA', () => {
   it('charge le prompt complet de thèse et les deux niveaux de mémoire', () => {
@@ -32,6 +32,15 @@ describe('bibliothèque de prompts maîtres BERSA', () => {
     expect(getDocumentMasterPrompt('contrat_prestation', '', 'juridique')).toContain('DOCUMENT JURIDIQUE');
     expect(getDocumentMasterPrompt('syllabus')).toContain('SUPPORT PÉDAGOGIQUE');
     expect(getDocumentMasterPrompt('rapport_recherche')).toContain('RAPPORT D’ÉTUDE');
+  });
+
+  it('construit des plans adaptés aux alias de documents et au genre scientifique', () => {
+    expect(getDocumentStructurePrompt('article_scientifique', 'Étude de terrain')).toContain('article scientifique');
+    expect(getDocumentStructurePrompt('projet-protocole-recherche', 'Étude')).toContain('Projet/protocole');
+    expect(getDocumentStructurePrompt('lettre_mission', 'Mission', '', 'administratif')).toContain('document administratif');
+    expect(getDocumentStructurePrompt('contrat_prestation', 'Contrat', '', 'juridique')).toContain('document juridique');
+    expect(getDocumentStructurePrompt('syllabus', 'Cours')).toContain('support pédagogique');
+    expect(getDocumentStructurePrompt('rapport-stage', 'Stage')).toContain('Rapport de stage');
   });
 
   it('ne charge pas arbitrairement un prompt pour un type inconnu', () => {
