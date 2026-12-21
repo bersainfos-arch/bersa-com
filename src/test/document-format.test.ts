@@ -26,7 +26,18 @@ describe("document format recognition for file-card icons", () => {
     expect(getDocumentFormat("rapport.pdf", "cv")).toBe("pdf");
   });
 
-  it("uses the text-file icon for BERSA editor documents without an extension", () => {
-    expect(getDocumentFormat("document sans extension")).toBe("text");
+  it("recognizes extensionless BERSA rich-text editor documents as Word", () => {
+    expect(getStoredDocumentFormat("Mon rapport", "<p>Contenu rédigé dans l'éditeur BERSA</p>")).toBe("word");
+    expect(getStoredDocumentFormat("Mon rapport", "<div><h1>Titre</h1><p>Texte</p></div>")).toBe("word");
+  });
+
+  it("keeps explicit file extensions ahead of the editor storage representation", () => {
+    expect(getStoredDocumentFormat("page.html", "<p>Page</p>")).toBe("code");
+    expect(getStoredDocumentFormat("lettre.docx", "<p>Document</p>")).toBe("word");
+    expect(getStoredDocumentFormat("notes.txt", "<p>Document</p>")).toBe("text");
+  });
+
+  it("keeps plain extensionless text as text", () => {
+    expect(getStoredDocumentFormat("Notes", "Quelques mots sans balises")).toBe("text");
   });
 });
