@@ -998,6 +998,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (confirm("Créer un nouveau document vierge ? Les modifications non enregistrées seront effacées.")) {
         editor.commands.setContent("<p></p>");
         setDocFileName("Mon_Document_BERSA");
+        setCloudId(null);
+        lastCloud.current = "";
+        setSourceFilePath("");
+        const uid = currentEditorUserId.current;
+        if (uid) localStorage.removeItem("bersa_current_draft_" + uid);
         toast.success("Feuille blanche A4 prête.");
       }
     },
@@ -1042,6 +1047,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (confirm("Supprimer ce document de la feuille ? Cette action est définitive.")) {
         editor.commands.setContent("<p></p>");
         setDocFileName("Mon_Document_BERSA");
+         setCloudId(null);
+         lastCloud.current = "";
+         setSourceFilePath("");
+         try { const uid = currentEditorUserId.current; if (uid) localStorage.removeItem("bersa_current_draft_" + uid); } catch {}
         try { localStorage.removeItem("bersa-home-draft"); } catch {}
         toast.success("Document supprimé.");
       }
