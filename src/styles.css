@@ -1830,3 +1830,117 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .writer-dock-quick svg { width: 14px; height: 14px; }
   .writer-dock-ai, .writer-dock-tools { padding-inline: 6px !important; }
 }
+
+
+/* BERSA Writer — quatre fenêtres principales en grille tactile équilibrée. */
+.home-editor .writer-bottom-dock-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 4px;
+  min-height: 50px;
+}
+.home-editor .writer-dock-tile {
+  box-sizing: border-box;
+  display: flex !important;
+  min-width: 0;
+  min-height: 48px;
+  max-height: 50px;
+  padding: 2px 1px !important;
+  margin: 0 !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 1px solid #a9bfd8 !important;
+  border-radius: 10px !important;
+  background: #f8fbff !important;
+  color: #23466d !important;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.home-editor .writer-dock-tile > span {
+  display: block !important;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+.home-editor .writer-dock-tile-icon {
+  display: block;
+  width: 25px;
+  height: 25px;
+  max-width: 100%;
+  flex: 0 0 auto;
+  stroke-width: 2.25;
+}
+.home-editor .writer-dock-ai {
+  justify-self: stretch;
+  background: #fff4d6 !important;
+  color: #704b00 !important;
+}
+.home-editor .writer-dock-ai-icon { width: 27px; height: 27px; color: #c78308; }
+.home-editor .writer-dock-styles { background: #f3efff !important; color: #5b3b91 !important; }
+.home-editor .writer-dock-insert { background: #e8f6ef !important; color: #17633e !important; }
+.home-editor .writer-dock-tools { justify-self: stretch; background: #c5d9ef !important; color: #173c68 !important; }
+.home-editor .writer-dock-tools-icon { width: 28px; height: 28px; }
+.home-editor .writer-dock-tile.active {
+  border-color: #244f7d !important;
+  background: #244f7d !important;
+  color: #fff !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
+}
+.home-editor .writer-dock-tile.active .writer-dock-tile-icon { color: #fff; }
+.home-editor .writer-dock-quick-panel {
+  gap: 6px;
+  padding: 8px;
+  max-height: min(34dvh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.home-editor .writer-dock-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  color: #284765;
+  font-size: 12px;
+  font-weight: 750;
+}
+.home-editor .writer-dock-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.home-editor .writer-dock-action {
+  min-width: 0;
+  min-height: 38px;
+  padding: 5px 6px !important;
+  white-space: normal;
+  line-height: 1.15;
+  text-align: center;
+}
+.home-editor .writer-dock-action span { overflow-wrap: anywhere; }
+.home-editor .writer-dock-style-list { gap: 5px; }
+.home-editor .writer-dock-style-list > button {
+  min-height: 36px;
+  padding: 5px 9px;
+  flex: 1 1 auto;
+}
+.home-editor .writer-dock-ribbon {
+  max-height: min(36dvh, 330px);
+  border-radius: 10px 10px 4px 4px;
+  background: #f8fbff;
+}
+.home-editor .writer-dock-ribbon-insert .writer-ribbon-tab[aria-pressed="false"] { opacity: .82; }
+@media (max-width: 390px) {
+  .home-editor .writer-bottom-dock-bar { gap: 3px; min-height: 50px; }
+  .home-editor .writer-dock-tile { min-height: 48px; padding-inline: 0 !important; border-radius: 8px !important; }
+  .home-editor .writer-dock-tile-icon { width: 24px; height: 24px; }
+  .home-editor .writer-dock-ai-icon, .home-editor .writer-dock-tools-icon { width: 26px; height: 26px; }
+  .home-editor .writer-dock-tile > span { font-size: 9.5px; }
+  .home-editor .writer-dock-action-grid { gap: 4px; }
+}
