@@ -23,7 +23,8 @@ import {
   streamBersaDossierJsonlChunks,
   type BersaStreamingJsonlOptions,
 } from "./dossier-jsonl-stream";
-import type { BersaJsonlCorpusInput } from "./dossier-jsonl";\nimport { BERSA_MAX_DOCUMENT_CHARACTERS } from "./document-limits";
+import type { BersaJsonlCorpusInput } from "./dossier-jsonl";
+import { BERSA_MAX_DOCUMENT_CHARACTERS } from "./document-limits";
 
 export interface BersaJsonlStoreIngestionOptions extends BersaStreamingJsonlOptions {
   readonly store: BersaArtifactStore;
