@@ -123,7 +123,7 @@ export const AutoPages = Extension.create({
                   const columns = Math.max(1, ...Array.from({ length: node.childCount }, (_, index) => {
                     const row = node.child(index);
                     let count = 0;
-                    row.forEach(cell => { count += Math.max(1, Number(cell.attrs.colspan) || 1); });
+                    row.forEach(cell => { count += Math.max(1, Number(cell.attrs["colspan"]) || 1); });
                     return count;
                   }));
                   rowLayout.breaks.forEach(point => {
