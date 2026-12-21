@@ -309,7 +309,7 @@ export async function promoteBersaModelVersion(
   const candidate = await readVersion(store, versionId);
   if (candidate.status !== "validated" || !candidate.validation?.passed
     || candidate.validation.promotionEligible !== true) {
-    throw new Error("BERSA promotion requires a validated candidate and an explicit passing model-quality gate.");
+    throw new Error("Only a validated BERSA model version with an explicit passing model-quality gate can be promoted.");
   }
   validatePassingReport(candidate.validation);
   validateTimestamp(changedAt, "Activation timestamp");
