@@ -27,6 +27,18 @@ describe("fragments de paragraphes Writer", () => {
     expect(split.before.child(1).marks.map(mark => mark.type.name)).toContain("italic");
     expect(split.after.child(0).marks.map(mark => mark.type.name)).toContain("italic");
     expect(split.before.copy(split.before.content.append(split.after.content)).eq(paragraph)).toBe(true);
+
+    const heading = editor.schema.nodes["heading"]!.create(
+      { level: 2 },
+      editor.schema.text("Titre continu", [editor.schema.marks["bold"]!.create()]),
+    );
+    const headingSplit = splitTextblockPreservingMarks(heading, 5);
+    expect(headingSplit.before.type).toBe(heading.type);
+    expect(headingSplit.after.type).toBe(heading.type);
+    expect(headingSplit.before.attrs).toEqual({ ...heading.attrs });
+    expect(headingSplit.after.attrs).toEqual({ ...heading.attrs });
+    expect(headingSplit.before.textContent + headingSplit.after.textContent).toBe("Titre continu");
+    expect(headingSplit.after.firstChild?.marks.map(mark => mark.type.name)).toContain("bold");
   });
 
   it("refuse les positions hors bloc et les blocs non textuels", () => {
