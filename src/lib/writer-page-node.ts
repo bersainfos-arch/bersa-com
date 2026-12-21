@@ -9,12 +9,13 @@ import { Node, mergeAttributes } from "@tiptap/core";
  */
 export const WriterPageNode = Node.create({
   name: "writerPage",
-  group: "block",
-  // Prototype volontairement limité aux paragraphes : évite qu’une page
-  // puisse contenir récursivement une autre page via le groupe "block".
-  // paragraph* autorise une feuille momentanément vide après une suppression
-  // totale, sans forcer ProseMirror à retirer son conteneur de page.
-  content: "paragraph*",
+  // Groupe dédié : les pages sont admises à la racine du document Writer,
+  // mais ne sont pas elles-mêmes des blocs insérables dans une autre page.
+  group: "writerPage",
+  // Tous les blocs du document sont autorisés (paragraphes, titres, listes,
+  // citations, code, tableaux/images lorsque leurs extensions sont présentes).
+  // block* conserve aussi la possibilité d’une feuille vide après suppression.
+  content: "block*",
   defining: true,
   // Les frontières de page restent traversables par les commandes de sélection
   // et de suppression : ProseMirror peut alors normaliser une suppression
