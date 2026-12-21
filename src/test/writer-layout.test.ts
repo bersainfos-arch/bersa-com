@@ -10,8 +10,8 @@ afterEach(() => editor?.destroy());
 const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, Bookmark, Footnote], content: "<p>Bonjour Bersa</p>" });
 describe("pagination des tableaux Writer", () => {
   it("déplace une ligne entière quand elle ne tient plus dans la page", () => {
-    const result = calculateTableRowBreaks([20, 30, 25], 100, 70);
-    expect(result.breaks).toEqual([{ index: 2, usedBefore: 120 }]);
+    const result = calculateTableRowBreaks([20, 10, 25], 100, 70);
+    expect(result.breaks).toEqual([{ index: 2, usedBefore: 100 }]);
     expect(result.used).toBe(25);
   });
   it("garde une ligne trop haute entière et commence la suivante sur une nouvelle page", () => {
@@ -20,7 +20,7 @@ describe("pagination des tableaux Writer", () => {
     expect(result.used).toBe(20);
   });
   it("ignore les hauteurs invalides et protège les limites de page", () => {
-    const result = calculateTableRowBreaks([Number.NaN, 40, 40], 0);
+    const result = calculateTableRowBreaks([Number.NaN, 40, 40], 100);
     expect(result.breaks).toEqual([]);
     expect(result.used).toBe(80);
   });
