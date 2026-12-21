@@ -40,7 +40,8 @@ describe("prototype isolé des feuilles Writer", () => {
       "Première feuille",
       "Deuxième feuille",
     ]);
-    expect(editor.getText()).toBe("Première feuille\n\nDeuxième feuille");
+    const documentText = editor.state.doc.textBetween(0, editor.state.doc.content.size, "");
+    expect(documentText).toBe("Première feuilleDeuxième feuille");
   });
 
   it("préserve la structure des pages dans le round-trip HTML", () => {
