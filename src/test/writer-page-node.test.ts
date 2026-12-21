@@ -142,7 +142,7 @@ describe("prototype isolé des feuilles Writer", () => {
     const element = document.createElement("div");
     editor = new Editor({
       element,
-      extensions: [StarterKit, WriterPageNode],
+      extensions: writerExtensions,
       content: {
         type: "doc",
         content: [
