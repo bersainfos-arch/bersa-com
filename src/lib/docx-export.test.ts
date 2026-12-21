@@ -83,4 +83,15 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain("<w:pgBorders");
     expect(xml).toContain('<w:background w:color="FFF3CD"/>');
   });
+  it("répète la ligne d’en-tête des tableaux et garde chaque ligne entière", async () => {
+    const table = { type: "doc", content: [{ type: "table", content: [
+      { type: "tableRow", content: [{ type: "tableHeader", content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne" }] }] }] },
+      { type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Valeur" }] }] }] },
+    ] }] };
+    const archive = await JSZip.loadAsync(buildDocxBytes(table));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:tblHeader w:val="true"/>');
+    expect(xml.match(/<w:cantSplit\/>/g)).toHaveLength(2);
+  });
+
 });
