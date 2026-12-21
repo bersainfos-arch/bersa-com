@@ -145,9 +145,14 @@ async function loadEngine(versionId: string, expectedStatus: "candidate" | "acti
     throw new Error("BERSA model manifest is missing or its SHA-256 is invalid.");
   }
   const manifest = decodeBersaArtifactManifest(manifestBytes);
-  if (manifest.modelName !== MODEL_NAME
-    || manifest.totalParameterCount !== countBersaParameters(BERSA_MICRO_CONFIG).total) {
-    throw new Error("BERSA model manifest does not match the Micro architecture.");
+  const expectedParameterCount = countBersaParameters(BERSA_MICRO_CONFIG).total;
+  if (manifest.modelName !== MODEL_NAME || manifest.totalParameterCount !== expectedParameterCount) {
+    throw new Error(
+      "BERSA model manifest mismatch: model=" + manifest.modelName
+      + ", parameters=" + manifest.totalParameterCount
+      + ", expectedModel=" + MODEL_NAME
+      + ", expectedParameters=" + expectedParameterCount + ".",
+    );
   }
 
   const tokenizerBytes = await artifactStore.get(`${version.artifactPrefix}/tokenizer.json`);
