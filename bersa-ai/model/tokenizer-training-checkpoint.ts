@@ -10,12 +10,14 @@ import type {
   BersaTokenizerSegmentFrequency,
 } from "./tokenizer";
 
+const TOKENIZER_CORPUS_FINGERPRINT = /^[0-9a-f]{16}(?::chat-format-v1)?$/;
+
 function validateCheckpoint(value: unknown): BersaTokenizerTrainingCheckpoint {
   if (!value || typeof value !== "object") throw new Error("Invalid BERSA tokenizer training checkpoint.");
   const checkpoint = value as BersaTokenizerTrainingCheckpoint;
   if (checkpoint.formatVersion !== 1
     || typeof checkpoint.corpusFingerprint !== "string"
-    || !/^[0-9a-f]{16}$/.test(checkpoint.corpusFingerprint)
+    || !TOKENIZER_CORPUS_FINGERPRINT.test(checkpoint.corpusFingerprint)
     || !Number.isSafeInteger(checkpoint.vocabularyLimit)
     || checkpoint.vocabularyLimit < 5
     || !Array.isArray(checkpoint.merges)) {
@@ -42,7 +44,7 @@ export function createBersaTokenizerCheckpointAdapter(
   const statisticsPrefix = prefix + "/statistics";
   return {
     async loadStatistics(corpusFingerprint, maximumUniqueSegments) {
-      if (!/^[0-9a-f]{16}$/.test(corpusFingerprint)) throw new Error("Invalid tokenizer statistics fingerprint.");
+      if (!TOKENIZER_CORPUS_FINGERPRINT.test(corpusFingerprint)) throw new Error("Invalid tokenizer statistics fingerprint.");
       const manifestKey = statisticsPrefix + "/" + corpusFingerprint + "/manifest.json";
       const manifestBytes = await store.get(manifestKey);
       if (!manifestBytes) return null;
