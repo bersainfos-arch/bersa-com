@@ -873,6 +873,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
     width: 100%;
     max-width: 100%;
   }
+  .writer-select-row > span {
+    display: inline;
+    white-space: nowrap;
+  }
   .writer-home-tools,
   .writer-insert-tools {
     width: 100%;
