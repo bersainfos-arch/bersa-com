@@ -501,8 +501,8 @@ function CvStudio() {
   if (sel) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-6xl p-3 pb-24">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mx-auto max-w-6xl px-2 pb-20 pt-2">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <Button variant="outline" size="sm" onClick={() => setSel(null)}>
               <BackGlyph className="h-4 w-4" /> Retour aux modèles
             </Button>
@@ -517,7 +517,7 @@ function CvStudio() {
           </div>
 
           {/* Stepper de navigation par rubriques */}
-          <div className="mb-3 flex items-center gap-1 overflow-x-auto pb-1 text-xs">
+          <div className="mb-2 flex items-center gap-1 overflow-x-auto pb-1 text-xs">
             {WIZARD_STEPS.map((s) => (
               <button
                 key={s.id}
@@ -533,10 +533,10 @@ function CvStudio() {
             ))}
           </div>
 
-          <div className={`grid min-w-0 gap-4 ${finalized ? "lg:grid-cols-[400px_1fr]" : "max-w-lg mx-auto"}`}>
+          <div className={`grid min-w-0 gap-3 ${finalized ? "lg:grid-cols-[400px_1fr]" : "max-w-lg mx-auto"}`}>
             {/* Colonne Formulaire Rubrique par Rubrique */}
-            <div className="min-w-0 space-y-3">
-              <div className="rounded-xl bg-white p-4">
+            <div className="min-w-0 space-y-2">
+              <div className="rounded-xl bg-white p-3">
                 <div className="mb-3 flex items-center justify-between border-b pb-2">
                   <h2 className="font-semibold text-lg">{WIZARD_STEPS[step - 1]?.label}</h2>
                   <div className="flex gap-1">
