@@ -45,11 +45,11 @@ export function getDocumentFormat(title: string, category?: string | null, mimeT
 // Une extension explicite reste prioritaire : un vrai fichier .html garde son icône HTML.
 export function getStoredDocumentFormat(title: string, content?: string | null): DocumentFormat {
   const explicit = getDocumentFormat(title);
-  const cleanTitle = ((title || "").trim().split(/[?#]/, 1)[0] ?? "").replace(/\\\\/g, "/");
-  const hasExtension = /\\.[a-z0-9]{1,8}$/i.test(cleanTitle);
+  const cleanTitle = ((title || "").trim().split(/[?#]/, 1)[0] ?? "").replace(/\\/g, "/");
+  const hasExtension = /\.[a-z0-9]{1,8}$/i.test(cleanTitle);
   if (hasExtension) return explicit;
   const body = (content || "").trim();
-  const isEditorHtml = /<(?:!doctype\\s+html|html|body|p|div|span|h[1-6]|table|ul|ol|section|article|blockquote)\\b/i.test(body);
+  const isEditorHtml = /<(?:!doctype\s+html|html|body|p|div|span|h[1-6]|table|ul|ol|section|article|blockquote)\b/i.test(body);
   return isEditorHtml ? "word" : explicit;
 }
 
