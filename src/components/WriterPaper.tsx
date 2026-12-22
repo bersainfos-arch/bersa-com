@@ -52,7 +52,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       top += parent.offsetTop;
       parent = parent.offsetParent as HTMLElement | null;
     }
-    return Math.min(layout.pages - 1, Math.max(0, Math.floor(top / (layout.height + 16))));
+    return Math.min(layout.pages - 1, Math.max(0, Math.floor(top / (layout.height + 10))));
   };
   
   useEffect(() => {
@@ -104,7 +104,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, layout.pages, footnotes]);
 
   const align = settings.pageNumberAlign || "center";
-  const pageSpacing = 16; // Espace régulier et net entre les pages A4
+  const pageSpacing = 10; // Séparation resserrée et uniforme entre les feuilles
 
   return <div ref={host} className="writer-paper-host">
     {children}
