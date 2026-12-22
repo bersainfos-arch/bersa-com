@@ -120,7 +120,7 @@ export const AutoPages = Extension.create({
               const width = pageElement?.offsetWidth || defaultWidth;
               const explicitHeight = Number(pageElement?.dataset["pageHeight"])
                 || parseFloat(pageElement?.style.getPropertyValue("--writer-page-height") || "0");
-              const pageHeight = explicitHeight > 0 ? explicitHeight : defaultHeight;
+              const pageHeight = explicitHeight > 0 ? explicitHeight : pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height || defaultHeight;
               const usable = usablePageContentHeight(pageHeight, topPadding, bottomPadding, noteReserve);
               let used = 0;
               if (pageIndex > 0) {
