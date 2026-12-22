@@ -6,6 +6,7 @@ import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode } from "@/lib/writer-page-node";
+import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -372,6 +373,52 @@ describe("prototype isolé des feuilles Writer", () => {
     expect(editor.view.dom.querySelector(".writer-page-node-content img")?.getAttribute("alt")).toBe("Image JSON");
     expect(editor.view.dom.querySelectorAll(".writer-page-node-content table tr")).toHaveLength(1);
     expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
+
+  it("charge une migration JSON historique dans le schéma multipage sans perte de contenu", () => {
+    const legacy = {
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Titre historique" }],
+        },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Texte accentué ", marks: [{ type: "bold" }] },
+            { type: "text", text: "et conservé" },
+          ],
+        },
+        {
+          type: "bulletList",
+          content: [{
+            type: "listItem",
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Élément imbriqué" }] }],
+          }],
+        },
+      ],
+    };
+    const migrated = normalizeWriterDocumentJson(legacy);
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: migrated,
+    });
+
+    expect(() => editor!.state.doc.check()).not.toThrow();
+    expect(editor.state.doc.childCount).toBe(1);
+    expect(editor.state.doc.firstChild?.type.name).toBe("writerPage");
+    expect(editor.state.doc.firstChild?.childCount).toBe(3);
+    expect(editor.state.doc.textContent).toBe("Titre historiqueTexte accentué et conservéÉlément imbriqué");
+    expect(editor.state.doc.firstChild?.child(1).firstChild?.marks.map(mark => mark.type.name)).toContain("bold");
+
+    const saved = editor.getJSON();
+    expect(saved.content?.[0]?.type).toBe("writerPage");
+    expect(saved.content?.[0]?.content?.[2]?.type).toBe("bulletList");
+    expect(editor.getHTML()).toContain('data-writer-page=""');
   });
 
 });
