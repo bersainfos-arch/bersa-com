@@ -7,6 +7,17 @@ let pendingFile: File | null = null;
 export function queueDocumentFile(file: File) { pendingFile = file; }
 export function takeDocumentFile() { const file = pendingFile; pendingFile = null; return file; }
 
+export function attachSourceFileReference(html: string, path: string, format: string) {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const marker = parsed.createElement("span");
+  marker.hidden = true;
+  marker.setAttribute("data-bersa-source-path", path);
+  marker.setAttribute("data-bersa-source-format", format);
+  const page = parsed.body.querySelector("section[data-writer-page]");
+  (page ?? parsed.body).appendChild(marker);
+  return parsed.body.innerHTML;
+}
+
 export function sanitizeDocumentHtml(html: string) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   doc.querySelectorAll("script,iframe,object,embed,form,input,button,link,meta").forEach(el => el.remove());
