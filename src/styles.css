@@ -2819,3 +2819,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
     --editor-desk: transparent !important;
   }
 }
+
+/* BERSA Writer — impression à l'échelle réelle.
+   Le format est défini par @page ; les marges sont déjà intégrées au papier
+   par son padding. La couleur choisie remplit chaque feuille, sans repeindre le bureau. */
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    background: var(--writer-print-page-color, #ffffff) !important;
+    background-color: var(--writer-print-page-color, #ffffff) !important;
+    background-image: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
