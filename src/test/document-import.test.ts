@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attachSourceFileReference, preserveDocxPageBreaks, readDocxPageLayout } from "@/lib/document-import";
+import { attachSourceFileReference, preserveDocxPageBreaks, preserveHtmlPageBreaks, readDocxPageLayout, readHtmlPageLayout, sanitizeDocumentHtml } from "@/lib/document-import";
 
 describe("importation fidèle des réglages et coupures de documents", () => {
   it("lit le format, l'orientation, les marges et la couleur de page d'un DOCX", () => {
@@ -50,4 +50,18 @@ describe("importation fidèle des réglages et coupures de documents", () => {
     const parsed = new DOMParser().parseFromString(result, "text/html");
     expect(parsed.body.querySelector(".page-break")?.nextElementSibling?.textContent).toBe("Après");
   });
+  it("récupère les dimensions et marges CSS d'une page HTML importée", () => {
+    const html = `<html><head><style>@page { size: A4 landscape; margin: 1in 0.5in; }</style></head><body><p>Texte</p></body></html>`;
+    expect(readHtmlPageLayout(html)).toMatchObject({ format: "A4", orientation: "Paysage", margin: "Étroites" });
+  });
+
+  it("applique les styles sûrs des classes HTML et transforme les sauts CSS en coupures Writer", () => {
+    const source = `<html><head><style>.MsoNormal { font-family: Arial; font-size: 14pt; color: #123456; page-break-before: always; }</style></head><body><p class="MsoNormal">Texte mis en forme</p></body></html>`;
+    const sanitized = sanitizeDocumentHtml(source);
+    const parsed = new DOMParser().parseFromString(sanitized, "text/html");
+    expect(parsed.querySelector("p")?.getAttribute("style")).toContain("font-family: Arial");
+    const paged = new DOMParser().parseFromString(preserveHtmlPageBreaks(sanitized), "text/html");
+    expect(paged.querySelector(".page-break")?.nextElementSibling?.textContent).toBe("Texte mis en forme");
+  });
+
 });
