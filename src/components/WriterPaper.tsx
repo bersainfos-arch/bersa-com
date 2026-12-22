@@ -52,7 +52,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       top += parent.offsetTop;
       parent = parent.offsetParent as HTMLElement | null;
     }
-    return Math.min(layout.pages - 1, Math.max(0, Math.floor(top / (layout.height + 10))));
+    return Math.min(layout.pages - 1, Math.max(0, Math.floor(top / (layout.height + 6))));
   };
   
   useEffect(() => {
