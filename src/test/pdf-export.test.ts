@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flattenWriterPageNodes } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
@@ -23,5 +23,29 @@ describe("préparation PDF des pages Writer", () => {
     const nodes = flattenWriterPageNodes(source);
     expect(nodes).toHaveLength(1);
     expect((nodes[0] as HTMLElement).textContent).toBe("Ancien document");
+  });
+});
+
+describe("géométrie et texte des pages PDF Writer", () => {
+  it("convertit les distances d'en-tête et de pied en pixels physiques", () => {
+    expect(distanceToPixels("1.25cm")).toBeCloseTo(47.24, 1);
+    expect(distanceToPixels("12.5mm")).toBeCloseTo(47.24, 1);
+    expect(distanceToPixels("0.5in")).toBe(48);
+  });
+
+  it("réserve les zones d'en-tête et de pied sans réduire les marges normales", () => {
+    expect(pageContentReserves(94, "1.25cm", "1.25cm")).toEqual({ top: 94, bottom: 94 });
+    expect(pageContentReserves(48, "1.25cm", "1.5cm")).toEqual({ top: 77.24409448818898, bottom: 86.69291338582677 });
+  });
+
+  it("découpe un paragraphe en conservant le texte et les marques inline", () => {
+    const paragraph = document.createElement("p");
+    paragraph.innerHTML = 'Avant <strong>texte important</strong> et fin.';
+    const parts = splitParagraphAtOffset(paragraph, 12);
+    expect(parts).not.toBeNull();
+    expect(parts?.[0].textContent).toBe("Avant texte i");
+    expect(parts?.[1].textContent).toBe("mportant et fin.");
+    expect(parts?.[0].querySelector("strong")?.textContent).toBe("texte i");
+    expect(parts?.[1].querySelector("strong")?.textContent).toBe("mportant");
   });
 });
