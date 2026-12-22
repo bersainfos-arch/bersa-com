@@ -81,6 +81,28 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     root.querySelectorAll<HTMLTextAreaElement>("textarea").forEach(autoGrow);
   }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, footnotes]);
 
+  useEffect(() => {
+    const root = host.current;
+    const workspace = root?.closest<HTMLElement>(".bersa-writer-workspace");
+    if (!root || !workspace) return;
+    const updateReservedAreas = () => {
+      const heightOf = (selector: string) => {
+        const fields = Array.from(root.querySelectorAll<HTMLTextAreaElement>(selector));
+        return Math.max(0, ...fields.map(field => Math.max(field.scrollHeight, field.offsetHeight)));
+      };
+      workspace.style.setProperty("--writer-header-height", `${heightOf(".writer-internal-header")}px`);
+      workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-footer-row textarea")}px`);
+    };
+    const observer = new ResizeObserver(updateReservedAreas);
+    root.querySelectorAll(".writer-internal-header, .writer-footer-row textarea").forEach(field => observer.observe(field));
+    updateReservedAreas();
+    return () => {
+      observer.disconnect();
+      workspace.style.removeProperty("--writer-header-height");
+      workspace.style.removeProperty("--writer-footer-height");
+    };
+  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, layout.pages]);
+
   const align = settings.pageNumberAlign || "center";
   const pageSpacing = 16; // Espace régulier et net entre les pages A4
 
