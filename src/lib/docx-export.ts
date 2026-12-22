@@ -87,11 +87,25 @@ const hex = (c?: string): string => {
   const g = (a: any, i: number) => String(a[i]); if (!c) return ""; const m = c.trim().match(/^#?([0-9a-f]{6})$/i) || c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (!m) { const r = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); return r ? [g(r,1), g(r,2), g(r,3)].map(n => Number(n).toString(16).padStart(2, "0")).join("").toUpperCase() : ""; } return (m.length === 4 ? g(m,1) + g(m,1) + g(m,2) + g(m,2) + g(m,3) + g(m,3) : g(m,1)).toUpperCase(); };
 const ptSize = (s?: string) => { if (!s) return 0; const n = parseFloat(s); if (!n) return 0; return Math.round((s.endsWith("px") ? n * 0.75 : n) * 2); };
 
-function runs(nodes: JNode[] = [], links: LinkRef[] = []): string {
+function parseBlockCss(style: unknown): Record<string, string> {
+  const parsed: Record<string, string> = {};
+  for (const declaration of String(style || "").split(";")) {
+    const separator = declaration.indexOf(":");
+    if (separator <= 0) continue;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const value = declaration.slice(separator + 1).trim();
+    if (value && !/(?:url\\s*\\(|expression\\s*\\(|javascript:|vbscript:)/i.test(value)) parsed[property] = value;
+  }
+  return parsed;
+}
+
+function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknown = ""): string {
+  const inherited = parseBlockCss(inheritedStyle);
   return nodes.map(n => {
     if (n.type === "hardBreak") return "<w:r><w:br/></w:r>";
     if (n.type === "footnote") return `<w:r><w:footnoteReference w:id="${Number(n.attrs?.number) || 1}"/></w:r>`;
     if (n.type !== "text" || !n.text) return "";
+    const textMark = (n.marks ?? []).find(mark => mark.type === "textStyle")?.attrs ?? {};
     let pr = ""; let link = "";
     for (const m of n.marks ?? []) {
       if (m.type === "bold") pr += "<w:b/>";
@@ -102,12 +116,21 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = []): string {
       else if (m.type === "superscript") pr += '<w:vertAlign w:val="superscript"/>';
       else if (m.type === "highlight") pr += `<w:shd w:val="clear" w:color="auto" w:fill="${hex(m.attrs?.color) || "FFFF00"}"/>`;
       else if (m.type === "link") link = m.attrs?.href ?? "";
-      else if (m.type === "textStyle") {
-        const c = hex(m.attrs?.color); if (c) pr += `<w:color w:val="${c}"/>`;
-        const f = m.attrs?.fontFamily?.split(",")[0]?.replace(/['"]/g, "").trim(); if (f) pr += `<w:rFonts w:ascii="${esc(f)}" w:hAnsi="${esc(f)}" w:cs="${esc(f)}"/>`;
-        const sz = ptSize(m.attrs?.fontSize); if (sz) pr += `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`;
-      }
     }
+    const color = hex(textMark.color || inherited.color);
+    const family = String(textMark.fontFamily || inherited["font-family"] || "").split(",")[0]?.replace(/['"]/g, "").trim();
+    const size = ptSize(String(textMark.fontSize || inherited["font-size"] || ""));
+    const bold = String(inherited["font-weight"] || "").toLowerCase();
+    const italic = String(inherited["font-style"] || "").toLowerCase();
+    const decoration = String(inherited["text-decoration"] || "").toLowerCase();
+    if (color) pr += `<w:color w:val="${color}"/>`;
+    if (family) pr += `<w:rFonts w:ascii="${esc(family)}" w:hAnsi="${esc(family)}" w:cs="${esc(family)}"/>`;
+    if (size) pr += `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>`;
+    if (!n.marks?.some(mark => mark.type === "bold") && (bold === "bold" || Number.parseInt(bold, 10) >= 600)) pr += "<w:b/>";
+    if (!n.marks?.some(mark => mark.type === "italic") && italic === "italic") pr += "<w:i/>";
+    if (!n.marks?.some(mark => mark.type === "underline") && decoration.includes("underline")) pr += '<w:u w:val="single"/>';
+    if (!n.marks?.some(mark => mark.type === "strike") && decoration.includes("line-through")) pr += "<w:strike/>";
+    if (String(inherited["font-variant"] || "").toLowerCase() === "small-caps") pr += "<w:smallCaps/>";
     const href = safeHyperlink(link);
     if (href) pr += '<w:color w:val="1D4ED8"/><w:u w:val="single"/>';
     const run = `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(n.text)}</w:t></w:r>`;
@@ -115,7 +138,6 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = []): string {
     return relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
   }).join("");
 }
-
 function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const al = n.attrs?.textAlign; const jc = al === "center" ? "center" : al === "right" ? "right" : al === "justify" ? "both" : "";
   const indent = Number(n.attrs?.indent) || 0;
