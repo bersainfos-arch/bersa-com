@@ -2316,7 +2316,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-width: var(--writer-page-width, 794px) !important;
   max-width: none !important;
   min-height: var(--writer-page-height, 1123px) !important;
-  margin: 0 0 16px !important;
+  margin: 0 0 6px !important;
   background: var(--writer-page-color, #fff) !important;
   background-image: none !important;
   color: var(--paper-ink, #111827) !important;
@@ -2440,7 +2440,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-width: var(--writer-page-width, 794px) !important;
   max-width: none !important;
   min-height: var(--writer-page-height, 1123px) !important;
-  margin: 0 0 16px !important;
+  margin: 0 0 6px !important;
   padding: calc(94px * var(--writer-margin-scale, 1)) !important;
   background: var(--writer-page-color, #fff) !important;
   color: var(--paper-ink, #111827) !important;
@@ -2536,7 +2536,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-height: var(--writer-page-height, 1123px) !important;
   height: auto !important;
   box-sizing: border-box !important;
-  margin: 0 0 16px !important;
+  margin: 0 0 6px !important;
   background: var(--writer-page-color, #ffffff) !important;
   background-color: var(--writer-page-color, #ffffff) !important;
   background-image: none !important;
@@ -2562,7 +2562,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* BERSA Writer — finition propre des feuilles.
-   Le séparateur est peint DANS la hauteur réservée par AutoPages (16 px en bas
+   Le séparateur est peint DANS la hauteur réservée par AutoPages (6 px en bas
    du vide restant). Aucun pseudo-élément ne doit dépasser ou recouvrir le papier. */
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   background-color: var(--writer-page-color, #fff) !important;
@@ -2580,8 +2580,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background-image: linear-gradient(
     to bottom,
     transparent 0,
-    transparent calc(100% - 16px),
-    var(--editor-desk, #e6edf5) calc(100% - 16px),
+    transparent calc(100% - 6px),
+    var(--editor-desk, #e6edf5) calc(100% - 6px),
     var(--editor-desk, #e6edf5) 100%
   ) !important;
   border: 0 !important;
