@@ -2625,16 +2625,26 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Marges physiques cohérentes avec le format et l'orientation.
-   Écran uniquement : l'impression garde ses marges en millimètres définies plus haut. */
+/* Marges physiques Word/WPS : dimensions fixes en millimètres CSS, indépendantes du format de feuille. */
+.home-editor .bersa-writer-workspace { --writer-page-margin: calc(96px * var(--writer-margin-scale, 1)); }
 @media screen {
   .home-editor .bersa-writer-workspace:not(.view-lecture) .writer-editor-content :is(.writer-page-node, .a4-page) {
-    --pad-x: calc(var(--sheet-w, 794px) * 0.12 * var(--writer-margin-scale, 1));
-    --pad-y: calc(var(--sheet-w, 794px) * 0.12 * var(--writer-margin-scale, 1));
+    --pad-x: var(--writer-page-margin, 96px);
+    --pad-y: var(--writer-page-margin, 96px);
     padding: var(--pad-y) var(--pad-x) !important;
     padding-top: max(var(--pad-y), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
     padding-bottom: max(var(--pad-y), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
   }
+}
+
+.home-editor .bersa-writer-workspace .writer-internal-header {
+  left: var(--writer-page-margin, 96px) !important;
+  width: calc(100% - var(--writer-page-margin, 96px) - var(--writer-page-margin, 96px)) !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-bottom {
+  left: var(--writer-page-margin, 96px) !important;
+  right: var(--writer-page-margin, 96px) !important;
+}
   .home-editor .bersa-writer-workspace.orientation-Paysage:not(.view-lecture) .writer-editor-content :is(.writer-page-node, .a4-page) {
     --pad-x: calc(794px * var(--writer-zoom, 1) * 0.12 * var(--writer-margin-scale, 1));
     --pad-y: calc(794px * var(--writer-zoom, 1) * 0.1 * var(--writer-margin-scale, 1));
