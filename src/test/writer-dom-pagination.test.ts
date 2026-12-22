@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Editor as CoreEditor, Node } from "@tiptap/core";
+import { Editor as CoreEditor, Node as TiptapNode, type Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterPageNode } from "@/lib/writer-page-node";
 import { measureEditorPaginationFragments } from "@/lib/writer-dom-pagination";
@@ -12,7 +12,7 @@ const fakeEditor = (root: HTMLElement) => ({
   view: {
     state: { doc: { textBetween: () => "" } },
     dom: root,
-    posAtDOM: (node: Node, offset: number) => {
+    posAtDOM: (node: globalThis.Node, offset: number) => {
       if (node === root) {
         const child = root.childNodes[offset] as HTMLElement | undefined;
         if (offset === root.childNodes.length) {
@@ -268,7 +268,7 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
   it("mesure le DOM créé par le NodeView writerPage réel", () => {
     const mount = document.createElement("div");
     document.body.append(mount);
-    const WriterDocument = Node.create({
+    const WriterDocument = TiptapNode.create({
       name: "doc",
       topNode: true,
       content: "writerPage+",
