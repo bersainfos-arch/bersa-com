@@ -2822,6 +2822,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   position: absolute !important;
   inset-block-start: 0 !important;
   z-index: 0 !important;
+  zoom: var(--writer-zoom, 1) !important;
   pointer-events: none !important;
 }
 .home-editor .bersa-writer-workspace .writer-sheet-page {
