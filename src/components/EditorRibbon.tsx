@@ -68,6 +68,7 @@ export function EditorRibbon({
   exportPdf,
   saveVersion,
   openVersions,
+  downloadOriginal,
   cloudState,
 }: {
   editor: Editor | null;
@@ -83,6 +84,7 @@ export function EditorRibbon({
   exportPdf: () => void;
   saveVersion: () => void;
   openVersions: () => void;
+  downloadOriginal?: () => void;
   cloudState: string;
 }) {
   const [, force] = useState(0);
@@ -424,6 +426,7 @@ export function EditorRibbon({
               }
             })}
             {btn(<FolderOpen className="w-4 h-4 text-amber-500" />, "Ouvrir / Importer", attach)}
+            {downloadOriginal && btn(<Download className="w-4 h-4 text-amber-700" />, "Télécharger l’original", downloadOriginal)}
             {btn(<Save className="w-4 h-4 text-emerald-600" />, "Enregistrer", save)}
             <div className="h-5 w-[1px] bg-border mx-1" />
             {btn(<Download className="w-4 h-4 text-blue-600" />, "Exporter PDF", exportPdf)}
