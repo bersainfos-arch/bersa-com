@@ -355,6 +355,14 @@ export function EditorRibbon({
               toast.info(`${words} mots · ${text.length} caractères · ${paragraphs} paragraphes · ${pagesCount} page(s)`, { duration: 8000 });
             })}
             {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(value => !value), findOpen)}
+            {findOpen && <div className="writer-tools-find-row flex flex-wrap items-center gap-1 rounded-lg border border-border bg-background p-2">
+              <Input aria-label="Texte à rechercher dans Outils" placeholder="Rechercher…" value={findText} onChange={event => { setFindText(event.target.value); setActiveFindIndex(-1); }} className="h-9 min-w-[110px] flex-1 text-xs" />
+              <span aria-live="polite" className="px-1 text-[11px] tabular-nums text-muted-foreground">{findText ? (findMatches.length ? Math.max(1, activeFindIndex + 1) : 0) : 0}/{findMatches.length}</span>
+              <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label="Occurrence précédente" disabled={!findMatches.length} onClick={() => handleFindNavigate(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+              <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label="Occurrence suivante" disabled={!findMatches.length} onClick={() => handleFindNavigate(1)}><ChevronRight className="h-4 w-4" /></Button>
+              <Input aria-label="Remplacer par dans Outils" placeholder="Remplacer par…" value={replaceText} onChange={event => setReplaceText(event.target.value)} className="h-9 min-w-[110px] flex-1 text-xs" />
+              <Button type="button" size="sm" variant="secondary" className="h-9 text-xs" disabled={!findText} onClick={handleFindReplace}><Replace className="mr-1 h-3.5 w-3.5" />Remplacer tout</Button>
+            </div>}
             {btn(<BookOpen className="w-4 h-4" />, speaking ? "Arrêter la lecture vocale" : "Lire le texte à voix haute", () => {
               if (!("speechSynthesis" in window)) { toast.error("La lecture vocale n'est pas disponible sur cet appareil."); return; }
               if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
