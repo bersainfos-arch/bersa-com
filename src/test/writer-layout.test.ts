@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -215,5 +215,15 @@ describe("contraste du papier Writer", () => {
     expect(writerInkForColor("#1f2937")).toBe("#f8fafc");
     expect(writerInkForColor("#9ca3af")).toBe("#111827");
     expect(writerInkForColor("#abc")).toBe("#111827");
+  });
+});
+
+
+describe("conservation des blocs typographiques", () => {
+  it("déplace un titre ou un paragraphe lié quand le groupe tient sur la page suivante", () => {
+    expect(shouldMoveKeptGroup(700, 250, 900)).toBe(true);
+    expect(shouldMoveKeptGroup(700, 250, 800)).toBe(false);
+    expect(shouldMoveKeptGroup(0, 250, 900)).toBe(false);
+    expect(shouldMoveKeptGroup(700, 950, 900)).toBe(false);
   });
 });

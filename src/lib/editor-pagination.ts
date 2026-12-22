@@ -2,7 +2,7 @@ import { Extension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { pageGeometry } from "./writer-layout";
+import { pageGeometry, shouldMoveKeptGroup } from "./writer-layout";
 
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
@@ -127,16 +127,37 @@ export const AutoPages = Extension.create({
                 used = 0;
               }
               pageIndex++;
-              page.forEach((node, offset) => {
+              page.forEach((node, offset, index) => {
               const pos = pagePos + 1 + offset;
               const element = view.nodeDOM(pos);
               if (!(element instanceof HTMLElement)) return;
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
+              const keepWithNext = Boolean(node.attrs["keepWithNext"]) || node.type.name === "heading";
+              if (keepWithNext && used > 0 && index + 1 < page.childCount) {
+                const nextNode = page.child(index + 1);
+                const nextElement = nextNode.type.name === "pageBreak" ? null : view.nodeDOM(pos + node.nodeSize);
+                if (nextElement instanceof HTMLElement) {
+                  const nextHeight = nextElement.offsetHeight + parseFloat(getComputedStyle(nextElement).marginBottom || "0");
+                  if (shouldMoveKeptGroup(used, height + nextHeight, usable)) {
+                    number++;
+                    decos.push(gapWidget(pos, Math.max(0, usable - used), number, false));
+                    used = 0;
+                    return;
+                  }
+                }
+              }
+              if (Boolean(node.attrs["keepTogether"]) && shouldMoveKeptGroup(used, height, usable)) {
+                number++;
+                decos.push(gapWidget(pos, Math.max(0, usable - used), number, false));
+                used = 0;
+                return;
+              }
+
               if (node.type.name === "pageBreak") {
                 element.classList.add("writer-explicit-gap");
                 if (hasWriterContentAfterPageBreak(view.state.doc, pos + node.nodeSize)) {
-                  const rest = Math.max(0, pageHeight - paddingTotal() - used);
+                  const rest = Math.max(0, usable - used);
                   element.style.height = `${rest + paddingTotal() + 16}px`;
                   element.style.setProperty("--gap-rest", `${rest}px`);
                   used = 0;
@@ -176,7 +197,7 @@ export const AutoPages = Extension.create({
                   rowLayout.breaks.forEach(point => {
                     number++;
                     const row = rowEntries[point.index];
-                    if (row) decos.push(gapWidget(row.pos, Math.max(0, pageHeight - paddingTotal() - point.usedBefore), number, false, columns));
+                    if (row) decos.push(gapWidget(row.pos, Math.max(0, usable - point.usedBefore), number, false, columns));
                   });
                   used = rowLayout.used;
                   return;
@@ -198,7 +219,7 @@ export const AutoPages = Extension.create({
                     const placed = Math.max(0, lineTop - consumed);
                     if (placed > 0 || consumed > 0) {
                       number++;
-                      decos.push(gapWidget(hit.pos, Math.max(0, pageHeight - paddingTotal() - used - placed), number, true));
+                      decos.push(gapWidget(hit.pos, Math.max(0, usable - used - placed), number, true));
                       consumed += placed;
                       used = 0;
                       if (placed === 0) consumed += lineHeight;
@@ -208,7 +229,7 @@ export const AutoPages = Extension.create({
                 }
                 if (used > 0 && consumed === 0) {
                   number++;
-                  decos.push(gapWidget(pos, Math.max(0, pageHeight - paddingTotal() - used), number, false));
+                  decos.push(gapWidget(pos, Math.max(0, usable - used), number, false));
                   used = 0;
                   continue;
                 }

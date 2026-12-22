@@ -110,6 +110,11 @@ export function writerInkForColor(color: string): "#111827" | "#f8fafc" {
   return luminance < 0.179 ? "#f8fafc" : "#111827";
 }
 
+/** Indique si un groupe typographique doit passer ensemble à la page suivante. */
+export function shouldMoveKeptGroup(usedHeight: number, groupHeight: number, usableHeight: number): boolean {
+  return usedHeight > 0 && groupHeight > 0 && groupHeight <= usableHeight && usedHeight + groupHeight > usableHeight;
+}
+
 /** Convertit une distance de mise en page en pixels CSS à 96 dpi. */
 export function distanceToPixels(value = "1.25cm"): number {
   const match = String(value).trim().match(/^([\d.]+)\s*(cm|mm|in|px)?$/i);
