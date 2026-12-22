@@ -294,6 +294,7 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     vi.spyOn(editor.view, "posAtCoords").mockImplementation(({ left }) => ({
       pos: left < 40 ? 2 : 13,
       inside: 1,
+      affinity: 1,
     }));
 
     const page = editor.view.dom.querySelector(".writer-page-node");
