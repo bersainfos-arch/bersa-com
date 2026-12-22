@@ -2702,3 +2702,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   font-size: 9pt;
   line-height: 1.2;
 }
+/* Impression Word/WPS : mêmes marges physiques que l’écran, avec réservation réelle
+   des en-têtes, pieds et notes pour qu’aucun paragraphe ne soit écrasé. */
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    padding: calc(25.4mm * var(--writer-margin-scale, 1)) !important;
+    padding-top: max(calc(25.4mm * var(--writer-margin-scale, 1)), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
+    padding-bottom: max(calc(25.4mm * var(--writer-margin-scale, 1)), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
+  }
+}
