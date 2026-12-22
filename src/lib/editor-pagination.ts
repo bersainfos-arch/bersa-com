@@ -94,7 +94,7 @@ export const AutoPages = Extension.create({
                 const cell = el.insertCell();
                 cell.colSpan = tableColumns;
                 cell.setAttribute("aria-hidden", "true");
-                cell.style.height = `${gapHeight}px`;
+                cell.style.height = `${gap.height}px`;
                 cell.style.padding = "0";
                 cell.style.border = "0";
                 cell.style.fontSize = "0";
