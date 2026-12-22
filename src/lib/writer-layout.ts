@@ -84,6 +84,32 @@ export function writerMarginPixels(margin: WriterMarginPreset): number {
   return 96 * writerMarginScale(margin);
 }
 
+
+/** Choisit automatiquement une encre à contraste élevé pour la couleur du papier. */
+export function writerInkForColor(color: string): "#111827" | "#f8fafc" {
+  const value = String(color || "").trim().toLowerCase();
+  let channels: [number, number, number] | null = null;
+  const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
+  if (hex) {
+    const expanded = hex.length === 3 ? hex.split("").map(char => char + char).join("") : hex;
+    channels = [
+      parseInt(expanded.slice(0, 2), 16),
+      parseInt(expanded.slice(2, 4), 16),
+      parseInt(expanded.slice(4, 6), 16),
+    ];
+  } else {
+    const rgb = value.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)$/);
+    if (rgb) channels = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])].map(channel => Math.min(255, channel)) as [number, number, number];
+  }
+  if (!channels) return "#111827";
+  const linear = channels.map(channel => {
+    const normalized = channel / 255;
+    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+  return luminance < 0.179 ? "#f8fafc" : "#111827";
+}
+
 /** Convertit une distance de mise en page en pixels CSS à 96 dpi. */
 export function distanceToPixels(value = "1.25cm"): number {
   const match = String(value).trim().match(/^([\d.]+)\s*(cm|mm|in|px)?$/i);
