@@ -86,7 +86,7 @@ describe("export DOCX BERSA", () => {
     const bytes = buildDocxBytes(sample, { columns: 2, pageBorder: true, pageColor: "#FFF3CD" });
     const archive = await JSZip.loadAsync(bytes);
     const xml = await archive.file("word/document.xml")!.async("string");
-    expect(xml).toContain('<w:cols w:num="2"');
+    expect(xml).toContain('<w:cols w:num="2" w:space="360"');
     expect(xml).toContain("<w:pgBorders");
     expect(xml).toContain('<w:background w:color="FFF3CD"/>');
   });

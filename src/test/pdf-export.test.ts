@@ -70,3 +70,31 @@ describe("pagination des grands tableaux PDF", () => {
     expect(splitTableByRows(table, [20, 20], 100)[0]).toBe(table);
   });
 });
+
+
+describe("pagination des grands tableaux PDF", () => {
+  it("répartit les lignes sur plusieurs feuilles et répète l'en-tête sans perte", () => {
+    const table = document.createElement("table");
+    table.innerHTML = "<thead><tr><th>Colonne</th></tr></thead><tbody><tr><td>Ligne A</td></tr><tr><td>Ligne B</td></tr><tr><td>Ligne C</td></tr></tbody><tfoot><tr><td>Total</td></tr></tfoot>";
+    const chunks = splitTableByRows(table, [40, 40, 40], 90, 20, 10, 0);
+    expect(chunks).toHaveLength(3);
+    expect(chunks.every(chunk => chunk.tHead?.textContent === "Colonne")).toBe(true);
+    expect(chunks.slice(0, 2).every(chunk => !chunk.tFoot)).toBe(true);
+    expect(chunks[2]?.tFoot?.textContent).toBe("Total");
+    expect(chunks.map(chunk => Array.from(chunk.tBodies).flatMap(body => Array.from(body.rows)).map(row => row.textContent).join("")).join("")).toBe("Ligne ALigne BLigne C");
+  });
+
+  it("ne fractionne pas un tableau qui tient sur une feuille", () => {
+    const table = document.createElement("table");
+    table.innerHTML = "<tbody><tr><td>A</td></tr><tr><td>B</td></tr></tbody>";
+    expect(splitTableByRows(table, [20, 20], 100)[0]).toBe(table);
+  });
+});
+
+describe("mesures des colonnes PDF Writer", () => {
+  it("respecte les colonnes simples, doubles et triples du papier", () => {
+    expect(pdfColumnGeometry(794, 96, 1)).toEqual({ count: 1, gap: 24, width: 602 });
+    expect(pdfColumnGeometry(794, 96, 2)).toEqual({ count: 2, gap: 24, width: 289 });
+    expect(pdfColumnGeometry(794, 96, 3).width).toBeCloseTo(187.333, 3);
+  });
+});

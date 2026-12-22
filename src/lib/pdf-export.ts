@@ -58,6 +58,14 @@ function splitParagraphToFit(paragraph: HTMLElement, maxHeight: number, width: n
   return splitParagraphAtOffset(paragraph, splitAt);
 }
 
+/** Mesures des colonnes PDF, alignées sur les colonnes du papier Writer. */
+export function pdfColumnGeometry(pageWidth: number, marginPx: number, columns = 1) {
+  const count = Math.max(1, Math.min(3, Math.floor(Number(columns) || 1)));
+  const gap = count === 3 ? 20 : 24;
+  const usableWidth = Math.max(1, pageWidth - Math.max(0, marginPx) * 2 - gap * (count - 1));
+  return { count, gap, width: Math.max(1, usableWidth / count) };
+}
+
 /** Fit an image inside one printable page while preserving its aspect ratio. */
 export function fitImageToPage(width: number, height: number, maxWidth: number, maxHeight: number) {
   const safeWidth = Number.isFinite(width) && width > 0 ? width : 1;
@@ -179,6 +187,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const [portraitWidth, portraitHeight, portraitWmm, portraitHmm] = paperSizes[opts.format ?? "A4"] ?? paperSizes["A4"]!;
   const width = opts.landscape ? portraitHeight : portraitWidth;
   const pageH = opts.landscape ? portraitWidth : portraitHeight;
+  const columns = pdfColumnGeometry(width, opts.marginPx, opts.columns);
   const wmm = opts.landscape ? portraitHmm : portraitWmm;
   const hmm = opts.landscape ? portraitWmm : portraitHmm;
   const host = document.createElement("div");
@@ -216,7 +225,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     const sheet = document.createElement("div");
     sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${opts.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? "outline:2px solid #1e3a8a;outline-offset:-28px;" : ""}`;
     const body = document.createElement("div");
-    body.style.cssText = "overflow-wrap:anywhere;";
+    body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;`;
     const notes = document.createElement("div");
     notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${opts.marginPx}px;right:${opts.marginPx}px;font-size:9pt;line-height:1.2;`;
     sheet.append(body, notes); host.appendChild(sheet);
@@ -239,7 +248,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       }
       page.body.appendChild(node);
       if (node instanceof HTMLElement) {
-        const printableWidth = Math.max(1, width - opts.marginPx * 2);
+        const printableWidth = columns.width;
         const printableHeight = Math.max(120, pageH - reserves.top - reserves.bottom - 64);
         const images = Array.from(node.querySelectorAll("img"));
         await Promise.all(images.map(img => img.decode().catch(() => undefined)));
@@ -288,7 +297,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         }
       }
       if (node instanceof HTMLElement && node.tagName === "P" && page.body.childNodes.length === 1 && page.body.getBoundingClientRect().height > capacity) {
-        const parts = splitParagraphToFit(node, capacity, page.body.clientWidth);
+        const parts = splitParagraphToFit(node, capacity, columns.width);
         if (parts) {
           node.replaceWith(parts[0]);
           refreshNotes(page);
@@ -297,7 +306,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
             page = makePage(); page.body.appendChild(remainder); refreshNotes(page);
             const nextCapacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
             if (page.body.getBoundingClientRect().height <= nextCapacity) break;
-            const nextParts = splitParagraphToFit(remainder, nextCapacity, page.body.clientWidth);
+            const nextParts = splitParagraphToFit(remainder, nextCapacity, columns.width);
             if (!nextParts) break;
             remainder.replaceWith(nextParts[0]); remainder = nextParts[1];
           }
