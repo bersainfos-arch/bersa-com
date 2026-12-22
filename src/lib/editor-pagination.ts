@@ -95,7 +95,7 @@ export const AutoPages = Extension.create({
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
             // Lire les marges sur la feuille elle-même, jamais sur le conteneur ProseMirror.
             // Toutes les coupures suivantes réutilisent ainsi le même gabarit physique.
-            const pageElement = dom.querySelector<HTMLElement>(".writer-page-node");
+            const pageElement = dom.closest<HTMLElement>(".writer-page-node") ?? dom.querySelector<HTMLElement>(".writer-page-node");
             const style = getComputedStyle(pageElement || dom);
             topPadding = Number.isFinite(parseFloat(style.paddingTop)) ? Math.max(0, parseFloat(style.paddingTop)) : 40;
             bottomPadding = Number.isFinite(parseFloat(style.paddingBottom)) ? Math.max(0, parseFloat(style.paddingBottom)) : topPadding;
