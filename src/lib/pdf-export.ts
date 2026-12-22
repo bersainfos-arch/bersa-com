@@ -219,7 +219,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance, headerExtraPx, footerExtraPx);
   const makePage = () => {
     const sheet = document.createElement("div");
-    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${opts.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? "outline:2px solid #1e3a8a;outline-offset:-28px;" : ""}`;
+    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${opts.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? `outline:2px solid ${writerInkForColor(opts.pageColor || "#ffffff")};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
     body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;`;
     const notes = document.createElement("div");
