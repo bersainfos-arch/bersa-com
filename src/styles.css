@@ -2461,34 +2461,38 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .home-editor-embedded .writer-document-count { display: none; }
 
-/* BERSA Writer — feuilles continues, couleur uniforme et séparation nette type WPS. */
-.home-editor .bersa-writer-workspace .writer-editor-content > .tiptap,
-.home-editor .bersa-writer-workspace .writer-editor-content > .ProseMirror {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 16px !important;
+/* BERSA Writer — feuille uniforme et séparation WPS sans modifier l'arbre ProseMirror.
+   La racine reste en flux normal : AutoPages conserve la maîtrise des coupures internes. */
+.home-editor .bersa-writer-workspace .writer-editor-content {
+  display: block !important;
+  background: transparent !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-  display: block !important;
-  flex: 0 0 auto !important;
   width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
   min-height: var(--writer-page-height, 1123px) !important;
+  height: auto !important;
   box-sizing: border-box !important;
-  margin: 0 !important;
+  margin: 0 0 16px !important;
   background: var(--writer-page-color, #ffffff) !important;
   background-color: var(--writer-page-color, #ffffff) !important;
   background-image: none !important;
   color: var(--paper-ink, #111827) !important;
-  border: 1px solid #d8dee8 !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
   border-radius: 0 !important;
   box-shadow: 0 3px 12px rgba(15, 23, 42, 0.14) !important;
-  overflow: visible !important;
+  overflow-wrap: break-word !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .writer-page-node-content {
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  background: transparent !important;
+  color: inherit !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins {
   background: transparent !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap {
-  background: var(--editor-desk, #e9eef5) !important;
-  border: 0 !important;
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
 }
