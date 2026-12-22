@@ -168,9 +168,13 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       page.body.appendChild(node);
       if (node instanceof HTMLElement) {
         const printableWidth = Math.max(1, width - opts.marginPx * 2);
-        const printableHeight = Math.max(120, pageH - opts.marginPx * 2 - 64);
+        const printableHeight = Math.max(120, pageH - reserves.top - reserves.bottom - 64);
         const images = Array.from(node.querySelectorAll("img"));
         await Promise.all(images.map(img => img.decode().catch(() => undefined)));
+        if (node.tagName === "P") {
+          if (!node.style.marginTop) node.style.marginTop = "0";
+          if (!node.style.marginBottom) node.style.marginBottom = "8pt";
+        }
         images.forEach(img => {
           const fitted = fitImageToPage(img.naturalWidth || img.width, img.naturalHeight || img.height, printableWidth, printableHeight);
           img.style.width = `${fitted.width}px`;
@@ -191,6 +195,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         const parts = splitParagraphToFit(node, capacity, page.body.clientWidth);
         if (parts) {
           node.replaceWith(parts[0]);
+          refreshNotes(page);
           let remainder = parts[1];
           while (remainder.textContent?.trim()) {
             page = makePage(); page.body.appendChild(remainder); refreshNotes(page);
@@ -230,7 +235,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       if (footerText) pdf.text(footerText, footerX, footerY, { align: footerAlign });
       if (opts.pageNumbers) {
         const align = opts.pageNumberAlign || "center";
-        const x = align === "left" ? 20 : align === "right" ? wmm - 20 : wmm / 2;
+        const x = align === "left" ? marginMm : align === "right" ? wmm - marginMm : wmm / 2;
         const y = footerText && align === "center" ? footerY - 4 : footerY;
         pdf.text(formatPageNumber(i + 1, opts.pageNumberFormat), x, y, { align });
       }
