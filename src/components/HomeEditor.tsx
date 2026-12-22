@@ -400,14 +400,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           savedHtml = attachLayout(editor.getHTML(), importedLayout ?? layoutOf());
           if (sourcePathForDoc) savedHtml = withWriterSourcePath(savedHtml, sourcePathForDoc);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
+          const importedCloudTitle = withDocumentExtension(importedBaseName, "docx").slice(0, 200);
+          const importedCloudCategory = "general";
+          const importedFingerprint = importedCloudTitle + "\u0000" + importedCloudCategory + "\u0000" + savedHtml;
           setDocFileName(importedBaseName);
           setCloudId(null);
-          lastCloud.current = savedHtml;
+          lastCloud.current = importedFingerprint;
           if (data.user) {
             localStorage.removeItem("bersa_current_draft_" + data.user.id);
-            const { data: saved, error } = await supabase.from("user_docs").insert({ title: withDocumentExtension(importedBaseName, "docx").slice(0, 200), content: savedHtml, category: "general", word_count: countWriterWords(editor.getText()), user_id: data.user.id }).select("id").single();
+            const { data: saved, error } = await supabase.from("user_docs").insert({ title: importedCloudTitle, content: savedHtml, category: importedCloudCategory, word_count: countWriterWords(editor.getText()), user_id: data.user.id }).select("id").single();
             if (error || !saved) { lastCloud.current = ""; toast.error("Fichier ouvert, mais non enregistré en ligne."); }
-            else { setCloudId(saved.id); lastCloud.current = savedHtml; toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
+            else { setCloudId(saved.id); lastCloud.current = importedFingerprint; toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
           } else lastCloud.current = "";
         } else if (id) {
           const { data, error } = await supabase.from("user_docs").select("content,title,category").eq("id", id).single();
@@ -668,11 +671,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       try {
         const baseHtml = attachLayout(editor.getHTML(), layoutOf());
         const html = sourceFilePath ? withWriterSourcePath(baseHtml, sourceFilePath) : baseHtml;
+        const title = withDocumentExtension(docFileName, "docx").slice(0, 200);
+        const category = isAcademicGenerated ? "academic" : "general";
+        const fingerprint = title + "\u0000" + category + "\u0000" + html;
         if (!editor.getText().trim()) {
           if (!disposed && generation === documentGeneration.current) setCloudState("Feuille vide — rien à synchroniser");
           return false;
         }
-        if (html === lastCloud.current) {
+        if (fingerprint === lastCloud.current) {
           if (!disposed && generation === documentGeneration.current) setCloudState("Document enregistré en ligne");
           return true;
         }
@@ -684,9 +690,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         }
         if (!disposed) setCloudState("Enregistrement en ligne…");
         const row = {
-          title: withDocumentExtension(docFileName, "docx").slice(0, 200),
+          title,
           content: html,
-          category: isAcademicGenerated ? "academic" : "general",
+          category,
           word_count: countWriterWords(editor.getText()),
         };
         const res = cloudId
@@ -697,7 +703,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           if (!disposed) setCloudState("Échec de l'enregistrement en ligne");
           return false;
         }
-        lastCloud.current = html;
+        lastCloud.current = fingerprint;
         setCloudId(res.data.id);
         if (!disposed) setCloudState("Enregistré en ligne à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
         return true;
