@@ -75,6 +75,7 @@ describe("export DOCX BERSA", () => {
     expect(header.match(/<w:br\/>/g)).toHaveLength(1);
     expect(footer.match(/<w:br\/>/g)).toHaveLength(1);
     expect(footnotes.match(/<w:br\/>/g)).toHaveLength(1);
+    expect(footnotes).not.toContain('<w:t xml:space="preserve"> <w:r>');
     expect(header).toContain("En-tête ligne 2");
     expect(footer).toContain("Pied ligne 2");
     expect(footnotes).toContain("Note deuxième ligne");
