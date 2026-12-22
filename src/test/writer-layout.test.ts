@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -170,5 +170,14 @@ describe("commandes Writer persistantes", () => {
     expect(formatPageNumber(4, "roman")).toBe("iv");
     expect(formatPageNumber(14, "roman")).toBe("xiv");
     expect(formatPageNumber(7, "arabic")).toBe("7");
+  });
+});
+
+describe("distances d'en-tête et de pied Writer", () => {
+  it("convertit correctement les unités physiques dans une géométrie commune", () => {
+    expect(distanceToPixels("1.25cm")).toBeCloseTo(47.24, 1);
+    expect(distanceToPixels("12.5mm")).toBeCloseTo(47.24, 1);
+    expect(distanceToPixels("0.5in")).toBe(48);
+    expect(distanceToPixels("48px")).toBe(48);
   });
 });

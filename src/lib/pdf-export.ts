@@ -1,13 +1,5 @@
-import { formatPageNumber } from "./writer-layout";
-
-/** Convert a physical header/footer distance to CSS pixels (96 dpi). */
-export function distanceToPixels(value = "1.25cm") {
-  const match = String(value).trim().match(/^([\d.]+)\s*(cm|mm|in|px)?$/i);
-  if (!match) return 1.25 * 96 / 2.54;
-  const amount = Math.max(0, Number(match[1]) || 0);
-  const unit = (match[2] || "cm").toLowerCase();
-  return unit === "mm" ? amount * 96 / 25.4 : unit === "in" ? amount * 96 : unit === "px" ? amount : amount * 96 / 2.54;
-}
+import { distanceToPixels, formatPageNumber } from "./writer-layout";
+export { distanceToPixels } from "./writer-layout";
 
 /** Keep the printable text area clear of the header, footer and footnotes. */
 export function pageContentReserves(marginPx: number, headerDistance = "1.25cm", footerDistance = "1.25cm", headerExtraPx = 30, footerExtraPx = 30) {
