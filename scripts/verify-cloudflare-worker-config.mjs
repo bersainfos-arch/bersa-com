@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 
 const configPath = ".output/server/wrangler.json";
 const expectedWorkerName = "bersa";
@@ -17,9 +18,21 @@ if (config.name !== expectedWorkerName) {
 }
 if (typeof config.main !== "string" || !config.main.trim()) {
   problems.push("champ main absent ou invalide");
+} else {
+  try {
+    await access(resolve(dirname(configPath), config.main));
+  } catch {
+    problems.push(`fichier Worker introuvable : ${config.main}`);
+  }
 }
 if (!config.assets || config.assets.binding !== "ASSETS" || typeof config.assets.directory !== "string") {
   problems.push("configuration assets ASSETS absente ou invalide");
+} else {
+  try {
+    await access(resolve(dirname(configPath), config.assets.directory));
+  } catch {
+    problems.push(`répertoire ASSETS introuvable : ${config.assets.directory}`);
+  }
 }
 
 if (problems.length) {
@@ -28,4 +41,4 @@ if (problems.length) {
   process.exit(1);
 }
 
-console.log(`[Cloudflare preflight] Configuration générée valide pour le Worker "${expectedWorkerName}".`);
+console.log(`[Cloudflare preflight] Worker "${expectedWorkerName}", entrée et assets présents : configuration prête.`);
