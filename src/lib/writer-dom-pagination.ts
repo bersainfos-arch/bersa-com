@@ -81,7 +81,7 @@ export function measureEditorPaginationFragments(
         }
         measuredText += editor.view.state.doc.textBetween(from, to, "", "");
         fragments.push({
-          blockId: `table-${blockIndex}-row-${rowIndex}`,
+          blockId: `table-${blockIndex}`,
           from,
           to,
           height: Math.max(0, rect.height),
@@ -144,7 +144,7 @@ export function measureEditorPaginationFragments(
       }
       measuredText += editor.view.state.doc.textBetween(Math.min(left, right), Math.max(left, right), "", "");
       fragments.push({
-        blockId: `text-${blockIndex}-line-${lineIndex}`,
+        blockId: `text-${blockIndex}`,
         from: Math.min(left, right),
         to: Math.max(left, right),
         height: Math.max(0, rect.height),
