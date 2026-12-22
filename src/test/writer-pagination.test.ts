@@ -155,6 +155,15 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     }
   });
 
+  it("rejette une rupture entre deux fragments du même paragraphe", () => {
+    const input = [
+      fragment("paragraph", 1, 6, 20, { kind: "paragraph-line" }),
+      fragment("paragraph", 8, 13, 20, { kind: "paragraph-line" }),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(validatePaginationPlan(input, plan).errors).toContain("source-range-gap:1");
+  });
+
   it("détecte une page vide injectée ou une couverture altérée", () => {
     const input = [fragment("a", 0, 4, 20)];
     const plan = buildPaginationPlan(input, { pageHeight: 100 });
