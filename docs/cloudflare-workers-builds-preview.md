@@ -13,8 +13,9 @@ Ce message peut donc apparaître même lorsque le champ `name` du fichier Wrangl
 Dans **Workers & Pages → bersa → Settings / Builds** (les libellés peuvent varier selon l'interface) :
 
 1. Conserver le nom du Worker de production : `bersa`.
-2. Pour la commande de déploiement des branches de prévisualisation uniquement, utiliser :
+2. Pour le champ **Preview command** uniquement, utiliser exactement :
    `bun run deploy:cloudflare:preview`
+   Ne pas ajouter `--config .output/server/wrangler.json` : Workers Builds fournit une configuration redirigée dans `.wrangler/deploy/config.json`, que Wrangler doit conserver.
 3. Conserver la commande de production séparée et inchangée. Ne pas appliquer la suppression de variable à la production.
 4. Si les déploiements de prévisualisation ne sont pas nécessaires, désactiver les preview deployments est une alternative.
 
