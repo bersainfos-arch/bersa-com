@@ -1,7 +1,7 @@
 import type { PageSettings } from "@/components/EditorRibbon";
 
 export type ImportedDocumentLayout = Pick<PageSettings, "format" | "orientation" | "margin" | "pageColor">;
-export type ImportedPageSize = { width: number; height: number };
+export type ImportedPageSize = { width: number; height: number; marginTop?: number; marginRight?: number; marginBottom?: number; marginLeft?: number };
 export type DocumentImportResult = { html: string; layout?: Partial<ImportedDocumentLayout> };
 const DEFAULT_IMPORTED_LAYOUT: ImportedDocumentLayout = {
   format: "A4", orientation: "Portrait", margin: "Normales", pageColor: "#ffffff",
@@ -142,7 +142,19 @@ export function readDocxPageSize(documentXml: string): ImportedPageSize | null {
   let height = Number(pageSize?.getAttribute("w:h") ?? pageSize?.getAttribute("h"));
   if (!(width > 0 && height > 0)) return null;
   if (pageSize?.getAttribute("w:orient") === "landscape" && width < height) [width, height] = [height, width];
-  return { width: Math.round(width / 15), height: Math.round(height / 15) };
+  const margins = section ? Array.from(section.getElementsByTagNameNS("*", "pgMar")).at(-1) : null;
+  const px = (value: string | null) => {
+    const twips = Number(value);
+    return Number.isFinite(twips) && twips >= 0 ? Math.round(twips / 15) : undefined;
+  };
+  return {
+    width: Math.round(width / 15),
+    height: Math.round(height / 15),
+    ...(px(margins?.getAttribute("w:top") ?? null) !== undefined ? { marginTop: px(margins?.getAttribute("w:top") ?? null) } : {}),
+    ...(px(margins?.getAttribute("w:right") ?? null) !== undefined ? { marginRight: px(margins?.getAttribute("w:right") ?? null) } : {}),
+    ...(px(margins?.getAttribute("w:bottom") ?? null) !== undefined ? { marginBottom: px(margins?.getAttribute("w:bottom") ?? null) } : {}),
+    ...(px(margins?.getAttribute("w:left") ?? null) !== undefined ? { marginLeft: px(margins?.getAttribute("w:left") ?? null) } : {}),
+  };
 }
 
 function cssLengthToTwips(value: string | undefined) {
@@ -223,11 +235,33 @@ export function readHtmlPageSize(html: string): ImportedPageSize | null {
   }
   if (!widthTwips || !heightTwips) return null;
   if (/\\blandscape\\b/i.test(size) && widthTwips < heightTwips) [widthTwips, heightTwips] = [heightTwips, widthTwips];
-  return { width: Math.round(widthTwips / 15), height: Math.round(heightTwips / 15) };
+  const marginText = pageRule.match(/(?:^|;)\\s*margin\\s*:\\s*([^;]+)/i)?.[1]?.trim().split(/\\s+/) ?? [];
+  const topText = pageRule.match(/(?:^|;)\\s*margin-top\\s*:\\s*([^;]+)/i)?.[1] ?? marginText[0];
+  const rightText = pageRule.match(/(?:^|;)\\s*margin-right\\s*:\\s*([^;]+)/i)?.[1] ?? marginText[1] ?? marginText[0];
+  const bottomText = pageRule.match(/(?:^|;)\\s*margin-bottom\\s*:\\s*([^;]+)/i)?.[1] ?? marginText[2] ?? marginText[0];
+  const leftText = pageRule.match(/(?:^|;)\\s*margin-left\\s*:\\s*([^;]+)/i)?.[1] ?? (marginText.length >= 4 ? marginText[3] : marginText[1] ?? marginText[0]);
+  const toPixels = (value: string | undefined) => {
+    const twips = cssLengthToTwips(value);
+    return twips === null ? undefined : Math.round(twips / 15);
+  };
+  return {
+    width: Math.round(widthTwips / 15),
+    height: Math.round(heightTwips / 15),
+    ...(toPixels(topText) !== undefined ? { marginTop: toPixels(topText) } : {}),
+    ...(toPixels(rightText) !== undefined ? { marginRight: toPixels(rightText) } : {}),
+    ...(toPixels(bottomText) !== undefined ? { marginBottom: toPixels(bottomText) } : {}),
+    ...(toPixels(leftText) !== undefined ? { marginLeft: toPixels(leftText) } : {}),
+  };
 }
 
 function wrapImportedPage(html: string, pageSize: ImportedPageSize, id: string) {
-  return `<section data-writer-page="" data-page-id="${id}" data-page-width="${pageSize.width}" data-page-height="${pageSize.height}">${html}</section>`;
+  const margins = [
+    pageSize.marginTop !== undefined ? ` data-page-margin-top="${pageSize.marginTop}"` : "",
+    pageSize.marginRight !== undefined ? ` data-page-margin-right="${pageSize.marginRight}"` : "",
+    pageSize.marginBottom !== undefined ? ` data-page-margin-bottom="${pageSize.marginBottom}"` : "",
+    pageSize.marginLeft !== undefined ? ` data-page-margin-left="${pageSize.marginLeft}"` : "",
+  ].join("");
+  return `<section data-writer-page="" data-page-id="${id}" data-page-width="${pageSize.width}" data-page-height="${pageSize.height}"${margins}>${html}</section>`;
 }
 
 export function preserveHtmlPageBreaks(html: string) {
