@@ -61,6 +61,7 @@ import { ArrowUp, Share2,
   Home,
   Undo2,
   Redo2,
+  Wrench,
 } from "lucide-react";
 import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
 import { uploadCommunity } from "@/lib/community";
@@ -1365,7 +1366,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 <span>Insérer</span>
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "tools" ? null : "tools")} className={"writer-dock-tile writer-dock-tools" + (dockPanel === "tools" ? " active" : "")} aria-expanded={dockPanel === "tools"} aria-label="Outils" title="Outils">
-                <img src="/outils-icon.png" alt="" aria-hidden="true" className="writer-dock-tile-icon writer-dock-tools-icon object-contain" />
+                <Wrench className="writer-dock-tile-icon" aria-hidden="true" />
                 <span>Outils</span>
               </Button>
             </div>
