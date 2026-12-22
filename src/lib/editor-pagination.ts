@@ -3,6 +3,15 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry } from "./writer-layout";
 
+/** Hauteur réellement disponible après les marges haut/bas et les notes réservées. */
+export function usablePageContentHeight(pageHeight: number, topPadding: number, bottomPadding: number, noteReserve = 0) {
+  const page = Number.isFinite(pageHeight) ? Math.max(0, pageHeight) : 0;
+  const top = Number.isFinite(topPadding) ? Math.max(0, topPadding) : 0;
+  const bottom = Number.isFinite(bottomPadding) ? Math.max(0, bottomPadding) : 0;
+  const notes = Number.isFinite(noteReserve) ? Math.max(0, noteReserve) : 0;
+  return Math.max(120, page - top - bottom - notes);
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -87,7 +96,7 @@ export const AutoPages = Extension.create({
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
             const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
             const noteReserve = Math.max(0, Number(dom.dataset["noteReserve"]) || 0);
-            const usable = Math.max(120, pageHeight - reservedPadding - noteReserve);
+            const usable = usablePageContentHeight(pageHeight, topPadding, bottomPadding, noteReserve);
 
             const decos: Decoration[] = [];
             let used = 0;
