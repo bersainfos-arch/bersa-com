@@ -1,11 +1,10 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 
 /**
- * Prototype isolé d'une feuille BERSA Writer.
- *
- * Cette extension n'est volontairement pas enregistrée dans HomeEditor :
- * elle sert à vérifier qu'un nœud de page peut fournir son propre contentDOM
- * tout en restant dans le même arbre ProseMirror.
+ * Feuille structurelle native de BERSA Writer.
+ * Chaque document est composé d’une ou plusieurs feuilles, et les blocs
+ * éditables restent dans le même arbre ProseMirror pour préserver les sélections,
+ * l’historique, les marques et les transactions inter-pages.
  */
 export const WriterPageNode = Node.create({
   name: "writerPage",
