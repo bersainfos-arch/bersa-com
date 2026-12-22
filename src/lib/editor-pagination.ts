@@ -13,7 +13,7 @@ export function usablePageContentHeight(pageHeight: number, topPadding: number, 
 }
 
 /** Hauteur à ajouter après le texte pour que la prochaine zone de saisie commence exactement sur la feuille suivante. */
-export function pageBreakGapHeight(rest: number, topPadding: number, bottomPadding: number, noteReserve = 0, separator = 16) {
+export function pageBreakGapHeight(rest: number, topPadding: number, bottomPadding: number, noteReserve = 0, separator = 10) {
   const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
   return safe(rest) + safe(topPadding) + safe(bottomPadding) + safe(noteReserve) + safe(separator);
 }
