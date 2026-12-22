@@ -2759,11 +2759,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
   display: block !important;
   position: relative !important;
   --sheet-width: min(100%, 794px);
-  --writer-page-margin: calc(var(--sheet-width) * 0.121 * var(--writer-margin-scale, 1));
+  /* Pourcentage simple = compatible avec les navigateurs mobiles anciens.
+     Le padding vertical en % est lui aussi calculé sur la largeur du bloc. */
+  --writer-page-margin: 12.1%;
   width: var(--sheet-width) !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  min-height: calc(var(--sheet-width) * 297 / 210) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 210 / 297;
   margin: 0 auto 6px !important;
   padding: var(--writer-page-margin) !important;
   padding-top: max(var(--writer-page-margin, 96px), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
@@ -2833,10 +2837,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @media (max-width: 640px) {
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
     --sheet-width: 100%;
-    --writer-page-margin: calc(var(--sheet-width) * 0.121 * var(--writer-margin-scale, 1));
+    --writer-page-margin: 12.1%;
     width: 100% !important;
     max-width: 100% !important;
-    min-height: calc(var(--sheet-width) * 297 / 210) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 210 / 297;
     margin: 0 auto 6px !important;
   }
 }
