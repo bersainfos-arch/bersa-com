@@ -259,7 +259,7 @@ RÈGLES DE FIABILITÉ :
 
 Demande :
 ${data.text}`
-      : `${isAcademicAction ? ACADEMIC_PROMPT_GUIDELINES + "\\n\\n" : ""}${promptDirectives}
+      : `${isAcademicAction ? ACADEMIC_PROMPT_GUIDELINES + "\n\n" : ""}${promptDirectives}
 
 ${action === "references" ? "Utilise exclusivement les notices Crossref jointes au contexte documentaire. Si aucune notice vérifiable n'est disponible, indique-le et ne fabrique aucune référence." : ""}
 
@@ -268,7 +268,7 @@ ${data.text}`;
 
     const parts: GeminiPart[] = [{ text: userPrompt }];
     if (action === "references") {
-      parts.push({ text: "NOTICES BIBLIOGRAPHIQUES CROSSREF (métadonnées, pas preuve de lecture du texte intégral) :\\n" + JSON.stringify(referenceSources) });
+      parts.push({ text: "NOTICES BIBLIOGRAPHIQUES CROSSREF (métadonnées, pas preuve de lecture du texte intégral) :\n" + JSON.stringify(referenceSources) });
     }
 
     for (const f of files) {
