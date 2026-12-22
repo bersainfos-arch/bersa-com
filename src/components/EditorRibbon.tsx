@@ -149,8 +149,10 @@ export function EditorRibbon({
 
   const copyFormat = () => {
     const { $from } = editor.state.selection;
-    const marks = $from.nodeAfter?.marks || $from.marks();
-    setCopiedFormat({ marks: (marks.length ? marks : editor.state.storedMarks || []).map(m => ({ type: m.type.name, attrs: m.attrs })), attrs: { ...$from.parent.attrs } });
+    const adjacentMarks = $from.nodeAfter?.marks;
+    const marks = adjacentMarks?.length ? adjacentMarks : $from.marks();
+    const effectiveMarks = marks.length ? marks : editor.state.storedMarks || [];
+    setCopiedFormat({ marks: effectiveMarks.map(m => ({ type: m.type.name, attrs: m.attrs })), attrs: { ...$from.parent.attrs } });
     toast.success("Mise en forme copiée. Sélectionnez un autre passage puis collez-la.");
   };
   const pasteFormat = () => {
