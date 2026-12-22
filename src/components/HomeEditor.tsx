@@ -796,7 +796,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       setIsAcademicGenerated(false);
       try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
       loadWithLayout(result.html);
-      let localUid = currentEditorUserId.current;
+      let localUid: string | null = currentEditorUserId.current || null;
       if (!localUid) {
         try { const { data: authData } = await supabase.auth.getUser(); localUid = authData.user?.id ?? null; } catch {}
       }
