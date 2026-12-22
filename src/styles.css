@@ -2750,6 +2750,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-width: var(--writer-page-width, 794px) !important;
   min-height: var(--writer-page-height, 1123px) !important;
   height: auto !important;
+  padding-left: var(--writer-page-margin-left, var(--pad-x, var(--writer-page-margin, 96px))) !important;
+  padding-right: var(--writer-page-margin-right, var(--pad-x, var(--writer-page-margin, 96px))) !important;
+  padding-top: var(--writer-page-margin-top, max(var(--pad-y, var(--writer-page-margin, 96px)), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em))) !important;
+  padding-bottom: var(--writer-page-margin-bottom, max(var(--pad-y, var(--writer-page-margin, 96px)), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em))) !important;
   background-color: var(--writer-page-color, #ffffff) !important;
   background-image: none !important;
   background-clip: border-box !important;
