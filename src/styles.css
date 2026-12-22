@@ -2412,7 +2412,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   box-shadow: var(--shadow-paper, 0 2px 8px rgba(15, 23, 42, .14)) !important;
   overflow-wrap: break-word !important;
 }
-.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page)-content {
+.home-editor .bersa-writer-workspace .writer-page-node-content {
   display: block !important;
   box-sizing: border-box !important;
   width: 100% !important;
@@ -2421,8 +2421,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-height: 0 !important;
   color: inherit !important;
 }
-.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page)-content > :first-child { margin-top: 0; }
-.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page)-content > :last-child { margin-bottom: 0; }
+.home-editor .bersa-writer-workspace .writer-page-node-content > :first-child { margin-top: 0; }
+.home-editor .bersa-writer-workspace .writer-page-node-content > :last-child { margin-bottom: 0; }
 @media print {
   .home-editor .bersa-writer-workspace .writer-editor-content { zoom: 1 !important; }
   .home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) {
