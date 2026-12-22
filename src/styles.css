@@ -2645,7 +2645,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
   left: var(--writer-page-margin, 96px) !important;
   right: var(--writer-page-margin, 96px) !important;
 }
-}
 
 
 /* Typographie de base commune au papier, à l'écran et aux exports Word/WPS. */
