@@ -60,7 +60,10 @@ describe("export Word réel", () => {
         },
       ],
     };
-    const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(buildDocxBytes(paginated)) });
+    const bytes = buildDocxBytes(paginated);
+    const archiveText = new TextDecoder().decode(bytes);
+    expect(archiveText).toContain('<w:br w:type="page"/>');
+    const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
     expect(value).toContain("Première feuille");
     expect(value).toContain("Été, déjà préservé.");
     expect(value).toContain("Deuxième feuille — contenu fidèle.");
