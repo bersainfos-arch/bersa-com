@@ -1947,7 +1947,39 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-dock-tile-icon { width: 24px; height: 24px; }
   .home-editor .writer-dock-ai-icon, .home-editor .writer-dock-tools-icon { width: 26px; height: 26px; }
   .home-editor .writer-dock-tile > span { font-size: 9.5px; }
-  .home-editor .writer-dock-action-grid { gap: 4px; }
+ 
+/* Onglet Outils : grille compacte, lisible au doigt et adaptée aux petits écrans. */
+.home-editor .writer-tools-command-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  overflow-x: hidden;
+}
+.home-editor .writer-tools-command-grid > button,
+.home-editor .writer-tools-command-grid > .writer-tool-row {
+  min-height: 38px;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+.home-editor .writer-tools-command-grid .writer-tool-row {
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--background));
+}
+@media (max-width: 420px) {
+  .home-editor .writer-tools-command-grid { gap: 5px; padding: 6px; }
+  .home-editor .writer-tools-command-grid > button,
+  .home-editor .writer-tools-command-grid > .writer-tool-row {
+    min-height: 40px;
+    font-size: 11px;
+  }
+  .home-editor .writer-tools-command-grid > .writer-tool-row { width: 100%; }
+}
+ .home-editor .writer-dock-action-grid { gap: 4px; }
 }
 
 
