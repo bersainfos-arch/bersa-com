@@ -1949,6 +1949,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-dock-tile > span { font-size: 9.5px; }
  
 /* Onglet Outils : grille compacte, lisible au doigt et adaptée aux petits écrans. */
+.home-editor .writer-tools-find-row { width: 100%; min-width: 0; }
+.home-editor .writer-tools-find-row input { min-width: 0; }
+
 .home-editor .writer-tools-command-grid {
   display: flex;
   flex-wrap: wrap;
