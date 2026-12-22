@@ -29,6 +29,15 @@ describe("migration HTML vers les pages Writer", () => {
     expect(normalizeWriterDocumentHtml(normalized)).toBe(normalized);
   });
 
+  it("accepte les espaces entre des pages déjà structurées", () => {
+    const html = '<section data-writer-page data-page-id="p1"><p>Un</p></section>\\n  ' +
+      '<section data-writer-page data-page-id="p2"><p>Deux</p></section>';
+    const normalized = normalizeWriterDocumentHtml(html);
+    const parsed = new DOMParser().parseFromString(normalized, "text/html");
+    expect(parsed.querySelectorAll("section[data-writer-page]")).toHaveLength(2);
+    expect(parsed.body.querySelectorAll("section[data-writer-page] p")).toHaveLength(2);
+  });
+
   it("crée une page structurelle pour un document vide", () => {
     expect(normalizeWriterDocumentHtml("")).toBe(
       '<section data-writer-page="" data-page-id="legacy-page-1"></section>',
