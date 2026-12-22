@@ -65,6 +65,20 @@ describe("export DOCX BERSA", () => {
     expect(rels).toContain('Target="headerFirst.xml"');
     expect(rels).toContain('Target="footerFirst.xml"');
   });
+  it("préserve les retours à la ligne des en-têtes, pieds et notes Word", async () => {
+    const note = "Note première ligne\\nNote deuxième ligne";
+    const bytes = buildDocxBytes({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Corps" }, { type: "footnote", attrs: { number: 1, note } }] }] }, { headerText: "En-tête ligne 1\\nEn-tête ligne 2", footerText: "Pied ligne 1\\nPied ligne 2" });
+    const archive = await JSZip.loadAsync(bytes);
+    const header = await archive.file("word/header1.xml")!.async("string");
+    const footer = await archive.file("word/footer1.xml")!.async("string");
+    const footnotes = await archive.file("word/footnotes.xml")!.async("string");
+    expect(header.match(/<w:br\\/>/g)).toHaveLength(1);
+    expect(footer.match(/<w:br\\/>/g)).toHaveLength(1);
+    expect(footnotes.match(/<w:br\\/>/g)).toHaveLength(1);
+    expect(header).toContain("En-tête ligne 2");
+    expect(footer).toContain("Pied ligne 2");
+    expect(footnotes).toContain("Note deuxième ligne");
+  });
   it("exporte les retraits de paragraphe et l'espacement avant", async () => {
     const styled = { type: "doc", content: [{ type: "paragraph", attrs: { indent: 1, firstLineIndent: -0.5, rightIndent: 0.75, paragraphBefore: "12pt", paragraphSpacing: "8pt", paragraphLine: "18pt" }, content: [{ type: "text", text: "Paragraphe avec retraits" }] }] };
     const archive = await JSZip.loadAsync(buildDocxBytes(styled));
