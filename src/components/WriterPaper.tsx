@@ -83,7 +83,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
 
   useEffect(() => {
     const root = host.current;
-    const workspace = root?.closest<HTMLElement>(".bersa-writer-workspace");
+    const workspace = root?.closest(".bersa-writer-workspace") as HTMLElement | null;
     if (!root || !workspace) return;
     const updateReservedAreas = () => {
       const heightOf = (selector: string) => {
