@@ -103,7 +103,6 @@ export const AutoPages = Extension.create({
             // La largeur physique de la feuille est la référence ; le conteneur ProseMirror
             // peut être plus large sur mobile ou après un zoom. offsetWidth reste non zoomé.
             const width = pageElement?.offsetWidth || dom.clientWidth || 794;
-            const width = pageElement?.offsetWidth || dom.clientWidth || 794;
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
             const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
