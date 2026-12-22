@@ -2757,3 +2757,65 @@ img, video, canvas, iframe, table { max-width: 100%; }
     opacity: 1 !important;
   }
 }
+
+
+/* BERSA Writer — palette unifiée du papier et des modes de lecture.
+   Le texte du corps ne doit pas rester noir fixe en mode nuit ou sépia.
+   Les couleurs d'accent restent réservées aux commandes et repères, pas au papier imprimé. */
+.home-editor .bersa-writer-workspace {
+  --writer-ink: var(--paper-ink, #111827);
+  --writer-paper-surface: var(--paper, #ffffff);
+  --writer-paper-rule: var(--paper-border, #dbe2ea);
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  color: var(--writer-ink) !important;
+  background-color: var(--writer-paper-surface, #ffffff) !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  color: var(--writer-ink, #111827) !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(h1, h2, h3, h4, h5, h6) {
+  color: inherit !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(th, td) {
+  color: inherit;
+  border-color: currentColor;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content th {
+  background-color: color-mix(in srgb, var(--writer-ink) 7%, var(--writer-paper-surface)) !important;
+}
+.home-editor .bersa-writer-workspace .writer-paper-host :is(.writer-internal-header, .writer-footer-row textarea, .writer-page-number, .writer-note-row textarea) {
+  color: var(--writer-ink) !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-notes {
+  color: var(--writer-ink);
+  background: var(--writer-paper-surface) !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-notes hr {
+  border-color: var(--writer-ink);
+}
+.home-editor .bersa-writer-workspace .writer-page-watermark {
+  color: color-mix(in srgb, var(--writer-ink) 22%, transparent);
+}
+.home-editor .bersa-writer-workspace.writer-night .writer-page-node-content,
+.home-editor .bersa-writer-workspace.writer-eye-care .writer-page-node-content {
+  color: var(--writer-ink) !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    --writer-ink: #111111 !important;
+    --writer-paper-surface: #ffffff !important;
+    color: #111111 !important;
+    background: #ffffff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .home-editor .bersa-writer-workspace .writer-page-node-content,
+  .home-editor .bersa-writer-workspace .writer-paper-host :is(.writer-internal-header, .writer-footer-row textarea, .writer-page-number, .writer-note-row textarea) {
+    color: #111111 !important;
+  }
+  .home-editor .bersa-writer-workspace.writer-night,
+  .home-editor .bersa-writer-workspace.writer-eye-care {
+    --editor-desk: transparent !important;
+  }
+}
