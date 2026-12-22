@@ -84,7 +84,7 @@ export function EditorRibbon({
   exportPdf: () => void;
   saveVersion: () => void;
   openVersions: () => void;
-  downloadOriginal?: () => void;
+  downloadOriginal?: (() => void) | undefined;
   cloudState: string;
 }) {
   const [, force] = useState(0);
