@@ -10,9 +10,10 @@ describe("préparation PDF des pages Writer", () => {
     ].join("");
     const nodes = flattenWriterPageNodes(source);
     expect(nodes.map(node => (node as HTMLElement).textContent?.trim())).toEqual([
-      "Première feuille", "Texte un", "Texte deux", "", "Texte trois",
+      "Première feuille", "Texte un", "", "Texte deux", "", "Texte trois",
     ]);
-    expect((nodes[3] as HTMLElement).classList.contains("page-break")).toBe(true);
+    expect((nodes[2] as HTMLElement).dataset["writerPageBoundary"]).toBe("true");
+    expect((nodes[4] as HTMLElement).classList.contains("page-break")).toBe(true);
     expect(nodes.some(node => (node as HTMLElement).matches?.("section[data-writer-page]"))).toBe(false);
   });
 
