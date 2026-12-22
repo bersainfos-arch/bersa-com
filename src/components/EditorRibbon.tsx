@@ -350,8 +350,8 @@ export function EditorRibbon({
           <div className="writer-tools-command-grid" role="group" aria-label="Commandes rapides et outils du document">
             {btn(<Hash className="w-4 h-4" />, "Compter les mots et caractères", () => {
               const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
-              const words = (text.match(/[\\p{L}\\p{N}'’-]+/gu) || []).length;
-              const paragraphs = text.split(/\\n+/).filter(Boolean).length;
+              const words = (text.match(/[\p{L}\p{N}'’-]+/gu) || []).length;
+              const paragraphs = text.split(/\n+/).filter(Boolean).length;
               toast.info(`${words} mots · ${text.length} caractères · ${paragraphs} paragraphes · ${pagesCount} page(s)`, { duration: 8000 });
             })}
             {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(value => !value), findOpen)}
