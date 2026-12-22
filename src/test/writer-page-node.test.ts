@@ -35,7 +35,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
         content: [
           {
             type: "writerPage",
-            attrs: { pageId: "page-1" },
+            attrs: { pageId: "page-1", pageWidth: 816, pageHeight: 1056 },
             content: [{ type: "paragraph", content: [{ type: "text", text: "Première feuille" }] }],
           },
           {
@@ -52,6 +52,9 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(pages.every(page => page.querySelector(":scope > .writer-page-node-content"))).toBe(true);
     // Une seule couche porte le papier : le nœud de page. Le contenu reste transparent.
     expect(pages.every(page => page.style.backgroundColor === "rgb(255, 255, 255)")).toBe(true);
+    expect(pages[0]?.style.getPropertyValue("--writer-page-width")).toBe("816px");
+    expect(pages[0]?.style.getPropertyValue("--writer-page-height")).toBe("1056px");
+    expect(pages[1]?.style.getPropertyValue("--writer-page-width")).toBe("");
     expect(pages.every(page => page.querySelector<HTMLElement>(":scope > .writer-page-node-content")?.style.backgroundColor === "transparent")).toBe(true);
     expect(pages.map(page => page.querySelector(".writer-page-node-content")?.textContent)).toEqual([
       "Première feuille",
