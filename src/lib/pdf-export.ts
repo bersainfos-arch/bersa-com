@@ -66,6 +66,69 @@ function splitParagraphToFit(paragraph: HTMLElement, maxHeight: number, width: n
   return splitParagraphAtOffset(paragraph, splitAt);
 }
 
+/** Split a long ordered/unordered list without dropping list attributes or item markup. */
+export function splitListAtItem(list: HTMLElement, requestedIndex: number): [HTMLElement, HTMLElement] | null {
+  if (!["OL", "UL"].includes(list.tagName)) return null;
+  const items = Array.from(list.children).filter((child): child is HTMLElement => child instanceof HTMLElement && child.tagName === "LI");
+  if (items.length < 2) return null;
+  const index = Math.max(1, Math.min(items.length - 1, Math.floor(requestedIndex)));
+  const first = list.cloneNode(false) as HTMLElement;
+  const second = list.cloneNode(false) as HTMLElement;
+  items.slice(0, index).forEach(item => first.appendChild(item.cloneNode(true)));
+  items.slice(index).forEach(item => second.appendChild(item.cloneNode(true)));
+  return [first, second];
+}
+
+/** Split a table at row boundaries, retaining captions, column groups and repeated header rows. */
+export function splitTableAtRow(tableOrWrapper: HTMLElement, requestedIndex: number): [HTMLElement, HTMLElement] | null {
+  const originalTable = tableOrWrapper.matches("table") ? tableOrWrapper : tableOrWrapper.querySelector("table");
+  if (!originalTable) return null;
+  const body = originalTable.tBodies[0];
+  if (!body || body.rows.length < 2) return null;
+  const rows = Array.from(body.rows);
+  const index = Math.max(1, Math.min(rows.length - 1, Math.floor(requestedIndex)));
+  const makePart = (partRows: HTMLTableRowElement[]) => {
+    const wrapper = tableOrWrapper.cloneNode(true) as HTMLElement;
+    const table = wrapper.matches("table") ? wrapper : wrapper.querySelector("table");
+    if (!table) return null;
+    const targetBody = table.tBodies[0];
+    if (!targetBody) return null;
+    targetBody.replaceChildren(...partRows.map(row => row.cloneNode(true)));
+    return wrapper;
+  };
+  const first = makePart(rows.slice(0, index));
+  const second = makePart(rows.slice(index));
+  return first && second ? [first, second] : null;
+}
+
+function splitStructuredBlockToFit(block: HTMLElement, maxHeight: number, width: number): [HTMLElement, HTMLElement] | null {
+  if (maxHeight <= 0 || width <= 0) return null;
+  const isList = ["OL", "UL"].includes(block.tagName);
+  const isTable = block.tagName === "TABLE" || Boolean(block.querySelector("table"));
+  if (!isList && !isTable) return null;
+  const count = isList
+    ? Array.from(block.children).filter(child => child.tagName === "LI").length
+    : block.querySelector("tbody")?.rows.length || 0;
+  if (count < 2) return null;
+  const computed = getComputedStyle(block);
+  const probe = block.ownerDocument.createElement("div");
+  probe.style.cssText = "position:fixed;left:-10000px;top:0;visibility:hidden;width:" + width + "px;box-sizing:border-box;font-family:" + computed.fontFamily + ";font-size:" + computed.fontSize + ";line-height:" + computed.lineHeight + ";";
+  document.body.appendChild(probe);
+  let low = 1, high = count - 1, best = 0;
+  try {
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      const parts = isList ? splitListAtItem(block, middle) : splitTableAtRow(block, middle);
+      if (!parts) break;
+      probe.replaceChildren(parts[0]);
+      if (probe.getBoundingClientRect().height <= maxHeight) { best = middle; low = middle + 1; }
+      else high = middle - 1;
+    }
+  } finally { probe.remove(); }
+  if (!best) return null;
+  return isList ? splitListAtItem(block, best) : splitTableAtRow(block, best);
+}
+
 /** Fit an image inside one printable page while preserving its aspect ratio. */
 export function fitImageToPage(width: number, height: number, maxWidth: number, maxHeight: number) {
   const safeWidth = Number.isFinite(width) && width > 0 ? width : 1;
@@ -196,8 +259,12 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         node.remove(); refreshNotes(page); page = makePage(); page.body.appendChild(node); refreshNotes(page);
         capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
       }
-      if (node instanceof HTMLElement && node.tagName === "P" && page.body.childNodes.length === 1 && page.body.getBoundingClientRect().height > capacity) {
-        const parts = splitParagraphToFit(node, capacity, page.body.clientWidth);
+      if (node instanceof HTMLElement && page.body.childNodes.length === 1 && page.body.getBoundingClientRect().height > capacity) {
+        const splitBlock = (block: HTMLElement, available: number) =>
+          block.tagName === "P"
+            ? splitParagraphToFit(block, available, page.body.clientWidth)
+            : splitStructuredBlockToFit(block, available, page.body.clientWidth);
+        const parts = splitBlock(node, capacity);
         if (parts) {
           node.replaceWith(parts[0]);
           refreshNotes(page);
@@ -206,7 +273,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
             page = makePage(); page.body.appendChild(remainder); refreshNotes(page);
             const nextCapacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
             if (page.body.getBoundingClientRect().height <= nextCapacity) break;
-            const nextParts = splitParagraphToFit(remainder, nextCapacity, page.body.clientWidth);
+            const nextParts = splitBlock(remainder, nextCapacity);
             if (!nextParts) break;
             remainder.replaceWith(nextParts[0]); remainder = nextParts[1];
           }
